@@ -5,29 +5,27 @@
 // From test/unittests/compiler/turboshaft/snapshot-table-unittest.cc
 
 use crate::lib::functional::less;
-use crate::lib::initializer_list::{InitializerListSnapshotTableSnapshot, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
     UniquePtrSnapshotTableTestBasicTestTest, UniquePtrSnapshotTableTestChangeCallbackTest,
     UniquePtrSnapshotTableTestChangeTrackingSnapshotTableTest, UniquePtrSnapshotTableTestKeyDataTest, allocator,
     make_unique,
 };
 use crate::lib::set::SetI32Allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::tree::__tree_node_2;
 use crate::src::base::logging::unreachable;
 use crate::src::base::vector::ConstVector;
-use crate::src::compiler::turboshaft::late_load_elimination_reducer;
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{Call_2, OnValueChange};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTableTestBodyTable, NoChangeCallback, SnapshotTableKeyDataBool, SnapshotTableKeyKeyDataBool,
-    SnapshotTableKeyNoKeyData, SnapshotTableKeyTestBodyData, SnapshotTableNoKeyData, SnapshotTableSnapshot,
-    SnapshotTableTestBodyData,
+    ChangeTrackingSnapshotTable, NoChangeCallback, NoKeyData, OnValueChange, SnapshotTable, SnapshotTableBool,
+    SnapshotTableEntryNoKeyData, SnapshotTableI32, SnapshotTableKey, SnapshotTableKeyBool, SnapshotTableKeyI32,
+    SnapshotTableSnapshot,
 };
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_snapshot_table_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -37,7 +35,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -46,20 +44,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotTableTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl SnapshotTableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const SNAPSHOT_TABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(SNAPSHOT_TABLE_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -100,12 +96,12 @@ impl SnapshotTableTestBasicTestTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
-        rt::object!(table = SnapshotTableNoKeyData::construct(zone));
-        let mut _1 = SnapshotTableNoKeyData::new_key::<42>(table, 1);
-        let mut _2 = SnapshotTableNoKeyData::new_key::<42>(table, 2);
-        let mut _3 = SnapshotTableNoKeyData::new_key::<42>(table, 3);
-        let _4 = SnapshotTableNoKeyData::new_key::<42>(table, 4);
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list::<NoChangeCallback>(
+        rt::object!(table = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::construct(zone));
+        let _1 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, 1);
+        let _2 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, 2);
+        let _3 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, 3);
+        let _4 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, 4);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list(
             table,
             initializer_list::<SnapshotTableSnapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
@@ -116,7 +112,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -143,7 +139,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -170,7 +166,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -197,7 +193,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -218,16 +214,16 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _1, 10);
-        SnapshotTableNoKeyData::set_i32(table, _2, 20);
-        SnapshotTableNoKeyData::set_i32(table, _4, 4);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 10);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _2, 20);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _4, 4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -254,7 +250,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &20,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -281,7 +277,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -308,7 +304,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -329,8 +325,8 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        let s1 = SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list::<NoChangeCallback>(
+        let s1 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list(
             table,
             initializer_list::<SnapshotTableSnapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
@@ -341,7 +337,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -368,7 +364,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -395,7 +391,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -422,7 +418,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -443,15 +439,15 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _1, 11);
-        SnapshotTableNoKeyData::set_i32(table, _3, 33);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 11);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _3, 33);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &11,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -478,7 +474,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -505,7 +501,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &33,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -532,7 +528,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -553,8 +549,12 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        let s2 = SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_snapshot_table_snapshot(table, s2, &NoChangeCallback { _empty: 0 });
+        let s2 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_snapshot_table_snapshot(
+            table,
+            s2,
+            &NoChangeCallback { _empty: 0 },
+        );
         // Assignments of the same value are ignored.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -562,7 +562,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &11,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -583,7 +583,7 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _1, 11);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 11);
         // Sealing an empty snapshot does not produce a new snapshot.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -591,7 +591,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Seal()".as_ptr(),
                 c"s2".as_ptr(),
-                &SnapshotTableNoKeyData::seal(table),
+                &SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table),
                 &raw const s2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -612,16 +612,218 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list_test_body_closure::<
-            SnapshotTableTestBasicTestTestTestBodyClosure,
-            NoChangeCallback,
-        >(
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list_closure(
             table,
-            initializer_list::<SnapshotTableSnapshot<i32>> {
-                __begin: &[s1, s2] as *const [SnapshotTableSnapshot<i32>; 2] as *const SnapshotTableSnapshot<i32>,
-                __size: 2,
+            initializer_list::of(&[s1, s2]),
+            move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                  values: ConstVector<i32>|
+                  -> i32 {
+                if key.eq(_1) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"10".as_ptr(),
+                            values.index(0),
+                            &10,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    65,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"11".as_ptr(),
+                            values.index(1),
+                            &11,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    66,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else if key.eq(_2) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"20".as_ptr(),
+                            values.index(0),
+                            &20,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    68,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"2".as_ptr(),
+                            values.index(1),
+                            &2,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    69,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else if key.eq(_3) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"3".as_ptr(),
+                            values.index(0),
+                            &3,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    71,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"33".as_ptr(),
+                            values.index(1),
+                            &33,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    72,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else {
+                    {
+                        rt::scoped!(
+                            AssertionResultExpectation,
+                            gtest_are_ = AssertionResultExpectation {
+                                assertion_result: AssertionResult::from_bool(false),
+                                expected_result: true
+                            }
+                        );
+                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, string);
+                                rt::temp!(t_3, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct_string_view(
+                                    t_3.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    string_view::of(
+                                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc",
+                                    ),
+                                    74,
+                                    string::to_string_view({
+                                        get_bool_assertion_failure_message(
+                                            t_2.p(),
+                                            &raw const gtest_are_.assertion_result,
+                                            c"false".as_ptr(),
+                                            c"false".as_ptr(),
+                                            c"true".as_ptr(),
+                                        );
+                                        t_2.live()
+                                    }),
+                                );
+                                AssertHelper::assign(t_3.live(), a);
+                            }
+                        }
+                    }
+                }
+                (*values.index(0)).wrapping_add(*values.index(1))
             },
-            &SnapshotTableTestBasicTestTestTestBodyClosure { _1: &raw mut _1, _2: &raw mut _2, _3: &raw mut _3 },
             &NoChangeCallback { _empty: 0 },
         );
         {
@@ -630,7 +832,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"21".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &21,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -657,7 +859,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &22,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -684,7 +886,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &36,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -711,7 +913,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -732,14 +934,14 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _1, 40);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 40);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"40".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &40,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -766,7 +968,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &22,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -793,7 +995,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &36,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -820,7 +1022,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -847,7 +1049,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 0)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _1, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _1, 0),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -874,7 +1076,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _1, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _1, 1),
                 &11,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -901,7 +1103,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 0)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _2, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _2, 0),
                 &20,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -928,7 +1130,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 1)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _2, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _2, 1),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -955,7 +1157,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 0),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -982,7 +1184,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 1),
                 &33,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1003,13 +1205,10 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list::<NoChangeCallback>(
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list(
             table,
-            initializer_list::<SnapshotTableSnapshot<i32>> {
-                __begin: &[s1, s2] as *const [SnapshotTableSnapshot<i32>; 2] as *const SnapshotTableSnapshot<i32>,
-                __size: 2,
-            },
+            initializer_list::of(&[s1, s2]),
             &NoChangeCallback { _empty: 0 },
         );
         {
@@ -1018,7 +1217,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"1".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1045,7 +1244,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1072,7 +1271,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1099,7 +1298,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1120,15 +1319,19 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_snapshot_table_snapshot(table, s2, &NoChangeCallback { _empty: 0 });
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_snapshot_table_snapshot(
+            table,
+            s2,
+            &NoChangeCallback { _empty: 0 },
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &11,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1155,7 +1358,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1182,7 +1385,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &33,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1209,7 +1412,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1230,14 +1433,14 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _3, 30);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _3, 30);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"30".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &30,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1258,17 +1461,109 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        let s4 = SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list_test_body_closure::<
-            SnapshotTableTestBasicTestTestTestBodyClosure_2,
-            NoChangeCallback,
-        >(
+        let s4 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list_closure(
             table,
-            initializer_list::<SnapshotTableSnapshot<i32>> {
-                __begin: &[s4, s2] as *const [SnapshotTableSnapshot<i32>; 2] as *const SnapshotTableSnapshot<i32>,
-                __size: 2,
+            initializer_list::of(&[s4, s2]),
+            move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                  values: ConstVector<i32>|
+                  -> i32 {
+                if key.eq(_3) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"30".as_ptr(),
+                            values.index(0),
+                            &30,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    114,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"33".as_ptr(),
+                            values.index(1),
+                            &33,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    115,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else {
+                    {
+                        rt::scoped!(
+                            AssertionResultExpectation,
+                            gtest_are_ = AssertionResultExpectation {
+                                assertion_result: AssertionResult::from_bool(false),
+                                expected_result: true
+                            }
+                        );
+                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, string);
+                                rt::temp!(t_3, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct_string_view(
+                                    t_3.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    string_view::of(
+                                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc",
+                                    ),
+                                    117,
+                                    string::to_string_view({
+                                        get_bool_assertion_failure_message(
+                                            t_2.p(),
+                                            &raw const gtest_are_.assertion_result,
+                                            c"false".as_ptr(),
+                                            c"false".as_ptr(),
+                                            c"true".as_ptr(),
+                                        );
+                                        t_2.live()
+                                    }),
+                                );
+                                AssertHelper::assign(t_3.live(), a);
+                            }
+                        }
+                    }
+                }
+                (*values.index(0)).wrapping_add(*values.index(1))
             },
-            &SnapshotTableTestBasicTestTestTestBodyClosure_2 { _3: &raw mut _3 },
             &NoChangeCallback { _empty: 0 },
         );
         {
@@ -1277,7 +1572,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"11".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &11,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1304,7 +1599,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1331,7 +1626,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"63".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &63,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1358,7 +1653,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1385,7 +1680,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"30".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 0),
                 &30,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1412,7 +1707,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 1),
                 &33,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1433,19 +1728,23 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_snapshot_table_snapshot(table, s2, &NoChangeCallback { _empty: 0 });
-        SnapshotTableNoKeyData::set_i32(table, _1, 5);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_snapshot_table_snapshot(
+            table,
+            s2,
+            &NoChangeCallback { _empty: 0 },
+        );
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 5);
         // Creating a new key while the SnapshotTable is already in use. This is the
         // same as creating the key at the beginning.
-        let mut _5 = SnapshotTableNoKeyData::new_key::<42>(table, -1);
+        let _5 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, -1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"-1".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _5),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _5),
                 &-1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1466,14 +1765,14 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _5, 42);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _5, 42);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"42".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _5),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _5),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1500,7 +1799,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"5".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1521,23 +1820,276 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        let s6 = SnapshotTableNoKeyData::seal(table);
+        let s6 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
         // We're merging {s6} and {s1}, to make sure that {s1}'s behavior is correct
         // with regard to {k5}, which wasn't created yet when {s1} was sealed.
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list_test_body_closure::<
-            SnapshotTableTestBasicTestTestTestBodyClosure_3,
-            NoChangeCallback,
-        >(
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list_closure(
             table,
-            initializer_list::<SnapshotTableSnapshot<i32>> {
-                __begin: &[s6, s1] as *const [SnapshotTableSnapshot<i32>; 2] as *const SnapshotTableSnapshot<i32>,
-                __size: 2,
-            },
-            &SnapshotTableTestBasicTestTestTestBodyClosure_3 {
-                _1: &raw mut _1,
-                _2: &raw mut _2,
-                _3: &raw mut _3,
-                _5: &raw mut _5,
+            initializer_list::of(&[s6, s1]),
+            move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                  values: ConstVector<i32>|
+                  -> i32 {
+                if key.eq(_1) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"10".as_ptr(),
+                            values.index(1),
+                            &10,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    145,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"5".as_ptr(),
+                            values.index(0),
+                            &5,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    146,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else if key.eq(_2) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"20".as_ptr(),
+                            values.index(1),
+                            &20,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    148,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"2".as_ptr(),
+                            values.index(0),
+                            &2,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    149,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else if key.eq(_3) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"3".as_ptr(),
+                            values.index(1),
+                            &3,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    151,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"33".as_ptr(),
+                            values.index(0),
+                            &33,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    152,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                } else if key.eq(_5) {
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[0]".as_ptr(),
+                            c"42".as_ptr(),
+                            values.index(0),
+                            &42,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    154,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"values[1]".as_ptr(),
+                            c"-1".as_ptr(),
+                            values.index(1),
+                            &-1,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    155,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    return 127;
+                } else {
+                    {
+                        rt::scoped!(
+                            AssertionResultExpectation,
+                            gtest_are_ = AssertionResultExpectation {
+                                assertion_result: AssertionResult::from_bool(false),
+                                expected_result: true
+                            }
+                        );
+                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, string);
+                                rt::temp!(t_3, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct_string_view(
+                                    t_3.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    string_view::of(
+                                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc",
+                                    ),
+                                    158,
+                                    string::to_string_view({
+                                        get_bool_assertion_failure_message(
+                                            t_2.p(),
+                                            &raw const gtest_are_.assertion_result,
+                                            c"false".as_ptr(),
+                                            c"false".as_ptr(),
+                                            c"true".as_ptr(),
+                                        );
+                                        t_2.live()
+                                    }),
+                                );
+                                AssertHelper::assign(t_3.live(), a);
+                            }
+                        }
+                    }
+                }
+                (*values.index(0)).wrapping_add(*values.index(1))
             },
             &NoChangeCallback { _empty: 0 },
         );
@@ -1547,7 +2099,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"15".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &15,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1574,7 +2126,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &22,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1601,7 +2153,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &36,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1628,7 +2180,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1655,7 +2207,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"127".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _5),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _5),
                 &127,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1682,7 +2234,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 0)".as_ptr(),
                 c"5".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _1, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _1, 0),
                 &5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1709,7 +2261,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k1, 1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _1, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _1, 1),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1736,7 +2288,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 0)".as_ptr(),
                 c"2".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _2, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _2, 0),
                 &2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1763,7 +2315,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k2, 1)".as_ptr(),
                 c"20".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _2, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _2, 1),
                 &20,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1790,7 +2342,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 0)".as_ptr(),
                 c"33".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 0),
                 &33,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1817,7 +2369,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k3, 1)".as_ptr(),
                 c"3".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _3, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _3, 1),
                 &3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1844,7 +2396,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k5, 0)".as_ptr(),
                 c"42".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _5, 0),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _5, 0),
                 &42,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1871,7 +2423,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.GetPredecessorValue(k5, 1)".as_ptr(),
                 c"-1".as_ptr(),
-                SnapshotTableNoKeyData::get_predecessor_value(table, _5, 1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get_predecessor_value(table, _5, 1),
                 &-1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1894,8 +2446,12 @@ impl SnapshotTableTestBasicTestTest {
         }
         // We're not setting anything else, but the merges should produce entries in
         // the log.
-        let s7 = SnapshotTableNoKeyData::seal(table);
-        SnapshotTableNoKeyData::start_new_snapshot_snapshot_table_snapshot(table, s7, &NoChangeCallback { _empty: 0 });
+        let s7 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_snapshot_table_snapshot(
+            table,
+            s7,
+            &NoChangeCallback { _empty: 0 },
+        );
         // We're checking that {s7} did indeed capture the merge entries, despite
         // that we didn't do any explicit Set.
         {
@@ -1904,7 +2460,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"15".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &15,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1931,7 +2487,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k2)".as_ptr(),
                 c"22".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _2),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _2),
                 &22,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1958,7 +2514,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k3)".as_ptr(),
                 c"36".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _3),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _3),
                 &36,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1985,7 +2541,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k4)".as_ptr(),
                 c"4".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _4),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _4),
                 &4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2012,7 +2568,7 @@ impl SnapshotTableTestBasicTestTest {
                 &raw mut gtest_ar,
                 c"table.Get(k5)".as_ptr(),
                 c"127".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _5),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _5),
                 &127,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2033,7 +2589,7 @@ impl SnapshotTableTestBasicTestTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
     }
 }
 
@@ -2041,31 +2597,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSnapshotTableTestBasicTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BasicTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                14,
+            ))
+            .0,
             get_type_id_snapshot_table_test(),
             SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
@@ -2075,630 +2620,24 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 14,
             ),
-            UniquePtrSnapshotTableTestBasicTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SnapshotTableTestBasicTestTest>>(
-                    TestFactoryImplVtable::<SnapshotTableTestBasicTestTest>::new_snapshot_table_test_basic_test_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSnapshotTableTestBasicTestTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SnapshotTableTestBasicTestTest>,
+                    UniquePtrSnapshotTableTestBasicTestTest,
+                >(
+                    TestFactoryImpl::<SnapshotTableTestBasicTestTest>::new_snapshot_table_test_basic_test_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestBasicTestTestTestBodyClosure {
-    pub _1: *mut SnapshotTableKeyNoKeyData,
-    pub _2: *mut SnapshotTableKeyNoKeyData,
-    pub _3: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestBasicTestTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        if key.eq(*(*this)._1) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"10".as_ptr(),
-                    values.index(0),
-                    &10,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            65,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"11".as_ptr(),
-                    values.index(1),
-                    &11,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            66,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else if key.eq(*(*this)._2) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"20".as_ptr(),
-                    values.index(0),
-                    &20,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            68,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"2".as_ptr(),
-                    values.index(1),
-                    &2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            69,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else if key.eq(*(*this)._3) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"3".as_ptr(),
-                    values.index(0),
-                    &3,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            71,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"33".as_ptr(),
-                    values.index(1),
-                    &33,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            72,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(false),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                __size: 67,
-                                _of: std::marker::PhantomData,
-                            },
-                            74,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"false".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
-        (*values.index(0)).wrapping_add(*values.index(1))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestBasicTestTestTestBodyClosure_2 {
-    pub _3: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestBasicTestTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        if key.eq(*(*this)._3) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"30".as_ptr(),
-                    values.index(0),
-                    &30,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            114,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"33".as_ptr(),
-                    values.index(1),
-                    &33,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            115,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(false),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                __size: 67,
-                                _of: std::marker::PhantomData,
-                            },
-                            117,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"false".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
-        (*values.index(0)).wrapping_add(*values.index(1))
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestBasicTestTestTestBodyClosure_3 {
-    pub _1: *mut SnapshotTableKeyNoKeyData,
-    pub _2: *mut SnapshotTableKeyNoKeyData,
-    pub _3: *mut SnapshotTableKeyNoKeyData,
-    pub _5: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestBasicTestTestTestBodyClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        if key.eq(*(*this)._1) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"10".as_ptr(),
-                    values.index(1),
-                    &10,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            145,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"5".as_ptr(),
-                    values.index(0),
-                    &5,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            146,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else if key.eq(*(*this)._2) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"20".as_ptr(),
-                    values.index(1),
-                    &20,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            148,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"2".as_ptr(),
-                    values.index(0),
-                    &2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            149,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else if key.eq(*(*this)._3) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"3".as_ptr(),
-                    values.index(1),
-                    &3,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            151,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"33".as_ptr(),
-                    values.index(0),
-                    &33,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            152,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        } else if key.eq(*(*this)._5) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[0]".as_ptr(),
-                    c"42".as_ptr(),
-                    values.index(0),
-                    &42,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            154,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, i32>(
-                    &raw mut gtest_ar,
-                    c"values[1]".as_ptr(),
-                    c"-1".as_ptr(),
-                    values.index(1),
-                    &-1,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            155,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            return 127;
-        } else {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(false),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                __size: 67,
-                                _of: std::marker::PhantomData,
-                            },
-                            158,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"false".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
-        (*values.index(0)).wrapping_add(*values.index(1))
-    }
 }
 
 impl SnapshotTableTestBasicTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SnapshotTableTest::construct(this as *mut SnapshotTableTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SNAPSHOT_TABLE_TEST_BASIC_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SNAPSHOT_TABLE_TEST_BASIC_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -2733,27 +2672,6 @@ pub static SNAPSHOT_TABLE_TEST_BASIC_TEST_TEST_VTABLE: rt::Const<(rt::VTable<Sna
         },
     },));
 
-impl Call_2<i32, ()> for SnapshotTableTestBasicTestTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        SnapshotTableTestBasicTestTestTestBodyClosure::call(this, key, values)
-    }
-}
-
-impl Call_2<i32, ()> for SnapshotTableTestBasicTestTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        SnapshotTableTestBasicTestTestTestBodyClosure_2::call(this, key, values)
-    }
-}
-
-impl Call_2<i32, ()> for SnapshotTableTestBasicTestTestTestBodyClosure_3 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        SnapshotTableTestBasicTestTestTestBodyClosure_3::call(this, key, values)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotTableTestKeyDataTest {
@@ -2764,8 +2682,8 @@ impl SnapshotTableTestKeyDataTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
-        rt::object!(table = SnapshotTableTestBodyData::construct(zone));
-        let mut _1 = SnapshotTableTestBodyData::new_key_with_initial_value_2::<32>(
+        rt::object!(table = SnapshotTableI32::construct(zone));
+        let mut _1 = SnapshotTableI32::new_key_with_initial_value_2::<32>(
             table,
             SnapshotTableTestKeyDataTestTestBodyData { x: 5 },
             1,
@@ -2776,7 +2694,7 @@ impl SnapshotTableTestKeyDataTest {
                 &raw mut gtest_ar,
                 c"k1.data().x".as_ptr(),
                 c"5".as_ptr(),
-                &raw const (*SnapshotTableKeyTestBodyData::data(&raw mut _1)).x,
+                &raw const (*SnapshotTableKeyI32::data(&raw mut _1)).x,
                 &5,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2804,31 +2722,20 @@ pub static SNAPSHOT_TABLE_TEST_KEY_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_snapshot_table_test_key_data_test_test_info() {
     *SNAPSHOT_TABLE_TEST_KEY_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSnapshotTableTestKeyDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"KeyData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    190,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                190,
+            ))
+            .0,
             get_type_id_snapshot_table_test(),
             SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
@@ -2838,12 +2745,15 @@ pub unsafe fn start_snapshot_table_test_key_data_test_test_info() {
                 c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                 190,
             ),
-            UniquePtrSnapshotTableTestKeyDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SnapshotTableTestKeyDataTest>>(
-                    TestFactoryImplVtable::<SnapshotTableTestKeyDataTest>::new_snapshot_table_test_key_data_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSnapshotTableTestKeyDataTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SnapshotTableTestKeyDataTest>,
+                    UniquePtrSnapshotTableTestKeyDataTest,
+                >(
+                    TestFactoryImpl::<SnapshotTableTestKeyDataTest>::new_snapshot_table_test_key_data_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2858,8 +2768,7 @@ impl SnapshotTableTestKeyDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SnapshotTableTest::construct(this as *mut SnapshotTableTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SNAPSHOT_TABLE_TEST_KEY_DATA_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SNAPSHOT_TABLE_TEST_KEY_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -2904,22 +2813,108 @@ impl SnapshotTableTestChangeCallbackTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
-        rt::object!(table = SnapshotTableNoKeyData::construct(zone));
-        let mut _1 = SnapshotTableNoKeyData::new_key::<42>(table, 1);
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list::<NoChangeCallback>(
+        rt::object!(table = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::construct(zone));
+        let mut _1 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::new_key::<42>(table, 1);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list(
             table,
             initializer_list::<SnapshotTableSnapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
         );
-        SnapshotTableNoKeyData::set_i32(table, _1, 5);
-        let s1 = SnapshotTableNoKeyData::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 5);
+        let s1 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
         let mut invoked: i32 = 0;
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list::<
-            SnapshotTableTestChangeCallbackTestTestBodyClosure_2,
-        >(
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list_i32(
             table,
             initializer_list::<SnapshotTableSnapshot<i32>>::new(),
-            &SnapshotTableTestChangeCallbackTestTestBodyClosure_2 { invoked: &raw mut invoked, _1: &raw mut _1 },
+            {
+                let invoked = &raw mut invoked;
+                let _1 = &raw mut _1;
+                move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                      old_value: i32,
+                      new_value: i32| {
+                    *invoked = (*invoked).wrapping_add(1);
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<
+                            SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                            SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>,
+                        >(
+                            &raw mut gtest_ar, c"key".as_ptr(), c"k1".as_ptr(), &raw const key, _1
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    224,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"old_value".as_ptr(),
+                            c"5".as_ptr(),
+                            &raw const old_value,
+                            &5,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    225,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                    {
+                        let mut gtest_ar = rt::room!(AssertionResult);
+                        EqHelper::compare::<i32, i32>(
+                            &raw mut gtest_ar,
+                            c"new_value".as_ptr(),
+                            c"1".as_ptr(),
+                            &raw const new_value,
+                            &1,
+                        );
+                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                        if !AssertionResult::to_bool(&raw const gtest_ar) {
+                            {
+                                rt::temp!(t, Message);
+                                rt::temp!(t_2, AssertHelper);
+                                Message::construct(t.p());
+                                let a = t.live() as *const Message;
+                                AssertHelper::construct(
+                                    t_2.p(),
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
+                                    226,
+                                    AssertionResult::failure_message(&raw const gtest_ar),
+                                );
+                                AssertHelper::assign(t_2.live(), a);
+                            }
+                        }
+                    }
+                }
+            },
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2948,21 +2943,169 @@ impl SnapshotTableTestChangeCallbackTest {
                 }
             }
         }
-        SnapshotTableNoKeyData::set_i32(table, _1, 7);
-        let s2 = SnapshotTableNoKeyData::seal(table);
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(table, _1, 7);
+        let s2 = SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::seal(table);
         invoked = 0;
-        SnapshotTableNoKeyData::start_new_snapshot_initializer_list_test_body_closure::<
-            SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-            SnapshotTableTestChangeCallbackTestTestBodyClosure,
-        >(
-            table,
-            initializer_list::<SnapshotTableSnapshot<i32>> {
-                __begin: &[s1, s2] as *const [SnapshotTableSnapshot<i32>; 2] as *const SnapshotTableSnapshot<i32>,
-                __size: 2,
-            },
-            &SnapshotTableTestChangeCallbackTestTestBodyClosure_3 { _1: &raw mut _1 },
-            &SnapshotTableTestChangeCallbackTestTestBodyClosure { invoked: &raw mut invoked, _1: &raw mut _1 },
-        );
+        SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::start_new_snapshot_initializer_list_closure_i32(table, initializer_list::of(&[s1, s2]), {
+            let _1 = &raw mut _1;
+            move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, values: ConstVector<i32>| -> i32 {
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::compare::<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(&raw mut gtest_ar, c"key".as_ptr(), c"k1".as_ptr(), &raw const key, _1);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 236, AssertionResult::failure_message(&raw const gtest_ar));
+                            AssertHelper::assign(t_2.live(), a);
+                        }
+                    }
+                }
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"values[0]".as_ptr(), c"5".as_ptr(), values.index(0), &5);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 237, AssertionResult::failure_message(&raw const gtest_ar));
+                            AssertHelper::assign(t_2.live(), a);
+                        }
+                    }
+                }
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"values[1]".as_ptr(), c"7".as_ptr(), values.index(1), &7);
+                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t, Message);
+                            rt::temp!(t_2, AssertHelper);
+                            Message::construct(t.p());
+                            let a = t.live() as *const Message;
+                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 238, AssertionResult::failure_message(&raw const gtest_ar));
+                            AssertHelper::assign(t_2.live(), a);
+                        }
+                    }
+                }
+                10
+            }
+        }, {
+            let invoked = &raw mut invoked;
+            let _1 = &raw mut _1;
+            move |key: SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, old_value: i32, new_value: i32| {
+                // We are invoked twice because the table is rolled back first and then
+                // merged. But the only important invariant we should rely on is that
+                // the updates collectively transform the table into the new state.
+                let v = *invoked;
+                *invoked = v.wrapping_add(1);
+                match v {
+                    0 => {
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(&raw mut gtest_ar, c"key".as_ptr(), c"k1".as_ptr(), &raw const key, _1);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 247, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"old_value".as_ptr(), c"7".as_ptr(), &raw const old_value, &7);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 248, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"new_value".as_ptr(), c"1".as_ptr(), &raw const new_value, &1);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 249, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                    }
+                    1 => {
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(&raw mut gtest_ar, c"key".as_ptr(), c"k1".as_ptr(), &raw const key, _1);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 252, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"old_value".as_ptr(), c"1".as_ptr(), &raw const old_value, &1);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 253, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                        {
+                            let mut gtest_ar = rt::room!(AssertionResult);
+                            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"new_value".as_ptr(), c"10".as_ptr(), &raw const new_value, &10);
+                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                                {
+                                    rt::temp!(t, Message);
+                                    rt::temp!(t_2, AssertHelper);
+                                    Message::construct(t.p());
+                                    let a = t.live() as *const Message;
+                                    AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 254, AssertionResult::failure_message(&raw const gtest_ar));
+                                    AssertHelper::assign(t_2.live(), a);
+                                }
+                            }
+                        }
+                    }
+                    _ => {
+                        unreachable!();
+                    }
+                }
+            }
+        });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
@@ -2996,7 +3139,7 @@ impl SnapshotTableTestChangeCallbackTest {
                 &raw mut gtest_ar,
                 c"table.Get(k1)".as_ptr(),
                 c"10".as_ptr(),
-                SnapshotTableNoKeyData::get(table, _1),
+                SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::get(table, _1),
                 &10,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3024,420 +3167,15 @@ pub static SNAPSHOT_TABLE_TEST_CHANGE_CALLBACK_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_snapshot_table_test_change_callback_test_test_info() {
     *SNAPSHOT_TABLE_TEST_CHANGE_CALLBACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSnapshotTableTestChangeCallbackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ChangeCallback".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    208,
-                );
-                t_2.live()
-            },
-            get_type_id_snapshot_table_test(),
-            SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                208,
-            ),
-            SuiteApiResolver::<SnapshotTableTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                208,
-            ),
-            UniquePtrSnapshotTableTestChangeCallbackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SnapshotTableTestChangeCallbackTest>>(TestFactoryImplVtable::<SnapshotTableTestChangeCallbackTest>::new_snapshot_table_test_change_callback_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeCallback".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_type_id_snapshot_table_test(), SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 208), SuiteApiResolver::<SnapshotTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 208), UniquePtrSnapshotTableTestChangeCallbackTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SnapshotTableTestChangeCallbackTest>, UniquePtrSnapshotTableTestChangeCallbackTest>(TestFactoryImpl::<SnapshotTableTestChangeCallbackTest>::new_snapshot_table_test_change_callback_test())).0) as *mut TestFactoryBase)
     };
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestChangeCallbackTestTestBodyClosure_2 {
-    pub invoked: *mut i32,
-    pub _1: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestChangeCallbackTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, old_value: i32, new_value: i32) {
-        *(*this).invoked = (*(*this).invoked).wrapping_add(1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<SnapshotTableKeyNoKeyData, SnapshotTableKeyNoKeyData>(
-                &raw mut gtest_ar,
-                c"key".as_ptr(),
-                c"k1".as_ptr(),
-                &raw const key,
-                (*this)._1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        224,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"old_value".as_ptr(),
-                c"5".as_ptr(),
-                &raw const old_value,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        225,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"new_value".as_ptr(),
-                c"1".as_ptr(),
-                &raw const new_value,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        226,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestChangeCallbackTestTestBodyClosure_3 {
-    pub _1: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestChangeCallbackTestTestBodyClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, values: ConstVector<i32>) -> i32 {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<SnapshotTableKeyNoKeyData, SnapshotTableKeyNoKeyData>(
-                &raw mut gtest_ar,
-                c"key".as_ptr(),
-                c"k1".as_ptr(),
-                &raw const key,
-                (*this)._1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"values[0]".as_ptr(), c"5".as_ptr(), values.index(0), &5);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        237,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(&raw mut gtest_ar, c"values[1]".as_ptr(), c"7".as_ptr(), values.index(1), &7);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        238,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        10
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestChangeCallbackTestTestBodyClosure {
-    pub invoked: *mut i32,
-    pub _1: *mut SnapshotTableKeyNoKeyData,
-}
-
-impl SnapshotTableTestChangeCallbackTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, old_value: i32, new_value: i32) {
-        // We are invoked twice because the table is rolled back first and then
-        // merged. But the only important invariant we should rely on is that
-        // the updates collectively transform the table into the new state.
-        let v = *(*this).invoked;
-        *(*this).invoked = v.wrapping_add(1);
-        match v {
-            0 => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<SnapshotTableKeyNoKeyData, SnapshotTableKeyNoKeyData>(
-                        &raw mut gtest_ar,
-                        c"key".as_ptr(),
-                        c"k1".as_ptr(),
-                        &raw const key,
-                        (*this)._1,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                247,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
-                        &raw mut gtest_ar,
-                        c"old_value".as_ptr(),
-                        c"7".as_ptr(),
-                        &raw const old_value,
-                        &7,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                248,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
-                        &raw mut gtest_ar,
-                        c"new_value".as_ptr(),
-                        c"1".as_ptr(),
-                        &raw const new_value,
-                        &1,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                249,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-            }
-            1 => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<SnapshotTableKeyNoKeyData, SnapshotTableKeyNoKeyData>(
-                        &raw mut gtest_ar,
-                        c"key".as_ptr(),
-                        c"k1".as_ptr(),
-                        &raw const key,
-                        (*this)._1,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                252,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
-                        &raw mut gtest_ar,
-                        c"old_value".as_ptr(),
-                        c"1".as_ptr(),
-                        &raw const old_value,
-                        &1,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                253,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, i32>(
-                        &raw mut gtest_ar,
-                        c"new_value".as_ptr(),
-                        c"10".as_ptr(),
-                        &raw const new_value,
-                        &10,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                                254,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-            }
-            _ => {
-                unreachable!();
-            }
-        }
-    }
 }
 
 impl SnapshotTableTestChangeCallbackTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SnapshotTableTest::construct(this as *mut SnapshotTableTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SNAPSHOT_TABLE_TEST_CHANGE_CALLBACK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SNAPSHOT_TABLE_TEST_CHANGE_CALLBACK_TEST_VTABLE);
     }
 
     #[inline]
@@ -3473,24 +3211,6 @@ pub static SNAPSHOT_TABLE_TEST_CHANGE_CALLBACK_TEST_VTABLE: rt::Const<(
     },
 },));
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, old_value: i32, new_value: i32);
-}
-
-impl Call for SnapshotTableTestChangeCallbackTestTestBodyClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, old_value: i32, new_value: i32) {
-        SnapshotTableTestChangeCallbackTestTestBodyClosure_2::call(this, key, old_value, new_value)
-    }
-}
-
-impl Call for SnapshotTableTestChangeCallbackTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyNoKeyData, old_value: i32, new_value: i32) {
-        SnapshotTableTestChangeCallbackTestTestBodyClosure::call(this, key, old_value, new_value)
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotTableTestChangeTrackingSnapshotTableTest {
@@ -3502,26 +3222,26 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
         rt::object!(allocator = AccountingAllocator::construct());
         rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
         rt::object!(table = TestBodyTable::construct(zone));
-        let _1 = ChangeTrackingSnapshotTableTestBodyTable::new_key_test_body_table(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
+        let _1 = ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::new_key_test_body_table(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
             TestBodyKeyData { id: 5 },
             true,
         );
-        let _2 = ChangeTrackingSnapshotTableTestBodyTable::new_key_test_body_table(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
+        let _2 = ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::new_key_test_body_table(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
             TestBodyKeyData { id: 7 },
             false,
         );
-        ChangeTrackingSnapshotTableTestBodyTable::start_new_snapshot_initializer_list(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
-            InitializerListSnapshotTableSnapshot::new(),
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::start_new_snapshot_initializer_list(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
+            initializer_list::<SnapshotTableSnapshot<bool, TestBodyKeyData>>::new(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 1]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({5})".as_ptr(),
@@ -3529,13 +3249,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [5];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 1,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [5];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3560,13 +3277,17 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        ChangeTrackingSnapshotTableTestBodyTable::set(table as *mut ChangeTrackingSnapshotTableTestBodyTable, _2, true);
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::set(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
+            _2,
+            true,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 2]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({5, 7})".as_ptr(),
@@ -3574,13 +3295,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [5, 7];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 2,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [5, 7];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3605,17 +3323,17 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        let s1 = SnapshotTableKeyDataBool::seal_2(table as *mut SnapshotTableKeyDataBool);
-        ChangeTrackingSnapshotTableTestBodyTable::start_new_snapshot_initializer_list(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
-            InitializerListSnapshotTableSnapshot::new(),
+        let s1 = SnapshotTableBool::seal(table as *mut SnapshotTableBool);
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::start_new_snapshot_initializer_list(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
+            initializer_list::<SnapshotTableSnapshot<bool, TestBodyKeyData>>::new(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 1]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({5})".as_ptr(),
@@ -3623,13 +3341,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [5];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 1,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [5];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3654,8 +3369,8 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        ChangeTrackingSnapshotTableTestBodyTable::set(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::set(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
             _1,
             false,
         );
@@ -3663,7 +3378,7 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({})".as_ptr(),
@@ -3696,13 +3411,17 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        ChangeTrackingSnapshotTableTestBodyTable::set(table as *mut ChangeTrackingSnapshotTableTestBodyTable, _2, true);
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::set(
+            table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
+            _2,
+            true,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 1]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({7})".as_ptr(),
@@ -3710,13 +3429,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [7];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 1,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [7];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3741,22 +3457,31 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        let s2 = SnapshotTableKeyDataBool::seal_2(table as *mut SnapshotTableKeyDataBool);
-        ChangeTrackingSnapshotTableTestBodyTable::start_new_snapshot_initializer_list_with_merge_fun(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
-            InitializerListSnapshotTableSnapshot {
-                __begin: &[s1, s2] as *const [SnapshotTableSnapshot<bool, TestBodyKeyData>; 2]
-                    as *const SnapshotTableSnapshot<bool, TestBodyKeyData>,
-                __size: 2,
-            },
-            &SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure { _empty: 0 },
-        );
+        let s2 = SnapshotTableBool::seal(table as *mut SnapshotTableBool);
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::start_new_snapshot_initializer_list_with_merge_fun(table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>, initializer_list::of(&[s1, s2]), |key: SnapshotTableKeyBool, values: ConstVector<bool>| -> i32 {
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<usize, u32>(&raw mut gtest_ar, c"values.size()".as_ptr(), c"2u".as_ptr(), &values.size(), &2);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 312, AssertionResult::failure_message(&raw const gtest_ar));
+                        AssertHelper::assign(t_2.live(), a);
+                    }
+                }
+            }
+            (*values.index(0) ^ *values.index(1)) as i32
+        });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 1]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({5})".as_ptr(),
@@ -3764,13 +3489,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [5];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 1,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [5];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3795,22 +3517,31 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        SnapshotTableKeyDataBool::seal_2(table as *mut SnapshotTableKeyDataBool);
-        ChangeTrackingSnapshotTableTestBodyTable::start_new_snapshot_initializer_list_with_merge_fun_2(
-            table as *mut ChangeTrackingSnapshotTableTestBodyTable,
-            InitializerListSnapshotTableSnapshot {
-                __begin: &[s1, s2] as *const [SnapshotTableSnapshot<bool, TestBodyKeyData>; 2]
-                    as *const SnapshotTableSnapshot<bool, TestBodyKeyData>,
-                __size: 2,
-            },
-            &SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2 { _empty: 0 },
-        );
+        SnapshotTableBool::seal(table as *mut SnapshotTableBool);
+        ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::start_new_snapshot_initializer_list_with_merge_fun_2(table as *mut ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>, initializer_list::of(&[s1, s2]), |key: SnapshotTableKeyBool, values: ConstVector<bool>| -> bool {
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::compare::<usize, u32>(&raw mut gtest_ar, c"values.size()".as_ptr(), c"2u".as_ptr(), &values.size(), &2);
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t, Message);
+                        rt::temp!(t_2, AssertHelper);
+                        Message::construct(t.p());
+                        let a = t.live() as *const Message;
+                        AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 320, AssertionResult::failure_message(&raw const gtest_ar));
+                        AssertHelper::assign(t_2.live(), a);
+                    }
+                }
+            }
+            *values.index(0) || *values.index(1)
+        });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t = rt::room!([i32; 2]);
                 rt::temp!(t_2, SetI32Allocator);
-                EqHelper::compare_set::<i32, __tree_node_2<i32>>(
+                EqHelper::compare_3::<SetI32Allocator, i32, less<i32>, __tree_node_2<i32>>(
                     &raw mut gtest_ar,
                     c"table.active_keys".as_ptr(),
                     c"std::set<int>({5, 7})".as_ptr(),
@@ -3818,13 +3549,10 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                     {
                         SetI32Allocator::construct_with_il(
                             t_2.p(),
-                            initializer_list::<i32> {
-                                __begin: {
-                                    t = [5, 7];
-                                    &raw const t
-                                } as *const i32,
-                                __size: 2,
-                            },
+                            initializer_list::<i32>::of({
+                                t = [5, 7];
+                                &raw const t
+                            }),
                             rt::zeroed!(less<i32>),
                         );
                         t_2.live()
@@ -3849,7 +3577,7 @@ impl SnapshotTableTestChangeTrackingSnapshotTableTest {
                 }
             }
         }
-        SnapshotTableKeyDataBool::seal_2(table as *mut SnapshotTableKeyDataBool);
+        SnapshotTableBool::seal(table as *mut SnapshotTableBool);
     }
 }
 
@@ -3858,45 +3586,7 @@ pub static SNAPSHOT_TABLE_TEST_CHANGE_TRACKING_SNAPSHOT_TABLE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_snapshot_table_test_change_tracking_snapshot_table_test_test_info() {
     *SNAPSHOT_TABLE_TEST_CHANGE_TRACKING_SNAPSHOT_TABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSnapshotTableTestChangeTrackingSnapshotTableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ChangeTrackingSnapshotTable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    264,
-                );
-                t_2.live()
-            },
-            get_type_id_snapshot_table_test(),
-            SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                264,
-            ),
-            SuiteApiResolver::<SnapshotTableTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                264,
-            ),
-            UniquePtrSnapshotTableTestChangeTrackingSnapshotTableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SnapshotTableTestChangeTrackingSnapshotTableTest>>(TestFactoryImplVtable::<SnapshotTableTestChangeTrackingSnapshotTableTest>::new_snapshot_table_test_change_tracking_snapshot_table_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ChangeTrackingSnapshotTable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_snapshot_table_test(), SuiteApiResolver::<SnapshotTableTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 264), SuiteApiResolver::<SnapshotTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(), 264), UniquePtrSnapshotTableTestChangeTrackingSnapshotTableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SnapshotTableTestChangeTrackingSnapshotTableTest>, UniquePtrSnapshotTableTestChangeTrackingSnapshotTableTest>(TestFactoryImpl::<SnapshotTableTestChangeTrackingSnapshotTableTest>::new_snapshot_table_test_change_tracking_snapshot_table_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3909,51 +3599,49 @@ pub struct TestBodyKeyData {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestBodyTable {
-    pub base: ChangeTrackingSnapshotTableTestBodyTable,
+    pub base: ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>,
     pub active_keys: SetI32Allocator,
 }
 
 impl TestBodyTable {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: *mut Zone) {
-        ChangeTrackingSnapshotTableTestBodyTable::construct(this as *mut ChangeTrackingSnapshotTableTestBodyTable, p1);
+        ChangeTrackingSnapshotTable::<Self, bool, TestBodyKeyData>::construct(
+            this as *mut ChangeTrackingSnapshotTable<Self, bool, TestBodyKeyData>,
+            p1,
+        );
         SetI32Allocator::construct(&raw mut (*this).active_keys);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         SetI32Allocator::destroy_2(&raw mut (*this).active_keys);
-        ChangeTrackingSnapshotTableTestBodyTable::destroy::<32, 32>(
-            this as *mut ChangeTrackingSnapshotTableTestBodyTable,
+        ChangeTrackingSnapshotTable::<Self, bool, TestBodyKeyData>::destroy::<32, 32>(
+            this as *mut ChangeTrackingSnapshotTable<Self, bool, TestBodyKeyData>,
         );
     }
 
     #[inline]
-    pub unsafe fn on_new_key(this: *mut Self, mut key: SnapshotTableKeyKeyDataBool, value: bool) {
+    pub unsafe fn on_new_key(this: *mut Self, mut key: SnapshotTableKeyBool, value: bool) {
         if value {
-            SetI32Allocator::insert_4(
+            SetI32Allocator::insert_copy_i32(
                 &raw mut (*this).active_keys,
-                &raw const (*SnapshotTableKeyKeyDataBool::data(&raw mut key)).id,
+                &raw const (*SnapshotTableKeyBool::data(&raw mut key)).id,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn on_value_change(
-        this: *mut Self,
-        mut key: SnapshotTableKeyKeyDataBool,
-        old_value: bool,
-        new_value: bool,
-    ) {
+    pub unsafe fn on_value_change(this: *mut Self, mut key: SnapshotTableKeyBool, old_value: bool, new_value: bool) {
         if old_value && !new_value {
-            SetI32Allocator::erase_k_2(
+            SetI32Allocator::erase_k(
                 &raw mut (*this).active_keys,
-                &raw const (*SnapshotTableKeyKeyDataBool::data(&raw mut key)).id,
+                &raw const (*SnapshotTableKeyBool::data(&raw mut key)).id,
             );
         } else if !old_value && new_value {
-            SetI32Allocator::insert_4(
+            SetI32Allocator::insert_copy_i32(
                 &raw mut (*this).active_keys,
-                &raw const (*SnapshotTableKeyKeyDataBool::data(&raw mut key)).id,
+                &raw const (*SnapshotTableKeyBool::data(&raw mut key)).id,
             );
         }
     }
@@ -3964,92 +3652,11 @@ impl rt::Destroy for TestBodyTable {
     unsafe fn destroy(this: *mut TestBodyTable) { TestBodyTable::destroy(this) }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure {
-    pub _empty: u8,
-}
-
-impl SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyKeyDataBool, values: ConstVector<bool>) -> i32 {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
-                &raw mut gtest_ar,
-                c"values.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &values.size(),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        312,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        (*values.index(0) ^ *values.index(1)) as i32
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2 {
-    pub _empty: u8,
-}
-
-impl SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, key: SnapshotTableKeyKeyDataBool, values: ConstVector<bool>) -> bool {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, u32>(
-                &raw mut gtest_ar,
-                c"values.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &values.size(),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
-                        320,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        *values.index(0) || *values.index(1)
-    }
-}
-
 impl SnapshotTableTestChangeTrackingSnapshotTableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SnapshotTableTest::construct(this as *mut SnapshotTableTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SNAPSHOT_TABLE_TEST_CHANGE_TRACKING_SNAPSHOT_TABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SNAPSHOT_TABLE_TEST_CHANGE_TRACKING_SNAPSHOT_TABLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4085,18 +3692,4 @@ pub static SNAPSHOT_TABLE_TEST_CHANGE_TRACKING_SNAPSHOT_TABLE_TEST_VTABLE: rt::C
     },
 },));
 
-impl OnValueChange<bool, TestBodyKeyData> for TestBodyTable {
-    #[inline(always)]
-    unsafe fn on_value_change(this: *mut Self, key: SnapshotTableKeyKeyDataBool, old_value: bool, new_value: bool) {
-        TestBodyTable::on_value_change(this, key, old_value, new_value)
-    }
-}
-
-impl late_load_elimination_reducer::Call<bool, TestBodyKeyData>
-    for SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, key: SnapshotTableKeyKeyDataBool, values: ConstVector<bool>) -> bool {
-        SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2::call(this, key, values)
-    }
-}
+rt::forward!(TestBodyTable as OnValueChange<bool, TestBodyKeyData>: on_value_change(this: *mut Self, key: SnapshotTableKeyBool, old_value: bool, new_value: bool) = Self::on_value_change);

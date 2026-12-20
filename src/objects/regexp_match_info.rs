@@ -7,26 +7,26 @@
 // From src/objects/regexp-match-info-inl.h, src/objects/regexp-match-info.cc, src/objects/regexp-match-info.h
 
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
-use crate::src::common::globals::{AllocationHint, AllocationType};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::globals::{AllocationHint, AllocationType, HeapObjectReferenceType};
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::arguments::OffsetOfDataStart;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::contexts::{Objects, Objects_2};
-use crate::src::objects::fixed_array::TaggedArrayBase;
+use crate::src::objects::fixed_array::{Objects, Objects_2, TaggedArrayBase};
 use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use rt::offset_of;
 
@@ -56,30 +56,19 @@ impl RegExpMatchInfo {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Smi>; 0] {
+    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<Smi>; 0] {
         &raw const (*this).flexible_array_member_data
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Smi>; 0] {
+    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<Smi>; 0] {
         &raw mut (*this).flexible_array_member_data
     }
 }
 
-impl OffsetOfDataStart for RegExpMatchInfo {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { RegExpMatchInfo::offset_of_data_start() }
-}
-
-impl Objects<Smi, MainCage> for RegExpMatchInfo {
-    #[inline(always)]
-    unsafe fn objects(this: *const Self) -> *const [TaggedMember<Smi>; 0] { RegExpMatchInfo::objects_const(this) }
-}
-
-impl Objects_2<Smi> for RegExpMatchInfo {
-    #[inline(always)]
-    unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Smi>; 0] { RegExpMatchInfo::objects(this) }
-}
+rt::forward!(RegExpMatchInfo as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
+rt::forward!(RegExpMatchInfo as Objects<Smi, MainCage>: objects(this: *const Self) -> *const [TaggedMember<Smi>; 0] = Self::objects);
+rt::forward!(RegExpMatchInfo as Objects_2<Smi>: objects(this: *mut Self) -> *mut [TaggedMember<Smi>; 0] = Self::objects_mut);
 
 impl RegExpMatchInfo {
     // Include the non-inl header before the rest of the headers.
@@ -124,13 +113,12 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn capture(this: *const Self, index: i32) -> i32 {
-        <TaggedArrayBase<Self, Smi>>::get_regexp_match_info(this as *const TaggedArrayBase<Self, Smi>, index as u32)
-            .value()
+        <TaggedArrayBase<Self, Smi>>::get(this as *const TaggedArrayBase<Self, Smi>, index as u32).value()
     }
 
     #[inline]
     pub unsafe fn set_capture(this: *mut Self, index: i32, value: i32) {
-        <TaggedArrayBase<Self, Smi>>::set_value_regexp_match_info(
+        <TaggedArrayBase<Self, Smi>>::set_value(
             this as *mut TaggedArrayBase<Self, Smi>,
             index as u32,
             Smi::from_int(value),
@@ -141,7 +129,7 @@ impl RegExpMatchInfo {
     pub unsafe fn make(isolate: *mut Isolate, capture_count: i32, allocation: AllocationType) -> DirectHandle<Self> {
         // TODO(375937549): Convert capacity and capture_count to uint32_t.
         let capacity = JSRegExp::registers_for_capture_count(capture_count);
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result = DirectHandle::<Self>::from_handle(<TaggedArrayBase<Self, Smi>>::allocate::<
             { Self::MAP_ROOT_INDEX as u16 },
         >(
@@ -157,7 +145,9 @@ impl RegExpMatchInfo {
                 result.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Smi>,
             )
             .base,
-            TaggedMaybeObject::from_tagged_smi(Smi::zero()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::zero(),
+            ),
             capacity as usize,
         );
         Self::set_number_of_capture_registers(result.arrow().arrow().arrow(), capacity);
@@ -182,7 +172,7 @@ impl RegExpMatchInfo {
         capture_count: i32,
     ) -> DirectHandle<Self> {
         let required_capacity = JSRegExp::registers_for_capture_count(capture_count);
-        let cap = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <TaggedArrayBase<Self, Smi>>::capacity(
+        let cap = *SafeHeapObjectSize::value_move(&mut <TaggedArrayBase<Self, Smi>>::capacity(
             match_info.arrow().arrow().arrow() as *const TaggedArrayBase<Self, Smi>,
         ));
         if required_capacity as u32 > cap {

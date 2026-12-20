@@ -5,16 +5,17 @@
 // From src/objects/off-heap-hash-table-inl.h, src/objects/off-heap-hash-table.h
 
 use crate::lib::bit::bit_ceil;
-use crate::src::common::globals::PtrComprCageBase;
-use crate::src::common::ptr_compr::{MainCage, New, V8HeapCompressionSchemeImpl};
-use crate::src::objects::compressed_slots::OffHeapCompressedObjectSlot;
+use crate::src::common::globals::{HeapObjectReferenceType, PtrComprCageBase};
+use crate::src::objects::compressed_slots::OffHeapObjectSlot;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::string_table::{KeyIsMatch, OffHeapStringHashSet, StringTableData};
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject, TaggedSmi};
-use crate::src::objects::visitors::{Root, RootVisitor, RootVisitorVtable};
+use crate::src::objects::string_table::{OffHeapStringHashSet, StringTableData};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
+use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
 
 // Has to be the last include (doesn't have include guards):
@@ -63,7 +64,6 @@ use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
 ///  // {to_index}, exclusive of the key.
 ///  void CopyEntryExcludingKeyInto(PtrComprCageBase, InternalIndex from_index,
 ///                                 Derived* to, InternalIndex to_index);
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OffHeapHashTableBase {
@@ -95,12 +95,8 @@ impl OffHeapHashTableBase {
     pub unsafe fn number_of_deleted_elements(self) -> i32 { self.number_of_deleted_elements }
 
     #[inline]
-    pub unsafe fn slot(
-        this: *const Self,
-        index: InternalIndex,
-        offset: i32,
-    ) -> OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>> {
-        OffHeapCompressedObjectSlot::<V8HeapCompressionSchemeImpl<MainCage>>::from_u32(
+    pub unsafe fn slot(this: *const Self, index: InternalIndex, offset: i32) -> OffHeapObjectSlot {
+        OffHeapObjectSlot::from_u32(
             (&raw const (*this).elements as *const u32).offset(
                 (index.as_uint32() * OffHeapStringHashSet::ENTRY_SIZE as u32).wrapping_add(offset as u32) as isize,
             ),
@@ -190,9 +186,11 @@ impl OffHeapHashTableBase {
         (*this).number_of_elements = 0;
         (*this).number_of_deleted_elements = 0;
         (*this).capacity = capacity;
-        memset_tagged_slot_base::<OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<MainCage>>>(
+        memset_tagged_slot_base::<OffHeapObjectSlot>(
             Self::slot(this, InternalIndex::new(0), 0).base.base,
-            TaggedMaybeObject::from_tagged_smi(Self::empty_element()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Self::empty_element(),
+            ),
             (capacity * OffHeapStringHashSet::ENTRY_SIZE) as usize,
         );
     }
@@ -289,26 +287,14 @@ impl OffHeapHashTableBase {
     pub unsafe fn iterate_elements(this: *mut Self, root: Root, visitor: *mut RootVisitor) {
         let first_slot = Self::slot(this, InternalIndex::new(0), 0);
         let end_slot = Self::slot(this, InternalIndex::new((*this).capacity as usize), 0);
-        ((**(visitor as *const *const RootVisitorVtable)).visit_compressed_root_pointers)(
-            visitor,
-            root as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(first_slot),
-            rt::same_bytes(end_slot),
-        );
+        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, std::ptr::null::<i8>(), first_slot, end_slot);
     }
 
     #[inline]
     pub unsafe fn iterate_elements_range(this: *mut Self, root: Root, visitor: *mut RootVisitor, start: i32, end: i32) {
         let first_slot = Self::slot(this, InternalIndex::new(start as usize), 0);
         let end_slot = Self::slot(this, InternalIndex::new(end as usize), 0);
-        ((**(visitor as *const *const RootVisitorVtable)).visit_compressed_root_pointers)(
-            visitor,
-            root as i32,
-            std::ptr::null::<i8>(),
-            rt::same_bytes(first_slot),
-            rt::same_bytes(end_slot),
-        );
+        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, std::ptr::null::<i8>(), first_slot, end_slot);
     }
 
     #[inline]
@@ -433,4 +419,12 @@ impl OffHeapHashTableBase {
 
     #[inline]
     pub unsafe fn free(table: *mut rt::c_void) { aligned_free(table); }
+}
+
+pub trait New<T>: Sized {
+    unsafe fn new(isolate: *const T) -> PtrComprCageBase;
+}
+
+pub trait KeyIsMatch<IsolateT, StringTableKey, T>: Sized {
+    unsafe fn key_is_match(isolate: *mut IsolateT, key: *mut StringTableKey, obj: TaggedObject) -> bool;
 }

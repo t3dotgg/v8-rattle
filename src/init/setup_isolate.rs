@@ -27,12 +27,18 @@ pub struct SetupIsolateDelegate {
 
 impl SetupIsolateDelegate {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const SETUP_ISOLATE_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SETUP_ISOLATE_DELEGATE_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SetupIsolateDelegateVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
+        ((**(this as *const *const SetupIsolateDelegateVtable)).setup_heap)(this, isolate, create_heap_objects)
+    }
 
     #[cfg(any(
         feature = "v8_heap_base_unittests",
@@ -44,6 +50,11 @@ impl SetupIsolateDelegate {
     ))]
     pub unsafe fn setup_heap(p0: *mut Self, p1: *mut Isolate, p2: bool) -> bool {
         rt::gap("never defined: v8::internal::SetupIsolateDelegate::SetupHeap, src/init/setup-isolate.h:39")
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
+        ((**(this as *const *const SetupIsolateDelegateVtable)).setup_builtins)(this, isolate, compile_builtins)
     }
 
     #[cfg(any(

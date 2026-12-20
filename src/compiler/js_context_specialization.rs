@@ -5,18 +5,17 @@
 // From src/compiler/js-context-specialization.cc, src/compiler/js-context-specialization.h
 
 use crate::instance_types;
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_maybe::Maybe;
-use crate::lib::ostream::{basic_ostream, shl, shl_3};
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::{Maybe, New};
+use crate::lib::ostream::{ostream, shl, shl_2};
+use crate::lib::string::string;
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{StartNode, heap_constant_of, parameter_index_of};
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, ContextCellRef, ContextRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef, OptionalRef,
-    SourceTextModuleRef,
+    ArrowOperatorHelper, ContextCellRef, ContextRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef,
+    OptionalContextRef, SourceTextModuleRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_assume_memory_fence_handle_heap_object, make_ref_handle};
@@ -55,10 +54,7 @@ impl OuterContext {
     }
 }
 
-impl New for OuterContext {
-    #[inline(always)]
-    unsafe fn new() -> Self { OuterContext::new() }
-}
+rt::forward!(OuterContext as New: new() -> Self = Self::new);
 
 /// Specializes a given JSGraph to a given context, potentially constant folding
 /// some {load_context_no_cell} nodes or strength reducing some {store_context_no_cell}
@@ -91,7 +87,7 @@ impl JSContextSpecialization {
         closure: MaybeHandle<JSFunction>,
     ) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor), jsgraph, outer, closure, broker };
-        this.base.base.vptr = &raw const JS_CONTEXT_SPECIALIZATION_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(JS_CONTEXT_SPECIALIZATION_VTABLE);
         this
     }
 
@@ -256,7 +252,7 @@ pub unsafe fn get_specialization_context(
     node: *mut Node,
     distance: *mut usize,
     maybe_outer: Maybe<OuterContext>,
-) -> OptionalRef<ContextRef> {
+) -> OptionalContextRef {
     match Node::opcode(node) {
         IrOpcodeValue::HeapConstant => {
             // TODO(jgruber,chromium:1209798): Using ASSUME_MEMORY_FENCE works around
@@ -269,17 +265,17 @@ pub unsafe fn get_specialization_context(
             // unnecessary.
             let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(Node::op(node)));
             if ObjectRef::is_context(&raw const object.base) {
-                return OptionalRef::from_ref_context_ref(ObjectRef::as_context(&raw const object.base));
+                return OptionalContextRef::from_ref_context_ref(ObjectRef::as_context(&raw const object.base));
             }
         }
         IrOpcodeValue::Parameter => {
             let mut outer = OuterContext::new();
-            if Maybe::<OuterContext>::to_ptr_2(&raw const maybe_outer, &raw mut outer)
+            if Maybe::<OuterContext>::to_ptr(&raw const maybe_outer, &raw mut outer)
                 && is_context_parameter(node)
                 && *distance >= outer.distance
             {
                 *distance = (*distance).wrapping_sub(outer.distance);
-                return OptionalRef::from_ref_context_ref(make_ref_handle::<Context, ContextRef>(
+                return OptionalContextRef::from_ref_context_ref(make_ref_handle::<Context, ContextRef>(
                     broker,
                     outer.context,
                 ));
@@ -287,7 +283,7 @@ pub unsafe fn get_specialization_context(
         }
         _ => {}
     }
-    OptionalRef::new()
+    OptionalContextRef::new()
 }
 
 impl JSContextSpecialization {
@@ -309,11 +305,11 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
+                    ostream::shl(
                         shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, i32>(
+                            shl_2::<StdoutStream, i32>(
                                 shl::<StdoutStream, 2>(
                                     shl::<StdoutStream, 48>(
                                         shl::<StdoutStream, 3>(
@@ -339,7 +335,7 @@ impl JSContextSpecialization {
                                 206,
                             ),
                             rt::literal(b")\0"),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -375,17 +371,17 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
+                    ostream::shl(
                         shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, i32>(
+                            shl_2::<StdoutStream, i32>(
                                 shl::<StdoutStream, 2>(
                                     shl::<StdoutStream, 48>(
                                         shl::<StdoutStream, 3>(
                                             shl_context_ref(
                                                 shl::<StdoutStream, 14>(
-                                                    shl_3::<StdoutStream, usize>(
+                                                    shl_2::<StdoutStream, usize>(
                                                         shl::<StdoutStream, 12>(
                                                             shl::<StdoutStream, 9>(
                                                                 shl_string_2(t.live(), {
@@ -411,7 +407,7 @@ impl JSContextSpecialization {
                                 227,
                             ),
                             rt::literal(b")\0"),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -471,11 +467,11 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
+                    ostream::shl(
                         shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, i32>(
+                            shl_2::<StdoutStream, i32>(
                                 shl::<StdoutStream, 2>(
                                     shl::<StdoutStream, 48>(
                                         shl::<StdoutStream, 3>(
@@ -501,7 +497,7 @@ impl JSContextSpecialization {
                                 272,
                             ),
                             rt::literal(b")\0"),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -677,11 +673,11 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
+                    ostream::shl(
                         shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, i32>(
+                            shl_2::<StdoutStream, i32>(
                                 shl::<StdoutStream, 2>(
                                     shl::<StdoutStream, 48>(
                                         shl::<StdoutStream, 3>(
@@ -707,7 +703,7 @@ impl JSContextSpecialization {
                                 370,
                             ),
                             rt::literal(b")\0"),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -749,11 +745,11 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     StdoutStream::construct(t.p());
-                    basic_ostream::shl(
+                    ostream::shl(
                         shl::<StdoutStream, 2>(
-                            shl_3::<StdoutStream, i32>(
+                            shl_2::<StdoutStream, i32>(
                                 shl::<StdoutStream, 2>(
                                     shl::<StdoutStream, 48>(
                                         shl::<StdoutStream, 3>(
@@ -779,7 +775,7 @@ impl JSContextSpecialization {
                                 404,
                             ),
                             rt::literal(b")\0"),
-                        ) as *mut basic_ostream,
+                        ) as *mut ostream,
                         Some(endl),
                     );
                 }
@@ -1005,10 +1001,21 @@ pub unsafe fn get_module_context(
     broker: *mut JSHeapBroker,
     node: *mut Node,
     maybe_context: Maybe<OuterContext>,
-) -> OptionalRef<ContextRef> {
+) -> OptionalContextRef {
     let mut depth: usize = usize::MAX;
     let context = NodeProperties::get_outer_context(node, &raw mut depth);
-    let find_context = GetModuleContextClosure { broker };
+    let find_context = move |mut c: ContextRef| -> OptionalContextRef {
+        while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, broker))
+            != instance_types::MODULE_CONTEXT_TYPE
+        {
+            let mut depth: usize = 1;
+            c = ContextRef::previous(&raw const c, broker, &raw mut depth);
+            if depth != 0 {
+                return OptionalContextRef::new();
+            }
+        }
+        OptionalContextRef::from_ref_context_ref(c)
+    };
     match Node::opcode(context) {
         IrOpcodeValue::HeapConstant => {
             // TODO(jgruber,chromium:1209798): Using ASSUME_MEMORY_FENCE works around
@@ -1021,48 +1028,19 @@ pub unsafe fn get_module_context(
             // unnecessary.
             let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(Node::op(context)));
             if ObjectRef::is_context(&raw const object.base) {
-                return GetModuleContextClosure::call(
-                    &raw const find_context,
-                    ObjectRef::as_context(&raw const object.base),
-                );
+                return find_context(ObjectRef::as_context(&raw const object.base));
             }
         }
         IrOpcodeValue::Parameter => {
             let mut outer = OuterContext::new();
-            if Maybe::<OuterContext>::to_ptr_2(&raw const maybe_context, &raw mut outer)
-                && is_context_parameter(context)
+            if Maybe::<OuterContext>::to_ptr(&raw const maybe_context, &raw mut outer) && is_context_parameter(context)
             {
-                return GetModuleContextClosure::call(
-                    &raw const find_context,
-                    make_ref_handle::<Context, ContextRef>(broker, outer.context),
-                );
+                return find_context(make_ref_handle::<Context, ContextRef>(broker, outer.context));
             }
         }
         _ => {}
     }
-    OptionalRef::new()
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetModuleContextClosure {
-    pub broker: *mut JSHeapBroker,
-}
-
-impl GetModuleContextClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut c: ContextRef) -> OptionalRef<ContextRef> {
-        while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, (*this).broker))
-            != instance_types::MODULE_CONTEXT_TYPE
-        {
-            let mut depth: usize = 1;
-            c = ContextRef::previous(&raw const c, (*this).broker, &raw mut depth);
-            if depth != 0 {
-                return OptionalRef::new();
-            }
-        }
-        OptionalRef::from_ref_context_ref(c)
-    }
+    OptionalContextRef::new()
 }
 
 impl JSContextSpecialization {

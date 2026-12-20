@@ -8,14 +8,15 @@ use crate::lib::memory::{
     UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest,
     UniquePtrRegisterConfigurationUnitTestCombineAliasingTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::AliasingKind;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_register_configuration_unit_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true, expect_true_2,
+    expect_true_3, expect_true_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -23,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -45,7 +46,7 @@ impl RegisterConfigurationUnitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const REGISTER_CONFIGURATION_UNIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_VTABLE);
     }
 
     #[inline]
@@ -576,49 +577,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RegisterConfigurationUnitTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"BasicProperties".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    21,
-                );
-                t_2.live()
-            },
-            get_type_id_register_configuration_unit_test(),
-            SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                21,
-            ),
-            SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                21,
-            ),
-            UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterConfigurationUnitTestBasicPropertiesTest>>(TestFactoryImplVtable::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicProperties".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 21), UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterConfigurationUnitTestBasicPropertiesTest>, UniquePtrRegisterConfigurationUnitTestBasicPropertiesTest>(TestFactoryImpl::<RegisterConfigurationUnitTestBasicPropertiesTest>::new_register_configuration_unit_test_basic_properties_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -626,8 +585,7 @@ impl RegisterConfigurationUnitTestBasicPropertiesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterConfigurationUnitTest::construct(this as *mut RegisterConfigurationUnitTest);
-        (*this).base.base.vptr =
-            &raw const REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_BASIC_PROPERTIES_TEST_VTABLE);
     }
 
     #[inline]
@@ -902,20 +860,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         90,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -943,20 +897,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         91,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -984,20 +934,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         92,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1026,20 +972,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         94,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1067,20 +1009,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         95,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1108,20 +1046,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         96,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1151,20 +1085,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         99,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1192,20 +1122,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         100,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1233,20 +1159,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         101,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1274,20 +1196,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         102,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1315,20 +1233,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         103,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1356,20 +1270,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         104,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1397,20 +1307,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         105,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1425,47 +1331,13 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 0, FLOAT32, 1
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
-                        106,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 0, kFloat32, 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_3!(
+            t,
+            a,
+            RegisterConfiguration::are_aliases(test, FLOAT64, 0, FLOAT32, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 0, kFloat32, 1)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1479,20 +1351,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         107,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1520,20 +1388,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         108,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1561,20 +1425,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1602,20 +1462,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         110,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1643,20 +1499,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         112,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1684,20 +1536,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         113,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1725,20 +1573,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         114,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1766,20 +1610,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         115,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1807,20 +1647,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         116,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1835,47 +1671,13 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 1, SIMD128, 1
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
-                        117,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 1, kSimd128, 1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            t,
+            a,
+            RegisterConfiguration::are_aliases(test, FLOAT64, 1, SIMD128, 1),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kSimd128, 1)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1889,20 +1691,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         119,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1930,20 +1728,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         120,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1958,129 +1752,27 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 1, FLOAT32, 3
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
-                        121,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 1, kFloat32, 3)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 2, FLOAT32, 4
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
-                        122,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 2, kFloat32, 4)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(RegisterConfiguration::are_aliases(
-                        test, FLOAT64, 2, FLOAT32, 5
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
-                        123,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"test.AreAliases(kFloat64, 2, kFloat32, 5)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            t,
+            a,
+            RegisterConfiguration::are_aliases(test, FLOAT64, 1, FLOAT32, 3),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 1, kFloat32, 3)"
+        );
+        expect_true_4!(
+            t,
+            a,
+            RegisterConfiguration::are_aliases(test, FLOAT64, 2, FLOAT32, 4),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 2, kFloat32, 4)"
+        );
+        expect_true_2!(
+            t,
+            a,
+            RegisterConfiguration::are_aliases(test, FLOAT64, 2, FLOAT32, 5),
+            c"../../test/unittests/codegen/register-configuration-unittest.cc",
+            c"test.AreAliases(kFloat64, 2, kFloat32, 5)"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2094,20 +1786,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         125,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2135,20 +1823,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         126,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2176,20 +1860,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         127,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2217,20 +1897,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         128,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2258,20 +1934,16 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            __size: 63,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/codegen/register-configuration-unittest.cc"),
                         129,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2845,49 +2517,7 @@ pub static REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_register_configuration_unit_test_combine_aliasing_test_test_info() {
     *REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"RegisterConfigurationUnitTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"CombineAliasing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    61,
-                );
-                t_2.live()
-            },
-            get_type_id_register_configuration_unit_test(),
-            SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                61,
-            ),
-            SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
-                61,
-            ),
-            UniquePtrRegisterConfigurationUnitTestCombineAliasingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RegisterConfigurationUnitTestCombineAliasingTest>>(TestFactoryImplVtable::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineAliasing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_register_configuration_unit_test(), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_set_up_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), SuiteApiResolver::<RegisterConfigurationUnitTest>::get_tear_down_case_or_suite(c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(), 61), UniquePtrRegisterConfigurationUnitTestCombineAliasingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RegisterConfigurationUnitTestCombineAliasingTest>, UniquePtrRegisterConfigurationUnitTestCombineAliasingTest>(TestFactoryImpl::<RegisterConfigurationUnitTestCombineAliasingTest>::new_register_configuration_unit_test_combine_aliasing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2895,8 +2525,7 @@ impl RegisterConfigurationUnitTestCombineAliasingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         RegisterConfigurationUnitTest::construct(this as *mut RegisterConfigurationUnitTest);
-        (*this).base.base.vptr =
-            &raw const REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(REGISTER_CONFIGURATION_UNIT_TEST_COMBINE_ALIASING_TEST_VTABLE);
     }
 
     #[inline]

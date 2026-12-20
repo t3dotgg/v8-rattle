@@ -30,14 +30,12 @@
 // From third_party/googletest/src/googletest/include/gtest/gtest-message.h
 
 use crate::lib::filesystem::{path, print_path};
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::sstream::basic_stringstream;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::compiler::operator::Operator;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, print_type_index};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::ostream::print_i8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use rt::offset_of;
 
 impl Message {
     /// Streams a non-pointer value to this object. If building a version of
@@ -59,10 +57,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_i8(
-            ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            val,
-        );
+        print_i8(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -82,10 +77,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_path(
-            ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            val,
-        );
+        print_path(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
         this
     }
 
@@ -105,10 +97,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_type_index(
-            ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            val.base,
-        );
+        print_type_index(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val.base);
         this
     }
 
@@ -128,10 +117,7 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        basic_ostream::shl_i32(
-            ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            val as i32,
-        );
+        ostream::shl_i32(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val as i32);
         this
     }
 
@@ -152,15 +138,9 @@ impl Message {
     pub unsafe fn shl_operator(this: *mut Self, pointer: *const Operator) -> *mut Self {
         // NOLINT
         if pointer.is_null() {
-            print_str(
-                ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                c"(null)".as_ptr(),
-            );
+            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, c"(null)".as_ptr());
         } else {
-            basic_ostream::shl_void(
-                ((*this).ss.deref() as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                pointer as *const rt::c_void,
-            );
+            ostream::shl_void(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, pointer as *const rt::c_void);
         }
         this
     }

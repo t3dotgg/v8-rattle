@@ -10,17 +10,17 @@ use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::memory::{UniquePtrI8ArrayConst, allocator};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::string::{CharTraitsI8, basic_string, strstr_str};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::variant::VariantString;
-use crate::lib::vector::{VectorI32VariantAllocator, VectorStringAllocator};
+use crate::lib::memory::{UniquePtrArray_2, allocator};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{string, strstr_str};
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::CallWithAlt;
+use crate::lib::variant::VariantI8I32;
+use crate::lib::vector::vector;
 use crate::src::base::logging::{check, check_2, fatal, unreachable, v8_fatal};
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::{ConstVector, vector_of_array_ref};
-use crate::src::compiler::js_operator::Call;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
@@ -57,7 +57,7 @@ use crate::test_::fuzzer::copies::src::base::logging::cmp_eq_impl;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 use rt::offset_of;
 
-pub unsafe fn print_i32(out: *mut basic_ostream, result: *const VariantString) -> *mut basic_ostream {
+pub unsafe fn print_i32(out: *mut ostream, result: *const VariantI8I32) -> *mut ostream {
     visit(&mut PrintI32Closure { out }, result);
     out
 }
@@ -65,26 +65,19 @@ pub unsafe fn print_i32(out: *mut basic_ostream, result: *const VariantString) -
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintI32Closure {
-    pub out: *mut basic_ostream,
+    pub out: *mut ostream,
 }
 
 impl PrintI32Closure {
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, val: i32) { basic_ostream::shl_i32((*this).out, val); }
+    pub unsafe fn call_i32(this: *const Self, val: i32) { ostream::shl_i32((*this).out, val); }
 
     #[inline]
-    pub unsafe fn call_string(this: *const Self, val: *const basic_string<i8>) { print_string((*this).out, val); }
+    pub unsafe fn call_string(this: *const Self, val: *const string) { print_string((*this).out, val); }
 }
 
-impl Call<i32, *const i32, 0, 0, ()> for PrintI32Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, val: i32) { PrintI32Closure::call_i32(this, val) }
-}
-
-impl Call<*const basic_string<i8>, *const basic_string<i8>, 0, 0, ()> for PrintI32Closure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, val: *const basic_string<i8>) { PrintI32Closure::call_string(this, val) }
-}
+rt::forward!(PrintI32Closure as CallWithAlt<i32, *const i32, 0, (), 0, 0>: call(this: *const Self, val: i32) = Self::call_i32);
+rt::forward!(PrintI32Closure as CallWithAlt<*const string, *const string, 0, (), 0, 0>: call(this: *const Self, val: *const string) = Self::call_string);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -101,7 +94,7 @@ impl NearHeapLimitCallbackScope {
         (*this).heap_limit_reached = false;
         (*this).initial_limit = 0;
         Heap::add_near_heap_limit_callback(
-            Isolate::heap((*this).isolate),
+            Isolate::heap_mut((*this).isolate),
             Some(Self::callback),
             this as *mut rt::c_void,
         );
@@ -110,7 +103,7 @@ impl NearHeapLimitCallbackScope {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Heap::remove_near_heap_limit_callback(
-            Isolate::heap((*this).isolate),
+            Isolate::heap_mut((*this).isolate),
             Some(Self::callback),
             (*this).initial_limit,
         );
@@ -162,14 +155,14 @@ impl rt::Destroy for EnterDebuggingScope {
 }
 
 pub unsafe fn perform_reference_run(
-    ret: *mut VectorI32VariantAllocator,
-    callees: *const VectorStringAllocator,
+    ret: *mut vector<VariantI8I32, allocator<VariantI8I32>>,
+    callees: *const vector<string, allocator<string>>,
     wire_bytes: ModuleWireBytes,
     enabled_features: WasmEnabledFeatures,
     valid: bool,
     isolate: *mut Isolate,
 ) {
-    rt::scoped!(VectorI32VariantAllocator, results = VectorI32VariantAllocator::new());
+    rt::scoped!(vector<VariantI8I32, allocator<VariantI8I32>>, results = vector::<VariantI8I32, allocator<VariantI8I32>>::new());
     rt::object!(eager_compile = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, false));
     // Reference runs use extra compile settings (like non-determinism detection),
     // which would be removed and replaced with a new liftoff function without
@@ -177,7 +170,7 @@ pub unsafe fn perform_reference_run(
     rt::object!(
         no_liftoff_code_flushing = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).flush_liftoff_code, false)
     );
-    rt::object!(thrower = ErrorThrower::construct(isolate, c"WasmFuzzerSyncCompileReference".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"WasmFuzzerSyncCompileReference".as_ptr()));
     let mut max_steps = DEFAULT_MAX_FUZZER_EXECUTED_INSTRUCTIONS;
     // We aren't really debugging but this will prevent tier-up and other
     // "dynamic" behavior that we do not want to trigger during reference
@@ -188,43 +181,43 @@ pub unsafe fn perform_reference_run(
     if !compile_reference_module(isolate, wire_bytes.module_bytes(), &raw mut max_steps)
         .to_handle(&raw mut module_object)
     {
-        *ret = VectorI32VariantAllocator::new();
+        *ret = vector::<VariantI8I32, allocator<VariantI8I32>>::new();
         return;
     }
-    ErrorThrower::reset(thrower);
+    ErrorThrower::reset(&raw mut thrower);
     check!(!Isolate::has_exception(isolate), c"!isolate->has_exception()");
     let mut instance = DirectHandle::<WasmInstanceObject>::new();
     if !WasmEngine::sync_instantiate(
         get_wasm_engine(),
         isolate,
-        thrower,
+        &raw mut thrower,
         module_object,
         MaybeDirectHandle::<JSReceiver>::new(),
         MaybeDirectHandle::<Map>::new(),
     )
     .to_handle(&raw mut instance)
     {
-        check!(ErrorThrower::error(thrower), c"thrower.error()");
+        check!(ErrorThrower::error(&raw const thrower), c"thrower.error()");
         // The only reason to fail the second instantiation should be OOM. This can
         // happen e.g. for memories with a very big initial size especially on 32
         // bit platforms.
         check_2!(
-            strstr_str(ErrorThrower::error_msg(thrower), c"Out of memory".as_ptr()),
+            strstr_str(ErrorThrower::error_msg(&raw mut thrower), c"Out of memory".as_ptr()),
             c"strstr(thrower.error_msg(), \"Out of memory\")"
         );
-        *ret = VectorI32VariantAllocator::new();
+        *ret = vector::<VariantI8I32, allocator<VariantI8I32>>::new();
         return;
     }
     rt::object!(near_heap_limit = NearHeapLimitCallbackScope::construct(isolate));
     let mut i: u32 = 0;
-    while (i as usize) < VectorStringAllocator::size(callees) {
+    while (i as usize) < vector::<string, allocator<string>>::size(callees) {
         {
             // Before execution, there should be no dangling nondeterminism registered
             // on the engine.
             let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
                 direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(i as i32), isolate),
             )];
-            rt::scoped!(UniquePtrI8ArrayConst, exception = UniquePtrI8ArrayConst::new_2());
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *const i8>, exception = UniquePtrArray_2::<[i8; 0], *const i8>::new());
             let mut result = call_wasm_function_for_testing(
                 isolate,
                 instance,
@@ -248,7 +241,7 @@ pub unsafe fn perform_reference_run(
                 Isolate::cancel_terminate_execution(isolate);
                 break;
             }
-            if exception.to_bool_i8() {
+            if exception.to_bool() {
                 Isolate::cancel_terminate_execution(isolate);
                 if strcmp(exception.get(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
                     // There was a stack overflow, which may happen nondeterministically. We
@@ -256,16 +249,22 @@ pub unsafe fn perform_reference_run(
                     // it may not terminate.
                     break;
                 }
-                VectorI32VariantAllocator::emplace_back_str(&raw mut results, &mut exception.get());
+                vector::<VariantI8I32, allocator<VariantI8I32>>::emplace_back_17::<*const i8, *const i8, string, 1>(
+                    &raw mut results,
+                    &mut exception.get(),
+                );
             } else {
-                VectorI32VariantAllocator::emplace_back_i32_ref(&raw mut results, &raw mut result);
+                vector::<VariantI8I32, allocator<VariantI8I32>>::emplace_back_17::<i32, *mut i32, i32, 0>(
+                    &raw mut results,
+                    &raw mut result,
+                );
             }
         }
         i = i.wrapping_add(1);
     }
-    ErrorThrower::reset(thrower);
+    ErrorThrower::reset(&raw mut thrower);
     Isolate::clear_exception(isolate);
-    *ret = VectorI32VariantAllocator::new_move(&raw mut results);
+    *ret = vector::<VariantI8I32, allocator<VariantI8I32>>::new_move(&raw mut results);
 }
 
 pub unsafe fn configure_flags(isolate: *mut v8_isolate::Isolate) {
@@ -303,15 +302,15 @@ impl FlagConfiguration {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_inlining_ignore_call_counts, true);
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).wasm_inlining_budget,
-            (*V8_FLAGS.p()).wasm_inlining_budget.to_usize().wrapping_mul(5),
+            V8_FLAGS.wasm_inlining_budget.to_usize().wrapping_mul(5),
         );
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).wasm_inlining_max_size,
-            (*V8_FLAGS.p()).wasm_inlining_max_size.to_usize().wrapping_mul(5),
+            V8_FLAGS.wasm_inlining_max_size.to_usize().wrapping_mul(5),
         );
         FlagValue::<usize>::set(
             &raw mut (*V8_FLAGS.p()).wasm_inlining_factor,
-            (*V8_FLAGS.p()).wasm_inlining_factor.to_usize().wrapping_mul(5),
+            V8_FLAGS.wasm_inlining_factor.to_usize().wrapping_mul(5),
         );
         // Allow mixed old and new EH instructions in the same module for fuzzing,
         // to help us test the interaction between the two EH proposals without
@@ -345,8 +344,8 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
     // are saved as recursive groups as part of the type canonicalizer, but types
     // from previous runs just waste memory.
     reset_type_canonicalizer(isolate);
-    rt::scoped!(VectorStringAllocator, callees = VectorStringAllocator::new());
-    rt::scoped!(VectorStringAllocator, inlinees = VectorStringAllocator::new());
+    rt::scoped!(vector<string, allocator<string>>, callees = vector::<string, allocator<string>>::new());
+    rt::scoped!(vector<string, allocator<string>>, inlinees = vector::<string, allocator<string>>::new());
     let buffer = generate_wasm_module_for_deopt(zone, data, &raw mut callees, &raw mut inlinees).to_u8_vector();
     let wire_bytes = ModuleWireBytes::with_start(buffer.begin(), buffer.end());
     let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
@@ -369,66 +368,63 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
     // optimizing an inner wasm function, there can be a large amount of
     // parameters and returns with all kinds of types.
     let optimize_main_function =
-        VectorStringAllocator::empty(&raw const inlinees) || data.empty() || (*data.back() & 1) == 0;
+        vector::<string, allocator<string>>::empty(&raw const inlinees) || data.empty() || (*data.back() & 1) == 0;
     let assert_types = !data.empty() && (*data.back() & 2) != 0;
     rt::object!(
         assert_types_scope = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_assert_types, assert_types)
     );
-    if (*V8_FLAGS.p()).wasm_fuzzer_gen_test.to_bool() {
+    if V8_FLAGS.wasm_fuzzer_gen_test.to_bool() {
         rt::object!(os = StdoutStream::construct());
-        rt::object!(flags = basic_stringstream::construct());
-        basic_ostream::shl_usize(print_str(basic_ostream::shl_usize(print_str(basic_ostream::shl_usize(print_str((flags as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, c" --allow-natives-syntax --wasm-deopt --wasm-inlining-ignore-call-counts --wasm-sync-tier-up --wasm-inlining-budget=".as_ptr()), (*V8_FLAGS.p()).wasm_inlining_budget.to_usize()), c" --wasm-inlining-max-size=".as_ptr()), (*V8_FLAGS.p()).wasm_inlining_max_size.to_usize()), c" --wasm-inlining-factor=".as_ptr()), (*V8_FLAGS.p()).wasm_inlining_factor.to_usize());
+        rt::object!(flags = stringstream::construct());
+        ostream::shl_usize(print_str(ostream::shl_usize(print_str(ostream::shl_usize(print_str((flags as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c" --allow-natives-syntax --wasm-deopt --wasm-inlining-ignore-call-counts --wasm-sync-tier-up --wasm-inlining-budget=".as_ptr()), V8_FLAGS.wasm_inlining_budget.to_usize()), c" --wasm-inlining-max-size=".as_ptr()), V8_FLAGS.wasm_inlining_max_size.to_usize()), c" --wasm-inlining-factor=".as_ptr()), V8_FLAGS.wasm_inlining_factor.to_usize());
         // The deopt fuzzer generates a different call sequence.
         let emit_call_main = false;
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), flags);
+            rt::temp!(t, string);
+            stringstream::str(t.p(), flags);
             generate_test_case_stdout_stream(
                 os,
                 i_isolate,
                 wire_bytes,
                 valid,
                 emit_call_main,
-                <basic_string<i8>>::to_string_view(t.live()),
+                string::to_string_view(t.live()),
             );
         }
         // Emit helper.
-        print_str(os as *mut basic_ostream, c"let maybeThrows = (fct, ...args) => {\n  try {\n    print(fct(...args));\n  } catch (e) {\n    print(`caught ${e}`);\n  }\n};\n\n".as_ptr());
+        print_str(os as *mut ostream, c"let maybeThrows = (fct, ...args) => {\n  try {\n    print(fct(...args));\n  } catch (e) {\n    print(`caught ${e}`);\n  }\n};\n\n".as_ptr());
         // Emit calls for the different call target indices each followed by an
         // explicit tier-up.
-        rt::object!(
-            basic_string<i8>,
-            fct = <basic_string<i8>>::construct_with_s(c"instance.exports.".as_ptr(), rt::zeroed!(allocator<i8>))
-        );
-        {
-            rt::temp!(t, basic_string<i8>);
-            if optimize_main_function {
-                <basic_string<i8>>::construct_with_s(t.p(), c"main".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::scoped!(string, fct = string::with_s(c"instance.exports.".as_ptr(), rt::zeroed!(allocator<i8>)));
+        string::append(
+            &raw mut fct,
+            &rt::scoped(if optimize_main_function {
+                string::with_s(c"main".as_ptr(), rt::zeroed!(allocator<i8>))
             } else {
-                <basic_string<i8>>::construct_copy(t.p(), VectorStringAllocator::back(&raw mut inlinees));
-            }
-            <basic_string<i8>>::append(fct, t.live());
-        }
+                string::new_copy(vector::<string, allocator<string>>::back_mut(&raw mut inlinees))
+            })
+            .0,
+        );
         let mut i: usize = 0;
-        while i < VectorStringAllocator::size(&raw const callees) {
+        while i < vector::<string, allocator<string>>::size(&raw const callees) {
             print_str(
                 print_string(
                     print_str(
-                        basic_ostream::shl_usize(
-                            print_str(os as *mut basic_ostream, c"maybeThrows(instance.exports.main, ".as_ptr()),
+                        ostream::shl_usize(
+                            print_str(os as *mut ostream, c"maybeThrows(instance.exports.main, ".as_ptr()),
                             i,
                         ),
                         c");\n%WasmTierUpFunction(".as_ptr(),
                     ),
-                    fct,
+                    &raw const fct,
                 ),
                 c");\n".as_ptr(),
             );
             i += 1;
         }
-        basic_ostream::flush(os as *mut basic_ostream);
+        ostream::flush(os as *mut ostream);
     }
-    rt::object!(thrower = ErrorThrower::construct(i_isolate, c"WasmFuzzerSyncCompile".as_ptr()));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"WasmFuzzerSyncCompile".as_ptr()));
     let compiled: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t, CompileTimeImports);
         rt::temp!(t_2, UniqueArray<u8>);
@@ -441,7 +437,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            thrower,
+            &raw mut thrower,
             {
                 UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
                     unique_copy_of::<u8, ConstVector<u8>, ConstVector<u8>>(t_2.p(), buffer);
@@ -449,18 +445,15 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
                 });
                 t_3.live()
             },
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             MaybeDirectHandle::<Map>::new(),
         )
     };
     if !valid {
-        fatal!(c"Generated module should validate, but got: %s\n".as_ptr(), ErrorThrower::error_msg(thrower));
+        fatal!(c"Generated module should validate, but got: %s\n".as_ptr(), ErrorThrower::error_msg(&raw mut thrower));
     }
-    rt::object!(
-        VectorI32VariantAllocator,
-        reference_results = perform_reference_run(&raw const callees, wire_bytes, enabled_features, valid, i_isolate)
-    );
-    if VectorI32VariantAllocator::size(reference_results) < 2 {
+    rt::object!(vector<VariantI8I32, allocator<VariantI8I32>>, reference_results = perform_reference_run(&raw const callees, wire_bytes, enabled_features, valid, i_isolate));
+    if vector::<VariantI8I32, allocator<VariantI8I32>>::size(reference_results) < 2 {
         // If the first run already included non-determinism or aborted before
         // executing at least 2 callees (e.g. due to reaching max steps or stack
         // overflow), there isn't any value in compiling it as we need at least 2
@@ -473,7 +466,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
     if !WasmEngine::sync_instantiate(
         get_wasm_engine(),
         i_isolate,
-        thrower,
+        &raw mut thrower,
         module_object,
         MaybeDirectHandle::<JSReceiver>::new(),
         MaybeDirectHandle::<Map>::new(),
@@ -483,11 +476,11 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
         // The only reason to fail the second instantiation should be OOM. This can
         // happen e.g. for memories with a very big initial size especially on 32
         // bit platforms.
-        if !strstr_str(ErrorThrower::error_msg(thrower), c"Out of memory".as_ptr()).is_null() {
+        if !strstr_str(ErrorThrower::error_msg(&raw mut thrower), c"Out of memory".as_ptr()).is_null() {
             // Return -1 to not add this case to the corpus.
             return -1;
         }
-        fatal!(c"Second instantiation failed unexpectedly: %s".as_ptr(), ErrorThrower::error_msg(thrower));
+        fatal!(c"Second instantiation failed unexpectedly: %s".as_ptr(), ErrorThrower::error_msg(&raw mut thrower));
     }
     let main_function = get_exported_function(i_isolate, instance, c"main".as_ptr()).to_handle_checked();
     let mut function_to_optimize = WasmExportedFunctionData::function_index(
@@ -501,14 +494,14 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
     }
     let deopt_count_begin = WasmEngine::get_deopts_executed_count(get_wasm_engine());
     let mut deopt_count_previous_iteration = deopt_count_begin;
-    let num_callees = VectorI32VariantAllocator::size(reference_results);
+    let num_callees = vector::<VariantI8I32, allocator<VariantI8I32>>::size(reference_results);
     let mut i: u32 = 0;
     while (i as usize) < num_callees {
         {
             let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
                 direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(i as i32), i_isolate),
             )];
-            rt::scoped!(UniquePtrI8ArrayConst, exception = UniquePtrI8ArrayConst::new_2());
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *const i8>, exception = UniquePtrArray_2::<[i8; 0], *const i8>::new());
             let mut result_value = call_wasm_function_for_testing(
                 i_isolate,
                 instance,
@@ -524,14 +517,17 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
             if WasmEngine::clear_nondeterminism() {
                 return -1;
             }
-            rt::scoped!(VariantString, actual_result = VariantString::new());
-            if exception.to_bool_i8() {
-                VariantString::assign::<*const i8, 1, basic_string<i8>>(&raw mut actual_result, exception.get());
+            rt::scoped!(VariantI8I32, actual_result = VariantI8I32::new());
+            if exception.to_bool() {
+                VariantI8I32::assign_arg::<*const i8, 1>(&raw mut actual_result, exception.get());
             } else {
-                VariantString::assign::<*mut i32, 0, i32>(&raw mut actual_result, &raw mut result_value);
+                VariantI8I32::assign_arg::<*mut i32, 0>(&raw mut actual_result, &raw mut result_value);
             }
-            if ne(&raw const actual_result, VectorI32VariantAllocator::index(reference_results, i as usize)) {
-                basic_ostream::shl(
+            if ne(
+                &raw const actual_result,
+                vector::<VariantI8I32, allocator<VariantI8I32>>::index_mut(reference_results, i as usize),
+            ) {
+                ostream::shl(
                     print_i32(
                         print_str(
                             print_i32(
@@ -541,11 +537,14 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
                                             cerr.p(),
                                             c"Different results vs. reference run for callee ".as_ptr(),
                                         ),
-                                        VectorStringAllocator::index(&raw mut callees, i as usize),
+                                        vector::<string, allocator<string>>::index_mut(&raw mut callees, i as usize),
                                     ),
                                     c": \nReference: ".as_ptr(),
                                 ),
-                                VectorI32VariantAllocator::index(reference_results, i as usize),
+                                vector::<VariantI8I32, allocator<VariantI8I32>>::index_mut(
+                                    reference_results,
+                                    i as usize,
+                                ),
                             ),
                             c"\nActual: ".as_ptr(),
                         ),
@@ -555,7 +554,7 @@ pub unsafe fn fuzz_it(data: ConstVector<u8>) -> i32 {
                 );
                 let _cmp = cmp_eq_impl(
                     &raw const actual_result,
-                    VectorI32VariantAllocator::index(reference_results, i as usize),
+                    vector::<VariantI8I32, allocator<VariantI8I32>>::index_mut(reference_results, i as usize),
                 );
                 rt::check!(_cmp, v8_fatal, c"actual_result == reference_results[i]");
                 unreachable!();

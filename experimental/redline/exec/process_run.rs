@@ -14,9 +14,9 @@ use crate::imports::{
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
-use crate::lib::string::{add_move_str, basic_string};
-use crate::lib::utility::PairStringBasicStringConstStringBasicStringConst;
-use crate::lib::vector::{VectorI8PtrAllocator, VectorStringAllocator, VectorStringPairAllocatorString};
+use crate::lib::string::{add_str_string, string};
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorStringPairString, vector};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
@@ -41,27 +41,29 @@ pub struct ProcessResult {
     pub timed_out: bool,
     pub wall_us: usize,
     /// at most max_stderr bytes
-    pub stderr_text: basic_string<i8>,
+    pub stderr_text: string,
     /// why it could not be spawned
-    pub error: basic_string<i8>,
+    pub error: string,
 }
 
 impl ProcessResult {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).started = false;
-        (*this).exit_code = 0;
-        (*this).signal = 0;
-        (*this).timed_out = false;
-        (*this).wall_us = 0;
-        <basic_string<i8>>::construct(&raw mut (*this).stderr_text);
-        <basic_string<i8>>::construct(&raw mut (*this).error);
+    pub unsafe fn new() -> Self {
+        Self {
+            started: false,
+            exit_code: 0,
+            signal: 0,
+            timed_out: false,
+            wall_us: 0,
+            stderr_text: string::new(),
+            error: string::new(),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).error);
-        <basic_string<i8>>::destroy(&raw mut (*this).stderr_text);
+        string::destroy(&raw mut (*this).error);
+        string::destroy(&raw mut (*this).stderr_text);
     }
 }
 
@@ -73,75 +75,84 @@ impl rt::Destroy for ProcessResult {
 /// `args` without argv[0]; `env` is the complete environment of the child.
 pub unsafe fn run_process(
     ret: *mut ProcessResult,
-    executable: *const basic_string<i8>,
-    args: *const VectorStringAllocator,
-    env: *const VectorStringPairAllocatorString,
+    executable: *const string,
+    args: *const vector<string, allocator<string>>,
+    env: *const VectorStringPairString,
     timeout_us: usize,
     max_stderr: usize,
 ) {
-    ProcessResult::construct(ret);
+    *ret = ProcessResult::new();
     let _result = rt::guard(ret);
     let mut err_pipe = rt::room!([i32; 2]);
     if pipe2(&raw mut err_pipe as *mut i32, 0o2000000) != 0 {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str_string(
                 t_2.p(),
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"pipe2: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 strerror(*__errno_location()),
             );
-            <basic_string<i8>>::assign_move(&raw mut (*ret).error, t_2.live());
+            string::assign_move(&raw mut (*ret).error, t_2.live());
         }
         core::mem::forget(_result);
         return;
     }
-    rt::scoped!(VectorStringAllocator, argv_storage = VectorStringAllocator::new());
-    VectorStringAllocator::reserve(&raw mut argv_storage, VectorStringAllocator::size(args).wrapping_add(1));
-    VectorStringAllocator::push_back_string_basic_string_2(&raw mut argv_storage, executable);
-    VectorStringAllocator::insert_with_last_string_ptr___wrap_iter(
+    rt::scoped!(vector<string, allocator<string>>, argv_storage = vector::<string, allocator<string>>::new());
+    vector::<string, allocator<string>>::reserve(
         &raw mut argv_storage,
-        __wrap_iter::<*const basic_string<i8>>::from_ptr(VectorStringAllocator::end(&raw mut argv_storage)),
-        VectorStringAllocator::begin_const(args),
-        VectorStringAllocator::end_const(args),
+        vector::<string, allocator<string>>::size(args).wrapping_add(1),
     );
-    rt::scoped!(VectorI8PtrAllocator, argv = VectorI8PtrAllocator::new());
-    VectorI8PtrAllocator::reserve(&raw mut argv, VectorStringAllocator::size(&raw const argv_storage).wrapping_add(1));
+    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut argv_storage, executable);
+    vector::<string, allocator<string>>::insert_copy_with_last_string(
+        &raw mut argv_storage,
+        __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::end_mut(&raw mut argv_storage)),
+        vector::<string, allocator<string>>::begin(args),
+        vector::<string, allocator<string>>::end(args),
+    );
+    rt::scoped!(vector<*mut i8, allocator<*mut i8>>, argv = vector::<*mut i8, allocator<*mut i8>>::new());
+    vector::<*mut i8, allocator<*mut i8>>::reserve(
+        &raw mut argv,
+        vector::<string, allocator<string>>::size(&raw const argv_storage).wrapping_add(1),
+    );
     for s in rt::each(
-        VectorStringAllocator::begin(&raw mut argv_storage).__i,
-        VectorStringAllocator::end(&raw mut argv_storage).__i,
+        vector::<string, allocator<string>>::begin_mut(&raw mut argv_storage).__i,
+        vector::<string, allocator<string>>::end_mut(&raw mut argv_storage).__i,
     ) {
-        VectorI8PtrAllocator::push_back_move_move(&raw mut argv, <basic_string<i8>>::data_mut(s));
+        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut argv, string::data_mut(s));
     }
-    VectorI8PtrAllocator::push_back_move_move(&raw mut argv, std::ptr::null_mut::<i8>());
-    rt::scoped!(VectorStringAllocator, env_storage = VectorStringAllocator::new());
-    VectorStringAllocator::reserve(&raw mut env_storage, VectorStringPairAllocatorString::size(env));
-    let mut begin = VectorStringPairAllocatorString::begin_const(env);
-    let end = VectorStringPairAllocatorString::end_const(env);
-    while !eq_wrap_iter_wrap_iter::<PairStringBasicStringConstStringBasicStringConst>(begin, end) {
+    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut argv, std::ptr::null_mut::<i8>());
+    rt::scoped!(vector<string, allocator<string>>, env_storage = vector::<string, allocator<string>>::new());
+    vector::<string, allocator<string>>::reserve(&raw mut env_storage, VectorStringPairString::size(env));
+    let mut begin = VectorStringPairString::begin(env);
+    let end = VectorStringPairString::end(env);
+    while !eq_wrap_iter_wrap_iter::<pair<string, string>>(begin, end) {
         {
             let parts = begin.deref();
             let key = &raw const (*parts).first;
             let value = &raw const (*parts).second;
-            rt::object!(basic_string<i8>, entry = <basic_string<i8>>::construct_copy(key));
-            <basic_string<i8>>::add_assign_i8(entry, b'=' as i8);
-            <basic_string<i8>>::add_assign(entry, value);
-            VectorStringAllocator::push_back_move_string_basic_string(&raw mut env_storage, entry);
+            rt::scoped!(string, entry = string::new_copy(key));
+            string::add_assign_i8(&raw mut entry, b'=' as i8);
+            string::add_assign(&raw mut entry, value);
+            vector::<string, allocator<string>>::push_back(&raw mut env_storage, &raw mut entry);
         }
-        __wrap_iter::<*const PairStringBasicStringConstStringBasicStringConst>::inc(&raw mut begin);
+        __wrap_iter::<*const pair<string, string>>::inc(&raw mut begin);
     }
-    rt::scoped!(VectorI8PtrAllocator, envp = VectorI8PtrAllocator::new());
-    VectorI8PtrAllocator::reserve(&raw mut envp, VectorStringAllocator::size(&raw const env_storage).wrapping_add(1));
+    rt::scoped!(vector<*mut i8, allocator<*mut i8>>, envp = vector::<*mut i8, allocator<*mut i8>>::new());
+    vector::<*mut i8, allocator<*mut i8>>::reserve(
+        &raw mut envp,
+        vector::<string, allocator<string>>::size(&raw const env_storage).wrapping_add(1),
+    );
     for s in rt::each(
-        VectorStringAllocator::begin(&raw mut env_storage).__i,
-        VectorStringAllocator::end(&raw mut env_storage).__i,
+        vector::<string, allocator<string>>::begin_mut(&raw mut env_storage).__i,
+        vector::<string, allocator<string>>::end_mut(&raw mut env_storage).__i,
     ) {
-        VectorI8PtrAllocator::push_back_move_move(&raw mut envp, <basic_string<i8>>::data_mut(s));
+        vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut envp, string::data_mut(s));
     }
-    VectorI8PtrAllocator::push_back_move_move(&raw mut envp, std::ptr::null_mut::<i8>());
+    vector::<*mut i8, allocator<*mut i8>>::push_back_move(&raw mut envp, std::ptr::null_mut::<i8>());
     rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
     posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
     posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
@@ -157,11 +168,11 @@ pub unsafe fn run_process(
     let clock = Stopwatch::new();
     let rc = posix_spawn(
         &raw mut pid,
-        <basic_string<i8>>::c_str(executable),
+        string::c_str(executable),
         actions,
         attr,
-        VectorI8PtrAllocator::data(&raw mut argv),
-        VectorI8PtrAllocator::data(&raw mut envp),
+        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut argv),
+        vector::<*mut i8, allocator<*mut i8>>::data_mut(&raw mut envp),
     );
     posix_spawn_file_actions_destroy(actions);
     posix_spawnattr_destroy(attr);
@@ -169,17 +180,17 @@ pub unsafe fn run_process(
     if rc != 0 {
         close(err_pipe[0]);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str_string(
                 t_2.p(),
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 strerror(rc),
             );
-            <basic_string<i8>>::assign_move(&raw mut (*ret).error, t_2.live());
+            string::assign_move(&raw mut (*ret).error, t_2.live());
         }
         core::mem::forget(_result);
         return;
@@ -207,10 +218,10 @@ pub unsafe fn run_process(
         if ready <= 0 {
             continue;
         }
-        let n = read(err_pipe[0], buffer as *mut rt::c_void, size_of::<[i8; 8192]>());
+        let n = read(err_pipe[0], buffer as *mut rt::c_void, rt::len(buffer));
         if n > 0 {
-            let room = max_stderr.wrapping_sub(max_stderr.min(<basic_string<i8>>::size(&raw const (*ret).stderr_text)));
-            <basic_string<i8>>::append_with_n(&raw mut (*ret).stderr_text, buffer as *const i8, room.min(n as usize));
+            let room = max_stderr.wrapping_sub(max_stderr.min(string::size(&raw const (*ret).stderr_text)));
+            string::append_with_n(&raw mut (*ret).stderr_text, buffer as *const i8, room.min(n as usize));
         } else if n == 0 || *__errno_location() != 4 {
             open = false;
         }

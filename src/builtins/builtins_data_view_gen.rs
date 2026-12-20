@@ -4,7 +4,7 @@
 //
 // From src/builtins/builtins-data-view-gen.h
 
-use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitFieldBool0U32};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_8, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::{Int8T, RawPtrT, TNode, Uint32T, Uint8T, UintPtrT, Word32T};
@@ -86,7 +86,7 @@ impl DataViewBuiltinsAssembler {
     #[inline]
     pub unsafe fn data_view_decode_bigint_sign(this: *mut Self, value: TNode<BigInt>) -> TNode<Uint32T> {
         let bitfield = CodeStubAssembler::load_bigint_bitfield(this as *mut CodeStubAssembler, value);
-        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { BitFieldBool0U32::MASK_BOOL }>(
+        CodeStubAssembler::decode_word32::<{ BIT_FIELD_SHIFT_0 }, { <BitField<bool, 0, 1>>::MASK_BOOL }>(
             this as *mut CodeStubAssembler,
             bitfield,
         )

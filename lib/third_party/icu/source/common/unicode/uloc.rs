@@ -23,28 +23,25 @@
 // From third_party/icu/source/common/unicode/uloc.h
 
 pub type ULocDataLocaleType = u32;
-/// * This is locale the data actually comes from
+/// This is locale the data actually comes from
 /// @stable ICU 2.1
 pub const ULOC_ACTUAL_LOCALE: ULocDataLocaleType = 0;
-/// * This is the most specific locale supported by ICU
+/// This is the most specific locale supported by ICU
 /// @stable ICU 2.1
 pub const ULOC_VALID_LOCALE: ULocDataLocaleType = 1;
-/// * This is the requested locale
+/// This is the requested locale
 /// @deprecated ICU 2.8
 pub const ULOC_REQUESTED_LOCALE: ULocDataLocaleType = 2;
-/// *
 /// One more than the highest normal ULocDataLocaleType value.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
 pub const ULOC_DATA_LOCALE_TYPE_LIMIT: ULocDataLocaleType = 3;
 
 pub type ULocAvailableType = u32;
-/// *
 /// Locales that return data when passed to ICU APIs,
 /// but not including legacy or alias locales.
 ///
 /// @stable ICU 65
 pub const ULOC_AVAILABLE_DEFAULT: ULocAvailableType = 0;
-/// *
 /// Legacy or alias locales that return data when passed to ICU APIs.
 /// Examples of supported legacy or alias locales:
 ///
@@ -60,12 +57,10 @@ pub const ULOC_AVAILABLE_DEFAULT: ULocAvailableType = 0;
 ///
 /// @stable ICU 65
 pub const ULOC_AVAILABLE_ONLY_LEGACY_ALIASES: ULocAvailableType = 1;
-/// *
 /// The union of the locales in ULOC_AVAILABLE_DEFAULT and
 /// ULOC_AVAILABLE_ONLY_LEGACY_ALIAS.
 ///
 /// @stable ICU 65
 pub const ULOC_AVAILABLE_WITH_LEGACY_ALIASES: ULocAvailableType = 2;
-/// *
 /// @internal
 pub const ULOC_AVAILABLE_COUNT: ULocAvailableType = 3;

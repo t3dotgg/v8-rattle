@@ -4,7 +4,9 @@
 //
 // From src/base/address-region.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::compiler::operator::PrintOpcode;
+use crate::src::handles::handles::New;
 
 /// Helper class representing an address region of certain size.
 #[repr(C)]
@@ -74,25 +76,14 @@ impl AddressRegion {
     pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address && self.size == other.size }
 }
 
-pub trait New<T, U>: Sized {
-    unsafe fn new(object: T, isolate: U) -> Self;
-}
-
-impl New<usize, usize> for AddressRegion {
-    #[inline(always)]
-    unsafe fn new(address: usize, size: usize) -> Self { AddressRegion::with_address(address, size) }
-}
-
-pub trait PrintOpcode<T>: Sized {
-    unsafe fn print_opcode(os: *mut basic_ostream, opcode: T) -> *mut basic_ostream;
-}
+rt::forward!(AddressRegion as New<usize, usize>: new(address: usize, size: usize) -> Self = Self::with_address);
 
 #[inline]
-pub unsafe fn print_address_region(out: *mut basic_ostream, region: AddressRegion) -> *mut basic_ostream {
+pub unsafe fn print_address_region(out: *mut ostream, region: AddressRegion) -> *mut ostream {
     print_str(
-        basic_ostream::shl_usize(
+        ostream::shl_usize(
             print_str(
-                basic_ostream::shl_void(print_str(out, c"[".as_ptr()), region.begin() as *mut rt::c_void),
+                ostream::shl_void(print_str(out, c"[".as_ptr()), region.begin() as *mut rt::c_void),
                 c"+".as_ptr(),
             ),
             region.size(),
@@ -101,7 +92,4 @@ pub unsafe fn print_address_region(out: *mut basic_ostream, region: AddressRegio
     )
 }
 
-impl PrintOpcode<AddressRegion> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(out: Self, region: AddressRegion) -> Self { print_address_region(out, region) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AddressRegion>: print_opcode(out: Self, region: AddressRegion) -> Self = print_address_region);

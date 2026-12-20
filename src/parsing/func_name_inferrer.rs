@@ -5,13 +5,15 @@
 //
 // From src/parsing/func-name-inferrer.cc, src/parsing/func-name-inferrer.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::vector::VectorFunctionLiteral;
+use crate::include::v8_maybe::New;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::ast::ast::FunctionLiteral;
 use crate::src::ast::ast_value_factory::{AstConsString, AstRawString, AstValueFactory};
 use crate::src::base::logging::{check, check_gt_3, unreachable};
-use crate::src::base::pointer_with_payload::PointerWithPayloadAstRawString;
+use crate::src::base::pointer_with_payload::PointerWithPayload;
 use crate::src::base::small_vector::SmallVector;
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::strings::unicode::Uppercase;
 
 /// FuncNameInferrer is a stateful class that is used to perform name
@@ -29,14 +31,14 @@ use crate::src::strings::unicode::Uppercase;
 pub struct FuncNameInferrer {
     pub ast_value_factory: *mut AstValueFactory,
     pub names_stack: SmallVector<FuncNameInferrerName, 8>,
-    pub funcs_to_infer: VectorFunctionLiteral,
+    pub funcs_to_infer: vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
     pub scope_depth: usize,
 }
 
 impl FuncNameInferrer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorFunctionLiteral::destroy(&raw mut (*this).funcs_to_infer);
+        vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::destroy(&raw mut (*this).funcs_to_infer);
         <SmallVector<FuncNameInferrerName, 8>>::destroy(&raw mut (*this).names_stack);
     }
 }
@@ -81,21 +83,23 @@ pub enum NameType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncNameInferrerName {
-    pub name_and_type: PointerWithPayloadAstRawString,
+    pub name_and_type: PointerWithPayload<AstRawString, NameType, 2>,
 }
 
 impl FuncNameInferrerName {
     /// Needed for names_stack.resize()
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { name_and_type: PointerWithPayloadAstRawString::new() };
+        let this = Self { name_and_type: PointerWithPayload::<AstRawString, NameType, 2>::new() };
         unreachable!()
     }
 
     #[inline]
     pub unsafe fn with_name(name: *const AstRawString, type_: NameType) -> Self {
         Self {
-            name_and_type: PointerWithPayloadAstRawString::with_pointer_and_payload::<*const AstRawString>(name, type_),
+            name_and_type: PointerWithPayload::<AstRawString, NameType, 2>::with_pointer_and_payload::<
+                *const AstRawString,
+            >(name, type_),
         }
     }
 
@@ -103,7 +107,7 @@ impl FuncNameInferrerName {
     pub unsafe fn name(self) -> *const AstRawString { self.name_and_type.get_pointer_ast_raw_string() }
 
     #[inline]
-    pub unsafe fn type_(self) -> NameType { self.name_and_type.get_payload_name_type() }
+    pub unsafe fn type_(self) -> NameType { self.name_and_type.get_payload() }
 }
 
 impl FuncNameInferrer {
@@ -115,21 +119,28 @@ impl FuncNameInferrer {
     #[inline]
     pub unsafe fn add_function(this: *mut Self, func_to_infer: *mut FunctionLiteral) {
         if Self::is_open(this) {
-            VectorFunctionLiteral::push_back(&raw mut (*this).funcs_to_infer, func_to_infer);
+            vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::push_back_copy(
+                &raw mut (*this).funcs_to_infer,
+                func_to_infer,
+            );
         }
     }
 
     #[inline]
     pub unsafe fn remove_last_function(this: *mut Self) {
-        if Self::is_open(this) && !VectorFunctionLiteral::empty(&raw const (*this).funcs_to_infer) {
-            VectorFunctionLiteral::pop_back(&raw mut (*this).funcs_to_infer);
+        if Self::is_open(this)
+            && !vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::empty(
+                &raw const (*this).funcs_to_infer,
+            )
+        {
+            vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::pop_back(&raw mut (*this).funcs_to_infer);
         }
     }
 
     /// Infers a function name and leaves names collection state.
     #[inline]
     pub unsafe fn infer(this: *mut Self) {
-        if !VectorFunctionLiteral::empty(&raw const (*this).funcs_to_infer) {
+        if !vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::empty(&raw const (*this).funcs_to_infer) {
             Self::infer_functions_names(this);
         }
     }
@@ -138,24 +149,21 @@ impl FuncNameInferrer {
 impl NameType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn name_type(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::VariableName as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-impl New for FuncNameInferrerName {
-    #[inline(always)]
-    unsafe fn new() -> Self { FuncNameInferrerName::new() }
-}
+rt::forward!(FuncNameInferrerName as New: new() -> Self = Self::new);
 
 impl FuncNameInferrer {
     pub unsafe fn construct(this: *mut Self, ast_value_factory: *mut AstValueFactory) {
         (*this).ast_value_factory = ast_value_factory;
-        <SmallVector<FuncNameInferrerName, 8>>::construct_3(&raw mut (*this).names_stack);
-        (*this).funcs_to_infer = VectorFunctionLiteral::new();
+        <SmallVector<FuncNameInferrerName, 8>>::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).names_stack);
+        (*this).funcs_to_infer = vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::new();
         (*this).scope_depth = 0;
     }
 
@@ -200,7 +208,7 @@ impl FuncNameInferrer {
             );
             check!(
                 AstRawString::is_one_byte_equal_to(
-                    (*<SmallVector<FuncNameInferrerName, 8>>::back(&raw mut (*this).names_stack)).name(),
+                    (*<SmallVector<FuncNameInferrerName, 8>>::back_mut(&raw mut (*this).names_stack)).name(),
                     c"async".as_ptr()
                 ),
                 c"names_stack_.back().name()->IsOneByteEqualTo(\"async\")"
@@ -215,13 +223,13 @@ impl FuncNameInferrer {
             return AstValueFactory::empty_cons_string((*this).ast_value_factory);
         }
         let result = AstValueFactory::new_cons_string((*this).ast_value_factory);
-        let mut it = <SmallVector<FuncNameInferrerName, 8>>::begin(&raw mut (*this).names_stack);
-        while it != <SmallVector<FuncNameInferrerName, 8>>::end(&raw mut (*this).names_stack) {
+        let mut it = <SmallVector<FuncNameInferrerName, 8>>::begin_mut(&raw mut (*this).names_stack);
+        while it != <SmallVector<FuncNameInferrerName, 8>>::end_mut(&raw mut (*this).names_stack) {
             // Advance the iterator to be able to peek the next value.
             let current = it;
             it = it.add(1);
             // Skip consecutive variable declarations.
-            if it != <SmallVector<FuncNameInferrerName, 8>>::end(&raw mut (*this).names_stack)
+            if it != <SmallVector<FuncNameInferrerName, 8>>::end_mut(&raw mut (*this).names_stack)
                 && matches!((*current).type_(), NameType::VariableName)
                 && matches!((*it).type_(), NameType::VariableName)
             {
@@ -241,11 +249,13 @@ impl FuncNameInferrer {
     pub unsafe fn infer_functions_names(this: *mut Self) {
         let func_name = Self::make_name_from_stack(this);
         for func in rt::values(
-            VectorFunctionLiteral::begin(&raw mut (*this).funcs_to_infer).__i,
-            VectorFunctionLiteral::end(&raw mut (*this).funcs_to_infer).__i,
+            vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::begin_mut(&raw mut (*this).funcs_to_infer)
+                .__i,
+            vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::end_mut(&raw mut (*this).funcs_to_infer)
+                .__i,
         ) {
             FunctionLiteral::set_raw_inferred_name(func, func_name);
         }
-        VectorFunctionLiteral::resize(&raw mut (*this).funcs_to_infer, 0);
+        vector::<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>::resize(&raw mut (*this).funcs_to_infer, 0);
     }
 }

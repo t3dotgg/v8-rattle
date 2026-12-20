@@ -7,8 +7,8 @@
 impl MicrotasksPolicy {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn microtasks_policy(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Explicit as i32 || number > Self::Auto as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

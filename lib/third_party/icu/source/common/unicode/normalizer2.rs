@@ -26,7 +26,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::Edits;
 
-/// *
 /// Unicode normalization functionality for standard Unicode normalization or
 /// for using custom mapping tables.
 /// All instances of this class are unmodifiable/immutable.

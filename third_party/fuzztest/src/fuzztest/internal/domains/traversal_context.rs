@@ -27,147 +27,147 @@ use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::json::value::Value;
 use crate::lib::map::MapValueString;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::variant::VariantElementOfImplCorpusTypeI8;
-use crate::lib::vector::{VectorFuzzBinopOpAllocator, VectorStringAllocator, VectorU16Allocator, VectorWasmType, vector};
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::lib::set::SetI32Allocator;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleI8Variant, TupleInRangeImpl, TupleOneOfImpl};
+use crate::lib::vector::vector;
+use crate::src::base::flags::Flags;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::lib::vector::VectorBoolAllocator;
+use crate::src::copies::lib::vector::VectorBool;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::{Nullability, ValueType};
+use crate::test_::unittests::copies::lib::tuple::TupleI8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::resource_exhausted_error;
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::domain_core::{IndirectDomain, OwningDomain};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImplU8InRangeImplSourceModuleSpec, AggregateOfImplU8InRangeImplU8,
+    AggregateOfImplWasmOpcodeElementOfImplSimd128, AggregateOfImplWasmOpcodeElementOfImplWasmOpcode,
+};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImplGenericKind, ElementOfImplWasmOpcode,
+};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImplConstructorOfClosure, OneOfImplFlag, OneOfImplI32, OneOfImplI8, OneOfImplRecursionGroup, OneOfImplU32,
+};
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::type_support::{
+    get_type_name_arbitrary_binop_structure_closure, get_type_name_arbitrary_flags_closure,
+    get_type_name_arbitrary_float32_closure, get_type_name_arbitrary_json_primitive_closure,
+    get_type_name_arbitrary_json_primitive_closure_2, get_type_name_arbitrary_json_primitive_closure_3,
+    get_type_name_arbitrary_simd_closure, get_type_name_array_type_aggregate_of_impl,
+    get_type_name_bool_arbitrary_impl, get_type_name_bool_element_of_impl, get_type_name_constructor_of_closure,
+    get_type_name_constructor_of_closure_2, get_type_name_constructor_of_closure_3,
+    get_type_name_constructor_of_closure_4, get_type_name_constructor_of_closure_5,
+    get_type_name_constructor_of_closure_one_of_impl, get_type_name_default_export_kind_element_of_impl,
+    get_type_name_driver_action_kind_element_of_impl, get_type_name_driver_action_spec_aggregate_of_impl,
+    get_type_name_driver_action_spec_vector, get_type_name_edge_kind_element_of_impl,
+    get_type_name_edge_spec_aggregate_of_impl, get_type_name_edge_spec_vector,
+    get_type_name_ext_mul_pairwise_tree_closure, get_type_name_f64, get_type_name_field_type_aggregate_of_impl,
+    get_type_name_field_type_vector, get_type_name_flag_bit_flag_combination_of_impl, get_type_name_flag_one_of_impl,
+    get_type_name_flags_domain, get_type_name_flags_filter_impl, get_type_name_float32, get_type_name_fn,
+    get_type_name_fn_2, get_type_name_fn_3, get_type_name_function_type_aggregate_of_impl,
+    get_type_name_function_type_variant, get_type_name_fuzz_binop_op_domain, get_type_name_fuzz_binop_op_domain_2,
+    get_type_name_fuzz_binop_op_filter_impl, get_type_name_fuzz_binop_op_sequence_container_of_impl,
+    get_type_name_fuzz_ext_mul_pairwise_tree_domain, get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl,
+    get_type_name_fuzz_ext_mul_pairwise_tree_one_of_impl, get_type_name_generic_kind_element_of_impl,
+    get_type_name_generic_kind_variant, get_type_name_i32_aggregate_of_impl_array,
+    get_type_name_i32_aggregate_of_impl_set, get_type_name_i32_aggregate_of_impl_tuple,
+    get_type_name_i32_aggregate_of_impl_tuple_2, get_type_name_i32_aggregate_of_impl_tuple_3,
+    get_type_name_i32_aggregate_of_impl_vector, get_type_name_i32_arbitrary_impl,
+    get_type_name_i32_associative_container_of_impl, get_type_name_i32_element_of_impl,
+    get_type_name_i32_in_range_impl, get_type_name_i32_one_of_impl, get_type_name_i32_sequence_container_of_impl,
+    get_type_name_i8_arbitrary_impl, get_type_name_i8_element_of_impl, get_type_name_i8_in_range_impl,
+    get_type_name_i8_one_of_impl, get_type_name_in_regexp_impl,
+    get_type_name_module_aggregate_of_impl_aggregate_of_impl, get_type_name_module_aggregate_of_impl_vector,
+    get_type_name_module_domain, get_type_name_module_graph_spec_aggregate_of_impl,
+    get_type_name_module_graph_spec_tuple_aggregate_of_impl, get_type_name_module_sequence_container_of_impl,
+    get_type_name_nullability_element_of_impl, get_type_name_num_type_aggregate_of_impl,
+    get_type_name_num_type_variant, get_type_name_op_kind_element_of_impl, get_type_name_pattern_node,
+    get_type_name_recursion_group_aggregate_of_impl, get_type_name_recursion_group_one_of_impl,
+    get_type_name_recursion_group_sequence_container_of_impl, get_type_name_shared_flag,
+    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl,
+    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl_2,
+    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl_3, get_type_name_simd128_aggregate_of_impl_tuple,
+    get_type_name_simd128_domain, get_type_name_source_module_spec_aggregate_of_impl,
+    get_type_name_source_module_spec_vector, get_type_name_stmt_spec_aggregate_of_impl, get_type_name_stmt_spec_vector,
+    get_type_name_string_aggregate_of_impl_pair, get_type_name_string_aggregate_of_impl_tuple,
+    get_type_name_string_aggregate_of_impl_tuple_2, get_type_name_string_aggregate_of_impl_tuple_3,
+    get_type_name_string_aggregate_of_impl_tuple_4, get_type_name_string_aggregate_of_impl_tuple_5,
+    get_type_name_string_associative_container_of_impl, get_type_name_string_sequence_container_of_impl,
+    get_type_name_string_sequence_container_of_impl_2, get_type_name_struct_type_aggregate_of_impl,
+    get_type_name_sub_type_vector, get_type_name_synthetic_module_kind_element_of_impl,
+    get_type_name_synthetic_module_kind_vector, get_type_name_then_export_spec_aggregate_of_impl,
+    get_type_name_then_settle_kind_element_of_impl, get_type_name_u16_arbitrary_impl, get_type_name_u16_domain,
+    get_type_name_u16_element_of_impl, get_type_name_u16_one_of_impl, get_type_name_u16_sequence_container_of_impl,
+    get_type_name_u16_sequence_container_of_impl_2, get_type_name_u16_sequence_container_of_impl_3,
+    get_type_name_u32_arbitrary_impl, get_type_name_u32_element_of_impl, get_type_name_u32_in_range_impl,
+    get_type_name_u32_one_of_impl, get_type_name_u8_aggregate_of_impl, get_type_name_u8_arbitrary_impl,
+    get_type_name_u8_domain, get_type_name_u8_element_of_impl, get_type_name_u8_in_range_impl,
+    get_type_name_u8_one_of_impl, get_type_name_u8_sequence_container_of_impl,
+    get_type_name_u8_sequence_container_of_impl_2, get_type_name_u8_sequence_container_of_impl_3,
+    get_type_name_untyped_domain_concept, get_type_name_val_type_vector, get_type_name_value_domain,
+    get_type_name_value_element_of_impl, get_type_name_value_indirect_domain, get_type_name_value_one_of_impl,
+    get_type_name_value_one_of_impl_2, get_type_name_value_owning_domain,
+    get_type_name_value_sequence_container_of_impl, get_type_name_value_type_element_of_impl,
+    get_type_name_wasm_opcode_aggregate_of_impl, get_type_name_wasm_opcode_aggregate_of_impl_2,
+    get_type_name_wasm_opcode_aggregate_of_impl_3, get_type_name_wasm_opcode_aggregate_of_impl_4,
+    get_type_name_wasm_opcode_aggregate_of_impl_5, get_type_name_wasm_opcode_aggregate_of_impl_6,
+    get_type_name_wasm_opcode_element_of_impl, get_type_name_wrapper_kind_element_of_impl,
 };
 use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytesClosure;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::Module;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{IndirectDomain, OwningDomain};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplEdgeSpec,
-    AggregateOfImplFieldTypeAggregateOfImpl, AggregateOfImplFieldTypeVectorSequenceContainerOfImpl, AggregateOfImplFn,
-    AggregateOfImplI32ArbitraryImpl, AggregateOfImplI32ArbitraryImplBool, AggregateOfImplI32ArbitraryImplI32,
-    AggregateOfImplI32InRangeImpl, AggregateOfImplI32SetAssociativeContainerOfImpl,
-    AggregateOfImplI32VectorSequenceContainerOfImpl, AggregateOfImplModule, AggregateOfImplModuleGraphSpec,
-    AggregateOfImplPatternNodeU16, AggregateOfImplPatternNodeU8, AggregateOfImplRecursionGroup,
-    AggregateOfImplSimd128ArrayAggregateOfImpl, AggregateOfImplSimd128Domain, AggregateOfImplSimd128DomainSimd128,
-    AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplSourceModuleSpec,
-    AggregateOfImplStringArbitraryImplStringPair, AggregateOfImplStringArbitraryImplStringTuple,
-    AggregateOfImplStringSequenceContainerOfImpl, AggregateOfImplSubType, AggregateOfImplThenSettleKind,
-    AggregateOfImplU8ArbitraryImpl, AggregateOfImplU8InRangeImpl, AggregateOfImplValType, AggregateOfImplValueType,
-    AggregateOfImplWasmOpcode, AggregateOfImplWasmOpcodeBool, AggregateOfImplWasmOpcodeFuzzBinopOp,
-    AggregateOfImplWasmOpcodeSimd128, AggregateOfImplWasmOpcodeWasmOpcode,
-    AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl, AggregateOfImplWrapperKind,
+    AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplDriverActionSpec,
+    AggregateOfImplFieldType, AggregateOfImplFloat32, AggregateOfImplFn, AggregateOfImplI32,
+    AggregateOfImplI32ArbitraryImpl, AggregateOfImplI32InRangeImplSimd128, AggregateOfImplI32InRangeImplWasmOpcode,
+    AggregateOfImplI32Set, AggregateOfImplI32Vector, AggregateOfImplModule, AggregateOfImplModuleGraphSpec,
+    AggregateOfImplOpKind, AggregateOfImplRecursionGroup, AggregateOfImplSimd128,
+    AggregateOfImplSimd128DomainFuzzBinopOp, AggregateOfImplSimd128DomainSimd128,
+    AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplStringStringBasicString,
+    AggregateOfImplStringStringSequenceContainerOfImpl, AggregateOfImplStringValue, AggregateOfImplSubType,
+    AggregateOfImplU16, AggregateOfImplU8, AggregateOfImplU8ArbitraryImpl, AggregateOfImplU8Domain,
+    AggregateOfImplU8SequenceContainerOfImplBool, AggregateOfImplU8SequenceContainerOfImplI32, AggregateOfImplValType,
+    AggregateOfImplWasmOpcode, AggregateOfImplYes, AggregateOfImpl_2, NewWithOther,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, AssociativeContainerOfImplI32, SequenceContainerOfImpl,
-    SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl,
-    SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl,
-    SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl,
-    SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl,
-    SequenceContainerOfImplConstructorOfClosureSubType, SequenceContainerOfImplConstructorOfClosureValType,
-    SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplFieldType,
-    SequenceContainerOfImplFuzzBinopOp, SequenceContainerOfImplI32, SequenceContainerOfImplI8ArbitraryImpl,
-    SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplModule, SequenceContainerOfImplRecursionGroup,
-    SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
-    SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU16, SequenceContainerOfImplU8,
-    SequenceContainerOfImplValue,
+    AssociativeContainerOfImpl, FailWithBudgetExceeded, FailWithBudgetExceeded_2, FailWithBudgetExceeded_3,
+    FailWithBudgetExceeded_4, SequenceContainerOfImpl, SequenceContainerOfImplArbitraryBytesClosureU16,
+    SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl, SequenceContainerOfImplArbitraryBytesClosureU8,
+    SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl, SequenceContainerOfImplConstructorOfClosureSubType,
+    SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplDriverActionSpec,
+    SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplFieldType, SequenceContainerOfImplFuzzBinopOp,
+    SequenceContainerOfImplI32, SequenceContainerOfImplI8ArbitraryImpl, SequenceContainerOfImplI8InRangeImpl,
+    SequenceContainerOfImplModule, SequenceContainerOfImplRecursionGroup, SequenceContainerOfImplSourceModuleSpec,
+    SequenceContainerOfImplStmtSpec, SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU16,
+    SequenceContainerOfImplU8, SequenceContainerOfImplValue,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::UntypedDomainConcept;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplSharedFlag,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImpl, MapImplArbitraryBinopStructureClosure, MapImplBool, MapImplF64, MapImplFlag, MapImplI32,
-    MapImplNullability, MapImplNumType, MapImplNumTypeVariant, MapImplStringBasicString, MapImplStringMap, MapImplU32,
-    MapImplU8, MapImplValue, MapImplValueVector, ReversibleMapImplArbitraryFloat32Closure,
+    MapImpl, MapImplBool, MapImplBoolArbitraryImpl, MapImplF64, MapImplFlag, MapImplI32, MapImplI32InRangeImpl,
+    MapImplNumType, MapImplNumTypeVariant, MapImplSharedFlag, MapImplStringBasicString, MapImplStringMap, MapImplValue,
+    MapImplValueVector, MapImplWasmOpcode, ReversibleMapImplArbitraryFloat32Closure,
     ReversibleMapImplArbitrarySimdClosure,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImplConstructorOfClosure, OneOfImplFlag, OneOfImplFn, OneOfImplFuzzExtMulPairwiseTree, OneOfImplI32,
-    OneOfImplI8, OneOfImplRecursionGroup, OneOfImplU16, OneOfImplU32, OneOfImplU8, OneOfImplValue,
+    OneOfImplExtMulPairwiseTreeClosure, OneOfImplMapImpl, OneOfImplU16, OneOfImplU8, OneOfImplValue,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
-    get_type_name, get_type_name_arbitrary_binop_structure_closure, get_type_name_arbitrary_bytes_closure,
-    get_type_name_arbitrary_flags_closure, get_type_name_arbitrary_float32_closure,
-    get_type_name_arbitrary_json_primitive_closure, get_type_name_arbitrary_json_primitive_closure_2,
-    get_type_name_arbitrary_json_primitive_closure_3, get_type_name_arbitrary_simd_closure,
-    get_type_name_array_type_aggregate_of_impl, get_type_name_bool_arbitrary_impl, get_type_name_bool_element_of_impl,
-    get_type_name_constructor_of_closure_map_impl, get_type_name_constructor_of_closure_map_impl_2,
-    get_type_name_constructor_of_closure_map_impl_3, get_type_name_constructor_of_closure_map_impl_4,
-    get_type_name_constructor_of_closure_map_impl_5, get_type_name_constructor_of_closure_map_impl_one_of_impl,
-    get_type_name_default_export_kind_element_of_impl, get_type_name_driver_action_kind_element_of_impl,
-    get_type_name_driver_action_spec_aggregate_of_impl,
-    get_type_name_driver_action_spec_vector_sequence_container_of_impl, get_type_name_edge_kind_element_of_impl,
-    get_type_name_edge_spec_aggregate_of_impl, get_type_name_edge_spec_vector_sequence_container_of_impl,
-    get_type_name_ext_mul_pairwise_tree_closure, get_type_name_f64, get_type_name_field_type_aggregate_of_impl,
-    get_type_name_field_type_vector_sequence_container_of_impl, get_type_name_flag_bit_flag_combination_of_impl,
-    get_type_name_flag_bit_flag_combination_of_impl_one_of_impl, get_type_name_flags_domain,
-    get_type_name_flags_filter_impl, get_type_name_float32, get_type_name_fn, get_type_name_fn_2, get_type_name_fn_3,
-    get_type_name_function_type_aggregate_of_impl, get_type_name_function_type_variant_variant_of_impl,
-    get_type_name_fuzz_binop_op_domain, get_type_name_fuzz_binop_op_vector_domain,
-    get_type_name_fuzz_binop_op_vector_filter_impl, get_type_name_fuzz_binop_op_vector_sequence_container_of_impl,
-    get_type_name_fuzz_ext_mul_pairwise_tree_domain, get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl,
-    get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl_one_of_impl, get_type_name_generic_kind_element_of_impl,
-    get_type_name_generic_kind_variant_variant_of_impl, get_type_name_i32_arbitrary_impl,
-    get_type_name_i32_array_aggregate_of_impl, get_type_name_i32_element_of_impl,
-    get_type_name_i32_element_of_impl_one_of_impl, get_type_name_i32_in_range_impl,
-    get_type_name_i32_set_associative_container_of_impl, get_type_name_i32_set_tuple_aggregate_of_impl,
-    get_type_name_i32_tuple_aggregate_of_impl, get_type_name_i32_tuple_aggregate_of_impl_2,
-    get_type_name_i32_tuple_aggregate_of_impl_3, get_type_name_i32_vector_sequence_container_of_impl,
-    get_type_name_i32_vector_tuple_aggregate_of_impl, get_type_name_i8_arbitrary_impl,
-    get_type_name_i8_element_of_impl, get_type_name_i8_in_range_impl, get_type_name_i8_in_range_impl_one_of_impl,
-    get_type_name_in_regexp_impl, get_type_name_module_aggregate_of_impl, get_type_name_module_domain,
-    get_type_name_module_graph_spec_aggregate_of_impl, get_type_name_module_graph_spec_tuple_aggregate_of_impl,
-    get_type_name_module_vector_sequence_container_of_impl, get_type_name_module_vector_tuple_aggregate_of_impl,
-    get_type_name_nullability_element_of_impl, get_type_name_num_type_aggregate_of_impl,
-    get_type_name_num_type_variant_variant_of_impl, get_type_name_op_kind_element_of_impl, get_type_name_pattern_node,
-    get_type_name_recursion_group_aggregate_of_impl, get_type_name_recursion_group_aggregate_of_impl_one_of_impl,
-    get_type_name_recursion_group_vector_sequence_container_of_impl, get_type_name_shared_flag,
-    get_type_name_simd128_array_aggregate_of_impl, get_type_name_simd128_array_aggregate_of_impl_2,
-    get_type_name_simd128_array_aggregate_of_impl_3, get_type_name_simd128_array_tuple_aggregate_of_impl,
-    get_type_name_simd128_domain, get_type_name_source_module_spec_aggregate_of_impl,
-    get_type_name_source_module_spec_vector_sequence_container_of_impl, get_type_name_stmt_spec_aggregate_of_impl,
-    get_type_name_stmt_spec_vector_sequence_container_of_impl, get_type_name_string_map_associative_container_of_impl,
-    get_type_name_string_pair_aggregate_of_impl, get_type_name_string_sequence_container_of_impl,
-    get_type_name_string_sequence_container_of_impl_2, get_type_name_string_tuple_aggregate_of_impl,
-    get_type_name_string_tuple_aggregate_of_impl_2, get_type_name_string_tuple_aggregate_of_impl_3,
-    get_type_name_string_tuple_aggregate_of_impl_4, get_type_name_string_tuple_aggregate_of_impl_5,
-    get_type_name_struct_type_aggregate_of_impl, get_type_name_sub_type_vector_sequence_container_of_impl,
-    get_type_name_synthetic_module_kind_element_of_impl,
-    get_type_name_synthetic_module_kind_vector_sequence_container_of_impl,
-    get_type_name_then_export_spec_aggregate_of_impl, get_type_name_then_settle_kind_element_of_impl,
-    get_type_name_u16_arbitrary_impl, get_type_name_u16_vector_domain, get_type_name_u16_vector_element_of_impl,
-    get_type_name_u16_vector_element_of_impl_one_of_impl, get_type_name_u16_vector_sequence_container_of_impl,
-    get_type_name_u16_vector_sequence_container_of_impl_2, get_type_name_u16_vector_sequence_container_of_impl_3,
-    get_type_name_u32_arbitrary_impl, get_type_name_u32_element_of_impl, get_type_name_u32_element_of_impl_one_of_impl,
-    get_type_name_u32_in_range_impl, get_type_name_u8_arbitrary_impl, get_type_name_u8_array_aggregate_of_impl,
-    get_type_name_u8_in_range_impl, get_type_name_u8_vector_domain, get_type_name_u8_vector_element_of_impl,
-    get_type_name_u8_vector_element_of_impl_one_of_impl, get_type_name_u8_vector_sequence_container_of_impl,
-    get_type_name_u8_vector_sequence_container_of_impl_2, get_type_name_u8_vector_sequence_container_of_impl_3,
-    get_type_name_untyped_domain_concept, get_type_name_val_type_vector_sequence_container_of_impl,
-    get_type_name_value_domain, get_type_name_value_domain_one_of_impl, get_type_name_value_domain_one_of_impl_2,
-    get_type_name_value_element_of_impl, get_type_name_value_indirect_domain, get_type_name_value_owning_domain,
-    get_type_name_value_type_element_of_impl, get_type_name_value_vector_sequence_container_of_impl,
-    get_type_name_wasm_opcode_element_of_impl, get_type_name_wasm_opcode_tuple_aggregate_of_impl,
-    get_type_name_wasm_opcode_tuple_aggregate_of_impl_2, get_type_name_wasm_opcode_tuple_aggregate_of_impl_3,
-    get_type_name_wasm_opcode_tuple_aggregate_of_impl_4, get_type_name_wasm_opcode_tuple_aggregate_of_impl_5,
-    get_type_name_wasm_opcode_tuple_aggregate_of_impl_6, get_type_name_wrapper_kind_element_of_impl,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{get_type_name, get_type_name_2};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -177,7 +177,7 @@ pub struct TraversalState {
     /// The maximum number of added nodes during domain initialization.
     pub init_budget: i32,
     pub status: Status,
-    pub error_trace: VectorStringAllocator,
+    pub error_trace: vector<string, allocator<string>>,
 }
 
 #[repr(C)]
@@ -189,21 +189,34 @@ pub struct TraversalContext<DomainType> {
     pub _of: std::marker::PhantomData<DomainType>,
 }
 
-pub type TraversalContextString =
-    TraversalContext<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>;
+pub type TraversalContextU8Domain = TraversalContext<Domain<vector<u8, allocator<u8>>>>;
 
-pub type TraversalContextBool = TraversalContext<ElementOfImpl<bool, VectorBoolAllocator>>;
+pub type TraversalContextU16Domain = TraversalContext<Domain<vector<u16, allocator<u16>>>>;
+
+pub type TraversalContextFuzzBinopOpDomain = TraversalContext<Domain<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>;
+
+pub type TraversalContextI32 = TraversalContext<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>;
+
+pub type TraversalContextU8ElementOfImpl = TraversalContext<ElementOfImpl<vector<u8, allocator<u8>>>>;
+
+pub type TraversalContextU16ElementOfImpl = TraversalContext<ElementOfImpl<vector<u16, allocator<u16>>>>;
+
+pub type TraversalContextFuzzBinopOpFilterImpl =
+    TraversalContext<FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>;
+
+pub type TraversalContextValue =
+    TraversalContext<OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TraversalContextPassthroughTag<DomainType> {
+pub struct PassthroughTag<DomainType> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<DomainType>,
 }
 
 impl<DomainType: Copy> TraversalContext<DomainType> {
     #[inline]
-    pub unsafe fn with_state(state: *mut TraversalState, p2: TraversalContextPassthroughTag<DomainType>) -> Self {
+    pub unsafe fn with_state(state: *mut TraversalState, p2: PassthroughTag<DomainType>) -> Self {
         Self { state, enter_ok: false, entered: false, _of: std::marker::PhantomData }
     }
 
@@ -276,18 +289,14 @@ impl TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
@@ -313,22 +322,19 @@ impl TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> {
     }
 
     #[inline]
-    pub unsafe fn exit_string_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -339,18 +345,14 @@ impl TraversalContext<SequenceContainerOfImplI8InRangeImpl> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
@@ -376,22 +378,19 @@ impl TraversalContext<SequenceContainerOfImplI8InRangeImpl> {
     }
 
     #[inline]
-    pub unsafe fn exit_string_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_sequence_container_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_sequence_container_of_impl_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -402,25 +401,21 @@ impl TraversalContext<SequenceContainerOfImplValue> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_value_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_value_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -439,22 +434,19 @@ impl TraversalContext<SequenceContainerOfImplValue> {
     }
 
     #[inline]
-    pub unsafe fn exit_value_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_value_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -465,25 +457,21 @@ impl TraversalContext<SequenceContainerOfImplI32> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_i32_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_i32_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -502,22 +490,19 @@ impl TraversalContext<SequenceContainerOfImplI32> {
     }
 
     #[inline]
-    pub unsafe fn exit_i32_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -528,25 +513,21 @@ impl TraversalContext<SequenceContainerOfImplU8> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u8_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_u8_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -565,51 +546,44 @@ impl TraversalContext<SequenceContainerOfImplU8> {
     }
 
     #[inline]
-    pub unsafe fn exit_u8_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u8_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
-impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl> {
+impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8> {
     #[inline]
     pub unsafe fn fail_with_budget_exceeded(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u8_vector_sequence_container_of_impl_2();
+                                    t_3 = get_type_name_u8_sequence_container_of_impl_2();
                                     &raw const t_3
                                 },
                             );
@@ -628,51 +602,44 @@ impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImp
     }
 
     #[inline]
-    pub unsafe fn exit_u8_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_sequence_container_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u8_sequence_container_of_impl_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
-impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl> {
+impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl> {
     #[inline]
     pub unsafe fn fail_with_budget_exceeded(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u8_vector_sequence_container_of_impl_3();
+                                    t_3 = get_type_name_u8_sequence_container_of_impl_3();
                                     &raw const t_3
                                 },
                             );
@@ -691,22 +658,19 @@ impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImp
     }
 
     #[inline]
-    pub unsafe fn exit_u8_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_sequence_container_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u8_sequence_container_of_impl_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -717,25 +681,21 @@ impl TraversalContext<SequenceContainerOfImplU16> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u16_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_u16_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -754,51 +714,44 @@ impl TraversalContext<SequenceContainerOfImplU16> {
     }
 
     #[inline]
-    pub unsafe fn exit_u16_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u16_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
-impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl> {
+impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16> {
     #[inline]
     pub unsafe fn fail_with_budget_exceeded(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u16_vector_sequence_container_of_impl_2();
+                                    t_3 = get_type_name_u16_sequence_container_of_impl_2();
                                     &raw const t_3
                                 },
                             );
@@ -817,51 +770,44 @@ impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeIm
     }
 
     #[inline]
-    pub unsafe fn exit_u16_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_sequence_container_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u16_sequence_container_of_impl_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
-impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl> {
+impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl> {
     #[inline]
     pub unsafe fn fail_with_budget_exceeded(this: *mut Self) {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_u16_vector_sequence_container_of_impl_3();
+                                    t_3 = get_type_name_u16_sequence_container_of_impl_3();
                                     &raw const t_3
                                 },
                             );
@@ -880,22 +826,19 @@ impl TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeIm
     }
 
     #[inline]
-    pub unsafe fn exit_u16_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_sequence_container_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_u16_sequence_container_of_impl_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -906,25 +849,21 @@ impl TraversalContext<SequenceContainerOfImplDriverActionSpec> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_driver_action_spec_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_driver_action_spec_vector();
                                     &raw const t_3
                                 },
                             );
@@ -943,22 +882,16 @@ impl TraversalContext<SequenceContainerOfImplDriverActionSpec> {
     }
 
     #[inline]
-    pub unsafe fn exit_driver_action_spec_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_driver_action_spec_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_driver_action_spec_vector(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
         }
     }
 }
@@ -969,25 +902,21 @@ impl TraversalContext<SequenceContainerOfImplEdgeSpec> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_edge_spec_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_edge_spec_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1006,22 +935,15 @@ impl TraversalContext<SequenceContainerOfImplEdgeSpec> {
     }
 
     #[inline]
-    pub unsafe fn exit_edge_spec_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_edge_spec_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_edge_spec_vector(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
@@ -1032,25 +954,21 @@ impl TraversalContext<SequenceContainerOfImplSourceModuleSpec> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_source_module_spec_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_source_module_spec_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1069,22 +987,16 @@ impl TraversalContext<SequenceContainerOfImplSourceModuleSpec> {
     }
 
     #[inline]
-    pub unsafe fn exit_source_module_spec_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_source_module_spec_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_source_module_spec_vector(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
         }
     }
 }
@@ -1095,25 +1007,21 @@ impl TraversalContext<SequenceContainerOfImplStmtSpec> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_stmt_spec_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_stmt_spec_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1132,22 +1040,15 @@ impl TraversalContext<SequenceContainerOfImplStmtSpec> {
     }
 
     #[inline]
-    pub unsafe fn exit_stmt_spec_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_stmt_spec_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_stmt_spec_vector(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
@@ -1158,25 +1059,21 @@ impl TraversalContext<SequenceContainerOfImplSyntheticModuleKind> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_synthetic_module_kind_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_synthetic_module_kind_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1195,22 +1092,19 @@ impl TraversalContext<SequenceContainerOfImplSyntheticModuleKind> {
     }
 
     #[inline]
-    pub unsafe fn exit_synthetic_module_kind_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_synthetic_module_kind_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_synthetic_module_kind_vector(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -1221,25 +1115,21 @@ impl TraversalContext<SequenceContainerOfImplFuzzBinopOp> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_fuzz_binop_op_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_fuzz_binop_op_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -1258,22 +1148,19 @@ impl TraversalContext<SequenceContainerOfImplFuzzBinopOp> {
     }
 
     #[inline]
-    pub unsafe fn exit_fuzz_binop_op_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_binop_op_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_fuzz_binop_op_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -1284,25 +1171,21 @@ impl TraversalContext<SequenceContainerOfImplFieldType> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_field_type_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_field_type_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1321,22 +1204,15 @@ impl TraversalContext<SequenceContainerOfImplFieldType> {
     }
 
     #[inline]
-    pub unsafe fn exit_field_type_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_field_type_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_field_type_vector(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
@@ -1347,25 +1223,21 @@ impl TraversalContext<SequenceContainerOfImplModule> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_module_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_module_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -1384,22 +1256,19 @@ impl TraversalContext<SequenceContainerOfImplModule> {
     }
 
     #[inline]
-    pub unsafe fn exit_module_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_module_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -1410,25 +1279,21 @@ impl TraversalContext<SequenceContainerOfImplRecursionGroup> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_recursion_group_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_recursion_group_sequence_container_of_impl();
                                     &raw const t_3
                                 },
                             );
@@ -1447,22 +1312,19 @@ impl TraversalContext<SequenceContainerOfImplRecursionGroup> {
     }
 
     #[inline]
-    pub unsafe fn exit_recursion_group_vector_sequence_container_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_recursion_group_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_recursion_group_sequence_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
@@ -1473,25 +1335,21 @@ impl TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_sub_type_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_sub_type_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1510,22 +1368,15 @@ impl TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType> {
     }
 
     #[inline]
-    pub unsafe fn exit_sub_type(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_sub_type_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_sub_type_vector(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
@@ -1536,25 +1387,21 @@ impl TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> {
         if Status::ok(&raw const (*(*this).state).status) {
             {
                 let mut t = rt::room!(FormatSpecTemplate<524292>);
-                let mut t_3 = rt::room!(basic_string_view<i8, CharTraitsI8>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(string_view);
+                rt::temp!(t_2, string);
                 rt::temp!(t_4, Status);
                 Status::assign_move(&raw mut (*(*this).state).status, {
                     resource_exhausted_error(
                         t_4.p(),
                         {
-                            str_format::<
-                                524292,
-                                *const basic_string_view<i8, CharTraitsI8>,
-                                basic_string_view<i8, CharTraitsI8>,
-                            >(
+                            str_format::<524292, *const string_view, string_view>(
                                 t_2.p(),
                                 {
                                     t = FormatSpecTemplate::<524292>::new(c"Traversal budget exceeded at %s".as_ptr());
                                     &raw const t
                                 },
                                 {
-                                    t_3 = get_type_name_val_type_vector_sequence_container_of_impl();
+                                    t_3 = get_type_name_val_type_vector();
                                     &raw const t_3
                                 },
                             );
@@ -1573,3415 +1420,2249 @@ impl TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> {
     }
 
     #[inline]
-    pub unsafe fn exit_val_type(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_val_type_vector_sequence_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_val_type_vector(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<Domain<Value>> {
     #[inline]
-    pub unsafe fn exit_value_domain(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<Domain<VectorWasmType>> {
-    #[inline]
-    pub unsafe fn exit_u8_vector_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<VectorU16Allocator>> {
-    #[inline]
-    pub unsafe fn exit_u16_vector_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<VectorFuzzBinopOpAllocator>> {
-    #[inline]
-    pub unsafe fn exit_fuzz_binop_op_vector_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_binop_op_vector_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<FlagsPropertyHandlerFlags>> {
-    #[inline]
-    pub unsafe fn exit_flags_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_flags_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<Float32>> {
-    #[inline]
-    pub unsafe fn exit_float32(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name_float32(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<Simd128>> {
-    #[inline]
-    pub unsafe fn exit_simd128_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_simd128_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<FuzzBinopOp>> {
-    #[inline]
-    pub unsafe fn exit_fuzz_binop_op_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_binop_op_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<FuzzExtMulPairwiseTree>> {
-    #[inline]
-    pub unsafe fn exit_fuzz_ext_mul_pairwise_tree_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_ext_mul_pairwise_tree_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<Domain<Module>> {
-    #[inline]
-    pub unsafe fn exit_module_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<IndirectDomain> {
-    #[inline]
-    pub unsafe fn exit_value_indirect_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_indirect_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<OwningDomain> {
-    #[inline]
-    pub unsafe fn exit_value_owning_domain(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_owning_domain(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32ArbitraryImplI32> {
-    #[inline]
-    pub unsafe fn exit_i32_array_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_array_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplU8InRangeImpl> {
-    #[inline]
-    pub unsafe fn exit_u8_array_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_array_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSimd128DomainSimd128> {
-    #[inline]
-    pub unsafe fn exit_simd128_array_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_simd128_array_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSimd128Domain> {
-    #[inline]
-    pub unsafe fn exit_simd128_array_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_simd128_array_aggregate_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSimd128DomainSimd128Domain> {
-    #[inline]
-    pub unsafe fn exit_simd128_array_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_simd128_array_aggregate_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplStringArbitraryImplStringPair> {
-    #[inline]
-    pub unsafe fn exit_string_pair_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_pair_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32ArbitraryImplBool> {
-    #[inline]
-    pub unsafe fn exit_i32_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32ArbitraryImpl> {
-    #[inline]
-    pub unsafe fn exit_i32_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_tuple_aggregate_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32InRangeImpl> {
-    #[inline]
-    pub unsafe fn exit_i32_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_tuple_aggregate_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSimd128ArrayAggregateOfImpl> {
-    #[inline]
-    pub unsafe fn exit_simd128_array_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_simd128_array_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32SetAssociativeContainerOfImpl> {
-    #[inline]
-    pub unsafe fn exit_i32_set_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_set_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplStringSequenceContainerOfImpl> {
-    #[inline]
-    pub unsafe fn exit_string_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplPatternNodeU8> {
-    #[inline]
-    pub unsafe fn exit_string_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_tuple_aggregate_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplPatternNodeU16> {
-    #[inline]
-    pub unsafe fn exit_string_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_tuple_aggregate_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplStringArbitraryImplStringTuple> {
-    #[inline]
-    pub unsafe fn exit_string_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_tuple_aggregate_of_impl_4(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplFn> {
-    #[inline]
-    pub unsafe fn exit_string_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_tuple_aggregate_of_impl_5(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplI32VectorSequenceContainerOfImpl> {
-    #[inline]
-    pub unsafe fn exit_i32_vector_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_vector_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplModule> {
-    #[inline]
-    pub unsafe fn exit_module_vector_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_vector_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplModuleGraphSpec> {
-    #[inline]
-    pub unsafe fn exit_module_graph_spec_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_graph_spec_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcodeBool> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcode> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcodeWasmOpcode> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcodeFuzzBinopOp> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl_4(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcodeSimd128> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl_5(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_tuple_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_tuple_aggregate_of_impl_6(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplDriverActionKind> {
-    #[inline]
-    pub unsafe fn exit_driver_action_spec_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_driver_action_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplU8ArbitraryImpl> {
-    #[inline]
-    pub unsafe fn exit_edge_spec_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_edge_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSourceModuleSpec> {
-    #[inline]
-    pub unsafe fn exit_module_graph_spec_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_graph_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplEdgeSpec> {
-    #[inline]
-    pub unsafe fn exit_source_module_spec_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_source_module_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplWrapperKind> {
-    #[inline]
-    pub unsafe fn exit_stmt_spec_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_stmt_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplThenSettleKind> {
-    #[inline]
-    pub unsafe fn exit_then_export_spec(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_then_export_spec_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplFieldTypeAggregateOfImpl> {
-    #[inline]
-    pub unsafe fn exit_array_type(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_array_type_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplConstructorOfClosure> {
-    #[inline]
-    pub unsafe fn exit_field_type_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_field_type_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplValType> {
-    #[inline]
-    pub unsafe fn exit_function_type_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_function_type_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplRecursionGroup> {
-    #[inline]
-    pub unsafe fn exit_module_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_module_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplValueType> {
-    #[inline]
-    pub unsafe fn exit_num_type_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_num_type_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplSubType> {
-    #[inline]
-    pub unsafe fn exit_recursion_group_aggregate_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_recursion_group_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AggregateOfImplFieldTypeVectorSequenceContainerOfImpl> {
-    #[inline]
-    pub unsafe fn exit_struct_type(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_struct_type_aggregate_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImplBool> {
-    #[inline]
-    pub unsafe fn exit_bool_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_bool_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImpl<i8>> {
-    #[inline]
-    pub unsafe fn exit_i8_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i8_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImplF64> {
-    #[inline]
-    pub unsafe fn exit_f64(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name_f64(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImpl<i32>> {
-    #[inline]
-    pub unsafe fn exit_i32_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImpl<u8>> {
-    #[inline]
-    pub unsafe fn exit_u8_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImpl<u32>> {
-    #[inline]
-    pub unsafe fn exit_u32_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u32_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ArbitraryImpl<u16>> {
-    #[inline]
-    pub unsafe fn exit_u16_arbitrary_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_arbitrary_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContextString {
-    #[inline]
-    pub unsafe fn exit_string_map_associative_container_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_string_map_associative_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<AssociativeContainerOfImplI32> {
-    #[inline]
-    pub unsafe fn exit_i32_set_associative_container_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_set_associative_container_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<BitFlagCombinationOfImpl> {
-    #[inline]
-    pub unsafe fn exit_flag_bit_flag_combination_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_flag_bit_flag_combination_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<Value>> {
-    #[inline]
-    pub unsafe fn exit_value_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContextBool {
-    #[inline]
-    pub unsafe fn exit_bool_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_bool_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<i8>> {
-    #[inline]
-    pub unsafe fn exit_i8_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i8_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<i32>> {
-    #[inline]
-    pub unsafe fn exit_i32_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<VectorWasmType>> {
-    #[inline]
-    pub unsafe fn exit_u8_vector_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<VectorU16Allocator>> {
-    #[inline]
-    pub unsafe fn exit_u16_vector_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<u32>> {
-    #[inline]
-    pub unsafe fn exit_u32_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u32_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<DefaultExportKind>> {
-    #[inline]
-    pub unsafe fn exit_default_export_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_default_export_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<DriverActionKind>> {
-    #[inline]
-    pub unsafe fn exit_driver_action_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_driver_action_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<EdgeKind>> {
-    #[inline]
-    pub unsafe fn exit_edge_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_edge_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<OpKind>> {
-    #[inline]
-    pub unsafe fn exit_op_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_op_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<SyntheticModuleKind>> {
-    #[inline]
-    pub unsafe fn exit_synthetic_module_kind_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_synthetic_module_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<ThenSettleKind>> {
-    #[inline]
-    pub unsafe fn exit_then_settle_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_then_settle_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<WrapperKind>> {
-    #[inline]
-    pub unsafe fn exit_wrapper_kind(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wrapper_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImplSharedFlag> {
-    #[inline]
-    pub unsafe fn exit_shared_flag(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_shared_flag(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
-    #[inline]
-    pub unsafe fn exit_fuzz_ext_mul_pairwise_tree_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImplGenericKind> {
-    #[inline]
-    pub unsafe fn exit_generic_kind_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_generic_kind_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<Nullability>> {
-    #[inline]
-    pub unsafe fn exit_nullability(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_nullability_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImpl<ValueType>> {
-    #[inline]
-    pub unsafe fn exit_value_type(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_type_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<ElementOfImplWasmOpcode> {
-    #[inline]
-    pub unsafe fn exit_wasm_opcode_element_of_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_wasm_opcode_element_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<FilterImpl<VectorFuzzBinopOpAllocator>> {
-    #[inline]
-    pub unsafe fn exit_fuzz_binop_op_vector_filter_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_binop_op_vector_filter_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<FilterImpl<FlagsPropertyHandlerFlags>> {
-    #[inline]
-    pub unsafe fn exit_flags_filter_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_flags_filter_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<InRangeImpl<i8>> {
-    #[inline]
-    pub unsafe fn exit_i8_in_range_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i8_in_range_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<InRangeImpl<i32>> {
-    #[inline]
-    pub unsafe fn exit_i32_in_range_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_in_range_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<InRangeImpl<u8>> {
-    #[inline]
-    pub unsafe fn exit_u8_in_range_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_in_range_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<InRangeImpl<u32>> {
-    #[inline]
-    pub unsafe fn exit_u32_in_range_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u32_in_range_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<InRegexpImpl> {
-    #[inline]
-    pub unsafe fn exit_in_regexp_impl(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_in_regexp_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<MapImplBool> {
-    #[inline]
-    pub unsafe fn exit_arbitrary_json_primitive_closure(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_json_primitive_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<MapImplF64> {
-    #[inline]
-    pub unsafe fn exit_arbitrary_json_primitive_closure(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_json_primitive_closure_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<MapImplStringBasicString> {
-    #[inline]
-    pub unsafe fn exit_arbitrary_json_primitive_closure(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_json_primitive_closure_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl TraversalContext<MapImplFlag> {
-    #[inline]
-    pub unsafe fn exit_arbitrary_flags_closure(this: *mut Self) {
-        if (*this).entered {
-            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
-        }
-        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_flags_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
-        }
-    }
-}
-
-impl<T: Copy> TraversalContext<MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>> {
+impl TraversalContextU8Domain {
     #[inline]
     pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContextU16Domain {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u16_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContextFuzzBinopOpDomain {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fuzz_binop_op_domain_2(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<Flags<i32, i32, i32>>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_flags_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<Float32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_float32(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<Simd128>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_simd128_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<FuzzBinopOp>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fuzz_binop_op_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<FuzzExtMulPairwiseTree>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_fuzz_ext_mul_pairwise_tree_domain(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<Domain<Module>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_module_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<IndirectDomain> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_indirect_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<OwningDomain> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_owning_domain(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32ArbitraryImpl> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_aggregate_of_impl_array(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8InRangeImplU8> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_aggregate_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplSimd128> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplSimd128DomainSimd128> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplSimd128DomainSimd128Domain> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_simd128_aggregate_of_impl_aggregate_of_impl_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplStringValue> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_pair(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8SequenceContainerOfImplBool> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_aggregate_of_impl_tuple(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8SequenceContainerOfImplI32> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_aggregate_of_impl_tuple_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_aggregate_of_impl_tuple_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32InRangeImplSimd128> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_simd128_aggregate_of_impl_tuple(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32Set> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i32_aggregate_of_impl_set(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplStringStringSequenceContainerOfImpl> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_tuple(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8Domain> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_tuple_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU16> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_tuple_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplStringStringBasicString> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_tuple_4(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplFn> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_aggregate_of_impl_tuple_5(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32Vector> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_aggregate_of_impl_vector(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplModule> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_module_aggregate_of_impl_vector(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplModuleGraphSpec> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_module_graph_spec_tuple_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplI32InRangeImplWasmOpcode> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplFloat32> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplWasmOpcode> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplSimd128DomainFuzzBinopOp> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl_4(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplWasmOpcodeElementOfImplSimd128> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl_5(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_aggregate_of_impl_6(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplDriverActionKind> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_driver_action_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_edge_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplDriverActionSpec> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_module_graph_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8InRangeImplSourceModuleSpec> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_source_module_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplOpKind> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_stmt_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplU8ArbitraryImpl> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_then_export_spec_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplYes> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_array_type_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplConstructorOfClosure> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_field_type_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplValType> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_function_type_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplRecursionGroup> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_module_aggregate_of_impl_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImpl_2> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_num_type_aggregate_of_impl(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplSubType> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_recursion_group_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AggregateOfImplFieldType> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_struct_type_aggregate_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImplBool> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_bool_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<i8>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i8_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImplF64> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_f64(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<i32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i32_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u8>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u32_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ArbitraryImpl<u16>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u16_arbitrary_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_string_associative_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContextI32 {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_i32_associative_container_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<BitFlagCombinationOfImpl> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_flag_bit_flag_combination_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<Value>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<bool, VectorBool>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_bool_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<i8>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i8_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<i32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i32_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContextU8ElementOfImpl {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContextU16ElementOfImpl {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u16_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<u32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u32_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<DefaultExportKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_default_export_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<DriverActionKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_driver_action_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<EdgeKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_edge_kind_element_of_impl(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<OpKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_op_kind_element_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<SyntheticModuleKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_synthetic_module_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<ThenSettleKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_then_settle_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<WrapperKind>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wrapper_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<SharedFlag>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_shared_flag(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImplGenericKind> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_generic_kind_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<Nullability>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_nullability_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImpl<ValueType>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_type_element_of_impl(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<ElementOfImplWasmOpcode> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_wasm_opcode_element_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContextFuzzBinopOpFilterImpl {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fuzz_binop_op_filter_impl(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<FilterImpl<Flags<i32, i32, i32>>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_flags_filter_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<InRangeImpl<i8>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i8_in_range_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<InRangeImpl<i32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i32_in_range_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<InRangeImpl<u8>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_in_range_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<InRangeImpl<u32>> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u32_in_range_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<InRegexpImpl> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_in_regexp_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<MapImplBool> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_arbitrary_json_primitive_closure(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<MapImplF64> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_arbitrary_json_primitive_closure_2(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<MapImplStringBasicString> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_arbitrary_json_primitive_closure_3(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
+        }
+    }
+}
+
+impl TraversalContext<MapImplFlag> {
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_arbitrary_flags_closure(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl<T: Copy>
     TraversalContext<
-        MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
     >
 {
     #[inline]
-    pub unsafe fn exit_2(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_bytes_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name(), rt::zeroed!(allocator<i8>))).0,
+            );
+        }
+    }
+}
+
+impl<T: Copy>
+    TraversalContext<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+    >
+{
+    #[inline]
+    pub unsafe fn exit(this: *mut Self) {
+        if (*this).entered {
+            (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
+        }
+        if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_2(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplI32> {
     #[inline]
-    pub unsafe fn exit_arbitrary_binop_structure_closure(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_binop_structure_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_arbitrary_binop_structure_closure(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
-impl TraversalContext<MapImplU8> {
+impl TraversalContext<MapImplWasmOpcode> {
     #[inline]
-    pub unsafe fn exit_ext_mul_pairwise_tree_closure(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_ext_mul_pairwise_tree_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_ext_mul_pairwise_tree_closure(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplNumType> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_constructor_of_closure(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<MapImplArbitraryBinopStructureClosure> {
+impl TraversalContext<MapImplI32InRangeImpl> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_constructor_of_closure_2(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<MapImplNullability> {
+impl TraversalContext<MapImplSharedFlag> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl_3(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_constructor_of_closure_3(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<MapImplU32> {
+impl TraversalContext<MapImplBoolArbitraryImpl> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl_4(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_constructor_of_closure_4(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplNumTypeVariant> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl_5(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_constructor_of_closure_5(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplStringMap> {
     #[inline]
-    pub unsafe fn exit_fn(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name_fn(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fn(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplValueVector> {
     #[inline]
-    pub unsafe fn exit_fn(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name_fn_2(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fn_2(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<MapImplValue> {
     #[inline]
-    pub unsafe fn exit_fn(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(t.p(), get_type_name_fn_3(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_fn_3(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplValue> {
     #[inline]
-    pub unsafe fn exit_value_domain_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_domain_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<OneOfImplFn> {
+impl TraversalContextValue {
     #[inline]
-    pub unsafe fn exit_value_domain_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_value_domain_one_of_impl_2(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_value_one_of_impl_2(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplRecursionGroup> {
     #[inline]
-    pub unsafe fn exit_recursion_group_aggregate_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_recursion_group_aggregate_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_recursion_group_one_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplFlag> {
     #[inline]
-    pub unsafe fn exit_flag_bit_flag_combination_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_flag_bit_flag_combination_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_flag_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplI32> {
     #[inline]
-    pub unsafe fn exit_i32_element_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i32_element_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i32_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplU8> {
     #[inline]
-    pub unsafe fn exit_u8_vector_element_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u8_vector_element_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u8_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplU16> {
     #[inline]
-    pub unsafe fn exit_u16_vector_element_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u16_vector_element_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u16_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplU32> {
     #[inline]
-    pub unsafe fn exit_u32_element_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_u32_element_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_u32_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-impl TraversalContext<OneOfImplFuzzExtMulPairwiseTree> {
+impl TraversalContext<OneOfImplExtMulPairwiseTreeClosure> {
     #[inline]
-    pub unsafe fn exit_fuzz_ext_mul_pairwise_tree_element_of_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_fuzz_ext_mul_pairwise_tree_element_of_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_fuzz_ext_mul_pairwise_tree_one_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplI8> {
     #[inline]
-    pub unsafe fn exit_i8_in_range_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_i8_in_range_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_i8_one_of_impl(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<OneOfImplConstructorOfClosure> {
     #[inline]
-    pub unsafe fn exit_constructor_of_closure_map_impl_one_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_constructor_of_closure_map_impl_one_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(
+                    get_type_name_constructor_of_closure_one_of_impl(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
         }
     }
 }
 
 impl TraversalContext<ReversibleMapImplArbitraryFloat32Closure> {
     #[inline]
-    pub unsafe fn exit_arbitrary_float32_closure(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_float32_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_arbitrary_float32_closure(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            );
         }
     }
 }
 
 impl TraversalContext<ReversibleMapImplArbitrarySimdClosure> {
     #[inline]
-    pub unsafe fn exit_arbitrary_simd_closure(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_arbitrary_simd_closure(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_arbitrary_simd_closure(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<UntypedDomainConcept> {
     #[inline]
-    pub unsafe fn exit_untyped_domain_concept(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_untyped_domain_concept(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_untyped_domain_concept(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<VariantOfImplGenericKind> {
     #[inline]
-    pub unsafe fn exit_generic_kind_variant_variant_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_generic_kind_variant_variant_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_generic_kind_variant(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<VariantOfImplFunctionType> {
     #[inline]
-    pub unsafe fn exit_function_type_variant_variant_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_function_type_variant_variant_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_function_type_variant(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<VariantOfImplNumType> {
     #[inline]
-    pub unsafe fn exit_num_type_variant_variant_of_impl(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_num_type_variant_variant_of_impl(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_num_type_variant(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
 impl TraversalContext<InGrammarImpl> {
     #[inline]
-    pub unsafe fn exit_pattern_node(this: *mut Self) {
+    pub unsafe fn exit(this: *mut Self) {
         if (*this).entered {
             (*(*this).state).depth_budget = (*(*this).state).depth_budget.wrapping_add(1);
         }
         if (*this).enter_ok && !Status::ok(&raw const (*(*this).state).status) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*(*this).state).error_trace, {
-                    <basic_string<i8>>::construct_with_t(
-                        t.p(),
-                        get_type_name_pattern_node(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+            vector::<string, allocator<string>>::push_back(
+                &raw mut (*(*this).state).error_trace,
+                &mut rt::scoped(string::with_t(get_type_name_pattern_node(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 }
 
-pub type TraversalContextPassthroughTagString = TraversalContextPassthroughTag<
-    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
->;
+pub type PassthroughTagI32 = PassthroughTag<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>;
 
-pub type TraversalContextPassthroughTagBool = TraversalContextPassthroughTag<ElementOfImpl<bool, VectorBoolAllocator>>;
+pub type PassthroughTagU8 = PassthroughTag<ElementOfImpl<vector<u8, allocator<u8>>>>;
 
-pub trait FailWithBudgetExceeded_4: Sized {
-    unsafe fn fail_with_budget_exceeded(this: *mut Self);
-}
+pub type PassthroughTagU16 = PassthroughTag<ElementOfImpl<vector<u16, allocator<u16>>>>;
 
-pub trait FailWithBudgetExceeded: Sized {
-    unsafe fn fail_with_budget_exceeded(this: *mut Self);
-}
+pub type PassthroughTagFuzzBinopOp = PassthroughTag<FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>;
 
-pub trait FailWithBudgetExceeded_3: Sized {
-    unsafe fn fail_with_budget_exceeded(this: *mut Self);
-}
-
-pub trait FailWithBudgetExceeded_2: Sized {
-    unsafe fn fail_with_budget_exceeded(this: *mut Self);
-}
-
-impl FailWithBudgetExceeded_4 for TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI8ArbitraryImpl>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_4 for TraversalContext<SequenceContainerOfImplI8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI8InRangeImpl>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplValue> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplValue>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_3 for TraversalContext<SequenceContainerOfImplI32> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI32>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_3 for TraversalContext<SequenceContainerOfImplU8> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplU8>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2 for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2
-    for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl>
-{
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_3 for TraversalContext<SequenceContainerOfImplU16> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplU16>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2 for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl>::fail_with_budget_exceeded(
-            this,
-        )
-    }
-}
-
-impl FailWithBudgetExceeded_2
-    for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl>
-{
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplDriverActionSpec> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplDriverActionSpec>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplEdgeSpec> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplEdgeSpec>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplSourceModuleSpec> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplSourceModuleSpec>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplStmtSpec> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplStmtSpec>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2 for TraversalContext<SequenceContainerOfImplSyntheticModuleKind> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplFuzzBinopOp> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplFuzzBinopOp>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplFieldType> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplFieldType>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded for TraversalContext<SequenceContainerOfImplModule> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplModule>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2 for TraversalContext<SequenceContainerOfImplRecursionGroup> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplRecursionGroup>::fail_with_budget_exceeded(this)
-    }
-}
-
-impl FailWithBudgetExceeded_2 for TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> {
-    #[inline(always)]
-    unsafe fn fail_with_budget_exceeded(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplConstructorOfClosureValType>::fail_with_budget_exceeded(this)
-    }
-}
+pub type PassthroughTagValue = PassthroughTag<OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
 
 pub trait Exit: Sized {
     unsafe fn exit(this: *mut Self);
 }
 
-impl Exit for TraversalContext<Domain<Value>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<Value>>::exit_value_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<VectorWasmType>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<VectorWasmType>>::exit_u8_vector_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<VectorU16Allocator>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<VectorU16Allocator>>::exit_u16_vector_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<VectorFuzzBinopOpAllocator>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<Domain<VectorFuzzBinopOpAllocator>>::exit_fuzz_binop_op_vector_domain(this)
-    }
-}
-
-impl Exit for TraversalContext<Domain<FlagsPropertyHandlerFlags>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<FlagsPropertyHandlerFlags>>::exit_flags_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<Float32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<Float32>>::exit_float32(this) }
-}
-
-impl Exit for TraversalContext<Domain<Simd128>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<Simd128>>::exit_simd128_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<FuzzBinopOp>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<FuzzBinopOp>>::exit_fuzz_binop_op_domain(this) }
-}
-
-impl Exit for TraversalContext<Domain<FuzzExtMulPairwiseTree>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<Domain<FuzzExtMulPairwiseTree>>::exit_fuzz_ext_mul_pairwise_tree_domain(this)
-    }
-}
-
-impl Exit for TraversalContext<Domain<Module>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<Domain<Module>>::exit_module_domain(this) }
-}
-
-impl Exit for TraversalContext<IndirectDomain> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<IndirectDomain>::exit_value_indirect_domain(this) }
-}
-
-impl Exit for TraversalContext<OwningDomain> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OwningDomain>::exit_value_owning_domain(this) }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32ArbitraryImplI32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32ArbitraryImplI32>::exit_i32_array_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplU8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplU8InRangeImpl>::exit_u8_array_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSimd128DomainSimd128> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSimd128DomainSimd128>::exit_simd128_array_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSimd128Domain> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSimd128Domain>::exit_simd128_array_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSimd128DomainSimd128Domain> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::exit_simd128_array_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplStringArbitraryImplStringPair> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplStringArbitraryImplStringPair>::exit_string_pair_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32ArbitraryImplBool> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32ArbitraryImplBool>::exit_i32_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32ArbitraryImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32ArbitraryImpl>::exit_i32_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32InRangeImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32InRangeImpl>::exit_i32_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSimd128ArrayAggregateOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSimd128ArrayAggregateOfImpl>::exit_simd128_array_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32SetAssociativeContainerOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32SetAssociativeContainerOfImpl>::exit_i32_set_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplStringSequenceContainerOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplStringSequenceContainerOfImpl>::exit_string_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplPatternNodeU8> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplPatternNodeU8>::exit_string_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplPatternNodeU16> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplPatternNodeU16>::exit_string_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplStringArbitraryImplStringTuple> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplStringArbitraryImplStringTuple>::exit_string_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplFn> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<AggregateOfImplFn>::exit_string_tuple_aggregate_of_impl(this) }
-}
-
-impl Exit for TraversalContext<AggregateOfImplI32VectorSequenceContainerOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplI32VectorSequenceContainerOfImpl>::exit_i32_vector_tuple_aggregate_of_impl(
-            this,
-        )
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplModule> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplModule>::exit_module_vector_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplModuleGraphSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplModuleGraphSpec>::exit_module_graph_spec_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcodeBool> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcodeBool>::exit_wasm_opcode_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcode> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcode>::exit_wasm_opcode_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcodeWasmOpcode> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcodeWasmOpcode>::exit_wasm_opcode_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcodeFuzzBinopOp> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcodeFuzzBinopOp>::exit_wasm_opcode_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcodeSimd128> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcodeSimd128>::exit_wasm_opcode_tuple_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWasmOpcodeWasmOpcodeElementOfImpl>::exit_wasm_opcode_tuple_aggregate_of_impl(
-            this,
-        )
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplDriverActionKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplDriverActionKind>::exit_driver_action_spec_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplU8ArbitraryImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplU8ArbitraryImpl>::exit_edge_spec_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSourceModuleSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSourceModuleSpec>::exit_module_graph_spec_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplEdgeSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplEdgeSpec>::exit_source_module_spec_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplWrapperKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplWrapperKind>::exit_stmt_spec_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplThenSettleKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<AggregateOfImplThenSettleKind>::exit_then_export_spec(this) }
-}
-
-impl Exit for TraversalContext<AggregateOfImplFieldTypeAggregateOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplFieldTypeAggregateOfImpl>::exit_array_type(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplConstructorOfClosure> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplConstructorOfClosure>::exit_field_type_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplValType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplValType>::exit_function_type_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplRecursionGroup> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplRecursionGroup>::exit_module_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplValueType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplValueType>::exit_num_type_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplSubType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplSubType>::exit_recursion_group_aggregate_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<AggregateOfImplFieldTypeVectorSequenceContainerOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AggregateOfImplFieldTypeVectorSequenceContainerOfImpl>::exit_struct_type(this)
-    }
-}
-
-impl Exit for TraversalContext<ArbitraryImplBool> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImplBool>::exit_bool_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImpl<i8>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImpl<i8>>::exit_i8_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImplF64> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImplF64>::exit_f64(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImpl<i32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImpl<i32>>::exit_i32_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImpl<u8>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImpl<u8>>::exit_u8_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImpl<u32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImpl<u32>>::exit_u32_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContext<ArbitraryImpl<u16>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ArbitraryImpl<u16>>::exit_u16_arbitrary_impl(this) }
-}
-
-impl Exit for TraversalContextString {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContextString::exit_string_map_associative_container_of_impl(this) }
-}
-
-impl Exit for TraversalContext<AssociativeContainerOfImplI32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<AssociativeContainerOfImplI32>::exit_i32_set_associative_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<BitFlagCombinationOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<BitFlagCombinationOfImpl>::exit_flag_bit_flag_combination_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<Value>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<Value>>::exit_value_element_of_impl(this) }
-}
-
-impl Exit for TraversalContextBool {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContextBool::exit_bool_element_of_impl(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<i8>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<i8>>::exit_i8_element_of_impl(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<i32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<i32>>::exit_i32_element_of_impl(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<VectorWasmType>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<VectorWasmType>>::exit_u8_vector_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<VectorU16Allocator>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<VectorU16Allocator>>::exit_u16_vector_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<u32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<u32>>::exit_u32_element_of_impl(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<DefaultExportKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<DefaultExportKind>>::exit_default_export_kind(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<DriverActionKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<DriverActionKind>>::exit_driver_action_kind(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<EdgeKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<EdgeKind>>::exit_edge_kind(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<OpKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<OpKind>>::exit_op_kind(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<SyntheticModuleKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<SyntheticModuleKind>>::exit_synthetic_module_kind_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<ThenSettleKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<ThenSettleKind>>::exit_then_settle_kind(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<WrapperKind>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<WrapperKind>>::exit_wrapper_kind(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImplSharedFlag> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImplSharedFlag>::exit_shared_flag(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImpl<FuzzExtMulPairwiseTree>>::exit_fuzz_ext_mul_pairwise_tree_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImplGenericKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImplGenericKind>::exit_generic_kind_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<Nullability>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<Nullability>>::exit_nullability(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImpl<ValueType>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<ElementOfImpl<ValueType>>::exit_value_type(this) }
-}
-
-impl Exit for TraversalContext<ElementOfImplWasmOpcode> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ElementOfImplWasmOpcode>::exit_wasm_opcode_element_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<FilterImpl<VectorFuzzBinopOpAllocator>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<FilterImpl<VectorFuzzBinopOpAllocator>>::exit_fuzz_binop_op_vector_filter_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<FilterImpl<FlagsPropertyHandlerFlags>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<FilterImpl<FlagsPropertyHandlerFlags>>::exit_flags_filter_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<InRangeImpl<i8>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InRangeImpl<i8>>::exit_i8_in_range_impl(this) }
-}
-
-impl Exit for TraversalContext<InRangeImpl<i32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InRangeImpl<i32>>::exit_i32_in_range_impl(this) }
-}
-
-impl Exit for TraversalContext<InRangeImpl<u8>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InRangeImpl<u8>>::exit_u8_in_range_impl(this) }
-}
-
-impl Exit for TraversalContext<InRangeImpl<u32>> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InRangeImpl<u32>>::exit_u32_in_range_impl(this) }
-}
-
-impl Exit for TraversalContext<InRegexpImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InRegexpImpl>::exit_in_regexp_impl(this) }
-}
-
-impl Exit for TraversalContext<MapImplBool> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplBool>::exit_arbitrary_json_primitive_closure(this) }
-}
-
-impl Exit for TraversalContext<MapImplF64> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplF64>::exit_arbitrary_json_primitive_closure(this) }
-}
-
-impl Exit for TraversalContext<MapImplStringBasicString> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<MapImplStringBasicString>::exit_arbitrary_json_primitive_closure(this)
-    }
-}
-
-impl Exit for TraversalContext<MapImplFlag> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplFlag>::exit_arbitrary_flags_closure(this) }
-}
+rt::forward!(TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> as FailWithBudgetExceeded_3: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI8ArbitraryImpl>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplI8InRangeImpl> as FailWithBudgetExceeded_3: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI8InRangeImpl>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplValue> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplValue>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplI32> as FailWithBudgetExceeded_4: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI32>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplU8> as FailWithBudgetExceeded_4: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplU8>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplU16> as FailWithBudgetExceeded_4: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplU16>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplDriverActionSpec> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplDriverActionSpec>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplEdgeSpec> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplEdgeSpec>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplSourceModuleSpec> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplSourceModuleSpec>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplStmtSpec> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplStmtSpec>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplSyntheticModuleKind> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplFuzzBinopOp> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplFuzzBinopOp>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplFieldType> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplFieldType>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplModule> as FailWithBudgetExceeded_2: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplModule>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplRecursionGroup> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplRecursionGroup>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> as FailWithBudgetExceeded: fail_with_budget_exceeded(this: *mut Self) = TraversalContext::<SequenceContainerOfImplConstructorOfClosureValType>::fail_with_budget_exceeded);
+rt::forward!(TraversalContext<Domain<Value>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<Value>>::exit);
+rt::forward!(TraversalContextU8Domain as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContextU16Domain as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContextFuzzBinopOpDomain as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContext<Domain<Flags<i32, i32, i32>>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<Flags<i32, i32, i32>>>::exit);
+rt::forward!(TraversalContext<Domain<Float32>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<Float32>>::exit);
+rt::forward!(TraversalContext<Domain<Simd128>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<Simd128>>::exit);
+rt::forward!(TraversalContext<Domain<FuzzBinopOp>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<FuzzBinopOp>>::exit);
+rt::forward!(TraversalContext<Domain<FuzzExtMulPairwiseTree>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<FuzzExtMulPairwiseTree>>::exit);
+rt::forward!(TraversalContext<Domain<Module>> as Exit: exit(this: *mut Self) = TraversalContext::<Domain<Module>>::exit);
+rt::forward!(TraversalContext<IndirectDomain> as Exit: exit(this: *mut Self) = TraversalContext::<IndirectDomain>::exit);
+rt::forward!(TraversalContext<OwningDomain> as Exit: exit(this: *mut Self) = TraversalContext::<OwningDomain>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32ArbitraryImpl> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32ArbitraryImpl>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8InRangeImplU8> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8InRangeImplU8>::exit);
+rt::forward!(TraversalContext<AggregateOfImplSimd128> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplSimd128>::exit);
+rt::forward!(TraversalContext<AggregateOfImplSimd128DomainSimd128> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplSimd128DomainSimd128>::exit);
+rt::forward!(TraversalContext<AggregateOfImplSimd128DomainSimd128Domain> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplSimd128DomainSimd128Domain>::exit);
+rt::forward!(TraversalContext<AggregateOfImplStringValue> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplStringValue>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8SequenceContainerOfImplBool> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8SequenceContainerOfImplBool>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8SequenceContainerOfImplI32> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8SequenceContainerOfImplI32>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32InRangeImplSimd128> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32InRangeImplSimd128>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32Set> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32Set>::exit);
+rt::forward!(TraversalContext<AggregateOfImplStringStringSequenceContainerOfImpl> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplStringStringSequenceContainerOfImpl>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8Domain> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8Domain>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU16> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU16>::exit);
+rt::forward!(TraversalContext<AggregateOfImplStringStringBasicString> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplStringStringBasicString>::exit);
+rt::forward!(TraversalContext<AggregateOfImplFn> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplFn>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32Vector> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32Vector>::exit);
+rt::forward!(TraversalContext<AggregateOfImplModule> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplModule>::exit);
+rt::forward!(TraversalContext<AggregateOfImplModuleGraphSpec> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplModuleGraphSpec>::exit);
+rt::forward!(TraversalContext<AggregateOfImplI32InRangeImplWasmOpcode> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplI32InRangeImplWasmOpcode>::exit);
+rt::forward!(TraversalContext<AggregateOfImplFloat32> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplFloat32>::exit);
+rt::forward!(TraversalContext<AggregateOfImplWasmOpcode> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplWasmOpcode>::exit);
+rt::forward!(TraversalContext<AggregateOfImplSimd128DomainFuzzBinopOp> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplSimd128DomainFuzzBinopOp>::exit);
+rt::forward!(TraversalContext<AggregateOfImplWasmOpcodeElementOfImplSimd128> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplWasmOpcodeElementOfImplSimd128>::exit);
+rt::forward!(TraversalContext<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplWasmOpcodeElementOfImplWasmOpcode>::exit);
+rt::forward!(TraversalContext<AggregateOfImplDriverActionKind> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplDriverActionKind>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8>::exit);
+rt::forward!(TraversalContext<AggregateOfImplDriverActionSpec> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplDriverActionSpec>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8InRangeImplSourceModuleSpec> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8InRangeImplSourceModuleSpec>::exit);
+rt::forward!(TraversalContext<AggregateOfImplOpKind> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplOpKind>::exit);
+rt::forward!(TraversalContext<AggregateOfImplU8ArbitraryImpl> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplU8ArbitraryImpl>::exit);
+rt::forward!(TraversalContext<AggregateOfImplYes> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplYes>::exit);
+rt::forward!(TraversalContext<AggregateOfImplConstructorOfClosure> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplConstructorOfClosure>::exit);
+rt::forward!(TraversalContext<AggregateOfImplValType> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplValType>::exit);
+rt::forward!(TraversalContext<AggregateOfImplRecursionGroup> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplRecursionGroup>::exit);
+rt::forward!(TraversalContext<AggregateOfImpl_2> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImpl_2>::exit);
+rt::forward!(TraversalContext<AggregateOfImplSubType> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplSubType>::exit);
+rt::forward!(TraversalContext<AggregateOfImplFieldType> as Exit: exit(this: *mut Self) = TraversalContext::<AggregateOfImplFieldType>::exit);
+rt::forward!(TraversalContext<ArbitraryImplBool> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImplBool>::exit);
+rt::forward!(TraversalContext<ArbitraryImpl<i8>> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImpl<i8>>::exit);
+rt::forward!(TraversalContext<ArbitraryImplF64> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImplF64>::exit);
+rt::forward!(TraversalContext<ArbitraryImpl<i32>> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImpl<i32>>::exit);
+rt::forward!(TraversalContext<ArbitraryImpl<u8>> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImpl<u8>>::exit);
+rt::forward!(TraversalContext<ArbitraryImpl<u32>> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImpl<u32>>::exit);
+rt::forward!(TraversalContext<ArbitraryImpl<u16>> as Exit: exit(this: *mut Self) = TraversalContext::<ArbitraryImpl<u16>>::exit);
+rt::forward!(TraversalContext<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>> as Exit: exit(this: *mut Self) = TraversalContext::<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>::exit);
+rt::forward!(TraversalContextI32 as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContext<BitFlagCombinationOfImpl> as Exit: exit(this: *mut Self) = TraversalContext::<BitFlagCombinationOfImpl>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<Value>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<Value>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<bool, VectorBool>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<bool, VectorBool>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<i8>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<i8>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<i32>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<i32>>::exit);
+rt::forward!(TraversalContextU8ElementOfImpl as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContextU16ElementOfImpl as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContext<ElementOfImpl<u32>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<u32>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<DefaultExportKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<DefaultExportKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<DriverActionKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<DriverActionKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<EdgeKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<EdgeKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<OpKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<OpKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<SyntheticModuleKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<SyntheticModuleKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<ThenSettleKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<ThenSettleKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<WrapperKind>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<WrapperKind>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<SharedFlag>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<SharedFlag>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<FuzzExtMulPairwiseTree>>::exit);
+rt::forward!(TraversalContext<ElementOfImplGenericKind> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImplGenericKind>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<Nullability>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<Nullability>>::exit);
+rt::forward!(TraversalContext<ElementOfImpl<ValueType>> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImpl<ValueType>>::exit);
+rt::forward!(TraversalContext<ElementOfImplWasmOpcode> as Exit: exit(this: *mut Self) = TraversalContext::<ElementOfImplWasmOpcode>::exit);
+rt::forward!(TraversalContextFuzzBinopOpFilterImpl as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContext<FilterImpl<Flags<i32, i32, i32>>> as Exit: exit(this: *mut Self) = TraversalContext::<FilterImpl<Flags<i32, i32, i32>>>::exit);
+rt::forward!(TraversalContext<InRangeImpl<i8>> as Exit: exit(this: *mut Self) = TraversalContext::<InRangeImpl<i8>>::exit);
+rt::forward!(TraversalContext<InRangeImpl<i32>> as Exit: exit(this: *mut Self) = TraversalContext::<InRangeImpl<i32>>::exit);
+rt::forward!(TraversalContext<InRangeImpl<u8>> as Exit: exit(this: *mut Self) = TraversalContext::<InRangeImpl<u8>>::exit);
+rt::forward!(TraversalContext<InRangeImpl<u32>> as Exit: exit(this: *mut Self) = TraversalContext::<InRangeImpl<u32>>::exit);
+rt::forward!(TraversalContext<InRegexpImpl> as Exit: exit(this: *mut Self) = TraversalContext::<InRegexpImpl>::exit);
+rt::forward!(TraversalContext<MapImplBool> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplBool>::exit);
+rt::forward!(TraversalContext<MapImplF64> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplF64>::exit);
+rt::forward!(TraversalContext<MapImplStringBasicString> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplStringBasicString>::exit);
+rt::forward!(TraversalContext<MapImplFlag> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplFlag>::exit);
 
 impl<T: Copy> Exit
-    for TraversalContext<MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>>
+    for TraversalContext<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+    >
 {
     #[inline(always)]
     unsafe fn exit(this: *mut Self) {
-        TraversalContext::<MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>>::exit(
-            this,
-        )
+        TraversalContext::<
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+        >::exit(this)
     }
 }
 
 impl<T: Copy> Exit
     for TraversalContext<
-        MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
     >
 {
     #[inline(always)]
@@ -4991,331 +3672,63 @@ impl<T: Copy> Exit
                 ArbitraryBytesClosure<T>,
                 OneOfImplI8,
                 T,
-                VariantElementOfImplCorpusTypeI8,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
                 vector<T, allocator<T>>,
             >,
-        >::exit_2(this)
+        >::exit(this)
     }
 }
 
-impl Exit for TraversalContext<MapImplI32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplI32>::exit_arbitrary_binop_structure_closure(this) }
-}
-
-impl Exit for TraversalContext<MapImplU8> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplU8>::exit_ext_mul_pairwise_tree_closure(this) }
-}
-
-impl Exit for TraversalContext<MapImplNumType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplNumType>::exit_constructor_of_closure_map_impl(this) }
-}
-
-impl Exit for TraversalContext<MapImplArbitraryBinopStructureClosure> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<MapImplArbitraryBinopStructureClosure>::exit_constructor_of_closure_map_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<MapImplNullability> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<MapImplNullability>::exit_constructor_of_closure_map_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<MapImplU32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplU32>::exit_constructor_of_closure_map_impl(this) }
-}
-
-impl Exit for TraversalContext<MapImplNumTypeVariant> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<MapImplNumTypeVariant>::exit_constructor_of_closure_map_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<MapImplStringMap> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplStringMap>::exit_fn(this) }
-}
-
-impl Exit for TraversalContext<MapImplValueVector> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplValueVector>::exit_fn(this) }
-}
-
-impl Exit for TraversalContext<MapImplValue> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<MapImplValue>::exit_fn(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplValue> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OneOfImplValue>::exit_value_domain_one_of_impl(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplFn> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OneOfImplFn>::exit_value_domain_one_of_impl(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplRecursionGroup> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplRecursionGroup>::exit_recursion_group_aggregate_of_impl_one_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<OneOfImplFlag> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplFlag>::exit_flag_bit_flag_combination_of_impl_one_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<OneOfImplI32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OneOfImplI32>::exit_i32_element_of_impl_one_of_impl(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplU8> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplU8>::exit_u8_vector_element_of_impl_one_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<OneOfImplU16> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplU16>::exit_u16_vector_element_of_impl_one_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<OneOfImplU32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OneOfImplU32>::exit_u32_element_of_impl_one_of_impl(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplFuzzExtMulPairwiseTree> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplFuzzExtMulPairwiseTree>::exit_fuzz_ext_mul_pairwise_tree_element_of_impl_one_of_impl(
-            this,
-        )
-    }
-}
-
-impl Exit for TraversalContext<OneOfImplI8> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<OneOfImplI8>::exit_i8_in_range_impl_one_of_impl(this) }
-}
-
-impl Exit for TraversalContext<OneOfImplConstructorOfClosure> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<OneOfImplConstructorOfClosure>::exit_constructor_of_closure_map_impl_one_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<ReversibleMapImplArbitraryFloat32Closure> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ReversibleMapImplArbitraryFloat32Closure>::exit_arbitrary_float32_closure(this)
-    }
-}
-
-impl Exit for TraversalContext<ReversibleMapImplArbitrarySimdClosure> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<ReversibleMapImplArbitrarySimdClosure>::exit_arbitrary_simd_closure(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI8ArbitraryImpl>::exit_string_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplI8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI8InRangeImpl>::exit_string_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplValue> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplValue>::exit_value_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplI32> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplI32>::exit_i32_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplU8> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplU8>::exit_u8_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl>::exit_u8_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl>::exit_u8_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplU16> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplU16>::exit_u16_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl>::exit_u16_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl>::exit_u16_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplDriverActionSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplDriverActionSpec>::exit_driver_action_spec_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplEdgeSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplEdgeSpec>::exit_edge_spec_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplSourceModuleSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplSourceModuleSpec>::exit_source_module_spec_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplStmtSpec> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplStmtSpec>::exit_stmt_spec_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplSyntheticModuleKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::exit_synthetic_module_kind_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplFuzzBinopOp> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplFuzzBinopOp>::exit_fuzz_binop_op_vector_sequence_container_of_impl(
-            this,
-        )
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplFieldType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplFieldType>::exit_field_type_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplModule> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplModule>::exit_module_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplRecursionGroup> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplRecursionGroup>::exit_recursion_group_vector_sequence_container_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::exit_sub_type(this)
-    }
-}
-
-impl Exit for TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<SequenceContainerOfImplConstructorOfClosureValType>::exit_val_type(this)
-    }
-}
-
-impl Exit for TraversalContext<UntypedDomainConcept> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<UntypedDomainConcept>::exit_untyped_domain_concept(this) }
-}
-
-impl Exit for TraversalContext<VariantOfImplGenericKind> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<VariantOfImplGenericKind>::exit_generic_kind_variant_variant_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<VariantOfImplFunctionType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<VariantOfImplFunctionType>::exit_function_type_variant_variant_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<VariantOfImplNumType> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) {
-        TraversalContext::<VariantOfImplNumType>::exit_num_type_variant_variant_of_impl(this)
-    }
-}
-
-impl Exit for TraversalContext<InGrammarImpl> {
-    #[inline(always)]
-    unsafe fn exit(this: *mut Self) { TraversalContext::<InGrammarImpl>::exit_pattern_node(this) }
-}
+rt::forward!(TraversalContext<MapImplI32> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplI32>::exit);
+rt::forward!(TraversalContext<MapImplWasmOpcode> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplWasmOpcode>::exit);
+rt::forward!(TraversalContext<MapImplNumType> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplNumType>::exit);
+rt::forward!(TraversalContext<MapImplI32InRangeImpl> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplI32InRangeImpl>::exit);
+rt::forward!(TraversalContext<MapImplSharedFlag> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplSharedFlag>::exit);
+rt::forward!(TraversalContext<MapImplBoolArbitraryImpl> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplBoolArbitraryImpl>::exit);
+rt::forward!(TraversalContext<MapImplNumTypeVariant> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplNumTypeVariant>::exit);
+rt::forward!(TraversalContext<MapImplStringMap> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplStringMap>::exit);
+rt::forward!(TraversalContext<MapImplValueVector> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplValueVector>::exit);
+rt::forward!(TraversalContext<MapImplValue> as Exit: exit(this: *mut Self) = TraversalContext::<MapImplValue>::exit);
+rt::forward!(TraversalContext<OneOfImplValue> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplValue>::exit);
+rt::forward!(TraversalContextValue as Exit: exit(this: *mut Self) = Self::exit);
+rt::forward!(TraversalContext<OneOfImplRecursionGroup> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplRecursionGroup>::exit);
+rt::forward!(TraversalContext<OneOfImplFlag> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplFlag>::exit);
+rt::forward!(TraversalContext<OneOfImplI32> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplI32>::exit);
+rt::forward!(TraversalContext<OneOfImplU8> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplU8>::exit);
+rt::forward!(TraversalContext<OneOfImplU16> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplU16>::exit);
+rt::forward!(TraversalContext<OneOfImplU32> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplU32>::exit);
+rt::forward!(TraversalContext<OneOfImplExtMulPairwiseTreeClosure> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplExtMulPairwiseTreeClosure>::exit);
+rt::forward!(TraversalContext<OneOfImplI8> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplI8>::exit);
+rt::forward!(TraversalContext<OneOfImplConstructorOfClosure> as Exit: exit(this: *mut Self) = TraversalContext::<OneOfImplConstructorOfClosure>::exit);
+rt::forward!(TraversalContext<ReversibleMapImplArbitraryFloat32Closure> as Exit: exit(this: *mut Self) = TraversalContext::<ReversibleMapImplArbitraryFloat32Closure>::exit);
+rt::forward!(TraversalContext<ReversibleMapImplArbitrarySimdClosure> as Exit: exit(this: *mut Self) = TraversalContext::<ReversibleMapImplArbitrarySimdClosure>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplI8ArbitraryImpl> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI8ArbitraryImpl>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplI8InRangeImpl> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI8InRangeImpl>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplValue> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplValue>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplI32> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplI32>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplU8> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplU8>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplU16> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplU16>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplDriverActionSpec> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplDriverActionSpec>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplEdgeSpec> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplEdgeSpec>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplSourceModuleSpec> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplSourceModuleSpec>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplStmtSpec> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplStmtSpec>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplSyntheticModuleKind> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplSyntheticModuleKind>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplFuzzBinopOp> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplFuzzBinopOp>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplFieldType> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplFieldType>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplModule> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplModule>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplRecursionGroup> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplRecursionGroup>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::exit);
+rt::forward!(TraversalContext<SequenceContainerOfImplConstructorOfClosureValType> as Exit: exit(this: *mut Self) = TraversalContext::<SequenceContainerOfImplConstructorOfClosureValType>::exit);
+rt::forward!(TraversalContext<UntypedDomainConcept> as Exit: exit(this: *mut Self) = TraversalContext::<UntypedDomainConcept>::exit);
+rt::forward!(TraversalContext<VariantOfImplGenericKind> as Exit: exit(this: *mut Self) = TraversalContext::<VariantOfImplGenericKind>::exit);
+rt::forward!(TraversalContext<VariantOfImplFunctionType> as Exit: exit(this: *mut Self) = TraversalContext::<VariantOfImplFunctionType>::exit);
+rt::forward!(TraversalContext<VariantOfImplNumType> as Exit: exit(this: *mut Self) = TraversalContext::<VariantOfImplNumType>::exit);
+rt::forward!(TraversalContext<InGrammarImpl> as Exit: exit(this: *mut Self) = TraversalContext::<InGrammarImpl>::exit);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5326,7 +3739,7 @@ pub struct InitTraversalContext<DomainType> {
 
 impl<DomainType: Copy> InitTraversalContext<DomainType> {
     #[inline]
-    pub unsafe fn new_traversal_state(p1: *mut TraversalState, p2: TraversalContextPassthroughTag<DomainType>) -> Self {
+    pub unsafe fn new_traversal_state(p1: *mut TraversalState, p2: PassthroughTag<DomainType>) -> Self {
         Self { base: TraversalContext::<DomainType>::with_state(p1, p2), _of: std::marker::PhantomData }
     }
 
@@ -5342,7 +3755,7 @@ impl<DomainType: Copy> InitTraversalContext<DomainType> {
     pub unsafe fn passthrough<OtherDomain: Copy>(ret: *mut Self, other: *const InitTraversalContext<OtherDomain>) {
         *ret = Self::new_traversal_state(
             TraversalContext::<OtherDomain>::state(other as *const TraversalContext<OtherDomain>),
-            TraversalContextPassthroughTag::<DomainType> { _empty: 0, _of: std::marker::PhantomData },
+            PassthroughTag::<DomainType> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
@@ -5364,10 +3777,19 @@ impl<DomainType: Copy> InitTraversalContext<DomainType> {
     }
 }
 
-pub type InitTraversalContextString =
-    InitTraversalContext<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>;
+pub type InitTraversalContextU8Domain = InitTraversalContext<Domain<vector<u8, allocator<u8>>>>;
 
-pub type InitTraversalContextBool = InitTraversalContext<ElementOfImpl<bool, VectorBoolAllocator>>;
+pub type InitTraversalContextU16Domain = InitTraversalContext<Domain<vector<u16, allocator<u16>>>>;
+
+pub type InitTraversalContextFuzzBinopOpDomain =
+    InitTraversalContext<Domain<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>;
+
+pub type InitTraversalContextI32 =
+    InitTraversalContext<AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>>;
+
+pub type InitTraversalContextU8ElementOfImpl = InitTraversalContext<ElementOfImpl<vector<u8, allocator<u8>>>>;
+
+pub type InitTraversalContextU16ElementOfImpl = InitTraversalContext<ElementOfImpl<vector<u16, allocator<u16>>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5377,7 +3799,7 @@ pub struct InitTraversalContextGenericKind {
 
 impl InitTraversalContextGenericKind {
     #[inline]
-    pub unsafe fn new(p1: *mut TraversalState, p2: TraversalContextPassthroughTag<ElementOfImplGenericKind>) -> Self {
+    pub unsafe fn new(p1: *mut TraversalState, p2: PassthroughTag<ElementOfImplGenericKind>) -> Self {
         Self { base: TraversalContext::<ElementOfImplGenericKind>::with_state(p1, p2) }
     }
 
@@ -5390,7 +3812,7 @@ impl InitTraversalContextGenericKind {
     pub unsafe fn passthrough(ret: *mut Self, other: *const InitTraversalContext<UntypedDomainConcept>) {
         *ret = Self::new(
             TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
-            TraversalContextPassthroughTag::<ElementOfImplGenericKind> { _empty: 0, _of: std::marker::PhantomData },
+            PassthroughTag::<ElementOfImplGenericKind> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 }
@@ -5403,10 +3825,7 @@ pub struct InitTraversalContextWasmOpcode {
 
 impl InitTraversalContextWasmOpcode {
     #[inline]
-    pub unsafe fn new_traversal_state(
-        p1: *mut TraversalState,
-        p2: TraversalContextPassthroughTag<ElementOfImplWasmOpcode>,
-    ) -> Self {
+    pub unsafe fn new_traversal_state(p1: *mut TraversalState, p2: PassthroughTag<ElementOfImplWasmOpcode>) -> Self {
         Self { base: TraversalContext::<ElementOfImplWasmOpcode>::with_state(p1, p2) }
     }
 
@@ -5419,7 +3838,7 @@ impl InitTraversalContextWasmOpcode {
     pub unsafe fn passthrough(ret: *mut Self, other: *const InitTraversalContext<UntypedDomainConcept>) {
         *ret = Self::new_traversal_state(
             TraversalContext::<UntypedDomainConcept>::state(other as *const TraversalContext<UntypedDomainConcept>),
-            TraversalContextPassthroughTag::<ElementOfImplWasmOpcode> { _empty: 0, _of: std::marker::PhantomData },
+            PassthroughTag::<ElementOfImplWasmOpcode> { _empty: 0, _of: std::marker::PhantomData },
         );
     }
 
@@ -5442,6 +3861,12 @@ impl InitTraversalContextWasmOpcode {
     }
 }
 
+pub type InitTraversalContextFuzzBinopOpFilterImpl =
+    InitTraversalContext<FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>;
+
+pub type InitTraversalContextValue =
+    InitTraversalContext<OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>;
+
 impl<DomainType: Copy> rt::Destroy for InitTraversalContext<DomainType>
 where
     TraversalContext<DomainType>: Exit,
@@ -5460,18 +3885,14 @@ impl rt::Destroy for InitTraversalContextWasmOpcode {
     unsafe fn destroy(this: *mut InitTraversalContextWasmOpcode) { InitTraversalContextWasmOpcode::destroy(this) }
 }
 
-pub trait New<OtherDomain>: Sized {
-    unsafe fn new(other: *const InitTraversalContext<OtherDomain>) -> Self;
-}
-
-impl<OtherDomain: Copy, DomainType: Copy> New<OtherDomain> for InitTraversalContext<DomainType> {
+impl<OtherDomain: Copy, DomainType: Copy> NewWithOther<OtherDomain> for InitTraversalContext<DomainType> {
     #[inline(always)]
     unsafe fn new(other: *const InitTraversalContext<OtherDomain>) -> Self {
         InitTraversalContext::<DomainType>::new::<OtherDomain>(other)
     }
 }
 
-impl<OtherDomain: Copy> New<OtherDomain> for InitTraversalContextWasmOpcode {
+impl<OtherDomain: Copy> NewWithOther<OtherDomain> for InitTraversalContextWasmOpcode {
     #[inline(always)]
     unsafe fn new(other: *const InitTraversalContext<OtherDomain>) -> Self {
         InitTraversalContextWasmOpcode::new::<OtherDomain>(other)

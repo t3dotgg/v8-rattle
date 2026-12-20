@@ -4,10 +4,9 @@
 //
 // From src/compiler/common-utils.cc
 
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::lib::string_view::string_view;
+use crate::src::base::synchronization_point_support::synchronization_point;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::execution::local_isolate::LocalIsolate;
@@ -28,14 +27,7 @@ pub unsafe fn concatenate_strings(
     right: Handle<String>,
     broker: *mut JSHeapBroker,
 ) -> MaybeHandle<String> {
-    SynchronizationPointSupport::block_if_requested(
-        SynchronizationPointSupport::get(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"ConcurrentConcatenateStrings".as_ptr(),
-            __size: 28,
-            _of: std::marker::PhantomData,
-        },
-    );
+    synchronization_point!(string_view::of(c"ConcurrentConcatenateStrings"));
     if String::length(left.arrow().arrow()) == 0 {
         return MaybeHandle::from_handle::<String>(right);
     }
@@ -98,7 +90,7 @@ pub unsafe fn concatenate_strings(
             )
             .to_handle_checked(),
         );
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         rt::object!(
             access_guard = SharedStringAccessGuardIfNeeded::construct(if require_guard {
                 JSHeapBroker::local_isolate_or_isolate(broker)
@@ -135,7 +127,7 @@ pub unsafe fn concatenate_strings(
         )
         .to_handle_checked(),
     );
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     rt::object!(
         access_guard = SharedStringAccessGuardIfNeeded::construct(if require_guard {
             JSHeapBroker::local_isolate_or_isolate(broker)

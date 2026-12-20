@@ -27,34 +27,35 @@ use crate::lib::memory::{
     UniquePtrRunJSOpsTestUnopCountPostTest, UniquePtrRunJSOpsTestUnopCountPreTest, UniquePtrRunJSOpsTestUnopNotTest,
     allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::objects::Object;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopAddTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopAddTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a + b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a + b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 3.0, 1.0, 2.0);
         FunctionTester::check_call_f64(t, -11.0, -2.0, -9.0);
         FunctionTester::check_call_f64(t, -11.0, -1.5, -9.5);
@@ -100,75 +101,53 @@ impl RunJSOpsTestBinopAddTest {
 pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestBinopAddTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BinopAdd".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        15,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BinopAdd".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    15,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    15,
-                ),
-                UniquePtrRunJSOpsTestBinopAddTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopAddTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestBinopAddTest>::new_run_js_ops_test_binop_add_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                15,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                15,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                15,
+            ),
+            UniquePtrRunJSOpsTestBinopAddTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopAddTest>,
+                    UniquePtrRunJSOpsTestBinopAddTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopAddTest>::new_run_js_ops_test_binop_add_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestBinopAddTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_ADD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_ADD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -203,14 +182,18 @@ pub static RUN_JS_OPS_TEST_BINOP_ADD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOps
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopSubtractTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopSubtractTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a - b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a - b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 3.0, 4.0, 1.0);
         FunctionTester::check_call_f64(t, 3.0, 4.5, 1.5);
         FunctionTester::check_call_with_a_and_b(
@@ -256,46 +239,38 @@ pub static RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_run_js_ops_test_binop_subtract_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopSubtractTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopSubtract".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                30,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 30,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 30,
             ),
-            UniquePtrRunJSOpsTestBinopSubtractTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopSubtractTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopSubtractTest>::new_run_js_ops_test_binop_subtract_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopSubtractTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopSubtractTest>,
+                    UniquePtrRunJSOpsTestBinopSubtractTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopSubtractTest>::new_run_js_ops_test_binop_subtract_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -303,26 +278,13 @@ pub unsafe fn start_run_js_ops_test_binop_subtract_test_test_info() {
 impl RunJSOpsTestBinopSubtractTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -357,14 +319,18 @@ pub static RUN_JS_OPS_TEST_BINOP_SUBTRACT_TEST_VTABLE: rt::Const<(rt::VTable<Run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopMultiplyTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopMultiplyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a * b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a * b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 6.0, 3.0, 2.0);
         FunctionTester::check_call_f64(t, 4.5, 2.0, 2.25);
         FunctionTester::check_call_with_a_and_b(
@@ -410,46 +376,38 @@ pub static RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_run_js_ops_test_binop_multiply_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopMultiplyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopMultiply".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    43,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                43,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 43,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 43,
             ),
-            UniquePtrRunJSOpsTestBinopMultiplyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopMultiplyTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopMultiplyTest>::new_run_js_ops_test_binop_multiply_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopMultiplyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopMultiplyTest>,
+                    UniquePtrRunJSOpsTestBinopMultiplyTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopMultiplyTest>::new_run_js_ops_test_binop_multiply_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -457,26 +415,13 @@ pub unsafe fn start_run_js_ops_test_binop_multiply_test_test_info() {
 impl RunJSOpsTestBinopMultiplyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -511,14 +456,18 @@ pub static RUN_JS_OPS_TEST_BINOP_MULTIPLY_TEST_VTABLE: rt::Const<(rt::VTable<Run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopDivideTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopDivideTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a / b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a / b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 2.0, 8.0, 4.0);
         FunctionTester::check_call_f64(t, 2.1, 8.4, 4.0);
         FunctionTester::check_call_f64(t, f64::INFINITY, 8.0, 0.0);
@@ -566,46 +515,38 @@ pub static RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_run_js_ops_test_binop_divide_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopDivideTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopDivide".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    56,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                56,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 56,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 56,
             ),
-            UniquePtrRunJSOpsTestBinopDivideTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopDivideTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopDivideTest>::new_run_js_ops_test_binop_divide_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopDivideTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopDivideTest>,
+                    UniquePtrRunJSOpsTestBinopDivideTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopDivideTest>::new_run_js_ops_test_binop_divide_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -613,26 +554,13 @@ pub unsafe fn start_run_js_ops_test_binop_divide_test_test_info() {
 impl RunJSOpsTestBinopDivideTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -667,14 +595,18 @@ pub static RUN_JS_OPS_TEST_BINOP_DIVIDE_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopModulusTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopModulusTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a % b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a % b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 3.0, 8.0, 5.0);
         FunctionTester::check_call_with_a_and_b(
             t,
@@ -719,46 +651,38 @@ pub static RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_run_js_ops_test_binop_modulus_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopModulusTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopModulus".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    71,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                71,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 71,
             ),
-            UniquePtrRunJSOpsTestBinopModulusTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopModulusTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopModulusTest>::new_run_js_ops_test_binop_modulus_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopModulusTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopModulusTest>,
+                    UniquePtrRunJSOpsTestBinopModulusTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopModulusTest>::new_run_js_ops_test_binop_modulus_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -766,26 +690,13 @@ pub unsafe fn start_run_js_ops_test_binop_modulus_test_test_info() {
 impl RunJSOpsTestBinopModulusTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -820,14 +731,18 @@ pub static RUN_JS_OPS_TEST_BINOP_MODULUS_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopShiftLeftTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopShiftLeftTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a << b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a << b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 4.0, 2.0, 1.0);
         FunctionTester::check_call_with_a_and_b(
             t,
@@ -848,47 +763,38 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_run_js_ops_test_binop_shift_left_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopShiftLeftTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopShiftLeft".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    83,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                83,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 83,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 83,
             ),
-            UniquePtrRunJSOpsTestBinopShiftLeftTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopShiftLeftTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopShiftLeftTest>::new_run_js_ops_test_binop_shift_left_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopShiftLeftTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopShiftLeftTest>,
+                    UniquePtrRunJSOpsTestBinopShiftLeftTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopShiftLeftTest>::new_run_js_ops_test_binop_shift_left_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -896,26 +802,13 @@ pub unsafe fn start_run_js_ops_test_binop_shift_left_test_test_info() {
 impl RunJSOpsTestBinopShiftLeftTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -951,14 +844,18 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_LEFT_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopShiftRightTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopShiftRightTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a >> b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a >> b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 4.0, 8.0, 1.0);
         FunctionTester::check_call_f64(t, -4.0, -8.0, 1.0);
         FunctionTester::check_call_with_a_and_b(
@@ -980,44 +877,38 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_run_js_ops_test_binop_shift_right_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopShiftRightTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopShiftRight".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    91,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                91,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 91,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 91,
             ),
-            UniquePtrRunJSOpsTestBinopShiftRightTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopShiftRightTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopShiftRightTest>::new_run_js_ops_test_binop_shift_right_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopShiftRightTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopShiftRightTest>,
+                    UniquePtrRunJSOpsTestBinopShiftRightTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopShiftRightTest>::new_run_js_ops_test_binop_shift_right_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1025,26 +916,13 @@ pub unsafe fn start_run_js_ops_test_binop_shift_right_test_test_info() {
 impl RunJSOpsTestBinopShiftRightTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1080,14 +958,18 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopShiftRightLogicalTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopShiftRightLogicalTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a >>> b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a >>> b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 4.0, 8.0, 1.0);
         FunctionTester::check_call_f64(t, 2147483644.0, -8.0, 1.0);
         FunctionTester::check_call_with_a_and_b(
@@ -1109,71 +991,20 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_js_ops_test_binop_shift_right_logical_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopShiftRightLogicalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BinopShiftRightLogical".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                100,
-            ),
-            UniquePtrRunJSOpsTestBinopShiftRightLogicalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopShiftRightLogicalTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopShiftRightLogicalTest>::new_run_js_ops_test_binop_shift_right_logical_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopShiftRightLogical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 100), UniquePtrRunJSOpsTestBinopShiftRightLogicalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopShiftRightLogicalTest>, UniquePtrRunJSOpsTestBinopShiftRightLogicalTest>(TestFactoryImpl::<RunJSOpsTestBinopShiftRightLogicalTest>::new_run_js_ops_test_binop_shift_right_logical_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestBinopShiftRightLogicalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1209,14 +1040,18 @@ pub static RUN_JS_OPS_TEST_BINOP_SHIFT_RIGHT_LOGICAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopAndTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopAndTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a & b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a & b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 7.0, 7.0, 15.0);
         FunctionTester::check_call_f64(t, 7.0, 15.0, 7.0);
         FunctionTester::check_call_with_a_and_b(
@@ -1237,75 +1072,53 @@ impl RunJSOpsTestBinopAndTest {
 pub static RUN_JS_OPS_TEST_BINOP_AND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_ops_test_binop_and_test_test_info() {
-    *RUN_JS_OPS_TEST_BINOP_AND_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestBinopAndTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BinopAnd".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        109,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *RUN_JS_OPS_TEST_BINOP_AND_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BinopAnd".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    109,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    109,
-                ),
-                UniquePtrRunJSOpsTestBinopAndTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopAndTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestBinopAndTest>::new_run_js_ops_test_binop_and_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                109,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                109,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                109,
+            ),
+            UniquePtrRunJSOpsTestBinopAndTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopAndTest>,
+                    UniquePtrRunJSOpsTestBinopAndTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopAndTest>::new_run_js_ops_test_binop_and_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestBinopAndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_AND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_AND_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1340,14 +1153,18 @@ pub static RUN_JS_OPS_TEST_BINOP_AND_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOps
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopOrTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopOrTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a | b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a | b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 6.0, 4.0, 2.0);
         FunctionTester::check_call_f64(t, 6.0, 2.0, 4.0);
         FunctionTester::check_call_with_a_and_b(
@@ -1368,75 +1185,53 @@ impl RunJSOpsTestBinopOrTest {
 pub static RUN_JS_OPS_TEST_BINOP_OR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_ops_test_binop_or_test_test_info() {
-    *RUN_JS_OPS_TEST_BINOP_OR_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestBinopOrTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BinopOr".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        118,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *RUN_JS_OPS_TEST_BINOP_OR_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BinopOr".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    118,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    118,
-                ),
-                UniquePtrRunJSOpsTestBinopOrTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopOrTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestBinopOrTest>::new_run_js_ops_test_binop_or_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                118,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                118,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                118,
+            ),
+            UniquePtrRunJSOpsTestBinopOrTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopOrTest>,
+                    UniquePtrRunJSOpsTestBinopOrTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopOrTest>::new_run_js_ops_test_binop_or_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestBinopOrTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_OR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_OR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1471,14 +1266,18 @@ pub static RUN_JS_OPS_TEST_BINOP_OR_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopXorTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopXorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a ^ b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a ^ b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_f64(t, 7.0, 15.0, 8.0);
         FunctionTester::check_call_f64(t, 7.0, 8.0, 15.0);
         FunctionTester::check_call_with_a_and_b(
@@ -1499,75 +1298,53 @@ impl RunJSOpsTestBinopXorTest {
 pub static RUN_JS_OPS_TEST_BINOP_XOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_ops_test_binop_xor_test_test_info() {
-    *RUN_JS_OPS_TEST_BINOP_XOR_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestBinopXorTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BinopXor".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        127,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *RUN_JS_OPS_TEST_BINOP_XOR_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BinopXor".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    127,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    127,
-                ),
-                UniquePtrRunJSOpsTestBinopXorTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopXorTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestBinopXorTest>::new_run_js_ops_test_binop_xor_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                127,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                127,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                127,
+            ),
+            UniquePtrRunJSOpsTestBinopXorTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopXorTest>,
+                    UniquePtrRunJSOpsTestBinopXorTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopXorTest>::new_run_js_ops_test_binop_xor_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestBinopXorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_XOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_XOR_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1602,14 +1379,18 @@ pub static RUN_JS_OPS_TEST_BINOP_XOR_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOps
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopStrictEqualTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopStrictEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a === b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a === b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_f64(t, 7.0, 7.0);
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 7.1, 7.1);
@@ -1634,12 +1415,7 @@ impl RunJSOpsTestBinopStrictEqualTest {
             DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"var o = { desc : 'I am a singleton' }".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
         FunctionTester::check_false_with_b(
             t,
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
@@ -1662,44 +1438,38 @@ pub static RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_run_js_ops_test_binop_strict_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopStrictEqualTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopStrictEqual".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    136,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                136,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 136,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 136,
             ),
-            UniquePtrRunJSOpsTestBinopStrictEqualTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopStrictEqualTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopStrictEqualTest>::new_run_js_ops_test_binop_strict_equal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopStrictEqualTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopStrictEqualTest>,
+                    UniquePtrRunJSOpsTestBinopStrictEqualTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopStrictEqualTest>::new_run_js_ops_test_binop_strict_equal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1707,26 +1477,13 @@ pub unsafe fn start_run_js_ops_test_binop_strict_equal_test_test_info() {
 impl RunJSOpsTestBinopStrictEqualTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1762,14 +1519,18 @@ pub static RUN_JS_OPS_TEST_BINOP_STRICT_EQUAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopEqualTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a == b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a == b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_f64(t, 7.0, 7.0);
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 7.1, 7.1);
@@ -1784,12 +1545,7 @@ impl RunJSOpsTestBinopEqualTest {
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"var o = { desc : 'I am a singleton' }".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
         FunctionTester::check_false_with_b(
             t,
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
@@ -1812,46 +1568,38 @@ pub static RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_run_js_ops_test_binop_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopEqualTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopEqual".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    155,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                155,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 155,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 155,
             ),
-            UniquePtrRunJSOpsTestBinopEqualTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopEqualTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopEqualTest>::new_run_js_ops_test_binop_equal_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopEqualTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopEqualTest>,
+                    UniquePtrRunJSOpsTestBinopEqualTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopEqualTest>::new_run_js_ops_test_binop_equal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1859,26 +1607,13 @@ pub unsafe fn start_run_js_ops_test_binop_equal_test_test_info() {
 impl RunJSOpsTestBinopEqualTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -1913,14 +1648,18 @@ pub static RUN_JS_OPS_TEST_BINOP_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopNotEqualTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopNotEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a != b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a != b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_false_f64(t, 7.0, 7.0);
         FunctionTester::check_true_f64(t, 7.0, 8.0);
         FunctionTester::check_false_f64(t, 7.1, 7.1);
@@ -1935,12 +1674,7 @@ impl RunJSOpsTestBinopNotEqualTest {
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.1)),
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"7.1".as_ptr())),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"var o = { desc : 'I am a singleton' }".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var o = { desc : 'I am a singleton' }".as_ptr());
         FunctionTester::check_true_with_b(
             t,
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"([1])".as_ptr())),
@@ -1963,46 +1697,38 @@ pub static RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_run_js_ops_test_binop_not_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopNotEqualTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopNotEqual".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    172,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                172,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 172,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 172,
             ),
-            UniquePtrRunJSOpsTestBinopNotEqualTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopNotEqualTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopNotEqualTest>::new_run_js_ops_test_binop_not_equal_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopNotEqualTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopNotEqualTest>,
+                    UniquePtrRunJSOpsTestBinopNotEqualTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopNotEqualTest>::new_run_js_ops_test_binop_not_equal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2010,26 +1736,13 @@ pub unsafe fn start_run_js_ops_test_binop_not_equal_test_test_info() {
 impl RunJSOpsTestBinopNotEqualTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2064,14 +1777,18 @@ pub static RUN_JS_OPS_TEST_BINOP_NOT_EQUAL_TEST_VTABLE: rt::Const<(rt::VTable<Ru
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopLessThanTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopLessThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a < b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a < b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_f64(t, 7.0, 8.0);
         FunctionTester::check_false_f64(t, 8.0, 7.0);
         FunctionTester::check_true_f64(t, -8.1, -8.0);
@@ -2104,46 +1821,38 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_run_js_ops_test_binop_less_than_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopLessThanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopLessThan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    189,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                189,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 189,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 189,
             ),
-            UniquePtrRunJSOpsTestBinopLessThanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopLessThanTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBinopLessThanTest>::new_run_js_ops_test_binop_less_than_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopLessThanTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopLessThanTest>,
+                    UniquePtrRunJSOpsTestBinopLessThanTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopLessThanTest>::new_run_js_ops_test_binop_less_than_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2151,26 +1860,13 @@ pub unsafe fn start_run_js_ops_test_binop_less_than_test_test_info() {
 impl RunJSOpsTestBinopLessThanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2205,14 +1901,18 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_TEST_VTABLE: rt::Const<(rt::VTable<Ru
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopLessThanOrEqualTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopLessThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a <= b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a <= b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_f64(t, 7.0, 8.0);
         FunctionTester::check_false_f64(t, 8.0, 7.0);
         FunctionTester::check_true_f64(t, -8.1, -8.0);
@@ -2245,71 +1945,20 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_js_ops_test_binop_less_than_or_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopLessThanOrEqualTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BinopLessThanOrEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    204,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                204,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                204,
-            ),
-            UniquePtrRunJSOpsTestBinopLessThanOrEqualTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopLessThanOrEqualTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopLessThanOrEqualTest>::new_run_js_ops_test_binop_less_than_or_equal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopLessThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 204)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 204), UniquePtrRunJSOpsTestBinopLessThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopLessThanOrEqualTest>, UniquePtrRunJSOpsTestBinopLessThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopLessThanOrEqualTest>::new_run_js_ops_test_binop_less_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestBinopLessThanOrEqualTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2345,14 +1994,18 @@ pub static RUN_JS_OPS_TEST_BINOP_LESS_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopGreaterThanTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopGreaterThanTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a > b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a > b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 8.0, 7.0);
         FunctionTester::check_false_f64(t, -8.1, -8.0);
@@ -2385,44 +2038,38 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_run_js_ops_test_binop_greater_than_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopGreaterThanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopGreaterThan".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    219,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                219,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 219,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 219,
             ),
-            UniquePtrRunJSOpsTestBinopGreaterThanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopGreaterThanTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopGreaterThanTest>::new_run_js_ops_test_binop_greater_than_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopGreaterThanTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopGreaterThanTest>,
+                    UniquePtrRunJSOpsTestBinopGreaterThanTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopGreaterThanTest>::new_run_js_ops_test_binop_greater_than_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2430,26 +2077,13 @@ pub unsafe fn start_run_js_ops_test_binop_greater_than_test_test_info() {
 impl RunJSOpsTestBinopGreaterThanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2485,14 +2119,18 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopGreaterThanOrEqualTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopGreaterThanOrEqualTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a >= b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a >= b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_false_f64(t, 7.0, 8.0);
         FunctionTester::check_true_f64(t, 8.0, 7.0);
         FunctionTester::check_false_f64(t, -8.1, -8.0);
@@ -2525,71 +2163,20 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_run_js_ops_test_binop_greater_than_or_equal_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BinopGreaterThanOrEqual".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    234,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopGreaterThanOrEqualTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopGreaterThanOrEqualTest>::new_run_js_ops_test_binop_greater_than_or_equal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BinopGreaterThanOrEqual".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 234), UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBinopGreaterThanOrEqualTest>, UniquePtrRunJSOpsTestBinopGreaterThanOrEqualTest>(TestFactoryImpl::<RunJSOpsTestBinopGreaterThanOrEqualTest>::new_run_js_ops_test_binop_greater_than_or_equal_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestBinopGreaterThanOrEqualTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2625,14 +2212,18 @@ pub static RUN_JS_OPS_TEST_BINOP_GREATER_THAN_OR_EQUAL_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopInTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopInTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a in b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a in b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_with_b(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
@@ -2659,75 +2250,53 @@ impl RunJSOpsTestBinopInTest {
 pub static RUN_JS_OPS_TEST_BINOP_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_ops_test_binop_in_test_test_info() {
-    *RUN_JS_OPS_TEST_BINOP_IN_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestBinopInTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BinopIn".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        249,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *RUN_JS_OPS_TEST_BINOP_IN_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BinopIn".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    249,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    249,
-                ),
-                UniquePtrRunJSOpsTestBinopInTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopInTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestBinopInTest>::new_run_js_ops_test_binop_in_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                249,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                249,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                249,
+            ),
+            UniquePtrRunJSOpsTestBinopInTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopInTest>,
+                    UniquePtrRunJSOpsTestBinopInTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopInTest>::new_run_js_ops_test_binop_in_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestBinopInTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_IN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_IN_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2762,14 +2331,18 @@ pub static RUN_JS_OPS_TEST_BINOP_IN_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBinopInstanceOfTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBinopInstanceOfTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a instanceof b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a instanceof b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true_with_b(
             t,
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"(new Number(23))".as_ptr())),
@@ -2800,10 +2373,8 @@ impl RunJSOpsTestBinopInstanceOfTest {
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())),
             DirectHandle::<Object>::from_handle_js_object(FunctionTester::new_object(t, c"String".as_ptr())),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"var bound = (function() {}).bind(undefined)".as_ptr(),
         );
         FunctionTester::check_true_with_b(
@@ -2828,44 +2399,38 @@ pub static RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_run_js_ops_test_binop_instance_of_test_test_info() {
     *RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBinopInstanceOfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BinopInstanceOf".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    258,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                258,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 258,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 258,
             ),
-            UniquePtrRunJSOpsTestBinopInstanceOfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBinopInstanceOfTest>>(TestFactoryImplVtable::<RunJSOpsTestBinopInstanceOfTest>::new_run_js_ops_test_binop_instance_of_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBinopInstanceOfTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBinopInstanceOfTest>,
+                    UniquePtrRunJSOpsTestBinopInstanceOfTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBinopInstanceOfTest>::new_run_js_ops_test_binop_instance_of_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2873,26 +2438,13 @@ pub unsafe fn start_run_js_ops_test_binop_instance_of_test_test_info() {
 impl RunJSOpsTestBinopInstanceOfTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -2928,14 +2480,18 @@ pub static RUN_JS_OPS_TEST_BINOP_INSTANCE_OF_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestUnopNotTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestUnopNotTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { return !a; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { return !a; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::true_value(t)),
@@ -2984,75 +2540,53 @@ impl RunJSOpsTestUnopNotTest {
 pub static RUN_JS_OPS_TEST_UNOP_NOT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_ops_test_unop_not_test_test_info() {
-    *RUN_JS_OPS_TEST_UNOP_NOT_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrRunJSOpsTestUnopNotTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"UnopNot".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        274,
-                    );
-                    t_2.live()
-                },
-                get_type_id_test_with_context(),
-                SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+    *RUN_JS_OPS_TEST_UNOP_NOT_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"UnopNot".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    274,
-                ),
-                SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                    274,
-                ),
-                UniquePtrRunJSOpsTestUnopNotTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestUnopNotTest>>(
-                        TestFactoryImplVtable::<RunJSOpsTestUnopNotTest>::new_run_js_ops_test_unop_not_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                274,
+            ))
+            .0,
+            get_type_id_test_with_context(),
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                274,
+            ),
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                274,
+            ),
+            UniquePtrRunJSOpsTestUnopNotTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestUnopNotTest>,
+                    UniquePtrRunJSOpsTestUnopNotTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestUnopNotTest>::new_run_js_ops_test_unop_not_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl RunJSOpsTestUnopNotTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_UNOP_NOT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_UNOP_NOT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3087,14 +2621,18 @@ pub static RUN_JS_OPS_TEST_UNOP_NOT_TEST_VTABLE: rt::Const<(rt::VTable<RunJSOpsT
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestUnopCountPostTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestUnopCountPostTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { return a++; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { return a++; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 0.0)),
@@ -3156,46 +2694,38 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_run_js_ops_test_unop_count_post_test_test_info() {
     *RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestUnopCountPostTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnopCountPost".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    286,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                286,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 286,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 286,
             ),
-            UniquePtrRunJSOpsTestUnopCountPostTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestUnopCountPostTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestUnopCountPostTest>::new_run_js_ops_test_unop_count_post_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestUnopCountPostTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestUnopCountPostTest>,
+                    UniquePtrRunJSOpsTestUnopCountPostTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestUnopCountPostTest>::new_run_js_ops_test_unop_count_post_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3203,26 +2733,13 @@ pub unsafe fn start_run_js_ops_test_unop_count_post_test_test_info() {
 impl RunJSOpsTestUnopCountPostTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3257,14 +2774,18 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_POST_TEST_VTABLE: rt::Const<(rt::VTable<Ru
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestUnopCountPreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestUnopCountPreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { return ++a; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { return ++a; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 1.0)),
@@ -3326,46 +2847,38 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_run_js_ops_test_unop_count_pre_test_test_info() {
     *RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestUnopCountPreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"UnopCountPre".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    300,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                300,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 300,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 300,
             ),
-            UniquePtrRunJSOpsTestUnopCountPreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestUnopCountPreTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestUnopCountPreTest>::new_run_js_ops_test_unop_count_pre_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestUnopCountPreTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestUnopCountPreTest>,
+                    UniquePtrRunJSOpsTestUnopCountPreTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestUnopCountPreTest>::new_run_js_ops_test_unop_count_pre_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3373,26 +2886,13 @@ pub unsafe fn start_run_js_ops_test_unop_count_pre_test_test_info() {
 impl RunJSOpsTestUnopCountPreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3427,14 +2927,18 @@ pub static RUN_JS_OPS_TEST_UNOP_COUNT_PRE_TEST_VTABLE: rt::Const<(rt::VTable<Run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyNamedLoadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyNamedLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
@@ -3454,44 +2958,39 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_run_js_ops_test_property_named_load_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyNamedLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PropertyNamedLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    314,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                314,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 314,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 314,
             ),
-            UniquePtrRunJSOpsTestPropertyNamedLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyNamedLoadTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyNamedLoadTest>::new_run_js_ops_test_property_named_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestPropertyNamedLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestPropertyNamedLoadTest>,
+                    UniquePtrRunJSOpsTestPropertyNamedLoadTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestPropertyNamedLoadTest>::new_run_js_ops_test_property_named_load_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3499,26 +2998,13 @@ pub unsafe fn start_run_js_ops_test_property_named_load_test_test_info() {
 impl RunJSOpsTestPropertyNamedLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3554,14 +3040,18 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_LOAD_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyKeyedLoadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyKeyedLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { return a[b]; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { return a[b]; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
@@ -3593,44 +3083,39 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_run_js_ops_test_property_keyed_load_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyKeyedLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PropertyKeyedLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    321,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                321,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 321,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 321,
             ),
-            UniquePtrRunJSOpsTestPropertyKeyedLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyKeyedLoadTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyKeyedLoadTest>::new_run_js_ops_test_property_keyed_load_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestPropertyKeyedLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestPropertyKeyedLoadTest>,
+                    UniquePtrRunJSOpsTestPropertyKeyedLoadTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestPropertyKeyedLoadTest>::new_run_js_ops_test_property_keyed_load_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3638,26 +3123,13 @@ pub unsafe fn start_run_js_ops_test_property_keyed_load_test_test_info() {
 impl RunJSOpsTestPropertyKeyedLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3693,14 +3165,18 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_LOAD_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyNamedStoreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyNamedStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { a.x = 7; return a.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { a.x = 7; return a.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
@@ -3720,71 +3196,20 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_ops_test_property_named_store_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyNamedStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PropertyNamedStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    330,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                330,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                330,
-            ),
-            UniquePtrRunJSOpsTestPropertyNamedStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyNamedStoreTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyNamedStoreTest>::new_run_js_ops_test_property_named_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 330), UniquePtrRunJSOpsTestPropertyNamedStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyNamedStoreTest>, UniquePtrRunJSOpsTestPropertyNamedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedStoreTest>::new_run_js_ops_test_property_named_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestPropertyNamedStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3820,14 +3245,18 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_STORE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyKeyedStoreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyKeyedStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { a[b] = 7; return a.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { a[b] = 7; return a.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 7.0)),
@@ -3853,71 +3282,20 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_run_js_ops_test_property_keyed_store_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyKeyedStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PropertyKeyedStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    337,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                337,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                337,
-            ),
-            UniquePtrRunJSOpsTestPropertyKeyedStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyKeyedStoreTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyKeyedStoreTest>::new_run_js_ops_test_property_keyed_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 337), UniquePtrRunJSOpsTestPropertyKeyedStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyKeyedStoreTest>, UniquePtrRunJSOpsTestPropertyKeyedStoreTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedStoreTest>::new_run_js_ops_test_property_keyed_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestPropertyKeyedStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -3953,18 +3331,20 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_STORE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyNamedDeleteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyNamedDeleteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { return delete a.x; })".as_ptr(), 0));
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { return delete a.x; })".as_ptr(),
+                0
+            )
+        );
+        TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"var o = Object.create({}, { x: { value:23 } });".as_ptr(),
         );
         FunctionTester::check_true_with_b(
@@ -3989,71 +3369,20 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_property_named_delete_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyNamedDeleteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PropertyNamedDelete".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    345,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                345,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                345,
-            ),
-            UniquePtrRunJSOpsTestPropertyNamedDeleteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyNamedDeleteTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyNamedDeleteTest>::new_run_js_ops_test_property_named_delete_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 345), UniquePtrRunJSOpsTestPropertyNamedDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyNamedDeleteTest>, UniquePtrRunJSOpsTestPropertyNamedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyNamedDeleteTest>::new_run_js_ops_test_property_named_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestPropertyNamedDeleteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4089,24 +3418,21 @@ pub static RUN_JS_OPS_TEST_PROPERTY_NAMED_DELETE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestPropertyKeyedDeleteTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestPropertyKeyedDeleteTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a, b) { return delete a[b]; })".as_ptr(), 0));
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"function getX() { return 'x'; }".as_ptr(),
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a, b) { return delete a[b]; })".as_ptr(),
+                0
+            )
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function getX() { return 'x'; }".as_ptr());
+        TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"var o = Object.create({}, { x: { value:23 } });".as_ptr(),
         );
         FunctionTester::check_true_with_b(
@@ -4131,71 +3457,20 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_property_keyed_delete_test_test_info() {
     *RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestPropertyKeyedDeleteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PropertyKeyedDelete".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    354,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                354,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                354,
-            ),
-            UniquePtrRunJSOpsTestPropertyKeyedDeleteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestPropertyKeyedDeleteTest>>(TestFactoryImplVtable::<RunJSOpsTestPropertyKeyedDeleteTest>::new_run_js_ops_test_property_keyed_delete_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedDelete".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 354), UniquePtrRunJSOpsTestPropertyKeyedDeleteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestPropertyKeyedDeleteTest>, UniquePtrRunJSOpsTestPropertyKeyedDeleteTest>(TestFactoryImpl::<RunJSOpsTestPropertyKeyedDeleteTest>::new_run_js_ops_test_property_keyed_delete_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestPropertyKeyedDeleteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4231,25 +3506,24 @@ pub static RUN_JS_OPS_TEST_PROPERTY_KEYED_DELETE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestGlobalLoadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestGlobalLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function() { return g; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function() { return g; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_throws_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
             DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"var g = 23;".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var g = 23;".as_ptr());
         FunctionTester::check_call(t, DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)));
     }
 }
@@ -4258,46 +3532,38 @@ pub static RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_run_js_ops_test_global_load_test_test_info() {
     *RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestGlobalLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    364,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                364,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 364,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 364,
             ),
-            UniquePtrRunJSOpsTestGlobalLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestGlobalLoadTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestGlobalLoadTest>::new_run_js_ops_test_global_load_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestGlobalLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestGlobalLoadTest>,
+                    UniquePtrRunJSOpsTestGlobalLoadTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestGlobalLoadTest>::new_run_js_ops_test_global_load_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4305,26 +3571,13 @@ pub unsafe fn start_run_js_ops_test_global_load_test_test_info() {
 impl RunJSOpsTestGlobalLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4359,25 +3612,24 @@ pub static RUN_JS_OPS_TEST_GLOBAL_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestGlobalStoreStrictTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestGlobalStoreStrictTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { 'use strict'; g = a + b; return g; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { 'use strict'; g = a + b; return g; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_throws_with_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 22.0)),
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 11.0)),
         );
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"var g = 'a global variable';".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var g = 'a global variable';".as_ptr());
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 33.0)),
@@ -4391,44 +3643,39 @@ pub static RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_run_js_ops_test_global_store_strict_test_test_info() {
     *RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestGlobalStoreStrictTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalStoreStrict".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    372,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                372,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 372,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 372,
             ),
-            UniquePtrRunJSOpsTestGlobalStoreStrictTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestGlobalStoreStrictTest>>(TestFactoryImplVtable::<RunJSOpsTestGlobalStoreStrictTest>::new_run_js_ops_test_global_store_strict_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestGlobalStoreStrictTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestGlobalStoreStrictTest>,
+                    UniquePtrRunJSOpsTestGlobalStoreStrictTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestGlobalStoreStrictTest>::new_run_js_ops_test_global_store_strict_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4436,26 +3683,13 @@ pub unsafe fn start_run_js_ops_test_global_store_strict_test_test_info() {
 impl RunJSOpsTestGlobalStoreStrictTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4491,14 +3725,18 @@ pub static RUN_JS_OPS_TEST_GLOBAL_STORE_STRICT_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestContextLoadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestContextLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { (function(){a}); return a + b; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { (function(){a}); return a + b; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -4518,46 +3756,38 @@ pub static RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_run_js_ops_test_context_load_test_test_info() {
     *RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestContextLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    381,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                381,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 381,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 381,
             ),
-            UniquePtrRunJSOpsTestContextLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestContextLoadTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestContextLoadTest>::new_run_js_ops_test_context_load_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestContextLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestContextLoadTest>,
+                    UniquePtrRunJSOpsTestContextLoadTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestContextLoadTest>::new_run_js_ops_test_context_load_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4565,26 +3795,13 @@ pub unsafe fn start_run_js_ops_test_context_load_test_test_info() {
 impl RunJSOpsTestContextLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4619,14 +3836,18 @@ pub static RUN_JS_OPS_TEST_CONTEXT_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestContextStoreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestContextStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { (function(){x}); var x = a; return x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { (function(){x}); var x = a; return x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
@@ -4646,46 +3867,38 @@ pub static RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_run_js_ops_test_context_store_test_test_info() {
     *RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestContextStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ContextStore".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    389,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                389,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 389,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 389,
             ),
-            UniquePtrRunJSOpsTestContextStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestContextStoreTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestContextStoreTest>::new_run_js_ops_test_context_store_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestContextStoreTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestContextStoreTest>,
+                    UniquePtrRunJSOpsTestContextStoreTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestContextStoreTest>::new_run_js_ops_test_context_store_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4693,26 +3906,13 @@ pub unsafe fn start_run_js_ops_test_context_store_test_test_info() {
 impl RunJSOpsTestContextStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4747,14 +3947,18 @@ pub static RUN_JS_OPS_TEST_CONTEXT_STORE_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestLookupLoadTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestLookupLoadTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { with(a) { return x + b; } })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { with(a) { return x + b; } })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 24.0)),
@@ -4792,46 +3996,38 @@ pub static RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_run_js_ops_test_lookup_load_test_test_info() {
     *RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestLookupLoadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LookupLoad".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    397,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                397,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 397,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 397,
             ),
-            UniquePtrRunJSOpsTestLookupLoadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestLookupLoadTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestLookupLoadTest>::new_run_js_ops_test_lookup_load_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestLookupLoadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestLookupLoadTest>,
+                    UniquePtrRunJSOpsTestLookupLoadTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestLookupLoadTest>::new_run_js_ops_test_lookup_load_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4839,26 +4035,13 @@ pub unsafe fn start_run_js_ops_test_lookup_load_test_test_info() {
 impl RunJSOpsTestLookupLoadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -4893,14 +4076,18 @@ pub static RUN_JS_OPS_TEST_LOOKUP_LOAD_TEST_VTABLE: rt::Const<(rt::VTable<RunJSO
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestLookupStoreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestLookupStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { var x; with(a) { x = b; } return x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { var x; with(a) { x = b; } return x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::undefined(t)),
@@ -4935,46 +4122,38 @@ pub static RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_run_js_ops_test_lookup_store_test_test_info() {
     *RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestLookupStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LookupStore".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    409,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                409,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 409,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 409,
             ),
-            UniquePtrRunJSOpsTestLookupStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestLookupStoreTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestLookupStoreTest>::new_run_js_ops_test_lookup_store_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestLookupStoreTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestLookupStoreTest>,
+                    UniquePtrRunJSOpsTestLookupStoreTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestLookupStoreTest>::new_run_js_ops_test_lookup_store_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4982,26 +4161,13 @@ pub unsafe fn start_run_js_ops_test_lookup_store_test_test_info() {
 impl RunJSOpsTestLookupStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5036,14 +4202,18 @@ pub static RUN_JS_OPS_TEST_LOOKUP_STORE_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBlockLoadStoreTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBlockLoadStoreTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { 'use strict'; { let x = a+a; return x; }})".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { 'use strict'; { let x = a+a; return x; }})".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 46.0)),
@@ -5061,47 +4231,38 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_run_js_ops_test_block_load_store_test_test_info() {
     *RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBlockLoadStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BlockLoadStore".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    420,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                420,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 420,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 420,
             ),
-            UniquePtrRunJSOpsTestBlockLoadStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBlockLoadStoreTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestBlockLoadStoreTest>::new_run_js_ops_test_block_load_store_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestBlockLoadStoreTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestBlockLoadStoreTest>,
+                    UniquePtrRunJSOpsTestBlockLoadStoreTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestBlockLoadStoreTest>::new_run_js_ops_test_block_load_store_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5109,26 +4270,13 @@ pub unsafe fn start_run_js_ops_test_block_load_store_test_test_info() {
 impl RunJSOpsTestBlockLoadStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5164,16 +4312,14 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_TEST_VTABLE: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestBlockLoadStoreNestedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestBlockLoadStoreNestedTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 =
             c"(function(a,b) {'use strict';{ let x = a, y = a;  { let y = b;    return x + y;  }}})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -5193,71 +4339,20 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_run_js_ops_test_block_load_store_nested_test_test_info() {
     *RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestBlockLoadStoreNestedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BlockLoadStoreNested".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    428,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                428,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                428,
-            ),
-            UniquePtrRunJSOpsTestBlockLoadStoreNestedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestBlockLoadStoreNestedTest>>(TestFactoryImplVtable::<RunJSOpsTestBlockLoadStoreNestedTest>::new_run_js_ops_test_block_load_store_nested_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BlockLoadStoreNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 428), UniquePtrRunJSOpsTestBlockLoadStoreNestedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestBlockLoadStoreNestedTest>, UniquePtrRunJSOpsTestBlockLoadStoreNestedTest>(TestFactoryImpl::<RunJSOpsTestBlockLoadStoreNestedTest>::new_run_js_ops_test_block_load_store_nested_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestBlockLoadStoreNestedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5293,14 +4388,18 @@ pub static RUN_JS_OPS_TEST_BLOCK_LOAD_STORE_NESTED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestObjectLiteralComputedTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestObjectLiteralComputedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { o = { x:a+b }; return o.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { o = { x:a+b }; return o.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -5320,71 +4419,20 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_run_js_ops_test_object_literal_computed_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestObjectLiteralComputedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectLiteralComputed".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    443,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                443,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                443,
-            ),
-            UniquePtrRunJSOpsTestObjectLiteralComputedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestObjectLiteralComputedTest>>(TestFactoryImplVtable::<RunJSOpsTestObjectLiteralComputedTest>::new_run_js_ops_test_object_literal_computed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralComputed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 443), UniquePtrRunJSOpsTestObjectLiteralComputedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralComputedTest>, UniquePtrRunJSOpsTestObjectLiteralComputedTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralComputedTest>::new_run_js_ops_test_object_literal_computed_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestObjectLiteralComputedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5420,14 +4468,18 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_COMPUTED_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestObjectLiteralNonStringTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestObjectLiteralNonStringTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { o = { 7:a+b }; return o[7]; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { o = { 7:a+b }; return o[7]; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -5447,71 +4499,20 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_js_ops_test_object_literal_non_string_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestObjectLiteralNonStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectLiteralNonString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    451,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                451,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                451,
-            ),
-            UniquePtrRunJSOpsTestObjectLiteralNonStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestObjectLiteralNonStringTest>>(TestFactoryImplVtable::<RunJSOpsTestObjectLiteralNonStringTest>::new_run_js_ops_test_object_literal_non_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralNonString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 451)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 451), UniquePtrRunJSOpsTestObjectLiteralNonStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralNonStringTest>, UniquePtrRunJSOpsTestObjectLiteralNonStringTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralNonStringTest>::new_run_js_ops_test_object_literal_non_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestObjectLiteralNonStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5547,14 +4548,18 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_NON_STRING_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestObjectLiteralPrototypeTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestObjectLiteralPrototypeTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { o = { __proto__:a }; return o.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { o = { __proto__:a }; return o.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
@@ -5574,71 +4579,20 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_js_ops_test_object_literal_prototype_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestObjectLiteralPrototypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectLiteralPrototype".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    459,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                459,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                459,
-            ),
-            UniquePtrRunJSOpsTestObjectLiteralPrototypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestObjectLiteralPrototypeTest>>(TestFactoryImplVtable::<RunJSOpsTestObjectLiteralPrototypeTest>::new_run_js_ops_test_object_literal_prototype_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralPrototype".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 459), UniquePtrRunJSOpsTestObjectLiteralPrototypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralPrototypeTest>, UniquePtrRunJSOpsTestObjectLiteralPrototypeTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralPrototypeTest>::new_run_js_ops_test_object_literal_prototype_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestObjectLiteralPrototypeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5674,14 +4628,18 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_PROTOTYPE_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestObjectLiteralGetterTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestObjectLiteralGetterTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { o = { get x() {return a} }; return o.x; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { o = { get x() {return a} }; return o.x; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 23.0)),
@@ -5701,71 +4659,20 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_run_js_ops_test_object_literal_getter_test_test_info() {
     *RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestObjectLiteralGetterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ObjectLiteralGetter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    467,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                467,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                467,
-            ),
-            UniquePtrRunJSOpsTestObjectLiteralGetterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestObjectLiteralGetterTest>>(TestFactoryImplVtable::<RunJSOpsTestObjectLiteralGetterTest>::new_run_js_ops_test_object_literal_getter_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ObjectLiteralGetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 467)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(), 467), UniquePtrRunJSOpsTestObjectLiteralGetterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunJSOpsTestObjectLiteralGetterTest>, UniquePtrRunJSOpsTestObjectLiteralGetterTest>(TestFactoryImpl::<RunJSOpsTestObjectLiteralGetterTest>::new_run_js_ops_test_object_literal_getter_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunJSOpsTestObjectLiteralGetterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5801,14 +4708,18 @@ pub static RUN_JS_OPS_TEST_OBJECT_LITERAL_GETTER_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestArrayLiteralTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestArrayLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a,b) { o = [1, a + b, 3]; return o[1]; })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a,b) { o = [1, a + b, 3]; return o[1]; })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -5828,46 +4739,38 @@ pub static RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_run_js_ops_test_array_literal_test_test_info() {
     *RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestArrayLiteralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArrayLiteral".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    475,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                475,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 475,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 475,
             ),
-            UniquePtrRunJSOpsTestArrayLiteralTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestArrayLiteralTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestArrayLiteralTest>::new_run_js_ops_test_array_literal_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestArrayLiteralTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestArrayLiteralTest>,
+                    UniquePtrRunJSOpsTestArrayLiteralTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestArrayLiteralTest>::new_run_js_ops_test_array_literal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5875,26 +4778,13 @@ pub unsafe fn start_run_js_ops_test_array_literal_test_test_info() {
 impl RunJSOpsTestArrayLiteralTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -5929,14 +4819,18 @@ pub static RUN_JS_OPS_TEST_ARRAY_LITERAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestRegExpLiteralTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestRegExpLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function(a) { o = /b/; return o.test(a); })".as_ptr(), 0));
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function(a) { o = /b/; return o.test(a); })".as_ptr(),
+                0
+            )
+        );
         FunctionTester::check_true(
             t,
             DirectHandle::<Object>::from_handle_string(FunctionTester::new_string(t, c"abc".as_ptr())),
@@ -5952,46 +4846,38 @@ pub static RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_run_js_ops_test_regexp_literal_test_test_info() {
     *RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestRegExpLiteralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RegExpLiteral".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    483,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                483,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 483,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 483,
             ),
-            UniquePtrRunJSOpsTestRegExpLiteralTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestRegExpLiteralTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestRegExpLiteralTest>::new_run_js_ops_test_regexp_literal_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestRegExpLiteralTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestRegExpLiteralTest>,
+                    UniquePtrRunJSOpsTestRegExpLiteralTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestRegExpLiteralTest>::new_run_js_ops_test_regexp_literal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5999,26 +4885,13 @@ pub unsafe fn start_run_js_ops_test_regexp_literal_test_test_info() {
 impl RunJSOpsTestRegExpLiteralTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -6053,15 +4926,13 @@ pub static RUN_JS_OPS_TEST_REGEXP_LITERAL_TEST_VTABLE: rt::Const<(rt::VTable<Run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSOpsTestClassLiteralTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunJSOpsTestClassLiteralTest {
     pub unsafe fn test_body(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  class C {    x() { return a; }    static y() { return b; }    get z() { return 0; }    constructor() {}  }  return new C().x() + C.y();})".as_ptr();
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), src, 0));
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0));
         FunctionTester::check_call_with_a_and_b(
             t,
             DirectHandle::<Object>::from_handle(FunctionTester::new_number(t, 65.0)),
@@ -6081,46 +4952,38 @@ pub static RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_run_js_ops_test_class_literal_test_test_info() {
     *RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunJSOpsTestClassLiteralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"RunJSOpsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ClassLiteral".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    490,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                490,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 490,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/compiler/run-jsops-unittest.cc".as_ptr(),
                 490,
             ),
-            UniquePtrRunJSOpsTestClassLiteralTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunJSOpsTestClassLiteralTest>>(
-                    TestFactoryImplVtable::<RunJSOpsTestClassLiteralTest>::new_run_js_ops_test_class_literal_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrRunJSOpsTestClassLiteralTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<RunJSOpsTestClassLiteralTest>,
+                    UniquePtrRunJSOpsTestClassLiteralTest,
+                >(
+                    TestFactoryImpl::<RunJSOpsTestClassLiteralTest>::new_run_js_ops_test_class_literal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6128,26 +4991,13 @@ pub unsafe fn start_run_js_ops_test_class_literal_test_test_info() {
 impl RunJSOpsTestClassLiteralTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OPS_TEST_CLASS_LITERAL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

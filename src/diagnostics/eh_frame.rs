@@ -4,7 +4,7 @@
 //
 // From src/diagnostics/eh-frame.cc, src/diagnostics/eh-frame.h
 
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::register_x64::{NO_REG, Register};
@@ -47,7 +47,7 @@ impl EhFrameConstants {
 impl DwarfOpcodes {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn dwarf_opcodes(number: u8) -> Self {
+    pub const fn from_raw(number: u8) -> Self {
         if !matches!(number, 0 | 2..=4 | 6 | 8 | 12..=14 | 17) {
             rt::no_enumerator();
         }
@@ -135,7 +135,7 @@ impl EhFrameWriter {
 
     #[inline]
     pub unsafe fn write_byte(this: *mut Self, value: u8) {
-        ZoneVector::<u8>::push_back_2(&raw mut (*this).eh_frame_buffer, &raw const value);
+        ZoneVector::<u8>::push_back_copy_3(&raw mut (*this).eh_frame_buffer, &raw const value);
     }
 
     #[inline]
@@ -145,7 +145,7 @@ impl EhFrameWriter {
     pub unsafe fn write_bytes(this: *mut Self, start: *const u8, size: i32) {
         ZoneVector::<u8>::insert_str(
             &raw mut (*this).eh_frame_buffer,
-            ZoneVector::<u8>::end(&raw mut (*this).eh_frame_buffer),
+            ZoneVector::<u8>::end_mut(&raw mut (*this).eh_frame_buffer),
             start,
             start.offset(size as isize),
         );
@@ -164,7 +164,7 @@ impl EhFrameWriter {
     #[inline]
     pub unsafe fn patch_int32(this: *mut Self, base_offset: i32, value: u32) {
         write_unaligned_value::<u32>(
-            (ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer) as usize).wrapping_add(base_offset as usize),
+            (ZoneVector::<u8>::data_mut(&raw mut (*this).eh_frame_buffer) as usize).wrapping_add(base_offset as usize),
             value,
         );
     }
@@ -231,9 +231,7 @@ impl EhFrameIterator {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn get_next_opcode(this: *mut Self) -> DwarfOpcodes {
-        DwarfOpcodes::dwarf_opcodes(Self::get_next_byte(this))
-    }
+    pub unsafe fn get_next_opcode(this: *mut Self) -> DwarfOpcodes { DwarfOpcodes::from_raw(Self::get_next_byte(this)) }
 
     #[inline]
     pub unsafe fn done(this: *const Self) -> bool { (*this).next == (*this).end }
@@ -259,19 +257,18 @@ impl EhFrameWriter {
     /// compiled with libunwind support when processing DWARF-based call graphs.
     ///
     /// It is effectively a valid eh_frame_hdr with an empty look up table.
-    ///
-    pub unsafe fn write_empty_eh_frame(stream: *mut basic_ostream) {
-        basic_ostream::put(stream, EhFrameConstants::EH_FRAME_HDR_VERSION as i8);
+    pub unsafe fn write_empty_eh_frame(stream: *mut ostream) {
+        ostream::put(stream, EhFrameConstants::EH_FRAME_HDR_VERSION as i8);
         // .eh_frame pointer encoding specifier.
-        basic_ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::PC_REL as i8);
+        ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::PC_REL as i8);
         // Lookup table size encoding.
-        basic_ostream::put(stream, EhFrameConstants::U_DATA4 as i8);
+        ostream::put(stream, EhFrameConstants::U_DATA4 as i8);
         // Lookup table entries encoding.
-        basic_ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::DATA_REL as i8);
+        ostream::put(stream, EhFrameConstants::S_DATA4 as i8 | EhFrameConstants::DATA_REL as i8);
         // Dummy pointers and 0 entries in the lookup table.
         let dummy_data: [i8; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize] =
             [0; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize];
-        basic_ostream::write(
+        ostream::write(
             stream,
             &raw const dummy_data[0],
             size_of::<[i8; (EhFrameConstants::EH_FRAME_HDR_SIZE - 4) as usize]>() as isize,
@@ -289,7 +286,7 @@ impl EhFrameWriter {
 
     /// Write the CIE and FDE header. Call it before any other method.
     pub unsafe fn initialize(this: *mut Self) {
-        ZoneVector::<u8>::reserve_3(&raw mut (*this).eh_frame_buffer, 128);
+        ZoneVector::<u8>::reserve_4(&raw mut (*this).eh_frame_buffer, 128);
         (*this).writer_state = InternalState::Initialized;
         Self::write_cie(this);
         Self::write_fde_header(this);
@@ -307,7 +304,7 @@ impl EhFrameWriter {
         Self::write_int32(this, CIE_IDENTIFIER as u32);
         Self::write_byte(this, CIE_VERSION as u8);
         // Augmentation data contents descriptor: LSDA and FDE encoding.
-        Self::write_bytes(this, &raw const (*AUGMENTATION_STRING.p())[0], size_of::<[u8; 4]>() as i32);
+        Self::write_bytes(this, &raw const (*AUGMENTATION_STRING.p())[0], rt::len(AUGMENTATION_STRING.p()) as i32);
         // Alignment factors.
         Self::write_s_leb128(this, *CODE_ALIGNMENT_FACTOR.p());
         Self::write_s_leb128(this, *DATA_ALIGNMENT_FACTOR.p());
@@ -480,7 +477,6 @@ impl EhFrameWriter {
     /// directives are relative. It is given by <base_register> + <base_offset>.
     ///
     /// The <base_offset> must be positive or 0.
-    ///
     pub unsafe fn set_base_address_register(this: *mut Self, base_register: Register) {
         let code = Self::register_to_dwarf_code(base_register);
         Self::write_opcode(this, DwarfOpcodes::DefCfaRegister);
@@ -576,10 +572,9 @@ impl EhFrameWriter {
     ///
     /// The EhFrameWriter instance owns the buffer pointed by
     /// CodeDesc::unwinding_info, and must outlive any use of the CodeDesc.
-    ///
     pub unsafe fn get_eh_frame(this: *mut Self, desc: *mut CodeDesc) {
         (*desc).unwinding_info_size = ZoneVector::<u8>::size(&raw const (*this).eh_frame_buffer) as i32;
-        (*desc).unwinding_info = ZoneVector::<u8>::data(&raw mut (*this).eh_frame_buffer);
+        (*desc).unwinding_info = ZoneVector::<u8>::data_mut(&raw mut (*this).eh_frame_buffer);
     }
 
     pub unsafe fn write_u_leb128(this: *mut Self, mut value: u32) {

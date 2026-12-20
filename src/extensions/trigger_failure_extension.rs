@@ -4,7 +4,6 @@
 //
 // From src/extensions/trigger-failure-extension.cc, src/extensions/trigger-failure-extension.h
 
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::imports::strcmp;
 use crate::include::v8_data::Data;
 use crate::include::v8_extension::Extension;
@@ -16,7 +15,12 @@ use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{String, Utf8Value};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Signature};
 use crate::include::v8_value::Value;
-use crate::src::base::logging::{check, cmp_eq_impl_i32, v8_fatal};
+use crate::src::base::lazy_instance::Construct;
+use crate::src::base::logging::{check, v8_fatal};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_eq_impl_i32;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,9 +29,18 @@ pub struct TriggerFailureExtension {
 }
 
 impl TriggerFailureExtension {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TriggerFailureExtensionVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TriggerFailureExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TriggerFailureExtension {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Extension::construct(
@@ -38,10 +51,11 @@ impl TriggerFailureExtension {
             std::ptr::null_mut::<*const i8>(),
             -1,
         );
-        (*this).base.vptr = &raw const TRIGGER_FAILURE_EXTENSION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TRIGGER_FAILURE_EXTENSION_VTABLE);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TriggerFailureExtensionVtable {
@@ -51,6 +65,7 @@ pub struct TriggerFailureExtensionVtable {
         unsafe fn(*mut TriggerFailureExtension, *mut Isolate, usize) -> Local<FunctionTemplate>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRIGGER_FAILURE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TriggerFailureExtensionVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -67,14 +82,12 @@ pub static TRIGGER_FAILURE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TriggerFailur
         },
     },));
 
-impl Construct for TriggerFailureExtension {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { TriggerFailureExtension::construct(this) }
-}
+rt::forward!(TriggerFailureExtension as Construct: construct(this: *mut Self) = Self::construct);
 
 pub static TRIGGER_FAILURE_EXTENSION_SOURCE: rt::Const<*const i8> = rt::Const::new(c"native function triggerCheckFalse();native function triggerAssertFalse();native function triggerSlowAssertFalse();".as_ptr());
 
 impl TriggerFailureExtension {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_native_function_template(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -83,7 +96,7 @@ impl TriggerFailureExtension {
         if {
             rt::temp!(t, Utf8Value);
             Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-            strcmp(Utf8Value::deref(t.live()), c"triggerCheckFalse".as_ptr()) == 0
+            strcmp(Utf8Value::deref_mut(t.live()), c"triggerCheckFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -101,7 +114,7 @@ impl TriggerFailureExtension {
         } else if {
             rt::temp!(t, Utf8Value);
             Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-            strcmp(Utf8Value::deref(t.live()), c"triggerAssertFalse".as_ptr()) == 0
+            strcmp(Utf8Value::deref_mut(t.live()), c"triggerAssertFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -120,7 +133,7 @@ impl TriggerFailureExtension {
             let _cmp: bool = {
                 rt::temp!(t, Utf8Value);
                 Utf8Value::construct(t.p(), isolate, Local::<Value>::from_local(str_));
-                cmp_eq_impl_i32(0, strcmp(Utf8Value::deref(t.live()), c"triggerSlowAssertFalse".as_ptr()))
+                cmp_eq_impl_i32(0, strcmp(Utf8Value::deref_mut(t.live()), c"triggerSlowAssertFalse".as_ptr()))
             };
             rt::check!(
                 _cmp,
@@ -151,3 +164,9 @@ impl TriggerFailureExtension {
 
     pub unsafe fn trigger_slow_assert_false(info: *const FunctionCallbackInfo<Value>) {}
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/extensions/trigger_failure_extension.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

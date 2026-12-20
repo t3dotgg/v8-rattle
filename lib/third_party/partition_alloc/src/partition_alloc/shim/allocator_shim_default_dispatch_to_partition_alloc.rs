@@ -5,13 +5,14 @@
 // From third_party/partition_alloc/src/partition_alloc/shim/allocator_shim_default_dispatch_to_partition_alloc.h
 
 use crate::imports::configure_partitions;
-use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_base::types::strong_alias::StrongAlias;
+use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_base::types::strong_alias::{
+    EnableBrp, EnableMemoryTagging, EnableTighterAlignedAllocBound, EventuallyZeroFreedMemory,
+};
 use crate::lib::third_party::partition_alloc::src::partition_alloc::scheduler_loop_quarantine::SchedulerLoopQuarantineConfig;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::shim::allocator_shim::bucket_distribution;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::tagging::{
     TagViolationReportingMode, tag_violation_reporting_mode,
 };
-use crate::opaque::{EnableBrpTag, EnableMemoryTaggingTag, EnableTighterAlignedAllocBoundTag, EventuallyZeroFreedMemoryTag};
 
 pub const DEFAULT_PARTITION_INDEX: usize = 0;
 
@@ -32,15 +33,15 @@ pub struct PartitionAllocMalloc {
 /// this function. They should call configure_partitions() directly.
 #[inline(always)]
 pub unsafe fn configure_partitions_for_testing() {
-    let enable_brp = StrongAlias::<EnableBrpTag>::new(true);
+    let enable_brp = EnableBrp::new(true);
     let brp_extra_extras_size: usize = 0;
     // Embedders's tests might benefit from MTE checks. However, this is costly
     // and shouldn't be used in benchmarks.
-    let enable_memory_tagging = StrongAlias::<EnableMemoryTaggingTag>::new(false);
+    let enable_memory_tagging = EnableMemoryTagging::new(false);
     // Since the only user of this function is a test function, we use
     // synchronous reporting mode, if MTE is enabled.
     let memory_tagging_reporting_mode: TagViolationReportingMode =
-        if *StrongAlias::<EnableMemoryTaggingTag>::to_bool(&raw const enable_memory_tagging) {
+        if *EnableMemoryTagging::to_bool(&raw const enable_memory_tagging) {
             tag_violation_reporting_mode::SYNCHRONOUS
         } else {
             tag_violation_reporting_mode::DISABLED
@@ -49,8 +50,8 @@ pub unsafe fn configure_partitions_for_testing() {
     let scheduler_loop_quarantine_global_config = SchedulerLoopQuarantineConfig::new();
     let scheduler_loop_quarantine_thread_local_config = SchedulerLoopQuarantineConfig::new();
     let scheduler_loop_quarantine_for_sanitized_object_config = SchedulerLoopQuarantineConfig::new();
-    let eventually_zero_freed_memory = StrongAlias::<EventuallyZeroFreedMemoryTag>::new(false);
-    let enable_tighter_aligned_alloc_bound = StrongAlias::<EnableTighterAlignedAllocBoundTag>::new(false);
+    let eventually_zero_freed_memory = EventuallyZeroFreedMemory::new(false);
+    let enable_tighter_aligned_alloc_bound = EnableTighterAlignedAllocBound::new(false);
     configure_partitions(
         rt::same_bytes(enable_brp),
         brp_extra_extras_size,

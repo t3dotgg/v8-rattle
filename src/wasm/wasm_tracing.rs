@@ -5,19 +5,19 @@
 //
 // From src/wasm/wasm-tracing.cc, src/wasm/wasm-tracing.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::absl::strings::internal::str_format::arg::{FormatArgImpl, Init};
 use crate::lib::absl::strings::internal::str_format::bind::{
-    FormatSpecTemplate, FormatSpecTemplate262148_654848, FormatSpecTemplate262148_655355,
-    FormatSpecTemplate262148_655355_262148, FormatSpecTemplate262148_655355_655355, FormatSpecTemplate655355_2,
-    Streamable, print_streamable,
+    FormatSpecTemplate, FormatSpecTemplate3, FormatSpecTemplate655355, FormatSpecTemplate655355_262148_655355,
+    FormatSpecTemplate_2, Streamable, print_streamable,
 };
 use crate::lib::absl::strings::str_format::{
     stream_format, stream_format_2, stream_format_i8, stream_format_string, stream_format_u32,
 };
-use crate::lib::ostream::{basic_ostream, print_string};
-use crate::lib::string::basic_string;
-use crate::lib::vector::{VectorGlobalTraceEntry, VectorMemoryTraceEntry, VectorWasmGlobal};
+use crate::lib::memory::allocator;
+use crate::lib::ostream::{ostream, print_string};
+use crate::lib::string::string;
+use crate::lib::vector::{GlobalTrace, MemoryTrace, vector};
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::macros::{bit_cast, bit_cast_2};
 use crate::src::base::memory::{read_little_endian_value, read_unaligned_value};
@@ -25,10 +25,12 @@ use crate::src::codegen::machine_type::{MachineRepresentation, element_size_in_b
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::value_type::{ValueKind, ValueTypeBase, is_reference, value_kind_size};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_module::{WasmGlobal, WasmModule};
 use crate::src::wasm::wasm_opcodes::{WasmOpcode, WasmOpcodes};
 use crate::src::wasm::wasm_tier::{ExecutionTier, execution_tier_to_string};
 use crate::src::wasm::wasm_value::WasmValue;
+#[cfg(feature = "testing")]
+use crate::test_::common::wasm::fuzzer_common::Eq;
 
 /// This struct is created in generated code, hence use low-level types.
 #[repr(C)]
@@ -82,14 +84,8 @@ impl GlobalTraceEntry {
     }
 }
 
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
-}
-
-impl Eq for GlobalTraceEntry {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { GlobalTraceEntry::eq(this, other) }
-}
+#[cfg(feature = "testing")]
+rt::forward!(GlobalTraceEntry as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -120,18 +116,16 @@ impl MemoryTraceEntry {
     }
 }
 
-impl Eq for MemoryTraceEntry {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { MemoryTraceEntry::eq(this, other) }
-}
+#[cfg(feature = "testing")]
+rt::forward!(MemoryTraceEntry as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTracesForTesting {
     /// Store the entry structs instead of strings for more flexibility when
     /// processing the traces and the structs are smaller in size than the strings.
-    pub global_trace: VectorGlobalTraceEntry,
-    pub memory_trace: VectorMemoryTraceEntry,
+    pub global_trace: GlobalTrace,
+    pub memory_trace: MemoryTrace,
     /// This flag decides whether the memory and global traces are stored in the
     /// above vectors or are printed to stdout.
     pub should_store_trace: bool,
@@ -140,21 +134,14 @@ pub struct WasmTracesForTesting {
 impl WasmTracesForTesting {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            global_trace: VectorGlobalTraceEntry::new(),
-            memory_trace: VectorMemoryTraceEntry::new(),
-            should_store_trace: false,
-        }
+        Self { global_trace: GlobalTrace::new(), memory_trace: MemoryTrace::new(), should_store_trace: false }
     }
 }
 
-impl New for WasmTracesForTesting {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmTracesForTesting::new() }
-}
+rt::forward!(WasmTracesForTesting as New: new() -> Self = Self::new);
 
 rt::thread_local! { pub static WASM_TRACES_OBJECT: LeakyObject<WasmTracesForTesting> => |this: *mut LeakyObject<WasmTracesForTesting>| unsafe {
-    LeakyObject::<WasmTracesForTesting>::construct_2(this);
+    LeakyObject::<WasmTracesForTesting>::construct_3(this);
 }; }
 
 pub unsafe fn get_wasm_traces_for_testing() -> *mut WasmTracesForTesting {
@@ -164,19 +151,19 @@ pub unsafe fn get_wasm_traces_for_testing() -> *mut WasmTracesForTesting {
 pub unsafe fn print_memory_trace_value_2<BitRepT: Copy, T: Copy>(
     ptr: *const u8,
     type_str: *const i8,
-    outs: *mut basic_ostream,
+    outs: *mut ostream,
 ) where
     FormatArgImpl: Init<T> + Init<BitRepT>,
 {
     let hex_value = read_little_endian_value::<BitRepT>(ptr as usize);
     let value = bit_cast::<BitRepT, T>(&raw const hex_value);
     {
-        let mut t = rt::room!(FormatSpecTemplate262148_654848);
+        let mut t = rt::room!(FormatSpecTemplate3<262148, 0x9fe00, 655355>);
         rt::temp!(t_2, Streamable);
         stream_format::<0x9fe00, T, BitRepT>(
             t_2.p(),
             {
-                t = FormatSpecTemplate262148_654848::new(c"%4s:%v / 0x%x".as_ptr());
+                t = FormatSpecTemplate3::<262148, 0x9fe00, 655355>::new(c"%4s:%v / 0x%x".as_ptr());
                 &raw const t
             },
             type_str,
@@ -187,16 +174,16 @@ pub unsafe fn print_memory_trace_value_2<BitRepT: Copy, T: Copy>(
     }
 }
 
-pub unsafe fn print_memory_trace_value_u8(ptr: *const u8, type_str: *const i8, outs: *mut basic_ostream) {
+pub unsafe fn print_memory_trace_value_u8(ptr: *const u8, type_str: *const i8, outs: *mut ostream) {
     let hex_value = read_little_endian_value::<u8>(ptr as usize);
     let value = bit_cast_2::<u8>(&raw const hex_value);
     {
-        let mut t = rt::room!(FormatSpecTemplate262148_655355);
+        let mut t = rt::room!(FormatSpecTemplate3<262148, 655355, 655355>);
         rt::temp!(t_2, Streamable);
         stream_format::<655355, u8, u8>(
             t_2.p(),
             {
-                t = FormatSpecTemplate262148_655355::new(c"%4s:%u / 0x%x".as_ptr());
+                t = FormatSpecTemplate3::<262148, 655355, 655355>::new(c"%4s:%u / 0x%x".as_ptr());
                 &raw const t
             },
             type_str,
@@ -207,19 +194,19 @@ pub unsafe fn print_memory_trace_value_u8(ptr: *const u8, type_str: *const i8, o
     }
 }
 
-pub unsafe fn print_memory_trace_value<T: Copy>(ptr: *const u8, type_str: *const i8, outs: *mut basic_ostream)
+pub unsafe fn print_memory_trace_value<T: Copy>(ptr: *const u8, type_str: *const i8, outs: *mut ostream)
 where
     FormatArgImpl: Init<T>,
 {
     let hex_value = read_little_endian_value::<T>(ptr as usize);
     let value = bit_cast_2::<T>(&raw const hex_value);
     {
-        let mut t = rt::room!(FormatSpecTemplate262148_655355);
+        let mut t = rt::room!(FormatSpecTemplate3<262148, 655355, 655355>);
         rt::temp!(t_2, Streamable);
         stream_format::<655355, T, T>(
             t_2.p(),
             {
-                t = FormatSpecTemplate262148_655355::new(c"%4s:%v / 0x%x".as_ptr());
+                t = FormatSpecTemplate3::<262148, 655355, 655355>::new(c"%4s:%v / 0x%x".as_ptr());
                 &raw const t
             },
             type_str,
@@ -233,25 +220,22 @@ where
 pub unsafe fn print_memory_trace_string(
     trace_entry: *const MemoryTraceEntry,
     native_module: *mut NativeModule,
-    outs: *mut basic_ostream,
+    outs: *mut ostream,
 ) {
     let wire_bytes = NativeModule::wire_bytes(native_module);
     let pc = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
     let mut opcode = *pc as WasmOpcode;
     if WasmOpcodes::is_prefix_opcode(opcode) {
-        {
-            rt::temp!(t, Decoder);
-            Decoder::construct(t.p(), wire_bytes, 0);
-            opcode = Decoder::read_prefixed_opcode_no_validation_tag(t.live(), pc).first;
-        }
+        opcode =
+            Decoder::read_prefixed_opcode_no_validation_tag(&mut rt::scoped(Decoder::new(wire_bytes, 0)).0, pc).first;
     }
     {
-        let mut t = rt::room!(FormatSpecTemplate262148_655355_655355);
+        let mut t = rt::room!(FormatSpecTemplate655355_262148_655355);
         rt::temp!(t_2, Streamable);
         stream_format_i8(
             t_2.p(),
             {
-                t = FormatSpecTemplate262148_655355_655355::new(
+                t = FormatSpecTemplate655355_262148_655355::new(
                     c"%-8s func %5d:0x%-4x mem %d %-12s %s %016x val: ".as_ptr(),
                 );
                 &raw const t
@@ -304,12 +288,12 @@ pub unsafe fn print_memory_trace_string(
             let c = read_little_endian_value::<u32>(addr.wrapping_add(8));
             let d = read_little_endian_value::<u32>(addr.wrapping_add(12));
             {
-                let mut t = rt::room!(FormatSpecTemplate655355_2<655355, 655355>);
+                let mut t = rt::room!(FormatSpecTemplate_2<655355, 655355>);
                 rt::temp!(t_2, Streamable);
                 stream_format_u32(
                     t_2.p(),
                     {
-                        t = FormatSpecTemplate655355_2::<655355, 655355>::new(
+                        t = FormatSpecTemplate_2::<655355, 655355>::new(
                             c"s128:%d %d %d %d / %08x %08x %08x %08x".as_ptr(),
                         );
                         &raw const t
@@ -333,31 +317,34 @@ pub unsafe fn print_memory_trace_string(
 pub unsafe fn print_global_trace_string(
     trace_entry: *const GlobalTraceEntry,
     native_module: *mut NativeModule,
-    outs: *mut basic_ostream,
+    outs: *mut ostream,
 ) {
     let wire_bytes = NativeModule::wire_bytes(native_module);
     let pc = wire_bytes.begin().offset((*trace_entry).frame_position as isize);
     let mut opcode = *pc as WasmOpcode;
     if WasmOpcodes::is_prefix_opcode(opcode) {
-        {
-            rt::temp!(t, Decoder);
-            Decoder::construct(t.p(), wire_bytes, 0);
-            opcode = Decoder::read_prefixed_opcode_no_validation_tag(t.live(), pc).first;
-        }
+        opcode =
+            Decoder::read_prefixed_opcode_no_validation_tag(&mut rt::scoped(Decoder::new(wire_bytes, 0)).0, pc).first;
     }
     let module = NativeModule::module(native_module);
     let type_ = WasmModule::canonical_type(
         module,
-        (*VectorWasmGlobal::index_const(&raw const (*module).globals, (*trace_entry).global_index as usize)).type_,
+        (*vector::<WasmGlobal, allocator<WasmGlobal>>::index(
+            &raw const (*module).globals,
+            (*trace_entry).global_index as usize,
+        ))
+        .type_,
     );
     {
-        let mut t = rt::room!(FormatSpecTemplate262148_655355_262148);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, Streamable);
+        let mut t = rt::room!(FormatSpecTemplate655355<262148, 655355, 524292>);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, Streamable);
         stream_format_string(
-            t_2.p(),
+            t_3.p(),
             {
-                t = FormatSpecTemplate262148_655355_262148::new(c"%-8s func %5d:0x%-4x %s %d val: %s:".as_ptr());
+                t = FormatSpecTemplate655355::<262148, 655355, 524292>::new(
+                    c"%-8s func %5d:0x%-4x %s %d val: %s:".as_ptr(),
+                );
                 &raw const t
             },
             execution_tier_to_string((*trace_entry).tier),
@@ -366,16 +353,16 @@ pub unsafe fn print_global_trace_string(
             WasmOpcodes::opcode_name(opcode),
             &raw const (*trace_entry).global_index,
             {
-                ValueTypeBase::name(t_3.p(), &raw const type_.base);
-                t_3.live()
+                ValueTypeBase::name(t_2.p(), &raw const type_.base);
+                t_2.live()
             },
         );
-        print_streamable(outs, t_2.live());
+        print_streamable(outs, t_3.live());
     }
     if type_.base.is_numeric() {
         let value = WasmValue::with_raw_bytes(&raw const (*trace_entry).value_bytes as *const u8, type_);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             WasmValue::to_string(t.p(), &raw const value);
             print_string(outs, t.live());
         }

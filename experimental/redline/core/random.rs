@@ -6,7 +6,7 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::vector::{VectorF64Allocator, vector};
+use crate::lib::vector::vector;
 
 /// Deterministic pseudo random generator (xoshiro256**). Every worker and
 /// every command owns one, seeded from the run seed, so that a run can be
@@ -96,12 +96,12 @@ impl Random {
 
     #[inline]
     pub unsafe fn pick<T: Copy>(this: *mut Self, items: *const vector<T, allocator<T>>) -> *const T {
-        vector::<T, allocator<T>>::index_const(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
+        vector::<T, allocator<T>>::index(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
     }
 
     #[inline]
-    pub unsafe fn pick_ref<T: Copy>(this: *mut Self, items: *mut vector<T, allocator<T>>) -> *mut T {
-        vector::<T, allocator<T>>::index(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
+    pub unsafe fn pick_mut<T: Copy>(this: *mut Self, items: *mut vector<T, allocator<T>>) -> *mut T {
+        vector::<T, allocator<T>>::index_mut(items, Self::index(this, vector::<T, allocator<T>>::size(items)))
     }
 
     #[inline]
@@ -111,24 +111,24 @@ impl Random {
 
     /// Index drawn with the given (non-negative) weights.
     #[inline]
-    pub unsafe fn weighted(this: *mut Self, weights: *const VectorF64Allocator) -> usize {
+    pub unsafe fn weighted(this: *mut Self, weights: *const vector<f64, allocator<f64>>) -> usize {
         let mut total: f64 = 0.0;
         let mut last_positive: usize = 0;
-        for i in 0..VectorF64Allocator::size(weights) {
-            total += *VectorF64Allocator::index_const(weights, i);
-            if *VectorF64Allocator::index_const(weights, i) > 0.0 {
+        for i in 0..vector::<f64, allocator<f64>>::size(weights) {
+            total += *vector::<f64, allocator<f64>>::index(weights, i);
+            if *vector::<f64, allocator<f64>>::index(weights, i) > 0.0 {
                 last_positive = i;
             }
         }
         if total <= 0.0 {
-            return Self::index(this, VectorF64Allocator::size(weights));
+            return Self::index(this, vector::<f64, allocator<f64>>::size(weights));
         }
         let mut r = Self::double(this) * total;
-        for i in 0..VectorF64Allocator::size(weights) {
-            if r < *VectorF64Allocator::index_const(weights, i) {
+        for i in 0..vector::<f64, allocator<f64>>::size(weights) {
+            if r < *vector::<f64, allocator<f64>>::index(weights, i) {
                 return i;
             }
-            r -= *VectorF64Allocator::index_const(weights, i);
+            r -= *vector::<f64, allocator<f64>>::index(weights, i);
         }
         last_positive
     }

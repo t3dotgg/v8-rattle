@@ -5,15 +5,16 @@
 // From src/heap/marking-visitor-inl.h, src/heap/marking-visitor.h
 
 use crate::include::v8_internal::{
-    ARRAY_BUFFER_EXTENSION_TAG, NULL_EXTERNAL_POINTER_HANDLE, TagRange, is_shared_external_pointer_type,
+    ARRAY_BUFFER_EXTENSION_TAG, CppHeapPointerTagRange, NULL_EXTERNAL_POINTER_HANDLE, is_shared_external_pointer_type,
 };
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::lib::optional::optional;
-use crate::opaque::{HeapObjectSizeTag, JSDispatchHandleAliasTag};
+use crate::lib::utility::pair;
+use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{JSDispatchHandle, SafeHeapObjectSize, eq_2};
 use crate::src::codegen::reloc_info::RelocInfo;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, CodeFlushMode, HeapObjectReferenceType, NULL_JS_DISPATCH_HANDLE, RELAXED_LOAD, RecordYoungSlot,
@@ -21,28 +22,20 @@ use crate::src::common::globals::{
     is_force_flushing_enabled,
 };
 use crate::src::common::ptr_compr::{
-    DecompressTagged, ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl,
+    DecompressTagged, ExternalCodeCompressionScheme, MainCage, TrustedSpaceCompressionScheme,
 };
 use crate::src::copies::base::logging::cmp_eq_impl_array_buffer_extension_age;
-use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::base::worklist::{
-    WorklistLocal, WorklistLocalEphemeronHashTable64, WorklistLocalHeapObjectAndSlot, WorklistLocalJSFunction,
-    WorklistLocalJSWeakRef, WorklistLocalSharedFunctionInfo, WorklistLocalTransitionArray,
-    WorklistLocalTrustedObjectAndSlot, WorklistLocalWeakCell,
-};
+use crate::src::heap::base::worklist::WorklistLocal;
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
-use crate::src::heap::concurrent_marking::{ConcurrentMarkingVisitor, RecordRelocSlot, RecordSlot};
+use crate::src::heap::concurrent_marking::ConcurrentMarkingVisitor;
 use crate::src::heap::cppgc_js::cpp_marking_state::CppMarkingState;
 use crate::src::heap::gc_tracer::GCTracer;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::heap::heap_visitor::{
-    ConcurrentHeapVisitorVtable, HeapVisitorVtable, MaybeObjectSize, VisitInstructionStreamPointer, VisitJsFunction,
-    VisitJsWeakRef, VisitMapPointer, VisitSharedFunctionInfo, VisitWeakCell,
-};
+use crate::src::heap::heap_visitor::{ConcurrentHeapVisitor, HeapVisitor, MaybeObjectSize, VisitMapPointer};
 use crate::src::heap::mark_compact::MainMarkingVisitor;
 use crate::src::heap::marking::{MarkingHelper, WorklistTarget};
 use crate::src::heap::marking_progress_tracker::MarkingProgressTracker;
@@ -51,7 +44,7 @@ use crate::src::heap::marking_worklist::MarkingWorklistsLocal;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::weak_object_worklists::{
-    DispatchHandleAndCode, Ephemeron, HeapObjectAndCode, HeapObjectAndSlotPOD, WeakObjectsLocal,
+    DispatchHandleAndCode, Ephemeron, HeapObjectAndCode, HeapObjectAndSlot, TrustedObjectAndSlot, WeakObjectsLocal,
 };
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{
@@ -60,8 +53,8 @@ use crate::src::objects::casting::{
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::compressed_slots::{
-    CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedMaybeObjectSlot,
-    OffHeapCompressedObjectSlot,
+    CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot, InstructionStreamSlot,
+    OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot, ProtectedPointerSlot,
 };
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
@@ -78,28 +71,29 @@ use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, ArrayBufferExtensionAge};
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::JSGlobalProxy;
+use crate::src::objects::js_objects::{JSGlobalProxy, JSReceiver};
 use crate::src::objects::js_weak_refs::{JSWeakRef, WeakCell};
 use crate::src::objects::map::{Map, VisitorId};
+use crate::src::objects::name::Symbol;
 use crate::src::objects::object_predicates::{is_heap_object, is_heap_object_heap_object};
 use crate::src::objects::objects::{CastTraitsCode, Object};
 use crate::src::objects::objects_body_descriptors::{
-    DescriptorArrayBodyDescriptor, FixedArrayBodyDescriptor, SuffixRangeBodyDescriptor,
+    DescriptorArrayBodyDescriptor, FixedArrayBodyDescriptor, SuffixRangeBodyDescriptor, VisitCppHeapPointer,
+    VisitExternalPointer, VisitInstructionStreamPointer, VisitJsDispatchTableEntry,
+    VisitPointerCompressedMaybeObjectSlot_2, VisitPointer_2, VisitPointersCompressedMaybeObjectSlot_2, VisitPointers_2,
+    VisitProtectedPointer, VisitProtectedPointerProtectedMaybeObjectSlot, VisitTrustedPointer,
+    VisitTrustedPointerTableEntry,
 };
-use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
-use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, SlotBaseCompressedMaybeObjectSlot, SlotBaseCompressedObjectSlot,
-    SlotBaseProtectedMaybeObjectSlot, TrustedPointerSlot,
-};
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo, UncompiledDataWithPreparseData};
+use crate::src::objects::slots::{CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged, TaggedBytecodeArray, TaggedHeapObject, TaggedMaybeObject, TaggedObject, TaggedUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionInterpreterData};
 use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::{Union, UnionInterpreterData, UnionJSReceiver};
+use crate::src::objects::union::{MaybeObject, Union, Union3, Union4};
 use crate::src::objects::visitors::ObjectVisitor;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
@@ -109,8 +103,11 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::sandbox::trusted_pointer_table::{TrustedPointerTable, TrustedPointerTableEntry};
 use crate::src::sandbox::trusted_pointer_tag::is_shared_trusted_pointer_type;
 use crate::src::utils::utils::saturate_add;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapHeapObject;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetIteratorHeapObject;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapHeapObject, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    RawHashSetHeapObject, RawHashSetIteratorHeapObject,
+};
 use rt::offset_of;
 
 /// The base class for all marking visitors (main and concurrent marking) but
@@ -134,7 +131,7 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MarkingVisitorBase<ConcreteVisitor> {
-    pub base: ConcurrentHeapVisitorVtable<ConcreteVisitor>,
+    pub base: ConcurrentHeapVisitor<ConcreteVisitor>,
     pub local_marking_worklists: *mut MarkingWorklistsLocal,
     pub local_weak_objects: *mut WeakObjectsLocal,
     pub key_to_values: *mut FlatHashMapHeapObject,
@@ -155,8 +152,8 @@ pub struct MarkingVisitorBase<ConcreteVisitor> {
 impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ConcurrentHeapVisitorVtable::<ConcurrentMarkingVisitor>::destroy(
-            this as *mut ConcurrentHeapVisitorVtable<ConcurrentMarkingVisitor>,
+        ConcurrentHeapVisitor::<ConcurrentMarkingVisitor>::destroy_concurrent_marking_visitor(
+            this as *mut ConcurrentHeapVisitor<ConcurrentMarkingVisitor>,
         );
     }
 
@@ -171,7 +168,9 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         code_flushing_increase: u16,
     ) -> Self {
         let mut this = Self {
-            base: ConcurrentHeapVisitorVtable::<ConcurrentMarkingVisitor>::new(Heap::isolate(heap)),
+            base: ConcurrentHeapVisitor::<ConcurrentMarkingVisitor>::from_concurrent_marking_visitor(Heap::isolate(
+                heap,
+            )),
             local_marking_worklists,
             local_weak_objects,
             key_to_values: std::ptr::null_mut::<FlatHashMapHeapObject>(),
@@ -188,8 +187,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
             shared_trusted_pointer_table: Isolate::shared_trusted_pointer_table(Heap::isolate(heap)),
             _of: std::marker::PhantomData,
         };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE);
         this
     }
 
@@ -201,126 +199,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         GCTracer::increment_js_global_proxy_count(Heap::tracer((*this).heap));
-        HeapVisitorVtable::<ConcurrentMarkingVisitor>::visit_js_global_proxy_2::<
-            HeapVisitorVtable<ConcurrentMarkingVisitor>,
-        >(this as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>, map, object, maybe_object_size)
-    }
-
-    #[inline(always)]
-    pub unsafe fn visit_fixed_array(
-        this: *mut Self,
-        map: Tagged<Map>,
-        object: Tagged<FixedArray>,
-        maybe_object_size: MaybeObjectSize,
-    ) -> usize {
-        let progress_tracker = MutablePage::marking_progress_tracker(MutablePage::from_heap_object(
-            Heap::isolate((*this).heap),
-            object.base,
-        ));
-        if FullMarkingVisitorBaseVtable::<ConcurrentMarkingVisitor>::can_update_values_in_heap(HeapVisitorVtable::<
-            ConcurrentMarkingVisitor,
-        >::concrete_visitor(
-            this as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>,
-        )
-            as *mut FullMarkingVisitorBaseVtable<ConcurrentMarkingVisitor>)
-            && MarkingProgressTracker::is_enabled(progress_tracker)
-        {
-            Self::visit_fixed_array_with_progress_tracker(this, map, object, progress_tracker)
-        } else {
-            HeapVisitorVtable::<ConcurrentMarkingVisitor>::visit_fixed_array_2::<
-                HeapVisitorVtable<ConcurrentMarkingVisitor>,
-            >(this as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>, map, object, maybe_object_size)
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn visit_map(
-        this: *mut Self,
-        meta_map: Tagged<Map>,
-        map: Tagged<Map>,
-        maybe_object_size: MaybeObjectSize,
-    ) -> usize {
-        // Mark the pointer fields of the Map. If there is a transitions array, it has
-        // been marked already, so it is fine that one of these fields contains a
-        // pointer to it.
-        HeapVisitorVtable::<ConcurrentMarkingVisitor>::visit_map_2::<HeapVisitorVtable<ConcurrentMarkingVisitor>>(
-            this as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>,
-            meta_map,
-            map,
-            maybe_object_size,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn visit_transition_array(
-        this: *mut Self,
-        map: Tagged<Map>,
-        array: Tagged<TransitionArray>,
-        maybe_object_size: MaybeObjectSize,
-    ) -> usize {
-        WorklistLocalTransitionArray::push(&raw mut (*(*this).local_weak_objects).transition_arrays_local, array);
-        HeapVisitorVtable::<ConcurrentMarkingVisitor>::visit_transition_array_2::<
-            HeapVisitorVtable<ConcurrentMarkingVisitor>,
-        >(this as *mut HeapVisitorVtable<ConcurrentMarkingVisitor>, map, array, maybe_object_size)
-    }
-}
-
-impl MarkingVisitorBase<MainMarkingVisitor> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ConcurrentHeapVisitorVtable::<MainMarkingVisitor>::destroy(
-            this as *mut ConcurrentHeapVisitorVtable<MainMarkingVisitor>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new(
-        local_marking_worklists: *mut MarkingWorklistsLocal,
-        local_weak_objects: *mut WeakObjectsLocal,
-        heap: *mut Heap,
-        mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<CodeFlushMode>,
-        should_keep_ages_unchanged: bool,
-        code_flushing_increase: u16,
-    ) -> Self {
-        let mut this = Self {
-            base: ConcurrentHeapVisitorVtable::<MainMarkingVisitor>::new(Heap::isolate(heap)),
-            local_marking_worklists,
-            local_weak_objects,
-            key_to_values: std::ptr::null_mut::<FlatHashMapHeapObject>(),
-            heap,
-            mark_compact_epoch,
-            code_flush_mode,
-            should_keep_ages_unchanged,
-            code_flushing_increase,
-            external_pointer_table: Isolate::external_pointer_table(Heap::isolate(heap)),
-            shared_external_pointer_table: Isolate::shared_external_pointer_table(Heap::isolate(heap)),
-            shared_external_pointer_space: Isolate::shared_external_pointer_space(Heap::isolate(heap)),
-            cpp_heap_pointer_table: Isolate::cpp_heap_pointer_table(Heap::isolate(heap)),
-            trusted_pointer_table: Isolate::trusted_pointer_table(Heap::isolate(heap)),
-            shared_trusted_pointer_table: Isolate::shared_trusted_pointer_table(Heap::isolate(heap)),
-            _of: std::marker::PhantomData,
-        };
-        *(&raw mut this as *mut *const rt::Table) =
-            &raw const MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn set_key_to_values(this: *mut Self, key_to_values: *mut FlatHashMapHeapObject) {
-        (*this).key_to_values = key_to_values;
-    }
-
-    #[inline(always)]
-    pub unsafe fn visit_js_global_proxy(
-        this: *mut Self,
-        map: Tagged<Map>,
-        object: Tagged<JSGlobalProxy>,
-        maybe_object_size: MaybeObjectSize,
-    ) -> usize {
-        GCTracer::increment_js_global_proxy_count(Heap::tracer((*this).heap));
-        HeapVisitorVtable::<MainMarkingVisitor>::visit_js_global_proxy_3::<HeapVisitorVtable<MainMarkingVisitor>>(
-            this as *mut HeapVisitorVtable<MainMarkingVisitor>,
+        HeapVisitor::<ConcurrentMarkingVisitor>::visit_js_global_proxy_2::<HeapVisitor<ConcurrentMarkingVisitor>>(
+            this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
             map,
             object,
             maybe_object_size,
@@ -338,18 +218,18 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
             Heap::isolate((*this).heap),
             object.base,
         ));
-        if FullMarkingVisitorBaseVtable::<MainMarkingVisitor>::can_update_values_in_heap(HeapVisitorVtable::<
-            MainMarkingVisitor,
+        if FullMarkingVisitorBase::<ConcurrentMarkingVisitor>::can_update_values_in_heap(HeapVisitor::<
+            ConcurrentMarkingVisitor,
         >::concrete_visitor(
-            this as *mut HeapVisitorVtable<MainMarkingVisitor>,
+            this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
         )
-            as *mut FullMarkingVisitorBaseVtable<MainMarkingVisitor>)
+            as *mut FullMarkingVisitorBase<ConcurrentMarkingVisitor>)
             && MarkingProgressTracker::is_enabled(progress_tracker)
         {
             Self::visit_fixed_array_with_progress_tracker(this, map, object, progress_tracker)
         } else {
-            HeapVisitorVtable::<MainMarkingVisitor>::visit_fixed_array_3::<HeapVisitorVtable<MainMarkingVisitor>>(
-                this as *mut HeapVisitorVtable<MainMarkingVisitor>,
+            HeapVisitor::<ConcurrentMarkingVisitor>::visit_fixed_array_2::<HeapVisitor<ConcurrentMarkingVisitor>>(
+                this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
                 map,
                 object,
                 maybe_object_size,
@@ -367,8 +247,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
         // Mark the pointer fields of the Map. If there is a transitions array, it has
         // been marked already, so it is fine that one of these fields contains a
         // pointer to it.
-        HeapVisitorVtable::<MainMarkingVisitor>::visit_map_3::<HeapVisitorVtable<MainMarkingVisitor>>(
-            this as *mut HeapVisitorVtable<MainMarkingVisitor>,
+        HeapVisitor::<ConcurrentMarkingVisitor>::visit_map_2::<HeapVisitor<ConcurrentMarkingVisitor>>(
+            this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
             meta_map,
             map,
             maybe_object_size,
@@ -382,9 +262,138 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
         array: Tagged<TransitionArray>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
-        WorklistLocalTransitionArray::push(&raw mut (*(*this).local_weak_objects).transition_arrays_local, array);
-        HeapVisitorVtable::<MainMarkingVisitor>::visit_transition_array_3::<HeapVisitorVtable<MainMarkingVisitor>>(
-            this as *mut HeapVisitorVtable<MainMarkingVisitor>,
+        WorklistLocal::<Tagged<TransitionArray>, 64>::push(
+            &raw mut (*(*this).local_weak_objects).transition_arrays_local,
+            array,
+        );
+        HeapVisitor::<ConcurrentMarkingVisitor>::visit_transition_array_2::<HeapVisitor<ConcurrentMarkingVisitor>>(
+            this as *mut HeapVisitor<ConcurrentMarkingVisitor>,
+            map,
+            array,
+            maybe_object_size,
+        )
+    }
+}
+
+impl MarkingVisitorBase<MainMarkingVisitor> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        ConcurrentHeapVisitor::<MainMarkingVisitor>::destroy_main_marking_visitor(
+            this as *mut ConcurrentHeapVisitor<MainMarkingVisitor>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new(
+        local_marking_worklists: *mut MarkingWorklistsLocal,
+        local_weak_objects: *mut WeakObjectsLocal,
+        heap: *mut Heap,
+        mark_compact_epoch: u32,
+        code_flush_mode: EnumSet<CodeFlushMode>,
+        should_keep_ages_unchanged: bool,
+        code_flushing_increase: u16,
+    ) -> Self {
+        let mut this = Self {
+            base: ConcurrentHeapVisitor::<MainMarkingVisitor>::from_main_marking_visitor(Heap::isolate(heap)),
+            local_marking_worklists,
+            local_weak_objects,
+            key_to_values: std::ptr::null_mut::<FlatHashMapHeapObject>(),
+            heap,
+            mark_compact_epoch,
+            code_flush_mode,
+            should_keep_ages_unchanged,
+            code_flushing_increase,
+            external_pointer_table: Isolate::external_pointer_table(Heap::isolate(heap)),
+            shared_external_pointer_table: Isolate::shared_external_pointer_table(Heap::isolate(heap)),
+            shared_external_pointer_space: Isolate::shared_external_pointer_space(Heap::isolate(heap)),
+            cpp_heap_pointer_table: Isolate::cpp_heap_pointer_table(Heap::isolate(heap)),
+            trusted_pointer_table: Isolate::trusted_pointer_table(Heap::isolate(heap)),
+            shared_trusted_pointer_table: Isolate::shared_trusted_pointer_table(Heap::isolate(heap)),
+            _of: std::marker::PhantomData,
+        };
+        *(&raw mut this as *mut *const rt::Table) = rt::table!(MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn set_key_to_values(this: *mut Self, key_to_values: *mut FlatHashMapHeapObject) {
+        (*this).key_to_values = key_to_values;
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_js_global_proxy(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<JSGlobalProxy>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize {
+        GCTracer::increment_js_global_proxy_count(Heap::tracer((*this).heap));
+        HeapVisitor::<MainMarkingVisitor>::visit_js_global_proxy_3::<HeapVisitor<MainMarkingVisitor>>(
+            this as *mut HeapVisitor<MainMarkingVisitor>,
+            map,
+            object,
+            maybe_object_size,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_fixed_array(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<FixedArray>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize {
+        let progress_tracker = MutablePage::marking_progress_tracker(MutablePage::from_heap_object(
+            Heap::isolate((*this).heap),
+            object.base,
+        ));
+        if FullMarkingVisitorBase::<MainMarkingVisitor>::can_update_values_in_heap(
+            HeapVisitor::<MainMarkingVisitor>::concrete_visitor(this as *mut HeapVisitor<MainMarkingVisitor>)
+                as *mut FullMarkingVisitorBase<MainMarkingVisitor>,
+        ) && MarkingProgressTracker::is_enabled(progress_tracker)
+        {
+            Self::visit_fixed_array_with_progress_tracker(this, map, object, progress_tracker)
+        } else {
+            HeapVisitor::<MainMarkingVisitor>::visit_fixed_array_3::<HeapVisitor<MainMarkingVisitor>>(
+                this as *mut HeapVisitor<MainMarkingVisitor>,
+                map,
+                object,
+                maybe_object_size,
+            )
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_map(
+        this: *mut Self,
+        meta_map: Tagged<Map>,
+        map: Tagged<Map>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize {
+        // Mark the pointer fields of the Map. If there is a transitions array, it has
+        // been marked already, so it is fine that one of these fields contains a
+        // pointer to it.
+        HeapVisitor::<MainMarkingVisitor>::visit_map_3::<HeapVisitor<MainMarkingVisitor>>(
+            this as *mut HeapVisitor<MainMarkingVisitor>,
+            meta_map,
+            map,
+            maybe_object_size,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn visit_transition_array(
+        this: *mut Self,
+        map: Tagged<Map>,
+        array: Tagged<TransitionArray>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize {
+        WorklistLocal::<Tagged<TransitionArray>, 64>::push(
+            &raw mut (*(*this).local_weak_objects).transition_arrays_local,
+            array,
+        );
+        HeapVisitor::<MainMarkingVisitor>::visit_transition_array_3::<HeapVisitor<MainMarkingVisitor>>(
+            this as *mut HeapVisitor<MainMarkingVisitor>,
             map,
             array,
             maybe_object_size,
@@ -452,12 +461,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     }
 
     #[inline(always)]
-    pub unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) where
-        ConcreteVisitor: RecordSlot<OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>, { RecordYoungSlot::No as u8 }, false>,
+    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot)
+    where
+        ConcreteVisitor: RecordSlot<InstructionStreamSlot, { RecordYoungSlot::No as u8 }, false>,
     {
         Self::visit_strong_pointer_impl::<ExternalCodeCompressionScheme>(this, host.base, slot);
     }
@@ -474,27 +480,20 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     }
 
     #[inline(always)]
-    pub unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) where
-        ConcreteVisitor: RecordSlot<
-                OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-                { RecordYoungSlot::No as u8 },
-                false,
-            >,
+    pub unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot)
+    where
+        ConcreteVisitor: RecordSlot<ProtectedPointerSlot, { RecordYoungSlot::No as u8 }, false>,
     {
-        Self::visit_strong_pointer_impl::<V8HeapCompressionSchemeImpl<TrustedCage>>(this, host.base, slot);
+        Self::visit_strong_pointer_impl::<TrustedSpaceCompressionScheme>(this, host.base, slot);
     }
 
     #[inline(always)]
     pub unsafe fn visit_protected_pointer_protected_maybe_object_slot(
         this: *mut Self,
         host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
+        slot: ProtectedMaybeObjectSlot,
     ) where
-        ConcreteVisitor: RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
+        ConcreteVisitor: RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
         Self::visit_pointers_impl_protected_maybe_object_slot(this, host.base, slot, slot.base.base.add(1));
     }
@@ -520,10 +519,10 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         MarkingHelper::try_mark_and_push(
             (*this).heap,
             (*this).local_marking_worklists,
-            FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                    as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
-            ),
+            FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(HeapVisitor::<ConcreteVisitor>::concrete_visitor(
+                this as *mut HeapVisitor<ConcreteVisitor>,
+            )
+                as *const FullMarkingVisitorBase<ConcreteVisitor>),
             target_worklist,
             object,
         )
@@ -574,7 +573,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         }
         Self::mark_object(this, host, heap_object, *optional::<WorklistTarget>::value(&raw const target_worklist));
         <ConcreteVisitor as RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
             host,
             slot,
             heap_object,
@@ -626,7 +625,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         }
         Self::mark_object(this, host, heap_object, *optional::<WorklistTarget>::value(&raw const target_worklist));
         <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
             host,
             slot,
             heap_object,
@@ -636,10 +635,10 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn process_strong_heap_object_protected_maybe_object_slot(
         this: *mut Self,
         host: TaggedHeapObject,
-        slot: OffHeapCompressedMaybeObjectSlot,
+        slot: ProtectedMaybeObjectSlot,
         heap_object: TaggedHeapObject,
     ) where
-        ConcreteVisitor: RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
+        ConcreteVisitor: RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
         // The general sequence for making sure that only published objects are
         // accessed for marking is as follows:
@@ -677,7 +676,12 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             );
         }
         Self::mark_object(this, host, heap_object, *optional::<WorklistTarget>::value(&raw const target_worklist));
-        <ConcreteVisitor as RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), host, slot, heap_object);
+        <ConcreteVisitor as RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
+            host,
+            slot,
+            heap_object,
+        );
     }
 
     pub unsafe fn process_strong_heap_object_off_heap_compressed_object_slot<T: Copy>(
@@ -724,7 +728,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             );
         }
         Self::mark_object(this, host, heap_object, *optional::<WorklistTarget>::value(&raw const target_worklist));
-        <ConcreteVisitor as RecordSlot<OffHeapCompressedObjectSlot<T>, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), host, slot, heap_object);
+        <ConcreteVisitor as RecordSlot<OffHeapCompressedObjectSlot<T>, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), host, slot, heap_object);
     }
 
     #[inline(always)]
@@ -746,9 +750,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         if !target_worklist.to_bool() {
             return;
         }
-        if (*FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+        if (*FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                as *const FullMarkingVisitorBase<ConcreteVisitor>,
         ))
         .base
         .is_marked(heap_object)
@@ -756,7 +760,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             // Weak references with live values are directly processed here to
             // reduce the processing time of weak cells during the main GC
             // pause.
-            <ConcreteVisitor as RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), host, slot, heap_object);
+            <ConcreteVisitor as RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), host, slot, heap_object);
         } else {
             // If we do not know about liveness of the value, we have to process
             // the reference when we know the liveness of the whole transitive
@@ -765,14 +769,14 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             // non-trivial ones. The latter are maps in host objects of type Map,
             // TransitionArray and DescriptorArray.
             if Self::is_trivial_weak_reference_value(host, heap_object) {
-                WorklistLocalHeapObjectAndSlot::push(
+                WorklistLocal::<HeapObjectAndSlot, 64>::push(
                     &raw mut (*(*this).local_weak_objects).weak_references_trivial_local,
-                    HeapObjectAndSlotPOD::<CompressedHeapObjectSlot> { heap_object: host, slot },
+                    HeapObjectAndSlot { heap_object: host, slot },
                 );
             } else {
-                WorklistLocalHeapObjectAndSlot::push(
+                WorklistLocal::<HeapObjectAndSlot, 64>::push(
                     &raw mut (*(*this).local_weak_objects).weak_references_non_trivial_local,
-                    HeapObjectAndSlotPOD::<CompressedHeapObjectSlot> { heap_object: host, slot },
+                    HeapObjectAndSlot { heap_object: host, slot },
                 );
             }
         }
@@ -781,18 +785,18 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn process_weak_heap_object_protected_maybe_object_slot(
         this: *mut Self,
         host: TaggedHeapObject,
-        slot: OffHeapCompressedMaybeObjectSlot,
+        slot: ProtectedMaybeObjectSlot,
         heap_object: TaggedHeapObject,
     ) where
-        ConcreteVisitor: RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
+        ConcreteVisitor: RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
         let target_worklist = MarkingHelper::should_mark_object((*this).heap, heap_object);
         if !target_worklist.to_bool() {
             return;
         }
-        if (*FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+        if (*FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                as *const FullMarkingVisitorBase<ConcreteVisitor>,
         ))
         .base
         .is_marked(heap_object)
@@ -800,7 +804,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             // Weak references with live values are directly processed here to
             // reduce the processing time of weak cells during the main GC
             // pause.
-            <ConcreteVisitor as RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), host, slot, heap_object);
+            <ConcreteVisitor as RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), host, slot, heap_object);
         } else {
             // If we do not know about liveness of the value, we have to process
             // the reference when we know the liveness of the whole transitive
@@ -808,9 +812,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             // Distinguish trivial cases (non involving custom weakness) from
             // non-trivial ones. The latter are maps in host objects of type Map,
             // TransitionArray and DescriptorArray.
-            WorklistLocalTrustedObjectAndSlot::push(
+            WorklistLocal::<TrustedObjectAndSlot, 64>::push(
                 &raw mut (*(*this).local_weak_objects).weak_references_trusted_local,
-                HeapObjectAndSlotPOD::<OffHeapCompressedMaybeObjectSlot> { heap_object: host, slot },
+                TrustedObjectAndSlot { heap_object: host, slot },
             );
         }
     }
@@ -828,29 +832,32 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         let mut slot = start;
         while slot.base.lt(end.base) {
             'next: {
-                let mut object = TaggedMaybeObject::new();
-                let optional_object = HeapVisitorVtable::<ConcreteVisitor>::get_object_filter_read_only_and_smi_fast(
-                    this as *const HeapVisitorVtable<ConcreteVisitor>,
+                let mut object =
+                    TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::new();
+                let optional_object = HeapVisitor::<ConcreteVisitor>::get_object_filter_read_only_and_smi_fast(
+                    this as *const HeapVisitor<ConcreteVisitor>,
                     slot,
                 );
                 if !optional_object.to_bool() {
                     break 'next;
                 }
-                TaggedMaybeObject::assign::<TaggedObject, Object>(
-                    &raw mut object,
-                    *optional::<TaggedObject>::deref(&raw const optional_object),
-                );
+                TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::assign::<
+                    TaggedObject,
+                    Object,
+                >(&raw mut object, *optional::<TaggedObject>::deref(&raw const optional_object));
                 let mut heap_object = TaggedHeapObject::new();
-                if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
                     // If the reference changes concurrently from strong to weak, the write
                     // barrier will treat the weak reference as strong, so we won't miss the
                     // weak reference.
                     Self::process_strong_heap_object(this, host, CompressedHeapObjectSlot::with_slot::<CompressedMaybeObjectSlot>(slot.base), heap_object);
-                } else if CompressedMaybeObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak(&raw mut heap_object) {
+                } else if CompressedMaybeObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
                     Self::process_weak_heap_object(this, host, CompressedHeapObjectSlot::with_slot::<CompressedMaybeObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBaseCompressedMaybeObjectSlot::inc(&raw mut slot as *mut SlotBaseCompressedMaybeObjectSlot);
+            SlotBase::<CompressedMaybeObjectSlot, u32, 4>::inc(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32, 4>,
+            );
         }
     }
 
@@ -866,22 +873,26 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         let mut slot = start;
         while slot.base.lt(end.base) {
             'next: {
-                let optional_object = HeapVisitorVtable::<ConcreteVisitor>::get_object_filter_read_only_and_smi_fast_compressed_object_slot(this as *const HeapVisitorVtable<ConcreteVisitor>, slot);
+                let optional_object =
+                    HeapVisitor::<ConcreteVisitor>::get_object_filter_read_only_and_smi_fast_compressed_object_slot(
+                        this as *const HeapVisitor<ConcreteVisitor>,
+                        slot,
+                    );
                 if !optional_object.to_bool() {
                     break 'next;
                 }
                 let object = *optional::<TaggedObject>::deref(&raw const optional_object);
                 let mut heap_object = TaggedHeapObject::new();
-                if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+                if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::STRONG as i32 }, usize>::CAN_BE_WEAK_STRONG }>(&raw mut heap_object) {
                     // If the reference changes concurrently from strong to weak, the write
                     // barrier will treat the weak reference as strong, so we won't miss the
                     // weak reference.
                     Self::process_strong_heap_object(this, host, CompressedHeapObjectSlot::with_slot::<CompressedObjectSlot>(slot.base), heap_object);
-                } else if CompressedObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak(&raw mut heap_object) {
+                } else if CompressedObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak_strong(&raw mut heap_object) {
                     Self::process_weak_heap_object(this, host, CompressedHeapObjectSlot::with_slot::<CompressedObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBaseCompressedObjectSlot::inc(&raw mut slot as *mut SlotBaseCompressedObjectSlot);
+            SlotBase::<CompressedObjectSlot, u32, 4>::inc(&raw mut slot as *mut SlotBase<CompressedObjectSlot, u32, 4>);
         }
     }
 
@@ -889,25 +900,27 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn visit_pointers_impl_protected_maybe_object_slot(
         this: *mut Self,
         host: TaggedHeapObject,
-        start: OffHeapCompressedMaybeObjectSlot,
-        end: OffHeapCompressedMaybeObjectSlot,
+        start: ProtectedMaybeObjectSlot,
+        end: ProtectedMaybeObjectSlot,
     ) where
-        ConcreteVisitor: RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
+        ConcreteVisitor: RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
         let mut slot = start;
         while slot.base.base.lt(end.base.base) {
             // The fast check doesn't support the trusted cage, so skip it.
             let object = slot.base.relaxed_load();
             let mut heap_object = TaggedHeapObject::new();
-            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK }>(&raw mut heap_object) {
+            if object.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
                 // If the reference changes concurrently from strong to weak, the write
                 // barrier will treat the weak reference as strong, so we won't miss the
                 // weak reference.
                 Self::process_strong_heap_object_protected_maybe_object_slot(this, host, slot, heap_object);
-            } else if OffHeapCompressedMaybeObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak(&raw mut heap_object) {
+            } else if ProtectedMaybeObjectSlot::CAN_BE_WEAK && object.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
                 Self::process_weak_heap_object_protected_maybe_object_slot(this, host, slot, heap_object);
             }
-            SlotBaseProtectedMaybeObjectSlot::inc(&raw mut slot as *mut SlotBaseProtectedMaybeObjectSlot);
+            SlotBase::<ProtectedMaybeObjectSlot, u32, 4>::inc(
+                &raw mut slot as *mut SlotBase<ProtectedMaybeObjectSlot, u32, 4>,
+            );
         }
     }
 
@@ -923,7 +936,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     {
         let object = slot.base.relaxed_load();
         let mut heap_object = TaggedHeapObject::new();
-        if object.base.get_heap_object_with_result(&raw mut heap_object) {
+        if object.base.get_heap_object_with_result_strong(&raw mut heap_object) {
             Self::process_strong_heap_object_off_heap_compressed_object_slot::<T>(this, host, slot, heap_object);
         }
     }
@@ -938,9 +951,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         if !target_worklist.to_bool() {
             return;
         }
-        if !(*FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+        if !(*FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                as *const FullMarkingVisitorBase<ConcreteVisitor>,
         ))
         .base
         .is_marked(object)
@@ -964,7 +977,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             }
         }
         <ConcreteVisitor as RecordRelocSlot>::record_reloc_slot(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
             host,
             rinfo,
             object,
@@ -983,7 +996,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         }
         Self::mark_object(this, host.base, target.base, *optional::<WorklistTarget>::value(&raw const target_worklist));
         <ConcreteVisitor as RecordRelocSlot>::record_reloc_slot(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
             host,
             rinfo,
             target.base,
@@ -1007,7 +1020,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             };
         }
         ExternalPointerTable::mark(table, space, handle, slot.base.address(), slot.tag_range());
-        if !slot.tag_range().eq(TagRange::new(ARRAY_BUFFER_EXTENSION_TAG)) {
+        if !slot.tag_range().eq(CppHeapPointerTagRange::new(ARRAY_BUFFER_EXTENSION_TAG)) {
             return;
         }
         let maybe_extension = ExternalPointerTable::get(table, handle, slot.tag_range());
@@ -1076,19 +1089,15 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     }
 
     pub unsafe fn visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
-        FullMarkingVisitorBaseVtable::<ConcreteVisitor>::mark_pointer_table_entry(
-            HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                as *mut FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+        FullMarkingVisitorBase::<ConcreteVisitor>::mark_pointer_table_entry(
+            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                as *mut FullMarkingVisitorBase<ConcreteVisitor>,
             host,
             slot,
         );
     }
 
-    pub unsafe fn visit_js_dispatch_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    ) {
+    pub unsafe fn visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {
         let jdt = Isolate::js_dispatch_table(Heap::isolate((*this).heap));
         if JSDispatchTable::is_marked(jdt, handle) {
             return;
@@ -1102,7 +1111,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     pub unsafe fn visit_js_dispatch_table_entry_instruction_stream(
         this: *mut Self,
         host: Tagged<InstructionStream>,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
+        handle: JSDispatchHandle,
     ) {
         let jdt = Isolate::js_dispatch_table(Heap::isolate((*this).heap));
         if JSDispatchTable::is_marked(jdt, handle) {
@@ -1134,11 +1143,11 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         maybe_object_size: MaybeObjectSize,
     ) -> usize
     where
-        HeapVisitorVtable<ConcreteVisitor>: VisitJsFunction,
+        HeapVisitor<ConcreteVisitor>: VisitJsFunction,
     {
         if Self::should_flush_baseline_code(this, js_function) {
-            return <HeapVisitorVtable<ConcreteVisitor> as VisitJsFunction>::visit_js_function(
-                this as *mut HeapVisitorVtable<ConcreteVisitor>,
+            return <HeapVisitor<ConcreteVisitor> as VisitJsFunction>::visit_js_function(
+                this as *mut HeapVisitor<ConcreteVisitor>,
                 map,
                 js_function,
                 maybe_object_size,
@@ -1216,14 +1225,14 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     code,
                 )
             {
-                WorklistLocalJSFunction::push(
+                WorklistLocal::<Tagged<JSFunction>, 64>::push(
                     &raw mut (*(*this).local_weak_objects).flushed_js_functions_local,
                     js_function,
                 );
             }
         }
-        <HeapVisitorVtable<ConcreteVisitor> as VisitJsFunction>::visit_js_function(
-            this as *mut HeapVisitorVtable<ConcreteVisitor>,
+        <HeapVisitor<ConcreteVisitor> as VisitJsFunction>::visit_js_function(
+            this as *mut HeapVisitor<ConcreteVisitor>,
             map,
             js_function,
             maybe_object_size,
@@ -1239,12 +1248,8 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     ) -> usize
     where
         ConcreteVisitor: RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>
-            + RecordSlot<
-                OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-                { RecordYoungSlot::No as u8 },
-                false,
-            >,
-        HeapVisitorVtable<ConcreteVisitor>: VisitSharedFunctionInfo,
+            + RecordSlot<ProtectedPointerSlot, { RecordYoungSlot::No as u8 }, false>,
+        HeapVisitor<ConcreteVisitor>: VisitSharedFunctionInfo,
     {
         let can_flush_bytecode = Self::has_bytecode_array_for_flushing(this, shared_info);
         // We found a BytecodeArray that can be flushed. Increment the age of the SFI.
@@ -1286,20 +1291,20 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     Code::DEOPTIMIZATION_DATA_OR_INTERPRETER_DATA_OFFSET as i32,
                 ),
             );
-            WorklistLocalSharedFunctionInfo::push(
+            WorklistLocal::<Tagged<SharedFunctionInfo>, 64>::push(
                 &raw mut (*(*this).local_weak_objects).code_flushing_candidates_local,
                 shared_info,
             );
         } else {
             // In other cases, record as a flushing candidate since we have old
             // bytecode.
-            WorklistLocalSharedFunctionInfo::push(
+            WorklistLocal::<Tagged<SharedFunctionInfo>, 64>::push(
                 &raw mut (*(*this).local_weak_objects).code_flushing_candidates_local,
                 shared_info,
             );
         }
-        <HeapVisitorVtable<ConcreteVisitor> as VisitSharedFunctionInfo>::visit_shared_function_info(
-            this as *mut HeapVisitorVtable<ConcreteVisitor>,
+        <HeapVisitor<ConcreteVisitor> as VisitSharedFunctionInfo>::visit_shared_function_info(
+            this as *mut HeapVisitor<ConcreteVisitor>,
             map,
             shared_info,
             maybe_object_size,
@@ -1322,22 +1327,33 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         // Get a snapshot of the function data field if it is discardable. Note, this
         // is done this way since this function can be called by the concurrent
         // marker.
-        let mut data = <TaggedUnion<UnionInterpreterData>>::new();
+        let mut data = TaggedUnionInterpreterData::new();
         if !SharedFunctionInfo::can_discard_compiled(sfi.arrow(), &raw mut data) {
             return false;
         }
-        if is_union_tagged::<UnionInterpreterData, TaggedHeapObject, Code, CastTraitsCode, ()>(data) {
-            let baseline_code =
-                trusted_cast::<TaggedUnion<UnionInterpreterData>, Tagged<Code>, Code, UnionInterpreterData>(data);
+        if is_union_tagged::<
+            Union4<BytecodeArray, InterpreterData, Code, UncompiledDataWithPreparseData>,
+            TaggedHeapObject,
+            Code,
+            CastTraitsCode,
+            (),
+        >(data)
+        {
+            let baseline_code = trusted_cast::<
+                TaggedUnionInterpreterData,
+                Tagged<Code>,
+                Code,
+                Union4<BytecodeArray, InterpreterData, Code, UncompiledDataWithPreparseData>,
+            >(data);
             // If baseline code flushing isn't enabled and we have baseline data on SFI
             // we cannot flush baseline / bytecode.
             if !is_baseline_code_flushing_enabled((*this).code_flush_mode) {
                 return false;
             }
-            <TaggedUnion<UnionInterpreterData>>::assign::<TaggedBytecodeArray, Union<BytecodeArray, InterpreterData>>(
-                &raw mut data,
-                Code::bytecode_or_interpreter_data(baseline_code.arrow()),
-            );
+            TaggedUnionInterpreterData::assign::<
+                TaggedUnion<Union<BytecodeArray, InterpreterData>>,
+                Union<BytecodeArray, InterpreterData>,
+            >(&raw mut data, Code::bytecode_or_interpreter_data(baseline_code.arrow()));
         } else if !is_byte_code_flushing_enabled((*this).code_flush_mode) {
             // If bytecode flushing isn't enabled and there is no baseline code there is
             // nothing to flush.
@@ -1355,7 +1371,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     }
 
     pub unsafe fn is_old(this: *const Self, sfi: Tagged<SharedFunctionInfo>) -> bool {
-        SharedFunctionInfo::age(sfi.arrow()) as i32 >= (*V8_FLAGS.p()).bytecode_old_time.to_i32()
+        SharedFunctionInfo::age(sfi.arrow()) as i32 >= V8_FLAGS.bytecode_old_time.to_i32()
     }
 
     pub unsafe fn make_older(this: *const Self, sfi: Tagged<SharedFunctionInfo>) {
@@ -1449,12 +1465,12 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     MarkingWorklistsLocal::share_work((*this).local_marking_worklists);
                 }
             }
-            HeapVisitorVtable::<ConcreteVisitor>::visit_map_pointer_if_needed_2::<
+            HeapVisitor::<ConcreteVisitor>::visit_map_pointer_if_needed_3::<
                 { VisitorId::VisitFixedArray as u32 },
                 MarkingVisitorBase<ConcreteVisitor>,
             >(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                    as *mut HeapVisitorVtable<ConcreteVisitor>,
+                HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                    as *mut HeapVisitor<ConcreteVisitor>,
                 object.base,
             );
             start = SuffixRangeBodyDescriptor::<8>::START_OFFSET as usize;
@@ -1492,6 +1508,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     // Weak JavaScript objects ===================================================
     // ===========================================================================
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn visit_ephemeron_hash_table(
         this: *mut Self,
@@ -1504,7 +1521,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             + RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>
             + RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
-        WorklistLocalEphemeronHashTable64::push(
+        WorklistLocal::<Tagged<EphemeronHashTable>, 64>::push(
             &raw mut (*(*this).local_weak_objects).ephemeron_hash_tables_local,
             table,
         );
@@ -1531,7 +1548,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     i,
                     RELAXED_LOAD,
                 ));
-                <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::Yes as u8 }, true>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), table.base, key_slot, key);
+                <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::Yes as u8 }, true>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), table.base, key_slot, key);
                 let value_slot =
                     <TaggedArrayBase<FixedArray, Object>>::raw_field_of_element_at::<CompressedObjectSlot, MainCage>(
                         table.arrow() as *const TaggedArrayBase<FixedArray, Object>,
@@ -1543,10 +1560,9 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                 // MarkCompactCollector::process_ephemeron.
                 if MarkingHelper::is_marked_or_always_live_marking_state(
                     (*this).heap,
-                    FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-                        HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(
-                            this as *mut HeapVisitorVtable<ConcreteVisitor>,
-                        ) as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+                    FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+                        HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                            as *const FullMarkingVisitorBase<ConcreteVisitor>,
                     ),
                     key,
                 ) {
@@ -1558,19 +1574,17 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     );
                     if is_heap_object(value_obj) {
                         let value = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(value_obj);
-                        <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), table.base, value_slot, value);
+                        <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), table.base, value_slot, value);
                         let target_worklist = MarkingHelper::should_mark_object((*this).heap, value);
                         if !target_worklist.to_bool() {
                             break 'next;
                         }
                         // Revisit ephemerons with both key and value unreachable at end
                         // of concurrent marking cycle.
-                        if (*FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(HeapVisitorVtable::<
-                            ConcreteVisitor,
-                        >::concrete_visitor(
-                            this as *mut HeapVisitorVtable<ConcreteVisitor>,
-                        )
-                            as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>))
+                        if (*FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+                            HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                                as *const FullMarkingVisitorBase<ConcreteVisitor>,
+                        ))
                         .base
                         .is_unmarked(value)
                         {
@@ -1580,8 +1594,14 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                                     Ephemeron { key, value },
                                 );
                             } else {
-                                let it = raw_hash_map::try_emplace(
-                                    (*this).key_to_values as *mut raw_hash_map,
+                                let it = raw_hash_map::<RawHashSetHeapObject>::try_emplace_2::<
+                                    TaggedHeapObject,
+                                    RawHashSetIteratorHeapObject,
+                                    SmallVector<TaggedHeapObject, 1>,
+                                    pair<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
+                                    FlatHashMapPolicyBase,
+                                >(
+                                    (*this).key_to_values as *mut raw_hash_map<RawHashSetHeapObject>,
                                     &raw const key,
                                 )
                                 .first;
@@ -1596,10 +1616,8 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             }
             InternalIndex::inc(&raw mut begin);
         }
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut HeapObject::safe_size_from_map(
-            table.arrow() as *const HeapObject,
-            map,
-        )) as usize
+        *SafeHeapObjectSize::value_move(&mut HeapObject::safe_size_from_map(table.arrow() as *const HeapObject, map))
+            as usize
     }
 
     #[inline(always)]
@@ -1611,18 +1629,20 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     ) -> usize
     where
         ConcreteVisitor: RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>,
-        HeapVisitorVtable<ConcreteVisitor>: VisitJsWeakRef,
+        HeapVisitor<ConcreteVisitor>: VisitJsWeakRef,
     {
         if is_heap_object_heap_object(JSWeakRef::target(weak_ref.arrow()).base) {
-            let target = cast::<TaggedUnion<UnionJSReceiver>, TaggedHeapObject, HeapObject, UnionJSReceiver>(
-                JSWeakRef::target(weak_ref.arrow()),
-            );
+            let target = cast::<
+                TaggedUnion<Union3<Symbol, JSReceiver, Undefined>>,
+                TaggedHeapObject,
+                HeapObject,
+                Union3<Symbol, JSReceiver, Undefined>,
+            >(JSWeakRef::target(weak_ref.arrow()));
             if MarkingHelper::is_marked_or_always_live_marking_state(
                 (*this).heap,
-                FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-                    HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(
-                        this as *mut HeapVisitorVtable<ConcreteVisitor>,
-                    ) as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
+                FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(
+                    HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>)
+                        as *const FullMarkingVisitorBase<ConcreteVisitor>,
                 ),
                 target,
             ) {
@@ -1632,15 +1652,18 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     &raw mut (*weak_ref.arrow()).target
                         as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
                 );
-                <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>), weak_ref.base, slot, target);
+                <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>), weak_ref.base, slot, target);
             } else {
                 // JSWeakRef points to a potentially dead object. We have to process them
                 // when we know the liveness of the whole transitive closure.
-                WorklistLocalJSWeakRef::push(&raw mut (*(*this).local_weak_objects).js_weak_refs_local, weak_ref);
+                WorklistLocal::<Tagged<JSWeakRef>, 64>::push(
+                    &raw mut (*(*this).local_weak_objects).js_weak_refs_local,
+                    weak_ref,
+                );
             }
         }
-        <HeapVisitorVtable<ConcreteVisitor> as VisitJsWeakRef>::visit_js_weak_ref(
-            this as *mut HeapVisitorVtable<ConcreteVisitor>,
+        <HeapVisitor<ConcreteVisitor> as VisitJsWeakRef>::visit_js_weak_ref(
+            this as *mut HeapVisitor<ConcreteVisitor>,
             map,
             weak_ref,
             maybe_object_size,
@@ -1656,23 +1679,23 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     ) -> usize
     where
         ConcreteVisitor: RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>,
-        HeapVisitorVtable<ConcreteVisitor>: VisitWeakCell,
+        HeapVisitor<ConcreteVisitor>: VisitWeakCell,
     {
         let target = WeakCell::relaxed_target(weak_cell.arrow());
         let unregister_token = WeakCell::relaxed_unregister_token(weak_cell.arrow());
         if MarkingHelper::is_marked_or_always_live_marking_state(
             (*this).heap,
-            FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                    as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
-            ),
+            FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(HeapVisitor::<ConcreteVisitor>::concrete_visitor(
+                this as *mut HeapVisitor<ConcreteVisitor>,
+            )
+                as *const FullMarkingVisitorBase<ConcreteVisitor>),
             target,
         ) && MarkingHelper::is_marked_or_always_live_marking_state(
             (*this).heap,
-            FullMarkingVisitorBaseVtable::<ConcreteVisitor>::marking_state(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>)
-                    as *const FullMarkingVisitorBaseVtable<ConcreteVisitor>,
-            ),
+            FullMarkingVisitorBase::<ConcreteVisitor>::marking_state(HeapVisitor::<ConcreteVisitor>::concrete_visitor(
+                this as *mut HeapVisitor<ConcreteVisitor>,
+            )
+                as *const FullMarkingVisitorBase<ConcreteVisitor>),
             unregister_token,
         ) {
             // Record the slots inside the WeakCell, since its IterateBody doesn't visit
@@ -1682,7 +1705,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
             );
             <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+                HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
                 weak_cell.base,
                 slot,
                 target,
@@ -1692,7 +1715,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
                     as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
             );
             <ConcreteVisitor as RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>>::record_slot(
-                HeapVisitorVtable::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitorVtable<ConcreteVisitor>),
+                HeapVisitor::<ConcreteVisitor>::concrete_visitor(this as *mut HeapVisitor<ConcreteVisitor>),
                 weak_cell.base,
                 slot,
                 unregister_token,
@@ -1701,10 +1724,13 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             // WeakCell points to a potentially dead object or a dead unregister
             // token. We have to process them when we know the liveness of the whole
             // transitive closure.
-            WorklistLocalWeakCell::push(&raw mut (*(*this).local_weak_objects).weak_cells_local, weak_cell);
+            WorklistLocal::<Tagged<WeakCell>, 64>::push(
+                &raw mut (*(*this).local_weak_objects).weak_cells_local,
+                weak_cell,
+            );
         }
-        <HeapVisitorVtable<ConcreteVisitor> as VisitWeakCell>::visit_weak_cell(
-            this as *mut HeapVisitorVtable<ConcreteVisitor>,
+        <HeapVisitor<ConcreteVisitor> as VisitWeakCell>::visit_weak_cell(
+            this as *mut HeapVisitor<ConcreteVisitor>,
             map,
             weak_cell,
             maybe_object_size,
@@ -1726,10 +1752,10 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         ConcreteVisitor: RecordSlot<CompressedObjectSlot, { RecordYoungSlot::No as u8 }, false>
             + RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>,
     {
-        HeapVisitorVtable::<ConcreteVisitor>::visit_map_pointer_if_needed_2::<
+        HeapVisitor::<ConcreteVisitor>::visit_map_pointer_if_needed_3::<
             { VisitorId::VisitDescriptorArray as u32 },
             MarkingVisitorBase<ConcreteVisitor>,
-        >(this as *mut HeapVisitorVtable<ConcreteVisitor>, array.base);
+        >(this as *mut HeapVisitor<ConcreteVisitor>, array.base);
         let size = DescriptorArrayBodyDescriptor::size_of(map, array.base);
         Self::visit_pointers(
             this,
@@ -1757,7 +1783,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MarkingVisitorBase_2<ConcreteVisitor> {
+pub struct MarkingVisitorBaseVtable<ConcreteVisitor> {
     pub destroy: unsafe fn(*mut MarkingVisitorBase<ConcreteVisitor>),
     pub delete: unsafe fn(*mut MarkingVisitorBase<ConcreteVisitor>),
     pub visit_pointers: unsafe fn(*mut MarkingVisitorBase<ConcreteVisitor>, usize, usize, usize),
@@ -1787,11 +1813,11 @@ pub struct MarkingVisitorBase_2<ConcreteVisitor> {
 }
 
 pub static MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(
-    rt::VTable<MarkingVisitorBase_2<ConcurrentMarkingVisitor>>,
+    rt::VTable<MarkingVisitorBaseVtable<ConcurrentMarkingVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVisitorBase_2::<ConcurrentMarkingVisitor> {
+    slots: MarkingVisitorBaseVtable::<ConcurrentMarkingVisitor> {
         destroy: MarkingVisitorBase::<ConcurrentMarkingVisitor>::destroy,
         delete: |p0| unsafe {
             MarkingVisitorBase::<ConcurrentMarkingVisitor>::destroy(p0);
@@ -1880,7 +1906,7 @@ pub static MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(
                 p0,
                 rt::same_bytes(p1),
                 p2,
-                TrustedPointerMode::trusted_pointer_mode(p3),
+                TrustedPointerMode::from_raw(p3),
             )
         },
         visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -1926,11 +1952,11 @@ pub static MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(
 },));
 
 pub static MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE: rt::Const<(
-    rt::VTable<MarkingVisitorBase_2<MainMarkingVisitor>>,
+    rt::VTable<MarkingVisitorBaseVtable<MainMarkingVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: MarkingVisitorBase_2::<MainMarkingVisitor> {
+    slots: MarkingVisitorBaseVtable::<MainMarkingVisitor> {
         destroy: MarkingVisitorBase::<MainMarkingVisitor>::destroy,
         delete: |p0| unsafe {
             MarkingVisitorBase::<MainMarkingVisitor>::destroy(p0);
@@ -2015,7 +2041,7 @@ pub static MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE: rt::Const<(
                 p0,
                 rt::same_bytes(p1),
                 p2,
-                TrustedPointerMode::trusted_pointer_mode(p3),
+                TrustedPointerMode::from_raw(p3),
             )
         },
         visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -2066,11 +2092,7 @@ where
     }
 }
 
-pub trait VisitPointer: Sized {
-    unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot);
-}
-
-impl<ConcreteVisitor: Copy> VisitPointer for MarkingVisitorBase<ConcreteVisitor>
+impl<ConcreteVisitor: Copy> VisitPointer_2 for MarkingVisitorBase<ConcreteVisitor>
 where
     ConcreteVisitor: RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>,
 {
@@ -2080,11 +2102,7 @@ where
     }
 }
 
-pub trait VisitPointer_2: Sized {
-    unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedMaybeObjectSlot);
-}
-
-impl<ConcreteVisitor: Copy> VisitPointer_2 for MarkingVisitorBase<ConcreteVisitor>
+impl<ConcreteVisitor: Copy> VisitPointerCompressedMaybeObjectSlot_2 for MarkingVisitorBase<ConcreteVisitor>
 where
     ConcreteVisitor: RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>,
 {
@@ -2094,16 +2112,7 @@ where
     }
 }
 
-pub trait VisitPointers: Sized {
-    unsafe fn visit_pointers(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        start: CompressedObjectSlot,
-        end: CompressedObjectSlot,
-    );
-}
-
-impl<ConcreteVisitor: Copy> VisitPointers for MarkingVisitorBase<ConcreteVisitor>
+impl<ConcreteVisitor: Copy> VisitPointers_2 for MarkingVisitorBase<ConcreteVisitor>
 where
     ConcreteVisitor: RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>,
 {
@@ -2118,16 +2127,7 @@ where
     }
 }
 
-pub trait VisitPointers_2: Sized {
-    unsafe fn visit_pointers(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        start: CompressedMaybeObjectSlot,
-        end: CompressedMaybeObjectSlot,
-    );
-}
-
-impl<ConcreteVisitor: Copy> VisitPointers_2 for MarkingVisitorBase<ConcreteVisitor>
+impl<ConcreteVisitor: Copy> VisitPointersCompressedMaybeObjectSlot_2 for MarkingVisitorBase<ConcreteVisitor>
 where
     ConcreteVisitor: RecordSlot<CompressedHeapObjectSlot, { RecordYoungSlot::No as u8 }, false>,
 {
@@ -2144,63 +2144,30 @@ where
 
 impl<ConcreteVisitor: Copy> VisitInstructionStreamPointer for MarkingVisitorBase<ConcreteVisitor>
 where
-    ConcreteVisitor:
-        RecordSlot<OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>, { RecordYoungSlot::No as u8 }, false>,
+    ConcreteVisitor: RecordSlot<InstructionStreamSlot, { RecordYoungSlot::No as u8 }, false>,
 {
     #[inline(always)]
-    unsafe fn visit_instruction_stream_pointer(
-        this: *mut Self,
-        host: Tagged<Code>,
-        slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
-    ) {
+    unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {
         MarkingVisitorBase::<ConcreteVisitor>::visit_instruction_stream_pointer(this, host, slot)
     }
 }
 
-pub trait VisitProtectedPointer: Sized {
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    );
-}
-
 impl<ConcreteVisitor: Copy> VisitProtectedPointer for MarkingVisitorBase<ConcreteVisitor>
 where
-    ConcreteVisitor: RecordSlot<
-            OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-            { RecordYoungSlot::No as u8 },
-            false,
-        >,
+    ConcreteVisitor: RecordSlot<ProtectedPointerSlot, { RecordYoungSlot::No as u8 }, false>,
 {
     #[inline(always)]
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-    ) {
+    unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {
         MarkingVisitorBase::<ConcreteVisitor>::visit_protected_pointer(this, host, slot)
     }
 }
 
-pub trait VisitProtectedPointer_2: Sized {
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
-    );
-}
-
-impl<ConcreteVisitor: Copy> VisitProtectedPointer_2 for MarkingVisitorBase<ConcreteVisitor>
+impl<ConcreteVisitor: Copy> VisitProtectedPointerProtectedMaybeObjectSlot for MarkingVisitorBase<ConcreteVisitor>
 where
-    ConcreteVisitor: RecordSlot<OffHeapCompressedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
+    ConcreteVisitor: RecordSlot<ProtectedMaybeObjectSlot, { RecordYoungSlot::No as u8 }, false>,
 {
     #[inline(always)]
-    unsafe fn visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: OffHeapCompressedMaybeObjectSlot,
-    ) {
+    unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedMaybeObjectSlot) {
         MarkingVisitorBase::<ConcreteVisitor>::visit_protected_pointer_protected_maybe_object_slot(this, host, slot)
     }
 }
@@ -2210,13 +2177,13 @@ where
 /// MarkingVisitorBase except for those defined in this class.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FullMarkingVisitorBaseVtable<ConcreteVisitor> {
+pub struct FullMarkingVisitorBase<ConcreteVisitor> {
     pub base: MarkingVisitorBase<ConcreteVisitor>,
     pub marking_state: *mut MarkingState,
     pub _of: std::marker::PhantomData<ConcreteVisitor>,
 }
 
-impl FullMarkingVisitorBaseVtable<ConcurrentMarkingVisitor> {
+impl FullMarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         MarkingVisitorBase::<ConcurrentMarkingVisitor>::destroy(
@@ -2245,13 +2212,12 @@ impl FullMarkingVisitorBaseVtable<ConcurrentMarkingVisitor> {
                 should_keep_ages_unchanged,
                 code_flushing_increase,
             );
-        *(this as *mut *const rt::Table) =
-            &raw const FULL_MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(FULL_MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE);
         (*this).marking_state = Heap::marking_state(heap);
     }
 }
 
-impl FullMarkingVisitorBaseVtable<MainMarkingVisitor> {
+impl FullMarkingVisitorBase<MainMarkingVisitor> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         MarkingVisitorBase::<MainMarkingVisitor>::destroy(this as *mut MarkingVisitorBase<MainMarkingVisitor>);
@@ -2277,13 +2243,12 @@ impl FullMarkingVisitorBaseVtable<MainMarkingVisitor> {
             should_keep_ages_unchanged,
             code_flushing_increase,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const FULL_MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(FULL_MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE);
         (*this).marking_state = Heap::marking_state(heap);
     }
 }
 
-impl<ConcreteVisitor: Copy> FullMarkingVisitorBaseVtable<ConcreteVisitor> {
+impl<ConcreteVisitor: Copy> FullMarkingVisitorBase<ConcreteVisitor> {
     #[inline]
     pub unsafe fn can_update_values_in_heap(this: *mut Self) -> bool { true }
 
@@ -2312,46 +2277,44 @@ impl<ConcreteVisitor: Copy> FullMarkingVisitorBaseVtable<ConcreteVisitor> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FullMarkingVisitorBaseVtable_2<ConcreteVisitor> {
-    pub destroy: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>),
-    pub delete: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>),
-    pub visit_pointers: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize, usize),
-    pub visit_pointers_2: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize, usize),
-    pub visit_instruction_stream_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_custom_weak_pointers: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize, usize),
-    pub visit_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_pointer_2: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_custom_weak_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_ephemeron: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, i32, usize, usize),
-    pub visit_code_target: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, *mut RelocInfo),
-    pub visit_embedded_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, *mut RelocInfo),
-    pub visit_external_reference: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, *mut RelocInfo),
-    pub visit_internal_reference: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, *mut RelocInfo),
-    pub visit_off_heap_target: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, *mut RelocInfo),
-    pub visit_external_pointer:
-        unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, ExternalPointerSlot),
-    pub visit_cpp_heap_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_trusted_pointer:
-        unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, TrustedPointerSlot, i32),
-    pub visit_protected_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
-    pub visit_protected_pointer_2: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, usize),
+pub struct FullMarkingVisitorBaseVtable<ConcreteVisitor> {
+    pub destroy: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>),
+    pub delete: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>),
+    pub visit_pointers: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize, usize),
+    pub visit_pointers_2: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize, usize),
+    pub visit_instruction_stream_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_custom_weak_pointers: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize, usize),
+    pub visit_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_pointer_2: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_custom_weak_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_ephemeron: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, i32, usize, usize),
+    pub visit_code_target: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, *mut RelocInfo),
+    pub visit_embedded_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, *mut RelocInfo),
+    pub visit_external_reference: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, *mut RelocInfo),
+    pub visit_internal_reference: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, *mut RelocInfo),
+    pub visit_off_heap_target: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, *mut RelocInfo),
+    pub visit_external_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, ExternalPointerSlot),
+    pub visit_cpp_heap_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_trusted_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, TrustedPointerSlot, i32),
+    pub visit_protected_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
+    pub visit_protected_pointer_2: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, usize),
     pub visit_trusted_pointer_table_entry:
-        unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, TrustedPointerSlot),
-    pub visit_js_dispatch_table_entry: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, u32),
-    pub visit_js_dispatch_table_entry_2: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize, u32),
-    pub visit_map_pointer: unsafe fn(*mut FullMarkingVisitorBaseVtable<ConcreteVisitor>, usize),
+        unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, TrustedPointerSlot),
+    pub visit_js_dispatch_table_entry: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, u32),
+    pub visit_js_dispatch_table_entry_2: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize, u32),
+    pub visit_map_pointer: unsafe fn(*mut FullMarkingVisitorBase<ConcreteVisitor>, usize),
     pub _of: std::marker::PhantomData<ConcreteVisitor>,
 }
 
 pub static FULL_MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(
-    rt::VTable<FullMarkingVisitorBaseVtable_2<ConcurrentMarkingVisitor>>,
+    rt::VTable<FullMarkingVisitorBaseVtable<ConcurrentMarkingVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FullMarkingVisitorBaseVtable_2::<ConcurrentMarkingVisitor> {
-        destroy: FullMarkingVisitorBaseVtable::<ConcurrentMarkingVisitor>::destroy,
+    slots: FullMarkingVisitorBaseVtable::<ConcurrentMarkingVisitor> {
+        destroy: FullMarkingVisitorBase::<ConcurrentMarkingVisitor>::destroy,
         delete: |p0| unsafe {
-            FullMarkingVisitorBaseVtable::<ConcurrentMarkingVisitor>::destroy(p0);
+            FullMarkingVisitorBase::<ConcurrentMarkingVisitor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointers: |p0, p1, p2, p3| unsafe {
@@ -2453,7 +2416,7 @@ pub static FULL_MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Cons
                 p0 as *mut MarkingVisitorBase<ConcurrentMarkingVisitor>,
                 rt::same_bytes(p1),
                 p2,
-                TrustedPointerMode::trusted_pointer_mode(p3),
+                TrustedPointerMode::from_raw(p3),
             )
         },
         visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -2502,14 +2465,14 @@ pub static FULL_MARKING_VISITOR_BASE_CONCURRENT_MARKING_VISITOR_VTABLE: rt::Cons
 },));
 
 pub static FULL_MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE: rt::Const<(
-    rt::VTable<FullMarkingVisitorBaseVtable_2<MainMarkingVisitor>>,
+    rt::VTable<FullMarkingVisitorBaseVtable<MainMarkingVisitor>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: FullMarkingVisitorBaseVtable_2::<MainMarkingVisitor> {
-        destroy: FullMarkingVisitorBaseVtable::<MainMarkingVisitor>::destroy,
+    slots: FullMarkingVisitorBaseVtable::<MainMarkingVisitor> {
+        destroy: FullMarkingVisitorBase::<MainMarkingVisitor>::destroy,
         delete: |p0| unsafe {
-            FullMarkingVisitorBaseVtable::<MainMarkingVisitor>::destroy(p0);
+            FullMarkingVisitorBase::<MainMarkingVisitor>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         visit_pointers: |p0, p1, p2, p3| unsafe {
@@ -2611,7 +2574,7 @@ pub static FULL_MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE: rt::Const<(
                 p0 as *mut MarkingVisitorBase<MainMarkingVisitor>,
                 rt::same_bytes(p1),
                 p2,
-                TrustedPointerMode::trusted_pointer_mode(p3),
+                TrustedPointerMode::from_raw(p3),
             )
         },
         visit_protected_pointer: |p0, p1, p2| unsafe {
@@ -2659,8 +2622,17 @@ pub static FULL_MARKING_VISITOR_BASE_MAIN_MARKING_VISITOR_VTABLE: rt::Const<(
     },
 },));
 
-pub trait VisitExternalPointer: Sized {
-    unsafe fn visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot);
+pub trait RecordSlot<TSlot, const RECORD_YOUNG: u8, const N: bool>: Sized {
+    unsafe fn record_slot(this: *mut Self, object: TaggedHeapObject, slot: TSlot, target: TaggedHeapObject);
+}
+
+pub trait RecordRelocSlot: Sized {
+    unsafe fn record_reloc_slot(
+        this: *mut Self,
+        host: Tagged<InstructionStream>,
+        rinfo: *mut RelocInfo,
+        target: TaggedHeapObject,
+    );
 }
 
 impl<ConcreteVisitor: Copy> VisitExternalPointer for MarkingVisitorBase<ConcreteVisitor> {
@@ -2670,24 +2642,11 @@ impl<ConcreteVisitor: Copy> VisitExternalPointer for MarkingVisitorBase<Concrete
     }
 }
 
-pub trait VisitCppHeapPointer: Sized {
-    unsafe fn visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot);
-}
-
 impl<ConcreteVisitor: Copy> VisitCppHeapPointer for MarkingVisitorBase<ConcreteVisitor> {
     #[inline(always)]
     unsafe fn visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {
         MarkingVisitorBase::<ConcreteVisitor>::visit_cpp_heap_pointer(this, host, slot)
     }
-}
-
-pub trait VisitTrustedPointer: Sized {
-    unsafe fn visit_trusted_pointer(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        slot: TrustedPointerSlot,
-        mode: TrustedPointerMode,
-    );
 }
 
 impl<ConcreteVisitor: Copy> VisitTrustedPointer for MarkingVisitorBase<ConcreteVisitor> {
@@ -2702,10 +2661,6 @@ impl<ConcreteVisitor: Copy> VisitTrustedPointer for MarkingVisitorBase<ConcreteV
     }
 }
 
-pub trait VisitTrustedPointerTableEntry: Sized {
-    unsafe fn visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot);
-}
-
 impl<ConcreteVisitor: Copy> VisitTrustedPointerTableEntry for MarkingVisitorBase<ConcreteVisitor> {
     #[inline(always)]
     unsafe fn visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
@@ -2713,23 +2668,53 @@ impl<ConcreteVisitor: Copy> VisitTrustedPointerTableEntry for MarkingVisitorBase
     }
 }
 
-pub trait VisitJsDispatchTableEntry: Sized {
-    unsafe fn visit_js_dispatch_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    );
-}
-
 impl<ConcreteVisitor: Copy> VisitJsDispatchTableEntry for MarkingVisitorBase<ConcreteVisitor> {
     #[inline(always)]
-    unsafe fn visit_js_dispatch_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    ) {
+    unsafe fn visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {
         MarkingVisitorBase::<ConcreteVisitor>::visit_js_dispatch_table_entry(this, host, handle)
     }
 }
 
+pub trait VisitJsFunction: Sized {
+    unsafe fn visit_js_function(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<JSFunction>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize;
+}
+
+pub trait VisitSharedFunctionInfo: Sized {
+    unsafe fn visit_shared_function_info(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<SharedFunctionInfo>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize;
+}
+
 pub const MAX_QUEUED_WORKLIST_ITEMS: usize = 8;
+
+pub trait VisitJsWeakRef: Sized {
+    unsafe fn visit_js_weak_ref(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<JSWeakRef>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize;
+}
+
+pub trait VisitWeakCell: Sized {
+    unsafe fn visit_weak_cell(
+        this: *mut Self,
+        map: Tagged<Map>,
+        object: Tagged<WeakCell>,
+        maybe_object_size: MaybeObjectSize,
+    ) -> usize;
+}
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/marking_visitor.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

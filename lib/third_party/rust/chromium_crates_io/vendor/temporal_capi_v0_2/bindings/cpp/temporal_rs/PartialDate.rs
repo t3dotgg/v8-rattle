@@ -1,10 +1,8 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialDate.hpp
 
-use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::{AssignMove, New};
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::{AnyCalendarKind,
 CapiAnyCalendarKind};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
@@ -34,9 +32,9 @@ pub struct PartialDateOption {
 pub struct PartialDate {
     pub year: optional<i32>,
     pub month: optional<u8>,
-    pub month_code: basic_string_view<i8, CharTraitsI8>,
+    pub month_code: string_view,
     pub day: optional<u8>,
-    pub era: basic_string_view<i8, CharTraitsI8>,
+    pub era: string_view,
     pub era_year: optional<i32>,
     pub calendar: AnyCalendarKind,
 }
@@ -47,36 +45,29 @@ impl PartialDate {
         Self {
             year: optional::<i32>::new_2(),
             month: optional::<u8>::new_2(),
-            month_code: basic_string_view::<i8, CharTraitsI8>::new(),
+            month_code: string_view::new(),
             day: optional::<u8>::new_2(),
-            era: basic_string_view::<i8, CharTraitsI8>::new(),
+            era: string_view::new(),
             era_year: optional::<i32>::new_2(),
             calendar: AnyCalendarKind::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).year = (*p1).year;
-        (*this).month = (*p1).month;
-        (*this).month_code = (*p1).month_code;
-        (*this).day = (*p1).day;
-        (*this).era = (*p1).era;
-        (*this).era_year = (*p1).era_year;
-        (*this).calendar = (*p1).calendar;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).year = (*other).year;
+        (*this).month = (*other).month;
+        (*this).month_code = (*other).month_code;
+        (*this).day = (*other).day;
+        (*this).era = (*other).era;
+        (*this).era_year = (*other).era_year;
+        (*this).calendar = (*other).calendar;
         this
     }
 }
 
-impl New for PartialDate {
-    #[inline(always)]
-    unsafe fn new() -> Self { PartialDate::new() }
-}
-
-impl AssignMove<*const PartialDate, (), ()> for PartialDate {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *const Self) -> *mut Self { PartialDate::assign(this, p1) }
-}
+rt::forward!(PartialDate as New: new() -> Self = Self::new);
+rt::forward!(PartialDate as AssignMove<*const PartialDate, (), (), ()>: assign_move(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
 
 impl PartialDate {
     #[inline]

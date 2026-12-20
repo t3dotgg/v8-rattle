@@ -39,10 +39,10 @@ use crate::include::v8_embedder_state_scope::{EmbedderStateScope, EmbedderStateT
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_external::External;
 use crate::include::v8_fast_api_calls::{
-    CFunction, CFunctionBuilderWithFunctionObjectI32Void, FastApiCallbackOptions, Int64Representation,
+    CFunction, CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void, FastApiCallbackOptions, Int64Representation,
 };
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{DataV2, FunctionCallbackInfo, PropertyCallbackInfo};
+use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::include::v8_isolate::{CreateParams, IsolateScope};
 use crate::include::v8_json::JSON;
@@ -53,12 +53,12 @@ use crate::include::v8_message::ScriptOrigin;
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, Object, SideEffectType};
 use crate::include::v8_persistent_handle::Persistent;
-use crate::include::v8_platform::{ConvertableToTraceFormatVtable, Platform, PlatformVtable};
+use crate::include::v8_platform::{ConvertableToTraceFormat, Platform};
 use crate::include::v8_primitive::{Boolean, ExternalOneByteStringResource, Integer, Number};
 use crate::include::v8_profiler::{
-    CpuProfileDeoptInfo, CpuProfileNode, CpuProfileNodeSourceType, CpuProfileSerializationFormat, CpuProfileSource,
-    CpuProfiler, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode, CpuProfilingOptions,
-    CpuProfilingStatus, LineTick, OutputStream,
+    CpuProfileDeoptFrame, CpuProfileDeoptInfo, CpuProfileNode, CpuProfileNodeSourceType, CpuProfileSerializationFormat,
+    CpuProfileSource, CpuProfiler, CpuProfilingLoggingMode, CpuProfilingMode, CpuProfilingNamingMode,
+    CpuProfilingOptions, CpuProfilingStatus, DiscardedSamplesDelegate, LineTick, OutputStream,
 };
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
@@ -68,28 +68,22 @@ use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectT
 use crate::include::v8_unwinder::StateTag;
 use crate::include::v8_value::Value;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{
-    UniquePtrCpuProfiler, UniquePtrDiscardedSamplesDelegate, UniquePtrProfilerEventsProcessor, allocator,
-};
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseScriptOrigin, optional, optional_2};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalScriptOrigin, optional};
 use crate::lib::span::span;
-use crate::lib::string::{
-    CharTraitsI8, add_move_move, add_move_str, add_str, add_str_move, basic_string, eq_str, strstr_str,
-};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::{add, add_str, add_str_copy, add_str_string, eq_str, string, strstr_str};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetIsize;
-use crate::lib::vector::{
-    VectorCpuProfileDeoptFrame, VectorCpuProfileDeoptInfo, VectorCpuProfileNode, VectorProfileNodePtrAllocator_2,
-};
-use crate::src::api::api::{Utils, validate_callback_info_value};
-use crate::src::base::flags::{Flags, bitand_4};
+use crate::lib::vector::vector;
+use crate::src::api::api::{DataV2, Utils, validate_callback_info_value};
+use crate::src::base::flags::{ApiCheckerResultFlags, bitand_4};
 use crate::src::base::logging::{
     check, check_2, check_eq, check_eq_2, check_eq_3, check_ge, check_ge_3, check_gt, check_gt_2, check_gt_3, check_le,
-    check_le_2, check_ne_4, check_not_null, check_null, cmp_eq_impl_13, cmp_eq_impl_2, cmp_eq_impl_3, cmp_eq_impl_i32,
-    cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_ptr, cmp_eq_impl_ptr_ptr_4, cmp_eq_impl_usize, cmp_eq_impl_void,
-    cmp_lt_impl, cmp_ne_impl_4, cmp_ne_impl_usize, fatal, v8_fatal,
+    check_le_2, check_ne_4, check_not_null, check_null, cmp_eq_impl_8, cmp_eq_impl_i32, cmp_eq_impl_i32_lhs,
+    cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_ptr, cmp_eq_impl_ptr_ptr_3, cmp_eq_impl_void, cmp_lt_impl, cmp_ne_impl_3,
+    cmp_ne_impl_6, cmp_ne_impl_usize, fatal, v8_fatal,
 };
 use crate::src::base::macros::arraysize_2;
 use crate::src::base::memory::{memory, write_unaligned_value};
@@ -104,7 +98,7 @@ use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::source_position_table::{FunctionEntryFilter, IterationFilter, SourcePositionTableIterator};
 use crate::src::common::globals::{AllocationType, PC_ON_STACK_SIZE};
 use crate::src::copies::base::logging::{
-    cmp_le_impl_usize_2, cmp_lt_impl_lhs_isize, cmp_lt_impl_lhs_usize, cmp_ne_impl_i32,
+    cmp_eq_impl_u32, cmp_eq_impl_u8_u8, cmp_le_impl_u32_usize, cmp_lt_impl_lhs_isize, cmp_lt_impl_lhs_usize,
 };
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, deoptimize_reason_to_string};
 use crate::src::execution::embedder_state::EmbedderState;
@@ -140,7 +134,7 @@ use crate::src::objects::objects::CastTraitsTrustedByteArray;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::profiler::cpu_profiler;
 use crate::src::profiler::cpu_profiler::{ProfilerCodeObserver, ProfilerEventsProcessor, SamplingEventsProcessor};
 use crate::src::profiler::profile_generator::{
@@ -203,7 +197,7 @@ pub unsafe fn install_collect_sample_function(env: Local<Context>) {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(c"CollectSample".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CollectSample".as_ptr())),
@@ -246,10 +240,7 @@ pub unsafe fn test_start_stop() {
         true,
         /* sample_context_extractor */ None,
     );
-    rt::scoped!(
-        UniquePtrProfilerEventsProcessor,
-        processor = UniquePtrProfilerEventsProcessor::with_p(p as *mut ProfilerEventsProcessor)
-    );
+    rt::scoped!(unique_ptr<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>, processor = unique_ptr::<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>::with_p(p as *mut ProfilerEventsProcessor));
     check!(Thread::start(processor.arrow() as *mut Thread), c"processor->Start()");
     ProfilerEventsProcessor::stop_synchronously(processor.arrow());
 }
@@ -301,7 +292,7 @@ pub struct TestSetup {
 impl TestSetup {
     #[inline]
     pub unsafe fn new() -> Self {
-        let this = Self { old_flag_prof_browser_mode: (*V8_FLAGS.p()).prof_browser_mode.to_bool() };
+        let this = Self { old_flag_prof_browser_mode: V8_FLAGS.prof_browser_mode.to_bool() };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).prof_browser_mode, false);
         this
     }
@@ -321,16 +312,16 @@ pub unsafe fn create_code(isolate: *mut Isolate, env: *mut LocalContext) -> Tagg
     rt::local!(script, array<i8, 256>);
     rt::local!(name, array<i8, 32>);
     sn_print_f(
-        <span<i8>>::from_array::<array<i8, 32>, 32>(name),
+        <span<i8>>::from_array_mut::<array<i8, 32>, 32>(name),
         c"function_%d".as_ptr(),
         rt::va!({
             *CREATE_CODE_COUNTER.p() = (*CREATE_CODE_COUNTER.p()).wrapping_add(1);
             *CREATE_CODE_COUNTER.p()
         }),
     );
-    let name_start = array::<i8, 32>::data(name) as *const i8;
-    sn_print_f(<span<i8>>::from_array::<array<i8, 256>, 256>(script), c"function %s() {\nvar counter = 0;\nfor (var i = 0; i < %d; ++i) counter += i;\nreturn '%s_' + counter;\n}\n%s();\n".as_ptr(), rt::va!(name_start, *CREATE_CODE_COUNTER.p(), name_start, name_start));
-    compile_run_str(array::<i8, 256>::data(script));
+    let name_start = array::<i8, 32>::data_mut(name) as *const i8;
+    sn_print_f(<span<i8>>::from_array_mut::<array<i8, 256>, 256>(script), c"function %s() {\nvar counter = 0;\nfor (var i = 0; i < %d; ++i) counter += i;\nreturn '%s_' + counter;\n}\n%s();\n".as_ptr(), rt::va!(name_start, *CREATE_CODE_COUNTER.p(), name_start, name_start));
+    compile_run_str(array::<i8, 256>::data_mut(script));
     let fun = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
         Utils::open_direct_handle_function(Local::<Function>::deref(&get_function(
             LocalContext::local(env),
@@ -384,7 +375,7 @@ pub unsafe fn test_code_events() {
             if processor.is_null() {
                 std::ptr::null_mut::<CodeEventObserver>()
             } else {
-                &raw mut (*processor).base_code_event_observer
+                rt::base_after::<Thread, _, _>(processor)
             },
             ProfilerCodeObserver::code_entries(code_observer),
             ProfilerCodeObserver::weak_code_registry(code_observer),
@@ -546,7 +537,9 @@ pub unsafe fn test_tick_events() {
             profiles,
             std::ptr::null::<i8>(),
             t.live(),
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -557,7 +550,7 @@ pub unsafe fn test_tick_events() {
             if processor.is_null() {
                 std::ptr::null_mut::<CodeEventObserver>()
             } else {
-                &raw mut (*processor).base_code_event_observer
+                rt::base_after::<Thread, _, _>(processor)
             },
             ProfilerCodeObserver::code_entries(code_observer),
             ProfilerCodeObserver::weak_code_registry(code_observer),
@@ -600,43 +593,55 @@ pub unsafe fn test_tick_events() {
     check_2!(profile, c"profile");
     // Check call trees.
     let top_down_root_children = ProfileNode::children(ProfileTree::root(CpuProfile::top_down(profile)));
-    let _cmp = cmp_eq_impl_i32_usize(1, VectorProfileNodePtrAllocator_2::size(top_down_root_children));
+    let _cmp =
+        cmp_eq_impl_i32_usize(1, vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(top_down_root_children));
     rt::check!(_cmp, v8_fatal, c"1 == top_down_root_children->size()");
     check_eq!(
         0,
         strcmp(
             c"bbb".as_ptr(),
-            CodeEntry::name(ProfileNode::entry(*VectorProfileNodePtrAllocator_2::back_const(top_down_root_children)))
+            CodeEntry::name(ProfileNode::entry(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(
+                top_down_root_children
+            )))
         ),
         c"0 == strcmp(\"bbb\", top_down_root_children->back()->entry()->name())"
     );
     let top_down_bbb_children =
-        ProfileNode::children(*VectorProfileNodePtrAllocator_2::back_const(top_down_root_children));
-    let _cmp = cmp_eq_impl_i32_usize(1, VectorProfileNodePtrAllocator_2::size(top_down_bbb_children));
+        ProfileNode::children(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(top_down_root_children));
+    let _cmp =
+        cmp_eq_impl_i32_usize(1, vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(top_down_bbb_children));
     rt::check!(_cmp, v8_fatal, c"1 == top_down_bbb_children->size()");
     check_eq!(
         0,
         strcmp(
             c"ccc".as_ptr(),
-            CodeEntry::name(ProfileNode::entry(*VectorProfileNodePtrAllocator_2::back_const(top_down_bbb_children)))
+            CodeEntry::name(ProfileNode::entry(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(
+                top_down_bbb_children
+            )))
         ),
         c"0 == strcmp(\"ccc\", top_down_bbb_children->back()->entry()->name())"
     );
     let top_down_stub_children =
-        ProfileNode::children(*VectorProfileNodePtrAllocator_2::back_const(top_down_bbb_children));
-    let _cmp = cmp_eq_impl_i32_usize(1, VectorProfileNodePtrAllocator_2::size(top_down_stub_children));
+        ProfileNode::children(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(top_down_bbb_children));
+    let _cmp =
+        cmp_eq_impl_i32_usize(1, vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::size(top_down_stub_children));
     rt::check!(_cmp, v8_fatal, c"1 == top_down_stub_children->size()");
     check_eq!(
         0,
         strcmp(
             c"ddd".as_ptr(),
-            CodeEntry::name(ProfileNode::entry(*VectorProfileNodePtrAllocator_2::back_const(top_down_stub_children)))
+            CodeEntry::name(ProfileNode::entry(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(
+                top_down_stub_children
+            )))
         ),
         c"0 == strcmp(\"ddd\", top_down_stub_children->back()->entry()->name())"
     );
     let top_down_ddd_children =
-        ProfileNode::children(*VectorProfileNodePtrAllocator_2::back_const(top_down_stub_children));
-    check!(VectorProfileNodePtrAllocator_2::empty(top_down_ddd_children), c"top_down_ddd_children->empty()");
+        ProfileNode::children(*vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(top_down_stub_children));
+    check!(
+        vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::empty(top_down_ddd_children),
+        c"top_down_ddd_children->empty()"
+    );
 }
 
 pub static REGISTER_TEST_TICK_EVENTS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -691,14 +696,16 @@ pub unsafe fn test_code_map_cleared_between_profiles_with_lazy_logging() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     let profile = cpu_profiler::CpuProfiler::stop_profiling(profiler, rt::EMPTY.as_ptr());
     check_2!(profile, c"profile");
     // Check that the code map is empty.
     let instruction_stream_map = cpu_profiler::CpuProfiler::code_map_for_test(profiler);
-    let _cmp = cmp_eq_impl_13::<usize, i32>(InstructionStreamMap::size(instruction_stream_map), 0);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(InstructionStreamMap::size(instruction_stream_map), 0);
     rt::check!(_cmp, v8_fatal, c"instruction_stream_map->size() == 0");
     cpu_profiler::CpuProfiler::delete_profile(profiler, profile);
     // Create code between profiles. This should not be logged yet.
@@ -766,7 +773,9 @@ pub unsafe fn test_code_map_not_cleared_between_profiles_with_eager_logging() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     let profile = cpu_profiler::CpuProfiler::stop_profiling(profiler, rt::EMPTY.as_ptr());
@@ -823,7 +832,9 @@ pub unsafe fn test_code_map_not_cleared_between_profiles_with_eager_logging() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     let profile2 = cpu_profiler::CpuProfiler::stop_profiling(profiler, rt::EMPTY.as_ptr());
@@ -907,7 +918,7 @@ pub unsafe fn test_crash_if_stopping_last_non_existent_profile() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     {
         rt::temp!(t, CpuProfilingOptions);
         cpu_profiler::CpuProfiler::start_profiling_str(
@@ -924,7 +935,9 @@ pub unsafe fn test_crash_if_stopping_last_non_existent_profile() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), c"2".as_ptr());
@@ -944,7 +957,9 @@ pub unsafe fn test_crash_if_stopping_last_non_existent_profile() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), rt::EMPTY.as_ptr());
@@ -1026,7 +1041,9 @@ pub unsafe fn test_issue1398() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -1037,7 +1054,7 @@ pub unsafe fn test_issue1398() {
             if processor.is_null() {
                 std::ptr::null_mut::<CodeEventObserver>()
             } else {
-                &raw mut (*processor).base_code_event_observer
+                rt::base_after::<Thread, _, _>(processor)
             },
             ProfilerCodeObserver::code_entries(code_observer),
             ProfilerCodeObserver::weak_code_registry(code_observer),
@@ -1062,12 +1079,12 @@ pub unsafe fn test_issue1398() {
     check_2!(profile, c"profile");
     let mut actual_depth: u32 = 0;
     let mut node = ProfileTree::root(CpuProfile::top_down(profile)) as *const ProfileNode;
-    while !VectorProfileNodePtrAllocator_2::empty(ProfileNode::children(node)) {
-        node = *VectorProfileNodePtrAllocator_2::back_const(ProfileNode::children(node));
+    while !vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::empty(ProfileNode::children(node)) {
+        node = *vector::<*mut ProfileNode, allocator<*mut ProfileNode>>::back(ProfileNode::children(node));
         actual_depth = actual_depth.wrapping_add(1);
     }
     // +1 for PC.
-    let _cmp = cmp_eq_impl_3(1 + TickSample::MAX_FRAMES_COUNT, actual_depth);
+    let _cmp = cmp_eq_impl_8(1 + TickSample::MAX_FRAMES_COUNT, actual_depth);
     rt::check!(_cmp, v8_fatal, c"1 + TickSample::kMaxFramesCount == actual_depth");
 }
 
@@ -1097,7 +1114,7 @@ pub unsafe fn test_delete_all_cpu_profiles() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     check_eq!(0, cpu_profiler::CpuProfiler::get_profiles_count(profiler.arrow()), c"0 == profiler->GetProfilesCount()");
     cpu_profiler::CpuProfiler::delete_all_profiles(profiler.arrow());
     check_eq!(0, cpu_profiler::CpuProfiler::get_profiles_count(profiler.arrow()), c"0 == profiler->GetProfilesCount()");
@@ -1117,7 +1134,9 @@ pub unsafe fn test_delete_all_cpu_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), c"1".as_ptr());
@@ -1140,7 +1159,9 @@ pub unsafe fn test_delete_all_cpu_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     {
@@ -1159,7 +1180,9 @@ pub unsafe fn test_delete_all_cpu_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), c"2".as_ptr());
@@ -1184,7 +1207,9 @@ pub unsafe fn test_delete_all_cpu_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     {
@@ -1203,7 +1228,9 @@ pub unsafe fn test_delete_all_cpu_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     check_eq!(0, cpu_profiler::CpuProfiler::get_profiles_count(profiler.arrow()), c"0 == profiler->GetProfilesCount()");
@@ -1274,7 +1301,7 @@ pub unsafe fn test_delete_cpu_profile() {
     let p3 = CpuProfiler::stop_profiling(cpu_profiler, name3);
     check_2!(p3, c"p3");
     check_eq!(2, cpu_profiler::CpuProfiler::get_profiles_count(iprofiler), c"2 == iprofiler->GetProfilesCount()");
-    let _cmp = cmp_ne_impl_4::<v8_profiler::CpuProfile>(p2, p3);
+    let _cmp = cmp_ne_impl_6::<v8_profiler::CpuProfile>(p2, p3);
     rt::check!(_cmp, v8_fatal, c"p2 != p3");
     check!(find_cpu_profile(cpu_profiler, p3), c"FindCpuProfile(cpu_profiler, p3)");
     check!(find_cpu_profile(cpu_profiler, p2), c"FindCpuProfile(cpu_profiler, p2)");
@@ -1408,7 +1435,9 @@ impl ProfilerHelper {
                     );
                     t.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ),
             );
         }
         let iprofiler = (*this).profiler as *mut cpu_profiler::CpuProfiler;
@@ -1449,8 +1478,8 @@ pub unsafe fn total_hit_count(node: *const CpuProfileNode) -> u32 {
     hit_count
 }
 
-pub unsafe fn total_hit_count_with_name(node: *const CpuProfileNode, name: *const basic_string<i8>) -> u32 {
-    if <basic_string<i8>>::compare_s(name, CpuProfileNode::get_function_name_str(node)) == 0 {
+pub unsafe fn total_hit_count_with_name(node: *const CpuProfileNode, name: *const string) -> u32 {
+    if string::compare_s(name, CpuProfileNode::get_function_name_str(node)) == 0 {
         return total_hit_count(node);
     }
     let mut hit_count: u32 = 0;
@@ -1472,7 +1501,7 @@ pub unsafe fn find_child_context(
     let name_handle = v8_str(name);
     for i in 0..count {
         let child = CpuProfileNode::get_child(node, i);
-        if Maybe::<bool>::from_just_mut(&mut Value::equals(
+        if Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<v8_primitive::String>::arrow(&raw const name_handle) as *const Value,
             context,
             Local::<Value>::from_local(CpuProfileNode::get_function_name(child)),
@@ -1560,7 +1589,7 @@ pub unsafe fn find_child_name_line_pair(node: *const CpuProfileNode, pair: NameL
 pub unsafe fn get_child(node: *const CpuProfileNode, pair: NameLinePair) -> *const CpuProfileNode {
     let result = find_child_name_line_pair(node, pair);
     if result.is_null() {
-        fatal!(c"Failed to GetChild: %s:%d".as_ptr(), pair.name, pair.line_number);
+        v8_fatal(c"Failed to GetChild: %s:%d".as_ptr(), rt::va!(pair.name, pair.line_number));
     }
     result
 }
@@ -1817,7 +1846,7 @@ pub unsafe fn test_collect_cpu_profile_samples_order() {
 
     rt::object!(scope_turbofan = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).turbofan, false));
     rt::object!(scope_maglev = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev, false));
-    if (*V8_FLAGS.p()).turbofan.to_bool() {
+    if V8_FLAGS.turbofan.to_bool() {
         return;
     }
     rt::object!(
@@ -2074,7 +2103,7 @@ pub unsafe fn test_native_accessor_uninitialized_ic() {
         Local::<Function>::arrow(&raw const func),
         LocalContext::local(env),
     ));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"instance".as_ptr())),
@@ -2171,7 +2200,7 @@ pub unsafe fn test_native_accessor_monomorphic_ic() {
         Local::<Function>::arrow(&raw const func),
         LocalContext::local(env),
     ));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"instance".as_ptr())),
@@ -2299,7 +2328,7 @@ pub unsafe fn test_native_method_uninitialized_ic() {
         Local::<Function>::arrow(&raw const func),
         LocalContext::local(env),
     ));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"instance".as_ptr())),
@@ -2406,7 +2435,7 @@ pub unsafe fn test_native_method_monomorphic_ic() {
         Local::<Function>::arrow(&raw const func),
         LocalContext::local(env),
     ));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"instance".as_ptr())),
@@ -2476,11 +2505,7 @@ pub static BOUND_FUNCTION_TEST_SOURCE: rt::Global<*const i8> = rt::Global::new(c
 pub unsafe fn test_bound_function_call() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -2523,7 +2548,7 @@ pub unsafe fn start_register_test_bound_function_call() {
 
 /// This tests checks distribution of the samples through the source lines.
 pub unsafe fn tick_lines(optimize: bool) {
-    if optimize && !(*V8_FLAGS.p()).turbofan.to_bool() {
+    if optimize && !V8_FLAGS.turbofan.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).turbofan, optimize);
@@ -2550,28 +2575,28 @@ pub unsafe fn tick_lines(optimize: bool) {
     let func_name: *const i8 = c"func".as_ptr();
     if optimize {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 64>, 64>(prepare_opt),
+            <span<i8>>::from_array_mut::<array<i8, 64>, 64>(prepare_opt),
             c"%%PrepareFunctionForOptimization(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 64>, 64>(optimize_call),
+            <span<i8>>::from_array_mut::<array<i8, 64>, 64>(optimize_call),
             c"%%OptimizeFunctionOnNextCall(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
-    } else if (*V8_FLAGS.p()).sparkplug.to_bool() {
+    } else if V8_FLAGS.sparkplug.to_bool() {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 64>, 64>(prepare_opt),
+            <span<i8>>::from_array_mut::<array<i8, 64>, 64>(prepare_opt),
             c"%%CompileBaseline(%s);\n".as_ptr(),
             rt::va!(func_name),
         );
-        *array::<i8, 64>::index(optimize_call, 0) = 0;
+        *array::<i8, 64>::index_mut(optimize_call, 0) = 0;
     } else {
-        *array::<i8, 64>::index(prepare_opt, 0) = 0;
-        *array::<i8, 64>::index(optimize_call, 0) = 0;
+        *array::<i8, 64>::index_mut(prepare_opt, 0) = 0;
+        *array::<i8, 64>::index_mut(optimize_call, 0) = 0;
     }
-    sn_print_f(<span<i8>>::from_array::<array<i8, 512>, 512>(script), c"function %s() {\n  var n = 0;\n  var m = 20;\n  while (m > 1) {\n    m--;\n    n += m * m * m;\n  }\n}\n%s%s();\n%s%s();\n".as_ptr(), rt::va!(func_name, array::<i8, 64>::data(prepare_opt), func_name, array::<i8, 64>::data(optimize_call), func_name));
-    compile_run_str(array::<i8, 512>::data(script));
+    sn_print_f(<span<i8>>::from_array_mut::<array<i8, 512>, 512>(script), c"function %s() {\n  var n = 0;\n  var m = 20;\n  while (m > 1) {\n    m--;\n    n += m * m * m;\n  }\n}\n%s%s();\n%s%s();\n".as_ptr(), rt::va!(func_name, array::<i8, 64>::data_mut(prepare_opt), func_name, array::<i8, 64>::data_mut(optimize_call), func_name));
+    compile_run_str(array::<i8, 512>::data_mut(script));
     let func = cast::<DirectHandle<JSReceiver>, DirectHandle<JSFunction>, JSFunction, JSReceiver>(
         Utils::open_direct_handle_function(Local::<Function>::deref(&get_function(
             LocalContext::local(env),
@@ -2646,7 +2671,9 @@ pub unsafe fn tick_lines(optimize: bool) {
             profiles,
             std::ptr::null::<i8>(),
             t.live(),
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -2662,7 +2689,7 @@ pub unsafe fn tick_lines(optimize: bool) {
             if processor.is_null() {
                 std::ptr::null_mut::<CodeEventObserver>()
             } else {
-                &raw mut (*processor).base_code_event_observer
+                rt::base_after::<Thread, _, _>(processor)
             },
             ProfilerCodeObserver::code_entries(code_observer),
             ProfilerCodeObserver::weak_code_registry(code_observer),
@@ -2704,10 +2731,8 @@ pub unsafe fn tick_lines(optimize: bool) {
     check_eq!(0, strcmp(func_name, CodeEntry::name(func_entry)), c"0 == strcmp(func_name, func_entry->name())");
     let line_info = CodeEntry::line_info(func_entry);
     check_2!(line_info, c"line_info");
-    let _cmp = cmp_ne_impl_i32(
-        CpuProfileNode::NO_LINE_NUMBER_INFO,
-        SourcePositionTable::get_source_line_number(line_info, 100),
-    );
+    let _cmp =
+        cmp_ne_impl_3(CpuProfileNode::NO_LINE_NUMBER_INFO, SourcePositionTable::get_source_line_number(line_info, 100));
     rt::check!(_cmp, v8_fatal, c"v8::CpuProfileNode::kNoLineNumberInfo != line_info->GetSourceLineNumber(100)");
     // Check the hit source lines using V8 Public APIs.
     let tree = CpuProfile::top_down(profile);
@@ -2728,7 +2753,7 @@ pub unsafe fn tick_lines(optimize: bool) {
     }
     let line_count = ProfileNode::get_hit_line_count(func_node);
     // Expect two hit source lines - #1 and #5.
-    let _cmp = cmp_eq_impl_3(2, line_count);
+    let _cmp = cmp_eq_impl_8(2, line_count);
     rt::check!(_cmp, v8_fatal, c"2u == line_count");
     let mut entries = rt::room!(UniqueArray<LineTick>);
     <UniqueArray<LineTick>>::new_for_overwrite(&raw mut entries, line_count as usize);
@@ -2802,7 +2827,7 @@ pub static CALL_FUNCTION_TEST_SOURCE: rt::Global<*const i8> = rt::Global::new(c"
 pub unsafe fn test_function_call_sample() {
     // Skip test if concurrent sparkplug is enabled. The test becomes flaky,
     // since it requires a precise trace.
-    if (*V8_FLAGS.p()).concurrent_sparkplug.to_bool() {
+    if V8_FLAGS.concurrent_sparkplug.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -2950,11 +2975,7 @@ pub static CPU_PROFILER_DEEP_STACK_TEST_SOURCE: rt::Global<*const i8> = rt::Glob
 pub unsafe fn test_cpu_profile_deep_stack() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3025,11 +3046,7 @@ pub unsafe fn test_js_native_js_sample() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3051,7 +3068,7 @@ pub unsafe fn test_js_native_js_sample() {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(c"CallJsFunction".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CallJsFunction".as_ptr())),
@@ -3109,11 +3126,7 @@ pub unsafe fn test_js_native_js_runtime_js_sample() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3135,7 +3148,7 @@ pub unsafe fn test_js_native_js_runtime_js_sample() {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(c"CallJsFunction".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CallJsFunction".as_ptr())),
@@ -3199,11 +3212,7 @@ pub unsafe fn test_js_native1_js_native2_js_sample() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3224,7 +3233,7 @@ pub unsafe fn test_js_native1_js_native2_js_sample() {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func1), v8_str(c"CallJsFunction1".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CallJsFunction1".as_ptr())),
@@ -3247,7 +3256,7 @@ pub unsafe fn test_js_native1_js_native2_js_sample() {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func2), v8_str(c"CallJsFunction2".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CallJsFunction2".as_ptr())),
@@ -3299,11 +3308,7 @@ pub static JS_FORCE_COLLECT_SAMPLE_SOURCE: rt::Global<*const i8> =
 pub unsafe fn test_collect_sample_api() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3361,11 +3366,7 @@ pub unsafe fn test_js_native_js_runtime_js_sample_multiple() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3387,7 +3388,7 @@ pub unsafe fn test_js_native_js_runtime_js_sample_multiple() {
         env,
     ));
     Function::set_name(Local::<Function>::arrow(&raw const func), v8_str(c"CallJsFunction".as_ptr()));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const env))),
         env,
         Local::<Value>::from_local(v8_str(c"CallJsFunction".as_ptr())),
@@ -3445,20 +3446,16 @@ pub static INLINING_TEST_SOURCE: rt::Global<*const i8> = rt::Global::new(c"var f
 ///              action #16 7
 ///      (program) #0 2
 pub unsafe fn test_inlining() {
-    if !(*V8_FLAGS.p()).turbofan.to_bool() {
+    if !V8_FLAGS.turbofan.to_bool() {
         return;
     }
-    if (*V8_FLAGS.p()).optimize_on_next_call_optimizes_to_maglev.to_bool() {
+    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3518,20 +3515,16 @@ pub static INLINING_TOP_LEVEL_TEST_SOURCE: rt::Global<*const i8> = rt::Global::n
 ///    23    (program):0:0 3 0 #3
 ///     0    (idle):0:0 3 0 #2
 pub unsafe fn test_inlining_top_level() {
-    if !(*V8_FLAGS.p()).turbofan.to_bool() {
+    if !V8_FLAGS.turbofan.to_bool() {
         return;
     }
-    if (*V8_FLAGS.p()).optimize_on_next_call_optimizes_to_maglev.to_bool() {
+    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -3602,15 +3595,15 @@ pub static INLINING_TEST_SOURCE2: rt::Global<*const i8> = rt::Global::new(c"\n  
 ///                        bailed out due to 'Optimization is always disabled'
 ///     2    (program):0 0 #2
 pub unsafe fn test_inlining2() {
-    if !(*V8_FLAGS.p()).turbofan.to_bool() {
+    if !V8_FLAGS.turbofan.to_bool() {
         return;
     }
-    if (*V8_FLAGS.p()).optimize_on_next_call_optimizes_to_maglev.to_bool() {
+    if V8_FLAGS.optimize_on_next_call_optimizes_to_maglev.to_bool() {
         return;
     }
     // Skip test if concurrent sparkplug is enabled. The test becomes flaky,
     // since it requires a precise trace.
-    if (*V8_FLAGS.p()).concurrent_sparkplug.to_bool() {
+    if V8_FLAGS.concurrent_sparkplug.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -3714,7 +3707,7 @@ pub static CROSS_SCRIPT_SOURCE_B: rt::Global<*const i8> = rt::Global::new(c"\n  
 pub unsafe fn test_cross_script_inlining_caller_line_numbers() {
     // Skip test if concurrent sparkplug is enabled. The test becomes flaky,
     // since it requires a precise trace.
-    if (*V8_FLAGS.p()).concurrent_sparkplug.to_bool() {
+    if V8_FLAGS.concurrent_sparkplug.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -4000,7 +3993,7 @@ pub unsafe fn check_function_details(
 ) {
     let context = v8_isolate::Isolate::get_current_context(isolate);
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<v8_primitive::String>::arrow(&v8_str(name)) as *const Value,
             context,
             Local::<Value>::from_local(CpuProfileNode::get_function_name(node))
@@ -4013,7 +4006,7 @@ pub unsafe fn check_function_details(
         c"0 == strcmp(name, node->GetFunctionNameStr())"
     );
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<v8_primitive::String>::arrow(&v8_str(script_name)) as *const Value,
             context,
             Local::<Value>::from_local(CpuProfileNode::get_script_resource_name(node))
@@ -4028,7 +4021,7 @@ pub unsafe fn check_function_details(
     check_eq!(script_id, CpuProfileNode::get_script_id(node), c"script_id == node->GetScriptId()");
     check_eq!(line, CpuProfileNode::get_line_number(node), c"line == node->GetLineNumber()");
     check_eq!(column, CpuProfileNode::get_column_number(node), c"column == node->GetColumnNumber()");
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<CpuProfileNode>(parent, CpuProfileNode::get_parent(node));
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<CpuProfileNode>(parent, CpuProfileNode::get_parent(node));
     rt::check!(_cmp, v8_fatal, c"parent == node->GetParent()");
     let _cmp = cmp_eq_impl_source_type(CpuProfileNodeSourceType::Script, CpuProfileNode::get_source_type(node));
     rt::check!(_cmp, v8_fatal, c"v8::CpuProfileNode::kScript == node->GetSourceType()");
@@ -4038,11 +4031,7 @@ pub unsafe fn test_function_details() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4143,11 +4132,7 @@ pub unsafe fn test_function_details_inlining() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4285,11 +4270,7 @@ pub unsafe fn test_start_profiling_after_osr() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4340,11 +4321,7 @@ pub unsafe fn start_register_test_start_profiling_after_osr() {
 pub unsafe fn test_dont_stop_on_finished_profile_delete() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4397,12 +4374,17 @@ pub unsafe fn get_branch_deopt_reason(
 ) -> *const i8 {
     let profile = iprofile as *mut v8_profiler::CpuProfile;
     let mut iopt_function = get_simple_branch(context, profile, branch, length);
-    if VectorCpuProfileDeoptInfo::size(ProfileNode::deopt_infos(iopt_function)) == 0 {
+    if vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::size(ProfileNode::deopt_infos(iopt_function)) == 0
+    {
         iopt_function = ProfileNode::parent(iopt_function);
     }
-    let _cmp = cmp_le_impl_usize_2(1, VectorCpuProfileDeoptInfo::size(ProfileNode::deopt_infos(iopt_function)));
+    let _cmp = cmp_le_impl_u32_usize(
+        1,
+        vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::size(ProfileNode::deopt_infos(iopt_function)),
+    );
     rt::check!(_cmp, v8_fatal, c"1U <= iopt_function->deopt_infos().size()");
-    (*VectorCpuProfileDeoptInfo::index_const(ProfileNode::deopt_infos(iopt_function), 0)).deopt_reason
+    (*vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::index(ProfileNode::deopt_infos(iopt_function), 0))
+        .deopt_reason
 }
 
 /// deopt at top function
@@ -4413,11 +4395,7 @@ pub unsafe fn test_collect_deopt_events() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4425,11 +4403,15 @@ pub unsafe fn test_collect_deopt_events() {
     let iprofiler = ProfilerHelper::profiler(&raw mut helper) as *mut cpu_profiler::CpuProfiler;
     for i in 0..3i32 {
         rt::local!(buffer, array<i8, 221>);
-        sn_print_f(<span<i8>>::from_array::<array<i8, 221>, 221>(buffer), OPT_SOURCE.p() as *const i8, rt::va!(i, i));
+        sn_print_f(
+            <span<i8>>::from_array_mut::<array<i8, 221>, 221>(buffer),
+            OPT_SOURCE.p() as *const i8,
+            rt::va!(i, i),
+        );
         MaybeLocal::<Value>::to_local_checked(&mut Script::run(
             Local::<Script>::arrow(&MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                 env,
-                v8_str(array::<i8, 221>::data(buffer)),
+                v8_str(array::<i8, 221>::data_mut(buffer)),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ))),
             env,
@@ -4566,11 +4548,7 @@ pub unsafe fn test_deopt_at_first_level_inlined_source() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4599,33 +4577,39 @@ pub unsafe fn test_deopt_at_first_level_inlined_source() {
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test".as_ptr()];
     let itest_node = get_simple_branch(env, profile, &raw mut branch as *mut *const i8, arraysize_2!(branch));
     let deopt_infos = ProfileNode::deopt_infos(itest_node);
-    let _cmp = cmp_eq_impl_usize(1, VectorCpuProfileDeoptInfo::size(deopt_infos));
+    let _cmp = cmp_eq_impl_u32(1, vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::size(deopt_infos));
     rt::check!(_cmp, v8_fatal, c"1U == deopt_infos.size()");
-    let info = VectorCpuProfileDeoptInfo::index_const(deopt_infos, 0);
+    let info = vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::index(deopt_infos, 0);
     check!(reason(DeoptimizeReason::NotASmi) == (*info).deopt_reason || reason(DeoptimizeReason::NotAHeapNumber) == (*info).deopt_reason, c"reason(i::DeoptimizeReason::kNotASmi) == info.deopt_reason || reason(i::DeoptimizeReason::kNotAHeapNumber) == info.deopt_reason");
-    let _cmp = cmp_eq_impl_usize(2, VectorCpuProfileDeoptFrame::size(&raw const (*info).stack));
+    let _cmp = cmp_eq_impl_u32(
+        2,
+        vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::size(&raw const (*info).stack),
+    );
     rt::check!(_cmp, v8_fatal, c"2U == info.stack.size()");
     check_eq!(
         inlined_script_id,
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 0)).script_id,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const (*info).stack, 0))
+            .script_id,
         c"inlined_script_id == info.stack[0].script_id"
     );
     check_le_2!(
         dist(
             offset(*INLINED_SOURCE.p(), c"*right".as_ptr()),
-            (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 0)).position
+            (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const (*info).stack, 0))
+                .position
         ),
         1,
         c"dist(offset(inlined_source, \"*right\"), info.stack[0].position) <= 1"
     );
     check_eq!(
         script_id,
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 1)).script_id,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const (*info).stack, 1))
+            .script_id,
         c"script_id == info.stack[1].script_id"
     );
     check_eq_3!(
         offset(source, c"opt_function(left,".as_ptr()),
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 1)).position,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const (*info).stack, 1)).position,
         c"offset(source, \"opt_function(left,\") == info.stack[1].position"
     );
     cpu_profiler::CpuProfiler::delete_profile(iprofiler, iprofile);
@@ -4655,11 +4639,7 @@ pub unsafe fn test_deopt_at_second_level_inlined_source() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4691,38 +4671,48 @@ pub unsafe fn test_deopt_at_second_level_inlined_source() {
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test1".as_ptr()];
     let itest_node = get_simple_branch(env, profile, &raw mut branch as *mut *const i8, arraysize_2!(branch));
     let deopt_infos = ProfileNode::deopt_infos(itest_node);
-    let _cmp = cmp_eq_impl_usize(1, VectorCpuProfileDeoptInfo::size(deopt_infos));
+    let _cmp = cmp_eq_impl_u32(1, vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::size(deopt_infos));
     rt::check!(_cmp, v8_fatal, c"1U == deopt_infos.size()");
-    rt::object!(info = CpuProfileDeoptInfo::construct_copy(VectorCpuProfileDeoptInfo::index_const(deopt_infos, 0)));
-    check!(reason(DeoptimizeReason::NotASmi) == (*info).deopt_reason || reason(DeoptimizeReason::NotAHeapNumber) == (*info).deopt_reason, c"reason(i::DeoptimizeReason::kNotASmi) == info.deopt_reason || reason(i::DeoptimizeReason::kNotAHeapNumber) == info.deopt_reason");
-    let _cmp = cmp_eq_impl_usize(3, VectorCpuProfileDeoptFrame::size(&raw const (*info).stack));
+    rt::scoped!(
+        CpuProfileDeoptInfo,
+        info = CpuProfileDeoptInfo::new_copy(vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::index(
+            deopt_infos,
+            0
+        ))
+    );
+    check!(reason(DeoptimizeReason::NotASmi) == info.deopt_reason || reason(DeoptimizeReason::NotAHeapNumber) == info.deopt_reason, c"reason(i::DeoptimizeReason::kNotASmi) == info.deopt_reason || reason(i::DeoptimizeReason::kNotAHeapNumber) == info.deopt_reason");
+    let _cmp = cmp_eq_impl_u32(
+        3,
+        vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::size(&raw const info.stack),
+    );
     rt::check!(_cmp, v8_fatal, c"3U == info.stack.size()");
     check_eq!(
         inlined_script_id,
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 0)).script_id,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const info.stack, 0)).script_id,
         c"inlined_script_id == info.stack[0].script_id"
     );
     check_le_2!(
         dist(
             offset(*INLINED_SOURCE.p(), c"*right".as_ptr()),
-            (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 0)).position
+            (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const info.stack, 0))
+                .position
         ),
         1,
         c"dist(offset(inlined_source, \"*right\"), info.stack[0].position) <= 1"
     );
     check_eq!(
         script_id,
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 1)).script_id,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const info.stack, 1)).script_id,
         c"script_id == info.stack[1].script_id"
     );
     check_eq_3!(
         offset(source, c"opt_function(left,".as_ptr()),
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 1)).position,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const info.stack, 1)).position,
         c"offset(source, \"opt_function(left,\") == info.stack[1].position"
     );
     check_eq_3!(
         offset(source, c"test2(left, right);".as_ptr()),
-        (*VectorCpuProfileDeoptFrame::index_const(&raw const (*info).stack, 2)).position,
+        (*vector::<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>::index(&raw const info.stack, 2)).position,
         c"offset(source, \"test2(left, right);\") == info.stack[2].position"
     );
     cpu_profiler::CpuProfiler::delete_profile(iprofiler, iprofile);
@@ -4752,11 +4742,7 @@ pub unsafe fn test_deopt_untracked_function() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -4774,7 +4760,10 @@ pub unsafe fn test_deopt_untracked_function() {
     let profile = iprofile as *mut v8_profiler::CpuProfile;
     let mut branch: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"test".as_ptr()];
     let itest_node = get_simple_branch(env, profile, &raw mut branch as *mut *const i8, arraysize_2!(branch));
-    let _cmp = cmp_eq_impl_usize(0, VectorCpuProfileDeoptInfo::size(ProfileNode::deopt_infos(itest_node)));
+    let _cmp = cmp_eq_impl_u32(
+        0,
+        vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::size(ProfileNode::deopt_infos(itest_node)),
+    );
     rt::check!(_cmp, v8_fatal, c"0U == itest_node->deopt_infos().size()");
     cpu_profiler::CpuProfiler::delete_profile(iprofiler, iprofile);
 }
@@ -4799,40 +4788,35 @@ pub unsafe fn start_register_test_deopt_untracked_function() {
 #[derive(Clone, Copy)]
 pub struct CpuProfileEventChecker {
     pub base: TraceWriter,
-    pub result_json: basic_string<i8>,
+    pub result_json: string,
     pub profile_id: usize,
 }
 
 impl CpuProfileEventChecker {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut TraceWriter) = TraceWriter::new();
-        (*this).base.vptr = &raw const CPU_PROFILE_EVENT_CHECKER_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::construct(&raw mut (*this).result_json);
-        (*this).profile_id = 0;
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: TraceWriter::new(), result_json: string::new(), profile_id: 0 };
+        this.base.vptr = rt::table!(CPU_PROFILE_EVENT_CHECKER_VTABLE);
+        this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const CPU_PROFILE_EVENT_CHECKER_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).result_json);
+        (*this).base.vptr = rt::table!(CPU_PROFILE_EVENT_CHECKER_VTABLE);
+        string::destroy(&raw mut (*this).result_json);
         TraceWriter::destroy(this as *mut TraceWriter);
     }
 
     #[inline]
     pub unsafe fn append_trace_event(this: *mut Self, trace_event: *mut TraceObject) {
         if {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Profile".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            *t.p() = string::with_s(c"Profile".as_ptr(), rt::zeroed!(allocator<i8>));
             !eq_str(t.live(), TraceObject::name(trace_event))
                 && !eq_str(
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t_2.p(),
-                            c"ProfileChunk".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t_2.p() = string::with_s(c"ProfileChunk".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     TraceObject::name(trace_event),
@@ -4845,31 +4829,26 @@ impl CpuProfileEventChecker {
             c"!profile_id_ || trace_event->id() == profile_id_"
         );
         check_eq!(1, TraceObject::num_args(trace_event), c"1 == trace_event->num_args()");
-        let _cmp = cmp_eq_impl_2(8, *TraceObject::arg_types(trace_event).add(0));
+        let _cmp = cmp_eq_impl_u8_u8(8, *TraceObject::arg_types(trace_event).add(0));
         rt::check!(_cmp, v8_fatal, c"(static_cast<unsigned char>(8)) == trace_event->arg_types()[0]");
         (*this).profile_id = TraceObject::id(trace_event);
         let arg = (*TraceObject::arg_convertables(trace_event).add(0)).get();
-        <basic_string<i8>>::add_assign_2(
+        string::add_assign_2(
             &raw mut (*this).result_json,
-            if <basic_string<i8>>::empty(&raw const (*this).result_json) { c"[".as_ptr() } else { c",\n".as_ptr() },
+            if string::empty(&raw const (*this).result_json) { c"[".as_ptr() } else { c",\n".as_ptr() },
         );
-        ((**(arg as *const *const ConvertableToTraceFormatVtable)).append_as_trace_format)(
-            arg,
-            &raw mut (*this).result_json,
-        );
+        ConvertableToTraceFormat::append_as_trace_format(arg, &raw mut (*this).result_json);
     }
 
     #[inline]
-    pub unsafe fn flush(this: *mut Self) {
-        <basic_string<i8>>::add_assign_2(&raw mut (*this).result_json, c"]".as_ptr());
-    }
+    pub unsafe fn flush(this: *mut Self) { string::add_assign_2(&raw mut (*this).result_json, c"]".as_ptr()); }
 
     #[inline]
-    pub unsafe fn result_json(this: *const Self) -> *const basic_string<i8> { &raw const (*this).result_json }
+    pub unsafe fn result_json(this: *const Self) -> *const string { &raw const (*this).result_json }
 
     #[inline]
     pub unsafe fn reset(this: *mut Self) {
-        <basic_string<i8>>::clear(&raw mut (*this).result_json);
+        string::clear(&raw mut (*this).result_json);
         (*this).profile_id = 0;
     }
 }
@@ -4901,19 +4880,15 @@ pub static CPU_PROFILE_EVENT_CHECKER_VTABLE: rt::Const<(rt::VTable<CpuProfileEve
 pub unsafe fn test_tracing_cpu_profiler() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
-    let object = V8::get_current_platform();
-    let tracing_controller =
-        ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object) as *mut TracingController;
-    let event_checker = rt::operator_new(size_of::<CpuProfileEventChecker>()) as *mut CpuProfileEventChecker;
-    CpuProfileEventChecker::construct(event_checker);
+    let tracing_controller = Platform::get_tracing_controller(V8::get_current_platform()) as *mut TracingController;
+    let event_checker = rt::new_at(
+        rt::operator_new(size_of::<CpuProfileEventChecker>()) as *mut CpuProfileEventChecker,
+        CpuProfileEventChecker::new(),
+    );
     let ring_buffer = TraceBuffer::create_trace_buffer_ring_buffer(1, event_checker as *mut TraceWriter);
     TracingController::initialize(tracing_controller, ring_buffer);
     let mut result = false;
@@ -4923,11 +4898,11 @@ pub unsafe fn test_tracing_cpu_profiler() {
             let trace_config =
                 rt::new_at(rt::operator_new(size_of::<TraceConfig>()) as *mut TraceConfig, TraceConfig::new());
             TraceConfig::add_included_category(trace_config, c"disabled-by-default-v8.cpu_profiler".as_ptr());
-            let mut test_code = rt::room!(basic_string<i8>);
+            let mut test_code = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_str_move(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str(
                     t_2.p(),
                     c"\n        function foo() {\n          let s = 0;\n          const endTime = Date.now() + "
                         .as_ptr(),
@@ -4936,37 +4911,33 @@ pub unsafe fn test_tracing_cpu_profiler() {
                         t.live()
                     },
                 );
-                add_move_str(&raw mut test_code, t_2.live(), c"\n          while (Date.now() < endTime) s += Math.cos(s);\n          return s;\n        }\n        foo();".as_ptr());
+                add_str_string(&raw mut test_code, t_2.live(), c"\n          while (Date.now() < endTime) s += Math.cos(s);\n          return s;\n        }\n        foo();".as_ptr());
             }
             let _test_code = rt::guard(&raw mut test_code);
             TracingController::start_tracing(tracing_controller, trace_config);
-            compile_run_str(<basic_string<i8>>::c_str(&raw const test_code));
+            compile_run_str(string::c_str(&raw const test_code));
             TracingController::stop_tracing(tracing_controller);
-            rt::object!(
-                basic_string<i8>,
-                profile_json = <basic_string<i8>>::construct_copy(CpuProfileEventChecker::result_json(event_checker))
-            );
+            rt::scoped!(string, profile_json = string::new_copy(CpuProfileEventChecker::result_json(event_checker)));
             CpuProfileEventChecker::reset(event_checker);
-            let _cmp = cmp_lt_impl_lhs_usize(0, <basic_string<i8>>::length(profile_json));
+            let _cmp = cmp_lt_impl_lhs_usize(0, string::length(&raw const profile_json));
             rt::check!(_cmp, v8_fatal, c"0u < profile_json.length()");
-            rt::printf(c"Profile JSON: %s\n".as_ptr(), rt::va!(<basic_string<i8>>::c_str(profile_json)));
-            let mut profile_checker_code = rt::room!(basic_string<i8>);
+            rt::printf(c"Profile JSON: %s\n".as_ptr(), rt::va!(string::c_str(&raw const profile_json)));
+            let mut profile_checker_code = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), c"\n        function checkProfile(json) {\n          const profile_header = json[0];\n          if (typeof profile_header['startTime'] !== 'number')\n            return false;\n          if (profile_header.source !== 'Internal')\n            return false;\n          if (!json.every(event => event.source === 'Internal'))\n            return false;\n          return json.some(event => (event.lines || []).some(line => line)) &&\n              json.filter(e => e.cpuProfile && e.cpuProfile.nodes)\n              .some(e => e.cpuProfile.nodes\n                  .some(n => n.callFrame.codeType == \"JS\"));\n        }\n        checkProfile(".as_ptr(), profile_json);
-                add_move_str(&raw mut profile_checker_code, t.live(), c")".as_ptr());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), c"\n        function checkProfile(json) {\n          const profile_header = json[0];\n          if (typeof profile_header['startTime'] !== 'number')\n            return false;\n          if (profile_header.source !== 'Internal')\n            return false;\n          if (!json.every(event => event.source === 'Internal'))\n            return false;\n          return json.some(event => (event.lines || []).some(line => line)) &&\n              json.filter(e => e.cpuProfile && e.cpuProfile.nodes)\n              .some(e => e.cpuProfile.nodes\n                  .some(n => n.callFrame.codeType == \"JS\"));\n        }\n        checkProfile(".as_ptr(), &raw const profile_json);
+                add_str_string(&raw mut profile_checker_code, t.live(), c")".as_ptr());
             }
             let _profile_checker_code = rt::guard(&raw mut profile_checker_code);
             result = Value::is_true(Local::<Value>::arrow(&compile_run_checked(
                 CcTest::isolate(),
-                <basic_string<i8>>::c_str(&raw const profile_checker_code),
+                string::c_str(&raw const profile_checker_code),
             )));
         }
         run_duration = run_duration.wrapping_add(50);
     }
-    let object_2 = V8::get_current_platform();
     TracingController::initialize(
-        ((**(object_2 as *const *const PlatformVtable)).get_tracing_controller)(object_2) as *mut TracingController,
+        Platform::get_tracing_controller(V8::get_current_platform()) as *mut TracingController,
         std::ptr::null_mut::<TraceBuffer>(),
     );
 }
@@ -5121,8 +5092,8 @@ impl AllowNativesSyntax {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self {
-            allow_natives_syntax: (*V8_FLAGS.p()).allow_natives_syntax.to_bool(),
-            trace_deopt: (*V8_FLAGS.p()).trace_deopt.to_bool(),
+            allow_natives_syntax: V8_FLAGS.allow_natives_syntax.to_bool(),
+            trace_deopt: V8_FLAGS.trace_deopt.to_bool(),
         };
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).trace_deopt, true);
@@ -5198,45 +5169,38 @@ pub unsafe fn start_register_test_static_collect_sample_api() {
 pub unsafe fn test_code_entries_memory_leak() {
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
-    rt::object!(
-        basic_string<i8>,
-        source = <basic_string<i8>>::construct_with_s(c"function start() {}\n".as_ptr(), rt::zeroed!(allocator<i8>))
-    );
+    rt::scoped!(string, source = string::with_s(c"function start() {}\n".as_ptr(), rt::zeroed!(allocator<i8>)));
     for i in 0..1000i32 {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_6, basic_string<i8>);
-            rt::temp!(t_5, basic_string<i8>);
-            rt::temp!(t_7, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_8, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_9, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_6, string);
+            rt::temp!(t_5, string);
+            rt::temp!(t_7, string);
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_8, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_9, string);
+            add_str_string(
                 t_9.p(),
                 {
-                    add_move_move(
+                    add(
                         t_2.p(),
                         {
-                            add_move_str(
+                            add_str_string(
                                 t_3.p(),
                                 {
-                                    add_move_move(
+                                    add(
                                         t_4.p(),
                                         {
-                                            add_move_str(
+                                            add_str_string(
                                                 t_5.p(),
                                                 {
-                                                    add_str_move(t_6.p(), c"function foo".as_ptr(), {
+                                                    add_str(t_6.p(), c"function foo".as_ptr(), {
                                                         to_string(t.p(), i);
                                                         t.live()
                                                     });
@@ -5266,10 +5230,10 @@ pub unsafe fn test_code_entries_memory_leak() {
                 },
                 c"();\n".as_ptr(),
             );
-            <basic_string<i8>>::add_assign(source, t_9.live());
+            string::add_assign(&raw mut source, t_9.live());
         }
     }
-    compile_run_str(<basic_string<i8>>::c_str(source));
+    compile_run_str(string::c_str(&raw const source));
     let function = get_function(env, c"start".as_ptr());
     rt::scoped!(ProfilerHelper, helper = ProfilerHelper::new(env, CpuProfilingLoggingMode::LazyLogging));
     for _ in 0..100i32 {
@@ -5319,11 +5283,7 @@ pub unsafe fn test_native_frame_stack_trace() {
     // without producing an EXIT frame.
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(CcTest::isolate()));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
@@ -5573,7 +5533,7 @@ pub unsafe fn test_multiple_profilers() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler1 = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler1 = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     let p_2 = rt::operator_new(size_of::<cpu_profiler::CpuProfiler>()) as *mut cpu_profiler::CpuProfiler;
     cpu_profiler::CpuProfiler::construct(
         p_2,
@@ -5581,7 +5541,7 @@ pub unsafe fn test_multiple_profilers() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler2 = UniquePtrCpuProfiler::with_p(p_2));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler2 = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p_2));
     {
         rt::temp!(t, CpuProfilingOptions);
         cpu_profiler::CpuProfiler::start_profiling_str(
@@ -5598,7 +5558,9 @@ pub unsafe fn test_multiple_profilers() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     {
@@ -5617,7 +5579,9 @@ pub unsafe fn test_multiple_profilers() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler1.arrow(), c"1".as_ptr());
@@ -5659,7 +5623,7 @@ pub unsafe fn test_crash_reused_profiler() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     {
         rt::temp!(t, CpuProfilingOptions);
         cpu_profiler::CpuProfiler::start_profiling_str(
@@ -5676,7 +5640,9 @@ pub unsafe fn test_crash_reused_profiler() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), c"1".as_ptr());
@@ -5696,7 +5662,9 @@ pub unsafe fn test_crash_reused_profiler() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     create_code(isolate, env);
@@ -5741,7 +5709,7 @@ pub unsafe fn test_multiple_profilers_sample_independently() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, slow_profiler = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, slow_profiler = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     cpu_profiler::CpuProfiler::set_sampling_interval(slow_profiler.arrow(), TimeDelta::from_seconds(1));
     {
         rt::temp!(t, CpuProfilingOptions);
@@ -5759,7 +5727,9 @@ pub unsafe fn test_multiple_profilers_sample_independently() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     compile_run_str(c"\n    function start() {\n      let val = 1;\n      for (let i = 0; i < 10e3; i++) {\n        val = (val * 2) % 3;\n      }\n      return val;\n    }\n  ".as_ptr());
@@ -5841,7 +5811,7 @@ impl IsolateThread {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"IsolateThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const ISOLATE_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(ISOLATE_THREAD_VTABLE);
     }
 
     #[inline]
@@ -5926,7 +5896,7 @@ pub struct UnlockingThread {
 impl UnlockingThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const UNLOCKING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(UNLOCKING_THREAD_VTABLE);
         Persistent::<Context>::destroy(&raw mut (*this).env);
         SandboxableThread::destroy(this as *mut SandboxableThread);
     }
@@ -5937,7 +5907,7 @@ impl UnlockingThread {
             this as *mut SandboxableThread,
             &ThreadOptions::with_name(c"UnlockingThread".as_ptr(), 0),
         );
-        (*this).base.base.vptr = &raw const UNLOCKING_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(UNLOCKING_THREAD_VTABLE);
         (*this).env = Persistent::<Context>::with_isolate(CcTest::isolate(), env);
         (*this).thread_number = thread_number;
     }
@@ -5981,10 +5951,10 @@ impl UnlockingThread {
         let profile = CpuProfiler::stop_profiling(profiler, profile_name) as *const v8_profiler::CpuProfile;
         let root = v8_profiler::CpuProfile::get_top_down_root(profile);
         for number in 0..Self::MAX_THREADS {
-            let mut maybe_yield = rt::room!(basic_string<i8>);
+            let mut maybe_yield = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str_move(&raw mut maybe_yield, c"maybeYield".as_ptr(), {
+                rt::temp!(t, string);
+                add_str(&raw mut maybe_yield, c"maybeYield".as_ptr(), {
                     to_string(t.p(), number);
                     t.live()
                 });
@@ -6038,18 +6008,25 @@ pub unsafe fn test_multiple_threads_single_isolate() {
     rt::object!(locker = Locker::construct(isolate));
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
     let env = CcTest::new_context_cc_test_extension_id(
-        initializer_list::<CcTestExtensionId> {
-            __begin: &[CcTestExtensionId::PROFILER_EXTENSION_ID] as *const [CcTestExtensionId; 1]
-                as *const CcTestExtensionId,
-            __size: 1,
-        },
+        initializer_list::of(&[CcTestExtensionId::PROFILER_EXTENSION_ID]),
         CcTest::isolate(),
     );
     rt::object!(context_scope = ContextScope::construct(env));
     CcTest::add_global_function(
         env,
         c"YieldIsolate".as_ptr(),
-        TestMultipleThreadsSingleIsolateClosure::to_fn(&TestMultipleThreadsSingleIsolateClosure { _empty: 0 }),
+        Some(|info: *const FunctionCallbackInfo<Value>| {
+            let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+            if !Value::is_true(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
+                return;
+            }
+            v8_isolate::Isolate::exit(isolate);
+            {
+                rt::object!(unlocker = Unlocker::construct(isolate));
+                OS::sleep(TimeDelta::from_milliseconds(1));
+            }
+            v8_isolate::Isolate::enter(isolate);
+        }),
     );
     compile_run_str(*VARYING_FRAME_SIZE_SCRIPT.p());
     rt::object!(thread1 = UnlockingThread::construct(env, 1));
@@ -6083,36 +6060,6 @@ pub unsafe fn start_register_test_multiple_threads_single_isolate() {
     rt::at_exit!(REGISTER_TEST_MULTIPLE_THREADS_SINGLE_ISOLATE.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestMultipleThreadsSingleIsolateClosure {
-    pub _empty: u8,
-}
-
-impl TestMultipleThreadsSingleIsolateClosure {
-    #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if !Value::is_true(Local::<Value>::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            return;
-        }
-        v8_isolate::Isolate::exit(isolate);
-        {
-            rt::object!(unlocker = Unlocker::construct(isolate));
-            OS::sleep(TimeDelta::from_milliseconds(1));
-        }
-        v8_isolate::Isolate::enter(isolate);
-    }
-}
-
 /// Tests that stop_profiling doesn't wait for the next sample tick in order to
 /// stop, but rather exits early before a given wait threshold.
 pub unsafe fn test_fast_stop_profiling() {
@@ -6123,7 +6070,7 @@ pub unsafe fn test_fast_stop_profiling() {
         CpuProfilingNamingMode::DebugNaming,
         CpuProfilingLoggingMode::LazyLogging,
     );
-    rt::scoped!(UniquePtrCpuProfiler, profiler = UniquePtrCpuProfiler::with_p(p));
+    rt::scoped!(unique_ptr<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>, profiler = unique_ptr::<cpu_profiler::CpuProfiler, default_delete<cpu_profiler::CpuProfiler>>::with_p(p));
     cpu_profiler::CpuProfiler::set_sampling_interval(profiler.arrow(), LONG_INTERVAL);
     {
         rt::temp!(t, CpuProfilingOptions);
@@ -6141,13 +6088,15 @@ pub unsafe fn test_fast_stop_profiling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     let platform = V8::get_current_platform();
-    let start: isize = Platform::current_clock_time_milliseconds(platform);
+    let start = Platform::current_clock_time_milliseconds(platform);
     cpu_profiler::CpuProfiler::stop_profiling(profiler.arrow(), rt::EMPTY.as_ptr());
-    let duration: isize = Platform::current_clock_time_milliseconds(platform).wrapping_sub(start);
+    let duration = Platform::current_clock_time_milliseconds(platform).wrapping_sub(start);
     let _cmp = cmp_lt_impl_lhs_isize(duration, TimeDelta::in_milliseconds(WAIT_THRESHOLD_STATIC.p()));
     rt::check!(_cmp, v8_fatal, c"duration < kWaitThreshold.InMilliseconds()");
 }
@@ -6209,7 +6158,9 @@ pub unsafe fn test_max_simultaneous_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(first_status, CpuProfilingStatus::Started);
@@ -6231,7 +6182,9 @@ pub unsafe fn test_max_simultaneous_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(started_status, CpuProfilingStatus::AlreadyStarted);
@@ -6241,10 +6194,10 @@ pub unsafe fn test_max_simultaneous_profiles() {
     let mut i: i32 = 2;
     while i <= CpuProfilesCollection::MAX_SIMULTANEOUS_PROFILES {
         let status: CpuProfilingStatus = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             rt::temp!(t_3, CpuProfilingOptions);
-            add_move_str(
+            add_str_string(
                 t_2.p(),
                 {
                     to_string(t.p(), i);
@@ -6254,7 +6207,7 @@ pub unsafe fn test_max_simultaneous_profiles() {
             );
             CpuProfiler::start_profiling_cpu_profiling_options(
                 profiler,
-                v8_str(<basic_string<i8>>::c_str(t_2.live())),
+                v8_str(string::c_str(t_2.live())),
                 {
                     CpuProfilingOptions::construct(
                         t_3.p(),
@@ -6266,7 +6219,9 @@ pub unsafe fn test_max_simultaneous_profiles() {
                     );
                     t_3.live()
                 },
-                UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                    std::ptr::null_mut::<rt::c_void>(),
+                ),
             )
         };
         let _cmp = cmp_eq_impl_cpu_profiling_status(status, CpuProfilingStatus::Started);
@@ -6290,7 +6245,9 @@ pub unsafe fn test_max_simultaneous_profiles() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
     };
     let _cmp = cmp_eq_impl_cpu_profiling_status(error_status, CpuProfilingStatus::ErrorTooManyProfilers);
@@ -6299,9 +6256,9 @@ pub unsafe fn test_max_simultaneous_profiles() {
     let mut i: i32 = 1;
     while i <= CpuProfilesCollection::MAX_SIMULTANEOUS_PROFILES + 1 {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str_string(
                 t_2.p(),
                 {
                     to_string(t.p(), i);
@@ -6309,7 +6266,7 @@ pub unsafe fn test_max_simultaneous_profiles() {
                 },
                 c"us".as_ptr(),
             );
-            CpuProfiler::stop_profiling(profiler, v8_str(<basic_string<i8>>::c_str(t_2.live())));
+            CpuProfiler::stop_profiling(profiler, v8_str(string::c_str(t_2.live())));
         }
         i += 1;
     }
@@ -6348,10 +6305,7 @@ pub unsafe fn test_low_precision_sampling_start_stop_internal() {
         false,
         /* sample_context_extractor */ None,
     );
-    rt::scoped!(
-        UniquePtrProfilerEventsProcessor,
-        processor = UniquePtrProfilerEventsProcessor::with_p(p as *mut ProfilerEventsProcessor)
-    );
+    rt::scoped!(unique_ptr<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>, processor = unique_ptr::<ProfilerEventsProcessor, default_delete<ProfilerEventsProcessor>>::with_p(p as *mut ProfilerEventsProcessor));
     check!(Thread::start(processor.arrow() as *mut Thread), c"processor->Start()");
     ProfilerEventsProcessor::stop_synchronously(processor.arrow());
 }
@@ -6615,7 +6569,9 @@ pub unsafe fn test_profliler_subsampling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
     let _profile = rt::guard(profile);
@@ -6752,7 +6708,9 @@ pub unsafe fn test_dynamic_resampling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -6779,7 +6737,9 @@ pub unsafe fn test_dynamic_resampling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -6806,7 +6766,9 @@ pub unsafe fn test_dynamic_resampling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -6916,7 +6878,9 @@ pub unsafe fn test_dynamic_resampling_with_base_interval() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -6943,7 +6907,9 @@ pub unsafe fn test_dynamic_resampling_with_base_interval() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -6969,7 +6935,9 @@ pub unsafe fn test_dynamic_resampling_with_base_interval() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -7010,7 +6978,9 @@ pub unsafe fn test_dynamic_resampling_with_base_interval() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -7355,21 +7325,21 @@ pub unsafe fn start_register_test_embedder_state_propagate() {
 /// even after native context move
 pub unsafe fn test_embedder_state_propagate_native_context_move() {
     // Reusing context addresses will cause this test to fail.
-    if (*V8_FLAGS.p()).gc_global.to_bool()
-        || (*V8_FLAGS.p()).stress_compaction.to_bool()
-        || (*V8_FLAGS.p()).stress_incremental_marking.to_bool()
+    if V8_FLAGS.gc_global.to_bool()
+        || V8_FLAGS.stress_compaction.to_bool()
+        || V8_FLAGS.stress_incremental_marking.to_bool()
     {
         return;
     }
     // If no compaction is performed when a GC with stack is invoked (which
     // happens, e.g., with conservative stack scanning), this test will fail.
-    if !(*V8_FLAGS.p()).compact_with_stack.to_bool() {
+    if !V8_FLAGS.compact_with_stack.to_bool() {
         return;
     }
-    if (*V8_FLAGS.p()).conservative_stack_scanning.to_bool() {
+    if V8_FLAGS.conservative_stack_scanning.to_bool() {
         return;
     }
-    if (*V8_FLAGS.p()).precise_object_pinning.to_bool() {
+    if V8_FLAGS.precise_object_pinning.to_bool() {
         return;
     }
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
@@ -7378,7 +7348,7 @@ pub unsafe fn test_embedder_state_propagate_native_context_move() {
         rt::scoped(ManualEvacuationCandidatesSelectionScope::new(manual_gc_scope));
     let _scope = rt::scoped(HandleScope::new(CcTest::i_isolate()));
     // Ensures that the context isn't allocated on a NEVER_EVACUATE page.
-    abandon_currently_free_memory(Heap::old_space(Isolate::heap(CcTest::i_isolate())) as *mut PagedSpace);
+    abandon_currently_free_memory(Heap::old_space(Isolate::heap_mut(CcTest::i_isolate())) as *mut PagedSpace);
     rt::object!(
         execution_env = LocalContext::construct(
             std::ptr::null_mut::<ExtensionConfiguration>(),
@@ -7407,9 +7377,11 @@ pub unsafe fn test_embedder_state_propagate_native_context_move() {
         // Install a function that triggers the native context to be moved.
         let move_func_template = FunctionTemplate::make(
             LocalContext::isolate(execution_env),
-            TestEmbedderStatePropagateNativeContextMoveClosure::to_fn(
-                &TestEmbedderStatePropagateNativeContextMoveClosure { _empty: 0 },
-            ),
+            Some(|info: *const FunctionCallbackInfo<Value>| {
+                let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+                force_evacuation_candidate(NormalPage::from_heap_object(Isolate::raw_native_context(isolate).base));
+                invoke_major_gc(Isolate::heap_mut(isolate));
+            }),
             Local::<Data>::new(),
             Local::<Signature>::new(),
             0,
@@ -7425,7 +7397,7 @@ pub unsafe fn test_embedder_state_propagate_native_context_move() {
             LocalContext::local(execution_env),
         ));
         Function::set_name(Local::<Function>::arrow(&raw const move_func), v8_str(c"ForceNativeContextMove".as_ptr()));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(execution_env))),
             LocalContext::local(execution_env),
             Local::<Value>::from_local(v8_str(c"ForceNativeContextMove".as_ptr())),
@@ -7479,29 +7451,6 @@ pub unsafe fn start_register_test_embedder_state_propagate_native_context_move()
     rt::at_exit!(REGISTER_TEST_EMBEDDER_STATE_PROPAGATE_NATIVE_CONTEXT_MOVE.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestEmbedderStatePropagateNativeContextMoveClosure {
-    pub _empty: u8,
-}
-
-impl TestEmbedderStatePropagateNativeContextMoveClosure {
-    #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
-        force_evacuation_candidate(NormalPage::from_heap_object(Isolate::raw_native_context(isolate).base));
-        invoke_major_gc(Isolate::heap(isolate));
-    }
-}
-
 /// Sentinel value returned by the test extractor. Must be a non-null,
 /// non-trivial bit pattern so we can distinguish "extractor ran and stored
 /// its value" from "context never set" (nullptr) and from accidental write
@@ -7509,7 +7458,7 @@ impl TestEmbedderStatePropagateNativeContextMoveClosure {
 /// was invoked, for sanity-checking.
 pub static SAMPLE_CONTEXT_SENTINEL: rt::Const<*mut rt::c_void> = rt::Const::new(3405705229usize as *mut rt::c_void);
 
-pub static G_EXTRACTOR_CALL_COUNT: rt::Global<AtomicI32> = rt::Global::zeroed();
+pub static G_EXTRACTOR_CALL_COUNT: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> = rt::Global::zeroed();
 
 pub unsafe fn test_sample_context_extractor_with_isolate(p1: *mut v8_isolate::Isolate) -> *mut rt::c_void {
     AtomicBaseTrue::<i32>::fetch_add(G_EXTRACTOR_CALL_COUNT.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_RELAXED);
@@ -7536,7 +7485,11 @@ pub unsafe fn test_sample_context_extractor() {
         )
     );
     let _scope = rt::scoped(v8_local_handle::HandleScope::new(LocalContext::isolate(env)));
-    AtomicBaseI32::store(&raw mut (*G_EXTRACTOR_CALL_COUNT.p()).base.base, 0, MEMORY_ORDER_RELAXED);
+    __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+        &raw mut (*G_EXTRACTOR_CALL_COUNT.p()).base.base,
+        0,
+        MEMORY_ORDER_RELAXED,
+    );
     install_collect_sample_function(LocalContext::local(env));
     compile_run_str(*SAMPLE_CONTEXT_EXTRACTOR_TEST_SOURCE.p());
     let function = get_function(LocalContext::local(env), c"start".as_ptr());
@@ -7575,7 +7528,10 @@ pub unsafe fn test_sample_context_extractor() {
     // The extractor runs once per captured sample, including any that were
     // dropped before reaching the profile.
     check_ge!(
-        AtomicBaseI32::load(&raw const (*G_EXTRACTOR_CALL_COUNT.p()).base.base, MEMORY_ORDER_RELAXED),
+        __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*G_EXTRACTOR_CALL_COUNT.p()).base.base,
+            MEMORY_ORDER_RELAXED
+        ),
         v8_profiler::CpuProfile::get_samples_count(profile),
         c"g_extractor_call_count.load(std::memory_order_relaxed) >= profile->GetSamplesCount()"
     );
@@ -7946,8 +7902,10 @@ pub unsafe fn test_context_filter_moved_native_context() {
         // Install a function that triggers the native context to be moved.
         let move_func_template = FunctionTemplate::make(
             LocalContext::isolate(env),
-            TestContextFilterMovedNativeContextClosure::to_fn(&TestContextFilterMovedNativeContextClosure {
-                _empty: 0,
+            Some(|info: *const FunctionCallbackInfo<Value>| {
+                let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
+                force_evacuation_candidate(NormalPage::from_heap_object(Isolate::raw_native_context(isolate).base));
+                invoke_major_gc(Isolate::heap_mut(isolate));
             }),
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -7964,7 +7922,7 @@ pub unsafe fn test_context_filter_moved_native_context() {
             LocalContext::local(env),
         ));
         Function::set_name(Local::<Function>::arrow(&raw const move_func), v8_str(c"ForceNativeContextMove".as_ptr()));
-        Maybe::<bool>::from_just_mut(&mut Object::set(
+        Maybe::<bool>::from_just_move(&mut Object::set(
             Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
             LocalContext::local(env),
             Local::<Value>::from_local(v8_str(c"ForceNativeContextMove".as_ptr())),
@@ -8015,29 +7973,6 @@ pub unsafe fn start_register_test_context_filter_moved_native_context() {
         None,
     );
     rt::at_exit!(REGISTER_TEST_CONTEXT_FILTER_MOVED_NATIVE_CONTEXT.p());
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestContextFilterMovedNativeContextClosure {
-    pub _empty: u8,
-}
-
-impl TestContextFilterMovedNativeContextClosure {
-    #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
-        force_evacuation_candidate(NormalPage::from_heap_object(Isolate::raw_native_context(isolate).base));
-        invoke_major_gc(Isolate::heap(isolate));
-    }
 }
 
 #[repr(i32)]
@@ -8212,13 +8147,13 @@ pub unsafe fn start_register_test_detailed_source_position_api_inlining() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastApiReceiver {
-    pub result: Flags<ApiCheckerResult, u8>,
+    pub result: ApiCheckerResultFlags,
 }
 
 impl FastApiReceiver {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { result: <Flags<ApiCheckerResult, u8>>::from_flag_api_checker_result(ApiCheckerResult::NotCalled) }
+        Self { result: ApiCheckerResultFlags::from_flag_api_checker_result(ApiCheckerResult::NotCalled) }
     }
 
     #[inline]
@@ -8231,7 +8166,7 @@ impl FastApiReceiver {
         );
         let receiver =
             get_internal_field::<Self>(Local::<Object>::deref(&raw const receiver_obj), FAST_API_RECEIVER_TAG);
-        <Flags<ApiCheckerResult, u8>>::bitor_assign(&raw mut (*receiver).result, ApiCheckerResult::FastCalled);
+        ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver).result, ApiCheckerResult::FastCalled);
         // Artificially slow down the callback with a predictable amount of time.
         // This ensures the test has a relatively stable run time on various
         // platforms and protects it from flakyness.
@@ -8253,7 +8188,7 @@ impl FastApiReceiver {
             return;
         }
         let receiver = get_internal_field::<Self>(receiver_obj, FAST_API_RECEIVER_TAG);
-        <Flags<ApiCheckerResult, u8>>::bitor_assign(&raw mut (*receiver).result, ApiCheckerResult::SlowCalled);
+        ApiCheckerResultFlags::bitor_assign(&raw mut (*receiver).result, ApiCheckerResult::SlowCalled);
     }
 
     #[inline]
@@ -8305,7 +8240,9 @@ pub unsafe fn test_can_start_stop_profiler_with_titles_and_ids() {
         cpu_profiler::CpuProfiler::start_profiling(
             profiler,
             t.live(),
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -8325,7 +8262,9 @@ pub unsafe fn test_can_start_stop_profiler_with_titles_and_ids() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -8342,7 +8281,9 @@ pub unsafe fn test_can_start_stop_profiler_with_titles_and_ids() {
         cpu_profiler::CpuProfiler::start_profiling(
             profiler,
             t.live(),
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         )
         .id
     };
@@ -8377,7 +8318,7 @@ pub unsafe fn start_register_test_can_start_stop_profiler_with_titles_and_ids() 
 }
 
 pub unsafe fn test_no_profiling_protector_cpu_profiler() {
-    if (*V8_FLAGS.p()).jitless.to_bool() {
+    if V8_FLAGS.jitless.to_bool() {
         return;
     }
     rt::object!(scope_turbofan = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).turbofan, true));
@@ -8398,7 +8339,13 @@ pub unsafe fn test_no_profiling_protector_cpu_profiler() {
     let _scope = rt::scoped(HandleScope::new(i_isolate));
     let receiver_templ = FunctionTemplate::make(
         isolate,
-        TestNoProfilingProtectorCPUProfilerClosure::to_fn(&TestNoProfilingProtectorCPUProfilerClosure { _empty: 0 }),
+        Some(|info: *const FunctionCallbackInfo<Value>| {
+            check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
+            // Artificially slow down the callback with a predictable amount of
+            // time. This ensures the test has a relatively stable run time on
+            // various platforms and protects it from flakyness.
+            OS::sleep(TimeDelta::from_milliseconds(100));
+        }),
         Local::<Data>::from_local_value(Local::<Value>::new()),
         Local::<Signature>::new(),
         1,
@@ -8520,34 +8467,9 @@ pub unsafe fn start_register_test_no_profiling_protector_cpu_profiler() {
     rt::at_exit!(REGISTER_TEST_NO_PROFILING_PROTECTOR_CPU_PROFILER.p());
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestNoProfilingProtectorCPUProfilerClosure {
-    pub _empty: u8,
-}
-
-impl TestNoProfilingProtectorCPUProfilerClosure {
-    #[inline]
-    pub unsafe fn __invoke(info: *const FunctionCallbackInfo<Value>) { Self::call(std::ptr::null::<Self>(), info); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const FunctionCallbackInfo<Value>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, info: *const FunctionCallbackInfo<Value>) {
-        check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-        // Artificially slow down the callback with a predictable amount of
-        // time. This ensures the test has a relatively stable run time on
-        // various platforms and protects it from flakyness.
-        OS::sleep(TimeDelta::from_milliseconds(100));
-    }
-}
-
 pub unsafe fn test_fast_api_cpu_profiler() {
     // None of the following configurations include JSCallReducer.
-    if (*V8_FLAGS.p()).jitless.to_bool() {
+    if V8_FLAGS.jitless.to_bool() {
         return;
     }
     rt::object!(scope_turbofan = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).turbofan, true));
@@ -8581,7 +8503,7 @@ pub unsafe fn test_fast_api_cpu_profiler() {
     rt::object!(try_catch = TryCatch::construct(isolate));
     let c_func = CFunction::make::<
         unsafe fn(usize, i32, *mut FastApiCallbackOptions),
-        CFunctionBuilderWithFunctionObjectI32Void,
+        CFunctionBuilderWithFunctionFastApiCallbackOptionsI32Void,
     >(Some(FastApiReceiver::fast_callback_plain), Int64Representation::Number);
     let receiver_templ = FunctionTemplate::make(
         isolate,
@@ -8716,7 +8638,7 @@ pub unsafe fn test_bytecode_flush_events_eager_logging() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     // This test is not compatible with conservative stack scanning, as it
     // expects that the compilation cache is flushed after a number of GCs.
-    if (*V8_FLAGS.p()).conservative_stack_scanning.to_bool() {
+    if V8_FLAGS.conservative_stack_scanning.to_bool() {
         return;
     }
     let _test_setup = rt::scoped(TestSetup::new());
@@ -8746,10 +8668,8 @@ pub unsafe fn test_bytecode_flush_events_eager_logging() {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         )));
         let source: *const i8 = c"function foo() {  var x = 42;  var y = 42;  var z = x + y;};foo()".as_ptr();
-        let foo_name = DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(
-            factory,
-            basic_string_view::<i8, CharTraitsI8> { __data: c"foo".as_ptr(), __size: 3, _of: std::marker::PhantomData },
-        ));
+        let foo_name =
+            DirectHandle::<String>::from_handle(Factory::internalize_utf8_string(factory, string_view::of(c"foo")));
         // This compile will add the code to the compilation cache.
         {
             let _inner_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
@@ -8759,7 +8679,7 @@ pub unsafe fn test_bytecode_flush_events_eager_logging() {
         let func_value = DirectHandle::<objects::Object>::from_handle(
             objects::Object::get_property_isolate(
                 i_isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_global_object(Isolate::global_object(i_isolate)),
+                DirectHandle::<JSAny>::from_handle_js_global_object(Isolate::global_object(i_isolate)),
                 DirectHandle::<Name>::from_direct_handle(foo_name),
             )
             .to_handle_checked(),
@@ -8965,12 +8885,14 @@ pub unsafe fn test_skip_estimated_size_when_active_profiling() {
                 );
                 t.live()
             },
-            UniquePtrDiscardedSamplesDelegate::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            unique_ptr::<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
         );
     }
-    let _cmp = cmp_eq_impl_13::<usize, i32>(cpu_profiler::CpuProfiler::get_all_profilers_memory_size(isolate), 0);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(cpu_profiler::CpuProfiler::get_all_profilers_memory_size(isolate), 0);
     rt::check!(_cmp, v8_fatal, c"profiler.GetAllProfilersMemorySize(isolate) == 0");
-    let _cmp = cmp_eq_impl_13::<usize, i32>(cpu_profiler::CpuProfiler::get_estimated_memory_usage(profiler), 0);
+    let _cmp = cmp_eq_impl_i32_lhs::<usize>(cpu_profiler::CpuProfiler::get_estimated_memory_usage(profiler), 0);
     rt::check!(_cmp, v8_fatal, c"profiler.GetEstimatedMemoryUsage() == 0");
     cpu_profiler::CpuProfiler::stop_profiling(profiler, rt::EMPTY.as_ptr());
     check_gt_3!(
@@ -9056,7 +8978,7 @@ pub unsafe fn test_cpu_profile_json_serialization() {
     let profile_parse_result = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
         context,
         json_string,
-        optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+        OptionalScriptOrigin::from_nullopt_t(NULLOPT),
     ));
     check!(!profile_parse_result.base.base.is_empty(), c"!profile_parse_result.IsEmpty()");
     check!(
@@ -9181,18 +9103,27 @@ pub unsafe fn test_cpu_profile_json_serialization_with_escaped_strings() {
     );
     // Walk the profile tree to confirm a node with the special URL exists.
     let mut found_special_url = false;
-    rt::scoped!(VectorCpuProfileNode, stack = VectorCpuProfileNode::new());
-    VectorCpuProfileNode::push_back_move_move(&raw mut stack, v8_profiler::CpuProfile::get_top_down_root(profile));
-    while !VectorCpuProfileNode::empty(&raw const stack) {
-        let node = *VectorCpuProfileNode::back(&raw mut stack);
-        VectorCpuProfileNode::pop_back(&raw mut stack);
+    rt::scoped!(
+        vector<*const CpuProfileNode, allocator<*const CpuProfileNode>>,
+        stack = vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::new()
+    );
+    vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::push_back_move(
+        &raw mut stack,
+        v8_profiler::CpuProfile::get_top_down_root(profile),
+    );
+    while !vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::empty(&raw const stack) {
+        let node = *vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::back_mut(&raw mut stack);
+        vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::pop_back(&raw mut stack);
         if strcmp(CpuProfileNode::get_script_resource_name_str(node), origin_url) == 0 {
             found_special_url = true;
             break;
         }
         let mut i: i32 = 0;
         while i < CpuProfileNode::get_children_count(node) {
-            VectorCpuProfileNode::push_back_move_move(&raw mut stack, CpuProfileNode::get_child(node, i));
+            vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::push_back_move(
+                &raw mut stack,
+                CpuProfileNode::get_child(node, i),
+            );
             i += 1;
         }
     }
@@ -9233,7 +9164,7 @@ pub unsafe fn test_cpu_profile_json_serialization_with_escaped_strings() {
     MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
         context,
         json_string,
-        optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+        OptionalScriptOrigin::from_nullopt_t(NULLOPT),
     ));
 }
 
@@ -9305,7 +9236,7 @@ pub unsafe fn test_unaligned_frame_pointer() {
     let stack_size: usize = 1024;
     rt::local!(stack, rt::Align8<array<u8, 1024>>);
     (*stack).0 = array::<u8, 1024> { __elems: [0; 1024] };
-    let stack_base = array::<u8, 1024>::data(&raw mut (*stack).0) as usize;
+    let stack_base = array::<u8, 1024>::data_mut(&raw mut (*stack).0) as usize;
     let sp = stack_base.wrapping_add(128);
     let fp = stack_base.wrapping_add(512);
     let caller_fp = stack_base.wrapping_add(768);

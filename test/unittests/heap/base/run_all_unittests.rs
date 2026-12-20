@@ -4,7 +4,7 @@
 //
 // From test/unittests/heap/base/run-all-unittests.cc
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::third_party::googletest::src::googlemock::src::gmock::init_google_mock_with_argc;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::run_all_tests;
 use crate::third_party::googletest::src::googletest::src::gtest::FLAGS_GTEST_CATCH_EXCEPTIONS;
@@ -15,7 +15,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     // in an broken environment on windows.
     *FLAGS_GTEST_CATCH_EXCEPTIONS.p() = false;
     // Most unit-tests are multi-threaded, so enable thread-safe death-tests.
-    <basic_string<i8>>::assign_str_2(FLAGS_GTEST_DEATH_TEST_STYLE.p(), c"threadsafe".as_ptr());
+    string::assign_str_2(FLAGS_GTEST_DEATH_TEST_STYLE.p(), c"threadsafe".as_ptr());
     init_google_mock_with_argc(&raw mut argc, argv);
     run_all_tests()
 }

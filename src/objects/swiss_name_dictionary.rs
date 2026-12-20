@@ -6,34 +6,41 @@
 
 use crate::lib::bit::bit_ceil;
 use crate::lib::vector::{VectorRehashEntry, VectorRehashEntry_2};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
-use crate::src::common::globals::{AllocationType, ONE_BYTE_SIZE, SWISS_NAME_DICTIONARY_INITIAL_CAPACITY, TAGGED_SIZE};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::globals::{
+    AllocationType, HeapObjectReferenceType, ONE_BYTE_SIZE, SWISS_NAME_DICTIONARY_INITIAL_CAPACITY, TAGGED_SIZE,
+};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory_base::{FactoryBase, Initialize};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
+use crate::src::objects::fixed_array_base::MAX_FIXED_ARRAY_CAPACITY;
 use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::objects::{Object, RehashWithIsolate, WriteBarrierMode};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{ENUMERABLE_STRINGS, ONLY_ENUMERABLE, PropertyCellType, PropertyDetails};
 use crate::src::objects::slots::memset_tagged_slot_base;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::swiss_hash_table_helpers::{
     BitMask, DELETED, EMPTY, GroupSse2Impl, ProbeSequence, SENTINEL, h1, h2, ne,
 };
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
 use crate::src::utils::memcopy::mem_copy;
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -206,7 +213,6 @@ impl SwissNameDictionary {
     /// We use 7/8th as maximum load factor for non-special cases.
     /// For 16-wide groups, that gives an average of two empty slots per group.
     /// Similar to Abseil's capacity_to_growth.
-    /// static
     #[inline]
     pub unsafe fn max_usable_capacity(capacity: u32) -> u32 {
         if GroupSse2Impl::WIDTH == 8 && capacity == 4 {
@@ -219,7 +225,6 @@ impl SwissNameDictionary {
 
     /// Returns |at_least_space_for| * 8/7 for non-special cases. Similar to Abseil's
     /// GrowthToLowerboundCapacity.
-    /// static
     #[inline]
     pub unsafe fn capacity_for(at_least_space_for: u32) -> u32 {
         if at_least_space_for <= 4 {
@@ -706,18 +711,7 @@ impl SwissNameDictionary {
 
         target
     }
-}
 
-pub trait Initialize<IsolateT>: Sized {
-    unsafe fn initialize(
-        this: *mut SwissNameDictionary,
-        isolate: *mut IsolateT,
-        meta_table: Tagged<ByteArray>,
-        capacity: u32,
-    );
-}
-
-impl SwissNameDictionary {
     pub unsafe fn initialize_isolate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -729,11 +723,7 @@ impl SwissNameDictionary {
         Self::set_hash(this, PropertyArray::NO_HASH_SENTINEL);
         rt::memset(Self::ctrl_table(this) as *mut rt::c_void, EMPTY as i32, Self::ctrl_table_size(capacity) as usize);
         if capacity > 0 {
-            memset_tagged_slot_base::<CompressedObjectSlot>(
-                HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base,
-                TaggedMaybeObject::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
-                capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize,
-            );
+            memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<TheHole>(roots.the_hole_value()), capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize);
         }
         Self::set_meta_table(this, meta_table, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Self::set_number_of_elements(this, 0);
@@ -752,11 +742,7 @@ impl SwissNameDictionary {
         Self::set_hash(this, PropertyArray::NO_HASH_SENTINEL);
         rt::memset(Self::ctrl_table(this) as *mut rt::c_void, EMPTY as i32, Self::ctrl_table_size(capacity) as usize);
         if capacity > 0 {
-            memset_tagged_slot_base::<CompressedObjectSlot>(
-                HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base,
-                TaggedMaybeObject::from_tagged_read_only::<TheHole>(roots.the_hole_value()),
-                capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize,
-            );
+            memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(this as *const HeapObject, Self::data_table_start_offset() as i32).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<TheHole>(roots.the_hole_value()), capacity.wrapping_mul(Self::DATA_TABLE_ENTRY_COUNT) as usize);
         }
         Self::set_meta_table(this, meta_table, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         Self::set_number_of_elements(this, 0);
@@ -765,19 +751,8 @@ impl SwissNameDictionary {
     }
 }
 
-impl Initialize<Isolate> for SwissNameDictionary {
-    #[inline(always)]
-    unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, meta_table: Tagged<ByteArray>, capacity: u32) {
-        SwissNameDictionary::initialize_isolate(this, isolate, meta_table, capacity)
-    }
-}
-
-impl Initialize<LocalIsolate> for SwissNameDictionary {
-    #[inline(always)]
-    unsafe fn initialize(this: *mut Self, isolate: *mut LocalIsolate, meta_table: Tagged<ByteArray>, capacity: u32) {
-        SwissNameDictionary::initialize_local_isolate(this, isolate, meta_table, capacity)
-    }
-}
+rt::forward!(SwissNameDictionary as Initialize<Isolate>: initialize(this: *mut Self, isolate: *mut Isolate, meta_table: Tagged<ByteArray>, capacity: u32) = Self::initialize_isolate);
+rt::forward!(SwissNameDictionary as Initialize<LocalIsolate>: initialize(this: *mut Self, isolate: *mut LocalIsolate, meta_table: Tagged<ByteArray>, capacity: u32) = Self::initialize_local_isolate);
 
 impl IndexIterator {
     #[inline]
@@ -901,6 +876,22 @@ impl SwissNameDictionary {
         // PropertyDetails table entry size:
         // Enumeration table entry size at maximum capacity:
         let result: u32 = 38347920;
+        const {
+            assert!(
+                Smi::MAX_VALUE as u32
+                    >= (MAX_FIXED_ARRAY_CAPACITY * TAGGED_SIZE as u32
+                        - ((((size_of::<HeapObject>() as u32 as usize + size_of::<u32>()) as u32 as usize
+                            + size_of::<u32>()) as u32
+                            + TAGGED_SIZE as u32
+                            + offset_of!(ByteArray, flexible_array_member_data) as u32)
+                            as usize
+                            + 2 * size_of::<u32>()) as u32)
+                        / (Self::DATA_TABLE_ENTRY_COUNT * TAGGED_SIZE as u32
+                            + ONE_BYTE_SIZE as u32
+                            + ONE_BYTE_SIZE as u32)
+                            .wrapping_add(size_of::<u32>() as u32)
+            )
+        };
         result
     }
 
@@ -1219,7 +1210,7 @@ impl SwissNameDictionary {
             ),
         );
         Self::set_hash(new_table.arrow().arrow().arrow(), Self::hash(table.arrow().arrow().arrow()));
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(&raw mut mode, new_table.arrow().arrow().arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
@@ -1313,13 +1304,7 @@ impl SwissNameDictionary {
         let new_capacity = (capacity / 2).max(Self::INITIAL_CAPACITY);
         Self::rehash_with_table_isolate_handle(isolate, table, new_capacity)
     }
-}
 
-pub trait Rehash<IsolateT>: Sized {
-    unsafe fn rehash(this: *mut SwissNameDictionary, isolate: *mut IsolateT);
-}
-
-impl SwissNameDictionary {
     /// TODO(v8::11388) Copying all data into a std::vector and then re-adding into
     /// the table doesn't seem like a good algorithm. Abseil's Swiss Tables come with
     /// a clever algorithm for re-hashing in place: It first changes the control
@@ -1341,11 +1326,12 @@ impl SwissNameDictionary {
         let dummy = RehashEntry::<Isolate> {
             key: <Tagged<Name>>::new(),
             value: TaggedObject::new(),
-            details: PropertyDetails::empty(PropertyCellType::NoCell),
+            details: PropertyDetails::empty(PropertyCellType::NO_CELL),
             _of: std::marker::PhantomData,
         };
-        rt::object!(
-            data = VectorRehashEntry_2::construct_with_x_rehash_entry(
+        rt::scoped!(
+            VectorRehashEntry_2,
+            data = VectorRehashEntry_2::with_n_and_x_rehash_entry(
                 Self::number_of_elements(this) as usize,
                 &raw const dummy
             )
@@ -1366,15 +1352,20 @@ impl SwissNameDictionary {
                     details: Self::details_at(this, entry),
                     _of: std::marker::PhantomData,
                 };
-                RehashEntry::<Isolate>::assign_move(VectorRehashEntry_2::index(data, data_index as usize), &raw mut t);
+                RehashEntry::<Isolate>::assign_move(
+                    VectorRehashEntry_2::index_mut(&raw mut data, data_index as usize),
+                    &raw mut t,
+                );
                 data_index = data_index.wrapping_add(1);
             }
             enum_index += 1;
         }
         Self::initialize_isolate(this, isolate, Self::meta_table(this), Self::capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::set_number_of_elements(this, VectorRehashEntry_2::size(data) as u32);
-        for e in rt::each(VectorRehashEntry_2::begin(data).__i, VectorRehashEntry_2::end(data).__i) {
+        Self::set_number_of_elements(this, VectorRehashEntry_2::size(&raw const data) as u32);
+        for e in
+            rt::each(VectorRehashEntry_2::begin_mut(&raw mut data).__i, VectorRehashEntry_2::end_mut(&raw mut data).__i)
+        {
             let new_entry = Self::add_internal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the
@@ -1391,14 +1382,13 @@ impl SwissNameDictionary {
         let dummy = RehashEntry::<LocalIsolate> {
             key: <Tagged<Name>>::new(),
             value: TaggedObject::new(),
-            details: PropertyDetails::empty(PropertyCellType::NoCell),
+            details: PropertyDetails::empty(PropertyCellType::NO_CELL),
             _of: std::marker::PhantomData,
         };
-        rt::object!(
-            data = VectorRehashEntry::construct_with_x_rehash_entry(
-                Self::number_of_elements(this) as usize,
-                &raw const dummy
-            )
+        rt::scoped!(
+            VectorRehashEntry,
+            data =
+                VectorRehashEntry::with_n_and_x_rehash_entry(Self::number_of_elements(this) as usize, &raw const dummy)
         );
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
         let mut data_index: u32 = 0;
@@ -1417,7 +1407,7 @@ impl SwissNameDictionary {
                     _of: std::marker::PhantomData,
                 };
                 RehashEntry::<LocalIsolate>::assign_move(
-                    VectorRehashEntry::index(data, data_index as usize),
+                    VectorRehashEntry::index_mut(&raw mut data, data_index as usize),
                     &raw mut t,
                 );
                 data_index = data_index.wrapping_add(1);
@@ -1426,8 +1416,10 @@ impl SwissNameDictionary {
         }
         Self::initialize_local_isolate(this, isolate, Self::meta_table(this), Self::capacity(this));
         let mut new_enum_index: u32 = 0;
-        Self::set_number_of_elements(this, VectorRehashEntry::size(data) as u32);
-        for e in rt::each(VectorRehashEntry::begin(data).__i, VectorRehashEntry::end(data).__i) {
+        Self::set_number_of_elements(this, VectorRehashEntry::size(&raw const data) as u32);
+        for e in
+            rt::each(VectorRehashEntry::begin_mut(&raw mut data).__i, VectorRehashEntry::end_mut(&raw mut data).__i)
+        {
             let new_entry = Self::add_internal(this, (*e).key, (*e).value, (*e).details);
             // TODO(v8::11388) Investigate ways of hoisting the branching needed to
             // select the correct meta table entry size (based on the capacity of the
@@ -1438,17 +1430,8 @@ impl SwissNameDictionary {
     }
 }
 
-impl Rehash<Isolate> for SwissNameDictionary {
-    #[inline(always)]
-    unsafe fn rehash(this: *mut Self, isolate: *mut Isolate) { SwissNameDictionary::rehash_isolate(this, isolate) }
-}
-
-impl Rehash<LocalIsolate> for SwissNameDictionary {
-    #[inline(always)]
-    unsafe fn rehash(this: *mut Self, isolate: *mut LocalIsolate) {
-        SwissNameDictionary::rehash_local_isolate(this, isolate)
-    }
-}
+rt::forward!(SwissNameDictionary as RehashWithIsolate<Isolate>: rehash(this: *mut Self, isolate: *mut Isolate) = Self::rehash_isolate);
+rt::forward!(SwissNameDictionary as RehashWithIsolate<LocalIsolate>: rehash(this: *mut Self, isolate: *mut LocalIsolate) = Self::rehash_local_isolate);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1461,10 +1444,10 @@ pub struct RehashEntry<IsolateT> {
 
 impl<IsolateT: Copy> RehashEntry<IsolateT> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).key = (*p1).key;
-        (*this).value = (*p1).value;
-        (*this).details = (*p1).details;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).key = (*other).key;
+        (*this).value = (*other).value;
+        (*this).details = (*other).details;
         this
     }
 }

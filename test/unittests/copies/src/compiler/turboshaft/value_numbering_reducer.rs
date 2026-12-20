@@ -4,12 +4,12 @@
 //
 // From src/compiler/turboshaft/value-numbering-reducer.h
 
-use crate::include::v8_internal::TagRange;
+use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::lib::array::array;
 use crate::lib::optional::optional;
-use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
-use crate::src::base::flags::Flags;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::flags::CheckMapsFlags;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
+use crate::src::base::template_meta_programming::list::List1GraphEmitter;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -21,15 +21,17 @@ use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
 use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
 use crate::src::compiler::simplified_operator::{
-    CheckMapsFlag, ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
+    ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, EmitProjectionReducerDuplicationOptimizationReducer, GraphEmitterValueNumberingReducer, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceDuplicationOptimizationReducer, AssemblerOpInterfaceValueNumberingReducer,
+    EmitProjectionReducer, GraphEmitter, ReducerBase, StackBottom,
 };
+use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{
-    Any, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, UntaggedUnionWord64, V, WordWithBits,
+    Any, CallTarget, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, V, Word32,
 };
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArgumentsLengthOpKind, ArrayAtomicRMWOp,
@@ -48,41 +50,41 @@ use crate::src::compiler::turboshaft::operations::{
     DeoptimizeIfOp, DeoptimizeOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOpKind, EnsureWritableFastElementsOp,
     ExternConvertAnyOp, FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp, FindOrderedHashEntryOpKind,
     Float64SameValueOp, FloatBinopOp, FloatBinopOpKind, FloatIsOp, FloatUnaryOp, FloatUnaryOpKind, FrameConstantOp,
-    FrameConstantOpKind, GenericBinopOp, GenericBinopOpKind, GenericUnopOp, GenericUnopOpKind,
+    FrameConstantOpKind, FrameStateOp, GenericBinopOp, GenericBinopOpKind, GenericUnopOp, GenericUnopOpKind,
     GetContinuationPreservedEmbedderDataOp, GlobalGetOp, GlobalSetOp, GotoOp, IsNullOp, IsRootConstantOp,
     JSStackCheckOp, JSStackCheckOpKind, LaneKind, LoadDataViewElementOp, LoadDictionaryFieldOp, LoadExternalPointerOp,
     LoadFieldByIndexOp, LoadMessageOp, LoadOp, LoadOpKind, LoadRootRegisterOp, LoadStackArgumentOp, LoadStackPointerOp,
-    LoadTrustedPointerOp, LoadTypedElementOp, MajorGCForCompilerTestingOp, MaybeGrowFastElementsOp, MemoryBarrierOp,
-    MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NewConsStringOp, NullOp,
-    NumericKind, ObjectIsNumericValueOp, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, OperationT,
+    LoadTrustedPointerOp, LoadTypedElementOp, MajorGCForCompilerTestingOp, MakeTupleOp, MaybeGrowFastElementsOp,
+    MemoryBarrierOp, MemoryCopyOp, MemoryFillOp, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NewConsStringOp,
+    NullOp, NumericKind, ObjectIsNumericValueOp, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects,
     OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind,
     ParameterOp, PauseOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProcessWasmArgumentOp, ProjectionOp, RetainOp,
-    ReturnOp, RootConstantOp, RuntimeAbortOp, SameValueOp, SameValueOpMode, SelectOp, SelectOpImplementation,
-    SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOpKind, Simd128BinopOp,
-    Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind, Simd128LaneMemoryOp,
-    Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp, Simd128LoadPairDeinterleaveOpKind, Simd128LoadTransformOp,
-    Simd128LoadTransformOpTransformKind, Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReduceOpKind, Simd128ReplaceLaneOp,
-    Simd128ReplaceLaneOpKind, Simd128ShiftOp, Simd128ShiftOpKind, Simd128ShuffleOp, Simd128ShuffleOpKind,
-    Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind, Simd128TestOp, Simd128TestOpKind,
-    Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind, Simd256ConstantOp, Simd256Extract128LaneOp,
-    Simd256LoadTransformOp, Simd256LoadTransformOpTransformKind, Simd256ShiftOp, Simd256ShiftOpKind, Simd256ShufdOp,
-    Simd256ShufpsOp, Simd256SplatOp, Simd256SplatOpKind, Simd256TernaryOp, Simd256TernaryOpKind, Simd256UnaryOp,
-    Simd256UnaryOpKind, Simd256UnpackOp, Simd256UnpackOpKind, SimdPack128To256Op, StackPointerGreaterThanOp,
-    StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp, StoreOp, StoreTypedElementOp, StringAsWtf16Op,
-    StringAtOp, StringAtOpKind, StringComparisonOp, StringComparisonOpKind, StringConcatOp, StringFromCodePointAtOp,
-    StringIndexOfOp, StringLengthOp, StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp,
-    StringPrepareForGetCodeUnitOp, StringSliceOp, StringSubstringOp, StringToCaseIntlOp, StringToCaseIntlOpKind,
-    StructAtomicRMWOp, StructGetOp, StructSetOp, StructSetOpKind, SwitchOp, SwitchOpCase, TSCallDescriptor,
-    TaggedBitcastOp, TaggedBitcastOpKind, TailCallOp, ToNumberOrNumericOp, TransitionAndStoreArrayElementOp,
-    TransitionAndStoreArrayElementOpKind, TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp,
-    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOpKind,
-    TypedArrayLengthOp, UnreachableOp, WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp,
-    WasmIncCoverageCounterOp, WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp,
-    WasmTypeCheckOp, WeakCollectionGetOp, Word32PairBinopOp, Word32PairBinopOpKind, Word64Add3Op,
-    Word64AddSub128BinopOp, Word64AddSub128BinopOpKind, Word64MulWideOp, Word64MulWideOpKind,
-    WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOpKind, WordBinopOp, WordBinopOpKind, WordUnaryOp,
-    WordUnaryOpKind,
+    ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOpMode, SelectOp,
+    SelectOpImplementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOpKind,
+    Simd128BinopOp, Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind,
+    Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp, Simd128LoadPairDeinterleaveOpKind,
+    Simd128LoadTransformOp, Simd128LoadTransformOpTransformKind, Simd128MoveLaneOp, Simd128ReduceOp,
+    Simd128ReduceOpKind, Simd128ReplaceLaneOp, Simd128ReplaceLaneOpKind, Simd128ShiftOp, Simd128ShiftOpKind,
+    Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind,
+    Simd128TestOp, Simd128TestOpKind, Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind,
+    Simd256ConstantOp, Simd256Extract128LaneOp, Simd256LoadTransformOp, Simd256LoadTransformOpTransformKind,
+    Simd256ShiftOp, Simd256ShiftOpKind, Simd256ShufdOp, Simd256ShufpsOp, Simd256SplatOp, Simd256SplatOpKind,
+    Simd256TernaryOp, Simd256TernaryOpKind, Simd256UnaryOp, Simd256UnaryOpKind, Simd256UnpackOp, Simd256UnpackOpKind,
+    SimdPack128To256Op, StackPointerGreaterThanOp, StackSlotOp, StaticAssertOp, StoreDataViewElementOp, StoreMessageOp,
+    StoreOp, StoreTypedElementOp, StringAsWtf16Op, StringAtOp, StringAtOpKind, StringComparisonOp,
+    StringComparisonOpKind, StringConcatOp, StringFromCodePointAtOp, StringIndexOfOp, StringLengthOp,
+    StringLocaleCompareIntlOp, StringOrOddballStrictEqualOp, StringPrepareForGetCodeUnitOp, StringSliceOp,
+    StringSubstringOp, StringToCaseIntlOp, StringToCaseIntlOpKind, StructAtomicRMWOp, StructGetOp, StructSetOp,
+    StructSetOpKind, SwitchOp, SwitchOpCase, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOpKind, TailCallOp,
+    ToNumberOrNumericOp, TransitionAndStoreArrayElementOp, TransitionAndStoreArrayElementOpKind,
+    TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
+    TruncateJSPrimitiveToUntaggedOpInputAssumptions, TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+    TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOpKind, TypedArrayLengthOp, UnreachableOp,
+    WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp,
+    WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp,
+    Word32PairBinopOp, Word32PairBinopOpKind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOpKind,
+    Word64MulWideOp, Word64MulWideOpKind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOpKind, WordBinopOp,
+    WordBinopOpKind, WordUnaryOp, WordUnaryOpKind,
 };
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
@@ -90,7 +92,7 @@ use crate::src::compiler::turboshaft::representations::{
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    DisableValueNumbering, ScopeCounter, ValueNumberingReducerValueNumberingReducer,
+    DisableValueNumbering, ScopeCounter, ValueNumberingReducer,
 };
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
@@ -100,6 +102,7 @@ use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, ObjectConversion};
 use crate::src::roots::roots::RootIndex;
@@ -113,13 +116,15 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assem
 impl DisableValueNumbering {
     #[inline]
     pub unsafe fn from_assembler(
-        reducer: *mut DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
+        reducer: *mut DuplicationOptimizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>,
+        >,
     ) -> Self {
         Self { scopes: std::ptr::null_mut::<ScopeCounter>() }
     }
 }
 
-impl ValueNumberingReducerValueNumberingReducer {
+impl ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer> {
     #[inline]
     pub unsafe fn asm(this: *mut Self) -> *mut AssemblerValueNumberingReducer {
         (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerValueNumberingReducer
@@ -128,10 +133,7 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_abort_csa_dcheck_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_abort_csa_dcheck_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_abort_csa_dcheck_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<AbortCSADcheckOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -139,7 +141,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             AbortCSADcheckOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -151,35 +153,33 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: AllocationAlignment,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_allocate_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_allocate_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<AllocateOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AllocateOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            AllocateOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_any_convert_extern_op_index(
         this: *mut Self,
         args: OpIndex,
-        args_2: StrongAlias<SharedFlagTag, bool>,
+        args_2: SharedFlag,
         args_3: bool,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_any_convert_extern_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_any_convert_extern_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<AnyConvertExternOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -187,18 +187,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             AnyConvertExternOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_arguments_length_2(this: *mut Self, args: ArgumentsLengthOpKind, args_2: i32) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_arguments_length_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_arguments_length_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<ArgumentsLengthOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -206,7 +207,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ArgumentsLengthOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -219,21 +220,11 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: OptionalOpIndex,
         args_5: AtomicRMWOpBinOp,
         args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
+        args_7: SharedFlag,
         args_8: AtomicMemoryOrder,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_array_atomic_rmw_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_array_atomic_rmw_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
         Self::update_epoch_2::<ArrayAtomicRMWOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -241,7 +232,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             ArrayAtomicRMWOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -253,25 +244,28 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: *const ArrayType,
         args_4: bool,
         args_5: optional<u8>,
-        args_6: StrongAlias<SharedFlagTag, bool>,
+        args_6: SharedFlag,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_array_get_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_array_get_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+            );
         Self::update_epoch_2::<ArrayGetOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<ArrayGetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            ArrayGetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -280,16 +274,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args: OpIndex,
         args_2: OptionalOpIndex,
         args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
+        args_4: SharedFlag,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_array_length_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_array_length_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch_2::<ArrayLengthOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -297,7 +285,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             ArrayLengthOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -308,30 +296,33 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: ValueType,
-        args_5: StrongAlias<SharedFlagTag, bool>,
+        args_5: SharedFlag,
         args_6: optional<u8>,
         args_7: WriteBarrierKind,
         args_8: ArraySetOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_array_set_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_array_set_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+            );
         Self::update_epoch_2::<ArraySetOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<ArraySetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            ArraySetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -343,13 +334,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: TrapId,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_assert_not_null_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_assert_not_null_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<AssertNotNullOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -357,7 +349,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             AssertNotNullOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -368,18 +360,21 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: ZoneCompactSet<MapRef>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_assume_map_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_assume_map_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<AssumeMapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<AssumeMapOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            AssumeMapOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -396,25 +391,28 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_9: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_atomic_rmw_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_atomic_rmw_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+                args_9,
+            );
         Self::update_epoch_2::<AtomicRMWOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<AtomicRMWOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            AtomicRMWOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -430,17 +428,18 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_8: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_atomic_word32_pair_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_atomic_word32_pair_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+            );
         Self::update_epoch_2::<AtomicWord32PairOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -448,7 +447,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             AtomicWord32PairOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -461,20 +460,16 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: BigIntBinopOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_bigint_binop_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_bigint_binop_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<BigIntBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BigIntBinopOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            BigIntBinopOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -485,12 +480,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: BigIntComparisonOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_bigint_comparison_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_bigint_comparison_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<BigIntComparisonOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -498,25 +494,23 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             BigIntComparisonOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_bigint_unary_op_index(this: *mut Self, args: OpIndex, args_2: BigIntUnaryOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_bigint_unary_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_bigint_unary_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<BigIntUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<BigIntUnaryOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            BigIntUnaryOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -526,11 +520,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_bitcast_word32_pair_to_float64_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_bitcast_word32_pair_to_float64_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<BitcastWord32PairToFloat64Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -538,27 +528,20 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             BitcastWord32PairToFloat64Op,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_branch_word32_2(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: V<Word32>,
         args_2: *mut Block,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_branch_3(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_branch_3(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4).base;
         Self::update_epoch::<BranchOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -569,22 +552,23 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_call_3(
         this: *mut Self,
-        args: V<UntaggedUnionWord64>,
+        args: V<CallTarget>,
         args_2: OptionalV<LazyFrameState>,
         args_3: Vector<OpIndex>,
         args_4: *const TSCallDescriptor,
         args_5: OpEffects,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_call_3(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3.to_op_index_vector(),
-            args_4,
-            args_5,
-        )
-        .base;
+        let result =
+            ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_call_3(
+                this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+                args,
+                args_2,
+                args_3.to_op_index_vector(),
+                args_4,
+                args_5,
+            )
+            .base;
         Self::update_epoch_2::<CallOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -595,10 +579,7 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_catch_block_begin_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_catch_block_begin(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_catch_block_begin_3(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>).base;
         Self::update_epoch::<CatchBlockBeginOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -616,21 +597,24 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_change_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_change_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+            );
         Self::update_epoch::<ChangeOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ChangeOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ChangeOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -643,14 +627,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_change_or_deopt_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_change_or_deopt_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<ChangeOrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -658,7 +635,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ChangeOrDeoptOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -670,12 +647,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_check_equals_internalized_string_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_check_equals_internalized_string_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<CheckEqualsInternalizedStringOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -683,7 +655,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             CheckEqualsInternalizedStringOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -699,16 +671,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_7: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_check_homomorphic_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_check_homomorphic_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::update_epoch::<CheckHomomorphicOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -716,18 +679,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             CheckHomomorphicOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_check_maglev_type_op_index(this: *mut Self, args: OpIndex, args_2: NodeType) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_check_maglev_type_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_check_maglev_type_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<CheckMaglevTypeOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -735,7 +694,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             CheckMaglevTypeOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -746,26 +705,29 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
+        args_5: CheckMapsFlags,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_check_maps_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_check_maps_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+            );
         Self::update_epoch::<CheckMapsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CheckMapsOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            CheckMapsOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -777,13 +739,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: bool,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_check_turboshaft_type_of_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_check_turboshaft_type_of_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<CheckTurboshaftTypeOfOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -791,7 +747,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             CheckTurboshaftTypeOfOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -803,12 +759,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Handle<FeedbackCell>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_checked_closure_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_checked_closure_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<CheckedClosureOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -816,15 +767,17 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             CheckedClosureOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_comment_2(this: *mut Self, args: *const i8) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result =
-            GraphEmitterValueNumberingReducer::reduce_comment_3(this as *mut GraphEmitterValueNumberingReducer, args);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_comment_3(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            args,
+        );
         Self::update_epoch::<CommentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -840,23 +793,20 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: ZoneCompactSet<MapRef>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_compare_maps_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_compare_maps_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<CompareMapsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<CompareMapsOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            CompareMapsOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_comparison_op_index(
+    pub unsafe fn reduce_comparison_op_index_2(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -864,20 +814,23 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_comparison_3(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_comparison_3(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<ComparisonOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ComparisonOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ComparisonOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -887,18 +840,21 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: ConstantOpStorage,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_constant_3::<ConstantOpStorage>(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_constant_3::<
+                ConstantOpStorage,
+            >(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2
+            );
         Self::update_epoch::<ConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConstantOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ConstantOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -909,19 +865,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: ConvertOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<ConvertOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ConvertOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ConvertOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -933,13 +892,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: ConvertReceiverMode,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_js_primitive_to_object_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_js_primitive_to_object_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<ConvertJSPrimitiveToObjectOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -947,7 +900,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ConvertJSPrimitiveToObjectOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -959,12 +912,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_js_primitive_to_untagged_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_js_primitive_to_untagged_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<ConvertJSPrimitiveToUntaggedOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -972,7 +920,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ConvertJSPrimitiveToUntaggedOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -987,15 +935,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_js_primitive_to_untagged_or_deopt_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_js_primitive_to_untagged_or_deopt_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<ConvertJSPrimitiveToUntaggedOrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1003,7 +943,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ConvertJSPrimitiveToUntaggedOrDeoptOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1017,14 +957,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: CheckForMinusZeroMode,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_untagged_to_js_primitive_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_untagged_to_js_primitive_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<ConvertUntaggedToJSPrimitiveOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1032,7 +965,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ConvertUntaggedToJSPrimitiveOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1046,14 +979,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_convert_word_to_smi_or_deopt_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_convert_word_to_smi_or_deopt_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<ConvertWordToSmiOrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1061,35 +987,43 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ConvertWordToSmiOrDeoptOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_dead_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_dead_2(this as *mut GraphEmitterValueNumberingReducer);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_dead_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+        );
         Self::update_epoch::<DeadOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DeadOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            DeadOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_debug_break_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
         let result =
-            GraphEmitterValueNumberingReducer::reduce_debug_break_2(this as *mut GraphEmitterValueNumberingReducer);
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_debug_break_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            );
         Self::update_epoch::<DebugBreakOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DebugBreakOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            DebugBreakOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1100,19 +1034,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_debug_print_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_debug_print_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<DebugPrintOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<DebugPrintOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            DebugPrintOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1122,11 +1059,12 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: *const DeoptimizeParameters,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_deoptimize_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_deoptimize_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<DeoptimizeOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1143,20 +1081,21 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: *const DeoptimizeParameters,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_deoptimize_if_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_deoptimize_if_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<DeoptimizeIfOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
         Self::add_or_find_deoptimize_if_op::<
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1167,11 +1106,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: DoubleArrayMinMaxOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_double_array_min_max_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_double_array_min_max_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<DoubleArrayMinMaxOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1179,7 +1114,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             DoubleArrayMinMaxOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1190,11 +1125,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_ensure_writable_fast_elements_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_ensure_writable_fast_elements_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<EnsureWritableFastElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1202,18 +1133,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             EnsureWritableFastElementsOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_extern_convert_any_op_index(this: *mut Self, args: OpIndex, args_2: bool) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_extern_convert_any_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_extern_convert_any_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<ExternConvertAnyOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1221,7 +1148,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ExternConvertAnyOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1236,15 +1163,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: ConstVector<RegisterRepresentation>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_fast_api_call_2(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            V::<Object>::from_op_index(args_2),
-            args_3,
-            args_4.to_op_index_vector(),
-            args_5,
-            args_6,
-        );
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_fast_api_call_2(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, V::<Object>::from_op_index(args_2), args_3, args_4.to_op_index_vector(), args_5, args_6);
         Self::update_epoch::<FastApiCallOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1260,12 +1179,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: FindOrderedHashEntryOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_find_ordered_hash_entry_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_find_ordered_hash_entry_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch_2::<FindOrderedHashEntryOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1273,18 +1187,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             FindOrderedHashEntryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_float64_same_value_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_float64_same_value_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_float64_same_value_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<Float64SameValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1292,12 +1202,12 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Float64SameValueOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_float_binop_op_index(
+    pub unsafe fn reduce_float_binop_op_index_2(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -1305,20 +1215,23 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: FloatRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_float_binop_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_float_binop_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<FloatBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatBinopOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            FloatBinopOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1329,19 +1242,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: FloatRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_float_is_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_float_is_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<FloatIsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatIsOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            FloatIsOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1352,28 +1268,32 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: FloatRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_float_unary_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_float_unary_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<FloatUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<FloatUnaryOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            FloatUnaryOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_frame_constant_2(this: *mut Self, args: FrameConstantOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_frame_constant_3(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_frame_constant_3(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch::<FrameConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1381,7 +1301,59 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             FrameConstantOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_frame_state_2(
+        this: *mut Self,
+        args: ConstVector<OpIndex>,
+        args_2: bool,
+        args_3: *const FrameStateData,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_frame_state_4(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
+        Self::update_epoch::<FrameStateOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            FrameStateOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_frame_state_3(
+        this: *mut Self,
+        args: Vector<OpIndex>,
+        args_2: bool,
+        args_3: *const FrameStateData,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_frame_state_5(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
+        Self::update_epoch::<FrameStateOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            FrameStateOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1393,19 +1365,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
         args_4: OpIndex,
         args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_6: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_generic_binop_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_generic_binop_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5, args_6).base;
         Self::update_epoch::<GenericBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1420,18 +1383,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: GenericUnopOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_generic_unop_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_generic_unop_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5).base;
         Self::update_epoch::<GenericUnopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1442,9 +1397,7 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_get_continuation_preserved_embedder_data_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_get_continuation_preserved_embedder_data_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_get_continuation_preserved_embedder_data_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>);
         Self::update_epoch::<GetContinuationPreservedEmbedderDataOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1452,25 +1405,28 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             GetContinuationPreservedEmbedderDataOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_global_get_op_index(this: *mut Self, args: OpIndex, args_2: *const WasmGlobal) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_global_get_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_global_get_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<GlobalGetOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<GlobalGetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            GlobalGetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1481,30 +1437,34 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: *const WasmGlobal,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_global_set_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_global_set_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<GlobalSetOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<GlobalSetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            GlobalSetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_goto_2(this: *mut Self, args: *mut Block, args_2: bool) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_goto_3(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-        )
-        .base;
+        let result =
+            ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_goto_3(
+                this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+                args,
+                args_2,
+            )
+            .base;
         Self::update_epoch::<GotoOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1515,8 +1475,8 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_is_null_op_index(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_is_null_2(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_is_null_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
         );
@@ -1524,19 +1484,17 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<IsNullOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            IsNullOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_is_root_constant_2(this: *mut Self, args: OpIndex, args_2: RootIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_is_root_constant_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_is_root_constant_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<IsRootConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1544,7 +1502,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             IsRootConstantOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1556,12 +1514,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: JSStackCheckOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_js_stack_check_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_js_stack_check_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch_2::<JSStackCheckOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1569,7 +1528,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             JSStackCheckOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1585,8 +1544,8 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_7: u8,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_3::<{ OperationT::<LoadOp>::OPCODE as u8 }>(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_3(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
             args_3,
@@ -1599,9 +1558,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_load_op::<AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_load_op::<
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1614,14 +1574,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: ExternalArrayType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_data_view_element_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_data_view_element_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<LoadDataViewElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1629,7 +1582,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadDataViewElementOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1644,22 +1597,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_9: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_load_dictionary_field_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_load_dictionary_field_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9).base;
         Self::update_epoch::<LoadDictionaryFieldOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1668,13 +1609,13 @@ impl ValueNumberingReducerValueNumberingReducer {
     }
 
     #[inline]
-    pub unsafe fn reduce_load_external_pointer_op_index(this: *mut Self, args: OpIndex, args_2: TagRange) -> OpIndex {
+    pub unsafe fn reduce_load_external_pointer_op_index(
+        this: *mut Self,
+        args: OpIndex,
+        args_2: CppHeapPointerTagRange,
+    ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_external_pointer_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_external_pointer_args_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<LoadExternalPointerOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1682,18 +1623,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadExternalPointerOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_load_field_by_index_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_field_by_index_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_field_by_index_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<LoadFieldByIndexOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1701,32 +1638,32 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadFieldByIndexOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_load_message_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_message_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_message_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<LoadMessageOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<LoadMessageOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            LoadMessageOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_load_root_register_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_root_register_3(
-            this as *mut GraphEmitterValueNumberingReducer,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_root_register_3(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            );
         Self::update_epoch::<LoadRootRegisterOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1734,18 +1671,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadRootRegisterOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_load_stack_argument_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_stack_argument_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_stack_argument_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<LoadStackArgumentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1753,16 +1686,17 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadStackArgumentOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_load_stack_pointer_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_stack_pointer_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_stack_pointer_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            );
         Self::update_epoch::<LoadStackPointerOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1770,7 +1704,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadStackPointerOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1780,18 +1714,11 @@ impl ValueNumberingReducerValueNumberingReducer {
         args: OpIndex,
         args_2: OpIndex,
         args_3: LoadOpKind,
-        args_4: TagRange,
+        args_4: CppHeapPointerTagRange,
         args_5: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_trusted_pointer_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_trusted_pointer_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch_2::<LoadTrustedPointerOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1799,7 +1726,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             LoadTrustedPointerOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1813,14 +1740,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: ExternalArrayType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_load_typed_element_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_load_typed_element_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<LoadTypedElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1828,16 +1748,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             LoadTypedElementOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_major_gc_for_compiler_testing_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_major_gc_for_compiler_testing_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_major_gc_for_compiler_testing_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>);
         Self::update_epoch::<MajorGCForCompilerTestingOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1845,7 +1763,41 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             MajorGCForCompilerTestingOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_make_tuple_any(this: *mut Self, args: ConstVector<V<Any>>) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_make_tuple_vector_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
+        Self::update_epoch::<MakeTupleOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            MakeTupleOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_make_tuple_op_index(this: *mut Self, args: Vector<OpIndex>) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_make_tuple_vector_op_index_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
+        Self::update_epoch::<MakeTupleOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            MakeTupleOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1861,16 +1813,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_7: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_maybe_grow_fast_elements_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_maybe_grow_fast_elements_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::update_epoch::<MaybeGrowFastElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1878,17 +1821,18 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             MaybeGrowFastElementsOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_memory_barrier_2(this: *mut Self, args: AtomicMemoryOrder) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_memory_barrier_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_memory_barrier_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch::<MemoryBarrierOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1896,44 +1840,50 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             MemoryBarrierOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_memory_copy_2(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_memory_copy_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_memory_copy_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<MemoryCopyOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MemoryCopyOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            MemoryCopyOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_memory_fill_2(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_memory_fill_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_memory_fill_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<MemoryFillOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<MemoryFillOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            MemoryFillOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1944,12 +1894,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_new_arguments_elements_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_new_arguments_elements_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<NewArgumentsElementsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -1957,7 +1902,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             NewArgumentsElementsOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -1969,19 +1914,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: AllocationType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_new_array_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_new_array_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<NewArrayOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NewArrayOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            NewArrayOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -1992,12 +1940,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_new_cons_string_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_new_cons_string_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<NewConsStringOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2005,22 +1948,26 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             NewConsStringOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_null_2(this: *mut Self, args: ValueType) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result =
-            GraphEmitterValueNumberingReducer::reduce_null_2(this as *mut GraphEmitterValueNumberingReducer, args);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_null_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            args,
+        );
         Self::update_epoch::<NullOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<NullOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            NullOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -2031,19 +1978,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: ObjectIsOpInputAssumptions,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_object_is_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_object_is_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<ObjectIsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ObjectIsOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ObjectIsOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -2054,12 +2004,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: FloatRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_object_is_numeric_value_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_object_is_numeric_value_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<ObjectIsNumericValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2067,26 +2012,30 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ObjectIsNumericValueOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_osr_value_2(this: *mut Self, args: i32) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result =
-            GraphEmitterValueNumberingReducer::reduce_osr_value_2(this as *mut GraphEmitterValueNumberingReducer, args);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_osr_value_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            args,
+        );
         Self::update_epoch::<OsrValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<OsrValueOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            OsrValueOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_overflow_checked_binop_op_index(
+    pub unsafe fn reduce_overflow_checked_binop_op_index_2(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -2094,13 +2043,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_overflow_checked_binop_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_overflow_checked_binop_args_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<OverflowCheckedBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2108,7 +2051,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             OverflowCheckedBinopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2120,12 +2063,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_overflow_checked_unary_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_overflow_checked_unary_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<OverflowCheckedUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2133,7 +2071,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             OverflowCheckedUnaryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2145,8 +2083,8 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: *const i8,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_parameter_3(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_parameter_3(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
             args_3,
@@ -2155,32 +2093,34 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ParameterOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ParameterOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_pause_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_pause_2(this as *mut GraphEmitterValueNumberingReducer);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_pause_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+        );
         Self::update_epoch::<PauseOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<PauseOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            PauseOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_pending_loop_phi_2(this: *mut Self, args: OpIndex, args_2: RegisterRepresentation) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_pending_loop_phi_3(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-        );
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_pending_loop_phi_3(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2);
         Self::update_epoch::<PendingLoopPhiOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2191,28 +2131,27 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_phi_2(this: *mut Self, args: ConstVector<OpIndex>, args_2: RegisterRepresentation) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_phi_3(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-        );
+        let result =
+            ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_phi_3(
+                this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<PhiOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<PhiOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            PhiOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_prepare_for_loop_op_index(this: *mut Self, args: OpIndex, args_2: FeedbackSource) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_prepare_for_loop_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_prepare_for_loop_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<PrepareForLoopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2220,18 +2159,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             PrepareForLoopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_process_wasm_argument_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_process_wasm_argument_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_process_wasm_argument_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<ProcessWasmArgumentOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2239,7 +2174,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             ProcessWasmArgumentOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2251,40 +2186,47 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: RegisterRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_projection_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_projection_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<ProjectionOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ProjectionOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ProjectionOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_retain_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result =
-            GraphEmitterValueNumberingReducer::reduce_retain_2(this as *mut GraphEmitterValueNumberingReducer, args);
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_retain_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            args,
+        );
         Self::update_epoch_retain_op(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<RetainOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            RetainOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_return_op_index(this: *mut Self, args: OpIndex, args_2: Vector<OpIndex>) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_return_2(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_return_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
         );
@@ -2298,10 +2240,11 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_root_constant_2(this: *mut Self, args: RootIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_root_constant_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_root_constant_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch::<RootConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2309,17 +2252,57 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             RootConstantOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_rtt_canon_op_index(this: *mut Self, args: OpIndex, args_2: ModuleTypeIndex) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_rtt_canon_args_op_index_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
+        Self::update_epoch::<RttCanonOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            RttCanonOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_rtt_canon_fixed_array(
+        this: *mut Self,
+        args: V<FixedArray>,
+        args_2: ModuleTypeIndex,
+    ) -> OpIndex {
+        let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_rtt_canon_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
+        Self::update_epoch::<RttCanonOp>(this, next_index);
+        if should_skip_optimization_step() {
+            return result;
+        }
+        Self::add_or_find::<
+            RttCanonOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_runtime_abort_2(this: *mut Self, args: AbortReason) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_runtime_abort_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_runtime_abort_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch::<RuntimeAbortOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2327,7 +2310,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             RuntimeAbortOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2339,19 +2322,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: SameValueOpMode,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_same_value_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_same_value_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<SameValueOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SameValueOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            SameValueOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -2365,8 +2351,8 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: SelectOpImplementation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_select_2(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_select_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
             args_3,
@@ -2378,18 +2364,17 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<SelectOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            SelectOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_set_continuation_preserved_embedder_data_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_set_continuation_preserved_embedder_data_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_set_continuation_preserved_embedder_data_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<SetContinuationPreservedEmbedderDataOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2397,17 +2382,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             SetContinuationPreservedEmbedderDataOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_set_stack_pointer_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_set_stack_pointer_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_set_stack_pointer_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<SetStackPointerOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2415,7 +2397,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             SetStackPointerOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2428,20 +2410,23 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_shift_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_shift_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<ShiftOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<ShiftOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            ShiftOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -2452,12 +2437,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Simd128BinopOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_binop_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_binop_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd128BinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2465,17 +2451,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128BinopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd128_constant_u8(this: *mut Self, args: array<u8, 16>) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_constant_2::<array<u8, 16>>(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_constant_2::<
+                array<u8, 16>,
+            >(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args
+            );
         Self::update_epoch::<Simd128ConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2483,7 +2471,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ConstantOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2495,12 +2483,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: u8,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_extract_lane_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_extract_lane_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<Simd128ExtractLaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2508,7 +2491,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ExtractLaneOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2525,17 +2508,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_8: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_lane_memory_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_lane_memory_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
         Self::update_epoch_2::<Simd128LaneMemoryOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2543,7 +2516,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             Simd128LaneMemoryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2556,13 +2529,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: Simd128LoadPairDeinterleaveOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_load_pair_deinterleave_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_load_pair_deinterleave_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch_2::<Simd128LoadPairDeinterleaveOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2570,7 +2537,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             Simd128LoadPairDeinterleaveOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2584,14 +2551,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_load_transform_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_load_transform_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch_2::<Simd128LoadTransformOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2599,7 +2559,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             Simd128LoadTransformOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2613,14 +2573,15 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: u8,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_move_lane_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_move_lane_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+            );
         Self::update_epoch::<Simd128MoveLaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2628,18 +2589,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128MoveLaneOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd128_reduce_2(this: *mut Self, args: OpIndex, args_2: Simd128ReduceOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_reduce_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_reduce_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<Simd128ReduceOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2647,7 +2609,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ReduceOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2660,13 +2622,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: u8,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_replace_lane_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_replace_lane_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<Simd128ReplaceLaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2674,7 +2630,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ReplaceLaneOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2686,12 +2642,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Simd128ShiftOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_shift_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_shift_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd128ShiftOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2699,7 +2656,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ShiftOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2712,13 +2669,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: array<u8, 16>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_shuffle_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_shuffle_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<Simd128ShuffleOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2726,18 +2684,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128ShuffleOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd128_splat_op_index(this: *mut Self, args: OpIndex, args_2: Simd128SplatOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_splat_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_splat_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<Simd128SplatOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2745,7 +2704,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128SplatOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2758,13 +2717,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: Simd128TernaryOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_ternary_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_ternary_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<Simd128TernaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2772,35 +2732,34 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128TernaryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd128_test_op_index(this: *mut Self, args: OpIndex, args_2: Simd128TestOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_test_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_test_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<Simd128TestOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Simd128TestOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            Simd128TestOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd128_unary_op_index(this: *mut Self, args: OpIndex, args_2: Simd128UnaryOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd128_unary_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd128_unary_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<Simd128UnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2808,7 +2767,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd128UnaryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2820,12 +2779,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Simd256BinopOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_binop_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_binop_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Simd256BinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2833,17 +2793,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256BinopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_constant_2(this: *mut Self, args: array<u8, 32>) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_constant_2::<array<u8, 32>>(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_constant_2::<
+                array<u8, 32>,
+            >(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args
+            );
         Self::update_epoch::<Simd256ConstantOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2851,18 +2813,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256ConstantOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_extract128_lane_op_index(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_extract128_lane_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_extract128_lane_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<Simd256Extract128LaneOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2870,7 +2828,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256Extract128LaneOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2884,14 +2842,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: i32,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_load_transform_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_load_transform_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch_2::<Simd256LoadTransformOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2899,7 +2850,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             Simd256LoadTransformOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2911,12 +2862,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Simd256ShiftOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_shift_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_shift_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<Simd256ShiftOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2924,18 +2870,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256ShiftOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_shufd_2(this: *mut Self, args: OpIndex, args_2: u8) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_shufd_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_shufd_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<Simd256ShufdOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2943,19 +2885,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256ShufdOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_shufps_2(this: *mut Self, args: OpIndex, args_2: OpIndex, args_3: u8) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_shufps_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_shufps_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<Simd256ShufpsOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2963,18 +2900,19 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256ShufpsOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_splat_2(this: *mut Self, args: OpIndex, args_2: Simd256SplatOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_splat_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_splat_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<Simd256SplatOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -2982,7 +2920,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256SplatOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -2995,13 +2933,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: Simd256TernaryOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_ternary_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_ternary_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<Simd256TernaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3009,18 +2941,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256TernaryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd256_unary_2(this: *mut Self, args: OpIndex, args_2: Simd256UnaryOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_unary_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_unary_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<Simd256UnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3028,7 +2956,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256UnaryOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3040,12 +2968,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Simd256UnpackOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd256_unpack_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd256_unpack_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<Simd256UnpackOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3053,18 +2976,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Simd256UnpackOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_simd_pack128_to256_2(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_simd_pack128_to256_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_simd_pack128_to256_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<SimdPack128To256Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3072,7 +2991,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             SimdPack128To256Op,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3083,11 +3002,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: StackCheckKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_stack_pointer_greater_than_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_stack_pointer_greater_than_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<StackPointerGreaterThanOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3095,36 +3010,40 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StackPointerGreaterThanOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_stack_slot_2(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_stack_slot_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_stack_slot_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<StackSlotOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StackSlotOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            StackSlotOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_static_assert_op_index(this: *mut Self, args: OpIndex, args_2: *const i8) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_static_assert_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_static_assert_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+            );
         Self::update_epoch::<StaticAssertOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3132,7 +3051,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StaticAssertOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3152,8 +3071,8 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_11: TrustedPointerTag,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_store_3(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_store_3(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
             args_3,
@@ -3170,9 +3089,11 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<StoreOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            StoreOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -3186,15 +3107,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: ExternalArrayType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_store_data_view_element_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_store_data_view_element_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<StoreDataViewElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3202,18 +3115,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StoreDataViewElementOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_store_message_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_store_message_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_store_message_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<StoreMessageOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3221,7 +3130,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StoreMessageOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3236,15 +3145,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: ExternalArrayType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_store_typed_element_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_store_typed_element_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<StoreTypedElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3252,17 +3153,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StoreTypedElementOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_string_as_wtf16_2(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_as_wtf16_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_as_wtf16_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<StringAsWtf16Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3270,7 +3168,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringAsWtf16Op,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3282,19 +3180,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: StringAtOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_at_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_at_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<StringAtOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringAtOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            StringAtOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -3305,12 +3206,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: StringComparisonOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_comparison_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_comparison_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<StringComparisonOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3318,7 +3214,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringComparisonOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3330,12 +3226,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_concat_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_concat_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<StringConcatOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3343,7 +3234,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringConcatOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3354,11 +3245,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_from_code_point_at_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_from_code_point_at_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<StringFromCodePointAtOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3366,7 +3253,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringFromCodePointAtOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3378,12 +3265,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_index_of_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_index_of_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<StringIndexOfOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3391,17 +3273,18 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringIndexOfOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_string_length_op_index(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_length_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_length_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch::<StringLengthOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3409,7 +3292,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringLengthOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3422,20 +3305,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: OpIndex,
         args_5: OpIndex,
         args_6: OpIndex,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_7: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_string_locale_compare_intl_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_string_locale_compare_intl_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5, args_6, args_7).base;
         Self::update_epoch::<StringLocaleCompareIntlOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3450,11 +3323,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_or_oddball_strict_equal_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_or_oddball_strict_equal_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<StringOrOddballStrictEqualOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3462,17 +3331,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringOrOddballStrictEqualOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_string_prepare_for_get_code_unit_2(this: *mut Self, args: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_prepare_for_get_code_unit_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_prepare_for_get_code_unit_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<StringPrepareForGetCodeUnitOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3488,19 +3354,16 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_slice_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_slice_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<StringSliceOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<StringSliceOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            StringSliceOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -3511,12 +3374,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_string_substring_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_string_substring_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<StringSubstringOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3524,7 +3382,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             StringSubstringOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3535,18 +3393,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: StringToCaseIntlOpKind,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_string_to_case_intl_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_string_to_case_intl_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5).base;
         Self::update_epoch::<StringToCaseIntlOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3568,18 +3418,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_9: AtomicMemoryOrder,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_struct_atomic_rmw_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_struct_atomic_rmw_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9);
         Self::update_epoch_2::<StructAtomicRMWOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3587,7 +3426,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             StructAtomicRMWOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3604,24 +3443,27 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_8: optional<u8>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_struct_get_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_struct_get_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+            );
         Self::update_epoch_2::<StructGetOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<StructGetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            StructGetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -3639,45 +3481,41 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_10: StructSetOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_struct_set_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-            args_8,
-            args_9,
-            args_10,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_struct_set_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+                args_5,
+                args_6,
+                args_7,
+                args_8,
+                args_9,
+                args_10,
+            );
         Self::update_epoch_2::<StructSetOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find_2::<StructSetOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find_2::<
+            StructSetOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_switch_word32(
         this: *mut Self,
-        args: V<WordWithBits<32>>,
+        args: V<Word32>,
         args_2: Vector<SwitchOpCase>,
         args_3: *mut Block,
         args_4: BranchHint,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_switch_2(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_switch_2(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4).base;
         Self::update_epoch::<SwitchOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3694,13 +3532,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: TaggedBitcastOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_tagged_bitcast_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_tagged_bitcast_args_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch_2::<TaggedBitcastOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3708,7 +3540,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             TaggedBitcastOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3720,12 +3552,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: *const TSCallDescriptor,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_tail_call_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_tail_call_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<TailCallOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3740,18 +3573,10 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: OpIndex,
         args_3: OpIndex,
         args_4: ObjectConversion,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: LazyDeoptOnThrow,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = ReducerBase::<GraphEmitterValueNumberingReducer>::reduce_to_number_or_numeric_op_index(
-            this as *mut ReducerBase<GraphEmitterValueNumberingReducer>,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        )
-        .base;
+        let result = ReducerBase::<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>::reduce_to_number_or_numeric_op_index(this as *mut ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>, args, args_2, args_3, args_4, args_5).base;
         Self::update_epoch::<ToNumberOrNumericOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3770,15 +3595,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_6: MaybeHandle<Map>,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_transition_and_store_array_element_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_transition_and_store_array_element_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6);
         Self::update_epoch::<TransitionAndStoreArrayElementOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3786,7 +3603,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TransitionAndStoreArrayElementOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3797,11 +3614,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: ElementsTransition,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_transition_elements_kind_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_transition_elements_kind_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<TransitionElementsKindOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3809,7 +3622,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TransitionElementsKindOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3822,13 +3635,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: ElementsTransitionWithMultipleSources,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_transition_elements_kind_or_check_map_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_transition_elements_kind_or_check_map_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<TransitionElementsKindOrCheckMapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3836,7 +3643,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TransitionElementsKindOrCheckMapOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3849,8 +3656,8 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: TrapId,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_trap_if_2(
-            this as *mut GraphEmitterValueNumberingReducer,
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_trap_if_2(
+            this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
             args,
             args_2,
             args_3,
@@ -3860,9 +3667,11 @@ impl ValueNumberingReducerValueNumberingReducer {
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TrapIfOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            TrapIfOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -3873,12 +3682,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_truncate_js_primitive_to_untagged_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_truncate_js_primitive_to_untagged_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<TruncateJSPrimitiveToUntaggedOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3886,7 +3690,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TruncateJSPrimitiveToUntaggedOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3899,13 +3703,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: FeedbackSource,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_truncate_js_primitive_to_word32_or_deopt_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_truncate_js_primitive_to_word32_or_deopt_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4);
         Self::update_epoch::<TruncateJSPrimitiveToWord32OrDeoptOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3913,7 +3711,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TruncateJSPrimitiveToWord32OrDeoptOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3926,30 +3724,29 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_try_change_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_try_change_op_index(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<TryChangeOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<TryChangeOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            TryChangeOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_typed_array_length_op_index(this: *mut Self, args: OpIndex, args_2: ElementsKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_typed_array_length_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_typed_array_length_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<TypedArrayLengthOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3957,7 +3754,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             TypedArrayLengthOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -3965,7 +3762,9 @@ impl ValueNumberingReducerValueNumberingReducer {
     pub unsafe fn reduce_unreachable_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
         let result =
-            GraphEmitterValueNumberingReducer::reduce_unreachable_3(this as *mut GraphEmitterValueNumberingReducer);
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_unreachable_3(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            );
         Self::update_epoch::<UnreachableOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3981,12 +3780,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: *const ArrayType,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_allocate_array_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_allocate_array_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<WasmAllocateArrayOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -3994,7 +3788,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmAllocateArrayOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4006,12 +3800,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: ModuleTypeIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_allocate_struct_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_allocate_struct_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3);
         Self::update_epoch::<WasmAllocateStructOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4019,16 +3808,17 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmAllocateStructOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_wasm_fx_arg_buffer_2(this: *mut Self) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_fx_arg_buffer_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_fx_arg_buffer_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+            );
         Self::update_epoch::<WasmFXArgBufferOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4036,17 +3826,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmFXArgBufferOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_wasm_inc_coverage_counter_2(this: *mut Self, args: usize) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_inc_coverage_counter_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_inc_coverage_counter_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args);
         Self::update_epoch::<WasmIncCoverageCounterOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4054,34 +3841,33 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmIncCoverageCounterOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_wasm_ref_func_op_index(this: *mut Self, args: OpIndex, args_2: u32) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_ref_func_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_ref_func_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<WasmRefFuncOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WasmRefFuncOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            WasmRefFuncOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_wasm_stack_check_2(this: *mut Self, args: JSStackCheckOpKind) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_stack_check_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_stack_check_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+            );
         Self::update_epoch_2::<WasmStackCheckOp, AssemblerValueNumberingReducer>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4089,7 +3875,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find_2::<
             WasmStackCheckOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4100,11 +3886,12 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_2: TrapId,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_trap_2::<OptionalOpIndex>(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_trap_2::<
+                OptionalOpIndex,
+            >(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2
+            );
         Self::update_epoch::<WasmTrapOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4115,11 +3902,7 @@ impl ValueNumberingReducerValueNumberingReducer {
     #[inline]
     pub unsafe fn reduce_wasm_type_annotation_op_index(this: *mut Self, args: OpIndex, args_2: ValueType) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_type_annotation_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_type_annotation_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<WasmTypeAnnotationOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4127,7 +3910,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmTypeAnnotationOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4140,13 +3923,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: WasmTypeCheckConfig,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_type_cast_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_type_cast_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<WasmTypeCastOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4154,7 +3938,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmTypeCastOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4166,12 +3950,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: WasmTypeCheckConfig,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_wasm_type_check_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_wasm_type_check_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<WasmTypeCheckOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4179,18 +3964,14 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WasmTypeCheckOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
     pub unsafe fn reduce_weak_collection_get_op_index(this: *mut Self, args: OpIndex, args_2: OpIndex) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_weak_collection_get_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_weak_collection_get_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2);
         Self::update_epoch::<WeakCollectionGetOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4198,7 +3979,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WeakCollectionGetOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4212,14 +3993,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: Word32PairBinopOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word32_pair_binop_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word32_pair_binop_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<Word32PairBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4227,7 +4001,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Word32PairBinopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4239,19 +4013,22 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: OpIndex,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word64_add3_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word64_add3_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Word64Add3Op>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<Word64Add3Op, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            Word64Add3Op,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -4264,14 +4041,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_5: Word64AddSub128BinopOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word64_add_sub128_binop_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word64_add_sub128_binop_2(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5);
         Self::update_epoch::<Word64AddSub128BinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4279,7 +4049,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Word64AddSub128BinopOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4291,12 +4061,13 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: Word64MulWideOpKind,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word64_mul_wide_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word64_mul_wide_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<Word64MulWideOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4304,12 +4075,12 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             Word64MulWideOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
     #[inline]
-    pub unsafe fn reduce_word_binop_op_index(
+    pub unsafe fn reduce_word_binop_op_index_2(
         this: *mut Self,
         args: OpIndex,
         args_2: OpIndex,
@@ -4317,20 +4088,23 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_4: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word_binop_args_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word_binop_args_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+                args_4,
+            );
         Self::update_epoch::<WordBinopOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WordBinopOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            WordBinopOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 
     #[inline]
@@ -4345,16 +4119,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_7: CheckForMinusZeroMode,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word_binop_deopt_on_overflow_op_index(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
+        let result = GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word_binop_deopt_on_overflow_op_index(this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>, args, args_2, args_3, args_4, args_5, args_6, args_7);
         Self::update_epoch::<WordBinopDeoptOnOverflowOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
@@ -4362,7 +4127,7 @@ impl ValueNumberingReducerValueNumberingReducer {
         Self::add_or_find::<
             WordBinopDeoptOnOverflowOp,
             AssemblerValueNumberingReducer,
-            ReducerBase<GraphEmitterValueNumberingReducer>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
         >(this, result)
     }
 
@@ -4374,18 +4139,21 @@ impl ValueNumberingReducerValueNumberingReducer {
         args_3: WordRepresentation,
     ) -> OpIndex {
         let next_index = Graph::next_operation_index(AssemblerValueNumberingReducer::output_graph(Self::asm(this)));
-        let result = GraphEmitterValueNumberingReducer::reduce_word_unary_2(
-            this as *mut GraphEmitterValueNumberingReducer,
-            args,
-            args_2,
-            args_3,
-        );
+        let result =
+            GraphEmitter::<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>::reduce_word_unary_2(
+                this as *mut GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>,
+                args,
+                args_2,
+                args_3,
+            );
         Self::update_epoch::<WordUnaryOp>(this, next_index);
         if should_skip_optimization_step() {
             return result;
         }
-        Self::add_or_find::<WordUnaryOp, AssemblerValueNumberingReducer, ReducerBase<GraphEmitterValueNumberingReducer>>(
-            this, result,
-        )
+        Self::add_or_find::<
+            WordUnaryOp,
+            AssemblerValueNumberingReducer,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerValueNumberingReducer, List1GraphEmitter>>>,
+        >(this, result)
     }
 }

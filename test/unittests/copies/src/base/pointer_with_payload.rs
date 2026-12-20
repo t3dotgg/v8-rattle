@@ -4,22 +4,20 @@
 //
 // From src/base/pointer-with-payload.h
 
-use crate::src::base::pointer_with_payload::{
-    PAYLOAD_MASK_1, PAYLOAD_MASK_2, PointerWithPayloadVoidNodeType, PointerWithPayloadVoidZoneCompactSetTag,
-};
+use crate::src::base::pointer_with_payload::{PAYLOAD_MASK_1, PAYLOAD_MASK_2, PointerWithPayload};
 use crate::src::maglev::hamt::HAMTNodeType;
 use crate::src::zone::zone_compact_set::ZoneCompactSetTag;
 
-impl PointerWithPayloadVoidZoneCompactSetTag {
+impl PointerWithPayload<(), ZoneCompactSetTag, 2> {
     #[inline(always)]
-    pub unsafe fn get_payload_zone_compact_set_tag(self) -> ZoneCompactSetTag {
-        ZoneCompactSetTag::tag_handle_like((self.pointer_with_payload & PAYLOAD_MASK_2) as u32)
+    pub unsafe fn get_payload(self) -> ZoneCompactSetTag {
+        ZoneCompactSetTag::from_raw_handle_like((self.pointer_with_payload & PAYLOAD_MASK_2) as u32)
     }
 }
 
-impl PointerWithPayloadVoidNodeType {
+impl PointerWithPayload<(), HAMTNodeType, 1> {
     #[inline(always)]
-    pub unsafe fn get_payload_node_type(self) -> HAMTNodeType {
-        HAMTNodeType::node_type_i32((self.pointer_with_payload & PAYLOAD_MASK_1) as u8)
+    pub unsafe fn get_payload(self) -> HAMTNodeType {
+        HAMTNodeType::from_raw_i32((self.pointer_with_payload & PAYLOAD_MASK_1) as u8)
     }
 }

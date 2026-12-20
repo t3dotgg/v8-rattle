@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/acos.h
 
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, exact_mult, quick_mult_number_pair,
@@ -27,7 +27,7 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 #[inline]
 pub unsafe fn acos(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_exp = xbits.base.get_biased_exponent() as i32;
     // |x| < 0.5.
     if x_exp < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 1 {
@@ -35,11 +35,14 @@ pub unsafe fn acos(x: f64) -> f64 {
         if x_exp < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 55 {
             // Force the evaluation and prevent constant propagation so that it
             // is rounded correctly for FE_UPWARD rounding mode.
-            return FPBitsF64::get_val(&xbits.base.abs()) + 6.842277657836021e-49 + PI_OVER_TWO.hi;
+            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs())
+                + 6.842277657836021e-49
+                + PI_OVER_TWO.hi;
         }
         let mut idx: u32 = 0;
         let x_sq = exact_mult(x, x);
-        let mut err = FPBitsF64::get_val(&xbits.base.abs()) * 4.440892098500626e-16;
+        let mut err = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs())
+            * 4.440892098500626e-16;
         // Polynomial approximation:
         //   p ~ asin(x)/x
         let p = asin_eval_f64(&raw const x_sq, &raw mut idx, &raw mut err);
@@ -84,7 +87,7 @@ pub unsafe fn acos(x: f64) -> f64 {
     }
     // |x| >= 0.5
 
-    let x_abs = FPBitsF64::get_val(&xbits.base.abs());
+    let x_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
     // Maintaining the sign:
     let x_sign = *(ACOS_SIGN.p() as *const f64).offset(xbits.base.is_neg() as isize);
     // |x| >= 1
@@ -101,7 +104,9 @@ pub unsafe fn acos(x: f64) -> f64 {
         }
         // Set domain error for non-NaN input.
         if !xbits.base.base.is_nan() {}
-        return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+            &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+        );
     }
     // When |x| >= 0.5, we perform range reduction as follow:
     //

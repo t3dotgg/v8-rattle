@@ -4,92 +4,77 @@
 //
 // From src/torque/implementation-visitor.cc, src/torque/implementation-visitor.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser;
-use crate::experimental::redline::core_::builder;
-use crate::experimental::redline::fast::scope::New;
 use crate::imports::{base64_length_from_binary, binary_to_base64};
+use crate::include::v8_maybe::{AssignMove, Destroy, New};
 use crate::lib::map;
-use crate::lib::algorithm::{any_of_3, find_ptr___wrap_iter_2, min_element};
+use crate::lib::algorithm::{any_of, find_wrap_iter, min_element};
 use crate::lib::ctype::isspace;
-use crate::lib::functional::{__policy_storage, equal_to, function, function_7};
+use crate::lib::functional::{
+    NewCopyGenerateExportedMacrosAssemblerClosure, __policy_storage, equal_to, function, function_7,
+};
 use crate::lib::hash_table::{HashNodeIdentifier, __hash_const_iterator, __hash_node, __hash_node_destructor};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iomanip::{print___iom_t5, setprecision};
 use crate::lib::ios::{dec, hex};
 use crate::lib::iterator::{__wrap_iter, back_inserter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
 use crate::lib::map::{
-    MapLocalValue, MapStringBasicStringString, MapVisitResult, __map_const_iterator, __map_iterator,
-    eq_tree_const_iterator, ne,
+    MapConstIteratorLocalValue, MapConstIteratorVisitResult, MapIteratorStringConst, MapLocalValue,
+    MapStringBasicStringString, MapVisitResult, eq_tree_const_iterator, ne,
 };
 use crate::lib::memory::{
-    UniquePtrLocalValue, UniquePtrStringValueTypeTreeNodeLocalValue, allocator, default_delete, eq_x_const,
-    make_unique_with_args_bindings_manager_ptr_ref, shared_ptr, unique_ptr, unique_ptr_2,
+    UniquePtrLocalValue, allocator, default_delete, eq_x_const, make_unique_with_args_bindings_manager, shared_ptr,
+    unique_ptr, unique_ptr_2,
 };
 use crate::lib::optional::{
-    NULLOPT, OptionalFn_19, OptionalLocalLabel, OptionalMoveBaseBitField, OptionalMoveBaseCfgAssembler,
-    OptionalMoveBaseIncludeGuardScope, OptionalMoveBaseLocationReference, OptionalMoveBaseUsizeTuple,
-    OptionalMoveBaseVisitResult, OptionalStorageBaseClassFieldIndexInfo,
-    OptionalStorageBaseGenericTypeSpecializationKey, OptionalStorageBaseLocationReference,
-    OptionalStorageBaseSourcePosition, OptionalStorageBaseStringBasicString, OptionalStorageBaseVisitResult,
-    OptionalStringBasicString, OptionalStringStack, OptionalTypePtrStack, __optional_destruct_base, optional,
-    optional_2, swap,
+    NULLOPT, OptionalBitField, OptionalCfgAssembler, OptionalDestructBaseTrue, OptionalIncludeGuardScope,
+    OptionalLocationReference, OptionalMoveBaseFnFunction_19, OptionalMoveBaseLocalLabel, OptionalMoveBaseStringStack,
+    OptionalMoveBaseTypePtr, OptionalStorageBaseGenericType, OptionalStringBasicString, OptionalUsizeTuple,
+    OptionalVisitResult, __optional_destruct_base, __optional_storage_base, optional, optional_2, swap,
 };
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
+use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::{SetCppInclude, SetSourceId, SetStringString};
 use crate::lib::split_buffer::__split_buffer;
-use crate::lib::sstream::basic_stringstream;
+use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    CharTraitsI8, HashString, add, add_move, add_move_move, add_move_str, add_str, add_str_move, add_str_string,
-    basic_string, eq, eq_str,
+    HashBasicString, add, add_copy, add_copy_copy, add_copy_copy_str, add_str, add_str_copy, add_str_string, eq,
+    eq_str, string,
 };
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::simdutf::simdutf::BASE64_DEFAULT;
 use crate::lib::tree::{
-    TreeConstIteratorCppInclude, TreeConstIteratorSourceId, TreeConstIteratorStringBasicString,
-    TreeConstIteratorStringValueTypeLocalValue, TreeConstIteratorStringValueTypeVisitResult,
-    TreeIteratorStringBasicStringConst, TreeNodeI8CharTraitsString, __tree_node, __tree_node_2, ne_tree_const_iterator,
+    TreeNodeLocalValue, TreeNodeStringConst, TreeNodeVisitResult, __tree_const_iterator, __tree_node, __tree_node_2,
+    __tree_node_destructor, ne_tree_const_iterator,
 };
-use crate::lib::tuple::{TupleStringBasicStringUsize, TupleStringRefUsize, get_1_tuple_ref, tie};
+use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::type_traits::{CallWithA, CallWithArgs, CallWithPrefix};
 use crate::lib::unordered_map::{
     UnorderedMapIdentifier, UnorderedMapLocalLabel, UnorderedMapLocalValue, __hash_map_const_iterator,
     eq_hash_const_iterator, unordered_map,
 };
 use crate::lib::unordered_set::UnorderedSetMacro;
-use crate::lib::utility::{
-    PairGenericCallable, PairStringBasicStringConstLocalValue, PairStringBasicStringConstStringBasicStringConst,
-    PairStringBasicStringConstVisitResult, make_pair_move_2, make_pair_ref, pair,
-};
+use crate::lib::utility::{make_pair_move_2, make_pair_ref, pair};
 use crate::lib::vector::{
-    VectorAggregateTypeUniquePtrAllocator, VectorBitField, VectorBitFieldStructType, VectorBlockPtrAllocator_2,
-    VectorBuiltinPointerType, VectorClassType, VectorDeclarablePtrAllocator, VectorDeclarableUniquePtrAllocator,
-    VectorElementOfImplCorpusTypeAllocator, VectorEnumDescription, VectorEnumDescriptionEntry,
-    VectorExpressionPtrAllocator_2, VectorField, VectorGenericCallablePtrPairAllocator, VectorIdentifier_2,
-    VectorKytheInlineMetadata, VectorLabelDeclaration, VectorLocalLabelBindingPtrAllocator, VectorLocalValue,
-    VectorMethod, VectorNameAndExpression, VectorSignature, VectorSourceId, VectorStatementPtrAllocator_2,
-    VectorStringAllocator, VectorTemplateParameter, VectorTorqueMacro, VectorTypeExpression, VectorTypePtrAllocator,
-    VectorTypePtrOptionalAllocator, VectorVisitResult, vector,
+    LabelDeclarationVector, NameVector, TypeVector, VectorAggregateType, VectorBitFieldStructType, VectorDeclarable,
+    VectorGenericCallable, VectorLocalLabel, VectorTorqueMacro, VectorTypePtr, vector,
 };
-use crate::opaque::{ValueTypeLocalValue, ValueTypeStringBasicStringConst, ValueTypeVisitResult, __hash_value_type};
-use crate::src::base::contextual::{
-    ContextualVariable, ContextualVariableCurrentReturnValue, ContextualVariableLabelBindingsManager,
-    ContextualVariableScope, ContextualVariableScopeCurrentReturnValue, ContextualVariableScopeLabelBindingsManager,
-    ContextualVariableScopeValueBindingsManager, ContextualVariableValueBindingsManager,
-};
-use crate::src::base::flags::{Flags, bitand_4};
+use crate::opaque::__hash_value_type;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
+use crate::src::base::flags::{FieldSections, Flags, bitand_4};
 use crate::src::base::logging::{UNREACHABLE_CODE_MESSAGE, check, cmp_ne_impl_usize, unreachable, v8_fatal};
-use crate::src::builtins::{builtins_array_gen, builtins_collections_gen};
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::objects::js_weak_refs::Call;
 use crate::src::torque::utils;
 use crate::src::torque::ast::{
     AssertKind, AssertStatement, AssignmentExpression, AssumeTypeImpossibleExpression, Ast, AstNode, AstNodeKind,
     BlockStatement, BreakStatement, CallExpression, CallMethodExpression, ClassFieldIndexInfo, ConditionalExpression,
-    ContinueStatement, DebugStatement, DebugStatementKind, DereferenceExpression, ElementAccessExpression, Expression,
-    ExpressionStatement, FieldAccessExpression, FloatingPointLiteralExpression, ForLoopStatement,
-    GenericCallableDeclaration, GotoStatement, Identifier, IdentifierExpression, IfStatement,
-    IncrementDecrementExpression, IncrementDecrementOperator, IntegerLiteralExpression, IntrinsicCallExpression,
-    LocationExpression, LogicalAndExpression, LogicalOrExpression, NewExpression, ReturnStatement, SpreadExpression,
-    Statement, StatementExpression, StringLiteralExpression, StructExpression, THIS_PARAMETER_NAME, TailCallStatement,
-    TryLabelExpression, TypeExpression, TypeswitchStatement, VarDeclarationStatement, WhileStatement, is_deferred,
+    ContinueStatement, DebugStatement, DebugStatementKind, DereferenceExpression, ElementAccessExpression,
+    EnumDescription, EnumDescriptionEntry, Expression, ExpressionStatement, FieldAccessExpression,
+    FloatingPointLiteralExpression, ForLoopStatement, GenericCallableDeclaration, GotoStatement, Identifier,
+    IdentifierExpression, IfStatement, IncrementDecrementExpression, IncrementDecrementOperator,
+    IntegerLiteralExpression, IntrinsicCallExpression, LocationExpression, LogicalAndExpression, LogicalOrExpression,
+    NameAndExpression, NewExpression, ReturnStatement, SpreadExpression, Statement, StatementExpression,
+    StringLiteralExpression, StructExpression, THIS_PARAMETER_NAME, TailCallStatement, TryLabelExpression,
+    TypeExpression, TypeswitchStatement, VarDeclarationStatement, WhileStatement, is_deferred,
     make_node_identifier_str,
 };
 use crate::src::torque::cc_generator::CCGenerator;
@@ -97,14 +82,14 @@ use crate::src::torque::cfg::{Block, CfgAssembler, CfgAssemblerScopedTemporaryBl
 use crate::src::torque::constants::{FieldSynchronization, STATIC_ASSERT_MACRO_STRING, TORQUE_INTERNAL_NAMESPACE_STRING};
 use crate::src::torque::copies::lib::algorithm::{replace_if, unique_copy};
 use crate::src::torque::copies::lib::memory::{make_shared, make_unique_local_value};
-use crate::src::torque::copies::src::base::logging::{cmp_eq_impl_type, cmp_eq_impl_visit_result};
+use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_1};
+use crate::src::torque::copies::src::base::logging::{cmp_eq_impl_type_vector, cmp_eq_impl_visit_result};
 use crate::src::torque::cpp_builder::{Class, File, Function, IncludeGuardScope, TemplateParameter};
 use crate::src::torque::csa_generator::CSAGenerator;
 use crate::src::torque::declarable::{
-    Builtin, BuiltinKind, Callable, CallableVtable, CurrentScope, Declarable, DeclarableKind, ExternConstant,
-    ExternMacro, GenericCallable, GenericDeclarableVtable, Intrinsic, Macro, Method, Namespace, NamespaceConstant,
-    OutputType, QualifiedName, RuntimeFunction, Scope, TorqueMacro, TypeAlias, Value, print_callable,
-    print_qualified_name,
+    Builtin, BuiltinKind, Callable, CurrentScope, Declarable, DeclarableKind, ExternConstant, ExternMacro,
+    GenericCallable, GenericDeclarable, Intrinsic, Macro, Method, Namespace, NamespaceConstant, OutputType,
+    QualifiedName, RuntimeFunction, Scope, TorqueMacro, TypeAlias, Value, print_callable, print_qualified_name,
 };
 use crate::src::torque::declaration_visitor::DeclarationVisitor;
 use crate::src::torque::declarations::{
@@ -135,21 +120,20 @@ use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::type_visitor::TypeVisitor;
 use crate::src::torque::types::{
     AggregateType, BitField, BitFieldStructType, BuiltinPointerType, ClassType, ClassificationFlag, Field,
-    LabelDeclaration, ParameterTypes, Signature, SpecializationKey, StructType, TopType, Type, TypeBase, TypeVtable,
-    VisitResult, VisitResultVector, is_assignable_from, lower_parameter_types, lower_type, lowered_slot_count,
-    print_signature, print_type, print_type_ptr, project_struct_field, size_of_, subtract_type,
+    LabelDeclaration, ParameterTypes, Signature, SpecializationKey, StructType, TopType, Type, TypeBase, VisitResult,
+    VisitResultVector, is_assignable_from, lower_parameter_types, lower_type, lowered_slot_count, print_signature,
+    print_type, print_type_vector, project_struct_field, size_of_, subtract_type,
 };
 use crate::src::torque::utils::{
-    BottomOffset, ListPrintAdaptorTypePrintListClosure, MessageBuilder, NamespaceScope, NullOStream, ResidueClass,
-    Stack, StackRange, TorqueAbortCompilation, camelify_string, capify_string_with_underscores, error, error_4,
-    error_5, error_i8, error_i8_3, error_i8_4, error_i8_6, error_i8_7, lint_2, lint_3, lint_string_string_basic_string,
-    print_comma_separated_list_list_type, print_comma_separated_list_string, print_list,
+    BottomOffset, ListPrintAdaptor, MessageBuilder, NamespaceScope, NullOStream, PrintListClosure, ResidueClass, Stack,
+    StackRange, TorqueAbortCompilation, camelify_string, capify_string_with_underscores, error, error_4, error_5,
+    error_i8_2, error_i8_3, error_i8_4, error_i8_6, error_i8_7, lint_2, lint_3, lint_string_basic_string,
+    print_comma_separated_list_string, print_comma_separated_list_with_transform_type_vector, print_list,
     replace_file_contents_if_different, report_error, report_error_3, report_error_4, report_error_5,
     report_error_i8_2, report_error_i8_4, report_error_i8_5, report_error_i8_6, report_error_type,
-    report_error_type_ptr_vector_ref, report_error_type_type, starts_with_single_underscore, string_ends_with,
+    report_error_type_type, report_error_type_vector, starts_with_single_underscore, string_ends_with,
     string_literal_quote, string_literal_unquote, string_starts_with, to_string_source_position, underlinify_path,
 };
-use crate::third_party::libc__::src::src::string;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 use rt::offset_of;
 
@@ -161,12 +145,12 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocationReference {
-    pub variable: optional_2<VisitResult, OptionalMoveBaseVisitResult>,
-    pub temporary: optional_2<VisitResult, OptionalMoveBaseVisitResult>,
+    pub variable: OptionalVisitResult,
+    pub temporary: OptionalVisitResult,
     pub temporary_description: OptionalStringBasicString,
-    pub heap_reference: optional_2<VisitResult, OptionalMoveBaseVisitResult>,
+    pub heap_reference: OptionalVisitResult,
     pub heap_reference_synchronization: FieldSynchronization,
-    pub heap_slice: optional_2<VisitResult, OptionalMoveBaseVisitResult>,
+    pub heap_slice: OptionalVisitResult,
     pub eval_function: OptionalStringBasicString,
     pub assign_function: OptionalStringBasicString,
     pub call_arguments: VisitResultVector,
@@ -176,169 +160,123 @@ pub struct LocationReference {
     /// is copyable, allowing us to set this field equal to a copy of a
     /// stack-allocated LocationReference.
     pub bit_field_struct: shared_ptr<LocationReference, *const LocationReference>,
-    pub bit_field: optional_2<BitField, OptionalMoveBaseBitField>,
+    pub bit_field: OptionalBitField,
 }
 
 impl LocationReference {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_copy(
-            &raw mut (*this).variable,
-            &raw const (*p1).variable,
-        );
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        OptionalVisitResult::construct_copy_visit_result(&raw mut (*this).variable, &raw const (*other).variable);
 
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_copy(
-            &raw mut (*this).temporary,
-            &raw const (*p1).temporary,
-        );
+        OptionalVisitResult::construct_copy_visit_result(&raw mut (*this).temporary, &raw const (*other).temporary);
 
         OptionalStringBasicString::construct_copy(
             &raw mut (*this).temporary_description,
-            &raw const (*p1).temporary_description,
+            &raw const (*other).temporary_description,
         );
 
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_copy(
+        OptionalVisitResult::construct_copy_visit_result(
             &raw mut (*this).heap_reference,
-            &raw const (*p1).heap_reference,
+            &raw const (*other).heap_reference,
         );
 
-        (*this).heap_reference_synchronization = (*p1).heap_reference_synchronization;
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_copy(
-            &raw mut (*this).heap_slice,
-            &raw const (*p1).heap_slice,
+        (*this).heap_reference_synchronization = (*other).heap_reference_synchronization;
+        OptionalVisitResult::construct_copy_visit_result(&raw mut (*this).heap_slice, &raw const (*other).heap_slice);
+
+        OptionalStringBasicString::construct_copy(&raw mut (*this).eval_function, &raw const (*other).eval_function);
+
+        OptionalStringBasicString::construct_copy(
+            &raw mut (*this).assign_function,
+            &raw const (*other).assign_function,
         );
 
-        OptionalStringBasicString::construct_copy(&raw mut (*this).eval_function, &raw const (*p1).eval_function);
+        (*this).call_arguments = VisitResultVector::new_copy(&raw const (*other).call_arguments);
 
-        OptionalStringBasicString::construct_copy(&raw mut (*this).assign_function, &raw const (*p1).assign_function);
+        (*this).binding = (*other).binding;
+        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new_copy((*other).bit_field_struct);
 
-        VisitResultVector::construct_copy(&raw mut (*this).call_arguments, &raw const (*p1).call_arguments);
-
-        (*this).binding = (*p1).binding;
-        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new_copy((*p1).bit_field_struct);
-
-        optional_2::<BitField, OptionalMoveBaseBitField>::construct_copy(
-            &raw mut (*this).bit_field,
-            &raw const (*p1).bit_field,
-        );
+        OptionalBitField::construct_copy(&raw mut (*this).bit_field, &raw const (*other).bit_field);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_move_optional_move_4(
-            &raw mut (*this).variable,
-            &raw mut (*p1).variable,
-        );
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_move_optional_move_4(
-            &raw mut (*this).temporary,
-            &raw mut (*p1).temporary,
-        );
-        OptionalStringBasicString::construct_move(
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        OptionalVisitResult::construct_move_visit_result(&raw mut (*this).variable, &raw mut (*other).variable);
+        OptionalVisitResult::construct_move_visit_result(&raw mut (*this).temporary, &raw mut (*other).temporary);
+        OptionalStringBasicString::construct_move_optional_move(
             &raw mut (*this).temporary_description,
-            &raw mut (*p1).temporary_description,
+            &raw mut (*other).temporary_description,
         );
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_move_optional_move_4(
+        OptionalVisitResult::construct_move_visit_result(
             &raw mut (*this).heap_reference,
-            &raw mut (*p1).heap_reference,
+            &raw mut (*other).heap_reference,
         );
-        (*this).heap_reference_synchronization = (*p1).heap_reference_synchronization;
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::construct_move_optional_move_4(
-            &raw mut (*this).heap_slice,
-            &raw mut (*p1).heap_slice,
+        (*this).heap_reference_synchronization = (*other).heap_reference_synchronization;
+        OptionalVisitResult::construct_move_visit_result(&raw mut (*this).heap_slice, &raw mut (*other).heap_slice);
+        OptionalStringBasicString::construct_move_optional_move(
+            &raw mut (*this).eval_function,
+            &raw mut (*other).eval_function,
         );
-        OptionalStringBasicString::construct_move(&raw mut (*this).eval_function, &raw mut (*p1).eval_function);
-        OptionalStringBasicString::construct_move(&raw mut (*this).assign_function, &raw mut (*p1).assign_function);
-        (*this).call_arguments = VisitResultVector::new_move(&raw mut (*p1).call_arguments);
-        (*this).binding = (*p1).binding;
-        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new_move_move(&raw mut (*p1).bit_field_struct);
-        optional_2::<BitField, OptionalMoveBaseBitField>::construct_move_optional_move_4(
-            &raw mut (*this).bit_field,
-            &raw mut (*p1).bit_field,
+        OptionalStringBasicString::construct_move_optional_move(
+            &raw mut (*this).assign_function,
+            &raw mut (*other).assign_function,
         );
+        (*this).call_arguments = VisitResultVector::new_move(&raw mut (*other).call_arguments);
+        (*this).binding = (*other).binding;
+        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new_move(&raw mut (*other).bit_field_struct);
+        OptionalBitField::construct_move_bit_field(&raw mut (*this).bit_field, &raw mut (*other).bit_field);
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_move_optional_move(
-            &raw mut (*this).variable,
-            &raw mut (*p1).variable,
-        );
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_move_optional_move(
-            &raw mut (*this).temporary,
-            &raw mut (*p1).temporary,
-        );
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        OptionalVisitResult::assign_move_visit_result(&raw mut (*this).variable, &raw mut (*other).variable);
+        OptionalVisitResult::assign_move_visit_result(&raw mut (*this).temporary, &raw mut (*other).temporary);
         OptionalStringBasicString::assign_move_string_basic_string(
             &raw mut (*this).temporary_description,
-            &raw mut (*p1).temporary_description,
+            &raw mut (*other).temporary_description,
         );
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_move_optional_move(
+        OptionalVisitResult::assign_move_visit_result(
             &raw mut (*this).heap_reference,
-            &raw mut (*p1).heap_reference,
+            &raw mut (*other).heap_reference,
         );
-        (*this).heap_reference_synchronization = (*p1).heap_reference_synchronization;
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_move_optional_move(
-            &raw mut (*this).heap_slice,
-            &raw mut (*p1).heap_slice,
-        );
+        (*this).heap_reference_synchronization = (*other).heap_reference_synchronization;
+        OptionalVisitResult::assign_move_visit_result(&raw mut (*this).heap_slice, &raw mut (*other).heap_slice);
         OptionalStringBasicString::assign_move_string_basic_string(
             &raw mut (*this).eval_function,
-            &raw mut (*p1).eval_function,
+            &raw mut (*other).eval_function,
         );
         OptionalStringBasicString::assign_move_string_basic_string(
             &raw mut (*this).assign_function,
-            &raw mut (*p1).assign_function,
+            &raw mut (*other).assign_function,
         );
-        VisitResultVector::assign_move(&raw mut (*this).call_arguments, &raw mut (*p1).call_arguments);
-        (*this).binding = (*p1).binding;
+        VisitResultVector::assign_move(&raw mut (*this).call_arguments, &raw mut (*other).call_arguments);
+        (*this).binding = (*other).binding;
         shared_ptr::<Self, *const Self>::assign_move(
             &raw mut (*this).bit_field_struct,
-            &raw mut (*p1).bit_field_struct,
+            &raw mut (*other).bit_field_struct,
         );
-        optional_2::<BitField, OptionalMoveBaseBitField>::assign_move_optional_move(
-            &raw mut (*this).bit_field,
-            &raw mut (*p1).bit_field,
-        );
+        OptionalBitField::assign_move_bit_field(&raw mut (*this).bit_field, &raw mut (*other).bit_field);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<BitField, OptionalMoveBaseBitField>::destroy(&raw mut (*this).bit_field);
+        OptionalBitField::destroy(&raw mut (*this).bit_field);
         shared_ptr::<Self, *const Self>::destroy(&raw mut (*this).bit_field_struct);
         VisitResultVector::destroy(&raw mut (*this).call_arguments);
         OptionalStringBasicString::destroy(&raw mut (*this).assign_function);
         OptionalStringBasicString::destroy(&raw mut (*this).eval_function);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::destroy(&raw mut (*this).heap_slice);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::destroy(&raw mut (*this).heap_reference);
+        OptionalVisitResult::destroy(&raw mut (*this).heap_slice);
+        OptionalVisitResult::destroy(&raw mut (*this).heap_reference);
         OptionalStringBasicString::destroy(&raw mut (*this).temporary_description);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::destroy(&raw mut (*this).temporary);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::destroy(&raw mut (*this).variable);
+        OptionalVisitResult::destroy(&raw mut (*this).temporary);
+        OptionalVisitResult::destroy(&raw mut (*this).variable);
     }
 }
 
-impl json_parser::ConstructCopy<*const LocationReference, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for LocationReference
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { LocationReference::construct_copy(this, p1) }
-}
-
-impl json_parser::ConstructCopy<*mut LocationReference, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for LocationReference
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { LocationReference::construct_move(this, p1) }
-}
-
-impl AssignMove<*mut LocationReference, (), ()> for LocationReference {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { LocationReference::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for LocationReference {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LocationReference::destroy(this) }
-}
+rt::forward!(LocationReference as ConstructMove<*const LocationReference, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+rt::forward!(LocationReference as ConstructMove<*mut LocationReference, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+rt::forward!(LocationReference as AssignMove<*mut LocationReference, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(LocationReference as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl LocationReference {
     /// An assignable stack range.
@@ -350,25 +288,18 @@ impl LocationReference {
     ) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut (*ret).variable, variable);
+        OptionalVisitResult::assign_v_move_2(&raw mut (*ret).variable, variable);
         (*ret).binding = binding;
         core::mem::forget(_result);
     }
 
     /// An unassignable value. {description} is only used for error messages.
     #[inline]
-    pub unsafe fn temporary_with_temporary(
-        ret: *mut Self,
-        temporary: *mut VisitResult,
-        description: *mut basic_string<i8>,
-    ) {
+    pub unsafe fn temporary_with_temporary(ret: *mut Self, temporary: *mut VisitResult, description: *mut string) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut (*ret).temporary, temporary);
-        OptionalStringBasicString::assign_v_3::<*mut basic_string<i8>>(
-            &raw mut (*ret).temporary_description,
-            description,
-        );
+        OptionalVisitResult::assign_v_move_2(&raw mut (*ret).temporary, temporary);
+        OptionalStringBasicString::assign_v_2::<*mut string>(&raw mut (*ret).temporary_description, description);
         core::mem::forget(_result);
     }
 
@@ -382,10 +313,7 @@ impl LocationReference {
     ) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(
-            &raw mut (*ret).heap_reference,
-            heap_reference,
-        );
+        OptionalVisitResult::assign_v_move_2(&raw mut (*ret).heap_reference, heap_reference);
         (*ret).heap_reference_synchronization = synchronization;
         core::mem::forget(_result);
     }
@@ -396,7 +324,7 @@ impl LocationReference {
     pub unsafe fn heap_slice_with_heap_slice(ret: *mut Self, heap_slice: *mut VisitResult) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut (*ret).heap_slice, heap_slice);
+        OptionalVisitResult::assign_v_move_2(&raw mut (*ret).heap_slice, heap_slice);
         core::mem::forget(_result);
     }
 
@@ -404,39 +332,27 @@ impl LocationReference {
     pub unsafe fn array_access(ret: *mut Self, base: *mut VisitResult, offset: *mut VisitResult) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        {
-            rt::temp!(t, basic_string<i8>);
-            OptionalStringBasicString::assign_v_3::<*mut basic_string<i8>>(&raw mut (*ret).eval_function, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
-            OptionalStringBasicString::assign_v_3::<*mut basic_string<i8>>(&raw mut (*ret).assign_function, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"[]=".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
+        OptionalStringBasicString::assign_v_2::<*mut string>(
+            &raw mut (*ret).eval_function,
+            &mut rt::scoped(string::with_s(c"[]".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
+        OptionalStringBasicString::assign_v_2::<*mut string>(
+            &raw mut (*ret).assign_function,
+            &mut rt::scoped(string::with_s(c"[]=".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         {
             rt::temp!(t, [VisitResult; 2]);
             rt::temp!(t_2, VisitResultVector);
             VisitResultVector::assign_move(&raw mut (*ret).call_arguments, {
-                VisitResultVector::construct(
-                    t_2.p(),
-                    initializer_list::<VisitResult> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut VisitResult;
-                                VisitResult::construct_copy(a, base);
+                *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                    {
+                        let a = t.p() as *mut VisitResult;
+                        VisitResult::construct_copy(a, base);
 
-                                VisitResult::construct_copy(a.add(1), offset);
-                            }
-                            t.live()
-                        } as *const VisitResult,
-                        __size: 2,
-                    },
-                );
+                        VisitResult::construct_copy(a.add(1), offset);
+                    }
+                    t.live()
+                }));
                 t_2.live()
             });
         }
@@ -444,24 +360,24 @@ impl LocationReference {
     }
 
     #[inline]
-    pub unsafe fn field_access(ret: *mut Self, object: *mut VisitResult, fieldname: *mut basic_string<i8>) {
+    pub unsafe fn field_access(ret: *mut Self, object: *mut VisitResult, fieldname: *mut string) {
         Self::construct(ret);
         let _result = rt::guard(ret);
         {
-            rt::temp!(t, basic_string<i8>);
-            OptionalStringBasicString::assign_v_3::<*mut basic_string<i8>>(&raw mut (*ret).eval_function, {
-                add_str(t.p(), c".".as_ptr(), fieldname);
+            rt::temp!(t, string);
+            OptionalStringBasicString::assign_v_2::<*mut string>(&raw mut (*ret).eval_function, {
+                add_str_copy(t.p(), c".".as_ptr(), fieldname);
                 t.live()
             });
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            OptionalStringBasicString::assign_v_3::<*mut basic_string<i8>>(&raw mut (*ret).assign_function, {
-                add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            OptionalStringBasicString::assign_v_2::<*mut string>(&raw mut (*ret).assign_function, {
+                add_str_string(
                     t_2.p(),
                     {
-                        add_str(t.p(), c".".as_ptr(), fieldname);
+                        add_str_copy(t.p(), c".".as_ptr(), fieldname);
                         t.live()
                     },
                     c"=".as_ptr(),
@@ -473,17 +389,11 @@ impl LocationReference {
             rt::temp!(t, [VisitResult; 1]);
             rt::temp!(t_2, VisitResultVector);
             VisitResultVector::assign_move(&raw mut (*ret).call_arguments, {
-                VisitResultVector::construct(
-                    t_2.p(),
-                    initializer_list::<VisitResult> {
-                        __begin: {
-                            let a = t.p() as *mut VisitResult;
-                            VisitResult::construct_copy(a, object);
-                            t.live()
-                        } as *const VisitResult,
-                        __size: 1,
-                    },
-                );
+                *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                    let a = t.p() as *mut VisitResult;
+                    VisitResult::construct_copy(a, object);
+                    t.live()
+                }));
                 t_2.live()
             });
         }
@@ -494,11 +404,11 @@ impl LocationReference {
     pub unsafe fn bit_field_access(ret: *mut Self, object: *const Self, field: *mut BitField) {
         Self::construct(ret);
         let _result = rt::guard(ret);
-        shared_ptr::<Self, *const Self>::assign_shared_ptr_move::<Self>(
+        shared_ptr::<Self, *const Self>::assign_shared_ptr::<Self>(
             &raw mut (*ret).bit_field_struct,
             &mut rt::scoped(make_shared(object)).0,
         );
-        optional_2::<BitField, OptionalMoveBaseBitField>::assign_v_move_2(&raw mut (*ret).bit_field, field);
+        OptionalBitField::assign_v_bit_field(&raw mut (*ret).bit_field, field);
         core::mem::forget(_result);
     }
 
@@ -524,32 +434,38 @@ impl LocationReference {
 
     #[inline]
     pub unsafe fn is_variable_access(this: *const Self) -> bool {
-        OptionalStorageBaseVisitResult::has_value_2(&raw const (*this).variable.base.base.base.base.base)
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::has_value(
+            &raw const (*this).variable.base.base.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn variable(this: *const Self) -> *const VisitResult {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_3(&raw const (*this).variable)
+        OptionalVisitResult::deref_2(&raw const (*this).variable)
     }
 
     #[inline]
     pub unsafe fn is_temporary(this: *const Self) -> bool {
-        OptionalStorageBaseVisitResult::has_value_2(&raw const (*this).temporary.base.base.base.base.base)
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::has_value(
+            &raw const (*this).temporary.base.base.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn temporary(this: *const Self) -> *const VisitResult {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_3(&raw const (*this).temporary)
+        OptionalVisitResult::deref_2(&raw const (*this).temporary)
     }
 
     #[inline]
     pub unsafe fn is_heap_reference(this: *const Self) -> bool {
-        OptionalStorageBaseVisitResult::has_value_2(&raw const (*this).heap_reference.base.base.base.base.base)
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::has_value(
+            &raw const (*this).heap_reference.base.base.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn heap_reference(this: *const Self) -> *const VisitResult {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_3(&raw const (*this).heap_reference)
+        OptionalVisitResult::deref_2(&raw const (*this).heap_reference)
     }
 
     #[inline]
@@ -559,12 +475,14 @@ impl LocationReference {
 
     #[inline]
     pub unsafe fn is_heap_slice(this: *const Self) -> bool {
-        OptionalStorageBaseVisitResult::has_value_2(&raw const (*this).heap_slice.base.base.base.base.base)
+        __optional_storage_base::<VisitResult, __optional_destruct_base<VisitResult>>::has_value(
+            &raw const (*this).heap_slice.base.base.base.base.base,
+        )
     }
 
     #[inline]
     pub unsafe fn heap_slice(this: *const Self) -> *const VisitResult {
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_3(&raw const (*this).heap_slice)
+        OptionalVisitResult::deref_2(&raw const (*this).heap_slice)
     }
 
     #[inline]
@@ -579,13 +497,13 @@ impl LocationReference {
 
     #[inline]
     pub unsafe fn bit_field(this: *const Self) -> *const BitField {
-        optional_2::<BitField, OptionalMoveBaseBitField>::deref_3(&raw const (*this).bit_field)
+        OptionalBitField::deref_2(&raw const (*this).bit_field)
     }
 
     #[inline]
     pub unsafe fn referenced_type(this: *const Self) -> optional<*const Type> {
         if Self::is_heap_reference(this) {
-            return optional::from_v(*optional::<*const Type>::deref_mut_3(&mut rt::ok!(
+            return optional::from_v(*optional::<*const Type>::deref_move(&mut rt::ok!(
                 TypeOracle::match_reference_generic(
                     VisitResult::type_(Self::heap_reference(this)),
                     std::ptr::null_mut::<bool>()
@@ -606,16 +524,12 @@ impl LocationReference {
             );
         }
         if Self::is_bit_field_access(this) {
-            return optional::from_v_2(
-                (*optional_2::<BitField, OptionalMoveBaseBitField>::arrow_2(&raw const (*this).bit_field))
-                    .name_and_type
-                    .type_,
-            );
+            return optional::from_v_2((*OptionalBitField::arrow_2(&raw const (*this).bit_field)).name_and_type.type_);
         }
         if Self::is_variable_access(this) || Self::is_heap_slice(this) || Self::is_temporary(this) {
             return optional::from_v(VisitResult::type_(Self::get_visit_result(this)));
         }
-        optional::from_nullopt_t_nullopt_t_2(NULLOPT)
+        optional::<*const Type>::from_nullopt_t_nullopt_t(NULLOPT)
     }
 
     #[inline]
@@ -631,13 +545,13 @@ impl LocationReference {
 
     /// For error reporting.
     #[inline]
-    pub unsafe fn temporary_description(this: *const Self) -> *const basic_string<i8> {
+    pub unsafe fn temporary_description(this: *const Self) -> *const string {
         OptionalStringBasicString::deref(&raw const (*this).temporary_description)
     }
 
     #[inline]
     pub unsafe fn is_call_access(this: *const Self) -> bool {
-        let is_call_access: bool = OptionalStorageBaseStringBasicString::has_value_2(
+        let is_call_access: bool = __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
             &raw const (*this).eval_function.base.base.base.base.base,
         );
         is_call_access
@@ -647,12 +561,12 @@ impl LocationReference {
     pub unsafe fn call_arguments(this: *const Self) -> *const VisitResultVector { &raw const (*this).call_arguments }
 
     #[inline]
-    pub unsafe fn eval_function(this: *const Self) -> *const basic_string<i8> {
+    pub unsafe fn eval_function(this: *const Self) -> *const string {
         OptionalStringBasicString::deref(&raw const (*this).eval_function)
     }
 
     #[inline]
-    pub unsafe fn assign_function(this: *const Self) -> *const basic_string<i8> {
+    pub unsafe fn assign_function(this: *const Self) -> *const string {
         OptionalStringBasicString::deref(&raw const (*this).assign_function)
     }
 
@@ -661,16 +575,16 @@ impl LocationReference {
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).variable = optional_2::<VisitResult, OptionalMoveBaseVisitResult>::new();
+        (*this).variable = OptionalVisitResult::new();
 
-        (*this).temporary = optional_2::<VisitResult, OptionalMoveBaseVisitResult>::new();
+        (*this).temporary = OptionalVisitResult::new();
 
         (*this).temporary_description = OptionalStringBasicString::new();
 
-        (*this).heap_reference = optional_2::<VisitResult, OptionalMoveBaseVisitResult>::new();
+        (*this).heap_reference = OptionalVisitResult::new();
 
         (*this).heap_reference_synchronization = FieldSynchronization::None;
-        (*this).heap_slice = optional_2::<VisitResult, OptionalMoveBaseVisitResult>::new();
+        (*this).heap_slice = OptionalVisitResult::new();
 
         (*this).eval_function = OptionalStringBasicString::new();
 
@@ -678,10 +592,10 @@ impl LocationReference {
 
         (*this).call_arguments = VisitResultVector::new();
 
-        (*this).binding = optional::<*mut Binding<LocalValue>>::new_4();
-        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new_2();
+        (*this).binding = optional::<*mut Binding<LocalValue>>::new_2();
+        (*this).bit_field_struct = shared_ptr::<Self, *const Self>::new();
 
-        (*this).bit_field = optional_2::<BitField, OptionalMoveBaseBitField>::new();
+        (*this).bit_field = OptionalBitField::new();
     }
 }
 
@@ -693,21 +607,21 @@ impl rt::Destroy for LocationReference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitializerResults {
-    pub names: VectorIdentifier_2,
+    pub names: NameVector,
     pub field_value_map: MapVisitResult,
 }
 
 impl InitializerResults {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).names = VectorIdentifier_2::new();
+        (*this).names = NameVector::new();
         MapVisitResult::construct(&raw mut (*this).field_value_map);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapVisitResult::destroy_10(&raw mut (*this).field_value_map);
-        VectorIdentifier_2::destroy_3(&raw mut (*this).names);
+        MapVisitResult::destroy_6(&raw mut (*this).field_value_map);
+        NameVector::destroy_3(&raw mut (*this).names);
     }
 }
 
@@ -735,8 +649,8 @@ impl LayoutForInitialization {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         VisitResult::destroy(&raw mut (*this).size);
-        MapVisitResult::destroy_10(&raw mut (*this).offsets);
-        MapVisitResult::destroy_10(&raw mut (*this).array_lengths);
+        MapVisitResult::destroy_6(&raw mut (*this).offsets);
+        MapVisitResult::destroy_6(&raw mut (*this).array_lengths);
     }
 }
 
@@ -748,8 +662,7 @@ impl rt::Destroy for LayoutForInitialization {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingsManager<T> {
-    pub current_bindings:
-        unordered_map<basic_string<i8>, optional<*mut Binding<T>>, HashString, equal_to<basic_string<i8>>>,
+    pub current_bindings: unordered_map<string, optional<*mut Binding<T>>, HashBasicString, equal_to<string>>,
     pub _of: std::marker::PhantomData<T>,
 }
 
@@ -757,36 +670,29 @@ impl<T: Copy> BindingsManager<T> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            current_bindings: unordered_map::<
-                basic_string<i8>,
-                optional<*mut Binding<T>>,
-                HashString,
-                equal_to<basic_string<i8>>,
-            >::new(),
+            current_bindings:
+                unordered_map::<string, optional<*mut Binding<T>>, HashBasicString, equal_to<string>>::new(),
             _of: std::marker::PhantomData,
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unordered_map::<basic_string<i8>, optional<*mut Binding<T>>, HashString, equal_to<basic_string<i8>>>::destroy_5(
+        unordered_map::<string, optional<*mut Binding<T>>, HashBasicString, equal_to<string>>::destroy_7(
             &raw mut (*this).current_bindings,
         );
     }
 
     #[inline]
-    pub unsafe fn try_lookup(this: *mut Self, name: *const basic_string<i8>) -> optional<*mut Binding<T>>
+    pub unsafe fn try_lookup(this: *mut Self, name: *const string) -> optional<*mut Binding<T>>
     where
         unique_ptr_2<
-            __hash_node<
-                __hash_value_type<basic_string<i8>, optional<*mut Binding<T>>>,
-                pair<basic_string<i8>, optional<*mut Binding<T>>>,
-            >,
+            __hash_node<__hash_value_type<string, optional<*mut Binding<T>>>, pair<string, optional<*mut Binding<T>>>>,
             __hash_node_destructor<
                 allocator<
                     __hash_node<
-                        __hash_value_type<basic_string<i8>, optional<*mut Binding<T>>>,
-                        pair<basic_string<i8>, optional<*mut Binding<T>>>,
+                        __hash_value_type<string, optional<*mut Binding<T>>>,
+                        pair<string, optional<*mut Binding<T>>>,
                     >,
                 >,
             >,
@@ -797,7 +703,7 @@ impl<T: Copy> BindingsManager<T> {
                 rt::temp!(t, MessageBuilder);
                 {
                     MessageBuilder::throw({
-                        error_i8_6::<22, *const basic_string<i8>, 29, *const basic_string<i8>>(
+                        error_i8_6::<22, *const string, 29, *const string>(
                             t.p(),
                             rt::literal(b"Trying to reference '\0"),
                             name,
@@ -809,12 +715,11 @@ impl<T: Copy> BindingsManager<T> {
                 }
             }
         }
-        let mut binding = *unordered_map::<
-            basic_string<i8>,
-            optional<*mut Binding<T>>,
-            HashString,
-            equal_to<basic_string<i8>>,
-        >::index_string(&raw mut (*this).current_bindings, name);
+        let mut binding =
+            *unordered_map::<string, optional<*mut Binding<T>>, HashBasicString, equal_to<string>>::index_copy_3(
+                &raw mut (*this).current_bindings,
+                name,
+            );
         if binding.to_bool() {
             Binding::<T>::set_used(*optional::<*mut Binding<T>>::deref_mut(&raw mut binding));
         }
@@ -842,7 +747,7 @@ impl<T: Copy> rt::Destroy for BindingsManager<T> {
 pub struct Binding<T> {
     pub base: T,
     pub manager: *mut BindingsManager<T>,
-    pub name: basic_string<i8>,
+    pub name: string,
     pub previous_binding: optional<*mut Binding<T>>,
     pub declaration_position: SourcePosition,
     pub used: bool,
@@ -855,13 +760,13 @@ impl Binding<LocalLabel> {
     pub unsafe fn construct(
         this: *mut Self,
         manager: *mut BindingsManager<LocalLabel>,
-        name: *const basic_string<i8>,
+        name: *const string,
         args: *mut LocalLabel,
     ) {
         *(this as *mut LocalLabel) = LocalLabel::new_move(args);
 
         (*this).manager = manager;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, name);
+        (*this).name = string::new_copy(name);
 
         (*this).previous_binding = optional::<*mut Binding<LocalLabel>>::from_v(this);
         (*this).declaration_position = *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get();
@@ -872,7 +777,7 @@ impl Binding<LocalLabel> {
         (*this).unique_index = v;
         swap::<LocalLabel>(
             &raw mut (*this).previous_binding,
-            UnorderedMapLocalLabel::index_string(&raw mut (*(*this).manager).current_bindings, name),
+            UnorderedMapLocalLabel::index_copy_3(&raw mut (*(*this).manager).current_bindings, name),
         );
     }
 
@@ -880,11 +785,11 @@ impl Binding<LocalLabel> {
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).used && !Self::skip_lint_check(this) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        lint_string_string_basic_string::<57>(
+                        lint_string_basic_string::<57>(
                             t_2.p(),
                             {
                                 Self::binding_type_string(t.p(), this);
@@ -902,11 +807,11 @@ impl Binding<LocalLabel> {
         }
         if Self::check_written(this) && !(*this).written && !Self::skip_lint_check(this) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        lint_string_string_basic_string::<54>(
+                        lint_string_basic_string::<54>(
                             t_2.p(),
                             {
                                 Self::binding_type_string(t.p(), this);
@@ -923,16 +828,16 @@ impl Binding<LocalLabel> {
             }
         }
         optional::<*mut Binding<LocalLabel>>::assign_optional(
-            UnorderedMapLocalLabel::index_string(&raw mut (*(*this).manager).current_bindings, &raw const (*this).name),
+            UnorderedMapLocalLabel::index_copy_3(&raw mut (*(*this).manager).current_bindings, &raw const (*this).name),
             &raw const (*this).previous_binding,
         );
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).name);
         LocalLabel::destroy(this as *mut LocalLabel);
     }
 
     #[inline]
-    pub unsafe fn binding_type_string(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct_with_s(ret, c"Label ".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn binding_type_string(ret: *mut string, this: *const Self) {
+        *ret = string::with_s(c"Label ".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -944,13 +849,13 @@ impl Binding<LocalValue> {
     pub unsafe fn construct(
         this: *mut Self,
         manager: *mut BindingsManager<LocalValue>,
-        name: *const basic_string<i8>,
+        name: *const string,
         args: *mut LocalValue,
     ) {
         LocalValue::construct_move(this as *mut LocalValue, args);
 
         (*this).manager = manager;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, name);
+        (*this).name = string::new_copy(name);
 
         (*this).previous_binding = optional::<*mut Binding<LocalValue>>::from_v(this);
         (*this).declaration_position = *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get();
@@ -961,7 +866,7 @@ impl Binding<LocalValue> {
         (*this).unique_index = v;
         swap::<LocalValue>(
             &raw mut (*this).previous_binding,
-            UnorderedMapLocalValue::index_string(&raw mut (*(*this).manager).current_bindings, name),
+            UnorderedMapLocalValue::index_copy_3(&raw mut (*(*this).manager).current_bindings, name),
         );
     }
 
@@ -969,11 +874,11 @@ impl Binding<LocalValue> {
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).used && !Self::skip_lint_check(this) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        lint_string_string_basic_string::<57>(
+                        lint_string_basic_string::<57>(
                             t_2.p(),
                             {
                                 Self::binding_type_string(t.p(), this);
@@ -991,11 +896,11 @@ impl Binding<LocalValue> {
         }
         if rt::ok!(Self::check_written(this), rt::uncaught()) && !(*this).written && !Self::skip_lint_check(this) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        lint_string_string_basic_string::<54>(
+                        lint_string_basic_string::<54>(
                             t_2.p(),
                             {
                                 Self::binding_type_string(t.p(), this);
@@ -1012,10 +917,10 @@ impl Binding<LocalValue> {
             }
         }
         optional::<*mut Binding<LocalValue>>::assign_optional(
-            UnorderedMapLocalValue::index_string(&raw mut (*(*this).manager).current_bindings, &raw const (*this).name),
+            UnorderedMapLocalValue::index_copy_3(&raw mut (*(*this).manager).current_bindings, &raw const (*this).name),
             &raw const (*this).previous_binding,
         );
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).name);
         LocalValue::destroy(this as *mut LocalValue);
     }
 
@@ -1023,14 +928,14 @@ impl Binding<LocalValue> {
     pub unsafe fn set_written(this: *mut Self) { (*this).written = true; }
 
     #[inline]
-    pub unsafe fn binding_type_string(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct_with_s(ret, c"Variable ".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn binding_type_string(ret: *mut string, this: *const Self) {
+        *ret = string::with_s(c"Variable ".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
     pub unsafe fn check_written(this: *const Self) -> bool {
         // Do the check only for non-const variables and non struct types.
-        let binding = *optional::<*mut Binding<LocalValue>>::deref_mut(UnorderedMapLocalValue::index_string(
+        let binding = *optional::<*mut Binding<LocalValue>>::deref_mut(UnorderedMapLocalValue::index_copy_3(
             &raw mut (*(*this).manager).current_bindings,
             &raw const (*this).name,
         ));
@@ -1062,7 +967,7 @@ impl<T: Copy> Binding<T> {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name }
+    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name }
 
     #[inline]
     pub unsafe fn declaration_position(this: *const Self) -> SourcePosition { (*this).declaration_position }
@@ -1075,8 +980,7 @@ impl<T: Copy> Binding<T> {
 
     #[inline]
     pub unsafe fn skip_lint_check(this: *const Self) -> bool {
-        <basic_string<i8>>::length(&raw const (*this).name) > 0
-            && *<basic_string<i8>>::index(&raw const (*this).name, 0) as u8 == b'_'
+        string::length(&raw const (*this).name) > 0 && *string::index(&raw const (*this).name, 0) as u8 == b'_'
     }
 }
 
@@ -1096,43 +1000,15 @@ impl rt::Destroy for Binding<LocalValue> {
     }
 }
 
+rt::forward!(Binding<LocalLabel> as Construct<LocalLabel>: construct(this: *mut Self, manager: *mut BindingsManager<LocalLabel>, name: *const string, args: *mut LocalLabel) = Binding::<LocalLabel>::construct);
+rt::forward!(Binding<LocalValue> as Construct<LocalValue>: construct(this: *mut Self, manager: *mut BindingsManager<LocalValue>, name: *const string, args: *mut LocalValue) = Binding::<LocalValue>::construct);
+
 pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, manager: *mut BindingsManager<T>, name: *const basic_string<i8>, args: *mut T);
+    unsafe fn construct(this: *mut Self, manager: *mut BindingsManager<T>, name: *const string, args: *mut T);
 }
 
-impl Construct<LocalLabel> for Binding<LocalLabel> {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        manager: *mut BindingsManager<LocalLabel>,
-        name: *const basic_string<i8>,
-        args: *mut LocalLabel,
-    ) {
-        Binding::<LocalLabel>::construct(this, manager, name, args)
-    }
-}
-
-impl Construct<LocalValue> for Binding<LocalValue> {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        manager: *mut BindingsManager<LocalValue>,
-        name: *const basic_string<i8>,
-        args: *mut LocalValue,
-    ) {
-        Binding::<LocalValue>::construct(this, manager, name, args)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Binding<LocalLabel> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Binding::<LocalLabel>::destroy(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for Binding<LocalValue> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Binding::<LocalValue>::destroy(this) }
-}
+rt::forward!(Binding<LocalLabel> as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Binding::<LocalLabel>::destroy);
+rt::forward!(Binding<LocalValue> as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Binding::<LocalValue>::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1153,7 +1029,7 @@ impl<T: Copy> BlockBindings<T> {
         vector::<
             unique_ptr<Binding<T>, default_delete<Binding<T>>>,
             allocator<unique_ptr<Binding<T>, default_delete<Binding<T>>>>,
-        >::destroy_15(&raw mut (*this).bindings);
+        >::destroy_6(&raw mut (*this).bindings);
     }
 
     #[inline]
@@ -1182,7 +1058,7 @@ impl<T: Copy> BlockBindings<T> {
         rt::ok!(Self::report_error_if_already_bound(this, &raw const (*name).value));
         rt::scoped!(
             unique_ptr<Binding<T>, default_delete<Binding<T>>>,
-            binding = make_unique_with_args_bindings_manager_ptr_ref::<T>((*this).manager, name, value)
+            binding = make_unique_with_args_bindings_manager::<T>((*this).manager, name, value)
         );
         let result: *mut Binding<T> = binding.get();
         if mark_as_used {
@@ -1191,27 +1067,27 @@ impl<T: Copy> BlockBindings<T> {
         vector::<
             unique_ptr<Binding<T>, default_delete<Binding<T>>>,
             allocator<unique_ptr<Binding<T>, default_delete<Binding<T>>>>,
-        >::push_back_move_move_9(&raw mut (*this).bindings, &raw mut binding);
+        >::push_back_move_5(&raw mut (*this).bindings, &raw mut binding);
         result
     }
 
     #[inline]
-    pub unsafe fn report_error_if_already_bound(this: *mut Self, name: *const basic_string<i8>) {
+    pub unsafe fn report_error_if_already_bound(this: *mut Self, name: *const string) {
         for binding in rt::each(
             vector::<
                 unique_ptr<Binding<T>, default_delete<Binding<T>>>,
                 allocator<unique_ptr<Binding<T>, default_delete<Binding<T>>>>,
-            >::begin(&raw mut (*this).bindings)
+            >::begin_mut(&raw mut (*this).bindings)
             .__i,
             vector::<
                 unique_ptr<Binding<T>, default_delete<Binding<T>>>,
                 allocator<unique_ptr<Binding<T>, default_delete<Binding<T>>>>,
-            >::end(&raw mut (*this).bindings)
+            >::end_mut(&raw mut (*this).bindings)
             .__i,
         ) {
             if eq(Binding::<T>::name((*binding).arrow()), name) {
                 {
-                    report_error_4::<24, *const basic_string<i8>, 58, *mut SourcePosition, SourcePosition>(
+                    report_error_4::<24, *const string, 58, *mut SourcePosition, SourcePosition>(
                         rt::literal(b"redeclaration of name \"\0"),
                         name,
                         rt::literal(b"\" in the same block is illegal, previous declaration at: \0"),
@@ -1228,7 +1104,7 @@ impl BlockBindings<LocalValue> {
     #[inline]
     pub unsafe fn add(
         this: *mut Self,
-        name: *mut basic_string<i8>,
+        name: *mut string,
         value: *mut LocalValue,
         mark_as_used: bool,
     ) -> *mut Binding<LocalValue> {
@@ -1238,7 +1114,10 @@ impl BlockBindings<LocalValue> {
         if mark_as_used {
             Binding::<LocalValue>::set_used(binding.arrow());
         }
-        VectorLocalValue::push_back_move_move_9(&raw mut (*this).bindings, &raw mut binding);
+        vector::<UniquePtrLocalValue, allocator<UniquePtrLocalValue>>::push_back_move_5(
+            &raw mut (*this).bindings,
+            &raw mut binding,
+        );
         result
     }
 }
@@ -1257,95 +1136,76 @@ where
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalValue {
-    pub value: optional_2<LocationReference, OptionalMoveBaseLocationReference>,
-    pub lazy: OptionalFn_19,
-    pub inaccessible_explanation: basic_string<i8>,
+    pub value: OptionalLocationReference,
+    pub lazy: optional_2<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>,
+    pub inaccessible_explanation: string,
 }
 
 impl LocalValue {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_copy_location_reference(
-            &raw mut (*this).value,
-            &raw const (*p1).value,
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        OptionalLocationReference::construct_copy_location_reference(&raw mut (*this).value, &raw const (*other).value);
+
+        optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::construct_copy(
+            &raw mut (*this).lazy,
+            &raw const (*other).lazy,
         );
 
-        OptionalFn_19::construct_copy_fn(&raw mut (*this).lazy, &raw const (*p1).lazy);
-
-        <basic_string<i8>>::construct_copy(
-            &raw mut (*this).inaccessible_explanation,
-            &raw const (*p1).inaccessible_explanation,
-        );
+        (*this).inaccessible_explanation = string::new_copy(&raw const (*other).inaccessible_explanation);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_move_location_reference(
-            &raw mut (*this).value,
-            &raw mut (*p1).value,
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        OptionalLocationReference::construct_move_location_reference(&raw mut (*this).value, &raw mut (*other).value);
+        optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::construct_move_optional_move(
+            &raw mut (*this).lazy,
+            &raw mut (*other).lazy,
         );
-        OptionalFn_19::construct_move_optional_move_3(&raw mut (*this).lazy, &raw mut (*p1).lazy);
-        <basic_string<i8>>::construct_move(
-            &raw mut (*this).inaccessible_explanation,
-            &raw mut (*p1).inaccessible_explanation,
-        );
+        (*this).inaccessible_explanation = string::new_move(&raw mut (*other).inaccessible_explanation);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).inaccessible_explanation);
-        OptionalFn_19::destroy(&raw mut (*this).lazy);
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::destroy(&raw mut (*this).value);
+        string::destroy(&raw mut (*this).inaccessible_explanation);
+        optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::destroy(&raw mut (*this).lazy);
+        OptionalLocationReference::destroy(&raw mut (*this).value);
     }
 }
 
-impl json_parser::ConstructCopy<*mut LocalValue, 0, (), (), (), (), (), (), (), (), (), (), 0> for LocalValue {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { LocalValue::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for LocalValue {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LocalValue::destroy(this) }
-}
+rt::forward!(LocalValue as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl LocalValue {
     #[inline]
     pub unsafe fn construct(this: *mut Self, reference: *mut LocationReference) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_from_v(
-            &raw mut (*this).value,
-            reference,
-        );
+        OptionalLocationReference::construct_from_v(&raw mut (*this).value, reference);
 
-        (*this).lazy = OptionalFn_19::new();
+        (*this).lazy = optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::new();
 
-        <basic_string<i8>>::construct(&raw mut (*this).inaccessible_explanation);
+        (*this).inaccessible_explanation = string::new();
     }
 
     #[inline]
-    pub unsafe fn construct_from_string(this: *mut Self, inaccessible_explanation: *mut basic_string<i8>) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct(&raw mut (*this).value);
+    pub unsafe fn construct_from_string(this: *mut Self, inaccessible_explanation: *mut string) {
+        OptionalLocationReference::construct(&raw mut (*this).value);
 
-        (*this).lazy = OptionalFn_19::new();
+        (*this).lazy = optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::new();
 
-        <basic_string<i8>>::construct_move(&raw mut (*this).inaccessible_explanation, inaccessible_explanation);
+        (*this).inaccessible_explanation = string::new_move(inaccessible_explanation);
     }
 
     #[inline]
     pub unsafe fn construct_from_fn(this: *mut Self, lazy: *mut function<*mut LocationReference>) {
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct(&raw mut (*this).value);
+        OptionalLocationReference::construct(&raw mut (*this).value);
 
-        (*this).lazy = OptionalFn_19::from_v(lazy);
+        (*this).lazy = optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::from_v(lazy);
 
-        <basic_string<i8>>::construct(&raw mut (*this).inaccessible_explanation);
+        (*this).inaccessible_explanation = string::new();
     }
 
     #[inline]
     pub unsafe fn get_location_reference(ret: *mut LocationReference, this: *mut Self, binding: *mut Binding<Self>) {
-        if optional_2::<LocationReference, OptionalMoveBaseLocationReference>::to_bool_2(&raw const (*this).value) {
-            let ref_ =
-                optional_2::<LocationReference, OptionalMoveBaseLocationReference>::deref_mut_2(&raw mut (*this).value)
-                    as *const LocationReference;
+        if OptionalLocationReference::to_bool_2(&raw const (*this).value) {
+            let ref_ = OptionalLocationReference::deref_mut_2(&raw mut (*this).value) as *const LocationReference;
             if LocationReference::is_variable_access(ref_) {
                 // Attach the binding to enable the never-assigned-to lint check.
                 {
@@ -1362,21 +1222,22 @@ impl LocalValue {
                 return;
             }
             LocationReference::construct_copy(ret, ref_);
-        } else if OptionalFn_19::to_bool(&raw const (*this).lazy) {
-            rt::ok!(<function<*mut LocationReference>>::call_fn(ret, OptionalFn_19::deref_mut(&raw mut (*this).lazy)));
+        } else if optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::to_bool(
+            &raw const (*this).lazy,
+        ) {
+            rt::ok!(<function<*mut LocationReference>>::call_fn(
+                ret,
+                optional_2::<function<*mut LocationReference>, OptionalMoveBaseFnFunction_19>::deref_mut(
+                    &raw mut (*this).lazy
+                )
+            ));
             return;
         } else {
             {
                 rt::temp!(t, MessageBuilder);
                 {
                     MessageBuilder::throw({
-                        error_4::<
-                            *const [i8; 15],
-                            *const basic_string<i8>,
-                            *const [i8; 3],
-                            *mut basic_string<i8>,
-                            *mut basic_string<i8>,
-                        >(
+                        error_4::<*const [i8; 15], *const string, *const [i8; 3], *mut string, *mut string>(
                             t.p(),
                             rt::literal(b"Cannot access \0"),
                             Binding::<Self>::name(binding),
@@ -1393,7 +1254,9 @@ impl LocalValue {
 
     #[inline]
     pub unsafe fn is_accessible_non_lazy(this: *const Self) -> bool {
-        OptionalStorageBaseLocationReference::has_value_2(&raw const (*this).value.base.base.base.base.base)
+        __optional_storage_base::<LocationReference, __optional_destruct_base<LocationReference>>::has_value(
+            &raw const (*this).value.base.base.base.base.base,
+        )
     }
 }
 
@@ -1406,21 +1269,21 @@ impl rt::Destroy for LocalValue {
 #[derive(Clone, Copy)]
 pub struct LocalLabel {
     pub block: *mut Block,
-    pub parameter_types: VectorTypePtrAllocator,
+    pub parameter_types: TypeVector,
 }
 
 impl LocalLabel {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { block: (*p1).block, parameter_types: VectorTypePtrAllocator::new_move(&raw mut (*p1).parameter_types) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { block: (*other).block, parameter_types: TypeVector::new_move(&raw mut (*other).parameter_types) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorTypePtrAllocator::destroy_3(&raw mut (*this).parameter_types); }
+    pub unsafe fn destroy(this: *mut Self) { TypeVector::destroy_3(&raw mut (*this).parameter_types); }
 
     #[inline]
-    pub unsafe fn new(block: *mut Block, parameter_types: *mut VectorTypePtrAllocator) -> Self {
-        Self { block, parameter_types: VectorTypePtrAllocator::new_move(parameter_types) }
+    pub unsafe fn new(block: *mut Block, parameter_types: *mut TypeVector) -> Self {
+        Self { block, parameter_types: TypeVector::new_move(parameter_types) }
     }
 }
 
@@ -1433,33 +1296,32 @@ impl rt::Destroy for LocalLabel {
 #[derive(Clone, Copy)]
 pub struct Arguments {
     pub parameters: VisitResultVector,
-    pub labels: VectorLocalLabelBindingPtrAllocator,
+    pub labels: VectorLocalLabel,
 }
 
 impl Arguments {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { parameters: VisitResultVector::new(), labels: VectorLocalLabelBindingPtrAllocator::new() }
-    }
+    pub unsafe fn new() -> Self { Self { parameters: VisitResultVector::new(), labels: VectorLocalLabel::new() } }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            parameters: VisitResultVector::new_move(&raw mut (*p1).parameters),
-            labels: VectorLocalLabelBindingPtrAllocator::new_move(&raw mut (*p1).labels),
+            parameters: VisitResultVector::new_copy(&raw const (*other).parameters),
+            labels: VectorLocalLabel::new_copy_2(&raw const (*other).labels),
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VisitResultVector::construct_copy(&raw mut (*this).parameters, &raw const (*p1).parameters);
-
-        VectorLocalLabelBindingPtrAllocator::construct_copy_2(&raw mut (*this).labels, &raw const (*p1).labels);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            parameters: VisitResultVector::new_move(&raw mut (*other).parameters),
+            labels: VectorLocalLabel::new_move(&raw mut (*other).labels),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorLocalLabelBindingPtrAllocator::destroy_3(&raw mut (*this).labels);
+        VectorLocalLabel::destroy_3(&raw mut (*this).labels);
         VisitResultVector::destroy(&raw mut (*this).parameters);
     }
 }
@@ -1472,7 +1334,7 @@ impl rt::Destroy for Arguments {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplementationVisitor {
-    pub assembler: optional_2<CfgAssembler, OptionalMoveBaseCfgAssembler>,
+    pub assembler: OptionalCfgAssembler,
     pub null_stream: NullOStream,
     pub is_dry_run: bool,
     /// Just for allowing us to emit warnings. After visiting an Expression, if
@@ -1486,15 +1348,15 @@ pub struct ImplementationVisitor {
     pub inlining_macros: UnorderedSetMacro,
     /// The contents of the debug macros output files. These contain all Torque
     /// macros that have been generated using the C++ backend with debug purpose.
-    pub debug_macros_cc: basic_stringstream,
-    pub debug_macros_h: basic_stringstream,
+    pub debug_macros_cc: stringstream,
+    pub debug_macros_h: stringstream,
     pub output_type: OutputType,
 }
 
 impl ImplementationVisitor {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::construct(&raw mut (*this).assembler);
+        OptionalCfgAssembler::construct(&raw mut (*this).assembler);
 
         NullOStream::construct(&raw mut (*this).null_stream);
 
@@ -1502,20 +1364,20 @@ impl ImplementationVisitor {
 
         (*this).inlining_macros = UnorderedSetMacro::new();
 
-        basic_stringstream::construct(&raw mut (*this).debug_macros_cc);
+        stringstream::construct(&raw mut (*this).debug_macros_cc);
 
-        basic_stringstream::construct(&raw mut (*this).debug_macros_h);
+        stringstream::construct(&raw mut (*this).debug_macros_h);
         (*this).output_type = OutputType::CSA;
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        basic_stringstream::destroy(&raw mut (*this).debug_macros_h);
-        basic_stringstream::destroy(&raw mut (*this).debug_macros_cc);
-        UnorderedSetMacro::destroy_2(&raw mut (*this).inlining_macros);
+        stringstream::destroy(&raw mut (*this).debug_macros_h);
+        stringstream::destroy(&raw mut (*this).debug_macros_cc);
+        UnorderedSetMacro::destroy_3(&raw mut (*this).inlining_macros);
         UnorderedMapIdentifier::destroy_3(&raw mut (*this).bitfield_expressions);
         NullOStream::destroy(&raw mut (*this).null_stream);
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::destroy(&raw mut (*this).assembler);
+        OptionalCfgAssembler::destroy(&raw mut (*this).assembler);
     }
 }
 
@@ -1555,8 +1417,8 @@ pub struct CurrentReturnValue {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingsManagersScope {
-    pub value_bindings_manager: ContextualVariableScopeValueBindingsManager,
-    pub label_bindings_manager: ContextualVariableScopeLabelBindingsManager,
+    pub value_bindings_manager: ContextualVariableScope<ValueBindingsManager, BindingsManager<LocalValue>>,
+    pub label_bindings_manager: ContextualVariableScope<LabelBindingsManager, BindingsManager<LocalLabel>>,
 }
 
 impl rt::Destroy for BindingsManagersScope {
@@ -1661,47 +1523,19 @@ pub struct BreakContinueActivator {
 impl BreakContinueActivator {
     #[inline]
     pub unsafe fn construct(this: *mut Self, break_block: *mut Block, continue_block: *mut Block) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, VectorTypePtrAllocator);
-            rt::temp!(t_3, LocalLabel);
-            Binding::<LocalLabel>::construct(
-                &raw mut (*this).break_binding,
-                ContextualVariableLabelBindingsManager::get(),
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), *BREAK_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                {
-                    *t_3.p() = LocalLabel::new(break_block, {
-                        *t_2.p() = VectorTypePtrAllocator::new();
-                        t_2.live()
-                    });
-                    t_3.live()
-                },
-            );
-        }
+        Binding::<LocalLabel>::construct(
+            &raw mut (*this).break_binding,
+            ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::get(),
+            &rt::scoped(string::with_s(*BREAK_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(LocalLabel::new(break_block, &mut rt::scoped(TypeVector::new()).0)).0,
+        );
 
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, VectorTypePtrAllocator);
-            rt::temp!(t_3, LocalLabel);
-            Binding::<LocalLabel>::construct(
-                &raw mut (*this).continue_binding,
-                ContextualVariableLabelBindingsManager::get(),
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), *CONTINUE_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                {
-                    *t_3.p() = LocalLabel::new(continue_block, {
-                        *t_2.p() = VectorTypePtrAllocator::new();
-                        t_2.live()
-                    });
-                    t_3.live()
-                },
-            );
-        }
+        Binding::<LocalLabel>::construct(
+            &raw mut (*this).continue_binding,
+            ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::get(),
+            &rt::scoped(string::with_s(*CONTINUE_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(LocalLabel::new(continue_block, &mut rt::scoped(TypeVector::new()).0)).0,
+        );
     }
 }
 
@@ -1717,33 +1551,28 @@ impl ImplementationVisitor {
     #[inline]
     pub unsafe fn check_initializers_wellformed(
         this: *mut Self,
-        aggregate_name: *const basic_string<i8>,
-        aggregate_fields: *const VectorField,
-        initializers: *const VectorNameAndExpression,
+        aggregate_name: *const string,
+        aggregate_fields: *const vector<Field, allocator<Field>>,
+        initializers: *const vector<NameAndExpression, allocator<NameAndExpression>>,
         ignore_first_field: bool,
     ) {
         let fields_offset = if ignore_first_field { 1i32 } else { 0i32 } as usize;
-        let mut fields_size: usize = VectorField::size(aggregate_fields).wrapping_sub(fields_offset);
+        let mut fields_size: usize =
+            vector::<Field, allocator<Field>>::size(aggregate_fields).wrapping_sub(fields_offset);
         let mut i: usize = 0;
-        while i < fields_size.min(VectorNameAndExpression::size(initializers)) {
+        while i < fields_size.min(vector::<NameAndExpression, allocator<NameAndExpression>>::size(initializers)) {
             let field_name =
-                &raw const (*VectorField::index_const(aggregate_fields, i + fields_offset)).name_and_type.name;
-            let found_name = (*VectorNameAndExpression::index_const(initializers, i)).name;
+                &raw const (*vector::<Field, allocator<Field>>::index(aggregate_fields, i + fields_offset))
+                    .name_and_type
+                    .name;
+            let found_name = (*vector::<NameAndExpression, allocator<NameAndExpression>>::index(initializers, i)).name;
             if !eq(field_name, &raw const (*found_name).value) {
                 {
                     rt::temp!(t, MessageBuilder);
                     {
                         MessageBuilder::throw(MessageBuilder::position(
                             {
-                                error_i8_3::<
-                                    22,
-                                    *const basic_string<i8>,
-                                    15,
-                                    *mut basic_string<i8>,
-                                    2,
-                                    *const basic_string<i8>,
-                                    *mut basic_string<i8>,
-                                >(
+                                error_i8_3::<22, *const string, 15, *mut string, 2, *const string, *mut string>(
                                     t.p(),
                                     rt::literal(b"Expected field name \"\0"),
                                     field_name,
@@ -1761,23 +1590,15 @@ impl ImplementationVisitor {
             }
             i += 1;
         }
-        if fields_size != VectorNameAndExpression::size(initializers) {
+        if fields_size != vector::<NameAndExpression, allocator<NameAndExpression>>::size(initializers) {
             {
-                report_error_3::<
-                    *const [i8; 10],
-                    *mut usize,
-                    [i8; 19],
-                    basic_string<i8>,
-                    *const [i8; 8],
-                    *mut usize,
-                    usize,
-                >(
+                report_error_3::<*const [i8; 10], *mut usize, [i8; 19], string, *const [i8; 8], *mut usize, usize>(
                     rt::literal(b"expected \0"),
                     &raw mut fields_size,
                     rt::literal(b" initializers for \0"),
                     aggregate_name,
                     rt::literal(b" found \0"),
-                    &mut VectorNameAndExpression::size(initializers),
+                    &mut vector::<NameAndExpression, allocator<NameAndExpression>>::size(initializers),
                 );
                 return rt::nothing();
             };
@@ -1794,15 +1615,23 @@ impl ImplementationVisitor {
 impl BindingsManagersScope {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        ContextualVariableScopeValueBindingsManager::construct_4(&raw mut (*this).value_bindings_manager);
+        ContextualVariableScope::<ValueBindingsManager, BindingsManager<LocalValue>>::construct_3(
+            &raw mut (*this).value_bindings_manager,
+        );
 
-        ContextualVariableScopeLabelBindingsManager::construct_4(&raw mut (*this).label_bindings_manager);
+        ContextualVariableScope::<LabelBindingsManager, BindingsManager<LocalLabel>>::construct_3(
+            &raw mut (*this).label_bindings_manager,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ContextualVariableScopeLabelBindingsManager::destroy(&raw mut (*this).label_bindings_manager);
-        ContextualVariableScopeValueBindingsManager::destroy(&raw mut (*this).value_bindings_manager);
+        ContextualVariableScope::<LabelBindingsManager, BindingsManager<LocalLabel>>::destroy(
+            &raw mut (*this).label_bindings_manager,
+        );
+        ContextualVariableScope::<ValueBindingsManager, BindingsManager<LocalValue>>::destroy(
+            &raw mut (*this).value_bindings_manager,
+        );
     }
 }
 
@@ -1824,111 +1653,91 @@ impl ImplementationVisitor {
     pub unsafe fn generate_call(
         ret: *mut VisitResult,
         this: *mut Self,
-        callable_name: *mut basic_string<i8>,
+        callable_name: *mut string,
         parameters: *mut Arguments,
-        specialization_types: *const VectorTypePtrAllocator,
+        specialization_types: *const TypeVector,
         tail_call: bool,
     ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, QualifiedName);
-            rt::temp!(t_3, Arguments);
-            rt::ok!(Self::generate_call_qualified_name(
-                ret,
-                this,
-                {
-                    QualifiedName::construct(t_2.p(), {
-                        <basic_string<i8>>::construct_move(t.p(), callable_name);
-                        t.live()
-                    });
-                    t_2.live()
-                },
-                {
-                    *t_3.p() = Arguments::new_move(parameters);
-                    t_3.live()
-                },
-                specialization_types,
-                tail_call
-            ));
-        }
+        rt::ok!(Self::generate_call_qualified_name(
+            ret,
+            this,
+            &rt::scoped(QualifiedName::new(&mut rt::scoped(string::new_move(callable_name)).0)).0,
+            &mut rt::scoped(Arguments::new_move(parameters)).0,
+            specialization_types,
+            tail_call
+        ));
     }
 
     #[inline]
-    pub unsafe fn csa_ccfile(this: *mut Self) -> *mut basic_ostream {
+    pub unsafe fn csa_ccfile(this: *mut Self) -> *mut ostream {
         let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
         if !streams.is_null() {
             match (*this).output_type {
                 OutputType::CSA => {
-                    return (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream;
+                    return (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream;
                 }
                 OutputType::CCDebug => {
-                    return (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream;
+                    return (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream;
                 }
             }
         }
-        &raw mut (*this).null_stream as *mut basic_ostream
+        &raw mut (*this).null_stream as *mut ostream
     }
 
     #[inline]
-    pub unsafe fn csa_headerfile(this: *mut Self) -> *mut basic_ostream {
+    pub unsafe fn csa_headerfile(this: *mut Self) -> *mut ostream {
         let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
         if !streams.is_null() {
             match (*this).output_type {
                 OutputType::CSA => {
-                    return (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream;
+                    return (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream;
                 }
                 OutputType::CCDebug => {
-                    return (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream;
+                    return (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream;
                 }
             }
         }
-        &raw mut (*this).null_stream as *mut basic_ostream
+        &raw mut (*this).null_stream as *mut ostream
     }
 
     #[inline]
-    pub unsafe fn rust_file(this: *mut Self) -> *mut basic_ostream {
+    pub unsafe fn rust_file(this: *mut Self) -> *mut ostream {
         let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
         if !streams.is_null() {
-            return (&raw mut (*streams).rust_file as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                as *mut basic_ostream;
+            return (&raw mut (*streams).rust_file as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
         }
-        &raw mut (*this).null_stream as *mut basic_ostream
+        &raw mut (*this).null_stream as *mut ostream
     }
 
     #[inline]
     pub unsafe fn assembler(this: *mut Self) -> *mut CfgAssembler {
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::deref_mut_2(&raw mut (*this).assembler)
+        OptionalCfgAssembler::deref_mut_2(&raw mut (*this).assembler)
     }
 
     #[inline]
     pub unsafe fn set_return_value(this: *mut Self, return_value: *mut VisitResult) {
-        let current_return_value: *mut optional_2<VisitResult, OptionalMoveBaseVisitResult> =
-            ContextualVariableCurrentReturnValue::get();
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(current_return_value, return_value);
+        let current_return_value: *mut OptionalVisitResult =
+            ContextualVariable::<CurrentReturnValue, OptionalVisitResult>::get();
+        OptionalVisitResult::assign_v_move_2(current_return_value, return_value);
     }
 
     #[inline]
     pub unsafe fn get_and_clear_return_value(ret: *mut VisitResult, this: *mut Self) {
         VisitResult::construct_copy(
             ret,
-            optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_mut_2(
-                ContextualVariableCurrentReturnValue::get(),
-            ),
+            OptionalVisitResult::deref_mut_2(ContextualVariable::<CurrentReturnValue, OptionalVisitResult>::get()),
         );
         let _return_value = rt::guard(ret);
-        optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_2(
-            ContextualVariableCurrentReturnValue::get(),
-            NULLOPT,
-        );
+        OptionalVisitResult::assign_2(ContextualVariable::<CurrentReturnValue, OptionalVisitResult>::get(), NULLOPT);
         core::mem::forget(_return_value);
     }
 
     #[inline]
-    pub unsafe fn write_file(this: *mut Self, file: *const basic_string<i8>, content: *const basic_string<i8>) {
+    pub unsafe fn write_file(this: *mut Self, file: *const string, content: *const string) {
         if (*this).is_dry_run {
             return;
         }
@@ -1941,10 +1750,10 @@ impl ImplementationVisitor {
         expr: *const Expression,
     ) -> *const Identifier {
         let it: __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeIdentifier>> =
-            UnorderedMapIdentifier::find_const_expression(&raw const (*this).bitfield_expressions, &raw const expr);
+            UnorderedMapIdentifier::find_expression(&raw const (*this).bitfield_expressions, &raw const expr);
         if eq_hash_const_iterator::<*const Expression, *const Identifier>(
             it,
-            UnorderedMapIdentifier::end_const(&raw const (*this).bitfield_expressions),
+            UnorderedMapIdentifier::end(&raw const (*this).bitfield_expressions),
         ) {
             return std::ptr::null::<Identifier>();
         }
@@ -1955,7 +1764,7 @@ impl ImplementationVisitor {
     pub unsafe fn propagate_bitfield_mark(this: *mut Self, original: *const Expression, derived: *const Expression) {
         let source: *const Identifier = Self::try_get_source_for_bitfield_expression(this, original);
         if !source.is_null() {
-            *UnorderedMapIdentifier::index_ptr(&raw mut (*this).bitfield_expressions, &raw const derived) = source;
+            *UnorderedMapIdentifier::index_copy_3(&raw mut (*this).bitfield_expressions, &raw const derived) = source;
         }
     }
 }
@@ -1970,16 +1779,10 @@ pub static NEXT_UNIQUE_BINDING_INDEX: rt::Global<usize> = rt::Global::new(0);
 pub static BUILTIN_INCLUDES_MARKER: rt::Global<*const i8> =
     rt::Global::new(c"// __BUILTIN_INCLUDES_MARKER__\n".as_ptr());
 
-pub unsafe fn base64_encode(ret: *mut basic_string<i8>, input: basic_string_view<i8, CharTraitsI8>) {
-    <basic_string<i8>>::construct_with_n(
-        ret,
-        base64_length_from_binary(input.size(), BASE64_DEFAULT),
-        0,
-        rt::zeroed!(allocator<i8>),
-    );
+pub unsafe fn base64_encode(ret: *mut string, input: string_view) {
+    *ret = string::with_n(base64_length_from_binary(input.size(), BASE64_DEFAULT), 0, rt::zeroed!(allocator<i8>));
     let _output = rt::guard(ret);
-    let written: usize =
-        binary_to_base64(input.data(), input.size(), <basic_string<i8>>::data_mut(ret), BASE64_DEFAULT);
+    let written: usize = binary_to_base64(input.data(), input.size(), string::data_mut(ret), BASE64_DEFAULT);
     core::mem::forget(_output);
 }
 
@@ -1987,68 +1790,65 @@ pub unsafe fn base64_encode(ret: *mut basic_string<i8>, input: basic_string_view
 /// relative `../` or `./` prefixes stripped), preserving the repository root
 /// prefix passed via `-v8-root` (e.g. `third_party/v8/HEAD/...`) so that
 /// generated Kythe VNames match the paths indexed by Kythe extractors.
-pub unsafe fn kythe_source_file_path(ret: *mut basic_string<i8>, file: SourceId) {
-    rt::local!(abs_path, basic_string<i8>);
+pub unsafe fn kythe_source_file_path(ret: *mut string, file: SourceId) {
+    rt::local!(abs_path, string);
     SourceFileMap::absolute_path(abs_path, file);
     let _abs_path = rt::guard(abs_path);
-    let mut path: basic_string_view<i8, CharTraitsI8> = <basic_string<i8>>::to_string_view(abs_path);
+    let mut path: string_view = string::to_string_view(abs_path);
     loop {
         if path.starts_with_str(c"../".as_ptr()) {
-            basic_string_view::<i8, CharTraitsI8>::remove_prefix(&raw mut path, 3);
+            string_view::remove_prefix(&raw mut path, 3);
         } else if path.starts_with_str(c"./".as_ptr()) {
-            basic_string_view::<i8, CharTraitsI8>::remove_prefix(&raw mut path, 2);
+            string_view::remove_prefix(&raw mut path, 2);
         } else if path.starts_with_str(c"/".as_ptr()) {
-            basic_string_view::<i8, CharTraitsI8>::remove_prefix(&raw mut path, 1);
+            string_view::remove_prefix(&raw mut path, 1);
         } else {
             break;
         }
     }
-    <basic_string<i8>>::construct_with_t(ret, path, rt::zeroed!(allocator<i8>));
+    *ret = string::with_t(path, rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn emit_kythe_inline_metadata(stream: *mut basic_ostream, rules: *const VectorKytheInlineMetadata) {
-    if !GlobalContext::has_kythe_inline_metadata() || VectorKytheInlineMetadata::empty(rules) {
+pub unsafe fn emit_kythe_inline_metadata(
+    stream: *mut ostream,
+    rules: *const vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>,
+) {
+    if !GlobalContext::has_kythe_inline_metadata()
+        || vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::empty(rules)
+    {
         return;
     }
-    let corpus: *const basic_string<i8> = GlobalContext::kythe_default_corpus();
-    rt::local!(json, basic_stringstream);
-    basic_stringstream::construct(json);
+    let corpus: *const string = GlobalContext::kythe_default_corpus();
+    rt::local!(json, stringstream);
+    stringstream::construct(json);
     let _json = rt::guard(json);
     print_str(
         print_str(
-            print_str(
-                (json as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                c"{\n".as_ptr(),
-            ),
+            print_str((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{\n".as_ptr()),
             c"  \"type\": \"kythe0\",\n".as_ptr(),
         ),
         c"  \"meta\": [\n".as_ptr(),
     );
     {
         let mut i: usize = 0;
-        while i < VectorKytheInlineMetadata::size(rules) {
-            let rule_path = &raw const (*VectorKytheInlineMetadata::index_const(rules, i)).vname_path;
+        while i < vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::size(rules) {
+            let rule_path =
+                &raw const (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).vname_path;
             if i > 0 {
-                print_str(
-                    (json as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    c",\n".as_ptr(),
-                );
+                print_str((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c",\n".as_ptr());
             }
-            if (*VectorKytheInlineMetadata::index_const(rules, i)).is_call_anchor {
-                print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_str(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(print_str((json as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, c"    {\n".as_ptr()), c"      \"type\": \"anchor_anchor\",\n".as_ptr()), c"      \"target_begin\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).begin), c",\n".as_ptr()), c"      \"target_end\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).end), c",\n".as_ptr()), c"      \"source_begin\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).source_begin), c",\n".as_ptr()), c"      \"source_end\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).source_end), c",\n".as_ptr()), c"      \"edge\": \"/kythe/edge/ref/call\",\n".as_ptr()), c"      \"source_vname\": {\n".as_ptr()), c"        \"signature\": \"\",\n".as_ptr()), c"        \"corpus\": \"".as_ptr()), corpus), c"\",\n".as_ptr()), c"        \"path\": \"".as_ptr()), rule_path), c"\",\n".as_ptr()), c"        \"language\": \"torque\",\n".as_ptr()), c"        \"root\": \"\"\n".as_ptr()), c"      }\n".as_ptr()), c"    }".as_ptr());
+            if (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).is_call_anchor {
+                print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(ostream::shl_usize(print_str(print_str(ostream::shl_usize(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"    {\n".as_ptr()), c"      \"type\": \"anchor_anchor\",\n".as_ptr()), c"      \"target_begin\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).begin), c",\n".as_ptr()), c"      \"target_end\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).end), c",\n".as_ptr()), c"      \"source_begin\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).source_begin), c",\n".as_ptr()), c"      \"source_end\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).source_end), c",\n".as_ptr()), c"      \"edge\": \"/kythe/edge/ref/call\",\n".as_ptr()), c"      \"source_vname\": {\n".as_ptr()), c"        \"signature\": \"\",\n".as_ptr()), c"        \"corpus\": \"".as_ptr()), corpus), c"\",\n".as_ptr()), c"        \"path\": \"".as_ptr()), rule_path), c"\",\n".as_ptr()), c"        \"language\": \"torque\",\n".as_ptr()), c"        \"root\": \"\"\n".as_ptr()), c"      }\n".as_ptr()), c"    }".as_ptr());
             } else {
-                print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(basic_ostream::shl_usize(print_str(print_str(print_str((json as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, c"    {\n".as_ptr()), c"      \"type\": \"anchor_defines\",\n".as_ptr()), c"      \"begin\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).begin), c",\n".as_ptr()), c"      \"end\": ".as_ptr()), (*VectorKytheInlineMetadata::index_const(rules, i)).end), c",\n".as_ptr()), c"      \"edge\": \"%/kythe/edge/generates\",\n".as_ptr()), c"      \"vname\": {\n".as_ptr()), c"        \"signature\": \"".as_ptr()), &raw const (*VectorKytheInlineMetadata::index_const(rules, i)).vname_sig), c"\",\n".as_ptr()), c"        \"corpus\": \"".as_ptr()), corpus), c"\",\n".as_ptr()), c"        \"path\": \"".as_ptr()), rule_path), c"\",\n".as_ptr()), c"        \"language\": \"torque\",\n".as_ptr()), c"        \"root\": \"\"\n".as_ptr()), c"      }\n".as_ptr()), c"    }".as_ptr());
+                print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"    {\n".as_ptr()), c"      \"type\": \"anchor_defines\",\n".as_ptr()), c"      \"begin\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).begin), c",\n".as_ptr()), c"      \"end\": ".as_ptr()), (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).end), c",\n".as_ptr()), c"      \"edge\": \"%/kythe/edge/generates\",\n".as_ptr()), c"      \"vname\": {\n".as_ptr()), c"        \"signature\": \"".as_ptr()), &raw const (*vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::index(rules, i)).vname_sig), c"\",\n".as_ptr()), c"        \"corpus\": \"".as_ptr()), corpus), c"\",\n".as_ptr()), c"        \"path\": \"".as_ptr()), rule_path), c"\",\n".as_ptr()), c"        \"language\": \"torque\",\n".as_ptr()), c"        \"root\": \"\"\n".as_ptr()), c"      }\n".as_ptr()), c"    }".as_ptr());
             }
             i += 1;
         }
     }
-    print_str(
-        (json as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-        c"\n  ]\n}\n".as_ptr(),
-    );
+    print_str((json as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n  ]\n}\n".as_ptr());
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
         print_str(
             print_string(
                 print_str(
@@ -2064,8 +1864,8 @@ pub unsafe fn emit_kythe_inline_metadata(stream: *mut basic_ostream, rules: *con
                 {
                     base64_encode(
                         t_2.p(),
-                        <basic_string<i8>>::to_string_view({
-                            basic_stringstream::str(t.p(), json);
+                        string::to_string_view({
+                            stringstream::str(t.p(), json);
                             t.live()
                         }),
                     );
@@ -2261,34 +2061,42 @@ impl ImplementationVisitor {
         SetSourceId::construct(contains_class_asserts);
         let _contains_class_asserts = rt::guard(contains_class_asserts);
         {
-            rt::local!(range, VectorClassType);
+            rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
             TypeOracle::get_classes(range);
             let _range = rt::guard(range);
-            for type_ in rt::values(VectorClassType::begin(range).__i, VectorClassType::end(range).__i) {
+            for type_ in rt::values(
+                vector::<*const ClassType, allocator<*const ClassType>>::begin_mut(range).__i,
+                vector::<*const ClassType, allocator<*const ClassType>>::end_mut(range).__i,
+            ) {
                 if ClassType::should_generate_cpp_object_layout_definition_asserts(type_) {
-                    SetSourceId::insert_move_source_id(
-                        contains_class_asserts,
-                        &mut ClassType::attributed_to_file(type_),
-                    );
+                    SetSourceId::insert_2(contains_class_asserts, &mut ClassType::attributed_to_file(type_));
                 }
             }
         }
         {
-            rt::local!(range, VectorSourceId);
+            rt::local!(range, vector<SourceId, allocator<SourceId>>);
             SourceFileMap::all_sources(range);
             let _range = rt::guard(range);
-            for source in rt::values(VectorSourceId::begin(range).__i, VectorSourceId::end(range).__i) {
+            for source in rt::values(
+                vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
+                vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
+            ) {
                 let streams: *mut PerFileStreams = GlobalContext::generated_per_file(source);
                 // Output beginning of CSA .cc file.
                 let file = &raw mut (*streams).csa_cc;
                 let range_2: *const SetCppInclude = GlobalContext::cpp_includes();
-                let mut begin: TreeConstIteratorCppInclude = SetCppInclude::begin_const(range_2);
-                let end: TreeConstIteratorCppInclude = SetCppInclude::end_const(range_2);
+                let mut begin: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::begin(range_2);
+                let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::end(range_2);
                 while ne_tree_const_iterator::<CppInclude, __tree_node<CppInclude, CppInclude>>(begin, end) {
-                    let include: *const CppInclude = TreeConstIteratorCppInclude::deref::<CppInclude>(&raw const begin);
+                    let include: *const CppInclude = __tree_const_iterator::<
+                        CppInclude,
+                        *mut __tree_node<CppInclude, CppInclude>,
+                    >::deref::<CppInclude>(&raw const begin);
                     if CppInclude::csa_selected(include) {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             File::shl::<2>(
                                 File::shl_string(File::shl::<10>(file, rt::literal(b"#include \0")), {
                                     string_literal_quote(t.p(), &raw const (*include).include_path);
@@ -2298,19 +2106,19 @@ impl ImplementationVisitor {
                             );
                         }
                     }
-                    TreeConstIteratorCppInclude::inc(&raw mut begin);
+                    __tree_const_iterator::<CppInclude, *mut __tree_node<CppInclude, CppInclude>>::inc(&raw mut begin);
                 }
                 File::shl::<50>(file, rt::literal(b"#include \"src/codegen/code-stub-assembler-inl.h\"\n\0"));
                 File::shl::<23>(file, rt::literal(b"// Required Builtins:\n\0"));
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_2, string);
                     File::shl_string(file, {
-                        add_move_str(
+                        add_str_string(
                             t_2.p(),
                             {
-                                add_str_move(t_3.p(), c"#include \"torque-generated/".as_ptr(), {
+                                add_str(t_3.p(), c"#include \"torque-generated/".as_ptr(), {
                                     rt::ok!(SourceFileMap::path_from_v8_root_without_extension(t.p(), source));
                                     t.live()
                                 });
@@ -2329,47 +2137,29 @@ impl ImplementationVisitor {
                 // handled easily.
                 File::shl_str(file, *BUILTIN_INCLUDES_MARKER.p());
                 File::shl::<2>(file, rt::literal(b"\n\0"));
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    File::begin_namespace_with_name1(
-                        &raw mut (*streams).csa_cc,
-                        {
-                            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_2.p(),
-                                c"internal".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_2.live()
-                        },
-                    );
-                }
+                File::begin_namespace_with_name1(
+                    &raw mut (*streams).csa_cc,
+                    &mut rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
                 print_str(
-                    (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream,
+                    (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\n".as_ptr(),
                 );
                 // Output beginning of CSA .h file.
                 {
                     let file = &raw mut (*streams).csa_header;
-                    let mut header_define = rt::room!(basic_string<i8>);
+                    let mut header_define = rt::room!(string);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
-                        add_move_str(
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
+                        add_str_string(
                             &raw mut header_define,
                             {
-                                add_str_move(t_3.p(), c"V8_GEN_TORQUE_GENERATED_".as_ptr(), {
+                                add_str(t_3.p(), c"V8_GEN_TORQUE_GENERATED_".as_ptr(), {
                                     underlinify_path(t_2.p(), {
-                                        <basic_string<i8>>::construct_copy(
-                                            t.p(),
-                                            SourceFileMap::path_from_v8_root(source),
-                                        );
+                                        *t.p() = string::new_copy(SourceFileMap::path_from_v8_root(source));
                                         t.live()
                                     });
                                     t_2.live()
@@ -2383,28 +2173,14 @@ impl ImplementationVisitor {
                     File::begin_include_guard(&raw mut (*streams).csa_header, &raw const header_define);
                     File::shl::<54>(file, rt::literal(b"#include \"src/builtins/torque-csa-header-includes.h\"\n\0"));
                     File::shl::<2>(file, rt::literal(b"\n\0"));
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        File::begin_namespace_with_name1(
-                            &raw mut (*streams).csa_header,
-                            {
-                                <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_2.p(),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_2.live()
-                            },
-                        );
-                    }
+                    File::begin_namespace_with_name1(
+                        &raw mut (*streams).csa_header,
+                        &mut rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &mut rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    );
                     print_str(
-                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                            as *mut basic_ostream,
+                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                            as *mut ostream,
                         c"\n".as_ptr(),
                     );
                 }
@@ -2412,7 +2188,7 @@ impl ImplementationVisitor {
                 let file = &raw mut (*streams).class_definition_cc;
                 if SetSourceId::count_source_id(contains_class_asserts, &raw const source) != 0 {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         File::shl::<6>(
                             File::shl_string(File::shl::<11>(file, rt::literal(b"#include \"\0")), {
                                 rt::ok!(SourceFileMap::path_from_v8_root_without_extension(t.p(), source));
@@ -2422,28 +2198,14 @@ impl ImplementationVisitor {
                         );
                     }
                 }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    File::begin_namespace_with_name1(
-                        &raw mut (*streams).class_definition_cc,
-                        {
-                            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_2.p(),
-                                c"internal".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_2.live()
-                        },
-                    );
-                }
+                File::begin_namespace_with_name1(
+                    &raw mut (*streams).class_definition_cc,
+                    &mut rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &mut rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
                 print_str(
-                    (&raw mut (*streams).class_definition_ccfile as *mut u8)
-                        .add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (&raw mut (*streams).class_definition_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream,
                     c"\n".as_ptr(),
                 );
             }
@@ -2452,47 +2214,33 @@ impl ImplementationVisitor {
 
     pub unsafe fn end_generated_files(this: *mut Self) {
         {
-            rt::local!(range, VectorSourceId);
+            rt::local!(range, vector<SourceId, allocator<SourceId>>);
             SourceFileMap::all_sources(range);
             let _range = rt::guard(range);
-            for file in rt::values(VectorSourceId::begin(range).__i, VectorSourceId::end(range).__i) {
+            for file in rt::values(
+                vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
+                vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
+            ) {
                 let streams: *mut PerFileStreams = GlobalContext::generated_per_file(file);
                 // Output ending of CSA .cc file.
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    File::end_namespace_with_name1(
-                        &raw mut (*streams).csa_cc,
-                        {
-                            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_2.p(),
-                                c"internal".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_2.live()
-                        },
-                    );
-                }
+                File::end_namespace_with_name1(
+                    &raw mut (*streams).csa_cc,
+                    &rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
                 // Output ending of CSA .h file.
                 {
-                    let mut header_define = rt::room!(basic_string<i8>);
+                    let mut header_define = rt::room!(string);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
-                        add_move_str(
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
+                        add_str_string(
                             &raw mut header_define,
                             {
-                                add_str_move(t_3.p(), c"V8_GEN_TORQUE_GENERATED_".as_ptr(), {
+                                add_str(t_3.p(), c"V8_GEN_TORQUE_GENERATED_".as_ptr(), {
                                     underlinify_path(t_2.p(), {
-                                        <basic_string<i8>>::construct_copy(
-                                            t.p(),
-                                            SourceFileMap::path_from_v8_root(file),
-                                        );
+                                        *t.p() = string::new_copy(SourceFileMap::path_from_v8_root(file));
                                         t.live()
                                     });
                                     t_2.live()
@@ -2503,67 +2251,39 @@ impl ImplementationVisitor {
                         );
                     }
                     let _header_define = rt::guard(&raw mut header_define);
-                    {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        File::end_namespace_with_name1(
-                            &raw mut (*streams).csa_header,
-                            {
-                                <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_2.p(),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_2.live()
-                            },
-                        );
-                    }
+                    File::end_namespace_with_name1(
+                        &raw mut (*streams).csa_header,
+                        &rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                        &rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    );
                     print_str(
-                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                            as *mut basic_ostream,
+                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                            as *mut ostream,
                         c"\n".as_ptr(),
                     );
                     emit_kythe_inline_metadata(
-                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                            as *mut basic_ostream,
+                        (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                            as *mut ostream,
                         &raw const (*streams).csa_header_rules,
                     );
                     File::end_include_guard(&raw mut (*streams).csa_header, &raw const header_define);
                 }
                 // Output ending of class definition .cc file.
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    File::end_namespace_with_name1(
-                        &raw mut (*streams).class_definition_cc,
-                        {
-                            <basic_string<i8>>::construct_with_s(t.p(), c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_2.p(),
-                                c"internal".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_2.live()
-                        },
-                    );
-                }
+                File::end_namespace_with_name1(
+                    &raw mut (*streams).class_definition_cc,
+                    &rt::scoped(string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    &rt::scoped(string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
             }
         }
     }
 
     pub unsafe fn begin_debug_macros_file(this: *mut Self) {
         // TODO(torque-builer): Can use builder for debug_macros*_
-        let source = (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-            as *mut basic_ostream;
-        let header = (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-            as *mut basic_ostream;
+        let source =
+            (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
+        let header =
+            (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
         print_str(source, c"#include \"torque-generated/debug-macros.h\"\n\n".as_ptr());
         print_str(source, c"\n".as_ptr());
         print_str(source, c"// The following includes are here to provide some constants definitions.\n".as_ptr());
@@ -2599,10 +2319,10 @@ impl ImplementationVisitor {
 
     pub unsafe fn end_debug_macros_file(this: *mut Self) {
         // TODO(torque-builder): Can use builder for debug_macros*_
-        let source = (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-            as *mut basic_ostream;
-        let header = (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-            as *mut basic_ostream;
+        let source =
+            (&raw mut (*this).debug_macros_cc as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
+        let header =
+            (&raw mut (*this).debug_macros_h as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream;
         print_str(
             print_str(
                 print_str(print_str(source, c"}  // namespace internal\n".as_ptr()), c"}  // namespace v8\n".as_ptr()),
@@ -2625,14 +2345,14 @@ impl ImplementationVisitor {
 }
 
 /// A constexpr value that only C++ knows.
-pub unsafe fn cpp_constant(ret: *mut VisitResult, type_: *const Type, cpp: *const basic_string<i8>) {
+pub unsafe fn cpp_constant(ret: *mut VisitResult, type_: *const Type, cpp: *const string) {
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         VisitResult::construct(ret, type_, {
             if GlobalContext::output_rust() {
                 rt::ok!(RustBorder::constant(t.p(), type_, cpp));
             } else {
-                <basic_string<i8>>::construct_copy(t.p(), cpp);
+                *t.p() = string::new_copy(cpp);
             }
             t.live()
         });
@@ -2640,22 +2360,22 @@ pub unsafe fn cpp_constant(ret: *mut VisitResult, type_: *const Type, cpp: *cons
 }
 
 /// A constexpr string, for a literal in quotes, and back.
-pub unsafe fn constexpr_string(ret: *mut basic_string<i8>, quoted: *const basic_string<i8>) {
+pub unsafe fn constexpr_string(ret: *mut string, quoted: *const string) {
     if GlobalContext::output_rust() {
         RustBorder::string_literal(ret, quoted);
     } else {
-        <basic_string<i8>>::construct_copy(ret, quoted);
+        *ret = string::new_copy(quoted);
     }
 }
 
-pub unsafe fn unquote_constexpr_string(ret: *mut basic_string<i8>, value: *const basic_string<i8>) {
+pub unsafe fn unquote_constexpr_string(ret: *mut string, value: *const string) {
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         string_literal_unquote(ret, {
             if GlobalContext::output_rust() {
                 RustBorder::quoted_string(t.p(), value);
             } else {
-                <basic_string<i8>>::construct_copy(t.p(), value);
+                *t.p() = string::new_copy(value);
             }
             t.live()
         });
@@ -2667,12 +2387,12 @@ impl ImplementationVisitor {
         rt::local!(signature, Signature);
         Signature::construct_with_n(
             signature,
-            &mut rt::scoped(VectorIdentifier_2::new()).0,
+            &mut rt::scoped(NameVector::new()).0,
             &mut rt::scoped(OptionalStringBasicString::from_nullopt_t(NULLOPT)).0,
-            &mut rt::scoped(ParameterTypes { types: VectorTypePtrAllocator::new(), var_args: false }).0,
+            &mut rt::scoped(ParameterTypes { types: TypeVector::new(), var_args: false }).0,
             0,
             Value::type_(decl as *const Value),
-            &mut rt::scoped(VectorLabelDeclaration::new()).0,
+            &mut rt::scoped(LabelDeclarationVector::new()).0,
             false,
         );
         let _signature = rt::guard(signature);
@@ -2686,22 +2406,21 @@ impl ImplementationVisitor {
             std::ptr::null_mut::<Class>(),
             NamespaceConstant::external_name(decl),
             signature,
-            &rt::scoped(VectorIdentifier_2::new()).0,
+            &rt::scoped(NameVector::new()).0,
             true,
-            std::ptr::null_mut::<VectorStringAllocator>()
+            std::ptr::null_mut::<vector<string, allocator<string>>>()
         ));
         let _f = rt::guard(f);
         Function::print_declaration(f, Self::csa_headerfile(this), Function::AUTOMATIC_INDENTATION);
         {
-            rt::temp!(t, function<*const __policy_storage, *mut basic_ostream>);
+            rt::temp!(t, function<*const __policy_storage, *mut ostream>);
             rt::ok!(Function::print_definition(
                 f,
                 Self::csa_ccfile(this),
                 {
-                    function::<*const __policy_storage, *mut basic_ostream>::construct::<
-                        ImplementationVisitorVisitClosure,
-                    >(
-                        t.p(), ImplementationVisitorVisitClosure { this_: this, decl: &raw mut decl, signature }
+                    function::<*const __policy_storage, *mut ostream>::construct::<VisitClosure>(
+                        t.p(),
+                        VisitClosure { this_: this, decl: &raw mut decl, signature },
                     );
                     t.live()
                 },
@@ -2713,29 +2432,26 @@ impl ImplementationVisitor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ImplementationVisitorVisitClosure {
+pub struct VisitClosure {
     pub this_: *mut ImplementationVisitor,
     pub decl: *mut *mut NamespaceConstant,
     pub signature: *mut Signature,
 }
 
-impl ImplementationVisitorVisitClosure {
+impl VisitClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, stream: *mut basic_ostream) {
+    pub unsafe fn call(this: *const Self, stream: *mut ostream) {
         print_str(stream, c"  compiler::CodeAssembler ca_(state_);\n".as_ptr());
         {
             rt::temp!(t, Stack<*const Type>);
             rt::temp!(t_2, CfgAssembler);
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_v_move_2(
-                &raw mut (*(*this).this_).assembler,
-                {
-                    CfgAssembler::construct(t_2.p(), {
-                        *t.p() = Stack::<*const Type>::new();
-                        t.live()
-                    });
-                    t_2.live()
-                },
-            );
+            OptionalCfgAssembler::assign_v_move_2(&raw mut (*(*this).this_).assembler, {
+                CfgAssembler::construct(t_2.p(), {
+                    *t.p() = Stack::<*const Type>::new();
+                    t.live()
+                });
+                t_2.live()
+            });
         }
         rt::local!(expression_result, VisitResult);
         rt::ok!(ImplementationVisitor::visit_expression(
@@ -2765,10 +2481,7 @@ impl ImplementationVisitorVisitClosure {
                 rt::ok!(CfgAssembler::result(ImplementationVisitor::assembler((*this).this_))),
                 return_result
             ));
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(
-                &raw mut (*(*this).this_).assembler,
-                NULLOPT,
-            );
+            OptionalCfgAssembler::assign_2(&raw mut (*(*this).this_).assembler, NULLOPT);
             return;
         }
         rt::local!(csa_generator, CSAGenerator);
@@ -2780,23 +2493,20 @@ impl ImplementationVisitorVisitClosure {
         );
         let _csa_generator = rt::guard(csa_generator);
         rt::scoped!(
-            Stack<basic_string<i8>>,
+            Stack<string>,
             values = {
-                rt::temp!(t, Stack<basic_string<i8>>);
-                rt::temp!(t_2, OptionalStringStack);
-                Stack::<basic_string<i8>>::new_move(OptionalStringStack::deref_mut_6({
+                rt::temp!(t, Stack<string>);
+                rt::temp!(t_2, optional_2<Stack<string>, OptionalMoveBaseStringStack>);
+                Stack::<string>::new_move(optional_2::<Stack<string>, OptionalMoveBaseStringStack>::deref_move({
                     rt::ok!(CSAGenerator::emit_graph(t_2.p(), csa_generator, {
-                        *t.p() = Stack::<basic_string<i8>>::new();
+                        *t.p() = Stack::<string>::new();
                         t.live()
                     }));
                     t_2.live()
                 }))
             }
         );
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(
-            &raw mut (*(*this).this_).assembler,
-            NULLOPT,
-        );
+        OptionalCfgAssembler::assign_2(&raw mut (*(*this).this_).assembler, NULLOPT);
         print_str(stream, c"  return ".as_ptr());
         {
             rt::temp!(t, VisitResult);
@@ -2813,7 +2523,7 @@ impl ImplementationVisitorVisitClosure {
     }
 }
 
-pub static IMPLEMENTATION_VISITOR_VISIT_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(
+pub static VISIT_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(
     c"ZN2v88internal6torque21ImplementationVisitor5VisitEPNS1_17NamespaceConstantEE3$_0",
 ));
 
@@ -2822,8 +2532,7 @@ impl ImplementationVisitor {
         if TypeAlias::is_redeclaration(alias) {
             return;
         }
-        let class_type: *const ClassType =
-            ClassType::dynamic_cast_2(rt::ok!(TypeAlias::type_(alias)) as *const TypeBase);
+        let class_type: *const ClassType = ClassType::dynamic_cast(rt::ok!(TypeAlias::type_(alias)) as *const TypeBase);
         if !class_type.is_null() {
             if ClassType::is_extern(class_type)
                 && !Namespace::is_default_namespace(AggregateType::nspace(class_type as *const AggregateType))
@@ -2852,7 +2561,7 @@ impl MacroInliningScope {
     #[inline]
     pub unsafe fn new(visitor: *mut ImplementationVisitor, macro_: *const Macro) -> Self {
         let this = Self { visitor, macro_ };
-        if !UnorderedSetMacro::insert_x_macro(&raw mut (*this.visitor).inlining_macros, &raw const macro_).second {
+        if !UnorderedSetMacro::insert_copy_3(&raw mut (*this.visitor).inlining_macros, &raw const macro_).second {
             // Recursive macro expansion would just keep going until stack overflow.
             // To avoid crashes, throw an error immediately.
             {
@@ -2879,33 +2588,39 @@ impl ImplementationVisitor {
         ret: *mut VisitResult,
         this: *mut Self,
         macro_: *mut Macro,
-        this_reference: *mut optional_2<LocationReference, OptionalMoveBaseLocationReference>,
-        arguments: *const VectorVisitResult,
-        label_blocks: *const VectorBlockPtrAllocator_2,
+        this_reference: *mut OptionalLocationReference,
+        arguments: *const vector<VisitResult, allocator<VisitResult>>,
+        label_blocks: *const vector<*mut Block, allocator<*mut Block>>,
     ) {
         let _macro_inlining_scope = rt::scoped(rt::ok!(MacroInliningScope::new(this, macro_)));
         rt::local!(current_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Macro>(current_scope, macro_);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Macro>(current_scope, macro_);
         let _current_scope = rt::guard(current_scope);
         rt::local!(bindings_managers_scope, BindingsManagersScope);
         BindingsManagersScope::construct(bindings_managers_scope);
         let _bindings_managers_scope = rt::guard(bindings_managers_scope);
         rt::local!(current_callable, ContextualVariableScope<CurrentCallable, *mut Callable>);
-        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct_5::<Macro>(current_callable, macro_);
+        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct::<Macro>(current_callable, macro_);
         let _current_callable = rt::guard(current_callable);
-        rt::local!(current_return_value, ContextualVariableScopeCurrentReturnValue);
-        ContextualVariableScopeCurrentReturnValue::construct_4(current_return_value);
+        rt::local!(current_return_value, ContextualVariableScope<CurrentReturnValue, OptionalVisitResult>);
+        ContextualVariableScope::<CurrentReturnValue, OptionalVisitResult>::construct_3(current_return_value);
         let _current_return_value = rt::guard(current_return_value);
         let signature: *const Signature = Callable::signature(macro_ as *const Callable);
         let return_type = (*Callable::signature(macro_ as *const Callable)).return_type;
         let can_return = return_type != rt::ok!(TypeOracle::get_never_type());
         rt::scoped!(
             BlockBindings<LocalValue>,
-            parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
         rt::scoped!(
             BlockBindings<LocalLabel>,
-            label_bindings = BlockBindings::<LocalLabel>::new(ContextualVariableLabelBindingsManager::get())
+            label_bindings = BlockBindings::<LocalLabel>::new(ContextualVariable::<
+                LabelBindingsManager,
+                BindingsManager<LocalLabel>,
+            >::get())
         );
         // Bind the this for methods. Methods that modify a struct-type "this" must
         // only be called if the this is in a variable, in which case the
@@ -2914,32 +2629,26 @@ impl ImplementationVisitor {
         // modified, e.g. when called by a struct method that sets the structs
         // fields. This prevents using temporary struct values for anything other
         // than read operations.
-        if optional_2::<LocationReference, OptionalMoveBaseLocationReference>::to_bool_2(this_reference) {
+        if OptionalLocationReference::to_bool_2(this_reference) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_3, LocationReference);
-                rt::temp!(t_2, LocalValue);
+                rt::temp!(t, string);
+                rt::temp!(t_2, LocationReference);
+                rt::temp!(t_3, LocalValue);
                 rt::ok!(BlockBindings::<LocalValue>::add(
                     &raw mut parameter_bindings,
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            *THIS_PARAMETER_NAME.p(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(*THIS_PARAMETER_NAME.p(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
-                        LocalValue::construct(t_2.p(), {
+                        LocalValue::construct(t_3.p(), {
                             LocationReference::construct_copy(
-                                t_3.p(),
-                                optional_2::<LocationReference, OptionalMoveBaseLocationReference>::deref_mut_2(
-                                    this_reference,
-                                ),
+                                t_2.p(),
+                                OptionalLocationReference::deref_mut_2(this_reference),
                             );
-                            t_3.live()
+                            t_2.live()
                         });
-                        t_2.live()
+                        t_3.live()
                     },
                     true
                 ));
@@ -2948,20 +2657,20 @@ impl ImplementationVisitor {
             // issues. Review to fully support 'this' in methods.
         }
         let mut count: usize = 0;
-        for arg in rt::each(VectorVisitResult::begin_const(arguments).__i, VectorVisitResult::end_const(arguments).__i)
-        {
-            if optional_2::<LocationReference, OptionalMoveBaseLocationReference>::to_bool_2(this_reference)
-                && count == (*signature).implicit_count
-            {
+        for arg in rt::each(
+            vector::<VisitResult, allocator<VisitResult>>::begin(arguments).__i,
+            vector::<VisitResult, allocator<VisitResult>>::end(arguments).__i,
+        ) {
+            if OptionalLocationReference::to_bool_2(this_reference) && count == (*signature).implicit_count {
                 count = count.wrapping_add(1);
             }
             let mark_as_used = (*signature).implicit_count > count;
-            let name = *VectorIdentifier_2::index_const(Callable::parameter_names(macro_ as *const Callable), count)
-                as *const Identifier;
+            let name =
+                *NameVector::index(Callable::parameter_names(macro_ as *const Callable), count) as *const Identifier;
             count = count.wrapping_add(1);
             let binding: *mut Binding<LocalValue> = {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, LocationReference);
                 rt::temp!(t_4, LocalValue);
                 rt::ok!(BlockBindings::<LocalValue>::add_identifier(
@@ -2976,7 +2685,7 @@ impl ImplementationVisitor {
                                     t.live()
                                 },
                                 {
-                                    add_str(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
+                                    add_str_copy(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
                                     t_2.live()
                                 },
                             );
@@ -2992,48 +2701,45 @@ impl ImplementationVisitor {
             }
         }
         let mut i: usize = 0;
-        while i < VectorLabelDeclaration::size(&raw const (*signature).labels) {
-            let label_info: *const LabelDeclaration =
-                VectorLabelDeclaration::index_const(&raw const (*signature).labels, i);
-            let binding: *mut Binding<LocalLabel> = {
-                rt::temp!(t, VectorTypePtrAllocator);
-                rt::temp!(t_2, LocalLabel);
-                rt::ok!(BlockBindings::<LocalLabel>::add_identifier(
-                    &raw mut label_bindings,
-                    (*label_info).name,
-                    {
-                        *t_2.p() = LocalLabel::new(*VectorBlockPtrAllocator_2::index_const(label_blocks, i), {
-                            VectorTypePtrAllocator::construct_copy_2(t.p(), &raw const (*label_info).types);
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    false
+        while i < LabelDeclarationVector::size(&raw const (*signature).labels) {
+            let label_info: *const LabelDeclaration = LabelDeclarationVector::index(&raw const (*signature).labels, i);
+            let binding: *mut Binding<LocalLabel> = rt::ok!(BlockBindings::<LocalLabel>::add_identifier(
+                &raw mut label_bindings,
+                (*label_info).name,
+                &mut rt::scoped(LocalLabel::new(
+                    *vector::<*mut Block, allocator<*mut Block>>::index(label_blocks, i),
+                    &mut rt::scoped(TypeVector::new_copy_2(&raw const (*label_info).types)).0
                 ))
-            };
+                .0,
+                false
+            ));
             if GlobalContext::collect_kythe_data() {
                 KytheData::add_binding_definition_local_label(binding);
             }
             i += 1;
         }
         let mut macro_end = std::ptr::null_mut::<Block>();
-        rt::scoped!(OptionalLocalLabel, macro_end_binding = OptionalLocalLabel::new());
+        rt::scoped!(
+            optional_2<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>,
+            macro_end_binding = optional_2::<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>::new()
+        );
         if can_return {
-            rt::local!(stack, Stack<*const Type>);
-            Stack::<*const Type>::construct_copy(stack, CfgAssembler::current_stack(Self::assembler(this)));
-            let _stack = rt::guard(stack);
-            rt::local!(lowered_return_types, VectorTypePtrAllocator);
+            rt::scoped!(
+                Stack<*const Type>,
+                stack = Stack::<*const Type>::new_copy(CfgAssembler::current_stack(Self::assembler(this)))
+            );
+            rt::local!(lowered_return_types, TypeVector);
             rt::ok!(lower_type(lowered_return_types, return_type));
             let _lowered_return_types = rt::guard(lowered_return_types);
-            Stack::<*const Type>::push_many(stack, lowered_return_types);
-            if !((**(return_type as *const *const TypeVtable)).is_constexpr)(return_type) {
+            Stack::<*const Type>::push_many(&raw mut stack, lowered_return_types);
+            if !Type::dyn_is_constexpr(return_type) {
                 {
                     rt::temp!(t, VisitResult);
                     Self::set_return_value(this, {
                         VisitResult::construct_with_stack_range(
                             t.p(),
                             return_type,
-                            Stack::<*const Type>::top_range(stack, VectorTypePtrAllocator::size(lowered_return_types)),
+                            Stack::<*const Type>::top_range(&raw const stack, TypeVector::size(lowered_return_types)),
                         );
                         t.live()
                     });
@@ -3044,8 +2750,8 @@ impl ImplementationVisitor {
             // doesn't correspond to any real return values, and thus shouldn't contain
             // top types, because these would pollute actual return value types that get
             // unioned with them for return statements, erroneously forcing them to top.
-            let mut i: *mut *const Type = Stack::<*const Type>::begin(stack);
-            while i != Stack::<*const Type>::end(stack) {
+            let mut i: *mut *const Type = Stack::<*const Type>::begin_mut(&raw mut stack);
+            while i != Stack::<*const Type>::end_mut(&raw mut stack) {
                 if TypeBase::is_top_type(*i as *const TypeBase) {
                     *i = TopType::source_type(TopType::cast(*i as *const TypeBase));
                 }
@@ -3053,35 +2759,19 @@ impl ImplementationVisitor {
             }
             macro_end = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_v(stack)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v(&raw mut stack)).0,
                 false,
             );
-            {
-                let mut t = rt::room!([*const Type; 1]);
-                rt::temp!(t_2, VectorTypePtrAllocator);
-                rt::temp!(t_3, LocalLabel);
-                OptionalLocalLabel::emplace_local_label(
-                    &raw mut macro_end_binding,
-                    &mut ContextualVariableLabelBindingsManager::get(),
-                    MACRO_END_LABEL_NAME.p(),
-                    {
-                        *t_3.p() = LocalLabel::new(macro_end, {
-                            VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                                t_2.p(),
-                                initializer_list::<*const Type> {
-                                    __begin: {
-                                        t = [return_type];
-                                        &raw const t
-                                    } as *const *const Type,
-                                    __size: 1,
-                                },
-                            );
-                            t_2.live()
-                        });
-                        t_3.live()
-                    },
-                );
-            }
+            optional_2::<Binding<LocalLabel>, OptionalMoveBaseLocalLabel>::emplace_local_label(
+                &raw mut macro_end_binding,
+                &mut ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::get(),
+                MACRO_END_LABEL_NAME.p(),
+                &mut rt::scoped(LocalLabel::new(
+                    macro_end,
+                    &mut rt::scoped(TypeVector::from_initializer_list_ptr(initializer_list::of(&[return_type]))).0,
+                ))
+                .0,
+            );
         } else {
             {
                 rt::temp!(t, VisitResult);
@@ -3093,17 +2783,17 @@ impl ImplementationVisitor {
         }
         let result: *const Type = rt::ok!(Self::visit_statement(
             this,
-            *optional::<*mut Statement>::deref_mut_3(&mut Callable::body(macro_ as *const Callable))
+            *optional::<*mut Statement>::deref_move(&mut Callable::body(macro_ as *const Callable))
         ));
         if Type::is_never(result) {
             if !Type::is_never(return_type) && !Callable::has_returns(macro_ as *const Callable) {
-                rt::local!(s, basic_stringstream);
-                basic_stringstream::construct(s);
+                rt::local!(s, stringstream);
+                stringstream::construct(s);
                 let _s = rt::guard(s);
                 print_str(
                     print_string(
                         print_str(
-                            (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"macro ".as_ptr(),
                         ),
                         Callable::readable_name(macro_ as *const Callable),
@@ -3111,10 +2801,10 @@ impl ImplementationVisitor {
                     c" that never returns must have return type never".as_ptr(),
                 );
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), s);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), s);
                             t.live()
                         });
                         return rt::nothing();
@@ -3122,13 +2812,13 @@ impl ImplementationVisitor {
                 }
             }
         } else if Type::is_never(return_type) {
-            rt::local!(s, basic_stringstream);
-            basic_stringstream::construct(s);
+            rt::local!(s, stringstream);
+            stringstream::construct(s);
             let _s = rt::guard(s);
             print_str(
                 print_string(
                     print_str(
-                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"macro ".as_ptr(),
                     ),
                     Callable::readable_name(macro_ as *const Callable),
@@ -3136,23 +2826,23 @@ impl ImplementationVisitor {
                 c" has implicit return at end of its declartion but return type never".as_ptr(),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), s);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), s);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
         } else if !Type::is_void((*Callable::signature(macro_ as *const Callable)).return_type) {
-            rt::local!(s, basic_stringstream);
-            basic_stringstream::construct(s);
+            rt::local!(s, stringstream);
+            stringstream::construct(s);
             let _s = rt::guard(s);
             print_str(
                 print_string(
                     print_str(
-                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"macro ".as_ptr(),
                     ),
                     Callable::readable_name(macro_ as *const Callable),
@@ -3160,10 +2850,10 @@ impl ImplementationVisitor {
                 c" expects to return a value but doesn't on all paths".as_ptr(),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), s);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), s);
                         t.live()
                     });
                     return rt::nothing();
@@ -3181,7 +2871,7 @@ impl ImplementationVisitor {
 
     pub unsafe fn visit_macro_common(this: *mut Self, macro_: *mut Macro) {
         rt::local!(current_callable, ContextualVariableScope<CurrentCallable, *mut Callable>);
-        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct_5::<Macro>(current_callable, macro_);
+        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct::<Macro>(current_callable, macro_);
         let _current_callable = rt::guard(current_callable);
         let signature: *const Signature = Callable::signature(macro_ as *const Callable);
         let return_type = (*Callable::signature(macro_ as *const Callable)).return_type;
@@ -3198,37 +2888,26 @@ impl ImplementationVisitor {
         // Avoid multiple-definition errors since it is possible for multiple
         // generated -inl.inc files to all contain function definitions for the same
         // Torque macro.
-        rt::scoped!(optional_2<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>, include_guard = optional_2::<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>::new());
+        rt::scoped!(OptionalIncludeGuardScope, include_guard = OptionalIncludeGuardScope::new());
         if matches!((*this).output_type, OutputType::CCDebug) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                optional_2::<IncludeGuardScope, OptionalMoveBaseIncludeGuardScope>::emplace_file(
-                    &raw mut include_guard,
-                    &mut { csa_cc },
-                    {
-                        add_move_move(
-                            t_3.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"V8_INTERNAL_DEFINED_".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            },
-                            {
-                                ((**(macro_ as *const *const CallableVtable)).cc_debug_name)(
-                                    t_2.p(),
-                                    macro_ as *const Callable,
-                                );
-                                t_2.live()
-                            },
-                        );
-                        t_3.live()
-                    },
-                );
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                OptionalIncludeGuardScope::emplace_file(&raw mut include_guard, &mut { csa_cc }, {
+                    add(
+                        t_3.p(),
+                        {
+                            *t.p() = string::with_s(c"V8_INTERNAL_DEFINED_".as_ptr(), rt::zeroed!(allocator<i8>));
+                            t.live()
+                        },
+                        {
+                            Callable::dyn_cc_debug_name(t_2.p(), macro_ as *const Callable);
+                            t_2.live()
+                        },
+                    );
+                    t_3.live()
+                });
             }
         }
         Function::print_begin_definition(f, Self::csa_ccfile(this), 0);
@@ -3239,28 +2918,24 @@ impl ImplementationVisitor {
                 c"  compiler::CodeAssembler::SourcePositionScope pos_scope(&ca_);\n".as_ptr(),
             );
         }
-        rt::scoped!(Stack<basic_string<i8>>, lowered_parameters = Stack::<basic_string<i8>>::new());
+        rt::scoped!(Stack<string>, lowered_parameters = Stack::<string>::new());
         rt::scoped!(Stack<*const Type>, lowered_parameter_types = Stack::<*const Type>::new());
-        rt::scoped!(VectorVisitResult, arguments = VectorVisitResult::new());
-        rt::local!(this_reference, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
-        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct(this_reference);
+        rt::scoped!(vector<VisitResult, allocator<VisitResult>>, arguments = vector::<VisitResult, allocator<VisitResult>>::new());
+        rt::local!(this_reference, OptionalLocationReference);
+        OptionalLocationReference::construct(this_reference);
         let _this_reference = rt::guard(this_reference);
         let method: *mut Method = Method::dynamic_cast(macro_ as *mut Declarable);
         if !method.is_null() {
             let this_type = Method::aggregate_type(method) as *const Type;
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 rt::ok!(Self::lower_parameter(
                     this,
                     this_type,
                     {
                         Self::external_parameter_name(t_2.p(), this, {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                *THIS_PARAMETER_NAME.p(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(*THIS_PARAMETER_NAME.p(), rt::zeroed!(allocator<i8>));
                             t.live()
                         });
                         t_2.live()
@@ -3269,7 +2944,7 @@ impl ImplementationVisitor {
                 ));
             }
             let range: StackRange = {
-                rt::temp!(t, VectorTypePtrAllocator);
+                rt::temp!(t, TypeVector);
                 Stack::<*const Type>::push_many(&raw mut lowered_parameter_types, {
                     rt::ok!(lower_type(t.p(), this_type));
                     t.live()
@@ -3289,10 +2964,10 @@ impl ImplementationVisitor {
             // errors.
             {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, VisitResult);
                 rt::temp!(t_4, LocationReference);
-                optional_2::<LocationReference, OptionalMoveBaseLocationReference>::assign_v_move_2(this_reference, {
+                OptionalLocationReference::assign_v_move_2(this_reference, {
                     if TypeBase::is_class_type(this_type as *const TypeBase) {
                         LocationReference::temporary_with_temporary(
                             t_4.p(),
@@ -3301,11 +2976,7 @@ impl ImplementationVisitor {
                                 t.live()
                             },
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_2.p(),
-                                    c"this parameter".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t_2.p() = string::with_s(c"this parameter".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             },
                         );
@@ -3316,7 +2987,7 @@ impl ImplementationVisitor {
                                 VisitResult::construct_copy(t_3.p(), this_result);
                                 t_3.live()
                             },
-                            optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t_3(NULLOPT),
+                            optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t(NULLOPT),
                         );
                     }
                     t_4.live()
@@ -3324,30 +2995,23 @@ impl ImplementationVisitor {
             }
         }
         let mut i: usize = 0;
-        while i < VectorIdentifier_2::size(&raw const (*Callable::signature(macro_ as *const Callable)).parameter_names)
-        {
+        while i < NameVector::size(&raw const (*Callable::signature(macro_ as *const Callable)).parameter_names) {
             'next: {
-                if optional_2::<LocationReference, OptionalMoveBaseLocationReference>::to_bool_2(this_reference)
+                if OptionalLocationReference::to_bool_2(this_reference)
                     && i == (*Callable::signature(macro_ as *const Callable)).implicit_count
                 {
                     break 'next;
                 }
-                let name = &raw const (**VectorIdentifier_2::index_const(
-                    Callable::parameter_names(macro_ as *const Callable),
-                    i,
-                ))
-                .value;
-                rt::local!(external_name, basic_string<i8>);
+                let name =
+                    &raw const (**NameVector::index(Callable::parameter_names(macro_ as *const Callable), i)).value;
+                rt::local!(external_name, string);
                 Self::external_parameter_name(external_name, this, name);
                 let _external_name = rt::guard(external_name);
-                let type_ = *VectorTypePtrAllocator::index_const(
-                    Signature::types(Callable::signature(macro_ as *const Callable)),
-                    i,
-                );
-                if ((**(type_ as *const *const TypeVtable)).is_constexpr)(type_) {
+                let type_ = *TypeVector::index(Signature::types(Callable::signature(macro_ as *const Callable)), i);
+                if Type::dyn_is_constexpr(type_) {
                     {
                         rt::temp!(t, VisitResult);
-                        VectorVisitResult::push_back_move_move_10(&raw mut arguments, {
+                        vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut arguments, {
                             VisitResult::construct(t.p(), type_, external_name);
                             t.live()
                         });
@@ -3355,7 +3019,7 @@ impl ImplementationVisitor {
                 } else {
                     rt::ok!(Self::lower_parameter(this, type_, external_name, &raw mut lowered_parameters));
                     let range: StackRange = {
-                        rt::temp!(t, VectorTypePtrAllocator);
+                        rt::temp!(t, TypeVector);
                         Stack::<*const Type>::push_many(&raw mut lowered_parameter_types, {
                             rt::ok!(lower_type(t.p(), type_));
                             t.live()
@@ -3363,7 +3027,7 @@ impl ImplementationVisitor {
                     };
                     {
                         rt::temp!(t, VisitResult);
-                        VectorVisitResult::push_back_move_move_10(&raw mut arguments, {
+                        vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut arguments, {
                             VisitResult::construct_with_stack_range(t.p(), type_, range);
                             t.live()
                         });
@@ -3375,26 +3039,29 @@ impl ImplementationVisitor {
         {
             rt::temp!(t, Stack<*const Type>);
             rt::temp!(t_2, CfgAssembler);
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_v_move_2(&raw mut (*this).assembler, {
+            OptionalCfgAssembler::assign_v_move_2(&raw mut (*this).assembler, {
                 CfgAssembler::construct(t_2.p(), {
-                    Stack::<*const Type>::construct_copy(t.p(), &raw const lowered_parameter_types);
+                    *t.p() = Stack::<*const Type>::new_copy(&raw const lowered_parameter_types);
                     t.live()
                 });
                 t_2.live()
             });
         }
-        rt::scoped!(VectorBlockPtrAllocator_2, label_blocks = VectorBlockPtrAllocator_2::new());
+        rt::scoped!(
+            vector<*mut Block, allocator<*mut Block>>,
+            label_blocks = vector::<*mut Block, allocator<*mut Block>>::new()
+        );
         for label_info in rt::each(
-            VectorLabelDeclaration::begin_const(&raw const (*signature).labels).__i,
-            VectorLabelDeclaration::end_const(&raw const (*signature).labels).__i,
+            LabelDeclarationVector::begin(&raw const (*signature).labels).__i,
+            LabelDeclarationVector::end(&raw const (*signature).labels).__i,
         ) {
             rt::scoped!(Stack<*const Type>, label_input_stack = Stack::<*const Type>::new());
             for type_ in rt::values(
-                VectorTypePtrAllocator::begin_const(&raw const (*label_info).types).__i,
-                VectorTypePtrAllocator::end_const(&raw const (*label_info).types).__i,
+                TypeVector::begin(&raw const (*label_info).types).__i,
+                TypeVector::end(&raw const (*label_info).types).__i,
             ) {
                 {
-                    rt::temp!(t, VectorTypePtrAllocator);
+                    rt::temp!(t, TypeVector);
                     Stack::<*const Type>::push_many(&raw mut label_input_stack, {
                         rt::ok!(lower_type(t.p(), type_));
                         t.live()
@@ -3403,20 +3070,23 @@ impl ImplementationVisitor {
             }
             let block: *mut Block = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_v(&raw mut label_input_stack)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v(
+                    &raw mut label_input_stack,
+                ))
+                .0,
                 false,
             );
-            VectorBlockPtrAllocator_2::push_back_4(&raw mut label_blocks, block);
+            vector::<*mut Block, allocator<*mut Block>>::push_back_copy_5(&raw mut label_blocks, block);
         }
         rt::local!(return_value, VisitResult);
         {
-            rt::temp!(t, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
+            rt::temp!(t, OptionalLocationReference);
             rt::ok!(Self::inline_macro(
                 return_value,
                 this,
                 macro_,
                 {
-                    optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_copy_location_reference(t.p(), this_reference);
+                    OptionalLocationReference::construct_copy_location_reference(t.p(), this_reference);
                     t.live()
                 },
                 &raw const arguments,
@@ -3426,27 +3096,27 @@ impl ImplementationVisitor {
         let _return_value = rt::guard(return_value);
         let end: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         if return_type != rt::ok!(TypeOracle::get_never_type()) {
             rt::ok!(CfgAssembler::goto(Self::assembler(this), end));
         }
         let mut i: usize = 0;
-        while i < VectorBlockPtrAllocator_2::size(&raw const label_blocks) {
+        while i < vector::<*mut Block, allocator<*mut Block>>::size(&raw const label_blocks) {
             {
-                let label_block = *VectorBlockPtrAllocator_2::index(&raw mut label_blocks, i);
+                let label_block = *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut label_blocks, i);
                 let label_info: *const LabelDeclaration =
-                    VectorLabelDeclaration::index_const(&raw const (*signature).labels, i);
+                    LabelDeclarationVector::index(&raw const (*signature).labels, i);
                 CfgAssembler::bind(Self::assembler(this), label_block);
-                rt::scoped!(VectorStringAllocator, label_parameter_variables = VectorStringAllocator::new());
+                rt::scoped!(vector<string, allocator<string>>, label_parameter_variables = vector::<string, allocator<string>>::new());
                 let mut j: usize = 0;
-                while j < VectorTypePtrAllocator::size(&raw const (*label_info).types) {
+                while j < TypeVector::size(&raw const (*label_info).types) {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         rt::ok!(Self::lower_label_parameter(
                             this,
-                            *VectorTypePtrAllocator::index_const(&raw const (*label_info).types, j),
+                            *TypeVector::index(&raw const (*label_info).types, j),
                             {
                                 Self::external_label_parameter_name(
                                     t.p(),
@@ -3462,20 +3132,21 @@ impl ImplementationVisitor {
                     j += 1;
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, VectorStringAllocator);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
                     rt::temp!(t_3, GotoExternalInstruction);
                     rt::temp!(t_4, Instruction);
                     rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                        *t_4.p() = Instruction::new_2::<GotoExternalInstruction>({
-                            GotoExternalInstruction::construct(
-                                t_3.p(),
+                        *t_4.p() = Instruction::new::<GotoExternalInstruction>({
+                            *t_3.p() = GotoExternalInstruction::new(
                                 {
                                     Self::external_label_name(t.p(), this, &raw const (*(*label_info).name).value);
                                     t.live()
                                 },
                                 {
-                                    *t_2.p() = VectorStringAllocator::new_move(&raw mut label_parameter_variables);
+                                    *t_2.p() = vector::<string, allocator<string>>::new_move(
+                                        &raw mut label_parameter_variables,
+                                    );
                                     t_2.live()
                                 },
                             );
@@ -3498,10 +3169,13 @@ impl ImplementationVisitor {
                 &raw const lowered_parameters,
                 if has_return_value { return_value } else { std::ptr::null_mut::<VisitResult>() }
             ));
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(&raw mut (*this).assembler, NULLOPT);
+            OptionalCfgAssembler::assign_2(&raw mut (*this).assembler, NULLOPT);
             return;
         }
-        rt::scoped!(OptionalStringStack, values = OptionalStringStack::new());
+        rt::scoped!(
+            optional_2<Stack<string>, OptionalMoveBaseStringStack>,
+            values = optional_2::<Stack<string>, OptionalMoveBaseStringStack>::new()
+        );
         if matches!((*this).output_type, OutputType::CCDebug) {
             rt::local!(cc_generator, CCGenerator);
             CCGenerator::construct(
@@ -3512,11 +3186,11 @@ impl ImplementationVisitor {
             );
             let _cc_generator = rt::guard(cc_generator);
             {
-                rt::temp!(t, Stack<basic_string<i8>>);
-                rt::temp!(t_2, OptionalStringStack);
-                OptionalStringStack::assign_move_string_stack(&raw mut values, {
+                rt::temp!(t, Stack<string>);
+                rt::temp!(t_2, optional_2<Stack<string>, OptionalMoveBaseStringStack>);
+                optional_2::<Stack<string>, OptionalMoveBaseStringStack>::assign_move_string_stack(&raw mut values, {
                     rt::ok!(CCGenerator::emit_graph(t_2.p(), cc_generator, {
-                        Stack::<basic_string<i8>>::construct_copy_string(t.p(), &raw const lowered_parameters);
+                        *t.p() = Stack::<string>::new_copy_string(&raw const lowered_parameters);
                         t.live()
                     }));
                     t_2.live()
@@ -3532,18 +3206,18 @@ impl ImplementationVisitor {
             );
             let _csa_generator = rt::guard(csa_generator);
             {
-                rt::temp!(t, Stack<basic_string<i8>>);
-                rt::temp!(t_2, OptionalStringStack);
-                OptionalStringStack::assign_move_string_stack(&raw mut values, {
+                rt::temp!(t, Stack<string>);
+                rt::temp!(t_2, optional_2<Stack<string>, OptionalMoveBaseStringStack>);
+                optional_2::<Stack<string>, OptionalMoveBaseStringStack>::assign_move_string_stack(&raw mut values, {
                     rt::ok!(CSAGenerator::emit_graph(t_2.p(), csa_generator, {
-                        Stack::<basic_string<i8>>::construct_copy_string(t.p(), &raw const lowered_parameters);
+                        *t.p() = Stack::<string>::new_copy_string(&raw const lowered_parameters);
                         t.live()
                     }));
                     t_2.live()
                 });
             }
         }
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(&raw mut (*this).assembler, NULLOPT);
+        OptionalCfgAssembler::assign_2(&raw mut (*this).assembler, NULLOPT);
         if has_return_value {
             print_str(Self::csa_ccfile(this), c"  return ".as_ptr());
             if matches!((*this).output_type, OutputType::CCDebug) {
@@ -3555,7 +3229,7 @@ impl ImplementationVisitor {
                             VisitResult::construct_copy(t.p(), return_value);
                             t.live()
                         },
-                        OptionalStringStack::deref_mut(&raw mut values),
+                        optional_2::<Stack<string>, OptionalMoveBaseStringStack>::deref_mut(&raw mut values),
                         Self::csa_ccfile(this)
                     ));
                 }
@@ -3568,7 +3242,7 @@ impl ImplementationVisitor {
                             VisitResult::construct_copy(t.p(), return_value);
                             t.live()
                         },
-                        OptionalStringStack::deref_mut(&raw mut values),
+                        optional_2::<Stack<string>, OptionalMoveBaseStringStack>::deref_mut(&raw mut values),
                         Self::csa_ccfile(this)
                     ));
                 }
@@ -3589,37 +3263,28 @@ impl ImplementationVisitor {
 }
 
 pub unsafe fn add_parameter(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     i: usize,
     builtin: *mut Builtin,
-    parameters: *mut Stack<basic_string<i8>>,
+    parameters: *mut Stack<string>,
     parameter_types: *mut Stack<*const Type>,
     parameter_bindings: *mut BlockBindings<LocalValue>,
     mark_as_used: bool,
 ) {
-    let name = *VectorIdentifier_2::index_const(
-        &raw const (*Callable::signature(builtin as *const Callable)).parameter_names,
-        i,
-    ) as *const Identifier;
-    let type_ =
-        *VectorTypePtrAllocator::index_const(Signature::types(Callable::signature(builtin as *const Callable)), i);
+    let name = *NameVector::index(&raw const (*Callable::signature(builtin as *const Callable)).parameter_names, i)
+        as *const Identifier;
+    let type_ = *TypeVector::index(Signature::types(Callable::signature(builtin as *const Callable)), i);
     {
-        rt::temp!(t, basic_string<i8>);
-        add_str_move(ret, c"parameter".as_ptr(), {
+        rt::temp!(t, string);
+        add_str(ret, c"parameter".as_ptr(), {
             to_string_usize(t.p(), i);
             t.live()
         });
     }
     let _external_name = rt::guard(ret);
-    {
-        rt::temp!(t, basic_string<i8>);
-        Stack::<basic_string<i8>>::push(parameters, {
-            <basic_string<i8>>::construct_copy(t.p(), ret);
-            t.live()
-        });
-    }
+    Stack::<string>::push(parameters, &mut rt::scoped(string::new_copy(ret)).0);
     let range: StackRange = {
-        rt::temp!(t, VectorTypePtrAllocator);
+        rt::temp!(t, TypeVector);
         Stack::<*const Type>::push_many(parameter_types, {
             rt::ok!(lower_type(t.p(), type_));
             t.live()
@@ -3627,28 +3292,28 @@ pub unsafe fn add_parameter(
     };
     let binding: *mut Binding<LocalValue> = {
         rt::temp!(t, VisitResult);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, LocationReference);
-        rt::temp!(t_4, LocalValue);
+        rt::temp!(t_2, string);
+        rt::temp!(t_4, LocationReference);
+        rt::temp!(t_3, LocalValue);
         rt::ok!(BlockBindings::<LocalValue>::add_identifier(
             parameter_bindings,
             name,
             {
-                LocalValue::construct(t_4.p(), {
+                LocalValue::construct(t_3.p(), {
                     LocationReference::temporary_with_temporary(
-                        t_3.p(),
+                        t_4.p(),
                         {
                             VisitResult::construct_with_stack_range(t.p(), type_, range);
                             t.live()
                         },
                         {
-                            add_str(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
+                            add_str_copy(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
                             t_2.live()
                         },
                     );
-                    t_3.live()
+                    t_4.live()
                 });
-                t_4.live()
+                t_3.live()
             },
             mark_as_used
         ))
@@ -3665,20 +3330,20 @@ impl ImplementationVisitor {
             return;
         }
         rt::local!(current_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Builtin>(current_scope, builtin);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Builtin>(current_scope, builtin);
         let _current_scope = rt::guard(current_scope);
         rt::local!(current_callable, ContextualVariableScope<CurrentCallable, *mut Callable>);
-        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct_5::<Builtin>(current_callable, builtin);
+        ContextualVariableScope::<CurrentCallable, *mut Callable>::construct::<Builtin>(current_callable, builtin);
         let _current_callable = rt::guard(current_callable);
-        rt::local!(current_return_value, ContextualVariableScopeCurrentReturnValue);
-        ContextualVariableScopeCurrentReturnValue::construct_4(current_return_value);
+        rt::local!(current_return_value, ContextualVariableScope<CurrentReturnValue, OptionalVisitResult>);
+        ContextualVariableScope::<CurrentReturnValue, OptionalVisitResult>::construct_3(current_return_value);
         let _current_return_value = rt::guard(current_return_value);
-        let name: *const basic_string<i8> = Callable::external_name(builtin as *const Callable);
+        let name: *const string = Callable::external_name(builtin as *const Callable);
         let signature: *const Signature = Callable::signature(builtin as *const Callable);
         print_str(Self::csa_ccfile(this), c"TF_BUILTIN(".as_ptr());
-        let begin = basic_ostream::tellp(Self::csa_ccfile(this)).to_i64() as usize;
+        let begin = ostream::tellp(Self::csa_ccfile(this)).to_i64() as usize;
         print_string(Self::csa_ccfile(this), name);
-        let end = basic_ostream::tellp(Self::csa_ccfile(this)).to_i64() as usize;
+        let end = ostream::tellp(Self::csa_ccfile(this)).to_i64() as usize;
         if GlobalContext::has_kythe_inline_metadata()
             && ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::has_scope()
         {
@@ -3686,22 +3351,25 @@ impl ImplementationVisitor {
             let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
             if !streams.is_null() && SourcePosition::is_valid(&raw const ident_pos) {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, KytheInlineMetadata);
-                    VectorKytheInlineMetadata::push_back_move_move_10(&raw mut (*streams).csa_cc_rules, {
-                        KytheInlineMetadata::call_anchor(
-                            t_2.p(),
-                            begin,
-                            end,
-                            ident_pos.start.offset as usize,
-                            ident_pos.end.offset as usize,
-                            {
-                                kythe_source_file_path(t.p(), ident_pos.source);
-                                t.live()
-                            },
-                        );
-                        t_2.live()
-                    });
+                    vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::push_back_move_8(
+                        &raw mut (*streams).csa_cc_rules,
+                        {
+                            KytheInlineMetadata::call_anchor(
+                                t_2.p(),
+                                begin,
+                                end,
+                                ident_pos.start.offset as usize,
+                                ident_pos.end.offset as usize,
+                                {
+                                    kythe_source_file_path(t.p(), ident_pos.source);
+                                    t.live()
+                                },
+                            );
+                            t_2.live()
+                        },
+                    );
                 }
             }
         }
@@ -3713,13 +3381,16 @@ impl ImplementationVisitor {
             c"  compiler::CodeAssembler ca_(state());\n".as_ptr(),
         );
         rt::scoped!(Stack<*const Type>, parameter_types = Stack::<*const Type>::new());
-        rt::scoped!(Stack<basic_string<i8>>, parameters = Stack::<basic_string<i8>>::new());
+        rt::scoped!(Stack<string>, parameters = Stack::<string>::new());
         rt::local!(bindings_managers_scope, BindingsManagersScope);
         BindingsManagersScope::construct(bindings_managers_scope);
         let _bindings_managers_scope = rt::guard(bindings_managers_scope);
         rt::scoped!(
             BlockBindings<LocalValue>,
-            parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
         if Builtin::is_var_args_java_script(builtin) || Builtin::is_fixed_args_java_script(builtin) {
             if Builtin::is_var_args_java_script(builtin) {
@@ -3734,12 +3405,9 @@ impl ImplementationVisitor {
                                 );
                                 t.live()
                             },
-                            (**VectorIdentifier_2::index_const(
-                                &raw const (*signature).parameter_names,
-                                (*signature).implicit_count,
-                            ))
-                            .base
-                            .pos,
+                            (**NameVector::index(&raw const (*signature).parameter_names, (*signature).implicit_count))
+                                .base
+                                .pos,
                         );
                     }
                 }
@@ -3757,71 +3425,46 @@ impl ImplementationVisitor {
                 );
                 print_str(print_str(Self::csa_ccfile(this), c"  TorqueStructArguments torque_arguments(GetFrameArguments(arguments_frame, arguments_length, FrameArgumentsArgcType::kCountIncludesReceiver".as_ptr()), c"));\n".as_ptr());
                 print_str(Self::csa_ccfile(this), c"  CodeStubArguments arguments(this, torque_arguments);\n".as_ptr());
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    Stack::<basic_string<i8>>::push(&raw mut parameters, {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"torque_arguments.frame".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    Stack::<basic_string<i8>>::push(&raw mut parameters, {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"torque_arguments.base".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    Stack::<basic_string<i8>>::push(&raw mut parameters, {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"torque_arguments.length".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    Stack::<basic_string<i8>>::push(&raw mut parameters, {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"torque_arguments.actual_count".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
+                Stack::<string>::push(
+                    &raw mut parameters,
+                    &mut rt::scoped(string::with_s(c"torque_arguments.frame".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
+                Stack::<string>::push(
+                    &raw mut parameters,
+                    &mut rt::scoped(string::with_s(c"torque_arguments.base".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
+                Stack::<string>::push(
+                    &raw mut parameters,
+                    &mut rt::scoped(string::with_s(c"torque_arguments.length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                );
+                Stack::<string>::push(
+                    &raw mut parameters,
+                    &mut rt::scoped(string::with_s(
+                        c"torque_arguments.actual_count".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                );
                 let arguments_type: *const Type = rt::ok!(TypeOracle::get_arguments_type());
                 let range: StackRange = {
-                    rt::temp!(t, VectorTypePtrAllocator);
+                    rt::temp!(t, TypeVector);
                     Stack::<*const Type>::push_many(&raw mut parameter_types, {
                         rt::ok!(lower_type(t.p(), arguments_type));
                         t.live()
                     })
                 };
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, VisitResult);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, LocationReference);
                     rt::temp!(t_5, LocalValue);
                     rt::ok!(BlockBindings::<LocalValue>::add(
                         &raw mut parameter_bindings,
                         {
-                            <basic_string<i8>>::construct_copy(
-                                t.p(),
-                                OptionalStringBasicString::deref(&raw const (*signature).arguments_variable),
-                            );
+                            *t.p() = string::new_copy(OptionalStringBasicString::deref(
+                                &raw const (*signature).arguments_variable,
+                            ));
                             t.live()
                         },
                         {
@@ -3833,7 +3476,7 @@ impl ImplementationVisitor {
                                         t_2.live()
                                     },
                                     {
-                                        add_str(
+                                        add_str_copy(
                                             t_3.p(),
                                             c"parameter ".as_ptr(),
                                             OptionalStringBasicString::deref(
@@ -3854,12 +3497,9 @@ impl ImplementationVisitor {
             let mut i: usize = 0;
             while i < (*signature).implicit_count {
                 {
-                    let param_name =
-                        &raw const (**VectorIdentifier_2::index_const(&raw const (*signature).parameter_names, i))
-                            .value;
-                    let param_pos =
-                        (**VectorIdentifier_2::index_const(&raw const (*signature).parameter_names, i)).base.pos;
-                    rt::local!(generated_name, basic_string<i8>);
+                    let param_name = &raw const (**NameVector::index(&raw const (*signature).parameter_names, i)).value;
+                    let param_pos = (**NameVector::index(&raw const (*signature).parameter_names, i)).base.pos;
+                    rt::local!(generated_name, string);
                     rt::ok!(add_parameter(
                         generated_name,
                         i,
@@ -3870,9 +3510,8 @@ impl ImplementationVisitor {
                         true
                     ));
                     let _generated_name = rt::guard(generated_name);
-                    let actual_type =
-                        *VectorTypePtrAllocator::index_const(&raw const (*signature).parameter_types.types, i);
-                    rt::scoped!(VectorTypePtrAllocator, expected_types = VectorTypePtrAllocator::new());
+                    let actual_type = *TypeVector::index(&raw const (*signature).parameter_types.types, i);
+                    rt::scoped!(TypeVector, expected_types = TypeVector::new());
                     if eq_str(param_name, c"context".as_ptr()) {
                         print_str(
                             print_str(
@@ -3888,16 +3527,12 @@ impl ImplementationVisitor {
                             print_string(print_str(Self::csa_ccfile(this), c"  USE(".as_ptr()), generated_name),
                             c");\n".as_ptr(),
                         );
-                        VectorTypePtrAllocator::assign_initializer_list_initializer_list(
+                        TypeVector::assign_initializer_list_initializer_list(
                             &raw mut expected_types,
-                            initializer_list::<*const Type> {
-                                __begin: &[
-                                    rt::ok!(TypeOracle::get_native_context_type()),
-                                    rt::ok!(TypeOracle::get_context_type()),
-                                ] as *const [*const Type; 2]
-                                    as *const *const Type,
-                                __size: 2,
-                            },
+                            initializer_list::<*const Type>::of(&[
+                                rt::ok!(TypeOracle::get_native_context_type()),
+                                rt::ok!(TypeOracle::get_context_type()),
+                            ]),
                         );
                     } else if eq_str(param_name, c"receiver".as_ptr()) {
                         print_str(
@@ -3921,13 +3556,9 @@ impl ImplementationVisitor {
                             print_string(print_str(Self::csa_ccfile(this), c"  USE(".as_ptr()), generated_name),
                             c");\n".as_ptr(),
                         );
-                        VectorTypePtrAllocator::assign_initializer_list_initializer_list(
+                        TypeVector::assign_initializer_list_initializer_list(
                             &raw mut expected_types,
-                            initializer_list::<*const Type> {
-                                __begin: &[rt::ok!(TypeOracle::get_js_any_type())] as *const [*const Type; 1]
-                                    as *const *const Type,
-                                __size: 1,
-                            },
+                            initializer_list::<*const Type>::of(&[rt::ok!(TypeOracle::get_js_any_type())]),
                         );
                     } else if eq_str(param_name, c"newTarget".as_ptr()) {
                         print_str(
@@ -3944,13 +3575,9 @@ impl ImplementationVisitor {
                             print_string(print_str(Self::csa_ccfile(this), c"  USE(".as_ptr()), generated_name),
                             c");\n".as_ptr(),
                         );
-                        VectorTypePtrAllocator::assign_initializer_list_initializer_list(
+                        TypeVector::assign_initializer_list_initializer_list(
                             &raw mut expected_types,
-                            initializer_list::<*const Type> {
-                                __begin: &[rt::ok!(TypeOracle::get_js_any_type())] as *const [*const Type; 1]
-                                    as *const *const Type,
-                                __size: 1,
-                            },
+                            initializer_list::<*const Type>::of(&[rt::ok!(TypeOracle::get_js_any_type())]),
                         );
                     } else if eq_str(param_name, c"target".as_ptr()) {
                         print_str(
@@ -3967,55 +3594,48 @@ impl ImplementationVisitor {
                             print_string(print_str(Self::csa_ccfile(this), c"  USE(".as_ptr()), generated_name),
                             c");\n".as_ptr(),
                         );
-                        VectorTypePtrAllocator::assign_initializer_list_initializer_list(
+                        TypeVector::assign_initializer_list_initializer_list(
                             &raw mut expected_types,
-                            initializer_list::<*const Type> {
-                                __begin: &[rt::ok!(TypeOracle::get_js_function_type())] as *const [*const Type; 1]
-                                    as *const *const Type,
-                                __size: 1,
-                            },
+                            initializer_list::<*const Type>::of(&[rt::ok!(TypeOracle::get_js_function_type())]),
                         );
                     } else {
                         {
                             rt::temp!(t, MessageBuilder);
                             MessageBuilder::position(
                                 {
-                                    error_i8_6::<32, *const basic_string<i8>, 94, *const basic_string<i8>>(t.p(), rt::literal(b"Unexpected implicit parameter \"\0"), param_name, rt::literal(b"\" for JavaScript calling convention, expected \"context\", \"receiver\", \"target\", or \"newTarget\"\0"));
+                                    error_i8_6::<32, *const string, 94, *const string>(t.p(), rt::literal(b"Unexpected implicit parameter \"\0"), param_name, rt::literal(b"\" for JavaScript calling convention, expected \"context\", \"receiver\", \"target\", or \"newTarget\"\0"));
                                     t.live()
                                 },
                                 param_pos,
                             );
                         }
-                        VectorTypePtrAllocator::assign_initializer_list_initializer_list(
+                        TypeVector::assign_initializer_list_initializer_list(
                             &raw mut expected_types,
-                            initializer_list::<*const Type> {
-                                __begin: &[actual_type] as *const [*const Type; 1] as *const *const Type,
-                                __size: 1,
-                            },
+                            initializer_list::of(&[actual_type]),
                         );
                     }
                     if eq_wrap_iter::<*const Type>(
-                        find_ptr___wrap_iter_2::<*mut *const Type, *const Type, *const Type>(
-                            VectorTypePtrAllocator::begin(&raw mut expected_types),
-                            VectorTypePtrAllocator::end(&raw mut expected_types),
+                        find_wrap_iter::<*mut *const Type, *const Type>(
+                            TypeVector::begin_mut(&raw mut expected_types),
+                            TypeVector::end_mut(&raw mut expected_types),
                             &raw const actual_type,
                         ),
-                        VectorTypePtrAllocator::end(&raw mut expected_types),
+                        TypeVector::end_mut(&raw mut expected_types),
                     ) {
                         {
-                            rt::temp!(t, basic_string<i8>);
-                            let mut t_2 = rt::room!(ListPrintAdaptorTypePrintListClosure);
+                            rt::temp!(t, string);
+                            let mut t_2 = rt::room!(ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>);
                             rt::temp!(t_3, MessageBuilder);
                             MessageBuilder::position(
                                 {
-                                    rt::ok!(error_i8::<
+                                    rt::ok!(error_i8_2::<
                                         64,
-                                        *const basic_string<i8>,
+                                        *const string,
                                         15,
-                                        *mut ListPrintAdaptorTypePrintListClosure,
+                                        *mut ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>,
                                         17,
                                         *const Type,
-                                        ListPrintAdaptorTypePrintListClosure,
+                                        ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>,
                                         *const Type,
                                     >(
                                         t_3.p(),
@@ -4026,11 +3646,7 @@ impl ImplementationVisitor {
                                         rt::literal(b" to have type \0"),
                                         {
                                             t_2 = print_list::<*const Type>(&raw const expected_types, {
-                                                <basic_string<i8>>::construct_with_s(
-                                                    t.p(),
-                                                    c" or ".as_ptr(),
-                                                    rt::zeroed!(allocator<i8>),
-                                                );
+                                                *t.p() = string::with_s(c" or ".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t.live()
                                             });
                                             &raw mut t_2
@@ -4048,14 +3664,13 @@ impl ImplementationVisitor {
                 i += 1;
             }
             let mut i = (*signature).implicit_count;
-            while i < VectorIdentifier_2::size(&raw const (*signature).parameter_names) {
+            while i < NameVector::size(&raw const (*signature).parameter_names) {
                 {
                     let parameter_name =
-                        &raw const (**VectorIdentifier_2::index_const(&raw const (*signature).parameter_names, i))
-                            .value;
-                    let type_ = *VectorTypePtrAllocator::index_const(Signature::types(signature), i);
+                        &raw const (**NameVector::index(&raw const (*signature).parameter_names, i)).value;
+                    let type_ = *TypeVector::index(Signature::types(signature), i);
                     let mark_as_used = (*signature).implicit_count > i;
-                    rt::local!(var, basic_string<i8>);
+                    rt::local!(var, string);
                     rt::ok!(add_parameter(
                         var,
                         i,
@@ -4067,9 +3682,9 @@ impl ImplementationVisitor {
                     ));
                     let _var = rt::guard(var);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
                         print_str(
                             print_string(
                                 print_str(
@@ -4117,14 +3732,13 @@ impl ImplementationVisitor {
             }
         } else {
             let mut i: usize = 0;
-            while i < VectorIdentifier_2::size(&raw const (*signature).parameter_names) {
+            while i < NameVector::size(&raw const (*signature).parameter_names) {
                 {
                     let parameter_name =
-                        &raw const (**VectorIdentifier_2::index_const(&raw const (*signature).parameter_names, i))
-                            .value;
-                    let type_ = *VectorTypePtrAllocator::index_const(Signature::types(signature), i);
+                        &raw const (**NameVector::index(&raw const (*signature).parameter_names, i)).value;
+                    let type_ = *TypeVector::index(Signature::types(signature), i);
                     let mark_as_used = (*signature).implicit_count > i;
-                    rt::local!(var, basic_string<i8>);
+                    rt::local!(var, string);
                     rt::ok!(add_parameter(
                         var,
                         i,
@@ -4136,9 +3750,9 @@ impl ImplementationVisitor {
                     ));
                     let _var = rt::guard(var);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
                         print_str(
                             print_string(
                                 print_str(
@@ -4203,7 +3817,7 @@ impl ImplementationVisitor {
                             ),
                             c"CodeStubAssembler(state_).SmiConstant(".as_ptr(),
                         ),
-                        OptionalStringBasicString::deref_mut_6({
+                        OptionalStringBasicString::deref_move({
                             Builtin::use_counter_name(t.p(), builtin);
                             t.live()
                         }),
@@ -4215,9 +3829,9 @@ impl ImplementationVisitor {
         {
             rt::temp!(t, Stack<*const Type>);
             rt::temp!(t_2, CfgAssembler);
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_v_move_2(&raw mut (*this).assembler, {
+            OptionalCfgAssembler::assign_v_move_2(&raw mut (*this).assembler, {
                 CfgAssembler::construct(t_2.p(), {
-                    Stack::<*const Type>::construct_copy(t.p(), &raw const parameter_types);
+                    *t.p() = Stack::<*const Type>::new_copy(&raw const parameter_types);
                     t.live()
                 });
                 t_2.live()
@@ -4225,7 +3839,7 @@ impl ImplementationVisitor {
         }
         let body_result: *const Type = rt::ok!(Self::visit_statement(
             this,
-            *optional::<*mut Statement>::deref_mut_3(&mut Callable::body(builtin as *const Callable))
+            *optional::<*mut Statement>::deref_move(&mut Callable::body(builtin as *const Callable))
         ));
         if body_result != rt::ok!(TypeOracle::get_never_type()) {
             {
@@ -4241,7 +3855,7 @@ impl ImplementationVisitor {
                 builtin,
                 rt::ok!(CfgAssembler::result(Self::assembler(this)))
             ));
-            optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(&raw mut (*this).assembler, NULLOPT);
+            OptionalCfgAssembler::assign_2(&raw mut (*this).assembler, NULLOPT);
             return;
         }
         rt::local!(csa_generator, CSAGenerator);
@@ -4253,22 +3867,25 @@ impl ImplementationVisitor {
         );
         let _csa_generator = rt::guard(csa_generator);
         {
-            rt::temp!(t, Stack<basic_string<i8>>);
-            rt::temp!(t_2, OptionalStringStack);
+            rt::temp!(t, Stack<string>);
+            rt::temp!(t_2, optional_2<Stack<string>, OptionalMoveBaseStringStack>);
             rt::ok!(CSAGenerator::emit_graph(t_2.p(), csa_generator, {
-                Stack::<basic_string<i8>>::construct_copy_string(t.p(), &raw const parameters);
+                *t.p() = Stack::<string>::new_copy_string(&raw const parameters);
                 t.live()
             }));
             t_2.live();
         }
-        optional_2::<CfgAssembler, OptionalMoveBaseCfgAssembler>::assign_2(&raw mut (*this).assembler, NULLOPT);
+        OptionalCfgAssembler::assign_2(&raw mut (*this).assembler, NULLOPT);
         print_str(Self::csa_ccfile(this), c"}\n\n".as_ptr());
     }
 
     pub unsafe fn visit_var_declaration_statement(this: *mut Self, stmt: *mut VarDeclarationStatement) -> *const Type {
         rt::scoped!(
             BlockBindings<LocalValue>,
-            block_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            block_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
         rt::ok!(Self::visit_var_declaration_statement_with_block_bindings(this, stmt, &raw mut block_bindings))
     }
@@ -4289,18 +3906,18 @@ impl ImplementationVisitor {
                 return rt::nothing();
             };
         }
-        let mut type_: optional<*const Type> = optional::<*const Type>::new_3();
+        let mut type_: optional<*const Type> = optional::<*const Type>::new_2();
         if (*stmt).type_.to_bool() {
             type_ = optional::<*const Type>::from_v(rt::ok!(TypeVisitor::compute_type(
                 *optional::<*mut TypeExpression>::deref_mut(&raw mut (*stmt).type_)
             )));
         }
-        rt::scoped!(optional_2<VisitResult, OptionalMoveBaseVisitResult>, init_result = optional_2::<VisitResult, OptionalMoveBaseVisitResult>::new());
+        rt::scoped!(OptionalVisitResult, init_result = OptionalVisitResult::new());
         if (*stmt).initializer.to_bool() {
             rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
             {
                 rt::temp!(t, VisitResult);
-                optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut init_result, {
+                OptionalVisitResult::assign_v_move_2(&raw mut init_result, {
                     rt::ok!(Self::visit_expression(
                         t.p(),
                         this,
@@ -4313,7 +3930,7 @@ impl ImplementationVisitor {
                 {
                     rt::temp!(t, VisitResult);
                     rt::temp!(t_2, VisitResult);
-                    optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut init_result, {
+                    OptionalVisitResult::assign_v_move_2(&raw mut init_result, {
                         rt::ok!(Self::generate_implicit_convert(
                             t_2.p(),
                             this,
@@ -4321,9 +3938,7 @@ impl ImplementationVisitor {
                             {
                                 VisitResult::construct_copy(
                                     t.p(),
-                                    optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_mut_2(
-                                        &raw mut init_result,
-                                    ),
+                                    OptionalVisitResult::deref_mut_2(&raw mut init_result),
                                 );
                                 t.live()
                             }
@@ -4332,27 +3947,17 @@ impl ImplementationVisitor {
                     });
                 }
             }
-            type_ = optional::<*const Type>::from_v(VisitResult::type_(optional_2::<
-                VisitResult,
-                OptionalMoveBaseVisitResult,
-            >::arrow_mut(&raw mut init_result)));
-            let object = *optional::<*const Type>::deref_mut(&raw mut type_);
-            if ((**(object as *const *const TypeVtable)).is_constexpr)(object) && !(*stmt).const_qualified {
+            type_ = optional::<*const Type>::from_v(VisitResult::type_(OptionalVisitResult::arrow_mut(
+                &raw mut init_result,
+            )));
+            if Type::dyn_is_constexpr(*optional::<*const Type>::deref_mut(&raw mut type_)) && !(*stmt).const_qualified {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, MessageBuilder);
                     {
                         MessageBuilder::throw(MessageBuilder::position(
                             {
-                                error_i8_3::<
-                                    44,
-                                    *mut basic_string<i8>,
-                                    22,
-                                    *mut basic_string<i8>,
-                                    3,
-                                    *mut basic_string<i8>,
-                                    basic_string<i8>,
-                                >(
+                                error_i8_3::<44, *mut string, 22, *mut string, 3, *mut string, string>(
                                     t_2.p(),
                                     rt::literal(b"Use 'const' instead of 'let' for variable '\0"),
                                     &raw mut (*(*stmt).name).value,
@@ -4377,20 +3982,16 @@ impl ImplementationVisitor {
             {
                 rt::temp!(t, VisitResult);
                 rt::temp!(t_2, VisitResult);
-                optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut init_result, {
+                OptionalVisitResult::assign_v_move_2(&raw mut init_result, {
                     rt::ok!(ImplementationVisitorStackScope::yield_(t_2.p(), &raw mut scope, {
-                        VisitResult::construct_copy(
-                            t.p(),
-                            optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_mut_2(&raw mut init_result),
-                        );
+                        VisitResult::construct_copy(t.p(), OptionalVisitResult::deref_mut_2(&raw mut init_result));
                         t.live()
                     }));
                     t_2.live()
                 });
             }
         } else {
-            let object = *optional::<*const Type>::deref_mut(&raw mut type_);
-            if ((**(object as *const *const TypeVtable)).is_constexpr)(object) {
+            if Type::dyn_is_constexpr(*optional::<*const Type>::deref_mut(&raw mut type_)) {
                 {
                     report_error::<*const [i8; 40], *const [i8; 40]>(rt::literal(
                         b"constexpr variables need an initializer\0",
@@ -4398,40 +3999,37 @@ impl ImplementationVisitor {
                     return rt::nothing();
                 };
             }
-            rt::local!(lowered_types, VectorTypePtrAllocator);
+            rt::local!(lowered_types, TypeVector);
             rt::ok!(lower_type(lowered_types, *optional::<*const Type>::deref_mut(&raw mut type_)));
             let _lowered_types = rt::guard(lowered_types);
-            for t in rt::values(
-                VectorTypePtrAllocator::begin(lowered_types).__i,
-                VectorTypePtrAllocator::end(lowered_types).__i,
-            ) {
+            for t in rt::values(TypeVector::begin_mut(lowered_types).__i, TypeVector::end_mut(lowered_types).__i) {
                 {
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_5, basic_string<i8>);
-                    rt::temp!(t_6, basic_string<i8>);
-                    rt::temp!(t_7, basic_string<i8>);
-                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_6, string);
+                    rt::temp!(t_7, string);
+                    rt::temp!(t_8, string);
                     rt::temp!(t_9, PushUninitializedInstruction);
                     rt::temp!(t_10, Instruction);
                     rt::ok!(CfgAssembler::emit(Self::assembler(this), {
                         *t_10.p() = Instruction::new::<PushUninitializedInstruction>({
                             *t_9.p() = PushUninitializedInstruction::new(TypeOracle::get_top_type(
                                 {
-                                    add_move_move(
+                                    add(
                                         t_8.p(),
                                         {
-                                            add_move_str(
+                                            add_str_string(
                                                 t_6.p(),
                                                 {
-                                                    add_move_move(
+                                                    add(
                                                         t_5.p(),
                                                         {
-                                                            add_move_str(
+                                                            add_str_string(
                                                                 t_3.p(),
                                                                 {
-                                                                    add_str(
+                                                                    add_str_copy(
                                                                         t_2.p(),
                                                                         c"uninitialized variable '".as_ptr(),
                                                                         &raw const (*(*stmt).name).value,
@@ -4470,11 +4068,11 @@ impl ImplementationVisitor {
             }
             {
                 rt::temp!(t, VisitResult);
-                optional_2::<VisitResult, OptionalMoveBaseVisitResult>::assign_v_move_2(&raw mut init_result, {
+                OptionalVisitResult::assign_v_move_2(&raw mut init_result, {
                     VisitResult::construct_with_stack_range(
                         t.p(),
                         *optional::<*const Type>::deref_mut(&raw mut type_),
-                        CfgAssembler::top_range(Self::assembler(this), VectorTypePtrAllocator::size(lowered_types)),
+                        CfgAssembler::top_range(Self::assembler(this), TypeVector::size(lowered_types)),
                     );
                     t.live()
                 });
@@ -4483,20 +4081,17 @@ impl ImplementationVisitor {
         rt::local!(ref_, LocationReference);
         {
             rt::temp!(t, VisitResult);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             rt::temp!(t_3, VisitResult);
             if (*stmt).const_qualified {
                 LocationReference::temporary_with_temporary(
                     ref_,
                     {
-                        VisitResult::construct_copy(
-                            t.p(),
-                            optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_mut_2(&raw mut init_result),
-                        );
+                        VisitResult::construct_copy(t.p(), OptionalVisitResult::deref_mut_2(&raw mut init_result));
                         t.live()
                     },
                     {
-                        add_str(t_2.p(), c"const ".as_ptr(), &raw const (*(*stmt).name).value);
+                        add_str_copy(t_2.p(), c"const ".as_ptr(), &raw const (*(*stmt).name).value);
                         t_2.live()
                     },
                 );
@@ -4504,13 +4099,10 @@ impl ImplementationVisitor {
                 LocationReference::variable_access(
                     ref_,
                     {
-                        VisitResult::construct_copy(
-                            t_3.p(),
-                            optional_2::<VisitResult, OptionalMoveBaseVisitResult>::deref_mut_2(&raw mut init_result),
-                        );
+                        VisitResult::construct_copy(t_3.p(), OptionalVisitResult::deref_mut_2(&raw mut init_result));
                         t_3.live()
                     },
-                    optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t_3(NULLOPT),
+                    optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t(NULLOPT),
                 );
             }
         }
@@ -4547,36 +4139,30 @@ impl ImplementationVisitor {
         this: *mut Self,
         expr: *mut ConditionalExpression,
     ) {
-        let true_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
-        let false_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
+        let true_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
+        let false_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
         let done_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         let true_conversion_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         rt::ok!(Self::generate_expression_branch(this, (*expr).condition, true_block, false_block));
@@ -4670,29 +4256,25 @@ impl ImplementationVisitor {
                 };
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_5, string);
                 VisitResult::construct(ret, rt::ok!(TypeOracle::get_constexpr_bool_type()), {
-                    add_move_str(
+                    add_str_string(
                         t_5.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_move_str(
+                                    add_str_string(
                                         t_3.p(),
                                         {
-                                            add_move(
+                                            add_copy(
                                                 t_4.p(),
                                                 {
-                                                    <basic_string<i8>>::construct_with_s(
-                                                        t.p(),
-                                                        c"(".as_ptr(),
-                                                        rt::zeroed!(allocator<i8>),
-                                                    );
+                                                    *t.p() = string::with_s(c"(".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t.live()
                                                 },
                                                 VisitResult::constexpr_value(left_result),
@@ -4716,17 +4298,17 @@ impl ImplementationVisitor {
         }
         let true_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         let false_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         let done_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         {
@@ -4807,29 +4389,25 @@ impl ImplementationVisitor {
                 };
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_5, string);
                 VisitResult::construct(ret, rt::ok!(TypeOracle::get_constexpr_bool_type()), {
-                    add_move_str(
+                    add_str_string(
                         t_5.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_move_str(
+                                    add_str_string(
                                         t_3.p(),
                                         {
-                                            add_move(
+                                            add_copy(
                                                 t_4.p(),
                                                 {
-                                                    <basic_string<i8>>::construct_with_s(
-                                                        t.p(),
-                                                        c"(".as_ptr(),
-                                                        rt::zeroed!(allocator<i8>),
-                                                    );
+                                                    *t.p() = string::with_s(c"(".as_ptr(), rt::zeroed!(allocator<i8>));
                                                     t.live()
                                                 },
                                                 VisitResult::constexpr_value(left_result),
@@ -4853,17 +4431,17 @@ impl ImplementationVisitor {
         }
         let true_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         let false_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         let done_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         {
@@ -4948,68 +4526,46 @@ impl ImplementationVisitor {
         rt::ok!(Self::generate_fetch_from_location(current_value, this, location_ref));
         let _current_value = rt::guard(current_value);
         rt::local!(one, VisitResult);
-        {
-            rt::temp!(t, basic_string<i8>);
-            VisitResult::construct(one, rt::ok!(TypeOracle::get_const_int31_type()), {
-                <basic_string<i8>>::construct_with_s(t.p(), c"1".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            });
-        }
+        VisitResult::construct(
+            one,
+            rt::ok!(TypeOracle::get_const_int31_type()),
+            &rt::scoped(string::with_s(c"1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let _one = rt::guard(one);
         rt::scoped!(Arguments, args = Arguments::new());
         {
             rt::temp!(t, [VisitResult; 2]);
             rt::temp!(t_2, VisitResultVector);
             VisitResultVector::assign_move(&raw mut args.parameters, {
-                VisitResultVector::construct(
-                    t_2.p(),
-                    initializer_list::<VisitResult> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut VisitResult;
-                                VisitResult::construct_copy(a, current_value);
+                *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                    {
+                        let a = t.p() as *mut VisitResult;
+                        VisitResult::construct_copy(a, current_value);
 
-                                VisitResult::construct_copy(a.add(1), one);
-                            }
-                            t.live()
-                        } as *const VisitResult,
-                        __size: 2,
-                    },
-                );
+                        VisitResult::construct_copy(a.add(1), one);
+                    }
+                    t.live()
+                }));
                 t_2.live()
             });
         }
         let mut assignment_value = rt::room!(VisitResult);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, Arguments);
-            rt::temp!(t_3, VectorTypePtrAllocator);
-            rt::ok!(Self::generate_call(
-                &raw mut assignment_value,
-                this,
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        if matches!((*expr).op, IncrementDecrementOperator::Increment) {
-                            rt::literal(b"+\0")
-                        } else {
-                            rt::literal(b"-\0")
-                        } as *const i8,
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    Arguments::construct_copy(t_2.p(), &raw const args);
-                    t_2.live()
-                },
-                {
-                    *t_3.p() = VectorTypePtrAllocator::new();
-                    t_3.live()
-                },
-                false
-            ));
-        }
+        rt::ok!(Self::generate_call(
+            &raw mut assignment_value,
+            this,
+            &mut rt::scoped(string::with_s(
+                if matches!((*expr).op, IncrementDecrementOperator::Increment) {
+                    rt::literal(b"+\0")
+                } else {
+                    rt::literal(b"-\0")
+                } as *const i8,
+                rt::zeroed!(allocator<i8>)
+            ))
+            .0,
+            &mut rt::scoped(Arguments::new_copy(&raw const args)).0,
+            &rt::scoped(TypeVector::new()).0,
+            false
+        ));
         let _assignment_value = rt::guard(&raw mut assignment_value);
         rt::ok!(Self::generate_assign_to_location(this, location_ref, &raw const assignment_value));
         {
@@ -5046,46 +4602,37 @@ impl ImplementationVisitor {
                 rt::temp!(t, [VisitResult; 2]);
                 rt::temp!(t_2, VisitResultVector);
                 VisitResultVector::assign_move(&raw mut args.parameters, {
-                    VisitResultVector::construct(
-                        t_2.p(),
-                        initializer_list::<VisitResult> {
-                            __begin: {
-                                {
-                                    let a = t.p() as *mut VisitResult;
-                                    VisitResult::construct_copy(a, location_value);
+                    *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                        {
+                            let a = t.p() as *mut VisitResult;
+                            VisitResult::construct_copy(a, location_value);
 
-                                    VisitResult::construct_copy(a.add(1), &raw const assignment_value);
-                                }
-                                t.live()
-                            } as *const VisitResult,
-                            __size: 2,
-                        },
-                    );
+                            VisitResult::construct_copy(a.add(1), &raw const assignment_value);
+                        }
+                        t.live()
+                    }));
                     t_2.live()
                 });
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, Arguments);
-                rt::temp!(t_3, VectorTypePtrAllocator);
+                rt::temp!(t_3, TypeVector);
                 rt::temp!(t_4, VisitResult);
                 VisitResult::assign_move(&raw mut assignment_value, {
                     rt::ok!(Self::generate_call(
                         t_4.p(),
                         this,
                         {
-                            <basic_string<i8>>::construct_copy(
-                                t.p(),
-                                OptionalStringBasicString::deref_mut(&raw mut (*expr).op),
-                            );
+                            *t.p() = string::new_copy(OptionalStringBasicString::deref_mut(&raw mut (*expr).op));
                             t.live()
                         },
                         {
-                            Arguments::construct_copy(t_2.p(), &raw const args);
+                            *t_2.p() = Arguments::new_copy(&raw const args);
                             t_2.live()
                         },
                         {
-                            *t_3.p() = VectorTypePtrAllocator::new();
+                            *t_3.p() = TypeVector::new();
                             t_3.live()
                         },
                         false
@@ -5121,7 +4668,7 @@ impl ImplementationVisitor {
         let result_type: *const Type = rt::ok!(TypeOracle::get_const_float64_type());
         if GlobalContext::output_rust() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 VisitResult::construct(ret, result_type, {
                     RustBorder::literal_f64(t.p(), (*expr).value);
                     t.live()
@@ -5129,20 +4676,20 @@ impl ImplementationVisitor {
             }
             return;
         }
-        rt::local!(str_, basic_stringstream);
-        basic_stringstream::construct(str_);
+        rt::local!(str_, stringstream);
+        stringstream::construct(str_);
         let _str = rt::guard(str_);
-        basic_ostream::shl_f64(
+        ostream::shl_f64(
             print___iom_t5(
-                (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 setprecision(15 + 1),
             ),
             (*expr).value,
         );
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             VisitResult::construct(ret, result_type, {
-                basic_stringstream::str(t.p(), str_);
+                stringstream::str(t.p(), str_);
                 t.live()
             });
         }
@@ -5156,7 +4703,7 @@ impl ImplementationVisitor {
         let result_type: *const Type = rt::ok!(TypeOracle::get_integer_literal_type());
         if GlobalContext::output_rust() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 VisitResult::construct(ret, result_type, {
                     RustBorder::literal(t.p(), &raw const (*expr).value);
                     t.live()
@@ -5164,16 +4711,16 @@ impl ImplementationVisitor {
             }
             return;
         }
-        rt::local!(str_, basic_stringstream);
-        basic_stringstream::construct(str_);
+        rt::local!(str_, stringstream);
+        stringstream::construct(str_);
         let _str = rt::guard(str_);
         print_str(
-            basic_ostream::shl_2(
-                basic_ostream::shl_usize(
-                    basic_ostream::shl_2(
+            ostream::shl_2(
+                ostream::shl_usize(
+                    ostream::shl_2(
                         print_str(
                             print_str(
-                                (str_ as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"IntegerLiteral(".as_ptr(),
                             ),
                             if (*expr).value.is_negative() { c"true, 0x".as_ptr() } else { c"false, 0x".as_ptr() },
@@ -5187,9 +4734,9 @@ impl ImplementationVisitor {
             c"ull)".as_ptr(),
         );
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             VisitResult::construct(ret, result_type, {
-                basic_stringstream::str(t.p(), str_);
+                stringstream::str(t.p(), str_);
                 t.live()
             });
         }
@@ -5211,25 +4758,15 @@ impl ImplementationVisitor {
             };
         }
         let _cmp: bool = {
-            rt::temp!(t, VectorTypePtrAllocator);
-            let mut t_3 = rt::room!([*const Type; 1]);
-            rt::temp!(t_2, VectorTypePtrAllocator);
-            cmp_eq_impl_type(
+            rt::temp!(t, TypeVector);
+            rt::temp!(t_2, TypeVector);
+            cmp_eq_impl_type_vector(
                 {
                     rt::ok!(lower_type(t.p(), result_type));
                     t.live()
                 },
                 {
-                    VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                        t_2.p(),
-                        initializer_list::<*const Type> {
-                            __begin: {
-                                t_3 = [result_type];
-                                &raw const t_3
-                            } as *const *const Type,
-                            __size: 1,
-                        },
-                    );
+                    *t_2.p() = TypeVector::from_initializer_list_ptr(initializer_list::of(&[result_type]));
                     t_2.live()
                 },
             )
@@ -5252,21 +4789,21 @@ impl ImplementationVisitor {
         expr: *mut StringLiteralExpression,
     ) {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_4, string);
             VisitResult::construct(ret, rt::ok!(TypeOracle::get_const_string_type()), {
                 constexpr_string(t_4.p(), {
-                    add_move_str(
+                    add_str_string(
                         t_2.p(),
                         {
-                            add_str_move(t_3.p(), c"\"".as_ptr(), {
-                                <basic_string<i8>>::substr(
+                            add_str(t_3.p(), c"\"".as_ptr(), {
+                                string::substr(
                                     t.p(),
                                     &raw const (*expr).literal,
                                     1,
-                                    <basic_string<i8>>::size(&raw const (*expr).literal).wrapping_sub(2),
+                                    string::size(&raw const (*expr).literal).wrapping_sub(2),
                                 );
                                 t.live()
                             });
@@ -5290,32 +4827,23 @@ impl ImplementationVisitor {
                 return rt::nothing();
             };
         }
-        let type_: *const Type = {
-            rt::temp!(t, VectorTypePtrAllocator);
-            rt::ok!(TypeOracle::get_builtin_pointer_type(
-                {
-                    VectorTypePtrAllocator::construct_copy_2(
-                        t.p(),
-                        &raw const (*Callable::signature(builtin as *const Callable)).parameter_types.types,
-                    );
-                    t.live()
-                },
-                (*Callable::signature(builtin as *const Callable)).return_type
-            )) as *const Type
-        };
+        let type_ = rt::ok!(TypeOracle::get_builtin_pointer_type(
+            &mut rt::scoped(TypeVector::new_copy_2(
+                &raw const (*Callable::signature(builtin as *const Callable)).parameter_types.types
+            ))
+            .0,
+            (*Callable::signature(builtin as *const Callable)).return_type
+        )) as *const Type;
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, PushBuiltinPointerInstruction);
             rt::temp!(t_3, Instruction);
             rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                *t_3.p() = Instruction::new_2::<PushBuiltinPointerInstruction>({
+                *t_3.p() = Instruction::new::<PushBuiltinPointerInstruction>({
                     PushBuiltinPointerInstruction::construct(
                         t_2.p(),
                         {
-                            <basic_string<i8>>::construct_copy(
-                                t.p(),
-                                Callable::external_name(builtin as *const Callable),
-                            );
+                            *t.p() = string::new_copy(Callable::external_name(builtin as *const Callable));
                             t.live()
                         },
                         type_,
@@ -5356,7 +4884,7 @@ impl ImplementationVisitor {
             let identifier: *mut IdentifierExpression =
                 IdentifierExpression::dynamic_cast((*expr).object as *mut AstNode);
             if !identifier.is_null() {
-                *UnorderedMapIdentifier::index_move_expression(
+                *UnorderedMapIdentifier::index_move_2(
                     &raw mut (*this).bitfield_expressions,
                     &mut &raw const (*expr).base.base,
                 ) = (*identifier).name;
@@ -5373,14 +4901,15 @@ impl ImplementationVisitor {
 
     pub unsafe fn visit_goto_statement(this: *mut Self, stmt: *mut GotoStatement) -> *const Type {
         let label: *mut Binding<LocalLabel> = rt::ok!(Self::lookup_label(this, &raw const (*(*stmt).label).value));
-        let mut parameter_count: usize = VectorTypePtrAllocator::size(&raw const (*label).base.parameter_types);
-        if VectorExpressionPtrAllocator_2::size(&raw const (*stmt).arguments) != parameter_count {
+        let mut parameter_count: usize = TypeVector::size(&raw const (*label).base.parameter_types);
+        if vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*stmt).arguments) != parameter_count
+        {
             {
                 report_error_i8_2::<60, *mut usize, 8, *mut usize, 2, *mut usize, usize>(
                     rt::literal(b"goto to label has incorrect number of parameters (expected \0"),
                     &raw mut parameter_count,
                     rt::literal(b" found \0"),
-                    &mut VectorExpressionPtrAllocator_2::size(&raw const (*stmt).arguments),
+                    &mut vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*stmt).arguments),
                     rt::literal(b")\0"),
                 );
                 return rt::nothing();
@@ -5398,14 +4927,14 @@ impl ImplementationVisitor {
         let mut i: usize = 0;
         let mut arguments: StackRange = CfgAssembler::top_range(Self::assembler(this), 0);
         for e in rt::values(
-            VectorExpressionPtrAllocator_2::begin(&raw mut (*stmt).arguments).__i,
-            VectorExpressionPtrAllocator_2::end(&raw mut (*stmt).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*stmt).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*stmt).arguments).__i,
         ) {
             rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
             rt::local!(result, VisitResult);
             rt::ok!(Self::visit_expression(result, this, e));
             let _result = rt::guard(result);
-            let parameter_type = *VectorTypePtrAllocator::index(&raw mut (*label).base.parameter_types, i);
+            let parameter_type = *TypeVector::index_mut(&raw mut (*label).base.parameter_types, i);
             i = i.wrapping_add(1);
             {
                 rt::temp!(t, VisitResult);
@@ -5444,13 +4973,13 @@ impl ImplementationVisitor {
             rt::ok!(Self::visit_expression(expression_result, this, (*stmt).condition));
             let _expression_result = rt::guard(expression_result);
             if VisitResult::type_(expression_result) != rt::ok!(TypeOracle::get_constexpr_bool_type()) {
-                rt::local!(stream, basic_stringstream);
-                basic_stringstream::construct(stream);
+                rt::local!(stream, stringstream);
+                stringstream::construct(stream);
                 let _stream = rt::guard(stream);
                 rt::ok!(print_type(
                     print_str(
                         print_str(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"expression should return type constexpr bool ".as_ptr()
                         ),
                         c"but returns type ".as_ptr()
@@ -5458,10 +4987,10 @@ impl ImplementationVisitor {
                     VisitResult::type_(expression_result)
                 ));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), stream);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), stream);
                             t.live()
                         });
                         return rt::nothing();
@@ -5470,42 +4999,31 @@ impl ImplementationVisitor {
             }
             let true_block: *mut Block = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
                 false,
             );
             let false_block: *mut Block = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
                 false,
             );
             let mut done_block: *mut Block = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
                 false,
             );
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, ConstexprBranchInstruction);
-                rt::temp!(t_3, Instruction);
-                rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                    *t_3.p() = Instruction::new_2::<ConstexprBranchInstruction>({
-                        ConstexprBranchInstruction::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_copy(
-                                    t.p(),
-                                    VisitResult::constexpr_value(expression_result),
-                                );
-                                t.live()
-                            },
-                            true_block,
-                            false_block,
-                        );
-                        t_2.live()
-                    });
-                    t_3.live()
-                }));
-            }
+            rt::ok!(CfgAssembler::emit(
+                Self::assembler(this),
+                &mut rt::scoped(Instruction::new::<ConstexprBranchInstruction>(
+                    &mut rt::scoped(ConstexprBranchInstruction::new(
+                        &mut rt::scoped(string::new_copy(VisitResult::constexpr_value(expression_result))).0,
+                        true_block,
+                        false_block
+                    ))
+                    .0
+                ))
+                .0
+            ));
             CfgAssembler::bind(Self::assembler(this), true_block);
             let left_result: *const Type = rt::ok!(Self::visit_statement(this, (*stmt).if_true));
             if left_result == rt::ok!(TypeOracle::get_void_type()) {
@@ -5523,14 +5041,14 @@ impl ImplementationVisitor {
                 rt::ok!(CfgAssembler::goto(Self::assembler(this), done_block));
             }
             if Type::is_never(left_result) != Type::is_never(right_result) {
-                rt::local!(stream, basic_stringstream);
-                basic_stringstream::construct(stream);
+                rt::local!(stream, stringstream);
+                stringstream::construct(stream);
                 let _stream = rt::guard(stream);
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_string(
                         print_str(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"either both or neither branches in a constexpr if statement must reach their end at"
                                 .as_ptr(),
                         ),
@@ -5541,10 +5059,10 @@ impl ImplementationVisitor {
                     );
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), stream);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), stream);
                             t.live()
                         });
                         return rt::nothing();
@@ -5556,42 +5074,31 @@ impl ImplementationVisitor {
             }
             left_result
         } else {
-            let true_block: *mut Block = {
-                rt::temp!(t, OptionalTypePtrStack);
-                CfgAssembler::new_block(
-                    Self::assembler(this),
-                    {
-                        OptionalTypePtrStack::construct_from_v_3(
-                            t.p(),
-                            CfgAssembler::current_stack(Self::assembler(this)),
-                        );
-                        t.live()
-                    },
-                    is_deferred((*stmt).if_true),
-                )
-            };
-            let false_block: *mut Block = {
-                rt::temp!(t, OptionalTypePtrStack);
-                CfgAssembler::new_block(
-                    Self::assembler(this),
-                    {
-                        OptionalTypePtrStack::construct_from_v_3(
-                            t.p(),
-                            CfgAssembler::current_stack(Self::assembler(this)),
-                        );
-                        t.live()
-                    },
-                    (*stmt).if_false.to_bool()
-                        && is_deferred(*optional::<*mut Statement>::deref_mut(&raw mut (*stmt).if_false)),
-                )
-            };
+            let true_block: *mut Block = CfgAssembler::new_block(
+                Self::assembler(this),
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                    CfgAssembler::current_stack(Self::assembler(this)),
+                ))
+                .0,
+                is_deferred((*stmt).if_true),
+            );
+            let false_block: *mut Block = CfgAssembler::new_block(
+                Self::assembler(this),
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                    CfgAssembler::current_stack(Self::assembler(this)),
+                ))
+                .0,
+                (*stmt).if_false.to_bool()
+                    && is_deferred(*optional::<*mut Statement>::deref_mut(&raw mut (*stmt).if_false)),
+            );
             rt::ok!(Self::generate_expression_branch(this, (*stmt).condition, true_block, false_block));
             let mut live = false;
             let done_block: *mut Block;
             if has_else {
                 done_block = CfgAssembler::new_block(
                     Self::assembler(this),
-                    &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                    &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT))
+                        .0,
                     false,
                 );
             } else {
@@ -5623,31 +5130,25 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn visit_while_statement(this: *mut Self, stmt: *mut WhileStatement) -> *const Type {
-        let body_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
-        let exit_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
+        let body_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
+        let exit_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
         let header_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         rt::ok!(CfgAssembler::goto(Self::assembler(this), header_block));
@@ -5670,12 +5171,15 @@ impl ImplementationVisitor {
     pub unsafe fn visit_block_statement(this: *mut Self, block: *mut BlockStatement) -> *const Type {
         rt::scoped!(
             BlockBindings<LocalValue>,
-            block_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            block_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
         let mut type_: *const Type = rt::ok!(TypeOracle::get_void_type());
         for s in rt::values(
-            VectorStatementPtrAllocator_2::begin(&raw mut (*block).statements).__i,
-            VectorStatementPtrAllocator_2::end(&raw mut (*block).statements).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::begin_mut(&raw mut (*block).statements).__i,
+            vector::<*mut Statement, allocator<*mut Statement>>::end_mut(&raw mut (*block).statements).__i,
         ) {
             rt::local!(source_position, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
@@ -5707,61 +5211,53 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn visit_debug_statement(this: *mut Self, stmt: *mut DebugStatement) -> *const Type {
-        rt::local!(reason, basic_string<i8>);
-        <basic_string<i8>>::construct(reason);
-        let _reason = rt::guard(reason);
+        rt::scoped!(string, reason = string::new());
         let mut kind = AbortInstructionKind::DebugBreak;
         let return_type: *const Type;
         match (*stmt).kind {
             DebugStatementKind::Unreachable => {
                 // Use the same string as in C++ to simplify fuzzer pattern-matching.
-                <basic_string<i8>>::assign_str_2(reason, *UNREACHABLE_CODE_MESSAGE.p());
+                string::assign_str_2(&raw mut reason, *UNREACHABLE_CODE_MESSAGE.p());
                 return_type = rt::ok!(TypeOracle::get_never_type());
                 kind = AbortInstructionKind::Unreachable;
             }
             DebugStatementKind::Debug => {
-                <basic_string<i8>>::assign_str_2(reason, c"debug break".as_ptr());
+                string::assign_str_2(&raw mut reason, c"debug break".as_ptr());
                 return_type = rt::ok!(TypeOracle::get_void_type());
                 kind = AbortInstructionKind::DebugBreak;
             }
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, AbortInstruction);
-            rt::temp!(t_3, Instruction);
-            rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                *t_3.p() = Instruction::new_2::<AbortInstruction>({
-                    AbortInstruction::construct(t_2.p(), kind, {
-                        <basic_string<i8>>::construct_with_s(t.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                t_3.live()
-            }));
-        }
+        rt::ok!(CfgAssembler::emit(
+            Self::assembler(this),
+            &mut rt::scoped(Instruction::new::<AbortInstruction>(
+                &mut rt::scoped(AbortInstruction::new(
+                    kind,
+                    &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+                ))
+                .0
+            ))
+            .0
+        ));
         return_type
     }
 }
 
-pub unsafe fn format_assert_source(ret: *mut basic_string<i8>, str_: *const basic_string<i8>) {
+pub unsafe fn format_assert_source(ret: *mut string, str_: *const string) {
     // Replace all whitespace characters with a space character.
-    rt::local!(str_no_newlines, basic_string<i8>);
-    <basic_string<i8>>::construct_copy(str_no_newlines, str_);
-    let _str_no_newlines = rt::guard(str_no_newlines);
+    rt::scoped!(string, str_no_newlines = string::new_copy(str_));
     replace_if(
-        <basic_string<i8>>::begin(str_no_newlines),
-        <basic_string<i8>>::end(str_no_newlines),
+        string::begin_mut(&raw mut str_no_newlines),
+        string::end_mut(&raw mut str_no_newlines),
         FormatAssertSourceClosure_2 { _empty: 0 },
         &(b' ' as i8),
     );
     // str might include indentation, squash multiple space characters into one.
-    <basic_string<i8>>::construct(ret);
+    *ret = string::new();
     let _result = rt::guard(ret);
     unique_copy(
-        <basic_string<i8>>::begin(str_no_newlines),
-        <basic_string<i8>>::end(str_no_newlines),
-        back_inserter::<basic_string<i8>>(ret),
+        string::begin_mut(&raw mut str_no_newlines),
+        string::end_mut(&raw mut str_no_newlines),
+        back_inserter::<string>(ret),
         FormatAssertSourceClosure { _empty: 0 },
     );
     core::mem::forget(_result);
@@ -5792,18 +5288,18 @@ impl FormatAssertSourceClosure {
 impl ImplementationVisitor {
     pub unsafe fn visit_assert_statement(this: *mut Self, stmt: *mut AssertStatement) -> *const Type {
         if matches!((*stmt).kind, AssertKind::StaticAssert) {
-            let mut message = rt::room!(basic_string<i8>);
+            let mut message = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                add_move_move(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                add(
                     &raw mut message,
                     {
-                        add_move_str(
+                        add_str_string(
                             t_2.p(),
                             {
-                                add_str(t.p(), c"static_assert(".as_ptr(), &raw const (*stmt).source);
+                                add_str_copy(t.p(), c"static_assert(".as_ptr(), &raw const (*stmt).source);
                                 t.live()
                             },
                             c") at ".as_ptr(),
@@ -5818,94 +5314,71 @@ impl ImplementationVisitor {
             }
             let _message = rt::guard(&raw mut message);
             {
-                rt::temp!(t, [basic_string<i8>; 2]);
-                rt::temp!(t_2, VectorStringAllocator);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_5, QualifiedName);
-                rt::temp!(t_6, basic_string<i8>);
-                rt::temp!(t_7, basic_string<i8>);
-                rt::temp!(t_8, [VisitResult; 2]);
+                rt::temp!(t, [string; 2]);
+                rt::temp!(t_2, vector<string, allocator<string>>);
+                rt::temp!(t_3, string);
+                rt::temp!(t_6, QualifiedName);
+                rt::temp!(t_8, string);
+                rt::temp!(t_7, string);
+                rt::temp!(t_5, [VisitResult; 2]);
                 rt::temp!(t_9, Arguments);
-                rt::temp!(t_10, VectorTypePtrAllocator);
+                rt::temp!(t_10, TypeVector);
                 rt::temp!(t_4, VisitResult);
                 rt::ok!(Self::generate_call_qualified_name(
                     t_4.p(),
                     this,
                     {
-                        QualifiedName::construct_with_namespace_qualification(
-                            t_5.p(),
+                        *t_6.p() = QualifiedName::with_namespace_qualification(
                             {
-                                VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                    t_2.p(),
-                                    initializer_list::<basic_string<i8>> {
-                                        __begin: {
-                                            {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
-                                                    rt::EMPTY.as_ptr(),
-                                                    rt::zeroed!(allocator<i8>),
-                                                );
-
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a.add(1),
+                                *t_2.p() =
+                                    vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                        initializer_list::<string>::of({
+                                            *t.p() = [
+                                                string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                                                string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
-                                            }
+                                                ),
+                                            ];
                                             t.live()
-                                        } as *const basic_string<i8>,
-                                        __size: 2,
-                                    },
-                                );
+                                        }),
+                                    );
                                 t_2.live()
                             },
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    *STATIC_ASSERT_MACRO_STRING.p(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t_3.p() = string::with_s(*STATIC_ASSERT_MACRO_STRING.p(), rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             },
                         );
-                        t_5.live()
+                        t_6.live()
                     },
                     {
-                        {
-                            let v = t_9.p();
-                            VisitResultVector::construct(
-                                &raw mut (*v).parameters,
-                                initializer_list::<VisitResult> {
-                                    __begin: {
+                        *t_9.p() = Arguments {
+                            parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                                {
+                                    let a = t_5.p() as *mut VisitResult;
+                                    rt::ok!(Self::visit_expression(a, this, (*stmt).expression));
+                                    let _part = rt::part(a);
+                                    VisitResult::construct(
+                                        a.add(1),
+                                        rt::ok!(TypeOracle::get_constexpr_string_type()),
                                         {
-                                            let a = t_8.p() as *mut VisitResult;
-                                            rt::ok!(Self::visit_expression(a, this, (*stmt).expression));
-                                            let _part = rt::part(a);
-                                            VisitResult::construct(
-                                                a.add(1),
-                                                rt::ok!(TypeOracle::get_constexpr_string_type()),
-                                                {
-                                                    constexpr_string(t_7.p(), {
-                                                        string_literal_quote(t_6.p(), &raw const message);
-                                                        t_6.live()
-                                                    });
-                                                    t_7.live()
-                                                },
-                                            );
-                                        }
-                                        t_8.live()
-                                    } as *const VisitResult,
-                                    __size: 2,
-                                },
-                            );
-
-                            (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                        }
+                                            constexpr_string(t_7.p(), {
+                                                string_literal_quote(t_8.p(), &raw const message);
+                                                t_8.live()
+                                            });
+                                            t_7.live()
+                                        },
+                                    );
+                                }
+                                t_5.live()
+                            })),
+                            labels: VectorLocalLabel::new(),
+                        };
                         t_9.live()
                     },
                     {
-                        *t_10.p() = VectorTypePtrAllocator::new();
+                        *t_10.p() = TypeVector::new();
                         t_10.live()
                     },
                     false
@@ -5918,34 +5391,22 @@ impl ImplementationVisitor {
         let do_check = !matches!((*stmt).kind, AssertKind::Dcheck) || GlobalContext::force_assert_statements();
         let mut resume_block = std::ptr::null_mut::<Block>();
         if !do_check {
-            let unreachable_block: *mut Block = {
-                rt::temp!(t, OptionalTypePtrStack);
-                CfgAssembler::new_block(
-                    Self::assembler(this),
-                    {
-                        OptionalTypePtrStack::construct_from_v_3(
-                            t.p(),
-                            CfgAssembler::current_stack(Self::assembler(this)),
-                        );
-                        t.live()
-                    },
-                    false,
-                )
-            };
-            {
-                rt::temp!(t, OptionalTypePtrStack);
-                resume_block = CfgAssembler::new_block(
-                    Self::assembler(this),
-                    {
-                        OptionalTypePtrStack::construct_from_v_3(
-                            t.p(),
-                            CfgAssembler::current_stack(Self::assembler(this)),
-                        );
-                        t.live()
-                    },
-                    false,
-                );
-            }
+            let unreachable_block: *mut Block = CfgAssembler::new_block(
+                Self::assembler(this),
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                    CfgAssembler::current_stack(Self::assembler(this)),
+                ))
+                .0,
+                false,
+            );
+            resume_block = CfgAssembler::new_block(
+                Self::assembler(this),
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                    CfgAssembler::current_stack(Self::assembler(this)),
+                ))
+                .0,
+                false,
+            );
             rt::ok!(CfgAssembler::goto(Self::assembler(this), resume_block));
             CfgAssembler::bind(Self::assembler(this), unreachable_block);
         }
@@ -5958,43 +5419,37 @@ impl ImplementationVisitor {
         // isn't trivial up-front. Secondly, on failure, the assert text should be
         // the corresponding Torque code, not the -gen.cc code, which would be the
         // case when using CSA_DCHECK_XXX.
-        let true_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
-        let false_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                true,
-            )
-        };
+        let true_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
+        let false_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            true,
+        );
         rt::ok!(Self::generate_expression_branch(this, (*stmt).expression, true_block, false_block));
         CfgAssembler::bind(Self::assembler(this), false_block);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             rt::temp!(t_4, AbortInstruction);
             rt::temp!(t_5, Instruction);
             rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                *t_5.p() = Instruction::new_2::<AbortInstruction>({
-                    AbortInstruction::construct(t_4.p(), AbortInstructionKind::AssertionFailure, {
-                        add_move_str(
+                *t_5.p() = Instruction::new::<AbortInstruction>({
+                    *t_4.p() = AbortInstruction::new(AbortInstructionKind::AssertionFailure, {
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_str_move(t_2.p(), c"Torque assert '".as_ptr(), {
+                                add_str(t_2.p(), c"Torque assert '".as_ptr(), {
                                     format_assert_source(t.p(), &raw const (*stmt).source);
                                     t.live()
                                 });
@@ -6030,18 +5485,18 @@ impl ImplementationVisitor {
     pub unsafe fn visit_return_statement(this: *mut Self, stmt: *mut ReturnStatement) -> *const Type {
         let current_callable = *ContextualVariable::<CurrentCallable, *mut Callable>::get();
         if Type::is_never((*Callable::signature(current_callable)).return_type) {
-            rt::local!(s, basic_stringstream);
-            basic_stringstream::construct(s);
+            rt::local!(s, stringstream);
+            stringstream::construct(s);
             let _s = rt::guard(s);
             print_str(
-                (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"cannot return from a function with return type never".as_ptr(),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), s);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), s);
                         t.live()
                     });
                     return rt::nothing();
@@ -6049,10 +5504,10 @@ impl ImplementationVisitor {
             }
         }
         let end: *mut LocalLabel = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             (if Declarable::is_macro(current_callable as *const Declarable) {
                 rt::ok!(Self::lookup_label(this, {
-                    <basic_string<i8>>::construct_with_s(t.p(), *MACRO_END_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(*MACRO_END_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
                     t.live()
                 }))
             } else {
@@ -6061,21 +5516,21 @@ impl ImplementationVisitor {
         };
         if Callable::has_return_value(current_callable) {
             if !(*stmt).value.to_bool() {
-                rt::local!(s, basic_stringstream);
-                basic_stringstream::construct(s);
+                rt::local!(s, stringstream);
+                stringstream::construct(s);
                 let _s = rt::guard(s);
                 rt::ok!(print_type(
                     print_str(
-                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"return expression needs to be specified for a return type of ".as_ptr()
                     ),
                     (*Callable::signature(current_callable)).return_type
                 ));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), s);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), s);
                             t.live()
                         });
                         return rt::nothing();
@@ -6147,18 +5602,18 @@ impl ImplementationVisitor {
             }
         } else {
             if (*stmt).value.to_bool() {
-                rt::local!(s, basic_stringstream);
-                basic_stringstream::construct(s);
+                rt::local!(s, stringstream);
+                stringstream::construct(s);
                 let _s = rt::guard(s);
                 print_str(
-                    (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"return expression can't be specified for a void or never return type".as_ptr(),
                 );
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), s);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), s);
                             t.live()
                         });
                         return rt::nothing();
@@ -6172,11 +5627,11 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn visit_try_label_expression(ret: *mut VisitResult, this: *mut Self, expr: *mut TryLabelExpression) {
-        let parameter_count: usize = VectorIdentifier_2::size(&raw const (*(*expr).label_block).parameters.names);
-        rt::scoped!(VectorVisitResult, parameters = VectorVisitResult::new());
+        let parameter_count: usize = NameVector::size(&raw const (*(*expr).label_block).parameters.names);
+        rt::scoped!(vector<VisitResult, allocator<VisitResult>>, parameters = vector::<VisitResult, allocator<VisitResult>>::new());
         let done_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         *ret = VisitResult::new();
@@ -6197,17 +5652,21 @@ impl ImplementationVisitor {
                     return rt::nothing();
                 };
             }
-            rt::local!(label_input_stack, Stack<*const Type>);
-            Stack::<*const Type>::construct_copy(label_input_stack, CfgAssembler::current_stack(Self::assembler(this)));
-            let _label_input_stack = rt::guard(label_input_stack);
-            rt::scoped!(VectorTypePtrAllocator, parameter_types = VectorTypePtrAllocator::new());
+            rt::scoped!(
+                Stack<*const Type>,
+                label_input_stack = Stack::<*const Type>::new_copy(CfgAssembler::current_stack(Self::assembler(this)))
+            );
+            rt::scoped!(TypeVector, parameter_types = TypeVector::new());
             for i in 0..parameter_count {
-                let type_: *const Type = rt::ok!(TypeVisitor::compute_type(*VectorTypeExpression::index(
+                let type_: *const Type = rt::ok!(TypeVisitor::compute_type(*vector::<
+                    *mut TypeExpression,
+                    allocator<*mut TypeExpression>,
+                >::index_mut(
                     &raw mut (*(*expr).label_block).parameters.types,
                     i
                 )));
-                VectorTypePtrAllocator::push_back_4(&raw mut parameter_types, type_);
-                if ((**(type_ as *const *const TypeVtable)).is_constexpr)(type_) {
+                TypeVector::push_back_copy_5(&raw mut parameter_types, type_);
+                if Type::dyn_is_constexpr(type_) {
                     {
                         report_error::<*const [i8; 46], *const [i8; 46]>(rt::literal(
                             b"no constexpr type allowed for label arguments\0",
@@ -6216,39 +5675,36 @@ impl ImplementationVisitor {
                     };
                 }
                 let range: StackRange = {
-                    rt::temp!(t, VectorTypePtrAllocator);
-                    Stack::<*const Type>::push_many(label_input_stack, {
+                    rt::temp!(t, TypeVector);
+                    Stack::<*const Type>::push_many(&raw mut label_input_stack, {
                         rt::ok!(lower_type(t.p(), type_));
                         t.live()
                     })
                 };
                 {
                     rt::temp!(t, VisitResult);
-                    VectorVisitResult::push_back_move_move_10(&raw mut parameters, {
+                    vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut parameters, {
                         VisitResult::construct_with_stack_range(t.p(), type_, range);
                         t.live()
                     });
                 }
             }
-            {
-                rt::temp!(t, OptionalTypePtrStack);
-                label_block = CfgAssembler::new_block(
-                    Self::assembler(this),
-                    {
-                        OptionalTypePtrStack::construct_from_v_ref(t.p(), label_input_stack);
-                        t.live()
-                    },
-                    is_deferred((*(*expr).label_block).body),
-                );
-            }
+            label_block = CfgAssembler::new_block(
+                Self::assembler(this),
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_ref(
+                    &raw mut label_input_stack,
+                ))
+                .0,
+                is_deferred((*(*expr).label_block).body),
+            );
             rt::local!(label_binding, Binding<LocalLabel>);
             Binding::<LocalLabel>::construct_identifier(
                 label_binding,
-                ContextualVariableLabelBindingsManager::get(),
+                ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::get(),
                 (*(*expr).label_block).label,
                 &mut rt::scoped(LocalLabel::new(
                     label_block,
-                    &mut rt::scoped(VectorTypePtrAllocator::new_move(&raw mut parameter_types)).0,
+                    &mut rt::scoped(TypeVector::new_move(&raw mut parameter_types)).0,
                 ))
                 .0,
             );
@@ -6285,13 +5741,16 @@ impl ImplementationVisitor {
         let label_result: *const Type = {
             rt::scoped!(
                 BlockBindings<LocalValue>,
-                parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+                parameter_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                    ValueBindingsManager,
+                    BindingsManager<LocalValue>,
+                >::get())
             );
             for i in 0..parameter_count {
-                let name = *VectorIdentifier_2::index(&raw mut (*(*expr).label_block).parameters.names, i);
+                let name = *NameVector::index_mut(&raw mut (*(*expr).label_block).parameters.names, i);
                 {
                     rt::temp!(t, VisitResult);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, LocationReference);
                     rt::temp!(t_4, LocalValue);
                     rt::ok!(BlockBindings::<LocalValue>::add_identifier(
@@ -6304,12 +5763,15 @@ impl ImplementationVisitor {
                                     {
                                         VisitResult::construct_copy(
                                             t.p(),
-                                            VectorVisitResult::index(&raw mut parameters, i),
+                                            vector::<VisitResult, allocator<VisitResult>>::index_mut(
+                                                &raw mut parameters,
+                                                i,
+                                            ),
                                         );
                                         t.live()
                                     },
                                     {
-                                        add_str(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
+                                        add_str_copy(t_2.p(), c"parameter ".as_ptr(), &raw const (*name).value);
                                         t_2.live()
                                     },
                                 );
@@ -6365,27 +5827,29 @@ impl ImplementationVisitor {
         ret: *mut InitializerResults,
         this: *mut Self,
         class_type: *const ClassType,
-        initializers: *const VectorNameAndExpression,
+        initializers: *const vector<NameAndExpression, allocator<NameAndExpression>>,
     ) {
         InitializerResults::construct(ret);
         let _result = rt::guard(ret);
         for initializer in rt::each(
-            VectorNameAndExpression::begin_const(initializers).__i,
-            VectorNameAndExpression::end_const(initializers).__i,
+            vector::<NameAndExpression, allocator<NameAndExpression>>::begin(initializers).__i,
+            vector::<NameAndExpression, allocator<NameAndExpression>>::end(initializers).__i,
         ) {
-            VectorIdentifier_2::push_back_4(&raw mut (*ret).names, (*initializer).name);
+            NameVector::push_back_copy_5(&raw mut (*ret).names, (*initializer).name);
             let mut e = (*initializer).expression;
             let field: *const Field = rt::ok!(AggregateType::lookup_field(
                 class_type as *const AggregateType,
                 &raw const (*(*initializer).name).value
             ));
-            let has_index: bool =
-                OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*field).index.base.base.base.base.base);
+            let has_index: bool = __optional_storage_base::<
+                ClassFieldIndexInfo,
+                OptionalDestructBaseTrue<ClassFieldIndexInfo>,
+            >::has_value_2(&raw const (*field).index.base.base.base.base.base);
             let s: *mut SpreadExpression = SpreadExpression::dynamic_cast(e as *mut AstNode);
             if !s.is_null() {
                 if !has_index {
                     {
-                        report_error_i8_5::<74, *mut basic_string<i8>, 10, *mut basic_string<i8>>(
+                        report_error_i8_5::<74, *mut string, 10, *mut string>(
                             rt::literal(b"spread expressions can only be used to initialize indexed class fields ('\0"),
                             &raw mut (*(*initializer).name).value,
                             rt::literal(b"' is not)\0"),
@@ -6396,7 +5860,7 @@ impl ImplementationVisitor {
                 e = (*s).spreadee;
             } else if has_index {
                 {
-                    report_error_i8_5::<26, *mut basic_string<i8>, 45, *mut basic_string<i8>>(
+                    report_error_i8_5::<26, *mut string, 45, *mut string>(
                         rt::literal(b"the indexed class field '\0"),
                         &raw mut (*(*initializer).name).value,
                         rt::literal(b"' must be initialized with a spread operator\0"),
@@ -6409,7 +5873,7 @@ impl ImplementationVisitor {
                 rt::ok!(Self::visit_expression(t.p(), this, e));
                 let a = t.live();
                 VisitResult::assign_move(
-                    MapVisitResult::index_string(
+                    MapVisitResult::index_copy_string(
                         &raw mut (*ret).field_value_map,
                         &raw const (*field).name_and_type.name,
                     ),
@@ -6428,13 +5892,15 @@ impl ImplementationVisitor {
         class_type: *const ClassType,
         treat_optional_as_indexed: bool,
     ) {
-        if OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*field).index.base.base.base.base.base) {
+        if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
+            &raw const (*field).index.base.base.base.base.base,
+        ) {
             rt::local!(slice, LocationReference);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, [VisitResult; 1]);
                 rt::temp!(t_3, Arguments);
-                rt::temp!(t_4, VectorTypePtrAllocator);
+                rt::temp!(t_4, TypeVector);
                 rt::temp!(t_5, VisitResult);
                 LocationReference::heap_slice_with_heap_slice(slice, {
                     rt::ok!(Self::generate_call(
@@ -6445,26 +5911,20 @@ impl ImplementationVisitor {
                             t.live()
                         },
                         {
-                            {
-                                let v = t_3.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            let a = t_2.p() as *mut VisitResult;
-                                            VisitResult::construct_copy(a, object);
-                                            t_2.live()
-                                        } as *const VisitResult,
-                                        __size: 1,
+                            *t_3.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        let a = t_2.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, object);
+                                        t_2.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_3.live()
                         },
                         {
-                            *t_4.p() = VectorTypePtrAllocator::new();
+                            *t_4.p() = TypeVector::new();
                             t_4.live()
                         },
                         false
@@ -6480,7 +5940,7 @@ impl ImplementationVisitor {
                 // is implicitly a reference to the first item.
                 {
                     rt::temp!(t, LocationReference);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, VisitResult);
                     rt::ok!(Self::generate_reference_to_item_in_heap_slice(
                         ret,
@@ -6491,11 +5951,7 @@ impl ImplementationVisitor {
                         },
                         {
                             VisitResult::construct(t_3.p(), rt::ok!(TypeOracle::get_const_int31_type()), {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_2.p(),
-                                    c"0".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t_2.p() = string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             });
                             t_3.live()
@@ -6521,7 +5977,7 @@ impl ImplementationVisitor {
         }
         rt::local!(offset, VisitResult);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             VisitResult::construct(offset, rt::ok!(TypeOracle::get_const_int31_type()), {
                 utils::to_string_usize(t.p(), optional::<usize>::deref(&raw const (*field).offset));
                 t.live()
@@ -6657,8 +6113,12 @@ impl ImplementationVisitor {
                 ));
             }
         }
-        let range: *const VectorField = rt::ok!(AggregateType::fields(class_type as *const AggregateType));
-        for f in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+        let range: *const vector<Field, allocator<Field>> =
+            rt::ok!(AggregateType::fields(class_type as *const AggregateType));
+        for f in rt::each(
+            vector::<Field, allocator<Field>>::begin(range).__i,
+            vector::<Field, allocator<Field>>::end(range).__i,
+        ) {
             // Support optional padding fields.
             if Type::is_void((*f).name_and_type.type_) {
                 continue;
@@ -6692,75 +6152,61 @@ impl ImplementationVisitor {
                 VisitResult::construct_copy(slice, LocationReference::get_visit_result(field));
                 let _slice = rt::guard(slice);
                 {
-                    rt::temp!(t, [basic_string<i8>; 1]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    rt::temp!(t_5, basic_string<i8>);
-                    rt::temp!(t_4, QualifiedName);
-                    rt::temp!(t_6, [VisitResult; 2]);
+                    rt::temp!(t, [string; 1]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_6, QualifiedName);
+                    rt::temp!(t_4, [VisitResult; 2]);
                     rt::temp!(t_7, Arguments);
-                    rt::temp!(t_8, VectorTypePtrAllocator);
+                    rt::temp!(t_8, TypeVector);
                     rt::temp!(t_3, VisitResult);
                     rt::ok!(Self::generate_call_qualified_name(
                         t_3.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_6.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_5.p(),
+                                    *t_5.p() = string::with_s(
                                         c"InitializeFieldsFromIterator".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t_5.live()
                                 },
                             );
-                            t_4.live()
+                            t_6.live()
                         },
                         {
-                            {
-                                let v = t_7.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            {
-                                                let a = t_6.p() as *mut VisitResult;
-                                                VisitResult::construct_copy(a, slice);
+                            *t_7.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        {
+                                            let a = t_4.p() as *mut VisitResult;
+                                            VisitResult::construct_copy(a, slice);
 
-                                                VisitResult::construct_copy(a.add(1), initializer_value);
-                                            }
-                                            t_6.live()
-                                        } as *const VisitResult,
-                                        __size: 2,
+                                            VisitResult::construct_copy(a.add(1), initializer_value);
+                                        }
+                                        t_4.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_7.live()
                         },
                         {
-                            *t_8.p() = VectorTypePtrAllocator::new();
+                            *t_8.p() = TypeVector::new();
                             t_8.live()
                         },
                         false
@@ -6789,7 +6235,7 @@ impl ImplementationVisitor {
         let _pos_scope = rt::guard(pos_scope);
         // Switch to the namespace where the class was declared.
         rt::local!(current_scope_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5::<Namespace>(current_scope_scope, nspace);
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct::<Namespace>(current_scope_scope, nspace);
         let _current_scope_scope = rt::guard(current_scope_scope);
         // Reset local bindings and install local binding for the preceding fields.
         rt::local!(bindings_managers_scope, BindingsManagersScope);
@@ -6797,26 +6243,22 @@ impl ImplementationVisitor {
         let _bindings_managers_scope = rt::guard(bindings_managers_scope);
         rt::scoped!(
             BlockBindings<LocalValue>,
-            field_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            field_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
-        let mut begin: __map_const_iterator<TreeConstIteratorStringValueTypeLocalValue> =
-            MapLocalValue::begin_const(bindings);
-        let end: __map_const_iterator<TreeConstIteratorStringValueTypeLocalValue> = MapLocalValue::end_const(bindings);
-        while map::ne_tree_const_iterator::<
-            basic_string<i8>,
-            LocalValue,
-            __tree_node<ValueTypeLocalValue, PairStringBasicStringConstLocalValue>,
-        >(begin, end)
-        {
-            let p: *const PairStringBasicStringConstLocalValue =
-                __map_const_iterator::<TreeConstIteratorStringValueTypeLocalValue>::deref(&raw const begin);
+        let mut begin: MapConstIteratorLocalValue = MapLocalValue::begin(bindings);
+        let end: MapConstIteratorLocalValue = MapLocalValue::end(bindings);
+        while map::ne_tree_const_iterator::<string, LocalValue, TreeNodeLocalValue>(begin, end) {
+            let p: *const pair<string, LocalValue> = MapConstIteratorLocalValue::deref(&raw const begin);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, LocalValue);
                 rt::ok!(BlockBindings::<LocalValue>::add(
                     &raw mut field_bindings,
                     {
-                        <basic_string<i8>>::construct_copy(t.p(), &raw const (*p).first);
+                        *t.p() = string::new_copy(&raw const (*p).first);
                         t.live()
                     },
                     {
@@ -6826,56 +6268,41 @@ impl ImplementationVisitor {
                     true
                 ));
             }
-            __map_const_iterator::<TreeConstIteratorStringValueTypeLocalValue>::inc(&raw mut begin);
+            MapConstIteratorLocalValue::inc(&raw mut begin);
         }
         rt::local!(length, VisitResult);
         rt::ok!(Self::visit_expression(length, this, array_length));
         let _length = rt::guard(length);
         let mut converted_length = rt::room!(VisitResult);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, [VisitResult; 1]);
             rt::temp!(t_3, Arguments);
-            let mut t_4 = rt::room!([*const Type; 2]);
-            rt::temp!(t_5, VectorTypePtrAllocator);
+            rt::temp!(t_4, TypeVector);
             rt::ok!(Self::generate_call(
                 &raw mut converted_length,
                 this,
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"Convert".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"Convert".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 {
-                    {
-                        let v = t_3.p();
-                        VisitResultVector::construct(
-                            &raw mut (*v).parameters,
-                            initializer_list::<VisitResult> {
-                                __begin: {
-                                    let a = t_2.p() as *mut VisitResult;
-                                    VisitResult::construct_copy(a, length);
-                                    t_2.live()
-                                } as *const VisitResult,
-                                __size: 1,
-                            },
-                        );
-
-                        (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                    }
+                    *t_3.p() = Arguments {
+                        parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                            let a = t_2.p() as *mut VisitResult;
+                            VisitResult::construct_copy(a, length);
+                            t_2.live()
+                        })),
+                        labels: VectorLocalLabel::new(),
+                    };
                     t_3.live()
                 },
                 {
-                    VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                        t_5.p(),
-                        initializer_list::<*const Type> {
-                            __begin: {
-                                t_4 = [rt::ok!(TypeOracle::get_int_ptr_type()), VisitResult::type_(length)];
-                                &raw const t_4
-                            } as *const *const Type,
-                            __size: 2,
-                        },
-                    );
-                    t_5.live()
+                    *t_4.p() = TypeVector::from_initializer_list_ptr(initializer_list::<*const Type>::of(&[
+                        rt::ok!(TypeOracle::get_int_ptr_type()),
+                        VisitResult::type_(length),
+                    ]));
+                    t_4.live()
                 },
                 false
             ));
@@ -6898,16 +6325,19 @@ impl ImplementationVisitor {
     ) {
         rt::scoped!(ImplementationVisitorStackScope, stack_scope = ImplementationVisitorStackScope::new(this));
         let class_type =
-            *optional::<*const ClassType>::deref_mut_3(&mut Type::class_supertype(VisitResult::type_(object)));
+            *optional::<*const ClassType>::deref_move(&mut Type::class_supertype(VisitResult::type_(object)));
         rt::local!(bindings, MapLocalValue);
         MapLocalValue::construct(bindings);
         let _bindings = rt::guard(bindings);
         let mut before_current = true;
         {
-            rt::local!(range, VectorField);
+            rt::local!(range, vector<Field, allocator<Field>>);
             rt::ok!(ClassType::compute_all_fields(range, class_type));
             let _range = rt::guard(range);
-            for f in rt::each(VectorField::begin(range).__i, VectorField::end(range).__i) {
+            for f in rt::each(
+                vector::<Field, allocator<Field>>::begin_mut(range).__i,
+                vector::<Field, allocator<Field>>::end_mut(range).__i,
+            ) {
                 if eq(&raw const (*field).name_and_type.name, &raw const (*f).name_and_type.name) {
                     before_current = false;
                 }
@@ -6919,12 +6349,14 @@ impl ImplementationVisitor {
                 {
                     rt::temp!(t, GenerateArrayLengthClosure);
                     rt::temp!(t_3, function<*mut LocationReference>);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_2, LocalValue);
-                    rt::temp!(t_6, PairStringBasicStringConstLocalValue);
-                    MapLocalValue::insert_string_2::<UniquePtrStringValueTypeTreeNodeLocalValue>(bindings, {
-                        PairStringBasicStringConstLocalValue::construct_with_u1_local_value(
+                    rt::temp!(t_6, pair<string, LocalValue>);
+                    MapLocalValue::insert::<
+                        unique_ptr_2<TreeNodeLocalValue, __tree_node_destructor<allocator<TreeNodeLocalValue>>>,
+                    >(bindings, {
+                        pair::<string, LocalValue>::construct_with_u1_string(
                             t_6.p(),
                             &raw const (*f).name_and_type.name,
                             {
@@ -6940,7 +6372,7 @@ impl ImplementationVisitor {
                                                     (*v).this_ = this;
                                                     VisitResult::construct_copy(&raw mut (*v).object, object);
 
-                                                    Field::construct_copy(&raw mut (*v).f, f);
+                                                    (*v).f = Field::new_copy(f);
                                                     (*v).class_type = class_type;
                                                 }
                                                 t.live()
@@ -6949,8 +6381,7 @@ impl ImplementationVisitor {
                                         });
                                     } else {
                                         LocalValue::construct_from_string(t_2.p(), {
-                                            <basic_string<i8>>::construct_with_s(
-                                                t_4.p(),
+                                            *t_4.p() = string::with_s(
                                                 c"Array lengths may only refer to fields defined earlier".as_ptr(),
                                                 rt::zeroed!(allocator<i8>),
                                             );
@@ -6959,8 +6390,7 @@ impl ImplementationVisitor {
                                     }
                                 } else {
                                     LocalValue::construct_from_string(t_2.p(), {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t_5.p(),
+                                        *t_5.p() = string::with_s(
                                             c"Non-const fields cannot be used for array lengths.".as_ptr(),
                                             rt::zeroed!(allocator<i8>),
                                         );
@@ -7002,19 +6432,19 @@ pub struct GenerateArrayLengthClosure {
 
 impl GenerateArrayLengthClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).this_ = (*p1).this_;
-        VisitResult::construct_copy(&raw mut (*this).object, &raw const (*p1).object);
-        Field::construct_copy(&raw mut (*this).f, &raw const (*p1).f);
-        (*this).class_type = (*p1).class_type;
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).this_ = (*other).this_;
+        VisitResult::construct_copy(&raw mut (*this).object, &raw const (*other).object);
+        (*this).f = Field::new_copy(&raw const (*other).f);
+        (*this).class_type = (*other).class_type;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).this_ = (*p1).this_;
-        VisitResult::construct_move(&raw mut (*this).object, &raw mut (*p1).object);
-        Field::construct_copy(&raw mut (*this).f, &raw const (*p1).f);
-        (*this).class_type = (*p1).class_type;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).this_ = (*other).this_;
+        VisitResult::construct_move(&raw mut (*this).object, &raw mut (*other).object);
+        (*this).f = Field::new_copy(&raw const (*other).f);
+        (*this).class_type = (*other).class_type;
     }
 
     #[inline]
@@ -7047,19 +6477,7 @@ impl rt::Destroy for GenerateArrayLengthClosure {
     unsafe fn destroy(this: *mut GenerateArrayLengthClosure) { GenerateArrayLengthClosure::destroy(this) }
 }
 
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self);
-}
-
-impl ConstructCopy for GenerateArrayLengthClosure {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { GenerateArrayLengthClosure::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for GenerateArrayLengthClosure {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GenerateArrayLengthClosure::destroy(this) }
-}
+rt::forward!(GenerateArrayLengthClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static GENERATE_ARRAY_LENGTH_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(
     c"ZN2v88internal6torque21ImplementationVisitor19GenerateArrayLengthENS1_11VisitResultERKNS1_5FieldEE3$_0",
@@ -7078,10 +6496,13 @@ impl ImplementationVisitor {
         MapLocalValue::construct(bindings);
         let _bindings = rt::guard(bindings);
         {
-            rt::local!(range, VectorField);
+            rt::local!(range, vector<Field, allocator<Field>>);
             rt::ok!(ClassType::compute_all_fields(range, class_type));
             let _range = rt::guard(range);
-            for f in rt::each(VectorField::begin(range).__i, VectorField::end(range).__i) {
+            for f in rt::each(
+                vector::<Field, allocator<Field>>::begin_mut(range).__i,
+                vector::<Field, allocator<Field>>::end_mut(range).__i,
+            ) {
                 if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*f).index) {
                     break;
                 }
@@ -7094,13 +6515,15 @@ impl ImplementationVisitor {
                 let _value = rt::guard(value);
                 {
                     rt::temp!(t, VisitResult);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_3, LocationReference);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_2, LocalValue);
-                    rt::temp!(t_6, PairStringBasicStringConstLocalValue);
-                    MapLocalValue::insert_string_2::<UniquePtrStringValueTypeTreeNodeLocalValue>(bindings, {
-                        PairStringBasicStringConstLocalValue::construct_with_u1_local_value(t_6.p(), fieldname, {
+                    rt::temp!(t_6, pair<string, LocalValue>);
+                    MapLocalValue::insert::<
+                        unique_ptr_2<TreeNodeLocalValue, __tree_node_destructor<allocator<TreeNodeLocalValue>>>,
+                    >(bindings, {
+                        pair::<string, LocalValue>::construct_with_u1_string(t_6.p(), fieldname, {
                             if (*f).const_qualified {
                                 LocalValue::construct(t_2.p(), {
                                     LocationReference::temporary_with_temporary(
@@ -7110,7 +6533,7 @@ impl ImplementationVisitor {
                                             t.live()
                                         },
                                         {
-                                            add_str(t_4.p(), c"initial field ".as_ptr(), fieldname);
+                                            add_str_copy(t_4.p(), c"initial field ".as_ptr(), fieldname);
                                             t_4.live()
                                         },
                                     );
@@ -7118,8 +6541,7 @@ impl ImplementationVisitor {
                                 });
                             } else {
                                 LocalValue::construct_from_string(t_2.p(), {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_5.p(),
+                                    *t_5.p() = string::with_s(
                                         c"Non-const fields cannot be used for array lengths.".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
@@ -7158,23 +6580,21 @@ impl ImplementationVisitor {
         let _layout = rt::guard(ret);
         rt::scoped!(VisitResult, offset = VisitResult::new());
         {
-            rt::local!(range, VectorField);
+            rt::local!(range, vector<Field, allocator<Field>>);
             rt::ok!(ClassType::compute_all_fields(range, class_type));
             let _range = rt::guard(range);
-            let mut begin: __wrap_iter<*mut Field> = VectorField::begin(range);
-            let end: __wrap_iter<*mut Field> = VectorField::end(range);
+            let mut begin: __wrap_iter<*mut Field> = vector::<Field, allocator<Field>>::begin_mut(range);
+            let end: __wrap_iter<*mut Field> = vector::<Field, allocator<Field>>::end_mut(range);
             while !eq_wrap_iter::<Field>(begin, end) {
                 {
-                    rt::local!(f, Field);
-                    Field::construct_copy(f, begin.deref());
-                    let _f = rt::guard(f);
-                    if (*f).offset.base.base.base.base.base.has_value() {
+                    rt::scoped!(Field, f = Field::new_copy(begin.deref()));
+                    if f.offset.base.base.base.base.base.has_value() {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             rt::temp!(t_2, VisitResult);
                             VisitResult::assign_move(&raw mut offset, {
                                 VisitResult::construct(t_2.p(), rt::ok!(TypeOracle::get_const_int31_type()), {
-                                    utils::to_string(t.p(), optional::<usize>::deref_mut(&raw mut (*f).offset));
+                                    utils::to_string(t.p(), optional::<usize>::deref_mut(&raw mut f.offset));
                                     t.live()
                                 });
                                 t_2.live()
@@ -7182,25 +6602,22 @@ impl ImplementationVisitor {
                         }
                     }
                     VisitResult::assign(
-                        MapVisitResult::index_string(&raw mut (*ret).offsets, &raw const (*f).name_and_type.name),
+                        MapVisitResult::index_copy_string(&raw mut (*ret).offsets, &raw const f.name_and_type.name),
                         &raw const offset,
                     );
-                    if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const (*f).index) {
+                    if optional::<ClassFieldIndexInfo>::to_bool_2(&raw const f.index) {
                         let mut element_size: usize = 0;
-                        rt::local!(element_size_string, basic_string<i8>);
-                        <basic_string<i8>>::construct(element_size_string);
-                        let _element_size_string = rt::guard(element_size_string);
+                        rt::scoped!(string, element_size_string = string::new());
                         {
-                            rt::temp!(t, optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>);
-                            let a =
-                                optional_2::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::deref_mut_6({
-                                    rt::ok!(size_of_(t.p(), (*f).name_and_type.type_));
-                                    t.live()
-                                });
-                            TupleStringRefUsize::assign_tuple::<basic_string<i8>>(
-                                &mut tie::<*mut usize, *mut basic_string<i8>>(
+                            rt::temp!(t, OptionalUsizeTuple);
+                            let a = OptionalUsizeTuple::deref_move({
+                                rt::ok!(size_of_(t.p(), f.name_and_type.type_));
+                                t.live()
+                            });
+                            tuple_2::<*mut usize, *mut string>::assign::<TupleUsizeString>(
+                                &mut tie::<*mut usize, *mut string, tuple_2<*mut usize, *mut string>>(
                                     &raw mut element_size,
-                                    element_size_string,
+                                    &raw mut element_size_string,
                                 ),
                                 a,
                             );
@@ -7209,7 +6626,7 @@ impl ImplementationVisitor {
                         rt::ok!(cpp_constant(
                             array_element_size,
                             rt::ok!(TypeOracle::get_const_int31_type()),
-                            element_size_string
+                            &raw const element_size_string
                         ));
                         let _array_element_size = rt::guard(array_element_size);
                         rt::local!(array_length, VisitResult);
@@ -7218,13 +6635,13 @@ impl ImplementationVisitor {
                             this,
                             class_type,
                             initializer_results,
-                            f
+                            &raw const f
                         ));
                         let _array_length = rt::guard(array_length);
                         VisitResult::assign(
-                            MapVisitResult::index_string(
+                            MapVisitResult::index_copy_string(
                                 &raw mut (*ret).array_lengths,
-                                &raw const (*f).name_and_type.name,
+                                &raw const f.name_and_type.name,
                             ),
                             array_length,
                         );
@@ -7233,52 +6650,43 @@ impl ImplementationVisitor {
                             rt::temp!(t, [VisitResult; 3]);
                             rt::temp!(t_2, VisitResultVector);
                             VisitResultVector::assign_move(&raw mut arguments.parameters, {
-                                VisitResultVector::construct(
-                                    t_2.p(),
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            {
-                                                let a = t.p() as *mut VisitResult;
-                                                VisitResult::construct_copy(a, &raw const offset);
+                                *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                                    {
+                                        let a = t.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, &raw const offset);
 
-                                                VisitResult::construct_copy(a.add(1), array_length);
+                                        VisitResult::construct_copy(a.add(1), array_length);
 
-                                                VisitResult::construct_copy(a.add(2), array_element_size);
-                                            }
-                                            t.live()
-                                        } as *const VisitResult,
-                                        __size: 3,
-                                    },
-                                );
+                                        VisitResult::construct_copy(a.add(2), array_element_size);
+                                    }
+                                    t.live()
+                                }));
                                 t_2.live()
                             });
                         }
                         {
-                            rt::temp!(t, [basic_string<i8>; 1]);
-                            rt::temp!(t_2, VectorStringAllocator);
-                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t, [string; 1]);
+                            rt::temp!(t_2, vector<string, allocator<string>>);
+                            rt::temp!(t_3, string);
                             rt::temp!(t_4, QualifiedName);
                             rt::temp!(t_5, Arguments);
-                            rt::temp!(t_6, VectorTypePtrAllocator);
+                            rt::temp!(t_6, TypeVector);
                             rt::temp!(t_7, VisitResult);
                             VisitResult::assign_move(&raw mut offset, {
                                 rt::ok!(Self::generate_call_qualified_name(
                                     t_7.p(),
                                     this,
                                     {
-                                        QualifiedName::construct_with_namespace_qualification(
-                                            t_4.p(),
+                                        *t_4.p() = QualifiedName::with_namespace_qualification(
                                             {
-                                                VectorStringAllocator::construct_from_initializer_list_initializer_list_5(t_2.p(), initializer_list::<basic_string<i8>> { __begin: {
-                                            let a = t.p() as *mut basic_string<i8>;
-                                            <basic_string<i8>>::construct_with_s(a, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
+                                                *t_2.p() = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(initializer_list::<string>::of({
+                                            *t.p() = [string::with_s(*TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>))];
                                             t.live()
-                                        } as *const basic_string<i8>, __size: 1 });
+                                        }));
                                                 t_2.live()
                                             },
                                             {
-                                                <basic_string<i8>>::construct_with_s(
-                                                    t_3.p(),
+                                                *t_3.p() = string::with_s(
                                                     c"AddIndexedFieldSizeToObjectSize".as_ptr(),
                                                     rt::zeroed!(allocator<i8>),
                                                 );
@@ -7288,11 +6696,11 @@ impl ImplementationVisitor {
                                         t_4.live()
                                     },
                                     {
-                                        Arguments::construct_copy(t_5.p(), &raw const arguments);
+                                        *t_5.p() = Arguments::new_copy(&raw const arguments);
                                         t_5.live()
                                     },
                                     {
-                                        *t_6.p() = VectorTypePtrAllocator::new();
+                                        *t_6.p() = TypeVector::new();
                                         t_6.live()
                                     },
                                     false
@@ -7302,20 +6710,20 @@ impl ImplementationVisitor {
                         }
                     }
                 }
-                __wrap_iter::<*mut Field>::inc_2(&raw mut begin);
+                __wrap_iter::<*mut Field>::inc(&raw mut begin);
             }
         }
         if ResidueClass::single_value(&rt::ok!(ClassType::size(class_type))).to_bool() {
             {
                 let mut t = rt::room!(ResidueClass);
                 let mut t_2 = rt::room!(optional<usize>);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_3, string);
                 rt::temp!(t_4, VisitResult);
                 VisitResult::assign_move(&raw mut (*ret).size, {
                     VisitResult::construct(t_4.p(), rt::ok!(TypeOracle::get_const_int31_type()), {
                         utils::to_string(
                             t_3.p(),
-                            optional::<usize>::deref_mut_3({
+                            optional::<usize>::deref_move({
                                 t_2 = ResidueClass::single_value({
                                     t = rt::ok!(ClassType::size(class_type));
                                     &raw const t
@@ -7339,71 +6747,54 @@ impl ImplementationVisitor {
                 rt::temp!(t, [VisitResult; 1]);
                 rt::temp!(t_2, VisitResultVector);
                 VisitResultVector::assign_move(&raw mut arguments.parameters, {
-                    VisitResultVector::construct(
-                        t_2.p(),
-                        initializer_list::<VisitResult> {
-                            __begin: {
-                                let a = t.p() as *mut VisitResult;
-                                VisitResult::construct_copy(a, &raw const (*ret).size);
-                                t.live()
-                            } as *const VisitResult,
-                            __size: 1,
-                        },
-                    );
+                    *t_2.p() = VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                        let a = t.p() as *mut VisitResult;
+                        VisitResult::construct_copy(a, &raw const (*ret).size);
+                        t.live()
+                    }));
                     t_2.live()
                 });
             }
             {
-                rt::temp!(t, [basic_string<i8>; 1]);
-                rt::temp!(t_2, VectorStringAllocator);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, [string; 1]);
+                rt::temp!(t_2, vector<string, allocator<string>>);
+                rt::temp!(t_3, string);
                 rt::temp!(t_4, QualifiedName);
                 rt::temp!(t_5, Arguments);
-                rt::temp!(t_6, VectorTypePtrAllocator);
+                rt::temp!(t_6, TypeVector);
                 rt::temp!(t_7, VisitResult);
                 VisitResult::assign_move(&raw mut (*ret).size, {
                     rt::ok!(Self::generate_call_qualified_name(
                         t_7.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_4.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_3.p(),
-                                        c"AlignTagged".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
+                                    *t_3.p() = string::with_s(c"AlignTagged".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_3.live()
                                 },
                             );
                             t_4.live()
                         },
                         {
-                            Arguments::construct_copy(t_5.p(), &raw const arguments);
+                            *t_5.p() = Arguments::new_copy(&raw const arguments);
                             t_5.live()
                         },
                         {
-                            *t_6.p() = VectorTypePtrAllocator::new();
+                            *t_6.p() = TypeVector::new();
                             t_6.live()
                         },
                         false
@@ -7418,7 +6809,7 @@ impl ImplementationVisitor {
     pub unsafe fn visit_new_expression(ret: *mut VisitResult, this: *mut Self, expr: *mut NewExpression) {
         rt::scoped!(ImplementationVisitorStackScope, stack_scope = ImplementationVisitorStackScope::new(this));
         let type_: *const Type = rt::ok!(TypeVisitor::compute_type((*expr).type_));
-        let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+        let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
         if class_type.is_null() {
             {
                 report_error_i8_6::<43, Type, 9>(
@@ -7447,13 +6838,10 @@ impl ImplementationVisitor {
             &raw const (*expr).initializers
         ));
         let _initializer_results = rt::guard(initializer_results);
-        let map_field: *const Field = {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(AggregateType::lookup_field(class_type as *const AggregateType, {
-                <basic_string<i8>>::construct_with_s(t.p(), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }))
-        };
+        let map_field: *const Field = rt::ok!(AggregateType::lookup_field(
+            class_type as *const AggregateType,
+            &rt::scoped(string::with_s(c"map".as_ptr(), rt::zeroed!(allocator<i8>))).0
+        ));
         if *optional::<usize>::deref(&raw const (*map_field).offset) != 0 {
             {
                 report_error::<*const [i8; 54], *const [i8; 54]>(rt::literal(
@@ -7463,18 +6851,16 @@ impl ImplementationVisitor {
             };
         }
         let initializer_fields = &raw const (*initializer_results).field_value_map;
-        let it_object_map: __map_const_iterator<TreeConstIteratorStringValueTypeVisitResult> =
-            MapVisitResult::find_const_string(initializer_fields, &raw const (*map_field).name_and_type.name);
+        let it_object_map: MapConstIteratorVisitResult =
+            MapVisitResult::find_string(initializer_fields, &raw const (*map_field).name_and_type.name);
         rt::scoped!(VisitResult, object_map = VisitResult::new());
         if ClassType::is_extern(class_type) {
-            if eq_tree_const_iterator::<
-                basic_string<i8>,
-                VisitResult,
-                __tree_node<ValueTypeVisitResult, PairStringBasicStringConstVisitResult>,
-            >(it_object_map, MapVisitResult::end_const(initializer_fields))
-            {
+            if eq_tree_const_iterator::<string, VisitResult, TreeNodeVisitResult>(
+                it_object_map,
+                MapVisitResult::end(initializer_fields),
+            ) {
                 {
-                    report_error_i8_5::<17, *const basic_string<i8>, 21, *const basic_string<i8>>(
+                    report_error_i8_5::<17, *const string, 21, *const string>(
                         rt::literal(b"Constructor for \0"),
                         AggregateType::name(class_type as *const AggregateType),
                         rt::literal(b" needs Map argument!\0"),
@@ -7484,20 +6870,15 @@ impl ImplementationVisitor {
             }
             VisitResult::assign(
                 &raw mut object_map,
-                &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeVisitResult>::arrow(
-                    &raw const it_object_map,
-                ))
-                .second,
+                &raw const (*MapConstIteratorVisitResult::arrow(&raw const it_object_map)).second,
             );
         } else {
-            if map::ne_tree_const_iterator::<
-                basic_string<i8>,
-                VisitResult,
-                __tree_node<ValueTypeVisitResult, PairStringBasicStringConstVisitResult>,
-            >(it_object_map, MapVisitResult::end_const(initializer_fields))
-            {
+            if map::ne_tree_const_iterator::<string, VisitResult, TreeNodeVisitResult>(
+                it_object_map,
+                MapVisitResult::end(initializer_fields),
+            ) {
                 {
-                    report_error_i8_5::<17, *const basic_string<i8>, 62, *const basic_string<i8>>(
+                    report_error_i8_5::<17, *const string, 62, *const string>(
                         rt::literal(b"Constructor for \0"),
                         AggregateType::name(class_type as *const AggregateType),
                         rt::literal(b" must not specify Map argument; it is automatically inserted.\0"),
@@ -7507,83 +6888,76 @@ impl ImplementationVisitor {
             }
             rt::scoped!(Arguments, get_struct_map_arguments = Arguments::new());
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_2, VisitResult);
-                VectorVisitResult::push_back_move_move_10(&raw mut get_struct_map_arguments.parameters.base, {
-                    rt::ok!(cpp_constant(t_2.p(), rt::ok!(TypeOracle::get_constexpr_instance_type_type()), {
-                        add_move_str(
-                            t_3.p(),
-                            {
-                                capify_string_with_underscores(
-                                    t.p(),
-                                    AggregateType::name(class_type as *const AggregateType),
-                                );
-                                t.live()
-                            },
-                            c"_TYPE".as_ptr(),
-                        );
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, VisitResult);
+                vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(
+                    &raw mut get_struct_map_arguments.parameters.base,
+                    {
+                        rt::ok!(cpp_constant(t_3.p(), rt::ok!(TypeOracle::get_constexpr_instance_type_type()), {
+                            add_str_string(
+                                t_2.p(),
+                                {
+                                    capify_string_with_underscores(
+                                        t.p(),
+                                        AggregateType::name(class_type as *const AggregateType),
+                                    );
+                                    t.live()
+                                },
+                                c"_TYPE".as_ptr(),
+                            );
+                            t_2.live()
+                        }));
                         t_3.live()
-                    }));
-                    t_2.live()
-                });
+                    },
+                );
             }
             {
-                rt::temp!(t, [basic_string<i8>; 1]);
-                rt::temp!(t_2, VectorStringAllocator);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, QualifiedName);
+                rt::temp!(t, [string; 1]);
+                rt::temp!(t_2, vector<string, allocator<string>>);
+                rt::temp!(t_3, string);
+                rt::temp!(t_5, QualifiedName);
                 rt::temp!(t_6, Arguments);
-                rt::temp!(t_7, VectorTypePtrAllocator);
-                rt::temp!(t_5, VisitResult);
+                rt::temp!(t_7, TypeVector);
+                rt::temp!(t_4, VisitResult);
                 VisitResult::assign_move(&raw mut object_map, {
                     rt::ok!(Self::generate_call_qualified_name(
-                        t_5.p(),
+                        t_4.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_5.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_3.p(),
-                                        c"GetInstanceTypeMap".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
+                                    *t_3.p() =
+                                        string::with_s(c"GetInstanceTypeMap".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_3.live()
                                 },
                             );
-                            t_4.live()
+                            t_5.live()
                         },
                         {
-                            Arguments::construct_copy(t_6.p(), &raw const get_struct_map_arguments);
+                            *t_6.p() = Arguments::new_copy(&raw const get_struct_map_arguments);
                             t_6.live()
                         },
                         {
-                            *t_7.p() = VectorTypePtrAllocator::new();
+                            *t_7.p() = TypeVector::new();
                             t_7.live()
                         },
                         false
                     ));
-                    t_5.live()
+                    t_4.live()
                 });
             }
             rt::local!(current_pos, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
@@ -7592,15 +6966,15 @@ impl ImplementationVisitor {
                 &raw mut (*expr).base.base.pos,
             );
             let _current_pos = rt::guard(current_pos);
-            VectorIdentifier_2::insert_move_ptr_ptr___wrap_iter(
+            NameVector::insert_ptr(
                 &raw mut (*initializer_results).names,
-                __wrap_iter::<*const *mut Identifier>::from_ptr(VectorIdentifier_2::begin(
+                __wrap_iter::<*const *mut Identifier>::from_ptr(NameVector::begin_mut(
                     &raw mut (*initializer_results).names,
                 )),
                 &mut make_node_identifier_str(c"map".as_ptr()),
             );
             VisitResult::assign(
-                MapVisitResult::index_string(
+                MapVisitResult::index_copy_string(
                     &raw mut (*initializer_results).field_value_map,
                     &raw const (*map_field).name_and_type.name,
                 ),
@@ -7608,7 +6982,7 @@ impl ImplementationVisitor {
             );
         }
         {
-            rt::temp!(t, VectorField);
+            rt::temp!(t, vector<Field, allocator<Field>>);
             rt::ok!(Self::check_initializers_wellformed(
                 this,
                 AggregateType::name(class_type as *const AggregateType),
@@ -7624,79 +6998,46 @@ impl ImplementationVisitor {
         rt::ok!(Self::generate_layout_for_initialization(layout, this, class_type, initializer_results));
         let _layout = rt::guard(layout);
         rt::scoped!(Arguments, allocate_arguments = Arguments::new());
-        VectorVisitResult::push_back_9(&raw mut allocate_arguments.parameters.base, &raw const (*layout).size);
-        VectorVisitResult::push_back_9(&raw mut allocate_arguments.parameters.base, &raw const object_map);
+        vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(
+            &raw mut allocate_arguments.parameters.base,
+            &raw const (*layout).size,
+        );
+        vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(
+            &raw mut allocate_arguments.parameters.base,
+            &raw const object_map,
+        );
         {
             rt::temp!(t, VisitResult);
-            VectorVisitResult::push_back_move_move_10(&raw mut allocate_arguments.parameters.base, {
-                rt::ok!(Self::generate_bool_constant(t.p(), this, (*expr).clear_padding));
-                t.live()
-            });
+            vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(
+                &raw mut allocate_arguments.parameters.base,
+                {
+                    rt::ok!(Self::generate_bool_constant(t.p(), this, (*expr).clear_padding));
+                    t.live()
+                },
+            );
         }
         rt::local!(allocate_result, VisitResult);
-        {
-            rt::temp!(t, [basic_string<i8>; 1]);
-            rt::temp!(t_2, VectorStringAllocator);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, QualifiedName);
-            rt::temp!(t_5, Arguments);
-            let mut t_6 = rt::room!([*const Type; 1]);
-            rt::temp!(t_7, VectorTypePtrAllocator);
-            rt::ok!(Self::generate_call_qualified_name(
-                allocate_result,
-                this,
-                {
-                    QualifiedName::construct_with_namespace_qualification(
-                        t_4.p(),
-                        {
-                            VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                t_2.p(),
-                                initializer_list::<basic_string<i8>> {
-                                    __begin: {
-                                        let a = t.p() as *mut basic_string<i8>;
-                                        <basic_string<i8>>::construct_with_s(
-                                            a,
-                                            *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
-                                            rt::zeroed!(allocator<i8>),
-                                        );
-                                        t.live()
-                                    } as *const basic_string<i8>,
-                                    __size: 1,
-                                },
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"AllocateFromNew".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                },
-                {
-                    Arguments::construct_copy(t_5.p(), &raw const allocate_arguments);
-                    t_5.live()
-                },
-                {
-                    VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                        t_7.p(),
-                        initializer_list::<*const Type> {
-                            __begin: {
-                                t_6 = [class_type as *const Type];
-                                &raw const t_6
-                            } as *const *const Type,
-                            __size: 1,
-                        },
-                    );
-                    t_7.live()
-                },
-                false
-            ));
-        }
+        rt::ok!(Self::generate_call_qualified_name(
+            allocate_result,
+            this,
+            &rt::scoped(QualifiedName::with_namespace_qualification(
+                &mut rt::scoped(vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                    initializer_list::<string>::of(
+                        &rt::scoped([string::with_s(
+                            *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
+                            rt::zeroed!(allocator<i8>)
+                        )])
+                        .0
+                    )
+                ))
+                .0,
+                &mut rt::scoped(string::with_s(c"AllocateFromNew".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            ))
+            .0,
+            &mut rt::scoped(Arguments::new_copy(&raw const allocate_arguments)).0,
+            &rt::scoped(TypeVector::from_initializer_list_ptr(initializer_list::of(&[class_type as *const Type]))).0,
+            false
+        ));
         let _allocate_result = rt::guard(allocate_result);
         {
             rt::temp!(t, VisitResult);
@@ -7712,54 +7053,36 @@ impl ImplementationVisitor {
             ));
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, [VisitResult; 1]);
             rt::temp!(t_3, Arguments);
             let mut t_4 = rt::room!([*const Type; 1]);
-            rt::temp!(t_5, VectorTypePtrAllocator);
+            rt::temp!(t_5, TypeVector);
             rt::temp!(t_6, VisitResult);
             rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut stack_scope, {
                 rt::ok!(Self::generate_call(
                     t_6.p(),
                     this,
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"%RawDownCast".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(c"%RawDownCast".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
-                        {
-                            let v = t_3.p();
-                            VisitResultVector::construct(
-                                &raw mut (*v).parameters,
-                                initializer_list::<VisitResult> {
-                                    __begin: {
-                                        let a = t_2.p() as *mut VisitResult;
-                                        VisitResult::construct_copy(a, allocate_result);
-                                        t_2.live()
-                                    } as *const VisitResult,
-                                    __size: 1,
-                                },
-                            );
-
-                            (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                        }
+                        *t_3.p() = Arguments {
+                            parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                                let a = t_2.p() as *mut VisitResult;
+                                VisitResult::construct_copy(a, allocate_result);
+                                t_2.live()
+                            })),
+                            labels: VectorLocalLabel::new(),
+                        };
                         t_3.live()
                     },
                     {
-                        VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                            t_5.p(),
-                            initializer_list::<*const Type> {
-                                __begin: {
-                                    t_4 = [class_type as *const Type];
-                                    &raw const t_4
-                                } as *const *const Type,
-                                __size: 1,
-                            },
-                        );
+                        *t_5.p() = TypeVector::from_initializer_list_ptr(initializer_list::<*const Type>::of({
+                            t_4 = [class_type as *const Type];
+                            &raw const t_4
+                        }));
                         t_5.live()
                     },
                     false
@@ -7770,13 +7093,10 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn visit_break_statement(this: *mut Self, stmt: *mut BreakStatement) -> *const Type {
-        let mut break_label: optional<*mut Binding<LocalLabel>> = {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(Self::try_lookup_label(this, {
-                <basic_string<i8>>::construct_with_s(t.p(), *BREAK_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }))
-        };
+        let mut break_label: optional<*mut Binding<LocalLabel>> = rt::ok!(Self::try_lookup_label(
+            this,
+            &rt::scoped(string::with_s(*BREAK_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0
+        ));
         if !break_label.to_bool() {
             {
                 report_error::<*const [i8; 27], *const [i8; 27]>(rt::literal(b"break used outside of loop\0"));
@@ -7791,13 +7111,10 @@ impl ImplementationVisitor {
     }
 
     pub unsafe fn visit_continue_statement(this: *mut Self, stmt: *mut ContinueStatement) -> *const Type {
-        let mut continue_label: optional<*mut Binding<LocalLabel>> = {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(Self::try_lookup_label(this, {
-                <basic_string<i8>>::construct_with_s(t.p(), *CONTINUE_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }))
-        };
+        let mut continue_label: optional<*mut Binding<LocalLabel>> = rt::ok!(Self::try_lookup_label(
+            this,
+            &rt::scoped(string::with_s(*CONTINUE_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0
+        ));
         if !continue_label.to_bool() {
             {
                 report_error::<*const [i8; 30], *const [i8; 30]>(rt::literal(b"continue used outside of loop\0"));
@@ -7814,7 +7131,10 @@ impl ImplementationVisitor {
     pub unsafe fn visit_for_loop_statement(this: *mut Self, stmt: *mut ForLoopStatement) -> *const Type {
         rt::scoped!(
             BlockBindings<LocalValue>,
-            loop_bindings = BlockBindings::<LocalValue>::new(ContextualVariableValueBindingsManager::get())
+            loop_bindings = BlockBindings::<LocalValue>::new(ContextualVariable::<
+                ValueBindingsManager,
+                BindingsManager<LocalValue>,
+            >::get())
         );
         if (*stmt).var_declaration.to_bool() {
             rt::ok!(Self::visit_var_declaration_statement_with_block_bindings(
@@ -7823,31 +7143,25 @@ impl ImplementationVisitor {
                 &raw mut loop_bindings
             ));
         }
-        let body_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
-        let exit_block: *mut Block = {
-            rt::temp!(t, OptionalTypePtrStack);
-            CfgAssembler::new_block(
-                Self::assembler(this),
-                {
-                    OptionalTypePtrStack::construct_from_v_3(t.p(), CfgAssembler::current_stack(Self::assembler(this)));
-                    t.live()
-                },
-                false,
-            )
-        };
+        let body_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
+        let exit_block: *mut Block = CfgAssembler::new_block(
+            Self::assembler(this),
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_v_3(
+                CfgAssembler::current_stack(Self::assembler(this)),
+            ))
+            .0,
+            false,
+        );
         let header_block: *mut Block = CfgAssembler::new_block(
             Self::assembler(this),
-            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
             false,
         );
         rt::ok!(CfgAssembler::goto(Self::assembler(this), header_block));
@@ -7860,7 +7174,7 @@ impl ImplementationVisitor {
         if (*stmt).action.to_bool() {
             action_block = CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
                 false,
             );
             // The action expression needs to be executed on a continue.
@@ -7907,16 +7221,19 @@ impl ImplementationVisitor {
         }
     }
 
-    pub unsafe fn generate_rust(this: *mut Self, dir: *const basic_string<i8>) {
+    pub unsafe fn generate_rust(this: *mut Self, dir: *const string) {
         {
-            rt::local!(range, VectorSourceId);
+            rt::local!(range, vector<SourceId, allocator<SourceId>>);
             SourceFileMap::all_sources(range);
             let _range = rt::guard(range);
-            for file in rt::values(VectorSourceId::begin(range).__i, VectorSourceId::end(range).__i) {
-                let mut code = rt::room!(basic_string<i8>);
-                basic_stringstream::str(&raw mut code, &raw const (*GlobalContext::generated_per_file(file)).rust_file);
+            for file in rt::values(
+                vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
+                vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
+            ) {
+                let mut code = rt::room!(string);
+                stringstream::str(&raw mut code, &raw const (*GlobalContext::generated_per_file(file)).rust_file);
                 let _code = rt::guard(&raw mut code);
-                if !<basic_string<i8>>::empty(&raw const code) {
+                if !string::empty(&raw const code) {
                     rt::ok!(RustBorder::add_file(file, &raw const code));
                 }
             }
@@ -7925,29 +7242,22 @@ impl ImplementationVisitor {
             rt::local!(range, MapStringBasicStringString);
             rt::ok!(RustBorder::files(range));
             let _range = rt::guard(range);
-            let mut begin: __map_iterator<TreeIteratorStringBasicStringConst> =
-                MapStringBasicStringString::begin_4(range);
-            let end: __map_iterator<TreeIteratorStringBasicStringConst> = MapStringBasicStringString::end_4(range);
-            while ne::<
-                basic_string<i8>,
-                basic_string<i8>,
-                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
-            >(begin, end)
-            {
-                let parts = __map_iterator::<TreeIteratorStringBasicStringConst>::deref(&raw const begin)
-                    as *const PairStringBasicStringConstStringBasicStringConst;
+            let mut begin: MapIteratorStringConst = MapStringBasicStringString::begin_mut_3(range);
+            let end: MapIteratorStringConst = MapStringBasicStringString::end_mut_2(range);
+            while ne::<string, string, TreeNodeStringConst>(begin, end) {
+                let parts = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
                 let name = &raw const (*parts).first;
                 let content = &raw const (*parts).second;
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     Self::write_file(
                         this,
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), dir, c"/".as_ptr());
+                                    add_copy_copy_str(t.p(), dir, c"/".as_ptr());
                                     t.live()
                                 },
                                 name,
@@ -7957,25 +7267,28 @@ impl ImplementationVisitor {
                         content,
                     );
                 }
-                __map_iterator::<TreeIteratorStringBasicStringConst>::inc(&raw mut begin);
+                MapIteratorStringConst::inc(&raw mut begin);
             }
         }
     }
 
-    pub unsafe fn generate_implementation(this: *mut Self, dir: *const basic_string<i8>) {
+    pub unsafe fn generate_implementation(this: *mut Self, dir: *const string) {
         {
-            rt::local!(range, VectorSourceId);
+            rt::local!(range, vector<SourceId, allocator<SourceId>>);
             SourceFileMap::all_sources(range);
             let _range = rt::guard(range);
-            for file in rt::values(VectorSourceId::begin(range).__i, VectorSourceId::end(range).__i) {
-                let mut base_filename = rt::room!(basic_string<i8>);
+            for file in rt::values(
+                vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
+                vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
+            ) {
+                let mut base_filename = rt::room!(string);
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    add_move_move(
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    add(
                         &raw mut base_filename,
                         {
-                            add_str_string(t.p(), dir, c"/".as_ptr());
+                            add_copy_copy_str(t.p(), dir, c"/".as_ptr());
                             t.live()
                         },
                         {
@@ -7986,122 +7299,121 @@ impl ImplementationVisitor {
                 }
                 let _base_filename = rt::guard(&raw mut base_filename);
                 let streams: *mut PerFileStreams = GlobalContext::generated_per_file(file);
-                let mut csa_cc = rt::room!(basic_string<i8>);
-                basic_stringstream::str(&raw mut csa_cc, &raw const (*streams).csa_ccfile);
+                let mut csa_cc = rt::room!(string);
+                stringstream::str(&raw mut csa_cc, &raw const (*streams).csa_ccfile);
                 let _csa_cc = rt::guard(&raw mut csa_cc);
                 // Insert missing builtin includes where the marker is.
                 {
-                    let pos: usize = <basic_string<i8>>::find_str(&raw const csa_cc, *BUILTIN_INCLUDES_MARKER.p(), 0);
+                    let pos: usize = string::find_str(&raw const csa_cc, *BUILTIN_INCLUDES_MARKER.p(), 0);
                     let _cmp: bool = cmp_ne_impl_usize(pos, usize::MAX);
                     rt::check!(_cmp, v8_fatal, c"pos != std::string::npos");
-                    rt::local!(includes, basic_string<i8>);
-                    <basic_string<i8>>::construct(includes);
-                    let _includes = rt::guard(includes);
-                    let mut begin: TreeConstIteratorSourceId =
-                        SetSourceId::begin_2(&raw mut (*streams).required_builtin_includes);
-                    let end: TreeConstIteratorSourceId =
-                        SetSourceId::end_2(&raw mut (*streams).required_builtin_includes);
+                    rt::scoped!(string, includes = string::new());
+                    let mut begin: __tree_const_iterator<SourceId, *mut __tree_node_2<SourceId>> =
+                        SetSourceId::begin_mut_2(&raw mut (*streams).required_builtin_includes);
+                    let end: __tree_const_iterator<SourceId, *mut __tree_node_2<SourceId>> =
+                        SetSourceId::end_mut_2(&raw mut (*streams).required_builtin_includes);
                     while ne_tree_const_iterator::<SourceId, __tree_node_2<SourceId>>(begin, end) {
                         'next: {
                             let include: *const SourceId =
-                                TreeConstIteratorSourceId::deref::<SourceId>(&raw const begin);
+                                __tree_const_iterator::<SourceId, *mut __tree_node_2<SourceId>>::deref::<SourceId>(
+                                    &raw const begin,
+                                );
                             // A field built from the layout JSON is positioned at the C++
                             // header that declares it, which has no generated counterpart to
                             // include.
-                            if {
-                                rt::temp!(t, basic_string<i8>);
-                                !string_ends_with(SourceFileMap::path_from_v8_root(*include), {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        c".tq".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                })
-                            } {
+                            if !string_ends_with(
+                                SourceFileMap::path_from_v8_root(*include),
+                                &rt::scoped(string::with_s(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            ) {
                                 break 'next;
                             }
-                            rt::local!(include_file, basic_string<i8>);
+                            rt::local!(include_file, string);
                             rt::ok!(SourceFileMap::path_from_v8_root_without_extension(include_file, *include));
                             let _include_file = rt::guard(include_file);
-                            <basic_string<i8>>::add_assign_2(includes, c"#include \"torque-generated/".as_ptr());
-                            <basic_string<i8>>::add_assign(includes, include_file);
-                            <basic_string<i8>>::add_assign_2(includes, c"-tq-csa.h\"\n".as_ptr());
+                            string::add_assign_2(&raw mut includes, c"#include \"torque-generated/".as_ptr());
+                            string::add_assign(&raw mut includes, include_file);
+                            string::add_assign_2(&raw mut includes, c"-tq-csa.h\"\n".as_ptr());
                         }
-                        TreeConstIteratorSourceId::inc(&raw mut begin);
+                        __tree_const_iterator::<SourceId, *mut __tree_node_2<SourceId>>::inc(&raw mut begin);
                     }
-                    let diff = (<basic_string<i8>>::size(includes) as isize)
+                    let diff = (string::size(&raw const includes) as isize)
                         .wrapping_sub(rt::strlen(*BUILTIN_INCLUDES_MARKER.p()) as isize);
                     for rule in rt::each(
-                        VectorKytheInlineMetadata::begin(&raw mut (*streams).csa_cc_rules).__i,
-                        VectorKytheInlineMetadata::end(&raw mut (*streams).csa_cc_rules).__i,
+                        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::begin_mut(
+                            &raw mut (*streams).csa_cc_rules,
+                        )
+                        .__i,
+                        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::end_mut(
+                            &raw mut (*streams).csa_cc_rules,
+                        )
+                        .__i,
                     ) {
                         if (*rule).begin as isize >= pos as isize {
                             (*rule).begin = (*rule).begin.wrapping_add(diff as usize);
                             (*rule).end = (*rule).end.wrapping_add(diff as usize);
                         }
                     }
-                    <basic_string<i8>>::replace(
+                    string::replace(
                         &raw mut csa_cc,
                         pos,
                         rt::strlen(*BUILTIN_INCLUDES_MARKER.p()),
-                        includes,
+                        &raw const includes,
                     );
                 }
                 if GlobalContext::has_kythe_inline_metadata() {
-                    rt::local!(ss, basic_stringstream);
-                    basic_stringstream::construct(ss);
+                    rt::local!(ss, stringstream);
+                    stringstream::construct(ss);
                     let _ss = rt::guard(ss);
                     emit_kythe_inline_metadata(
-                        (ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         &raw const (*streams).csa_cc_rules,
                     );
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::add_assign(&raw mut csa_cc, {
-                            basic_stringstream::str(t.p(), ss);
+                        rt::temp!(t, string);
+                        string::add_assign(&raw mut csa_cc, {
+                            stringstream::str(t.p(), ss);
                             t.live()
                         });
                     }
                 }
                 // TODO(torque-builder): Pass file directly.
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     Self::write_file(
                         this,
                         {
-                            add_str_string(t.p(), &raw const base_filename, c"-tq-csa.cc".as_ptr());
+                            add_copy_copy_str(t.p(), &raw const base_filename, c"-tq-csa.cc".as_ptr());
                             t.live()
                         },
                         &raw const csa_cc,
                     );
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     Self::write_file(
                         this,
                         {
-                            add_str_string(t.p(), &raw const base_filename, c"-tq-csa.h".as_ptr());
+                            add_copy_copy_str(t.p(), &raw const base_filename, c"-tq-csa.h".as_ptr());
                             t.live()
                         },
                         {
-                            basic_stringstream::str(t_2.p(), &raw const (*streams).csa_headerfile);
+                            stringstream::str(t_2.p(), &raw const (*streams).csa_headerfile);
                             t_2.live()
                         },
                     );
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     Self::write_file(
                         this,
                         {
-                            add_str_string(t.p(), &raw const base_filename, c"-tq.cc".as_ptr());
+                            add_copy_copy_str(t.p(), &raw const base_filename, c"-tq.cc".as_ptr());
                             t.live()
                         },
                         {
-                            basic_stringstream::str(t_2.p(), &raw const (*streams).class_definition_ccfile);
+                            stringstream::str(t_2.p(), &raw const (*streams).class_definition_ccfile);
                             t_2.live()
                         },
                     );
@@ -8109,31 +7421,31 @@ impl ImplementationVisitor {
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             Self::write_file(
                 this,
                 {
-                    add_str_string(t.p(), dir, c"/debug-macros.h".as_ptr());
+                    add_copy_copy_str(t.p(), dir, c"/debug-macros.h".as_ptr());
                     t.live()
                 },
                 {
-                    basic_stringstream::str(t_2.p(), &raw const (*this).debug_macros_h);
+                    stringstream::str(t_2.p(), &raw const (*this).debug_macros_h);
                     t_2.live()
                 },
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             Self::write_file(
                 this,
                 {
-                    add_str_string(t.p(), dir, c"/debug-macros.cc".as_ptr());
+                    add_copy_copy_str(t.p(), dir, c"/debug-macros.cc".as_ptr());
                     t.live()
                 },
                 {
-                    basic_stringstream::str(t_2.p(), &raw const (*this).debug_macros_cc);
+                    stringstream::str(t_2.p(), &raw const (*this).debug_macros_cc);
                     t_2.live()
                 },
             );
@@ -8142,23 +7454,23 @@ impl ImplementationVisitor {
 
     pub unsafe fn generate_macro_function_declaration(ret: *mut Function, this: *mut Self, macro_: *mut Macro) {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::ok!(Self::generate_function(
                 ret,
                 this,
                 std::ptr::null_mut::<Class>(),
                 {
                     if matches!((*this).output_type, OutputType::CCDebug) {
-                        ((**(macro_ as *const *const CallableVtable)).cc_debug_name)(t.p(), macro_ as *const Callable);
+                        Callable::dyn_cc_debug_name(t.p(), macro_ as *const Callable);
                     } else {
-                        <basic_string<i8>>::construct_copy(t.p(), Callable::external_name(macro_ as *const Callable));
+                        *t.p() = string::new_copy(Callable::external_name(macro_ as *const Callable));
                     }
                     t.live()
                 },
                 Callable::signature(macro_ as *const Callable),
                 Callable::parameter_names(macro_ as *const Callable),
                 /* pass_code_assembler_state= */ true,
-                /* generated_parameter_names= */ std::ptr::null_mut::<VectorStringAllocator>()
+                /* generated_parameter_names= */ std::ptr::null_mut::<vector<string, allocator<string>>>()
             ));
         }
         let _f = rt::guard(ret);
@@ -8175,20 +7487,21 @@ impl ImplementationVisitor {
         {
             let src_begin = ident_pos.start.offset as usize;
             let src_end = ident_pos.end.offset as usize;
-            rt::local!(vname_path, basic_string<i8>);
+            rt::local!(vname_path, string);
             kythe_source_file_path(vname_path, ident_pos.source);
             let _vname_path = rt::guard(vname_path);
             {
                 rt::temp!(t, GenerateMacroFunctionDeclarationClosure);
-                rt::temp!(t_2, function_7<*mut basic_ostream, usize>);
+                rt::temp!(t_2, function_7<*mut ostream, usize>);
                 Function::set_kythe_callback(ret, {
-                    <function_7<*mut basic_ostream, usize>>::construct_2::<GenerateMacroFunctionDeclarationClosure>(
+                    <function_7<*mut ostream, usize>>::construct_2::<GenerateMacroFunctionDeclarationClosure>(
                         t_2.p(),
                         {
-                            let v = t.p();
-                            (*v).src_begin = src_begin;
-                            (*v).src_end = src_end;
-                            <basic_string<i8>>::construct_move(&raw mut (*v).vname_path, vname_path);
+                            *t.p() = GenerateMacroFunctionDeclarationClosure {
+                                src_begin,
+                                src_end,
+                                vname_path: string::new_move(vname_path),
+                            };
                             t.live()
                         },
                     );
@@ -8205,72 +7518,82 @@ impl ImplementationVisitor {
 pub struct GenerateMacroFunctionDeclarationClosure {
     pub src_begin: usize,
     pub src_end: usize,
-    pub vname_path: basic_string<i8>,
+    pub vname_path: string,
 }
 
 impl GenerateMacroFunctionDeclarationClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).src_begin = (*p1).src_begin;
-        (*this).src_end = (*p1).src_end;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).vname_path, &raw const (*p1).vname_path);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            src_begin: (*other).src_begin,
+            src_end: (*other).src_end,
+            vname_path: string::new_copy(&raw const (*other).vname_path),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).src_begin = (*p1).src_begin;
-        (*this).src_end = (*p1).src_end;
-        <basic_string<i8>>::construct_move(&raw mut (*this).vname_path, &raw mut (*p1).vname_path);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            src_begin: (*other).src_begin,
+            src_end: (*other).src_end,
+            vname_path: string::new_move(&raw mut (*other).vname_path),
+        }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, stream: *mut basic_ostream, begin: usize, end: usize) {
+    pub unsafe fn call(this: *const Self, stream: *mut ostream, begin: usize, end: usize) {
         if ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::has_scope() {
             let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
             if !streams.is_null() {
                 if stream
-                    == (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream
+                    == (&raw mut (*streams).csa_headerfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream
                 {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         rt::temp!(t_2, KytheInlineMetadata);
-                        VectorKytheInlineMetadata::push_back_move_move_10(&raw mut (*streams).csa_header_rules, {
-                            KytheInlineMetadata::call_anchor(
-                                t_2.p(),
-                                begin,
-                                end,
-                                (*this).src_begin,
-                                (*this).src_end,
-                                {
-                                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*this).vname_path);
-                                    t.live()
-                                },
-                            );
-                            t_2.live()
-                        });
+                        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::push_back_move_8(
+                            &raw mut (*streams).csa_header_rules,
+                            {
+                                KytheInlineMetadata::call_anchor(
+                                    t_2.p(),
+                                    begin,
+                                    end,
+                                    (*this).src_begin,
+                                    (*this).src_end,
+                                    {
+                                        *t.p() = string::new_copy(&raw const (*this).vname_path);
+                                        t.live()
+                                    },
+                                );
+                                t_2.live()
+                            },
+                        );
                     }
                 } else if stream
-                    == (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream
+                    == (&raw mut (*streams).csa_ccfile as *mut u8).add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream
                 {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         rt::temp!(t_2, KytheInlineMetadata);
-                        VectorKytheInlineMetadata::push_back_move_move_10(&raw mut (*streams).csa_cc_rules, {
-                            KytheInlineMetadata::call_anchor(
-                                t_2.p(),
-                                begin,
-                                end,
-                                (*this).src_begin,
-                                (*this).src_end,
-                                {
-                                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*this).vname_path);
-                                    t.live()
-                                },
-                            );
-                            t_2.live()
-                        });
+                        vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::push_back_move_8(
+                            &raw mut (*streams).csa_cc_rules,
+                            {
+                                KytheInlineMetadata::call_anchor(
+                                    t_2.p(),
+                                    begin,
+                                    end,
+                                    (*this).src_begin,
+                                    (*this).src_end,
+                                    {
+                                        *t.p() = string::new_copy(&raw const (*this).vname_path);
+                                        t.live()
+                                    },
+                                );
+                                t_2.live()
+                            },
+                        );
                     }
                 }
             }
@@ -8278,7 +7601,7 @@ impl GenerateMacroFunctionDeclarationClosure {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).vname_path); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).vname_path); }
 }
 
 impl rt::Destroy for GenerateMacroFunctionDeclarationClosure {
@@ -8288,24 +7611,9 @@ impl rt::Destroy for GenerateMacroFunctionDeclarationClosure {
     }
 }
 
-impl ConstructCopy for GenerateMacroFunctionDeclarationClosure {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        GenerateMacroFunctionDeclarationClosure::construct_copy(this, p1)
-    }
-}
-
-impl builtins_collections_gen::Call<*mut basic_ostream, usize, usize> for GenerateMacroFunctionDeclarationClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, stream: *mut basic_ostream, begin: usize, end: usize) {
-        GenerateMacroFunctionDeclarationClosure::call(this, stream, begin, end)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for GenerateMacroFunctionDeclarationClosure {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { GenerateMacroFunctionDeclarationClosure::destroy(this) }
-}
+rt::forward!(GenerateMacroFunctionDeclarationClosure as NewCopyGenerateExportedMacrosAssemblerClosure: new_copy(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(GenerateMacroFunctionDeclarationClosure as Call<*mut ostream, usize, usize>: call(this: *const Self, stream: *mut ostream, begin: usize, end: usize) = Self::call);
+rt::forward!(GenerateMacroFunctionDeclarationClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static GENERATE_MACRO_FUNCTION_DECLARATION_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> =
     rt::Const::new(rt::TypeInfo::new(
@@ -8317,74 +7625,56 @@ impl ImplementationVisitor {
         ret: *mut Function,
         this: *mut Self,
         owner: *mut Class,
-        name: *const basic_string<i8>,
+        name: *const string,
         signature: *const Signature,
-        parameter_names: *const VectorIdentifier_2,
+        parameter_names: *const NameVector,
         pass_code_assembler_state: bool,
-        generated_parameter_names: *mut VectorStringAllocator,
+        generated_parameter_names: *mut vector<string, allocator<string>>,
     ) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            Function::construct(ret, owner, {
-                <basic_string<i8>>::construct_copy(t.p(), name);
-                t.live()
-            });
-        }
+        Function::construct(ret, owner, &mut rt::scoped(string::new_copy(name)).0);
         let _f = rt::guard(ret);
         Function::set_inline(ret, false);
         // Set return type.
         // TODO(torque-builder): Consider an overload of set_return_type that handles
         // this.
         if Type::is_void_or_never((*signature).return_type) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                Function::set_return_type(ret, {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            Function::set_return_type(
+                ret,
+                &mut rt::scoped(string::with_s(c"void".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
         } else if matches!((*this).output_type, OutputType::CCDebug) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_4, string);
                 Function::set_return_type(ret, {
-                    add_move_str(
-                        t_3.p(),
+                    add_str_string(
+                        t_4.p(),
                         {
-                            add_move_move(
-                                t_4.p(),
+                            add(
+                                t_2.p(),
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        c"Value<".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
+                                    *t.p() = string::with_s(c"Value<".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 {
-                                    rt::ok!(((**((*signature).return_type as *const *const TypeVtable))
-                                        .get_debug_type)(
-                                        t_2.p(), (*signature).return_type
-                                    ));
-                                    t_2.live()
+                                    rt::ok!(Type::dyn_get_debug_type(t_3.p(), (*signature).return_type));
+                                    t_3.live()
                                 },
                             );
-                            t_4.live()
+                            t_2.live()
                         },
                         c">".as_ptr(),
                     );
-                    t_3.live()
+                    t_4.live()
                 });
             }
         } else {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 Function::set_return_type(ret, {
-                    if ((**((*signature).return_type as *const *const TypeVtable)).is_constexpr)(
-                        (*signature).return_type,
-                    ) {
+                    if Type::dyn_is_constexpr((*signature).return_type) {
                         rt::ok!(Type::tagglified_cpp_type_name(t.p(), (*signature).return_type));
                     } else {
                         rt::ok!(Type::get_generated_type_name(t.p(), (*signature).return_type));
@@ -8395,113 +7685,71 @@ impl ImplementationVisitor {
         }
         let mut ignore_first_parameter = true;
         if matches!((*this).output_type, OutputType::CCDebug) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                Function::add_parameter(
-                    ret,
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"d::MemoryAccessor".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        <basic_string<i8>>::construct_with_s(t_2.p(), c"accessor".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_2.live()
-                    },
-                    {
-                        <basic_string<i8>>::construct(t_3.p());
-                        t_3.live()
-                    },
-                );
-            }
+            Function::add_parameter(
+                ret,
+                &mut rt::scoped(string::with_s(c"d::MemoryAccessor".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::with_s(c"accessor".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::new()).0,
+            );
         } else if matches!((*this).output_type, OutputType::CSA) && pass_code_assembler_state {
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                Function::add_parameter(
-                    ret,
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"compiler::CodeAssemblerState*".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        <basic_string<i8>>::construct_with_s(t_2.p(), c"state_".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t_2.live()
-                    },
-                    {
-                        <basic_string<i8>>::construct(t_3.p());
-                        t_3.live()
-                    },
-                );
-            }
+            Function::add_parameter(
+                ret,
+                &mut rt::scoped(string::with_s(c"compiler::CodeAssemblerState*".as_ptr(), rt::zeroed!(allocator<i8>)))
+                    .0,
+                &mut rt::scoped(string::with_s(c"state_".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(string::new()).0,
+            );
         } else {
             ignore_first_parameter = false;
         }
         // TODO(torque-builder): Consider an overload for add_parameter that handles
         // this.
         let mut i: usize = 0;
-        while i < VectorTypePtrAllocator::size(Signature::types(signature)) {
+        while i < TypeVector::size(Signature::types(signature)) {
             {
-                let parameter_type = *VectorTypePtrAllocator::index_const(Signature::types(signature), i);
-                rt::local!(type_, basic_string<i8>);
-                <basic_string<i8>>::construct(type_);
-                let _type = rt::guard(type_);
+                let parameter_type = *TypeVector::index(Signature::types(signature), i);
+                rt::scoped!(string, type_ = string::new());
                 if matches!((*this).output_type, OutputType::CCDebug) {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::assign_move(type_, {
-                            rt::ok!(((**(parameter_type as *const *const TypeVtable)).get_debug_type)(
-                                t.p(),
-                                parameter_type
-                            ));
+                        rt::temp!(t, string);
+                        string::assign_move(&raw mut type_, {
+                            rt::ok!(Type::dyn_get_debug_type(t.p(), parameter_type));
                             t.live()
                         });
                     }
-                } else if ((**(parameter_type as *const *const TypeVtable)).is_constexpr)(parameter_type) {
+                } else if Type::dyn_is_constexpr(parameter_type) {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::assign_move(type_, {
+                        rt::temp!(t, string);
+                        string::assign_move(&raw mut type_, {
                             rt::ok!(Type::tagglified_cpp_type_name(t.p(), parameter_type));
                             t.live()
                         });
                     }
                 } else {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::assign_move(type_, {
+                        rt::temp!(t, string);
+                        string::assign_move(&raw mut type_, {
                             rt::ok!(Type::get_generated_type_name(t.p(), parameter_type));
                             t.live()
                         });
                     }
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, string);
                     Function::add_parameter(
                         ret,
                         {
-                            <basic_string<i8>>::construct_move(t.p(), type_);
+                            *t.p() = string::new_move(&raw mut type_);
                             t.live()
                         },
                         {
                             Self::external_parameter_name(t_3.p(), this, {
-                                if i < VectorIdentifier_2::size(parameter_names) {
-                                    <basic_string<i8>>::construct_copy(
-                                        t_2.p(),
-                                        &raw const (**VectorIdentifier_2::index_const(parameter_names, i)).value,
-                                    );
+                                if i < NameVector::size(parameter_names) {
+                                    *t_2.p() =
+                                        string::new_copy(&raw const (**NameVector::index(parameter_names, i)).value);
                                 } else {
                                     to_string_usize(t_2.p(), i);
                                 }
@@ -8510,7 +7758,7 @@ impl ImplementationVisitor {
                             t_3.live()
                         },
                         {
-                            <basic_string<i8>>::construct(t_4.p());
+                            *t_4.p() = string::new();
                             t_4.live()
                         },
                     );
@@ -8519,8 +7767,8 @@ impl ImplementationVisitor {
             i += 1;
         }
         for label_info in rt::each(
-            VectorLabelDeclaration::begin_const(&raw const (*signature).labels).__i,
-            VectorLabelDeclaration::end_const(&raw const (*signature).labels).__i,
+            LabelDeclarationVector::begin(&raw const (*signature).labels).__i,
+            LabelDeclarationVector::end(&raw const (*signature).labels).__i,
         ) {
             if matches!((*this).output_type, OutputType::CCDebug) {
                 {
@@ -8531,17 +7779,13 @@ impl ImplementationVisitor {
                 };
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
                 Function::add_parameter(
                     ret,
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"compiler::CodeAssemblerLabel*".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(c"compiler::CodeAssemblerLabel*".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     },
                     {
@@ -8549,46 +7793,44 @@ impl ImplementationVisitor {
                         t_2.live()
                     },
                     {
-                        <basic_string<i8>>::construct(t_3.p());
+                        *t_3.p() = string::new();
                         t_3.live()
                     },
                 );
             }
             let mut i: usize = 0;
             for type_ in rt::values(
-                VectorTypePtrAllocator::begin_const(&raw const (*label_info).types).__i,
-                VectorTypePtrAllocator::end_const(&raw const (*label_info).types).__i,
+                TypeVector::begin(&raw const (*label_info).types).__i,
+                TypeVector::end(&raw const (*label_info).types).__i,
             ) {
-                rt::local!(generated_type_name, basic_string<i8>);
-                <basic_string<i8>>::construct(generated_type_name);
-                let _generated_type_name = rt::guard(generated_type_name);
+                rt::scoped!(string, generated_type_name = string::new());
                 if Type::struct_supertype(type_).to_bool() {
-                    <basic_string<i8>>::assign_str_2(
-                        generated_type_name,
+                    string::assign_str_2(
+                        &raw mut generated_type_name,
                         c"\n#error no structs allowed in labels\n".as_ptr(),
                     );
                 } else {
-                    <basic_string<i8>>::assign_str_2(
-                        generated_type_name,
+                    string::assign_str_2(
+                        &raw mut generated_type_name,
                         c"compiler::TypedCodeAssemblerVariable<".as_ptr(),
                     );
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        <basic_string<i8>>::add_assign(generated_type_name, {
+                        rt::temp!(t, string);
+                        string::add_assign(&raw mut generated_type_name, {
                             rt::ok!(Type::get_generated_t_node_type_name(t.p(), type_));
                             t.live()
                         });
                     }
-                    <basic_string<i8>>::add_assign_2(generated_type_name, c">*".as_ptr());
+                    string::add_assign_2(&raw mut generated_type_name, c">*".as_ptr());
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
                     Function::add_parameter(
                         ret,
                         {
-                            <basic_string<i8>>::construct_copy(t.p(), generated_type_name);
+                            *t.p() = string::new_copy(&raw const generated_type_name);
                             t.live()
                         },
                         {
@@ -8601,7 +7843,7 @@ impl ImplementationVisitor {
                             t_2.live()
                         },
                         {
-                            <basic_string<i8>>::construct(t_3.p());
+                            *t_3.p() = string::new();
                             t_3.live()
                         },
                     );
@@ -8611,16 +7853,16 @@ impl ImplementationVisitor {
         }
         if !generated_parameter_names.is_null() {
             {
-                rt::temp!(t, VectorStringAllocator);
-                VectorStringAllocator::assign_move_vector_move_2(generated_parameter_names, {
+                rt::temp!(t, vector<string, allocator<string>>);
+                vector::<string, allocator<string>>::assign_move_vector(generated_parameter_names, {
                     Function::get_parameter_names(t.p(), ret);
                     t.live()
                 });
             }
             if ignore_first_parameter {
-                VectorStringAllocator::erase_string(
+                vector::<string, allocator<string>>::erase_string(
                     generated_parameter_names,
-                    __wrap_iter::<*const basic_string<i8>>::from_ptr(VectorStringAllocator::begin(
+                    __wrap_iter::<*const string>::from_ptr(vector::<string, allocator<string>>::begin_mut(
                         generated_parameter_names,
                     )),
                 );
@@ -8631,24 +7873,24 @@ impl ImplementationVisitor {
 }
 
 pub unsafe fn fail_callable_lookup(
-    reason: *const basic_string<i8>,
+    reason: *const string,
     name: *const QualifiedName,
-    parameter_types: *const VectorTypePtrAllocator,
-    labels: *const VectorLocalLabelBindingPtrAllocator,
-    candidates: *const VectorSignature,
-    inapplicable_generics: *mut VectorGenericCallablePtrPairAllocator,
+    parameter_types: *const TypeVector,
+    labels: *const VectorLocalLabel,
+    candidates: *const vector<Signature, allocator<Signature>>,
+    inapplicable_generics: *mut VectorGenericCallable,
 ) {
-    rt::local!(stream, basic_stringstream);
-    basic_stringstream::construct(stream);
+    rt::local!(stream, stringstream);
+    stringstream::construct(stream);
     let _stream = rt::guard(stream);
     print_str(
-        rt::ok!(print_type_ptr(
+        rt::ok!(print_type_vector(
             print_str(
                 print_qualified_name(
                     print_str(
                         print_string(
                             print_str(
-                                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"\n".as_ptr()
                             ),
                             reason
@@ -8663,23 +7905,20 @@ pub unsafe fn fail_callable_lookup(
         )),
         c")".as_ptr(),
     );
-    if !VectorLocalLabelBindingPtrAllocator::empty(labels) {
-        print_str(
-            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-            c" labels ".as_ptr(),
-        );
+    if !VectorLocalLabel::empty(labels) {
+        print_str((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c" labels ".as_ptr());
         let mut i: usize = 0;
-        while i < VectorLocalLabelBindingPtrAllocator::size(labels) {
+        while i < VectorLocalLabel::size(labels) {
             print_str(
-                rt::ok!(print_type_ptr(
+                rt::ok!(print_type_vector(
                     print_str(
                         print_string(
-                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                            Binding::<LocalLabel>::name(*VectorLocalLabelBindingPtrAllocator::index_const(labels, i))
+                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            Binding::<LocalLabel>::name(*VectorLocalLabel::index(labels, i))
                         ),
                         c"(".as_ptr()
                     ),
-                    &raw const (**VectorLocalLabelBindingPtrAllocator::index_const(labels, i)).base.parameter_types
+                    &raw const (**VectorLocalLabel::index(labels, i)).base.parameter_types
                 )),
                 c")".as_ptr(),
             );
@@ -8687,40 +7926,38 @@ pub unsafe fn fail_callable_lookup(
         }
     }
     print_str(
-        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
         c"\ncandidates are:".as_ptr(),
     );
     {
-        for signature in
-            rt::each(VectorSignature::begin_const(candidates).__i, VectorSignature::end_const(candidates).__i)
-        {
+        for signature in rt::each(
+            vector::<Signature, allocator<Signature>>::begin(candidates).__i,
+            vector::<Signature, allocator<Signature>>::end(candidates).__i,
+        ) {
             print_qualified_name(
-                print_str(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    c"\n  ".as_ptr(),
-                ),
+                print_str((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n  ".as_ptr()),
                 name,
             );
             rt::ok!(print_signature(
-                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 signature,
                 false
             ));
         }
     }
-    if !VectorGenericCallablePtrPairAllocator::empty(inapplicable_generics) {
+    if !VectorGenericCallable::empty(inapplicable_generics) {
         print_str(
-            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             c"\nfailed to instantiate all of these generic declarations:".as_ptr(),
         );
         for failure in rt::each(
-            VectorGenericCallablePtrPairAllocator::begin_const(inapplicable_generics).__i,
-            VectorGenericCallablePtrPairAllocator::end_const(inapplicable_generics).__i,
+            VectorGenericCallable::begin(inapplicable_generics).__i,
+            VectorGenericCallable::end(inapplicable_generics).__i,
         ) {
             let generic = (*failure).first;
             let fail_reason = &raw const (*failure).second;
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_str(
                     print_string(
                         print_str(
@@ -8728,13 +7965,12 @@ pub unsafe fn fail_callable_lookup(
                                 print_str(
                                     print_string(
                                         print_str(
-                                            (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"\n  ".as_ptr(),
                                         ),
-                                        GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                                        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
                                             generic
-                                                as *const GenericDeclarableVtable<
+                                                as *const GenericDeclarable<
                                                     *mut Callable,
                                                     *mut GenericCallableDeclaration,
                                                 >,
@@ -8757,10 +7993,10 @@ pub unsafe fn fail_callable_lookup(
         }
     }
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         {
-            report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                basic_stringstream::str(t.p(), stream);
+            report_error::<*mut string, string>({
+                stringstream::str(t.p(), stream);
                 t.live()
             });
             return rt::nothing();
@@ -8770,8 +8006,8 @@ pub unsafe fn fail_callable_lookup(
 
 pub unsafe fn get_or_create_specialization(key: *const SpecializationKey<GenericCallable>) -> *mut Callable {
     let mut specialization: optional<*mut Callable> =
-        GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::get_specialization(
-            (*key).generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::get_specialization(
+            (*key).generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
             &raw const (*key).specialized_types,
         );
     if specialization.to_bool() {
@@ -8781,38 +8017,35 @@ pub unsafe fn get_or_create_specialization(key: *const SpecializationKey<Generic
 }
 
 impl ImplementationVisitor {
-    pub unsafe fn try_lookup_local_value(
-        this: *mut Self,
-        name: *const basic_string<i8>,
-    ) -> optional<*mut Binding<LocalValue>> {
-        rt::ok!(BindingsManager::<LocalValue>::try_lookup(ContextualVariableValueBindingsManager::get(), name))
+    pub unsafe fn try_lookup_local_value(this: *mut Self, name: *const string) -> optional<*mut Binding<LocalValue>> {
+        rt::ok!(BindingsManager::<LocalValue>::try_lookup(
+            ContextualVariable::<ValueBindingsManager, BindingsManager<LocalValue>>::get(),
+            name
+        ))
     }
 
-    pub unsafe fn try_lookup_label(
-        this: *mut Self,
-        name: *const basic_string<i8>,
-    ) -> optional<*mut Binding<LocalLabel>> {
-        rt::ok!(BindingsManager::<LocalLabel>::try_lookup(ContextualVariableLabelBindingsManager::get(), name))
+    pub unsafe fn try_lookup_label(this: *mut Self, name: *const string) -> optional<*mut Binding<LocalLabel>> {
+        rt::ok!(BindingsManager::<LocalLabel>::try_lookup(
+            ContextualVariable::<LabelBindingsManager, BindingsManager<LocalLabel>>::get(),
+            name
+        ))
     }
 
-    pub unsafe fn lookup_label(this: *mut Self, name: *const basic_string<i8>) -> *mut Binding<LocalLabel> {
+    pub unsafe fn lookup_label(this: *mut Self, name: *const string) -> *mut Binding<LocalLabel> {
         let mut label: optional<*mut Binding<LocalLabel>> = rt::ok!(Self::try_lookup_label(this, name));
         if !label.to_bool() {
             {
-                report_error_i8_4::<19, *const basic_string<i8>, *const basic_string<i8>>(
-                    rt::literal(b"cannot find label \0"),
-                    name,
-                );
+                report_error_i8_4::<19, *const string, *const string>(rt::literal(b"cannot find label \0"), name);
                 return rt::nothing();
             };
         }
         *optional::<*mut Binding<LocalLabel>>::deref_mut(&raw mut label)
     }
 
-    pub unsafe fn lookup_simple_label(this: *mut Self, name: *const basic_string<i8>) -> *mut Block {
+    pub unsafe fn lookup_simple_label(this: *mut Self, name: *const string) -> *mut Block {
         let label = Self::lookup_label(this, name) as *mut LocalLabel;
-        if !VectorTypePtrAllocator::empty(&raw const (*label).parameter_types) {
-            report_error_type_ptr_vector_ref(
+        if !TypeVector::empty(&raw const (*label).parameter_types) {
+            report_error_type_vector(
                 rt::literal(b"label \0"),
                 name,
                 rt::literal(b"was expected to have no parameters, but has parameters (\0"),
@@ -8829,11 +8062,11 @@ impl ImplementationVisitor {
     pub unsafe fn test_lookup_callable(
         this: *mut Self,
         name: *const QualifiedName,
-        parameter_types: *const VectorTypePtrAllocator,
+        parameter_types: *const TypeVector,
     ) -> bool {
-        rt::temp!(t, VectorDeclarablePtrAllocator);
-        rt::temp!(t_2, VectorLocalLabelBindingPtrAllocator);
-        rt::temp!(t_3, VectorTypePtrAllocator);
+        rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
+        rt::temp!(t_2, VectorLocalLabel);
+        rt::temp!(t_3, TypeVector);
         !rt::ok!(Self::lookup_callable_declaration_container_declarable(
             this,
             name,
@@ -8843,11 +8076,11 @@ impl ImplementationVisitor {
             },
             parameter_types,
             {
-                *t_2.p() = VectorLocalLabelBindingPtrAllocator::new();
+                *t_2.p() = VectorLocalLabel::new();
                 t_2.live()
             },
             {
-                *t_3.p() = VectorTypePtrAllocator::new();
+                *t_3.p() = TypeVector::new();
                 t_3.live()
             },
             true
@@ -8859,24 +8092,23 @@ impl ImplementationVisitor {
         ret: *mut TypeArgumentInference,
         this: *mut Self,
         generic: *mut GenericCallable,
-        explicit_specialization_types: *const VectorTypePtrAllocator,
-        explicit_arguments: *const VectorTypePtrAllocator,
+        explicit_specialization_types: *const TypeVector,
+        explicit_arguments: *const TypeVector,
     ) {
-        rt::scoped!(VectorTypePtrOptionalAllocator, all_arguments = VectorTypePtrOptionalAllocator::new());
-        let parameters =
-            &raw const (*GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-                generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
-            ))
-            .parameters;
+        rt::scoped!(VectorTypePtr, all_arguments = VectorTypePtr::new());
+        let parameters = &raw const (*GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
+            generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+        ))
+        .parameters;
         let mut i: usize = 0;
         while i < (*parameters).implicit_count {
             let mut val: optional<*mut Binding<LocalValue>> = rt::ok!(Self::try_lookup_local_value(
                 this,
-                &raw const (**VectorIdentifier_2::index_const(&raw const (*parameters).names, i)).value
+                &raw const (**NameVector::index(&raw const (*parameters).names, i)).value
             ));
             {
                 rt::temp!(t, LocationReference);
-                VectorTypePtrOptionalAllocator::push_back_move_move_5(
+                VectorTypePtr::push_back_move_7(
                     &raw mut all_arguments,
                     if val.to_bool() {
                         rt::ok!(LocationReference::referenced_type({
@@ -8888,17 +8120,16 @@ impl ImplementationVisitor {
                             t.live()
                         }))
                     } else {
-                        optional::<*const Type>::from_nullopt_t_nullopt_t_2(NULLOPT)
+                        optional::<*const Type>::from_nullopt_t_nullopt_t(NULLOPT)
                     },
                 );
             }
             i += 1;
         }
-        for explicit_argument in rt::values(
-            VectorTypePtrAllocator::begin_const(explicit_arguments).__i,
-            VectorTypePtrAllocator::end_const(explicit_arguments).__i,
-        ) {
-            VectorTypePtrOptionalAllocator::push_back_move_move_5(
+        for explicit_argument in
+            rt::values(TypeVector::begin(explicit_arguments).__i, TypeVector::end(explicit_arguments).__i)
+        {
+            VectorTypePtr::push_back_move_7(
                 &raw mut all_arguments,
                 optional::<*const Type>::from_v_ref(explicit_argument),
             );
@@ -8914,21 +8145,21 @@ impl ImplementationVisitor {
     pub unsafe fn lookup_callable_declaration_container_declarable(
         this: *mut Self,
         name: *const QualifiedName,
-        declaration_container: *const VectorDeclarablePtrAllocator,
-        parameter_types: *const VectorTypePtrAllocator,
-        labels: *const VectorLocalLabelBindingPtrAllocator,
-        specialization_types: *const VectorTypePtrAllocator,
+        declaration_container: *const vector<*mut Declarable, allocator<*mut Declarable>>,
+        parameter_types: *const TypeVector,
+        labels: *const VectorLocalLabel,
+        specialization_types: *const TypeVector,
         silence_errors: bool,
     ) -> *mut Callable {
-        rt::scoped!(VectorDeclarablePtrAllocator, overloads = VectorDeclarablePtrAllocator::new());
-        rt::scoped!(VectorSignature, overload_signatures = VectorSignature::new());
         rt::scoped!(
-            VectorGenericCallablePtrPairAllocator,
-            inapplicable_generics = VectorGenericCallablePtrPairAllocator::new()
+            vector<*mut Declarable, allocator<*mut Declarable>>,
+            overloads = vector::<*mut Declarable, allocator<*mut Declarable>>::new()
         );
+        rt::scoped!(vector<Signature, allocator<Signature>>, overload_signatures = vector::<Signature, allocator<Signature>>::new());
+        rt::scoped!(VectorGenericCallable, inapplicable_generics = VectorGenericCallable::new());
         for declarable in rt::values(
-            VectorDeclarablePtrAllocator::begin_const(declaration_container).__i,
-            VectorDeclarablePtrAllocator::end_const(declaration_container).__i,
+            vector::<*mut Declarable, allocator<*mut Declarable>>::begin(declaration_container).__i,
+            vector::<*mut Declarable, allocator<*mut Declarable>>::end(declaration_container).__i,
         ) {
             let generic: *mut GenericCallable = GenericCallable::dynamic_cast(declarable);
             if !generic.is_null() {
@@ -8943,9 +8174,9 @@ impl ImplementationVisitor {
                 let _inference = rt::guard(inference);
                 if TypeArgumentInference::has_failed(inference) {
                     {
-                        rt::temp!(t, PairGenericCallable);
-                        VectorGenericCallablePtrPairAllocator::push_back_move_move_8(&raw mut inapplicable_generics, {
-                            make_pair_ref::<*mut GenericCallable, basic_string<i8>, *const basic_string<i8>>(
+                        rt::temp!(t, pair<*mut GenericCallable, string>);
+                        VectorGenericCallable::push_back_move_5(&raw mut inapplicable_generics, {
+                            make_pair_ref::<*mut GenericCallable, string>(
                                 t.p(),
                                 generic,
                                 TypeArgumentInference::get_failure_reason(inference),
@@ -8955,11 +8186,14 @@ impl ImplementationVisitor {
                     }
                     continue;
                 }
-                VectorDeclarablePtrAllocator::push_back_move_move_5(&raw mut overloads, generic as *mut Declarable);
+                vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_7(
+                    &raw mut overloads,
+                    generic as *mut Declarable,
+                );
                 {
                     rt::temp!(t, SpecializationKey<GenericCallable>);
                     rt::temp!(t_2, Signature);
-                    VectorSignature::push_back_move_move_10(&raw mut overload_signatures, {
+                    vector::<Signature, allocator<Signature>>::push_back_move_10(&raw mut overload_signatures, {
                         rt::ok!(DeclarationVisitor::make_specialized_signature(t_2.p(), {
                             let v = t.p();
                             (*v).generic = generic;
@@ -8972,148 +8206,122 @@ impl ImplementationVisitor {
             } else {
                 let callable: *mut Callable = Callable::dynamic_cast(declarable);
                 if !callable.is_null() {
-                    VectorDeclarablePtrAllocator::push_back_move_move_5(
+                    vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_7(
                         &raw mut overloads,
                         callable as *mut Declarable,
                     );
-                    VectorSignature::push_back_9(&raw mut overload_signatures, Callable::signature(callable));
+                    vector::<Signature, allocator<Signature>>::push_back_copy_7(
+                        &raw mut overload_signatures,
+                        Callable::signature(callable),
+                    );
                 }
             }
         }
         // Indices of candidates in overloads/overload_signatures.
-        rt::scoped!(VectorElementOfImplCorpusTypeAllocator, candidates = VectorElementOfImplCorpusTypeAllocator::new());
+        rt::scoped!(vector<usize, allocator<usize>>, candidates = vector::<usize, allocator<usize>>::new());
         {
             let mut i: usize = 0;
-            while i < VectorDeclarablePtrAllocator::size(&raw const overloads) {
-                let signature = VectorSignature::index(&raw mut overload_signatures, i) as *const Signature;
-                if rt::ok!(is_compatible_signature(
-                    signature,
-                    parameter_types,
-                    VectorLocalLabelBindingPtrAllocator::size(labels)
-                )) {
-                    VectorElementOfImplCorpusTypeAllocator::push_back_usize(&raw mut candidates, i);
+            while i < vector::<*mut Declarable, allocator<*mut Declarable>>::size(&raw const overloads) {
+                let signature = vector::<Signature, allocator<Signature>>::index_mut(&raw mut overload_signatures, i)
+                    as *const Signature;
+                if rt::ok!(is_compatible_signature(signature, parameter_types, VectorLocalLabel::size(labels))) {
+                    vector::<usize, allocator<usize>>::push_back_copy_usize(&raw mut candidates, i);
                 }
                 i = i.wrapping_add(1);
             }
         }
-        if VectorDeclarablePtrAllocator::empty(&raw const overloads)
-            && VectorGenericCallablePtrPairAllocator::empty(&raw const inapplicable_generics)
+        if vector::<*mut Declarable, allocator<*mut Declarable>>::empty(&raw const overloads)
+            && VectorGenericCallable::empty(&raw const inapplicable_generics)
         {
             if silence_errors {
                 return std::ptr::null_mut::<Callable>();
             }
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             print_qualified_name(
                 print_str(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"no matching declaration found for ".as_ptr(),
                 ),
                 name,
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
-        } else if VectorElementOfImplCorpusTypeAllocator::empty(&raw const candidates) {
+        } else if vector::<usize, allocator<usize>>::empty(&raw const candidates) {
             if silence_errors {
                 return std::ptr::null_mut::<Callable>();
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, VectorGenericCallablePtrPairAllocator);
-                rt::ok!(fail_callable_lookup(
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"cannot find suitable callable with name".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    name,
-                    parameter_types,
-                    labels,
-                    &raw const overload_signatures,
-                    {
-                        VectorGenericCallablePtrPairAllocator::construct_copy_3(
-                            t_2.p(),
-                            &raw const inapplicable_generics,
-                        );
-                        t_2.live()
-                    }
-                ));
-            }
+            rt::ok!(fail_callable_lookup(
+                &rt::scoped(string::with_s(
+                    c"cannot find suitable callable with name".as_ptr(),
+                    rt::zeroed!(allocator<i8>)
+                ))
+                .0,
+                name,
+                parameter_types,
+                labels,
+                &raw const overload_signatures,
+                &mut rt::scoped(VectorGenericCallable::new_copy_generic_callable(&raw const inapplicable_generics)).0
+            ));
         }
         let is_better_candidate = LookupCallableClosureDeclarable {
             overload_signatures: &raw mut overload_signatures,
             types: parameter_types,
         };
         let best = *rt::ok!(min_element::<LookupCallableClosureDeclarable>(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates),
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates),
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates),
+            vector::<usize, allocator<usize>>::end_mut(&raw mut candidates),
             is_better_candidate
         ))
         .deref();
         // This check is contained in libstdc++'s std::min_element.
         for candidate in rt::values(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates).__i,
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates).__i,
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates).__i,
+            vector::<usize, allocator<usize>>::end_mut(&raw mut candidates).__i,
         ) {
             if candidate != best
                 && !rt::ok!(LookupCallableClosureDeclarable::call(&raw const is_better_candidate, best, candidate))
             {
-                rt::scoped!(VectorSignature, candidate_signatures = VectorSignature::new());
-                VectorSignature::reserve_12(
+                rt::scoped!(vector<Signature, allocator<Signature>>, candidate_signatures = vector::<Signature, allocator<Signature>>::new());
+                vector::<Signature, allocator<Signature>>::reserve_8(
                     &raw mut candidate_signatures,
-                    VectorElementOfImplCorpusTypeAllocator::size(&raw const candidates),
+                    vector::<usize, allocator<usize>>::size(&raw const candidates),
                 );
                 for i in rt::values(
-                    VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates).__i,
-                    VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates).__i,
+                    vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates).__i,
+                    vector::<usize, allocator<usize>>::end_mut(&raw mut candidates).__i,
                 ) {
-                    VectorSignature::push_back_9(
+                    vector::<Signature, allocator<Signature>>::push_back_copy_7(
                         &raw mut candidate_signatures,
-                        VectorSignature::index(&raw mut overload_signatures, i),
+                        vector::<Signature, allocator<Signature>>::index_mut(&raw mut overload_signatures, i),
                     );
                 }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, VectorGenericCallablePtrPairAllocator);
-                    rt::ok!(fail_callable_lookup(
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"ambiguous callable ".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                        name,
-                        parameter_types,
-                        labels,
-                        &raw const candidate_signatures,
-                        {
-                            VectorGenericCallablePtrPairAllocator::construct_copy_3(
-                                t_2.p(),
-                                &raw const inapplicable_generics,
-                            );
-                            t_2.live()
-                        }
-                    ));
-                }
+                rt::ok!(fail_callable_lookup(
+                    &rt::scoped(string::with_s(c"ambiguous callable ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    name,
+                    parameter_types,
+                    labels,
+                    &raw const candidate_signatures,
+                    &mut rt::scoped(VectorGenericCallable::new_copy_generic_callable(&raw const inapplicable_generics))
+                        .0
+                ));
             }
         }
         let result: *mut Callable = {
             let generic: *mut GenericCallable =
-                GenericCallable::dynamic_cast(*VectorDeclarablePtrAllocator::index(&raw mut overloads, best));
+                GenericCallable::dynamic_cast(*vector::<*mut Declarable, allocator<*mut Declarable>>::index_mut(
+                    &raw mut overloads,
+                    best,
+                ));
             if !generic.is_null() {
                 rt::local!(inference, TypeArgumentInference);
                 rt::ok!(Self::infer_specialization_types(
@@ -9134,27 +8342,29 @@ impl ImplementationVisitor {
                     }))
                 }
             } else {
-                Callable::cast(*VectorDeclarablePtrAllocator::index(&raw mut overloads, best))
+                Callable::cast(*vector::<*mut Declarable, allocator<*mut Declarable>>::index_mut(
+                    &raw mut overloads,
+                    best,
+                ))
             }
         };
-        let caller_size: usize = VectorTypePtrAllocator::size(parameter_types);
-        let callee_size: usize = VectorTypePtrAllocator::size(Signature::types(Callable::signature(result)))
+        let caller_size: usize = TypeVector::size(parameter_types);
+        let callee_size: usize = TypeVector::size(Signature::types(Callable::signature(result)))
             .wrapping_sub((*Callable::signature(result)).implicit_count);
         if caller_size != callee_size && !(*Callable::signature(result)).parameter_types.var_args {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 print_string(
                     print_str(
                         print_string(
                             print_str(
                                 rt::ok!(print_callable(
                                     print_str(
-                                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"parameter count mismatch calling ".as_ptr()
                                     ),
                                     result
@@ -9175,10 +8385,10 @@ impl ImplementationVisitor {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -9191,21 +8401,21 @@ impl ImplementationVisitor {
     pub unsafe fn lookup_callable_declaration_container_method(
         this: *mut Self,
         name: *const QualifiedName,
-        declaration_container: *const VectorMethod,
-        parameter_types: *const VectorTypePtrAllocator,
-        labels: *const VectorLocalLabelBindingPtrAllocator,
-        specialization_types: *const VectorTypePtrAllocator,
+        declaration_container: *const vector<*mut Method, allocator<*mut Method>>,
+        parameter_types: *const TypeVector,
+        labels: *const VectorLocalLabel,
+        specialization_types: *const TypeVector,
         silence_errors: bool,
     ) -> *mut Callable {
-        rt::scoped!(VectorDeclarablePtrAllocator, overloads = VectorDeclarablePtrAllocator::new());
-        rt::scoped!(VectorSignature, overload_signatures = VectorSignature::new());
         rt::scoped!(
-            VectorGenericCallablePtrPairAllocator,
-            inapplicable_generics = VectorGenericCallablePtrPairAllocator::new()
+            vector<*mut Declarable, allocator<*mut Declarable>>,
+            overloads = vector::<*mut Declarable, allocator<*mut Declarable>>::new()
         );
+        rt::scoped!(vector<Signature, allocator<Signature>>, overload_signatures = vector::<Signature, allocator<Signature>>::new());
+        rt::scoped!(VectorGenericCallable, inapplicable_generics = VectorGenericCallable::new());
         for declarable in rt::values(
-            VectorMethod::begin_const(declaration_container).__i,
-            VectorMethod::end_const(declaration_container).__i,
+            vector::<*mut Method, allocator<*mut Method>>::begin(declaration_container).__i,
+            vector::<*mut Method, allocator<*mut Method>>::end(declaration_container).__i,
         ) {
             let generic: *mut GenericCallable = GenericCallable::dynamic_cast(declarable as *mut Declarable);
             if !generic.is_null() {
@@ -9220,9 +8430,9 @@ impl ImplementationVisitor {
                 let _inference = rt::guard(inference);
                 if TypeArgumentInference::has_failed(inference) {
                     {
-                        rt::temp!(t, PairGenericCallable);
-                        VectorGenericCallablePtrPairAllocator::push_back_move_move_8(&raw mut inapplicable_generics, {
-                            make_pair_ref::<*mut GenericCallable, basic_string<i8>, *const basic_string<i8>>(
+                        rt::temp!(t, pair<*mut GenericCallable, string>);
+                        VectorGenericCallable::push_back_move_5(&raw mut inapplicable_generics, {
+                            make_pair_ref::<*mut GenericCallable, string>(
                                 t.p(),
                                 generic,
                                 TypeArgumentInference::get_failure_reason(inference),
@@ -9232,11 +8442,14 @@ impl ImplementationVisitor {
                     }
                     continue;
                 }
-                VectorDeclarablePtrAllocator::push_back_move_move_5(&raw mut overloads, generic as *mut Declarable);
+                vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_7(
+                    &raw mut overloads,
+                    generic as *mut Declarable,
+                );
                 {
                     rt::temp!(t, SpecializationKey<GenericCallable>);
                     rt::temp!(t_2, Signature);
-                    VectorSignature::push_back_move_move_10(&raw mut overload_signatures, {
+                    vector::<Signature, allocator<Signature>>::push_back_move_10(&raw mut overload_signatures, {
                         rt::ok!(DeclarationVisitor::make_specialized_signature(t_2.p(), {
                             let v = t.p();
                             (*v).generic = generic;
@@ -9249,146 +8462,120 @@ impl ImplementationVisitor {
             } else {
                 let callable: *mut Callable = Callable::dynamic_cast(declarable as *mut Declarable);
                 if !callable.is_null() {
-                    VectorDeclarablePtrAllocator::push_back_move_move_5(
+                    vector::<*mut Declarable, allocator<*mut Declarable>>::push_back_move_7(
                         &raw mut overloads,
                         callable as *mut Declarable,
                     );
-                    VectorSignature::push_back_9(&raw mut overload_signatures, Callable::signature(callable));
+                    vector::<Signature, allocator<Signature>>::push_back_copy_7(
+                        &raw mut overload_signatures,
+                        Callable::signature(callable),
+                    );
                 }
             }
         }
         // Indices of candidates in overloads/overload_signatures.
-        rt::scoped!(VectorElementOfImplCorpusTypeAllocator, candidates = VectorElementOfImplCorpusTypeAllocator::new());
+        rt::scoped!(vector<usize, allocator<usize>>, candidates = vector::<usize, allocator<usize>>::new());
         {
             let mut i: usize = 0;
-            while i < VectorDeclarablePtrAllocator::size(&raw const overloads) {
-                let signature = VectorSignature::index(&raw mut overload_signatures, i) as *const Signature;
-                if rt::ok!(is_compatible_signature(
-                    signature,
-                    parameter_types,
-                    VectorLocalLabelBindingPtrAllocator::size(labels)
-                )) {
-                    VectorElementOfImplCorpusTypeAllocator::push_back_usize(&raw mut candidates, i);
+            while i < vector::<*mut Declarable, allocator<*mut Declarable>>::size(&raw const overloads) {
+                let signature = vector::<Signature, allocator<Signature>>::index_mut(&raw mut overload_signatures, i)
+                    as *const Signature;
+                if rt::ok!(is_compatible_signature(signature, parameter_types, VectorLocalLabel::size(labels))) {
+                    vector::<usize, allocator<usize>>::push_back_copy_usize(&raw mut candidates, i);
                 }
                 i = i.wrapping_add(1);
             }
         }
-        if VectorDeclarablePtrAllocator::empty(&raw const overloads)
-            && VectorGenericCallablePtrPairAllocator::empty(&raw const inapplicable_generics)
+        if vector::<*mut Declarable, allocator<*mut Declarable>>::empty(&raw const overloads)
+            && VectorGenericCallable::empty(&raw const inapplicable_generics)
         {
             if silence_errors {
                 return std::ptr::null_mut::<Callable>();
             }
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             print_qualified_name(
                 print_str(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"no matching declaration found for ".as_ptr(),
                 ),
                 name,
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
-        } else if VectorElementOfImplCorpusTypeAllocator::empty(&raw const candidates) {
+        } else if vector::<usize, allocator<usize>>::empty(&raw const candidates) {
             if silence_errors {
                 return std::ptr::null_mut::<Callable>();
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, VectorGenericCallablePtrPairAllocator);
-                rt::ok!(fail_callable_lookup(
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"cannot find suitable callable with name".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    name,
-                    parameter_types,
-                    labels,
-                    &raw const overload_signatures,
-                    {
-                        VectorGenericCallablePtrPairAllocator::construct_copy_3(
-                            t_2.p(),
-                            &raw const inapplicable_generics,
-                        );
-                        t_2.live()
-                    }
-                ));
-            }
+            rt::ok!(fail_callable_lookup(
+                &rt::scoped(string::with_s(
+                    c"cannot find suitable callable with name".as_ptr(),
+                    rt::zeroed!(allocator<i8>)
+                ))
+                .0,
+                name,
+                parameter_types,
+                labels,
+                &raw const overload_signatures,
+                &mut rt::scoped(VectorGenericCallable::new_copy_generic_callable(&raw const inapplicable_generics)).0
+            ));
         }
         let is_better_candidate =
             LookupCallableClosureMethod { overload_signatures: &raw mut overload_signatures, parameter_types };
         let best = *rt::ok!(min_element::<LookupCallableClosureMethod>(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates),
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates),
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates),
+            vector::<usize, allocator<usize>>::end_mut(&raw mut candidates),
             is_better_candidate
         ))
         .deref();
         // This check is contained in libstdc++'s std::min_element.
         for candidate in rt::values(
-            VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates).__i,
-            VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates).__i,
+            vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates).__i,
+            vector::<usize, allocator<usize>>::end_mut(&raw mut candidates).__i,
         ) {
             if candidate != best
                 && !rt::ok!(LookupCallableClosureMethod::call(&raw const is_better_candidate, best, candidate))
             {
-                rt::scoped!(VectorSignature, candidate_signatures = VectorSignature::new());
-                VectorSignature::reserve_12(
+                rt::scoped!(vector<Signature, allocator<Signature>>, candidate_signatures = vector::<Signature, allocator<Signature>>::new());
+                vector::<Signature, allocator<Signature>>::reserve_8(
                     &raw mut candidate_signatures,
-                    VectorElementOfImplCorpusTypeAllocator::size(&raw const candidates),
+                    vector::<usize, allocator<usize>>::size(&raw const candidates),
                 );
                 for i in rt::values(
-                    VectorElementOfImplCorpusTypeAllocator::begin(&raw mut candidates).__i,
-                    VectorElementOfImplCorpusTypeAllocator::end(&raw mut candidates).__i,
+                    vector::<usize, allocator<usize>>::begin_mut(&raw mut candidates).__i,
+                    vector::<usize, allocator<usize>>::end_mut(&raw mut candidates).__i,
                 ) {
-                    VectorSignature::push_back_9(
+                    vector::<Signature, allocator<Signature>>::push_back_copy_7(
                         &raw mut candidate_signatures,
-                        VectorSignature::index(&raw mut overload_signatures, i),
+                        vector::<Signature, allocator<Signature>>::index_mut(&raw mut overload_signatures, i),
                     );
                 }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, VectorGenericCallablePtrPairAllocator);
-                    rt::ok!(fail_callable_lookup(
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"ambiguous callable ".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                        name,
-                        parameter_types,
-                        labels,
-                        &raw const candidate_signatures,
-                        {
-                            VectorGenericCallablePtrPairAllocator::construct_copy_3(
-                                t_2.p(),
-                                &raw const inapplicable_generics,
-                            );
-                            t_2.live()
-                        }
-                    ));
-                }
+                rt::ok!(fail_callable_lookup(
+                    &rt::scoped(string::with_s(c"ambiguous callable ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    name,
+                    parameter_types,
+                    labels,
+                    &raw const candidate_signatures,
+                    &mut rt::scoped(VectorGenericCallable::new_copy_generic_callable(&raw const inapplicable_generics))
+                        .0
+                ));
             }
         }
         let result: *mut Callable = {
             let generic: *mut GenericCallable =
-                GenericCallable::dynamic_cast(*VectorDeclarablePtrAllocator::index(&raw mut overloads, best));
+                GenericCallable::dynamic_cast(*vector::<*mut Declarable, allocator<*mut Declarable>>::index_mut(
+                    &raw mut overloads,
+                    best,
+                ));
             if !generic.is_null() {
                 rt::local!(inference, TypeArgumentInference);
                 rt::ok!(Self::infer_specialization_types(
@@ -9409,27 +8596,29 @@ impl ImplementationVisitor {
                     }))
                 }
             } else {
-                Callable::cast(*VectorDeclarablePtrAllocator::index(&raw mut overloads, best))
+                Callable::cast(*vector::<*mut Declarable, allocator<*mut Declarable>>::index_mut(
+                    &raw mut overloads,
+                    best,
+                ))
             }
         };
-        let caller_size: usize = VectorTypePtrAllocator::size(parameter_types);
-        let callee_size: usize = VectorTypePtrAllocator::size(Signature::types(Callable::signature(result)))
+        let caller_size: usize = TypeVector::size(parameter_types);
+        let callee_size: usize = TypeVector::size(Signature::types(Callable::signature(result)))
             .wrapping_sub((*Callable::signature(result)).implicit_count);
         if caller_size != callee_size && !(*Callable::signature(result)).parameter_types.var_args {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 print_string(
                     print_str(
                         print_string(
                             print_str(
                                 rt::ok!(print_callable(
                                     print_str(
-                                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"parameter count mismatch calling ".as_ptr()
                                     ),
                                     result
@@ -9450,10 +8639,10 @@ impl ImplementationVisitor {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -9467,46 +8656,50 @@ impl ImplementationVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LookupCallableClosureMethod {
-    pub overload_signatures: *mut VectorSignature,
-    pub parameter_types: *const VectorTypePtrAllocator,
+    pub overload_signatures: *mut vector<Signature, allocator<Signature>>,
+    pub parameter_types: *const TypeVector,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LookupCallableClosureDeclarable {
-    pub overload_signatures: *mut VectorSignature,
-    pub types: *const VectorTypePtrAllocator,
+    pub overload_signatures: *mut vector<Signature, allocator<Signature>>,
+    pub types: *const TypeVector,
 }
 
 impl LookupCallableClosureDeclarable {
     #[inline]
     pub unsafe fn call(this: *const Self, a: usize, b: usize) -> bool {
-        rt::temp!(t, VectorTypePtrAllocator);
-        rt::temp!(t_2, ParameterDifference);
-        rt::temp!(t_4, VectorTypePtrAllocator);
+        rt::temp!(t, TypeVector);
         rt::temp!(t_3, ParameterDifference);
+        rt::temp!(t_2, TypeVector);
+        rt::temp!(t_4, ParameterDifference);
         ParameterDifference::strictly_better_than(
             {
-                rt::ok!(ParameterDifference::construct(
-                    t_2.p(),
+                *t_3.p() = rt::ok!(ParameterDifference::new(
                     {
-                        Signature::get_explicit_types(t.p(), VectorSignature::index((*this).overload_signatures, a));
+                        Signature::get_explicit_types(
+                            t.p(),
+                            vector::<Signature, allocator<Signature>>::index_mut((*this).overload_signatures, a),
+                        );
                         t.live()
                     },
                     (*this).types
                 ));
-                t_2.live()
+                t_3.live()
             },
             {
-                rt::ok!(ParameterDifference::construct(
-                    t_3.p(),
+                *t_4.p() = rt::ok!(ParameterDifference::new(
                     {
-                        Signature::get_explicit_types(t_4.p(), VectorSignature::index((*this).overload_signatures, b));
-                        t_4.live()
+                        Signature::get_explicit_types(
+                            t_2.p(),
+                            vector::<Signature, allocator<Signature>>::index_mut((*this).overload_signatures, b),
+                        );
+                        t_2.live()
                     },
                     (*this).types
                 ));
-                t_3.live()
+                t_4.live()
             },
         )
     }
@@ -9515,60 +8708,53 @@ impl LookupCallableClosureDeclarable {
 impl LookupCallableClosureMethod {
     #[inline]
     pub unsafe fn call(this: *const Self, a: usize, b: usize) -> bool {
-        rt::temp!(t, VectorTypePtrAllocator);
-        rt::temp!(t_2, ParameterDifference);
-        rt::temp!(t_4, VectorTypePtrAllocator);
+        rt::temp!(t, TypeVector);
         rt::temp!(t_3, ParameterDifference);
+        rt::temp!(t_2, TypeVector);
+        rt::temp!(t_4, ParameterDifference);
         ParameterDifference::strictly_better_than(
             {
-                rt::ok!(ParameterDifference::construct(
-                    t_2.p(),
+                *t_3.p() = rt::ok!(ParameterDifference::new(
                     {
-                        Signature::get_explicit_types(t.p(), VectorSignature::index((*this).overload_signatures, a));
+                        Signature::get_explicit_types(
+                            t.p(),
+                            vector::<Signature, allocator<Signature>>::index_mut((*this).overload_signatures, a),
+                        );
                         t.live()
-                    },
-                    (*this).parameter_types
-                ));
-                t_2.live()
-            },
-            {
-                rt::ok!(ParameterDifference::construct(
-                    t_3.p(),
-                    {
-                        Signature::get_explicit_types(t_4.p(), VectorSignature::index((*this).overload_signatures, b));
-                        t_4.live()
                     },
                     (*this).parameter_types
                 ));
                 t_3.live()
             },
+            {
+                *t_4.p() = rt::ok!(ParameterDifference::new(
+                    {
+                        Signature::get_explicit_types(
+                            t_2.p(),
+                            vector::<Signature, allocator<Signature>>::index_mut((*this).overload_signatures, b),
+                        );
+                        t_2.live()
+                    },
+                    (*this).parameter_types
+                ));
+                t_4.live()
+            },
         )
     }
 }
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, a: usize, b: usize) -> bool;
-}
-
-impl Call for LookupCallableClosureDeclarable {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: usize, b: usize) -> bool { LookupCallableClosureDeclarable::call(this, a, b) }
-}
-
-impl Call for LookupCallableClosureMethod {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: usize, b: usize) -> bool { LookupCallableClosureMethod::call(this, a, b) }
-}
+rt::forward!(LookupCallableClosureDeclarable as CallWithA: call(this: *const Self, a: usize, b: usize) -> bool = Self::call);
+rt::forward!(LookupCallableClosureMethod as CallWithA: call(this: *const Self, a: usize, b: usize) -> bool = Self::call);
 
 impl ImplementationVisitor {
     pub unsafe fn lookup_callable(
         this: *mut Self,
         name: *const QualifiedName,
-        declaration_container: *const VectorDeclarablePtrAllocator,
+        declaration_container: *const vector<*mut Declarable, allocator<*mut Declarable>>,
         arguments: *const Arguments,
-        specialization_types: *const VectorTypePtrAllocator,
+        specialization_types: *const TypeVector,
     ) -> *mut Callable {
-        rt::temp!(t, VectorTypePtrAllocator);
+        rt::temp!(t, TypeVector);
         rt::ok!(Self::lookup_callable_declaration_container_declarable(
             this,
             name,
@@ -9585,43 +8771,42 @@ impl ImplementationVisitor {
 
     pub unsafe fn lookup_method(
         this: *mut Self,
-        name: *const basic_string<i8>,
+        name: *const string,
         receiver_type: *const AggregateType,
         arguments: *const Arguments,
-        specialization_types: *const VectorTypePtrAllocator,
+        specialization_types: *const TypeVector,
     ) -> *mut Method {
-        let mut types = rt::room!(VectorTypePtrAllocator);
+        let mut types = rt::room!(TypeVector);
         VisitResultVector::compute_type_vector(&raw mut types, &raw const (*arguments).parameters);
         let _types = rt::guard(&raw mut types);
-        VectorTypePtrAllocator::insert_move_ptr_ptr___wrap_iter(
+        TypeVector::insert_ptr(
             &raw mut types,
-            __wrap_iter::<*const *const Type>::from_ptr(VectorTypePtrAllocator::begin(&raw mut types)),
+            __wrap_iter::<*const *const Type>::from_ptr(TypeVector::begin_mut(&raw mut types)),
             &mut (receiver_type as *const Type),
         );
         {
-            rt::temp!(t, VectorStringAllocator);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_4, QualifiedName);
-            rt::temp!(t_3, VectorMethod);
+            rt::temp!(t, vector<string, allocator<string>>);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, QualifiedName);
+            rt::temp!(t_4, vector<*mut Method, allocator<*mut Method>>);
             Method::cast(rt::ok!(Self::lookup_callable_declaration_container_method(
                 this,
                 {
-                    QualifiedName::construct_with_namespace_qualification(
-                        t_4.p(),
+                    *t_3.p() = QualifiedName::with_namespace_qualification(
                         {
-                            *t.p() = VectorStringAllocator::new();
+                            *t.p() = vector::<string, allocator<string>>::new();
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_copy(t_2.p(), name);
+                            *t_2.p() = string::new_copy(name);
                             t_2.live()
                         },
                     );
-                    t_4.live()
+                    t_3.live()
                 },
                 {
-                    rt::ok!(AggregateType::methods(t_3.p(), receiver_type, name));
-                    t_3.live()
+                    rt::ok!(AggregateType::methods(t_4.p(), receiver_type, name));
+                    t_4.live()
                 },
                 &raw const types,
                 &raw const (*arguments).labels,
@@ -9639,7 +8824,7 @@ impl ImplementationVisitor {
         } else {
             rt::ok!(TypeOracle::get_union_type_type(left, right))
         };
-        common_type = ((**(common_type as *const *const TypeVtable)).non_constexpr_version)(common_type);
+        common_type = Type::dyn_non_constexpr_version(common_type);
         common_type
     }
 
@@ -9662,24 +8847,31 @@ impl ImplementationVisitor {
     pub unsafe fn visit_struct_expression(ret: *mut VisitResult, this: *mut Self, expr: *mut StructExpression) {
         rt::scoped!(ImplementationVisitorStackScope, stack_scope = ImplementationVisitorStackScope::new(this));
         let initializers = &raw mut (*expr).initializers;
-        rt::scoped!(VectorVisitResult, values = VectorVisitResult::new());
-        rt::scoped!(VectorTypePtrAllocator, term_argument_types = VectorTypePtrAllocator::new());
-        VectorVisitResult::reserve_12(&raw mut values, VectorNameAndExpression::size(initializers));
-        VectorTypePtrAllocator::reserve_4(&raw mut term_argument_types, VectorNameAndExpression::size(initializers));
+        rt::scoped!(vector<VisitResult, allocator<VisitResult>>, values = vector::<VisitResult, allocator<VisitResult>>::new());
+        rt::scoped!(TypeVector, term_argument_types = TypeVector::new());
+        vector::<VisitResult, allocator<VisitResult>>::reserve_8(
+            &raw mut values,
+            vector::<NameAndExpression, allocator<NameAndExpression>>::size(initializers),
+        );
+        TypeVector::reserve_5(
+            &raw mut term_argument_types,
+            vector::<NameAndExpression, allocator<NameAndExpression>>::size(initializers),
+        );
         // Compute values and types of all initializer arguments
-        for initializer in
-            rt::each(VectorNameAndExpression::begin(initializers).__i, VectorNameAndExpression::end(initializers).__i)
-        {
+        for initializer in rt::each(
+            vector::<NameAndExpression, allocator<NameAndExpression>>::begin_mut(initializers).__i,
+            vector::<NameAndExpression, allocator<NameAndExpression>>::end_mut(initializers).__i,
+        ) {
             rt::local!(value, VisitResult);
             rt::ok!(Self::visit_expression(value, this, (*initializer).expression));
             let _value = rt::guard(value);
-            VectorVisitResult::push_back_9(&raw mut values, value);
-            VectorTypePtrAllocator::push_back_move_move_5(&raw mut term_argument_types, VisitResult::type_(value));
+            vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(&raw mut values, value);
+            TypeVector::push_back_move_7(&raw mut term_argument_types, VisitResult::type_(value));
         }
         // Compute and check struct type from given struct name and argument types
         let type_: *const Type =
             rt::ok!(TypeVisitor::compute_type_for_struct_expression((*expr).type_, &raw const term_argument_types));
-        let struct_type: *const StructType = StructType::dynamic_cast_2(type_ as *const TypeBase);
+        let struct_type: *const StructType = StructType::dynamic_cast(type_ as *const TypeBase);
         if !struct_type.is_null() {
             rt::ok!(Self::check_initializers_wellformed(
                 this,
@@ -9690,27 +8882,37 @@ impl ImplementationVisitor {
             ));
             // Implicitly convert values and thereby build the struct on the stack
             let mut struct_range: StackRange = CfgAssembler::top_range(Self::assembler(this), 0);
-            let fields: *const VectorField = rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
+            let fields: *const vector<Field, allocator<Field>> =
+                rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
             let mut i: usize = 0;
-            while i < VectorVisitResult::size(&raw const values) {
+            while i < vector::<VisitResult, allocator<VisitResult>>::size(&raw const values) {
                 {
                     rt::temp!(t, VisitResult);
                     rt::temp!(t_2, VisitResult);
                     rt::ok!(Self::generate_implicit_convert(
                         t_2.p(),
                         this,
-                        (*VectorField::index_const(fields, i)).name_and_type.type_,
+                        (*vector::<Field, allocator<Field>>::index(fields, i)).name_and_type.type_,
                         {
-                            VisitResult::construct_copy(t.p(), VectorVisitResult::index(&raw mut values, i));
+                            VisitResult::construct_copy(
+                                t.p(),
+                                vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut values, i),
+                            );
                             t.live()
                         }
                     ));
                     let a = t_2.live();
-                    VisitResult::assign_move(VectorVisitResult::index(&raw mut values, i), a);
+                    VisitResult::assign_move(
+                        vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut values, i),
+                        a,
+                    );
                 }
                 StackRange::extend(
                     &raw mut struct_range,
-                    *VisitResult::stack_range(VectorVisitResult::index(&raw mut values, i)),
+                    *VisitResult::stack_range(vector::<VisitResult, allocator<VisitResult>>::index_mut(
+                        &raw mut values,
+                        i,
+                    )),
                 );
                 i += 1;
             }
@@ -9725,13 +8927,11 @@ impl ImplementationVisitor {
             let bitfield_struct_type: *const BitFieldStructType = BitFieldStructType::cast(type_ as *const TypeBase);
             // Create a zero and cast it to the desired bitfield struct type.
             rt::local!(result, VisitResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                VisitResult::construct(result, rt::ok!(TypeOracle::get_const_int32_type()), {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            VisitResult::construct(
+                result,
+                rt::ok!(TypeOracle::get_const_int32_type()),
+                &rt::scoped(string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             let _result = rt::guard(result);
             {
                 rt::temp!(t, VisitResult);
@@ -9745,44 +8945,34 @@ impl ImplementationVisitor {
                 });
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, [VisitResult; 1]);
                 rt::temp!(t_3, Arguments);
-                rt::temp!(t_4, VectorTypePtrAllocator);
+                rt::temp!(t_4, TypeVector);
                 rt::temp!(t_5, VisitResult);
                 VisitResult::assign_move(result, {
                     rt::ok!(Self::generate_call(
                         t_5.p(),
                         this,
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"Unsigned".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(c"Unsigned".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            {
-                                let v = t_3.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            let a = t_2.p() as *mut VisitResult;
-                                            VisitResult::construct_copy(a, result);
-                                            t_2.live()
-                                        } as *const VisitResult,
-                                        __size: 1,
+                            *t_3.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        let a = t_2.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, result);
+                                        t_2.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_3.live()
                         },
                         {
-                            *t_4.p() = VectorTypePtrAllocator::new();
+                            *t_4.p() = TypeVector::new();
                             t_4.live()
                         },
                         false
@@ -9791,54 +8981,38 @@ impl ImplementationVisitor {
                 });
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, [VisitResult; 1]);
                 rt::temp!(t_3, Arguments);
                 let mut t_4 = rt::room!([*const Type; 1]);
-                rt::temp!(t_5, VectorTypePtrAllocator);
+                rt::temp!(t_5, TypeVector);
                 rt::temp!(t_6, VisitResult);
                 VisitResult::assign_move(result, {
                     rt::ok!(Self::generate_call(
                         t_6.p(),
                         this,
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"%RawDownCast".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(c"%RawDownCast".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            {
-                                let v = t_3.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            let a = t_2.p() as *mut VisitResult;
-                                            VisitResult::construct_copy(a, result);
-                                            t_2.live()
-                                        } as *const VisitResult,
-                                        __size: 1,
+                            *t_3.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        let a = t_2.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, result);
+                                        t_2.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_3.live()
                         },
                         {
-                            VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                                t_5.p(),
-                                initializer_list::<*const Type> {
-                                    __begin: {
-                                        t_4 = [bitfield_struct_type as *const Type];
-                                        &raw const t_4
-                                    } as *const *const Type,
-                                    __size: 1,
-                                },
-                            );
+                            *t_5.p() = TypeVector::from_initializer_list_ptr(initializer_list::<*const Type>::of({
+                                t_4 = [bitfield_struct_type as *const Type];
+                                &raw const t_4
+                            }));
                             t_5.live()
                         },
                         false
@@ -9851,26 +9025,42 @@ impl ImplementationVisitor {
             // optimization.
             let mut initialized_bits: usize = 0;
             let mut i: usize = 0;
-            while i < VectorVisitResult::size(&raw const values) {
+            while i < vector::<VisitResult, allocator<VisitResult>>::size(&raw const values) {
                 {
                     rt::local!(position_scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                     ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                         position_scope,
-                        &raw mut (*(*VectorNameAndExpression::index(initializers, i)).name).base.pos,
+                        &raw mut (*(*vector::<NameAndExpression, allocator<NameAndExpression>>::index_mut(
+                            initializers,
+                            i,
+                        ))
+                        .name)
+                            .base
+                            .pos,
                     );
                     let _position_scope = rt::guard(position_scope);
                     let field: *const BitField = rt::ok!(BitFieldStructType::lookup_field(
                         bitfield_struct_type,
-                        &raw const (*(*VectorNameAndExpression::index(initializers, i)).name).value
+                        &raw const (*(*vector::<NameAndExpression, allocator<NameAndExpression>>::index_mut(
+                            initializers,
+                            i
+                        ))
+                        .name)
+                            .value
                     ));
                     let mask: usize = (!0usize)
                         .wrapping_shr(64i32.wrapping_sub((*field).num_bits) as u32)
                         .wrapping_shl((*field).offset as u32);
                     if (initialized_bits & mask) != 0 {
                         {
-                            report_error_i8_4::<35, *mut basic_string<i8>, *mut basic_string<i8>>(
+                            report_error_i8_4::<35, *mut string, *mut string>(
                                 rt::literal(b"Overlapping bitfield initializer: \0"),
-                                &raw mut (*(*VectorNameAndExpression::index(initializers, i)).name).value,
+                                &raw mut (*(*vector::<NameAndExpression, allocator<NameAndExpression>>::index_mut(
+                                    initializers,
+                                    i,
+                                ))
+                                .name)
+                                    .value,
                             );
                             return rt::nothing();
                         };
@@ -9880,11 +9070,17 @@ impl ImplementationVisitor {
                         rt::temp!(t, VisitResult);
                         rt::temp!(t_2, VisitResult);
                         rt::ok!(Self::generate_implicit_convert(t_2.p(), this, (*field).name_and_type.type_, {
-                            VisitResult::construct_copy(t.p(), VectorVisitResult::index(&raw mut values, i));
+                            VisitResult::construct_copy(
+                                t.p(),
+                                vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut values, i),
+                            );
                             t.live()
                         }));
                         let a = t_2.live();
-                        VisitResult::assign_move(VectorVisitResult::index(&raw mut values, i), a);
+                        VisitResult::assign_move(
+                            vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut values, i),
+                            a,
+                        );
                     }
                     {
                         rt::temp!(t, VisitResult);
@@ -9901,7 +9097,10 @@ impl ImplementationVisitor {
                                     t.live()
                                 },
                                 {
-                                    VisitResult::construct_copy(t_2.p(), VectorVisitResult::index(&raw mut values, i));
+                                    VisitResult::construct_copy(
+                                        t_2.p(),
+                                        vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut values, i),
+                                    );
                                     t_2.live()
                                 },
                                 /* starts_as_zero= */ true
@@ -9941,26 +9140,18 @@ impl ImplementationVisitor {
             rt::ok!(Self::generate_copy(t.p(), this, value));
             t.live();
         }
-        {
-            rt::temp!(t, BitField);
-            rt::temp!(t_2, StoreBitFieldInstruction);
-            rt::temp!(t_3, Instruction);
-            rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                *t_3.p() = Instruction::new_2::<StoreBitFieldInstruction>({
-                    StoreBitFieldInstruction::construct(
-                        t_2.p(),
-                        bitfield_struct_type,
-                        {
-                            BitField::construct_copy(t.p(), bitfield);
-                            t.live()
-                        },
-                        starts_as_zero,
-                    );
-                    t_2.live()
-                });
-                t_3.live()
-            }));
-        }
+        rt::ok!(CfgAssembler::emit(
+            Self::assembler(this),
+            &mut rt::scoped(Instruction::new::<StoreBitFieldInstruction>(
+                &mut rt::scoped(StoreBitFieldInstruction::new(
+                    bitfield_struct_type,
+                    &mut rt::scoped(BitField::new_copy(bitfield)).0,
+                    starts_as_zero
+                ))
+                .0
+            ))
+            .0
+        ));
         VisitResult::construct_with_stack_range(
             ret,
             bitfield_struct_type,
@@ -10000,7 +9191,7 @@ impl ImplementationVisitor {
             }
             _ => {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 LocationReference::temporary_with_temporary(
                     ret,
                     {
@@ -10008,11 +9199,7 @@ impl ImplementationVisitor {
                         t.live()
                     },
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t_2.p(),
-                            c"expression".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t_2.p() = string::with_s(c"expression".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                 );
@@ -10036,7 +9223,7 @@ impl ImplementationVisitor {
                 },
                 &raw const (*(*expr).field).value,
                 false,
-                optional::<SourcePosition>::from_v_5(&raw mut (*(*expr).field).base.pos)
+                optional::<SourcePosition>::from_v_4(&raw mut (*(*expr).field).base.pos)
             ));
         }
     }
@@ -10045,19 +9232,21 @@ impl ImplementationVisitor {
         ret: *mut LocationReference,
         this: *mut Self,
         reference: *mut LocationReference,
-        fieldname: *const basic_string<i8>,
+        fieldname: *const string,
         ignore_stuct_field_constness: bool,
         mut pos: optional<SourcePosition>,
     ) {
         if LocationReference::is_variable_access(reference)
             && Type::struct_supertype(VisitResult::type_(LocationReference::variable(reference))).to_bool()
         {
-            let type_ = *optional::<*const StructType>::deref_mut_3(&mut Type::struct_supertype(VisitResult::type_(
+            let type_ = *optional::<*const StructType>::deref_move(&mut Type::struct_supertype(VisitResult::type_(
                 LocationReference::variable(reference),
             )));
             let field: *const Field = rt::ok!(AggregateType::lookup_field(type_ as *const AggregateType, fieldname));
             if GlobalContext::collect_language_server_data()
-                && OptionalStorageBaseSourcePosition::has_value_3(&raw const pos.base.base.base.base.base)
+                && __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::has_value_2(
+                    &raw const pos.base.base.base.base.base,
+                )
             {
                 LanguageServerData::add_definition(
                     *optional::<SourcePosition>::deref_mut_2(&raw mut pos),
@@ -10065,7 +9254,9 @@ impl ImplementationVisitor {
                 );
             }
             if GlobalContext::collect_kythe_data()
-                && OptionalStorageBaseSourcePosition::has_value_3(&raw const pos.base.base.base.base.base)
+                && __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::has_value_2(
+                    &raw const pos.base.base.base.base.base,
+                )
             {
                 KytheData::add_class_field_use(*optional::<SourcePosition>::deref_mut_2(&raw mut pos), field);
             }
@@ -10085,8 +9276,8 @@ impl ImplementationVisitor {
                 let _t_value = rt::guard(t_value);
                 {
                     rt::temp!(t, VisitResult);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
                     LocationReference::temporary_with_temporary(
                         ret,
                         {
@@ -10094,10 +9285,10 @@ impl ImplementationVisitor {
                             t.live()
                         },
                         {
-                            add_move_str(
+                            add_str_string(
                                 t_3.p(),
                                 {
-                                    add_str(
+                                    add_str_copy(
                                         t_2.p(),
                                         c"for constant field '".as_ptr(),
                                         &raw const (*field).name_and_type.name,
@@ -10128,7 +9319,7 @@ impl ImplementationVisitor {
                             ));
                             t_2.live()
                         },
-                        optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t_3(NULLOPT),
+                        optional::<*mut Binding<LocalValue>>::from_nullopt_t_nullopt_t(NULLOPT),
                     );
                 }
                 return;
@@ -10138,9 +9329,11 @@ impl ImplementationVisitor {
             && Type::struct_supertype(VisitResult::type_(LocationReference::temporary(reference))).to_bool()
         {
             if GlobalContext::collect_language_server_data()
-                && OptionalStorageBaseSourcePosition::has_value_3(&raw const pos.base.base.base.base.base)
+                && __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::has_value_2(
+                    &raw const pos.base.base.base.base.base,
+                )
             {
-                let type_ = *optional::<*const StructType>::deref_mut_3(&mut Type::struct_supertype(
+                let type_ = *optional::<*const StructType>::deref_move(&mut Type::struct_supertype(
                     VisitResult::type_(LocationReference::temporary(reference)),
                 ));
                 let field: *const Field =
@@ -10153,7 +9346,7 @@ impl ImplementationVisitor {
             {
                 rt::temp!(t, VisitResult);
                 rt::temp!(t_2, VisitResult);
-                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_3, string);
                 LocationReference::temporary_with_temporary(
                     ret,
                     {
@@ -10168,10 +9361,7 @@ impl ImplementationVisitor {
                         t_2.live()
                     },
                     {
-                        <basic_string<i8>>::construct_copy(
-                            t_3.p(),
-                            LocationReference::temporary_description(reference),
-                        );
+                        *t_3.p() = string::new_copy(LocationReference::temporary_description(reference));
                         t_3.live()
                     },
                 );
@@ -10187,13 +9377,7 @@ impl ImplementationVisitor {
                     *optional::<*const Type>::deref_mut(&raw mut referenced_type) as *const TypeBase,
                 );
                 let field: *const BitField = rt::ok!(BitFieldStructType::lookup_field(bitfield_struct, fieldname));
-                {
-                    rt::temp!(t, BitField);
-                    LocationReference::bit_field_access(ret, reference, {
-                        BitField::construct_copy(t.p(), field);
-                        t.live()
-                    });
-                }
+                LocationReference::bit_field_access(ret, reference, &mut rt::scoped(BitField::new_copy(field)).0);
                 return;
             }
             let type_wrapped_in_smi: optional<*const Type> = Type::match_unary_generic(
@@ -10211,13 +9395,7 @@ impl ImplementationVisitor {
                     };
                 }
                 let field: *const BitField = rt::ok!(BitFieldStructType::lookup_field(bitfield_struct, fieldname));
-                {
-                    rt::temp!(t, BitField);
-                    LocationReference::bit_field_access(ret, reference, {
-                        BitField::construct_copy(t.p(), field);
-                        t.live()
-                    });
-                }
+                LocationReference::bit_field_access(ret, reference, &mut rt::scoped(BitField::new_copy(field)).0);
                 return;
             }
         }
@@ -10230,9 +9408,9 @@ impl ImplementationVisitor {
                 rt::ok!(TypeOracle::match_reference_generic(VisitResult::type_(ref_), &raw mut is_const));
             if !generic_type.to_bool() {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error_i8_4::<115, *mut basic_string<i8>, basic_string<i8>>(rt::literal(b"Left-hand side of field access expression is marked as a reference but is not of type Reference<...>. Found type: \0"), {
+                        report_error_i8_4::<115, *mut string, string>(rt::literal(b"Left-hand side of field access expression is marked as a reference but is not of type Reference<...>. Found type: \0"), {
                         rt::ok!(Type::to_string(t.p(), VisitResult::type_(ref_)));
                         t.live()
                     });
@@ -10285,7 +9463,7 @@ impl ImplementationVisitor {
                     rt::local!(ref_offset, VisitResult);
                     {
                         rt::temp!(t, VisitResult);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::ok!(project_struct_field(
                             ref_offset,
                             {
@@ -10293,11 +9471,7 @@ impl ImplementationVisitor {
                                 t.live()
                             },
                             {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_2.p(),
-                                    c"offset".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
+                                *t_2.p() = string::with_s(c"offset".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             }
                         ));
@@ -10305,13 +9479,10 @@ impl ImplementationVisitor {
                     let _ref_offset = rt::guard(ref_offset);
                     rt::local!(struct_offset, VisitResult);
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         VisitResult::construct(
                             struct_offset,
-                            {
-                                let object = rt::ok!(TypeOracle::get_int_ptr_type());
-                                ((**(object as *const *const TypeVtable)).constexpr_version)(object)
-                            },
+                            Type::dyn_constexpr_version(rt::ok!(TypeOracle::get_int_ptr_type())),
                             {
                                 to_string_usize(t.p(), *optional::<usize>::deref(&raw const (*field).offset));
                                 t.live()
@@ -10321,43 +9492,36 @@ impl ImplementationVisitor {
                     let _struct_offset = rt::guard(struct_offset);
                     let mut updated_offset = rt::room!(VisitResult);
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         rt::temp!(t_2, [VisitResult; 2]);
                         rt::temp!(t_3, Arguments);
-                        rt::temp!(t_4, VectorTypePtrAllocator);
+                        rt::temp!(t_4, TypeVector);
                         rt::ok!(Self::generate_call(
                             &raw mut updated_offset,
                             this,
                             {
-                                <basic_string<i8>>::construct_with_s(t.p(), c"+".as_ptr(), rt::zeroed!(allocator<i8>));
+                                *t.p() = string::with_s(c"+".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t.live()
                             },
                             {
-                                {
-                                    let v = t_3.p();
-                                    VisitResultVector::construct(
-                                        &raw mut (*v).parameters,
-                                        initializer_list::<VisitResult> {
-                                            __begin: {
-                                                {
-                                                    let a = t_2.p() as *mut VisitResult;
-                                                    VisitResult::construct_copy(a, ref_offset);
+                                *t_3.p() = Arguments {
+                                    parameters: VisitResultVector::from_visit_result(
+                                        initializer_list::<VisitResult>::of({
+                                            {
+                                                let a = t_2.p() as *mut VisitResult;
+                                                VisitResult::construct_copy(a, ref_offset);
 
-                                                    VisitResult::construct_copy(a.add(1), struct_offset);
-                                                }
-                                                t_2.live()
+                                                VisitResult::construct_copy(a.add(1), struct_offset);
                                             }
-                                                as *const VisitResult,
-                                            __size: 2,
-                                        },
-                                    );
-
-                                    (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                                }
+                                            t_2.live()
+                                        }),
+                                    ),
+                                    labels: VectorLocalLabel::new(),
+                                };
                                 t_3.live()
                             },
                             {
-                                *t_4.p() = VectorTypePtrAllocator::new();
+                                *t_4.p() = TypeVector::new();
                                 t_4.live()
                             },
                             false
@@ -10404,31 +9568,23 @@ impl ImplementationVisitor {
             // This is a hack to distinguish the situation where we want to use
             // overloaded field accessors from when we want to create a reference.
             let has_explicit_overloads: bool = {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, QualifiedName);
-                let mut t_3 = rt::room!([*const Type; 1]);
-                rt::temp!(t_4, VectorTypePtrAllocator);
+                rt::temp!(t_3, TypeVector);
                 rt::ok!(Self::test_lookup_callable(
                     this,
                     {
-                        QualifiedName::construct(t_2.p(), {
-                            add_str(t.p(), c".".as_ptr(), fieldname);
+                        *t_2.p() = QualifiedName::new({
+                            add_str_copy(t.p(), c".".as_ptr(), fieldname);
                             t.live()
                         });
                         t_2.live()
                     },
                     {
-                        VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                            t_4.p(),
-                            initializer_list::<*const Type> {
-                                __begin: {
-                                    t_3 = [VisitResult::type_(object_result)];
-                                    &raw const t_3
-                                } as *const *const Type,
-                                __size: 1,
-                            },
-                        );
-                        t_4.live()
+                        *t_3.p() = TypeVector::from_initializer_list_ptr(initializer_list::<*const Type>::of(&[
+                            VisitResult::type_(object_result),
+                        ]));
+                        t_3.live()
                     }
                 ))
             };
@@ -10442,7 +9598,9 @@ impl ImplementationVisitor {
                     fieldname
                 ));
                 if GlobalContext::collect_language_server_data()
-                    && OptionalStorageBaseSourcePosition::has_value_3(&raw const pos.base.base.base.base.base)
+                    && __optional_storage_base::<SourcePosition, OptionalDestructBaseTrue<SourcePosition>>::has_value_2(
+                        &raw const pos.base.base.base.base.base,
+                    )
                 {
                     LanguageServerData::add_definition(
                         *optional::<SourcePosition>::deref_mut_2(&raw mut pos),
@@ -10471,7 +9629,7 @@ impl ImplementationVisitor {
         }
         {
             rt::temp!(t, VisitResult);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             LocationReference::field_access(
                 ret,
                 {
@@ -10479,7 +9637,7 @@ impl ImplementationVisitor {
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_copy(t_2.p(), fieldname);
+                    *t_2.p() = string::new_copy(fieldname);
                     t_2.live()
                 },
             );
@@ -10539,52 +9697,36 @@ impl ImplementationVisitor {
         slice: *mut LocationReference,
         index: *mut VisitResult,
     ) {
-        let mut arguments = rt::room!(Arguments);
-        {
-            rt::temp!(t, [VisitResult; 1]);
-            {
-                VisitResultVector::construct(
-                    &raw mut arguments.parameters,
-                    initializer_list::<VisitResult> {
-                        __begin: {
-                            let a = t.p() as *mut VisitResult;
-                            VisitResult::construct_copy(a, index);
-                            t.live()
-                        } as *const VisitResult,
-                        __size: 1,
-                    },
-                );
-
-                arguments.labels = VectorLocalLabelBindingPtrAllocator::new();
+        rt::scoped!(
+            Arguments,
+            arguments = {
+                rt::temp!(t, [VisitResult; 1]);
+                Arguments {
+                    parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of({
+                        let a = t.p() as *mut VisitResult;
+                        VisitResult::construct_copy(a, index);
+                        t.live()
+                    })),
+                    labels: VectorLocalLabel::new(),
+                }
             }
-        }
-        let _arguments = rt::guard(&raw mut arguments);
-        let slice_type = *optional::<*const StructType>::deref_mut_3(&mut Type::struct_supertype(VisitResult::type_(
+        );
+        let slice_type = *optional::<*const StructType>::deref_move(&mut Type::struct_supertype(VisitResult::type_(
             LocationReference::heap_slice(slice),
         )));
-        let method: *mut Method = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, VectorTypePtrAllocator);
-            rt::ok!(Self::lookup_method(
-                this,
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"AtIndex".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                slice_type as *const AggregateType,
-                &raw const arguments,
-                {
-                    *t_2.p() = VectorTypePtrAllocator::new();
-                    t_2.live()
-                }
-            ))
-        };
+        let method: *mut Method = rt::ok!(Self::lookup_method(
+            this,
+            &rt::scoped(string::with_s(c"AtIndex".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            slice_type as *const AggregateType,
+            &raw const arguments,
+            &rt::scoped(TypeVector::new()).0
+        ));
         // The reference has to be treated like a normal value when calling methods
         // on the underlying slice implementation.
         rt::local!(slice_value, LocationReference);
         {
             rt::temp!(t, VisitResult);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_2, string);
             LocationReference::temporary_with_temporary(
                 slice_value,
                 {
@@ -10592,20 +9734,16 @@ impl ImplementationVisitor {
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_with_s(
-                        t_2.p(),
-                        c"slice as value".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
+                    *t_2.p() = string::with_s(c"slice as value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
         }
         let _slice_value = rt::guard(slice_value);
         {
-            rt::temp!(t, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
+            rt::temp!(t, OptionalLocationReference);
             rt::temp!(t_2, Arguments);
-            rt::temp!(t_3, VectorTypePtrAllocator);
+            rt::temp!(t_3, TypeVector);
             rt::temp!(t_4, VisitResult);
             LocationReference::heap_reference_with_heap_reference(
                 ret,
@@ -10615,18 +9753,15 @@ impl ImplementationVisitor {
                         this,
                         method as *mut Callable,
                         {
-                            optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_from_v(
-                                t.p(),
-                                slice_value,
-                            );
+                            OptionalLocationReference::construct_from_v(t.p(), slice_value);
                             t.live()
                         },
                         {
-                            Arguments::construct_copy(t_2.p(), &raw const arguments);
+                            *t_2.p() = Arguments::new_copy(&raw const arguments);
                             t_2.live()
                         },
                         {
-                            *t_3.p() = VectorTypePtrAllocator::new();
+                            *t_3.p() = TypeVector::new();
                             t_3.live()
                         },
                         false
@@ -10643,7 +9778,7 @@ impl ImplementationVisitor {
         this: *mut Self,
         expr: *mut IdentifierExpression,
     ) {
-        if VectorStringAllocator::empty(&raw const (*expr).namespace_qualification) {
+        if vector::<string, allocator<string>>::empty(&raw const (*expr).namespace_qualification) {
             let mut value: optional<*mut Binding<LocalValue>> =
                 rt::ok!(Self::try_lookup_local_value(this, &raw const (*(*expr).name).value));
             if value.to_bool() {
@@ -10663,7 +9798,9 @@ impl ImplementationVisitor {
                         );
                     }
                 }
-                if !VectorTypeExpression::empty(&raw const (*expr).generic_arguments) {
+                if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
+                    &raw const (*expr).generic_arguments,
+                ) {
                     {
                         report_error_i8_4::<46, *mut *mut Identifier, *mut *mut Identifier>(
                             rt::literal(b"cannot have generic parameters on local name \0"),
@@ -10686,24 +9823,17 @@ impl ImplementationVisitor {
                 return rt::nothing();
             };
         }
-        rt::local!(name, QualifiedName);
-        {
-            rt::temp!(t, VectorStringAllocator);
-            rt::temp!(t_2, basic_string<i8>);
-            QualifiedName::construct_with_namespace_qualification(
-                name,
-                {
-                    VectorStringAllocator::construct_copy_3(t.p(), &raw const (*expr).namespace_qualification);
-                    t.live()
-                },
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*expr).name).value);
-                    t_2.live()
-                },
-            );
-        }
-        let _name = rt::guard(name);
-        let mut builtin: optional<*mut Builtin> = rt::ok!(Declarations::try_lookup_builtin(name));
+        rt::scoped!(
+            QualifiedName,
+            name = QualifiedName::with_namespace_qualification(
+                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                    &raw const (*expr).namespace_qualification
+                ))
+                .0,
+                &mut rt::scoped(string::new_copy(&raw const (*(*expr).name).value)).0
+            )
+        );
+        let mut builtin: optional<*mut Builtin> = rt::ok!(Declarations::try_lookup_builtin(&raw const name));
         if builtin.to_bool() {
             if GlobalContext::collect_language_server_data() {
                 LanguageServerData::add_definition(
@@ -10714,7 +9844,7 @@ impl ImplementationVisitor {
             // TODO(v8:12261): Consider collecting KytheData here.
             {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 LocationReference::temporary_with_temporary(
                     ret,
                     {
@@ -10726,15 +9856,15 @@ impl ImplementationVisitor {
                         t.live()
                     },
                     {
-                        add_str(t_2.p(), c"builtin ".as_ptr(), &raw const (*(*expr).name).value);
+                        add_str_copy(t_2.p(), c"builtin ".as_ptr(), &raw const (*(*expr).name).value);
                         t_2.live()
                     },
                 );
             }
             return;
         }
-        if !VectorTypeExpression::empty(&raw const (*expr).generic_arguments) {
-            let generic: *mut GenericCallable = rt::ok!(Declarations::lookup_unique_generic(name));
+        if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(&raw const (*expr).generic_arguments) {
+            let generic: *mut GenericCallable = rt::ok!(Declarations::lookup_unique_generic(&raw const name));
             let specialization: *mut Callable = {
                 rt::temp!(t, SpecializationKey<GenericCallable>);
                 rt::ok!(get_or_create_specialization({
@@ -10751,7 +9881,7 @@ impl ImplementationVisitor {
             if !builtin.is_null() {
                 {
                     rt::temp!(t, VisitResult);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     LocationReference::temporary_with_temporary(
                         ret,
                         {
@@ -10759,7 +9889,7 @@ impl ImplementationVisitor {
                             t.live()
                         },
                         {
-                            add_str(t_2.p(), c"builtin ".as_ptr(), &raw const (*(*expr).name).value);
+                            add_str_copy(t_2.p(), c"builtin ".as_ptr(), &raw const (*(*expr).name).value);
                             t_2.live()
                         },
                     );
@@ -10767,24 +9897,24 @@ impl ImplementationVisitor {
                 return;
             } else {
                 {
-                    report_error_i8_4::<48, *const basic_string<i8>, *const basic_string<i8>>(
+                    report_error_i8_4::<48, *const string, *const string>(
                         rt::literal(b"cannot create function pointer for non-builtin \0"),
-                        GenericDeclarableVtable::<*mut Callable, *mut GenericCallableDeclaration>::name(
-                            generic as *const GenericDeclarableVtable<*mut Callable, *mut GenericCallableDeclaration>,
+                        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
+                            generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
                         ),
                     );
                     return rt::nothing();
                 };
             }
         }
-        let mut value: *mut Value = rt::ok!(Declarations::lookup_value(name));
+        let mut value: *mut Value = rt::ok!(Declarations::lookup_value(&raw const name));
         check!(
             Declarable::position(value as *const Declarable).source.is_valid(),
             c"value->Position().source.IsValid()"
         );
         let stream = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
         if !stream.is_null() {
-            SetSourceId::insert_move_source_id(
+            SetSourceId::insert_2(
                 &raw mut (*stream).required_builtin_includes,
                 &mut Declarable::position(value as *const Declarable).source,
             );
@@ -10797,23 +9927,26 @@ impl ImplementationVisitor {
             if GlobalContext::collect_kythe_data() {
                 KytheData::add_constant_use((*(*expr).name).base.pos, constant as *const Value);
             }
-            let object = Value::type_(constant as *const Value);
-            if ((**(object as *const *const TypeVtable)).is_constexpr)(object) {
+            if Type::dyn_is_constexpr(Value::type_(constant as *const Value)) {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, VisitResult);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     LocationReference::temporary_with_temporary(
                         ret,
                         {
                             VisitResult::construct(t_2.p(), Value::type_(constant as *const Value), {
-                                add_str_string(t.p(), NamespaceConstant::external_name(constant), c"(state_)".as_ptr());
+                                add_copy_copy_str(
+                                    t.p(),
+                                    NamespaceConstant::external_name(constant),
+                                    c"(state_)".as_ptr(),
+                                );
                                 t.live()
                             });
                             t_2.live()
                         },
                         {
-                            add_str(t_3.p(), c"namespace constant ".as_ptr(), &raw const (*(*expr).name).value);
+                            add_str_copy(t_3.p(), c"namespace constant ".as_ptr(), &raw const (*(*expr).name).value);
                             t_3.live()
                         },
                     );
@@ -10833,7 +9966,7 @@ impl ImplementationVisitor {
             );
             {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 LocationReference::temporary_with_temporary(
                     ret,
                     {
@@ -10845,7 +9978,7 @@ impl ImplementationVisitor {
                         t.live()
                     },
                     {
-                        add_str(t_2.p(), c"namespace constant ".as_ptr(), &raw const (*(*expr).name).value);
+                        add_str_copy(t_2.p(), c"namespace constant ".as_ptr(), &raw const (*(*expr).name).value);
                         t_2.live()
                     },
                 );
@@ -10860,7 +9993,7 @@ impl ImplementationVisitor {
             rt::temp!(t, VisitResult);
             rt::temp!(t_2, VisitResult);
             rt::temp!(t_3, VisitResult);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_4, string);
             LocationReference::temporary_with_temporary(
                 ret,
                 {
@@ -10878,7 +10011,7 @@ impl ImplementationVisitor {
                     t_3.live()
                 },
                 {
-                    add_str(t_4.p(), c"extern value ".as_ptr(), &raw const (*(*expr).name).value);
+                    add_str_copy(t_4.p(), c"extern value ".as_ptr(), &raw const (*(*expr).name).value);
                     t_4.live()
                 },
             );
@@ -10936,45 +10069,37 @@ impl ImplementationVisitor {
             return;
         } else if LocationReference::is_heap_reference(reference) {
             let referenced_type =
-                *optional::<*const Type>::deref_mut_3(&mut rt::ok!(LocationReference::referenced_type(reference)));
+                *optional::<*const Type>::deref_move(&mut rt::ok!(LocationReference::referenced_type(reference)));
             if referenced_type == rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type()) {
                 // V8_ENABLE_UNDEFINED_DOUBLE
                 {
-                    rt::temp!(t, [basic_string<i8>; 1]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t, [string; 1]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, QualifiedName);
                     rt::temp!(t_5, [VisitResult; 1]);
                     rt::temp!(t_6, Arguments);
-                    rt::temp!(t_7, VectorTypePtrAllocator);
+                    rt::temp!(t_7, TypeVector);
                     rt::ok!(Self::generate_call_qualified_name(
                         ret,
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_4.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_3.p(),
+                                    *t_3.p() = string::with_s(
                                         c"LoadFloat64OrUndefinedOrHole".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
@@ -10984,29 +10109,20 @@ impl ImplementationVisitor {
                             t_4.live()
                         },
                         {
-                            {
-                                let v = t_6.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            let a = t_5.p() as *mut VisitResult;
-                                            VisitResult::construct_copy(
-                                                a,
-                                                LocationReference::heap_reference(reference),
-                                            );
-                                            t_5.live()
-                                        } as *const VisitResult,
-                                        __size: 1,
+                            *t_6.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        let a = t_5.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, LocationReference::heap_reference(reference));
+                                        t_5.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_6.live()
                         },
                         {
-                            *t_7.p() = VectorTypePtrAllocator::new();
+                            *t_7.p() = TypeVector::new();
                             t_7.live()
                         },
                         false
@@ -11017,10 +10133,14 @@ impl ImplementationVisitor {
                 let mut struct_type: optional<*const StructType> = Type::struct_supertype(referenced_type);
                 if struct_type.to_bool() {
                     let mut result_range: StackRange = CfgAssembler::top_range(Self::assembler(this), 0);
-                    let range: *const VectorField = rt::ok!(AggregateType::fields(
-                        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-                    ));
-                    for field in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+                    let range: *const vector<Field, allocator<Field>> =
+                        rt::ok!(AggregateType::fields(
+                            *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
+                        ));
+                    for field in rt::each(
+                        vector::<Field, allocator<Field>>::begin(range).__i,
+                        vector::<Field, allocator<Field>>::end(range).__i,
+                    ) {
                         rt::scoped!(
                             ImplementationVisitorStackScope,
                             scope = ImplementationVisitorStackScope::new(this)
@@ -11085,24 +10205,20 @@ impl ImplementationVisitor {
                 LocationReference::bit_field_struct_location(reference)
             ));
             let _bit_field_struct = rt::guard(bit_field_struct);
-            {
-                rt::temp!(t, BitField);
-                rt::temp!(t_2, LoadBitFieldInstruction);
-                rt::temp!(t_3, Instruction);
-                rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                    *t_3.p() = Instruction::new_2::<LoadBitFieldInstruction>({
-                        LoadBitFieldInstruction::construct(t_2.p(), VisitResult::type_(bit_field_struct), {
-                            BitField::construct_copy(t.p(), LocationReference::bit_field(reference));
-                            t.live()
-                        });
-                        t_2.live()
-                    });
-                    t_3.live()
-                }));
-            }
+            rt::ok!(CfgAssembler::emit(
+                Self::assembler(this),
+                &mut rt::scoped(Instruction::new::<LoadBitFieldInstruction>(
+                    &mut rt::scoped(LoadBitFieldInstruction::new(
+                        VisitResult::type_(bit_field_struct),
+                        &mut rt::scoped(BitField::new_copy(LocationReference::bit_field(reference))).0
+                    ))
+                    .0
+                ))
+                .0
+            ));
             VisitResult::construct_with_stack_range(
                 ret,
-                *optional::<*const Type>::deref_mut_3(&mut rt::ok!(LocationReference::referenced_type(reference))),
+                *optional::<*const Type>::deref_move(&mut rt::ok!(LocationReference::referenced_type(reference))),
                 CfgAssembler::top_range(Self::assembler(this), 1),
             );
             return;
@@ -11115,36 +10231,18 @@ impl ImplementationVisitor {
                     return rt::nothing();
                 };
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, Arguments);
-                rt::temp!(t_3, VectorTypePtrAllocator);
-                rt::ok!(Self::generate_call(
-                    ret,
-                    this,
-                    {
-                        <basic_string<i8>>::construct_copy(t.p(), LocationReference::eval_function(reference));
-                        t.live()
-                    },
-                    {
-                        {
-                            let v = t_2.p();
-                            VisitResultVector::construct_copy(
-                                &raw mut (*v).parameters,
-                                LocationReference::call_arguments(reference),
-                            );
-
-                            (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                        }
-                        t_2.live()
-                    },
-                    {
-                        *t_3.p() = VectorTypePtrAllocator::new();
-                        t_3.live()
-                    },
-                    false
-                ));
-            }
+            rt::ok!(Self::generate_call(
+                ret,
+                this,
+                &mut rt::scoped(string::new_copy(LocationReference::eval_function(reference))).0,
+                &mut rt::scoped(Arguments {
+                    parameters: VisitResultVector::new_copy(LocationReference::call_arguments(reference)),
+                    labels: VectorLocalLabel::new()
+                })
+                .0,
+                &rt::scoped(TypeVector::new()).0,
+                false
+            ));
             return;
         }
     }
@@ -11155,35 +10253,35 @@ impl ImplementationVisitor {
         assignment_value: *const VisitResult,
     ) {
         if LocationReference::is_call_access(reference) {
-            let mut arguments = rt::room!(Arguments);
+            rt::scoped!(
+                Arguments,
+                arguments = Arguments {
+                    parameters: VisitResultVector::new_copy(LocationReference::call_arguments(reference)),
+                    labels: VectorLocalLabel::new()
+                }
+            );
+            vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(
+                &raw mut arguments.parameters.base,
+                assignment_value,
+            );
             {
-                VisitResultVector::construct_copy(
-                    &raw mut arguments.parameters,
-                    LocationReference::call_arguments(reference),
-                );
-
-                arguments.labels = VectorLocalLabelBindingPtrAllocator::new();
-            }
-            let _arguments = rt::guard(&raw mut arguments);
-            VectorVisitResult::push_back_9(&raw mut arguments.parameters.base, assignment_value);
-            {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, Arguments);
-                rt::temp!(t_3, VectorTypePtrAllocator);
+                rt::temp!(t_3, TypeVector);
                 rt::temp!(t_4, VisitResult);
                 rt::ok!(Self::generate_call(
                     t_4.p(),
                     this,
                     {
-                        <basic_string<i8>>::construct_copy(t.p(), LocationReference::assign_function(reference));
+                        *t.p() = string::new_copy(LocationReference::assign_function(reference));
                         t.live()
                     },
                     {
-                        Arguments::construct_copy(t_2.p(), &raw const arguments);
+                        *t_2.p() = Arguments::new_copy(&raw const arguments);
                         t_2.live()
                     },
                     {
-                        *t_3.p() = VectorTypePtrAllocator::new();
+                        *t_3.p() = TypeVector::new();
                         t_3.live()
                     },
                     false
@@ -11212,7 +10310,7 @@ impl ImplementationVisitor {
             // Local variables are detected by the existence of a binding. Assignment
             // to local variables is recorded to support lint errors.
             if LocationReference::binding(reference).to_bool() {
-                Binding::<LocalValue>::set_written(*optional::<*mut Binding<LocalValue>>::deref_mut_3(
+                Binding::<LocalValue>::set_written(*optional::<*mut Binding<LocalValue>>::deref_move(
                     &mut LocationReference::binding(reference),
                 ));
             }
@@ -11225,7 +10323,7 @@ impl ImplementationVisitor {
             };
         } else if LocationReference::is_heap_reference(reference) {
             let referenced_type =
-                *optional::<*const Type>::deref_mut_3(&mut rt::ok!(LocationReference::referenced_type(reference)));
+                *optional::<*const Type>::deref_move(&mut rt::ok!(LocationReference::referenced_type(reference)));
             if rt::ok!(LocationReference::is_const(reference)) {
                 {
                     rt::temp!(t, MessageBuilder);
@@ -11245,42 +10343,34 @@ impl ImplementationVisitor {
             if referenced_type == rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type()) {
                 // V8_ENABLE_UNDEFINED_DOUBLE
                 {
-                    rt::temp!(t, [basic_string<i8>; 1]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t, [string; 1]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, QualifiedName);
                     rt::temp!(t_5, [VisitResult; 2]);
                     rt::temp!(t_6, Arguments);
-                    rt::temp!(t_8, VectorTypePtrAllocator);
+                    rt::temp!(t_8, TypeVector);
                     rt::temp!(t_7, VisitResult);
                     rt::ok!(Self::generate_call_qualified_name(
                         t_7.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_4.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_3.p(),
+                                    *t_3.p() = string::with_s(
                                         c"StoreFloat64OrUndefinedOrHole".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
@@ -11290,33 +10380,27 @@ impl ImplementationVisitor {
                             t_4.live()
                         },
                         {
-                            {
-                                let v = t_6.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            {
-                                                let a = t_5.p() as *mut VisitResult;
-                                                VisitResult::construct_copy(
-                                                    a,
-                                                    LocationReference::heap_reference(reference),
-                                                );
+                            *t_6.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        {
+                                            let a = t_5.p() as *mut VisitResult;
+                                            VisitResult::construct_copy(
+                                                a,
+                                                LocationReference::heap_reference(reference),
+                                            );
 
-                                                VisitResult::construct_copy(a.add(1), assignment_value);
-                                            }
-                                            t_5.live()
-                                        } as *const VisitResult,
-                                        __size: 2,
+                                            VisitResult::construct_copy(a.add(1), assignment_value);
+                                        }
+                                        t_5.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_6.live()
                         },
                         {
-                            *t_8.p() = VectorTypePtrAllocator::new();
+                            *t_8.p() = TypeVector::new();
                             t_8.live()
                         },
                         false
@@ -11326,8 +10410,7 @@ impl ImplementationVisitor {
             } else {
                 let mut struct_type: optional<*const StructType> = Type::struct_supertype(referenced_type);
                 if struct_type.to_bool() {
-                    let object = VisitResult::type_(assignment_value);
-                    if !((**(object as *const *const TypeVtable)).is_subtype_of)(object, referenced_type) {
+                    if !Type::dyn_is_subtype_of(VisitResult::type_(assignment_value), referenced_type) {
                         {
                             report_error_type::<18, *const Type, 21>(
                                 rt::literal(b"Cannot assign to \0"),
@@ -11338,10 +10421,14 @@ impl ImplementationVisitor {
                             return rt::nothing();
                         };
                     }
-                    let range: *const VectorField = rt::ok!(AggregateType::fields(
-                        *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-                    ));
-                    for field in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+                    let range: *const vector<Field, allocator<Field>> =
+                        rt::ok!(AggregateType::fields(
+                            *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
+                        ));
+                    for field in rt::each(
+                        vector::<Field, allocator<Field>>::begin(range).__i,
+                        vector::<Field, allocator<Field>>::end(range).__i,
+                    ) {
                         let fieldname = &raw const (*field).name_and_type.name;
                         // Allow assignment of structs even if they contain const fields.
                         // Const on struct fields just disallows direct writes to them.
@@ -11399,43 +10486,32 @@ impl ImplementationVisitor {
                     if referenced_type == rt::ok!(TypeOracle::get_float64_type()) {
                         let mut silenced_float_value = rt::room!(VisitResult);
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             rt::temp!(t_2, [VisitResult; 1]);
                             rt::temp!(t_3, Arguments);
-                            rt::temp!(t_4, VectorTypePtrAllocator);
+                            rt::temp!(t_4, TypeVector);
                             rt::ok!(Self::generate_call(
                                 &raw mut silenced_float_value,
                                 this,
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        c"Float64SilenceNaN".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
+                                    *t.p() = string::with_s(c"Float64SilenceNaN".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t.live()
                                 },
                                 {
-                                    {
-                                        let v = t_3.p();
-                                        VisitResultVector::construct(
-                                            &raw mut (*v).parameters,
-                                            initializer_list::<VisitResult> {
-                                                __begin: {
-                                                    let a = t_2.p() as *mut VisitResult;
-                                                    VisitResult::construct_copy(a, assignment_value);
-                                                    t_2.live()
-                                                }
-                                                    as *const VisitResult,
-                                                __size: 1,
-                                            },
-                                        );
-
-                                        (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                                    }
+                                    *t_3.p() = Arguments {
+                                        parameters: VisitResultVector::from_visit_result(
+                                            initializer_list::<VisitResult>::of({
+                                                let a = t_2.p() as *mut VisitResult;
+                                                VisitResult::construct_copy(a, assignment_value);
+                                                t_2.live()
+                                            }),
+                                        ),
+                                        labels: VectorLocalLabel::new(),
+                                    };
                                     t_3.live()
                                 },
                                 {
-                                    *t_4.p() = VectorTypePtrAllocator::new();
+                                    *t_4.p() = TypeVector::new();
                                     t_4.live()
                                 },
                                 false
@@ -11474,7 +10550,7 @@ impl ImplementationVisitor {
                 rt::ok!(Self::generate_implicit_convert(
                     converted_value,
                     this,
-                    *optional::<*const Type>::deref_mut_3(&mut rt::ok!(LocationReference::referenced_type(reference))),
+                    *optional::<*const Type>::deref_move(&mut rt::ok!(LocationReference::referenced_type(reference))),
                     {
                         VisitResult::construct_copy(t.p(), assignment_value);
                         t.live()
@@ -11510,7 +10586,7 @@ impl ImplementationVisitor {
             ));
         } else {
             {
-                report_error_i8_4::<43, *const basic_string<i8>, *const basic_string<i8>>(
+                report_error_i8_4::<43, *const string, *const string>(
                     rt::literal(b"cannot assign to const-bound or temporary \0"),
                     LocationReference::temporary_description(reference),
                 );
@@ -11527,28 +10603,28 @@ impl ImplementationVisitor {
         is_tailcall: bool,
     ) {
         rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
-        let mut parameter_types = rt::room!(VectorTypePtrAllocator);
+        let mut parameter_types = rt::room!(TypeVector);
         VisitResultVector::compute_type_vector(&raw mut parameter_types, &raw const (*arguments).parameters);
         let _parameter_types = rt::guard(&raw mut parameter_types);
         rt::local!(callee_result, VisitResult);
         rt::ok!(Self::visit_expression(callee_result, this, callee));
         let _callee_result = rt::guard(callee_result);
         if !TypeBase::is_builtin_pointer_type(VisitResult::type_(callee_result) as *const TypeBase) {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             rt::ok!(print_type(
                 print_str(
-                    (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"Expected a function pointer type but found ".as_ptr()
                 ),
                 VisitResult::type_(callee_result)
             ));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -11557,23 +10633,21 @@ impl ImplementationVisitor {
         }
         let type_: *const BuiltinPointerType =
             BuiltinPointerType::cast(VisitResult::type_(callee_result) as *const TypeBase);
-        if VectorTypePtrAllocator::size(BuiltinPointerType::parameter_types(type_))
-            != VectorTypePtrAllocator::size(&raw const parameter_types)
+        if TypeVector::size(BuiltinPointerType::parameter_types(type_)) != TypeVector::size(&raw const parameter_types)
         {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 print_string(
                     print_str(
                         print_string(
                             print_str(
                                 rt::ok!(print_type(
                                     print_str(
-                                        (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"parameter count mismatch calling function pointer with Type: ".as_ptr()
                                     ),
                                     type_ as *const Type
@@ -11581,50 +10655,50 @@ impl ImplementationVisitor {
                                 c" - expected ".as_ptr(),
                             ),
                             {
-                                to_string_usize(
-                                    t.p(),
-                                    VectorTypePtrAllocator::size(BuiltinPointerType::parameter_types(type_)),
-                                );
+                                to_string_usize(t.p(), TypeVector::size(BuiltinPointerType::parameter_types(type_)));
                                 t.live()
                             },
                         ),
                         c", found ".as_ptr(),
                     ),
                     {
-                        to_string_usize(t_2.p(), VectorTypePtrAllocator::size(&raw const parameter_types));
+                        to_string_usize(t_2.p(), TypeVector::size(&raw const parameter_types));
                         t_2.live()
                     },
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
                 }
             }
         }
-        let mut types = rt::room!(ParameterTypes);
-        VectorTypePtrAllocator::construct_copy_2(&raw mut types.types, BuiltinPointerType::parameter_types(type_));
-        types.var_args = false;
-        let _types = rt::guard(&raw mut types);
+        rt::scoped!(
+            ParameterTypes,
+            types = ParameterTypes {
+                types: TypeVector::new_copy_2(BuiltinPointerType::parameter_types(type_)),
+                var_args: false
+            }
+        );
         rt::local!(sig, Signature);
         Signature::construct(sig);
         let _sig = rt::guard(sig);
         ParameterTypes::assign(&raw mut (*sig).parameter_types, &raw const types);
         if !rt::ok!(is_compatible_signature(sig, &raw const parameter_types, 0)) {
-            rt::local!(stream, basic_stringstream);
-            basic_stringstream::construct(stream);
+            rt::local!(stream, stringstream);
+            stringstream::construct(stream);
             let _stream = rt::guard(stream);
             print_str(
-                rt::ok!(print_type_ptr(
+                rt::ok!(print_type_vector(
                     print_str(
-                        rt::ok!(print_type_ptr(
+                        rt::ok!(print_type_vector(
                             print_str(
-                                (stream as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"parameters do not match function pointer signature. Expected: (".as_ptr()
                             ),
                             BuiltinPointerType::parameter_types(type_)
@@ -11636,10 +10710,10 @@ impl ImplementationVisitor {
                 c")".as_ptr(),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), stream);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), stream);
                         t.live()
                     });
                     return rt::nothing();
@@ -11655,8 +10729,8 @@ impl ImplementationVisitor {
         }
         let mut arg_range: StackRange = CfgAssembler::top_range(Self::assembler(this), 0);
         let mut current: usize = 0;
-        while current < VectorVisitResult::size(&raw const (*arguments).parameters.base) {
-            let to_type = *VectorTypePtrAllocator::index_const(BuiltinPointerType::parameter_types(type_), current);
+        while current < vector::<VisitResult, allocator<VisitResult>>::size(&raw const (*arguments).parameters.base) {
+            let to_type = *TypeVector::index(BuiltinPointerType::parameter_types(type_), current);
             {
                 rt::temp!(t, VisitResult);
                 rt::temp!(t_2, VisitResult);
@@ -11666,7 +10740,10 @@ impl ImplementationVisitor {
                         rt::ok!(Self::generate_implicit_convert(t_2.p(), this, to_type, {
                             VisitResult::construct_copy(
                                 t.p(),
-                                VectorVisitResult::index_const(&raw const (*arguments).parameters.base, current),
+                                vector::<VisitResult, allocator<VisitResult>>::index(
+                                    &raw const (*arguments).parameters.base,
+                                    current,
+                                ),
                             );
                             t.live()
                         }));
@@ -11705,13 +10782,14 @@ impl ImplementationVisitor {
         callable: *mut Callable,
         parameter: *mut VisitResult,
         parameter_type: *const Type,
-        converted_arguments: *mut VectorVisitResult,
+        converted_arguments: *mut vector<VisitResult, allocator<VisitResult>>,
         argument_range: *mut StackRange,
-        constexpr_arguments: *mut VectorStringAllocator,
+        constexpr_arguments: *mut vector<string, allocator<string>>,
         inline_macro: bool,
     ) {
         rt::scoped!(VisitResult, converted = VisitResult::new());
-        if VectorVisitResult::size(converted_arguments) < (*Callable::signature(callable)).implicit_count
+        if vector::<VisitResult, allocator<VisitResult>>::size(converted_arguments)
+            < (*Callable::signature(callable)).implicit_count
             && TypeBase::is_top_type(VisitResult::type_(parameter) as *const TypeBase)
         {
             {
@@ -11734,12 +10812,12 @@ impl ImplementationVisitor {
                 });
             }
         }
-        VectorVisitResult::push_back_9(converted_arguments, &raw const converted);
+        vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(converted_arguments, &raw const converted);
         if !inline_macro {
             if VisitResult::is_on_stack(&raw const converted) {
                 StackRange::extend(argument_range, *VisitResult::stack_range(&raw const converted));
             } else {
-                VectorStringAllocator::push_back_string_basic_string(
+                vector::<string, allocator<string>>::push_back_copy_string_basic_string(
                     constexpr_arguments,
                     VisitResult::constexpr_value(&raw const converted),
                 );
@@ -11748,13 +10826,10 @@ impl ImplementationVisitor {
     }
 }
 
-pub unsafe fn get_class_instance_type_range(
-    ret: *mut PairStringBasicStringConstStringBasicStringConst,
-    class_type: *const ClassType,
-) {
-    PairStringBasicStringConstStringBasicStringConst::construct(ret);
+pub unsafe fn get_class_instance_type_range(ret: *mut pair<string, string>, class_type: *const ClassType) {
+    *ret = pair::<string, string>::new();
     let _result = rt::guard(ret);
-    if ClassType::instance_type_range(class_type).to_bool_3() {
+    if ClassType::instance_type_range(class_type).to_bool_2() {
         // Emit the named FIRST_/LAST_ range markers rather than the integer
         // literals Torque computed at codegen time. After the metagen cutover
         // the IT values come from tools/metagen/, not from Torque, so any
@@ -11765,10 +10840,10 @@ pub unsafe fn get_class_instance_type_range(
         // decides equality-check vs range-check from these constants at C++
         // compile time. Both generators emit FIRST_/LAST_ markers for every
         // class, aliasing the sole value for single-instance-type classes.
-        let mut type_name = rt::room!(basic_string<i8>);
+        let mut type_name = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            add_str_string(
                 &raw mut type_name,
                 {
                     capify_string_with_underscores(t.p(), AggregateType::name(class_type as *const AggregateType));
@@ -11779,19 +10854,19 @@ pub unsafe fn get_class_instance_type_range(
         }
         let _type_name = rt::guard(&raw mut type_name);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, basic_string<i8>);
-            rt::temp!(t_2, PairStringBasicStringConstStringBasicStringConst);
-            PairStringBasicStringConstStringBasicStringConst::assign_move_string(ret, {
-                make_pair_move_2::<basic_string<i8>, basic_string<i8>, *mut basic_string<i8>>(
+            rt::temp!(t, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
+            rt::temp!(t_5, string);
+            rt::temp!(t_2, pair<string, string>);
+            pair::<string, string>::assign_move_string(ret, {
+                make_pair_move_2::<string, string, *mut string>(
                     t_2.p(),
                     {
-                        add_move_str(
+                        add_str_string(
                             t_3.p(),
                             {
-                                add_str(t.p(), c"static_cast<InstanceType>(FIRST_".as_ptr(), &raw const type_name);
+                                add_str_copy(t.p(), c"static_cast<InstanceType>(FIRST_".as_ptr(), &raw const type_name);
                                 t.live()
                             },
                             c")".as_ptr(),
@@ -11799,10 +10874,14 @@ pub unsafe fn get_class_instance_type_range(
                         t_3.live()
                     },
                     {
-                        add_move_str(
+                        add_str_string(
                             t_5.p(),
                             {
-                                add_str(t_4.p(), c"static_cast<InstanceType>(LAST_".as_ptr(), &raw const type_name);
+                                add_str_copy(
+                                    t_4.p(),
+                                    c"static_cast<InstanceType>(LAST_".as_ptr(),
+                                    &raw const type_name,
+                                );
                                 t_4.live()
                             },
                             c")".as_ptr(),
@@ -11827,9 +10906,9 @@ impl ImplementationVisitor {
         ret: *mut VisitResult,
         this: *mut Self,
         callable: *mut Callable,
-        this_reference: *mut optional_2<LocationReference, OptionalMoveBaseLocationReference>,
+        this_reference: *mut OptionalLocationReference,
         arguments: *mut Arguments,
-        specialization_types: *const VectorTypePtrAllocator,
+        specialization_types: *const TypeVector,
         is_tailcall: bool,
     ) {
         check!(
@@ -11838,7 +10917,7 @@ impl ImplementationVisitor {
         );
         let stream = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
         if !stream.is_null() {
-            SetSourceId::insert_move_source_id(
+            SetSourceId::insert_2(
                 &raw mut (*stream).required_builtin_includes,
                 &mut Declarable::position(callable as *const Declarable).source,
             );
@@ -11849,7 +10928,7 @@ impl ImplementationVisitor {
                 Builtin::dynamic_cast(*ContextualVariable::<CurrentCallable, *mut Callable>::get() as *mut Declarable);
             if !builtin.is_null() {
                 let outer_return_type = (*Callable::signature(builtin as *const Callable)).return_type;
-                if !((**(return_type as *const *const TypeVtable)).is_subtype_of)(return_type, outer_return_type) {
+                if !Type::dyn_is_subtype_of(return_type, outer_return_type) {
                     {
                         rt::temp!(t, MessageBuilder);
                         rt::ok!(error_i8_4::<36, *const Type, 29, Type>(
@@ -11874,68 +10953,71 @@ impl ImplementationVisitor {
                 }
             }
         }
-        let mut inline_macro: bool =
-            ((**(callable as *const *const CallableVtable)).should_be_inlined)(callable, (*this).output_type as i32);
-        rt::scoped!(VectorVisitResult, implicit_arguments = VectorVisitResult::new());
+        let mut inline_macro: bool = Callable::dyn_should_be_inlined(callable, (*this).output_type);
+        rt::scoped!(vector<VisitResult, allocator<VisitResult>>, implicit_arguments = vector::<VisitResult, allocator<VisitResult>>::new());
         let mut i: usize = 0;
         while i < (*Callable::signature(callable)).implicit_count {
             {
-                rt::local!(implicit_name, basic_string<i8>);
-                <basic_string<i8>>::construct_copy(
-                    implicit_name,
-                    &raw const (**VectorIdentifier_2::index_const(
-                        &raw const (*Callable::signature(callable)).parameter_names,
-                        i,
-                    ))
-                    .value,
+                rt::scoped!(
+                    string,
+                    implicit_name = string::new_copy(
+                        &raw const (**NameVector::index(
+                            &raw const (*Callable::signature(callable)).parameter_names,
+                            i
+                        ))
+                        .value
+                    )
                 );
-                let _implicit_name = rt::guard(implicit_name);
                 let mut val: optional<*mut Binding<LocalValue>> =
-                    rt::ok!(Self::try_lookup_local_value(this, implicit_name));
+                    rt::ok!(Self::try_lookup_local_value(this, &raw const implicit_name));
                 if val.to_bool() {
                     {
                         rt::temp!(t, LocationReference);
                         rt::temp!(t_2, VisitResult);
-                        VectorVisitResult::push_back_move_move_10(&raw mut implicit_arguments, {
-                            rt::ok!(Self::generate_fetch_from_location(t_2.p(), this, {
-                                rt::ok!(LocalValue::get_location_reference(
-                                    t.p(),
-                                    *optional::<*mut Binding<LocalValue>>::deref_mut(&raw mut val) as *mut LocalValue,
-                                    *optional::<*mut Binding<LocalValue>>::deref_mut(&raw mut val)
-                                ));
-                                t.live()
-                            }));
-                            t_2.live()
-                        });
+                        vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(
+                            &raw mut implicit_arguments,
+                            {
+                                rt::ok!(Self::generate_fetch_from_location(t_2.p(), this, {
+                                    rt::ok!(LocalValue::get_location_reference(
+                                        t.p(),
+                                        *optional::<*mut Binding<LocalValue>>::deref_mut(&raw mut val)
+                                            as *mut LocalValue,
+                                        *optional::<*mut Binding<LocalValue>>::deref_mut(&raw mut val)
+                                    ));
+                                    t.live()
+                                }));
+                                t_2.live()
+                            },
+                        );
                     }
                 } else {
                     rt::local!(unititialized, VisitResult);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
-                        rt::temp!(t_4, basic_string<i8>);
-                        rt::temp!(t_6, basic_string<i8>);
-                        rt::temp!(t_5, basic_string<i8>);
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
+                        rt::temp!(t_4, string);
+                        rt::temp!(t_6, string);
+                        rt::temp!(t_5, string);
                         VisitResult::top_type_result(
                             unititialized,
                             {
-                                add_move_move(
+                                add(
                                     t_5.p(),
                                     {
-                                        add_move_str(
+                                        add_str_string(
                                             t_4.p(),
                                             {
-                                                add_move(
+                                                add_copy(
                                                     t_3.p(),
                                                     {
-                                                        add_move_str(
+                                                        add_str_string(
                                                             t_2.p(),
                                                             {
-                                                                add_str(
+                                                                add_str_copy(
                                                                     t.p(),
                                                                     c"implicit parameter '".as_ptr(),
-                                                                    implicit_name,
+                                                                    &raw const implicit_name,
                                                                 );
                                                                 t.live()
                                                             },
@@ -11961,23 +11043,25 @@ impl ImplementationVisitor {
                                 );
                                 t_5.live()
                             },
-                            *VectorTypePtrAllocator::index_const(
-                                &raw const (*Callable::signature(callable)).parameter_types.types,
-                                i,
-                            ),
+                            *TypeVector::index(&raw const (*Callable::signature(callable)).parameter_types.types, i),
                         );
                     }
                     let _unititialized = rt::guard(unititialized);
-                    VectorVisitResult::push_back_9(&raw mut implicit_arguments, unititialized);
+                    vector::<VisitResult, allocator<VisitResult>>::push_back_copy_7(
+                        &raw mut implicit_arguments,
+                        unititialized,
+                    );
                 }
-                let type_: *const Type = VisitResult::type_(VectorVisitResult::back(&raw mut implicit_arguments));
+                let type_: *const Type = VisitResult::type_(vector::<VisitResult, allocator<VisitResult>>::back_mut(
+                    &raw mut implicit_arguments,
+                ));
                 let top_type: *const TopType = TopType::dynamic_cast(type_ as *const TypeBase);
                 if !top_type.is_null() {
                     if !Declarable::is_macro(callable as *const Declarable) || Callable::is_external(callable) {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             {
-                                report_error_i8_4::<84, *const basic_string<i8>, basic_string<i8>>(rt::literal(b"unititialized implicit parameters can only be passed to Torque-defined macros: the \0"), {
+                                report_error_i8_4::<84, *const string, string>(rt::literal(b"unititialized implicit parameters can only be passed to Torque-defined macros: the \0"), {
                                 TopType::reason(t.p(), top_type);
                                 t.live()
                             });
@@ -11990,9 +11074,9 @@ impl ImplementationVisitor {
             }
             i += 1;
         }
-        rt::scoped!(VectorVisitResult, converted_arguments = VectorVisitResult::new());
+        rt::scoped!(vector<VisitResult, allocator<VisitResult>>, converted_arguments = vector::<VisitResult, allocator<VisitResult>>::new());
         let mut argument_range: StackRange = CfgAssembler::top_range(Self::assembler(this), 0);
-        rt::scoped!(VectorStringAllocator, constexpr_arguments = VectorStringAllocator::new());
+        rt::scoped!(vector<string, allocator<string>>, constexpr_arguments = vector::<string, allocator<string>>::new());
         let mut current: usize = 0;
         while current < (*Callable::signature(callable)).implicit_count {
             {
@@ -12003,14 +11087,14 @@ impl ImplementationVisitor {
                     {
                         VisitResult::construct_copy(
                             t.p(),
-                            VectorVisitResult::index(&raw mut implicit_arguments, current),
+                            vector::<VisitResult, allocator<VisitResult>>::index_mut(
+                                &raw mut implicit_arguments,
+                                current,
+                            ),
                         );
                         t.live()
                     },
-                    *VectorTypePtrAllocator::index_const(
-                        &raw const (*Callable::signature(callable)).parameter_types.types,
-                        current
-                    ),
+                    *TypeVector::index(&raw const (*Callable::signature(callable)).parameter_types.types, current),
                     &raw mut converted_arguments,
                     &raw mut argument_range,
                     &raw mut constexpr_arguments,
@@ -12019,22 +11103,19 @@ impl ImplementationVisitor {
             }
             current += 1;
         }
-        if optional_2::<LocationReference, OptionalMoveBaseLocationReference>::to_bool_2(this_reference) {
+        if OptionalLocationReference::to_bool_2(this_reference) {
             let method: *mut Method = Method::cast(callable as *mut Declarable);
             // By now, the this reference should either be a variable, a temporary or
             // a Slice. In either case the fetch of the VisitResult should succeed.
             rt::local!(this_value, VisitResult);
             VisitResult::construct_copy(
                 this_value,
-                LocationReference::get_visit_result(
-                    optional_2::<LocationReference, OptionalMoveBaseLocationReference>::arrow_mut(this_reference),
-                ),
+                LocationReference::get_visit_result(OptionalLocationReference::arrow_mut(this_reference)),
             );
             let _this_value = rt::guard(this_value);
             if inline_macro {
-                let object = VisitResult::type_(this_value);
-                if !((**(object as *const *const TypeVtable)).is_subtype_of)(
-                    object,
+                if !Type::dyn_is_subtype_of(
+                    VisitResult::type_(this_value),
                     Method::aggregate_type(method) as *const Type,
                 ) {
                     {
@@ -12069,14 +11150,14 @@ impl ImplementationVisitor {
         }
         {
             for arg in rt::each(
-                VectorVisitResult::begin(&raw mut (*arguments).parameters.base).__i,
-                VectorVisitResult::end(&raw mut (*arguments).parameters.base).__i,
+                vector::<VisitResult, allocator<VisitResult>>::begin_mut(&raw mut (*arguments).parameters.base).__i,
+                vector::<VisitResult, allocator<VisitResult>>::end_mut(&raw mut (*arguments).parameters.base).__i,
             ) {
                 let to_type: *const Type =
-                    if current >= VectorTypePtrAllocator::size(Signature::types(Callable::signature(callable))) {
+                    if current >= TypeVector::size(Signature::types(Callable::signature(callable))) {
                         rt::ok!(TypeOracle::get_object_type())
                     } else {
-                        *VectorTypePtrAllocator::index_const(Signature::types(Callable::signature(callable)), {
+                        *TypeVector::index(Signature::types(Callable::signature(callable)), {
                             let v = current;
                             current += 1;
                             v
@@ -12100,14 +11181,14 @@ impl ImplementationVisitor {
                 }
             }
         }
-        let label_count: usize = VectorLabelDeclaration::size(&raw const (*Callable::signature(callable)).labels);
-        if label_count != VectorLocalLabelBindingPtrAllocator::size(&raw const (*arguments).labels) {
-            rt::local!(s, basic_stringstream);
-            basic_stringstream::construct(s);
+        let label_count: usize = LabelDeclarationVector::size(&raw const (*Callable::signature(callable)).labels);
+        if label_count != VectorLocalLabel::size(&raw const (*arguments).labels) {
+            rt::local!(s, stringstream);
+            stringstream::construct(s);
             let _s = rt::guard(s);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 print_str(
                     print_string(
                         print_str(
@@ -12115,8 +11196,7 @@ impl ImplementationVisitor {
                                 print_str(
                                     print_string(
                                         print_str(
-                                            (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"unexpected number of otherwise labels for ".as_ptr(),
                                         ),
                                         Callable::readable_name(callable),
@@ -12131,10 +11211,7 @@ impl ImplementationVisitor {
                             c" found ".as_ptr(),
                         ),
                         {
-                            to_string_usize(
-                                t_2.p(),
-                                VectorLocalLabelBindingPtrAllocator::size(&raw const (*arguments).labels),
-                            );
+                            to_string_usize(t_2.p(), VectorLocalLabel::size(&raw const (*arguments).labels));
                             t_2.live()
                         },
                     ),
@@ -12142,10 +11219,10 @@ impl ImplementationVisitor {
                 );
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), s);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), s);
                         t.live()
                     });
                     return rt::nothing();
@@ -12154,13 +11231,13 @@ impl ImplementationVisitor {
         }
         if Callable::is_transitioning(callable) {
             if !Callable::is_transitioning(*ContextualVariable::<CurrentCallable, *mut Callable>::get()) {
-                rt::local!(s, basic_stringstream);
-                basic_stringstream::construct(s);
+                rt::local!(s, stringstream);
+                stringstream::construct(s);
                 let _s = rt::guard(s);
                 rt::ok!(print_callable(
                     print_str(
                         rt::ok!(print_callable(
-                            (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             *ContextualVariable::<CurrentCallable, *mut Callable>::get()
                         )),
                         c" isn't marked transitioning but calls the transitioning ".as_ptr()
@@ -12168,10 +11245,10 @@ impl ImplementationVisitor {
                     callable
                 ));
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     {
-                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                            basic_stringstream::str(t.p(), s);
+                        report_error::<*mut string, string>({
+                            stringstream::str(t.p(), s);
                             t.live()
                         });
                         return rt::nothing();
@@ -12199,25 +11276,17 @@ impl ImplementationVisitor {
             if is_tailcall {
                 rt::ok!(VisitResult::never_result(ret));
             } else if Type::is_never(return_type) {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, AbortInstruction);
-                    rt::temp!(t_3, Instruction);
-                    rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                        *t_3.p() = Instruction::new_2::<AbortInstruction>({
-                            AbortInstruction::construct(t_2.p(), AbortInstructionKind::Unreachable, {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    rt::EMPTY.as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            });
-                            t_2.live()
-                        });
-                        t_3.live()
-                    }));
-                }
+                rt::ok!(CfgAssembler::emit(
+                    Self::assembler(this),
+                    &mut rt::scoped(Instruction::new::<AbortInstruction>(
+                        &mut rt::scoped(AbortInstruction::new(
+                            AbortInstructionKind::Unreachable,
+                            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+                        ))
+                        .0
+                    ))
+                    .0
+                ));
                 rt::ok!(VisitResult::never_result(ret));
                 return;
             } else {
@@ -12264,7 +11333,7 @@ impl ImplementationVisitor {
                 // then we need to make sure that we also generate C++ code for the called
                 // macro within the same -inl.inc file.
                 if matches!((*this).output_type, OutputType::CCDebug) && !inline_macro {
-                    let torque_macro: *mut TorqueMacro = TorqueMacro::dynamic_cast(macro_ as *mut Declarable);
+                    let torque_macro: *mut TorqueMacro = TorqueMacro::dynamic_cast_mut(macro_ as *mut Declarable);
                     if !torque_macro.is_null() {
                         let streams = *ContextualVariable::<CurrentFileStreams, *mut PerFileStreams>::get();
                         let file: SourceId = if !streams.is_null() { (*streams).file } else { SourceId::invalid() };
@@ -12272,12 +11341,12 @@ impl ImplementationVisitor {
                     }
                 }
                 // TODO(torque-builder): Consider a function builder here.
-                if ((**(return_type as *const *const TypeVtable)).is_constexpr)(return_type) {
-                    rt::local!(result, basic_stringstream);
-                    basic_stringstream::construct(result);
+                if Type::dyn_is_constexpr(return_type) {
+                    rt::local!(result, stringstream);
+                    stringstream::construct(result);
                     let _result = rt::guard(result);
                     print_str(
-                        (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"(".as_ptr(),
                     );
                     let mut first = true;
@@ -12286,11 +11355,11 @@ impl ImplementationVisitor {
                             OutputType::CSA => {
                                 if GlobalContext::output_rust() {
                                     {
-                                        rt::temp!(t, basic_string<i8>);
+                                        rt::temp!(t, string);
                                         print_str(
                                             print_string(
-                                                (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                (result as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 {
                                                     rt::ok!(RustGenerator::macro_name(t.p(), macro_));
                                                     t.live()
@@ -12302,14 +11371,14 @@ impl ImplementationVisitor {
                                     first = false;
                                 } else {
                                     let extern_macro: *mut ExternMacro =
-                                        ExternMacro::dynamic_cast(macro_ as *mut Declarable);
+                                        ExternMacro::dynamic_cast_mut(macro_ as *mut Declarable);
                                     if !extern_macro.is_null() {
                                         print_str(
                                             print_string(
                                                 print_str(
                                                     print_string(
-                                                        (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                            as *mut basic_ostream,
+                                                        (result as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                            as *mut ostream,
                                                         ExternMacro::external_assembler_name(extern_macro),
                                                     ),
                                                     c"(state_).".as_ptr(),
@@ -12321,8 +11390,8 @@ impl ImplementationVisitor {
                                     } else {
                                         print_str(
                                             print_string(
-                                                (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                (result as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 Callable::external_name(macro_ as *const Callable),
                                             ),
                                             c"(state_".as_ptr(),
@@ -12333,16 +11402,15 @@ impl ImplementationVisitor {
                             }
                             OutputType::CCDebug => {
                                 let extern_macro: *mut ExternMacro =
-                                    ExternMacro::dynamic_cast(macro_ as *mut Declarable);
+                                    ExternMacro::dynamic_cast_mut(macro_ as *mut Declarable);
                                 {
                                     rt::check!(!extern_macro.is_null(), v8_fatal, c"(extern_macro) != nullptr");
                                 }
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     print_str(
                                         print_string(
-                                            (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             {
                                                 ExternMacro::cc_debug_name(t.p(), extern_macro);
                                                 t.live()
@@ -12357,54 +11425,59 @@ impl ImplementationVisitor {
                     }
                     {
                         for arg in rt::each(
-                            VectorVisitResult::begin(&raw mut converted_arguments).__i,
-                            VectorVisitResult::end(&raw mut converted_arguments).__i,
+                            vector::<VisitResult, allocator<VisitResult>>::begin_mut(&raw mut converted_arguments).__i,
+                            vector::<VisitResult, allocator<VisitResult>>::end_mut(&raw mut converted_arguments).__i,
                         ) {
                             if !first {
                                 print_str(
-                                    (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c", ".as_ptr(),
                                 );
                             }
                             first = false;
                             print_string(
-                                (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 VisitResult::constexpr_value(arg),
                             );
                         }
                     }
                     print_str(
-                        (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"))".as_ptr(),
                     );
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         VisitResult::construct(ret, return_type, {
-                            basic_stringstream::str(t.p(), result);
+                            stringstream::str(t.p(), result);
                             t.live()
                         });
                     }
                 } else if inline_macro {
-                    rt::scoped!(VectorBlockPtrAllocator_2, label_blocks = VectorBlockPtrAllocator_2::new());
-                    VectorBlockPtrAllocator_2::reserve_4(
+                    rt::scoped!(
+                        vector<*mut Block, allocator<*mut Block>>,
+                        label_blocks = vector::<*mut Block, allocator<*mut Block>>::new()
+                    );
+                    vector::<*mut Block, allocator<*mut Block>>::reserve_5(
                         &raw mut label_blocks,
-                        VectorLocalLabelBindingPtrAllocator::size(&raw const (*arguments).labels),
+                        VectorLocalLabel::size(&raw const (*arguments).labels),
                     );
                     for label in rt::values(
-                        VectorLocalLabelBindingPtrAllocator::begin(&raw mut (*arguments).labels).__i,
-                        VectorLocalLabelBindingPtrAllocator::end(&raw mut (*arguments).labels).__i,
+                        VectorLocalLabel::begin_mut(&raw mut (*arguments).labels).__i,
+                        VectorLocalLabel::end_mut(&raw mut (*arguments).labels).__i,
                     ) {
-                        VectorBlockPtrAllocator_2::push_back_4(&raw mut label_blocks, (*label).base.block);
+                        vector::<*mut Block, allocator<*mut Block>>::push_back_copy_5(
+                            &raw mut label_blocks,
+                            (*label).base.block,
+                        );
                     }
                     {
-                        rt::temp!(t, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
+                        rt::temp!(t, OptionalLocationReference);
                         rt::ok!(Self::inline_macro(
                             ret,
                             this,
                             macro_,
                             {
-                                optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_copy_location_reference(t.p(), this_reference);
+                                OptionalLocationReference::construct_copy_location_reference(t.p(), this_reference);
                                 t.live()
                             },
                             &raw const converted_arguments,
@@ -12412,30 +11485,25 @@ impl ImplementationVisitor {
                         ));
                     }
                     return;
-                } else if VectorLocalLabelBindingPtrAllocator::empty(&raw const (*arguments).labels)
+                } else if VectorLocalLabel::empty(&raw const (*arguments).labels)
                     && return_type != rt::ok!(TypeOracle::get_never_type())
                 {
                     let catch_block: optional<*mut Block> = rt::ok!(Self::get_catch_block(this));
-                    {
-                        rt::temp!(t, VectorStringAllocator);
-                        rt::temp!(t_2, CallCsaMacroInstruction);
-                        rt::temp!(t_3, Instruction);
-                        rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                            *t_3.p() = Instruction::new::<CallCsaMacroInstruction>({
-                                CallCsaMacroInstruction::construct(
-                                    t_2.p(),
-                                    macro_,
-                                    {
-                                        *t.p() = VectorStringAllocator::new_move(&raw mut constexpr_arguments);
-                                        t.live()
-                                    },
-                                    catch_block,
-                                );
-                                t_2.live()
-                            });
-                            t_3.live()
-                        }));
-                    }
+                    rt::ok!(CfgAssembler::emit(
+                        Self::assembler(this),
+                        &mut rt::scoped(Instruction::new::<CallCsaMacroInstruction>(
+                            &mut rt::scoped(CallCsaMacroInstruction::new(
+                                macro_,
+                                &mut rt::scoped(vector::<string, allocator<string>>::new_move(
+                                    &raw mut constexpr_arguments
+                                ))
+                                .0,
+                                catch_block
+                            ))
+                            .0
+                        ))
+                        .0
+                    ));
                     rt::ok!(Self::generate_catch_block(this, catch_block));
                     let return_slot_count: usize = rt::ok!(lowered_slot_count(return_type));
                     VisitResult::construct_with_stack_range(
@@ -12445,71 +11513,72 @@ impl ImplementationVisitor {
                     );
                     return;
                 } else {
-                    let mut return_continuation: optional<*mut Block> = optional::<*mut Block>::new_4();
+                    let mut return_continuation: optional<*mut Block> = optional::<*mut Block>::new_2();
                     if return_type != rt::ok!(TypeOracle::get_never_type()) {
                         return_continuation = optional::<*mut Block>::from_v(CfgAssembler::new_block(
                             Self::assembler(this),
-                            &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(
+                                NULLOPT,
+                            ))
+                            .0,
                             false,
                         ));
                     }
-                    rt::scoped!(VectorBlockPtrAllocator_2, label_blocks = VectorBlockPtrAllocator_2::new());
+                    rt::scoped!(
+                        vector<*mut Block, allocator<*mut Block>>,
+                        label_blocks = vector::<*mut Block, allocator<*mut Block>>::new()
+                    );
                     for _ in 0..label_count {
-                        VectorBlockPtrAllocator_2::push_back_move_move_5(
+                        vector::<*mut Block, allocator<*mut Block>>::push_back_move_7(
                             &raw mut label_blocks,
                             CfgAssembler::new_block(
                                 Self::assembler(this),
-                                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                                &mut rt::scoped(
+                                    optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT),
+                                )
+                                .0,
                                 false,
                             ),
                         );
                     }
                     let catch_block: optional<*mut Block> = rt::ok!(Self::get_catch_block(this));
-                    {
-                        rt::temp!(t, VectorStringAllocator);
-                        rt::temp!(t_2, VectorBlockPtrAllocator_2);
-                        rt::temp!(t_3, CallCsaMacroAndBranchInstruction);
-                        rt::temp!(t_4, Instruction);
-                        rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                            *t_4.p() = Instruction::new::<CallCsaMacroAndBranchInstruction>({
-                                CallCsaMacroAndBranchInstruction::construct(
-                                    t_3.p(),
-                                    macro_,
-                                    {
-                                        VectorStringAllocator::construct_copy_3(t.p(), &raw const constexpr_arguments);
-                                        t.live()
-                                    },
-                                    return_continuation,
-                                    {
-                                        VectorBlockPtrAllocator_2::construct_copy_2(t_2.p(), &raw const label_blocks);
-                                        t_2.live()
-                                    },
-                                    catch_block,
-                                );
-                                t_3.live()
-                            });
-                            t_4.live()
-                        }));
-                    }
+                    rt::ok!(CfgAssembler::emit(
+                        Self::assembler(this),
+                        &mut rt::scoped(Instruction::new::<CallCsaMacroAndBranchInstruction>(
+                            &mut rt::scoped(CallCsaMacroAndBranchInstruction::new(
+                                macro_,
+                                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                                    &raw const constexpr_arguments
+                                ))
+                                .0,
+                                return_continuation,
+                                &mut rt::scoped(vector::<*mut Block, allocator<*mut Block>>::new_copy_2(
+                                    &raw const label_blocks
+                                ))
+                                .0,
+                                catch_block
+                            ))
+                            .0
+                        ))
+                        .0
+                    ));
                     rt::ok!(Self::generate_catch_block(this, catch_block));
                     for i in 0..label_count {
-                        let label = *VectorLocalLabelBindingPtrAllocator::index(&raw mut (*arguments).labels, i);
-                        let callee_label_parameters: usize = VectorTypePtrAllocator::size(
-                            &raw const (*VectorLabelDeclaration::index_const(
+                        let label = *VectorLocalLabel::index_mut(&raw mut (*arguments).labels, i);
+                        let callee_label_parameters: usize = TypeVector::size(
+                            &raw const (*LabelDeclarationVector::index(
                                 &raw const (*Callable::signature(callable)).labels,
                                 i,
                             ))
                             .types,
                         );
-                        if VectorTypePtrAllocator::size(&raw const (*label).base.parameter_types)
-                            != callee_label_parameters
-                        {
-                            rt::local!(s, basic_stringstream);
-                            basic_stringstream::construct(s);
+                        if TypeVector::size(&raw const (*label).base.parameter_types) != callee_label_parameters {
+                            rt::local!(s, stringstream);
+                            stringstream::construct(s);
                             let _s = rt::guard(s);
                             {
-                                rt::temp!(t, basic_string<i8>);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t, string);
+                                rt::temp!(t_2, string);
                                 print_str(
                                     print_string(
                                         print_str(
@@ -12517,8 +11586,8 @@ impl ImplementationVisitor {
                                                 print_str(
                                                     print_string(
                                                         print_str(
-                                                            (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                                as *mut basic_ostream,
+                                                            (s as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                                as *mut ostream,
                                                             c"label ".as_ptr(),
                                                         ),
                                                         Binding::<LocalLabel>::name(label),
@@ -12528,9 +11597,7 @@ impl ImplementationVisitor {
                                                 {
                                                     to_string_usize(
                                                         t.p(),
-                                                        VectorTypePtrAllocator::size(
-                                                            &raw const (*label).base.parameter_types,
-                                                        ),
+                                                        TypeVector::size(&raw const (*label).base.parameter_types),
                                                     );
                                                     t.live()
                                                 },
@@ -12546,10 +11613,10 @@ impl ImplementationVisitor {
                                 );
                             }
                             {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 {
-                                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                                        basic_stringstream::str(t.p(), s);
+                                    report_error::<*mut string, string>({
+                                        stringstream::str(t.p(), s);
                                         t.live()
                                     });
                                     return rt::nothing();
@@ -12558,17 +11625,17 @@ impl ImplementationVisitor {
                         }
                         CfgAssembler::bind(
                             Self::assembler(this),
-                            *VectorBlockPtrAllocator_2::index(&raw mut label_blocks, i),
+                            *vector::<*mut Block, allocator<*mut Block>>::index_mut(&raw mut label_blocks, i),
                         );
                         {
-                            rt::temp!(t, VectorTypePtrAllocator);
+                            rt::temp!(t, TypeVector);
                             rt::ok!(CfgAssembler::goto_with_preserved_slots(
                                 Self::assembler(this),
                                 (*label).base.block,
-                                VectorTypePtrAllocator::size({
+                                TypeVector::size({
                                     rt::ok!(lower_parameter_types(
                                         t.p(),
-                                        &raw const (*VectorLabelDeclaration::index_const(
+                                        &raw const (*LabelDeclarationVector::index(
                                             &raw const (*Callable::signature(callable)).labels,
                                             i
                                         ))
@@ -12579,18 +11646,14 @@ impl ImplementationVisitor {
                             ));
                         }
                         let mut j: usize = 0;
-                        let range = &raw const (*VectorLabelDeclaration::index_const(
+                        let range = &raw const (*LabelDeclarationVector::index(
                             &raw const (*Callable::signature(callable)).labels,
                             i,
                         ))
                         .types;
-                        for t in rt::values(
-                            VectorTypePtrAllocator::begin_const(range).__i,
-                            VectorTypePtrAllocator::end_const(range).__i,
-                        ) {
-                            let parameter_type =
-                                *VectorTypePtrAllocator::index(&raw mut (*label).base.parameter_types, j);
-                            if !((**(t as *const *const TypeVtable)).is_subtype_of)(t, parameter_type) {
+                        for t in rt::values(TypeVector::begin(range).__i, TypeVector::end(range).__i) {
+                            let parameter_type = *TypeVector::index_mut(&raw mut (*label).base.parameter_types, j);
+                            if !Type::dyn_is_subtype_of(t, parameter_type) {
                                 {
                                     report_error_type_type(
                                         rt::literal(b"mismatch of label parameters (label expects \0"),
@@ -12658,7 +11721,7 @@ impl ImplementationVisitor {
                     let intrinsic: *mut Intrinsic = Intrinsic::dynamic_cast(callable as *mut Declarable);
                     if !intrinsic.is_null() {
                         if eq_str(Callable::external_name(intrinsic as *const Callable), c"%SizeOf".as_ptr()) {
-                            if VectorTypePtrAllocator::size(specialization_types) != 1 {
+                            if TypeVector::size(specialization_types) != 1 {
                                 {
                                     report_error::<*const [i8; 42], *const [i8; 42]>(rt::literal(
                                         b"%SizeOf must take a single type parameter\0",
@@ -12666,24 +11729,16 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            rt::local!(size_string, basic_string<i8>);
-                            <basic_string<i8>>::construct(size_string);
-                            let _size_string = rt::guard(size_string);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            rt::scoped!(string, size_string = string::new());
                             {
-                                rt::local!(size, optional_2<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>);
+                                rt::local!(size, OptionalUsizeTuple);
                                 rt::ok!(size_of_(size, type_));
                                 let _size = rt::guard(size);
-                                if optional_2::<TupleStringBasicStringUsize, OptionalMoveBaseUsizeTuple>::to_bool(size)
-                                {
-                                    <basic_string<i8>>::assign_str_str_2(
-                                        size_string,
-                                        get_1_tuple_ref::<usize, basic_string<i8>>(optional_2::<
-                                            TupleStringBasicStringUsize,
-                                            OptionalMoveBaseUsizeTuple,
-                                        >::deref_mut(
-                                            size
-                                        )),
+                                if OptionalUsizeTuple::to_bool(size) {
+                                    string::assign_str_str_2(
+                                        &raw mut size_string,
+                                        get_1(OptionalUsizeTuple::deref_mut(size)),
                                     );
                                 } else {
                                     {
@@ -12698,13 +11753,13 @@ impl ImplementationVisitor {
                                     }
                                 }
                             }
-                            rt::ok!(cpp_constant(ret, return_type, size_string));
+                            rt::ok!(cpp_constant(ret, return_type, &raw const size_string));
                         } else if eq_str(
                             Callable::external_name(intrinsic as *const Callable),
                             c"%ClassHasMapConstant".as_ptr(),
                         ) {
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
                             if class_type.is_null() {
                                 {
                                     report_error::<*const [i8; 54], *const [i8; 54]>(rt::literal(
@@ -12718,38 +11773,31 @@ impl ImplementationVisitor {
                             // type (e.g. it could be a template), so don't use the template CSA
                             // machinery for accessing the class' map.
                             if {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 !eq(AggregateType::name(class_type as *const AggregateType), {
                                     rt::ok!(Type::get_generated_t_node_type_name(t.p(), class_type as *const Type));
                                     t.live()
                                 })
                             } {
-                                {
-                                    rt::temp!(t, basic_string<i8>);
-                                    VisitResult::construct(ret, return_type, {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t.p(),
-                                            c"false".as_ptr(),
-                                            rt::zeroed!(allocator<i8>),
-                                        );
-                                        t.live()
-                                    });
-                                }
+                                VisitResult::construct(
+                                    ret,
+                                    return_type,
+                                    &rt::scoped(string::with_s(c"false".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                                );
                                 return;
                             } else if GlobalContext::output_rust() {
                                 {
-                                    rt::temp!(t, basic_string<i8>);
-                                    rt::temp!(t_2, basic_string<i8>);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t, string);
+                                    rt::temp!(t_2, string);
+                                    rt::temp!(t_3, string);
                                     VisitResult::construct(ret, return_type, {
-                                        add_move_str(
+                                        add_str_string(
                                             t_3.p(),
                                             {
                                                 RustBorder::typed_function(
                                                     t_2.p(),
                                                     {
-                                                        <basic_string<i8>>::construct_with_s(
-                                                            t.p(),
+                                                        *t.p() = string::with_s(
                                                             c"ClassHasMapConstant".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
                                                         );
@@ -12767,18 +11815,17 @@ impl ImplementationVisitor {
                                 return;
                             } else {
                                 {
-                                    rt::temp!(t, basic_string<i8>);
-                                    rt::temp!(t_2, basic_string<i8>);
-                                    rt::temp!(t_3, basic_string<i8>);
+                                    rt::temp!(t, string);
+                                    rt::temp!(t_2, string);
+                                    rt::temp!(t_3, string);
                                     VisitResult::construct(ret, return_type, {
-                                        add_move_str(
+                                        add_str_string(
                                             t_3.p(),
                                             {
-                                                add_move(
+                                                add_copy(
                                                     t_2.p(),
                                                     {
-                                                        <basic_string<i8>>::construct_with_s(
-                                                            t.p(),
+                                                        *t.p() = string::with_s(
                                                             c"CodeStubAssembler(state_).ClassHasMapConstant<".as_ptr(),
                                                             rt::zeroed!(allocator<i8>),
                                                         );
@@ -12799,7 +11846,7 @@ impl ImplementationVisitor {
                             Callable::external_name(intrinsic as *const Callable),
                             c"%MinInstanceType".as_ptr(),
                         ) {
-                            if VectorTypePtrAllocator::size(specialization_types) != 1 {
+                            if TypeVector::size(specialization_types) != 1 {
                                 {
                                     report_error::<*const [i8; 51], *const [i8; 51]>(rt::literal(
                                         b"%MinInstanceType must take a single type parameter\0",
@@ -12807,8 +11854,8 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
                             if class_type.is_null() {
                                 {
                                     report_error::<*const [i8; 50], *const [i8; 50]>(rt::literal(
@@ -12817,7 +11864,7 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            rt::local!(instance_types, PairStringBasicStringConstStringBasicStringConst);
+                            rt::local!(instance_types, pair<string, string>);
                             rt::ok!(get_class_instance_type_range(instance_types, class_type));
                             let _instance_types = rt::guard(instance_types);
                             rt::ok!(cpp_constant(ret, return_type, &raw const (*instance_types).first));
@@ -12826,7 +11873,7 @@ impl ImplementationVisitor {
                             Callable::external_name(intrinsic as *const Callable),
                             c"%MaxInstanceType".as_ptr(),
                         ) {
-                            if VectorTypePtrAllocator::size(specialization_types) != 1 {
+                            if TypeVector::size(specialization_types) != 1 {
                                 {
                                     report_error::<*const [i8; 51], *const [i8; 51]>(rt::literal(
                                         b"%MaxInstanceType must take a single type parameter\0",
@@ -12834,8 +11881,8 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
                             if class_type.is_null() {
                                 {
                                     report_error::<*const [i8; 50], *const [i8; 50]>(rt::literal(
@@ -12844,7 +11891,7 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            rt::local!(instance_types, PairStringBasicStringConstStringBasicStringConst);
+                            rt::local!(instance_types, pair<string, string>);
                             rt::ok!(get_class_instance_type_range(instance_types, class_type));
                             let _instance_types = rt::guard(instance_types);
                             rt::ok!(cpp_constant(ret, return_type, &raw const (*instance_types).second));
@@ -12853,10 +11900,10 @@ impl ImplementationVisitor {
                             Callable::external_name(intrinsic as *const Callable),
                             c"%RawConstexprCast".as_ptr(),
                         ) {
-                            if VectorTypePtrAllocator::size(
+                            if TypeVector::size(
                                 &raw const (*Callable::signature(intrinsic as *const Callable)).parameter_types.types,
                             ) != 1
-                                || VectorStringAllocator::size(&raw const constexpr_arguments) != 1
+                                || vector::<string, allocator<string>>::size(&raw const constexpr_arguments) != 1
                             {
                                 {
                                     report_error::<*const [i8; 67], *const [i8; 67]>(rt::literal(
@@ -12865,23 +11912,22 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            if !((**(return_type as *const *const TypeVtable)).is_constexpr)(return_type) {
-                                rt::local!(s, basic_stringstream);
-                                basic_stringstream::construct(s);
+                            if !Type::dyn_is_constexpr(return_type) {
+                                rt::local!(s, stringstream);
+                                stringstream::construct(s);
                                 let _s = rt::guard(s);
                                 print_str(
                                     rt::ok!(print_type(
-                                        (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         return_type
                                     )),
                                     c" return type for %RawConstexprCast is not constexpr".as_ptr(),
                                 );
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     {
-                                        report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                                            basic_stringstream::str(t.p(), s);
+                                        report_error::<*mut string, string>({
+                                            stringstream::str(t.p(), s);
                                             t.live()
                                         });
                                         return rt::nothing();
@@ -12890,34 +11936,36 @@ impl ImplementationVisitor {
                             }
                             if GlobalContext::output_rust() {
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     VisitResult::construct(ret, return_type, {
                                         rt::ok!(RustBorder::static_cast(
                                             t.p(),
                                             return_type,
-                                            *VectorTypePtrAllocator::index_const(
+                                            *TypeVector::index(
                                                 &raw const (*Callable::signature(intrinsic as *const Callable))
                                                     .parameter_types
                                                     .types,
                                                 0
                                             ),
-                                            VectorStringAllocator::index(&raw mut constexpr_arguments, 0)
+                                            vector::<string, allocator<string>>::index_mut(
+                                                &raw mut constexpr_arguments,
+                                                0
+                                            )
                                         ));
                                         t.live()
                                     });
                                 }
                                 return;
                             }
-                            rt::local!(result, basic_stringstream);
-                            basic_stringstream::construct(result);
+                            rt::local!(result, stringstream);
+                            stringstream::construct(result);
                             let _result = rt::guard(result);
                             {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 print_str(
                                     print_string(
                                         print_str(
-                                            (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                             c"static_cast<".as_ptr(),
                                         ),
                                         {
@@ -12929,17 +11977,17 @@ impl ImplementationVisitor {
                                 );
                             }
                             print_string(
-                                (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                                VectorStringAllocator::index(&raw mut constexpr_arguments, 0),
+                                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                                vector::<string, allocator<string>>::index_mut(&raw mut constexpr_arguments, 0),
                             );
                             print_str(
-                                (result as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c")".as_ptr(),
                             );
                             {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 VisitResult::construct(ret, return_type, {
-                                    basic_stringstream::str(t.p(), result);
+                                    stringstream::str(t.p(), result);
                                     t.live()
                                 });
                             }
@@ -12948,8 +11996,8 @@ impl ImplementationVisitor {
                             Callable::external_name(intrinsic as *const Callable),
                             c"%IndexedFieldLength".as_ptr(),
                         ) {
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
                             if class_type.is_null() {
                                 {
                                     report_error::<*const [i8; 53], *const [i8; 53]>(rt::literal(
@@ -12959,11 +12007,11 @@ impl ImplementationVisitor {
                                 };
                             }
                             let field: *const Field = {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 rt::ok!(AggregateType::lookup_field(class_type as *const AggregateType, {
                                     unquote_constexpr_string(
                                         t.p(),
-                                        VectorStringAllocator::index(&raw mut constexpr_arguments, 0),
+                                        vector::<string, allocator<string>>::index_mut(&raw mut constexpr_arguments, 0),
                                     );
                                     t.live()
                                 }))
@@ -12982,9 +12030,8 @@ impl ImplementationVisitor {
                             }
                             return;
                         } else if eq_str(Callable::external_name(intrinsic as *const Callable), c"%MakeLazy".as_ptr()) {
-                            if TypeBase::is_struct_type(
-                                *VectorTypePtrAllocator::index_const(specialization_types, 0) as *const TypeBase
-                            ) {
+                            if TypeBase::is_struct_type(*TypeVector::index(specialization_types, 0) as *const TypeBase)
+                            {
                                 {
                                     report_error::<*const [i8; 47], *const [i8; 47]>(rt::literal(
                                         b"%MakeLazy can't use macros that return structs\0",
@@ -12992,34 +12039,35 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            rt::local!(getter_name, basic_string<i8>);
+                            rt::local!(getter_name, string);
                             unquote_constexpr_string(
                                 getter_name,
-                                VectorStringAllocator::index(&raw mut constexpr_arguments, 0),
+                                vector::<string, allocator<string>>::index_mut(&raw mut constexpr_arguments, 0),
                             );
                             let _getter_name = rt::guard(getter_name);
                             // Normally the parser would split namespace names for us, but we
                             // sidestepped it by putting the macro name in a string literal.
                             rt::local!(qualified_getter_name, QualifiedName);
-                            QualifiedName::parse(
-                                qualified_getter_name,
-                                <basic_string<i8>>::to_string_view(getter_name),
-                            );
+                            QualifiedName::parse(qualified_getter_name, string::to_string_view(getter_name));
                             let _qualified_getter_name = rt::guard(qualified_getter_name);
                             // converted_arguments contains all of the arguments to %MakeLazy. We're
                             // looking for a function that takes all but the first.
                             rt::scoped!(Arguments, arguments_to_getter = Arguments::new());
-                            VectorVisitResult::insert_with_last_ptr___wrap_iter_ptr___wrap_iter_2(
+                            vector::<VisitResult, allocator<VisitResult>>::insert_copy_with_last_visit_result(
                                 &raw mut arguments_to_getter.parameters.base,
-                                __wrap_iter::<*const VisitResult>::from_ptr(VectorVisitResult::begin(
+                                __wrap_iter::<*const VisitResult>::from_ptr(vector::<
+                                    VisitResult,
+                                    allocator<VisitResult>,
+                                >::begin_mut(
                                     &raw mut arguments_to_getter.parameters.base,
                                 )),
-                                VectorVisitResult::begin(&raw mut converted_arguments).add(1),
-                                VectorVisitResult::end(&raw mut converted_arguments),
+                                vector::<VisitResult, allocator<VisitResult>>::begin_mut(&raw mut converted_arguments)
+                                    .add(1),
+                                vector::<VisitResult, allocator<VisitResult>>::end_mut(&raw mut converted_arguments),
                             );
                             let callable_macro: *mut Callable = {
-                                rt::temp!(t, VectorDeclarablePtrAllocator);
-                                rt::temp!(t_2, VectorTypePtrAllocator);
+                                rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
+                                rt::temp!(t_2, TypeVector);
                                 rt::ok!(Self::lookup_callable(
                                     this,
                                     qualified_getter_name,
@@ -13029,7 +12077,7 @@ impl ImplementationVisitor {
                                     },
                                     &raw const arguments_to_getter,
                                     {
-                                        *t_2.p() = VectorTypePtrAllocator::new();
+                                        *t_2.p() = TypeVector::new();
                                         t_2.live()
                                     }
                                 ))
@@ -13043,7 +12091,7 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            if !VectorLabelDeclaration::empty(
+                            if !LabelDeclarationVector::empty(
                                 &raw const (*Callable::signature(getter as *const Callable)).labels,
                             ) {
                                 {
@@ -13053,15 +12101,14 @@ impl ImplementationVisitor {
                                     return rt::nothing();
                                 };
                             }
-                            let object = (*Callable::signature(getter as *const Callable)).return_type;
-                            if !((**(object as *const *const TypeVtable)).is_subtype_of)(
-                                object,
-                                *VectorTypePtrAllocator::index_const(specialization_types, 0),
+                            if !Type::dyn_is_subtype_of(
+                                (*Callable::signature(getter as *const Callable)).return_type,
+                                *TypeVector::index(specialization_types, 0),
                             ) {
                                 {
                                     report_error_type::<32, *const Type, 12>(
                                         rt::literal(b"%MakeLazy expected return type \0"),
-                                        *VectorTypePtrAllocator::index_const(specialization_types, 0),
+                                        *TypeVector::index(specialization_types, 0),
                                         rt::literal(b" but found \0"),
                                         (*Callable::signature(getter as *const Callable)).return_type,
                                     );
@@ -13081,19 +12128,22 @@ impl ImplementationVisitor {
                             // arguments again, so that, for example, constexpr arguments can be
                             // coerced to non-constexpr types and put on the stack.
 
-                            rt::scoped!(VectorVisitResult, converted_arguments_for_getter = VectorVisitResult::new());
+                            rt::scoped!(vector<VisitResult, allocator<VisitResult>>, converted_arguments_for_getter = vector::<VisitResult, allocator<VisitResult>>::new());
                             let mut argument_range_for_getter: StackRange =
                                 CfgAssembler::top_range(Self::assembler(this), 0);
-                            rt::scoped!(
-                                VectorStringAllocator,
-                                constexpr_arguments_for_getter = VectorStringAllocator::new()
-                            );
+                            rt::scoped!(vector<string, allocator<string>>, constexpr_arguments_for_getter = vector::<string, allocator<string>>::new());
                             let mut arg_count: usize = 0;
                             for arg in rt::each(
-                                VectorVisitResult::begin(&raw mut arguments_to_getter.parameters.base).__i,
-                                VectorVisitResult::end(&raw mut arguments_to_getter.parameters.base).__i,
+                                vector::<VisitResult, allocator<VisitResult>>::begin_mut(
+                                    &raw mut arguments_to_getter.parameters.base,
+                                )
+                                .__i,
+                                vector::<VisitResult, allocator<VisitResult>>::end_mut(
+                                    &raw mut arguments_to_getter.parameters.base,
+                                )
+                                .__i,
                             ) {
-                                let to_type = *VectorTypePtrAllocator::index_const(
+                                let to_type = *TypeVector::index(
                                     Signature::types(Callable::signature(getter as *const Callable)),
                                     arg_count,
                                 );
@@ -13123,7 +12173,7 @@ impl ImplementationVisitor {
                                     &mut rt::scoped(MakeLazyNodeInstruction::new(
                                         getter,
                                         return_type,
-                                        &mut rt::scoped(VectorStringAllocator::new_move(
+                                        &mut rt::scoped(vector::<string, allocator<string>>::new_move(
                                             &raw mut constexpr_arguments_for_getter
                                         ))
                                         .0
@@ -13140,8 +12190,8 @@ impl ImplementationVisitor {
                             return;
                         } else if eq_str(Callable::external_name(intrinsic as *const Callable), c"%FieldSlice".as_ptr())
                         {
-                            let type_ = *VectorTypePtrAllocator::index_const(specialization_types, 0);
-                            let class_type: *const ClassType = ClassType::dynamic_cast_2(type_ as *const TypeBase);
+                            let type_ = *TypeVector::index(specialization_types, 0);
+                            let class_type: *const ClassType = ClassType::dynamic_cast(type_ as *const TypeBase);
                             if class_type.is_null() {
                                 {
                                     report_error::<*const [i8; 56], *const [i8; 56]>(rt::literal(
@@ -13151,11 +12201,11 @@ impl ImplementationVisitor {
                                 };
                             }
                             let field: *const Field = {
-                                rt::temp!(t, basic_string<i8>);
+                                rt::temp!(t, string);
                                 rt::ok!(AggregateType::lookup_field(class_type as *const AggregateType, {
                                     unquote_constexpr_string(
                                         t.p(),
-                                        VectorStringAllocator::index(&raw mut constexpr_arguments, 0),
+                                        vector::<string, allocator<string>>::index_mut(&raw mut constexpr_arguments, 0),
                                     );
                                     t.live()
                                 }))
@@ -13165,7 +12215,7 @@ impl ImplementationVisitor {
                             } else {
                                 rt::ok!(TypeOracle::get_mutable_slice_type((*field).name_and_type.type_))
                             };
-                            let declared_slice_type = *VectorTypePtrAllocator::index_const(specialization_types, 1);
+                            let declared_slice_type = *TypeVector::index(specialization_types, 1);
                             if expected_slice_type != declared_slice_type {
                                 {
                                     rt::temp!(t, MessageBuilder);
@@ -13200,33 +12250,21 @@ impl ImplementationVisitor {
                             VisitResult::construct_copy(ret, LocationReference::heap_slice(ref_));
                             return;
                         } else {
-                            {
-                                rt::temp!(t, VectorTypePtrAllocator);
-                                rt::temp!(t_2, VectorStringAllocator);
-                                rt::temp!(t_3, CallIntrinsicInstruction);
-                                rt::temp!(t_4, Instruction);
-                                rt::ok!(CfgAssembler::emit(Self::assembler(this), {
-                                    *t_4.p() = Instruction::new::<CallIntrinsicInstruction>({
-                                        CallIntrinsicInstruction::construct(
-                                            t_3.p(),
-                                            intrinsic,
-                                            {
-                                                VectorTypePtrAllocator::construct_copy_2(t.p(), specialization_types);
-                                                t.live()
-                                            },
-                                            {
-                                                VectorStringAllocator::construct_copy_3(
-                                                    t_2.p(),
-                                                    &raw const constexpr_arguments,
-                                                );
-                                                t_2.live()
-                                            },
-                                        );
-                                        t_3.live()
-                                    });
-                                    t_4.live()
-                                }));
-                            }
+                            rt::ok!(CfgAssembler::emit(
+                                Self::assembler(this),
+                                &mut rt::scoped(Instruction::new::<CallIntrinsicInstruction>(
+                                    &mut rt::scoped(CallIntrinsicInstruction::new(
+                                        intrinsic,
+                                        &mut rt::scoped(TypeVector::new_copy_2(specialization_types)).0,
+                                        &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                                            &raw const constexpr_arguments
+                                        ))
+                                        .0
+                                    ))
+                                    .0
+                                ))
+                                .0
+                            ));
                             let return_slot_count: usize = rt::ok!(lowered_slot_count(
                                 (*Callable::signature(intrinsic as *const Callable)).return_type
                             ));
@@ -13250,11 +12288,11 @@ impl ImplementationVisitor {
         this: *mut Self,
         callable_name: *const QualifiedName,
         arguments: *mut Arguments,
-        specialization_types: *const VectorTypePtrAllocator,
+        specialization_types: *const TypeVector,
         is_tailcall: bool,
     ) {
         let callable: *mut Callable = {
-            rt::temp!(t, VectorDeclarablePtrAllocator);
+            rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
             rt::ok!(Self::lookup_callable(
                 this,
                 callable_name,
@@ -13267,21 +12305,18 @@ impl ImplementationVisitor {
             ))
         };
         {
-            rt::temp!(t, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
+            rt::temp!(t, OptionalLocationReference);
             rt::temp!(t_2, Arguments);
             rt::ok!(Self::generate_call_callable(
                 ret,
                 this,
                 callable,
                 {
-                    optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_from_nullopt_t(
-                        t.p(),
-                        NULLOPT,
-                    );
+                    OptionalLocationReference::construct_from_nullopt_t(t.p(), NULLOPT);
                     t.live()
                 },
                 {
-                    Arguments::construct_copy(t_2.p(), arguments);
+                    *t_2.p() = Arguments::new_copy(arguments);
                     t_2.live()
                 },
                 specialization_types,
@@ -13298,11 +12333,13 @@ impl ImplementationVisitor {
     ) {
         rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
         if eq_str(&raw const (*(*(*expr).callee).name).value, c"&".as_ptr())
-            && VectorExpressionPtrAllocator_2::size(&raw const (*expr).arguments) == 1
+            && vector::<*mut Expression, allocator<*mut Expression>>::size(&raw const (*expr).arguments) == 1
         {
-            let loc_expr: *mut LocationExpression = LocationExpression::dynamic_cast(
-                *VectorExpressionPtrAllocator_2::index(&raw mut (*expr).arguments, 0) as *mut AstNode,
-            );
+            let loc_expr: *mut LocationExpression =
+                LocationExpression::dynamic_cast(*vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
+                    &raw mut (*expr).arguments,
+                    0,
+                ) as *mut AstNode);
             if !loc_expr.is_null() {
                 rt::local!(ref_, LocationReference);
                 rt::ok!(Self::get_location_reference(ref_, this, loc_expr as *mut Expression));
@@ -13334,55 +12371,45 @@ impl ImplementationVisitor {
             };
         }
         rt::scoped!(Arguments, arguments = Arguments::new());
-        rt::local!(name, QualifiedName);
-        {
-            rt::temp!(t, VectorStringAllocator);
-            rt::temp!(t_2, basic_string<i8>);
-            QualifiedName::construct_with_namespace_qualification(
-                name,
-                {
-                    VectorStringAllocator::construct_copy_3(
-                        t.p(),
-                        &raw const (*(*expr).callee).namespace_qualification,
-                    );
-                    t.live()
-                },
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*(*expr).callee).name).value);
-                    t_2.live()
-                },
-            );
-        }
-        let _name = rt::guard(name);
-        let mut specialization_types = rt::room!(VectorTypePtrAllocator);
+        rt::scoped!(
+            QualifiedName,
+            name = QualifiedName::with_namespace_qualification(
+                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                    &raw const (*(*expr).callee).namespace_qualification
+                ))
+                .0,
+                &mut rt::scoped(string::new_copy(&raw const (*(*(*expr).callee).name).value)).0
+            )
+        );
+        let mut specialization_types = rt::room!(TypeVector);
         rt::ok!(TypeVisitor::compute_type_vector(
             &raw mut specialization_types,
             &raw const (*(*expr).callee).generic_arguments
         ));
         let _specialization_types = rt::guard(&raw mut specialization_types);
-        let has_template_arguments: bool = !VectorTypePtrAllocator::empty(&raw const specialization_types);
+        let has_template_arguments: bool = !TypeVector::empty(&raw const specialization_types);
         for arg in rt::values(
-            VectorExpressionPtrAllocator_2::begin(&raw mut (*expr).arguments).__i,
-            VectorExpressionPtrAllocator_2::end(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*expr).arguments).__i,
         ) {
             {
                 rt::temp!(t, VisitResult);
-                VectorVisitResult::push_back_move_move_10(&raw mut arguments.parameters.base, {
+                vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut arguments.parameters.base, {
                     rt::ok!(Self::visit_expression(t.p(), this, arg));
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, VectorLocalLabelBindingPtrAllocator);
-            VectorLocalLabelBindingPtrAllocator::assign_move_vector_move(&raw mut arguments.labels, {
+            rt::temp!(t, VectorLocalLabel);
+            VectorLocalLabel::assign_move_move_2(&raw mut arguments.labels, {
                 rt::ok!(Self::labels_from_identifiers(t.p(), this, &raw const (*expr).labels));
                 t.live()
             });
         }
         if !has_template_arguments
-            && VectorStringAllocator::empty(&raw const (*name).namespace_qualification)
-            && rt::ok!(Self::try_lookup_local_value(this, &raw const (*name).name)).to_bool()
+            && vector::<string, allocator<string>>::empty(&raw const name.namespace_qualification)
+            && rt::ok!(Self::try_lookup_local_value(this, &raw const name.name)).to_bool()
         {
             {
                 rt::temp!(t, VisitResult);
@@ -13400,12 +12427,12 @@ impl ImplementationVisitor {
         } else {
             if GlobalContext::collect_language_server_data() {
                 let callable: *mut Callable = {
-                    rt::temp!(t, VectorDeclarablePtrAllocator);
+                    rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
                     rt::ok!(Self::lookup_callable(
                         this,
-                        name,
+                        &raw const name,
                         {
-                            rt::ok!(Declarations::lookup(t.p(), name));
+                            rt::ok!(Declarations::lookup(t.p(), &raw const name));
                             t.live()
                         },
                         &raw const arguments,
@@ -13419,12 +12446,12 @@ impl ImplementationVisitor {
             }
             if GlobalContext::collect_kythe_data() {
                 let callable: *mut Callable = {
-                    rt::temp!(t, VectorDeclarablePtrAllocator);
+                    rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
                     rt::ok!(Self::lookup_callable(
                         this,
-                        name,
+                        &raw const name,
                         {
-                            rt::ok!(Declarations::lookup(t.p(), name));
+                            rt::ok!(Declarations::lookup(t.p(), &raw const name));
                             t.live()
                         },
                         &raw const arguments,
@@ -13435,33 +12462,40 @@ impl ImplementationVisitor {
                 KytheData::add_call(caller, (*(*(*expr).callee).name).base.pos, callable);
             }
             if eq_str(&raw const (*(*(*expr).callee).name).value, c"!".as_ptr())
-                && VectorVisitResult::size(&raw const arguments.parameters.base) == 1
+                && vector::<VisitResult, allocator<VisitResult>>::size(&raw const arguments.parameters.base) == 1
             {
                 Self::propagate_bitfield_mark(
                     this,
-                    *VectorExpressionPtrAllocator_2::index(&raw mut (*expr).arguments, 0),
+                    *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(&raw mut (*expr).arguments, 0),
                     expr as *const Expression,
                 );
             }
             if eq_str(&raw const (*(*(*expr).callee).name).value, c"==".as_ptr())
-                && VectorVisitResult::size(&raw const arguments.parameters.base) == 2
+                && vector::<VisitResult, allocator<VisitResult>>::size(&raw const arguments.parameters.base) == 2
             {
-                let object = VisitResult::type_(VectorVisitResult::index(&raw mut arguments.parameters.base, 0));
-                if ((**(object as *const *const TypeVtable)).is_constexpr)(object) {
+                if Type::dyn_is_constexpr(VisitResult::type_(vector::<VisitResult, allocator<VisitResult>>::index_mut(
+                    &raw mut arguments.parameters.base,
+                    0,
+                ))) {
                     Self::propagate_bitfield_mark(
                         this,
-                        *VectorExpressionPtrAllocator_2::index(&raw mut (*expr).arguments, 1),
+                        *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
+                            &raw mut (*expr).arguments,
+                            1,
+                        ),
                         expr as *const Expression,
                     );
-                } else {
-                    let object_2 = VisitResult::type_(VectorVisitResult::index(&raw mut arguments.parameters.base, 1));
-                    if ((**(object_2 as *const *const TypeVtable)).is_constexpr)(object_2) {
-                        Self::propagate_bitfield_mark(
-                            this,
-                            *VectorExpressionPtrAllocator_2::index(&raw mut (*expr).arguments, 0),
-                            expr as *const Expression,
-                        );
-                    }
+                } else if Type::dyn_is_constexpr(VisitResult::type_(
+                    vector::<VisitResult, allocator<VisitResult>>::index_mut(&raw mut arguments.parameters.base, 1),
+                )) {
+                    Self::propagate_bitfield_mark(
+                        this,
+                        *vector::<*mut Expression, allocator<*mut Expression>>::index_mut(
+                            &raw mut (*expr).arguments,
+                            0,
+                        ),
+                        expr as *const Expression,
+                    );
                 }
             }
             {
@@ -13471,9 +12505,9 @@ impl ImplementationVisitor {
                     rt::ok!(Self::generate_call_qualified_name(
                         t_2.p(),
                         this,
-                        name,
+                        &raw const name,
                         {
-                            Arguments::construct_copy(t.p(), &raw const arguments);
+                            *t.p() = Arguments::new_copy(&raw const arguments);
                             t.live()
                         },
                         &raw const specialization_types,
@@ -13492,10 +12526,8 @@ impl ImplementationVisitor {
     ) {
         rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
         rt::scoped!(Arguments, arguments = Arguments::new());
-        rt::local!(method_name, basic_string<i8>);
-        <basic_string<i8>>::construct_copy(method_name, &raw const (*(*(*expr).method).name).value);
-        let _method_name = rt::guard(method_name);
-        let mut specialization_types = rt::room!(VectorTypePtrAllocator);
+        rt::scoped!(string, method_name = string::new_copy(&raw const (*(*(*expr).method).name).value));
+        let mut specialization_types = rt::room!(TypeVector);
         rt::ok!(TypeVisitor::compute_type_vector(
             &raw mut specialization_types,
             &raw const (*(*expr).method).generic_arguments
@@ -13510,7 +12542,7 @@ impl ImplementationVisitor {
             let _result = rt::guard(result);
             {
                 rt::temp!(t, VisitResult);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, LocationReference);
                 LocationReference::assign_move(target, {
                     LocationReference::temporary_with_temporary(
@@ -13520,11 +12552,7 @@ impl ImplementationVisitor {
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t_2.p(),
-                                c"this parameter".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t_2.p() = string::with_s(c"this parameter".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_2.live()
                         },
                     );
@@ -13532,8 +12560,8 @@ impl ImplementationVisitor {
                 });
             }
         }
-        let target_type: *const AggregateType = optional::<*const AggregateType>::value_or_mut_aggregate_type(
-            &mut Type::aggregate_supertype(*optional::<*const Type>::deref_mut_3(&mut rt::ok!(
+        let target_type: *const AggregateType = optional::<*const AggregateType>::value_or_move_aggregate_type(
+            &mut Type::aggregate_supertype(*optional::<*const Type>::deref_move(&mut rt::ok!(
                 LocationReference::referenced_type(target)
             ))),
             &mut std::ptr::null_mut::<rt::c_void>(),
@@ -13547,42 +12575,35 @@ impl ImplementationVisitor {
             };
         }
         for arg in rt::values(
-            VectorExpressionPtrAllocator_2::begin(&raw mut (*expr).arguments).__i,
-            VectorExpressionPtrAllocator_2::end(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*expr).arguments).__i,
         ) {
             {
                 rt::temp!(t, VisitResult);
-                VectorVisitResult::push_back_move_move_10(&raw mut arguments.parameters.base, {
+                vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut arguments.parameters.base, {
                     rt::ok!(Self::visit_expression(t.p(), this, arg));
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, VectorLocalLabelBindingPtrAllocator);
-            VectorLocalLabelBindingPtrAllocator::assign_move_vector_move(&raw mut arguments.labels, {
+            rt::temp!(t, VectorLocalLabel);
+            VectorLocalLabel::assign_move_move_2(&raw mut arguments.labels, {
                 rt::ok!(Self::labels_from_identifiers(t.p(), this, &raw const (*expr).labels));
                 t.live()
             });
         }
-        let mut argument_types = rt::room!(VectorTypePtrAllocator);
+        let mut argument_types = rt::room!(TypeVector);
         VisitResultVector::compute_type_vector(&raw mut argument_types, &raw const arguments.parameters);
         let _argument_types = rt::guard(&raw mut argument_types);
-        let mut qualified_name = rt::room!(QualifiedName);
-        {
-            rt::temp!(t, basic_string<i8>);
-            QualifiedName::construct(&raw mut qualified_name, {
-                <basic_string<i8>>::construct_copy(t.p(), method_name);
-                t.live()
-            });
-        }
-        let _qualified_name = rt::guard(&raw mut qualified_name);
+        let _qualified_name =
+            rt::scoped(QualifiedName::new(&mut rt::scoped(string::new_copy(&raw const method_name)).0));
         let callable = rt::ok!(Self::lookup_method(
             this,
-            method_name,
+            &raw const method_name,
             target_type,
             &raw const arguments,
-            &rt::scoped(VectorTypePtrAllocator::new()).0
+            &rt::scoped(TypeVector::new()).0
         )) as *mut Callable;
         if GlobalContext::collect_language_server_data() {
             LanguageServerData::add_definition(
@@ -13595,9 +12616,9 @@ impl ImplementationVisitor {
             KytheData::add_call(caller, (*(*(*expr).method).name).base.pos, callable);
         }
         {
-            rt::temp!(t, optional_2<LocationReference, OptionalMoveBaseLocationReference>);
+            rt::temp!(t, OptionalLocationReference);
             rt::temp!(t_2, Arguments);
-            rt::temp!(t_3, VectorTypePtrAllocator);
+            rt::temp!(t_3, TypeVector);
             rt::temp!(t_4, VisitResult);
             rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut scope, {
                 rt::ok!(Self::generate_call_callable(
@@ -13605,18 +12626,15 @@ impl ImplementationVisitor {
                     this,
                     callable,
                     {
-                        optional_2::<LocationReference, OptionalMoveBaseLocationReference>::construct_from_v_ref(
-                            t.p(),
-                            target,
-                        );
+                        OptionalLocationReference::construct_from_v_ref(t.p(), target);
                         t.live()
                     },
                     {
-                        Arguments::construct_copy(t_2.p(), &raw const arguments);
+                        *t_2.p() = Arguments::new_copy(&raw const arguments);
                         t_2.live()
                     },
                     {
-                        *t_3.p() = VectorTypePtrAllocator::new();
+                        *t_3.p() = TypeVector::new();
                         t_3.live()
                     },
                     false
@@ -13633,23 +12651,23 @@ impl ImplementationVisitor {
     ) {
         rt::scoped!(ImplementationVisitorStackScope, scope = ImplementationVisitorStackScope::new(this));
         rt::scoped!(Arguments, arguments = Arguments::new());
-        let mut specialization_types = rt::room!(VectorTypePtrAllocator);
+        let mut specialization_types = rt::room!(TypeVector);
         rt::ok!(TypeVisitor::compute_type_vector(&raw mut specialization_types, &raw const (*expr).generic_arguments));
         let _specialization_types = rt::guard(&raw mut specialization_types);
         for arg in rt::values(
-            VectorExpressionPtrAllocator_2::begin(&raw mut (*expr).arguments).__i,
-            VectorExpressionPtrAllocator_2::end(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::begin_mut(&raw mut (*expr).arguments).__i,
+            vector::<*mut Expression, allocator<*mut Expression>>::end_mut(&raw mut (*expr).arguments).__i,
         ) {
             {
                 rt::temp!(t, VisitResult);
-                VectorVisitResult::push_back_move_move_10(&raw mut arguments.parameters.base, {
+                vector::<VisitResult, allocator<VisitResult>>::push_back_move_10(&raw mut arguments.parameters.base, {
                     rt::ok!(Self::visit_expression(t.p(), this, arg));
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_3, Arguments);
             rt::temp!(t_2, VisitResult);
             rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut scope, {
@@ -13657,11 +12675,11 @@ impl ImplementationVisitor {
                     t_2.p(),
                     this,
                     {
-                        <basic_string<i8>>::construct_copy(t.p(), &raw const (*(*expr).name).value);
+                        *t.p() = string::new_copy(&raw const (*(*expr).name).value);
                         t.live()
                     },
                     {
-                        Arguments::construct_copy(t_3.p(), &raw const arguments);
+                        *t_3.p() = Arguments::new_copy(&raw const arguments);
                         t_3.live()
                     },
                     &raw const specialization_types,
@@ -13683,12 +12701,11 @@ impl ImplementationVisitor {
 
     pub unsafe fn generate_bool_constant(ret: *mut VisitResult, this: *mut Self, constant: bool) {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, VisitResult);
             rt::ok!(Self::generate_implicit_convert(ret, this, rt::ok!(TypeOracle::get_bool_type()), {
                 VisitResult::construct(t_2.p(), rt::ok!(TypeOracle::get_constexpr_bool_type()), {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
+                    *t.p() = string::with_s(
                         if constant { c"true".as_ptr() } else { c"false".as_ptr() },
                         rt::zeroed!(allocator<i8>),
                     );
@@ -13756,54 +12773,38 @@ impl ImplementationVisitor {
             rt::ok!(TypeOracle::implicitly_convertable_from(destination_type, VisitResult::type_(source)));
         if from.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_3, [VisitResult; 1]);
                 rt::temp!(t_4, Arguments);
                 let mut t_5 = rt::room!([*const Type; 2]);
-                rt::temp!(t_6, VectorTypePtrAllocator);
+                rt::temp!(t_6, TypeVector);
                 rt::temp!(t_2, VisitResult);
                 rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut scope, {
                     rt::ok!(Self::generate_call(
                         t_2.p(),
                         this,
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                *FROM_CONSTEXPR_MACRO_NAME.p(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(*FROM_CONSTEXPR_MACRO_NAME.p(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            {
-                                let v = t_4.p();
-                                VisitResultVector::construct(
-                                    &raw mut (*v).parameters,
-                                    initializer_list::<VisitResult> {
-                                        __begin: {
-                                            let a = t_3.p() as *mut VisitResult;
-                                            VisitResult::construct_copy(a, source);
-                                            t_3.live()
-                                        } as *const VisitResult,
-                                        __size: 1,
+                            *t_4.p() = Arguments {
+                                parameters: VisitResultVector::from_visit_result(initializer_list::<VisitResult>::of(
+                                    {
+                                        let a = t_3.p() as *mut VisitResult;
+                                        VisitResult::construct_copy(a, source);
+                                        t_3.live()
                                     },
-                                );
-
-                                (*v).labels = VectorLocalLabelBindingPtrAllocator::new();
-                            }
+                                )),
+                                labels: VectorLocalLabel::new(),
+                            };
                             t_4.live()
                         },
                         {
-                            VectorTypePtrAllocator::construct_from_initializer_list_ptr_initializer_list(
-                                t_6.p(),
-                                initializer_list::<*const Type> {
-                                    __begin: {
-                                        t_5 = [destination_type, *optional::<*const Type>::deref_mut(&raw mut from)];
-                                        &raw const t_5
-                                    } as *const *const Type,
-                                    __size: 2,
-                                },
-                            );
+                            *t_6.p() = TypeVector::from_initializer_list_ptr(initializer_list::<*const Type>::of({
+                                t_5 = [destination_type, *optional::<*const Type>::deref_mut(&raw mut from)];
+                                &raw const t_5
+                            }));
                             t_6.live()
                         },
                         false
@@ -13815,7 +12816,7 @@ impl ImplementationVisitor {
             if !VisitResult::is_on_stack(source) {
                 if GlobalContext::output_rust() {
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         rt::temp!(t_2, VisitResult);
                         rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut scope, {
                             VisitResult::construct(t_2.p(), destination_type, {
@@ -13836,26 +12837,25 @@ impl ImplementationVisitor {
                 // C++ conversion is not as implicit as the torque one (in particular,
                 // `enum class` to its underlying type).
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_4, basic_string<i8>);
-                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, string);
                     rt::temp!(t_6, VisitResult);
                     rt::ok!(ImplementationVisitorStackScope::yield_(ret, &raw mut scope, {
                         VisitResult::construct(t_6.p(), destination_type, {
-                            add_move_str(
+                            add_str_string(
                                 t_5.p(),
                                 {
-                                    add_move(
+                                    add_copy(
                                         t_4.p(),
                                         {
-                                            add_move_str(
+                                            add_str_string(
                                                 t_3.p(),
                                                 {
-                                                    add_str_move(t_2.p(), c"CastIfEnumClass<".as_ptr(), {
-                                                        rt::ok!(((**(destination_type as *const *const TypeVtable))
-                                                            .get_constexpr_generated_type_name)(
+                                                    add_str(t_2.p(), c"CastIfEnumClass<".as_ptr(), {
+                                                        rt::ok!(Type::dyn_get_constexpr_generated_type_name(
                                                             t.p(),
                                                             destination_type
                                                         ));
@@ -13891,18 +12891,18 @@ impl ImplementationVisitor {
                 return;
             }
         } else {
-            rt::local!(s, basic_stringstream);
-            basic_stringstream::construct(s);
+            rt::local!(s, stringstream);
+            stringstream::construct(s);
             let _s = rt::guard(s);
             let top_type: *const TopType = TopType::dynamic_cast(VisitResult::type_(source) as *const TypeBase);
             if !top_type.is_null() {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_string(
                         print_str(
                             rt::ok!(print_type(
                                 print_str(
-                                    (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                    (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"undefined expression of type ".as_ptr()
                                 ),
                                 destination_type
@@ -13920,7 +12920,7 @@ impl ImplementationVisitor {
                     print_str(
                         rt::ok!(print_type(
                             print_str(
-                                (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"cannot use expression of type ".as_ptr()
                             ),
                             VisitResult::type_(source)
@@ -13931,10 +12931,10 @@ impl ImplementationVisitor {
                 ));
             }
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 {
-                    report_error::<*mut basic_string<i8>, basic_string<i8>>({
-                        basic_stringstream::str(t.p(), s);
+                    report_error::<*mut string, string>({
+                        stringstream::str(t.p(), s);
                         t.live()
                     });
                     return rt::nothing();
@@ -13959,17 +12959,13 @@ impl ImplementationVisitor {
         ))
     }
 
-    pub unsafe fn labels_from_identifiers(
-        ret: *mut VectorLocalLabelBindingPtrAllocator,
-        this: *mut Self,
-        names: *const VectorIdentifier_2,
-    ) {
-        *ret = VectorLocalLabelBindingPtrAllocator::new();
+    pub unsafe fn labels_from_identifiers(ret: *mut VectorLocalLabel, this: *mut Self, names: *const NameVector) {
+        *ret = VectorLocalLabel::new();
         let _result = rt::guard(ret);
-        VectorLocalLabelBindingPtrAllocator::reserve_4(ret, VectorIdentifier_2::size(names));
-        for name in rt::each(VectorIdentifier_2::begin_const(names).__i, VectorIdentifier_2::end_const(names).__i) {
+        VectorLocalLabel::reserve_5(ret, NameVector::size(names));
+        for name in rt::each(NameVector::begin(names).__i, NameVector::end(names).__i) {
             let label: *mut Binding<LocalLabel> = rt::ok!(Self::lookup_label(this, &raw const (**name).value));
-            VectorLocalLabelBindingPtrAllocator::push_back_4(ret, label);
+            VectorLocalLabel::push_back_copy_5(ret, label);
             // Link up labels in "otherwise" part of the call expression with
             // either the label in the signature of the calling macro or the label
             // block ofa surrounding "try".
@@ -13987,27 +12983,31 @@ impl ImplementationVisitor {
     pub unsafe fn lower_parameter(
         this: *mut Self,
         type_: *const Type,
-        parameter_name: *const basic_string<i8>,
-        lowered_parameters: *mut Stack<basic_string<i8>>,
+        parameter_name: *const string,
+        lowered_parameters: *mut Stack<string>,
     ) -> StackRange {
         let mut struct_type: optional<*const StructType> = Type::struct_supertype(type_);
         if struct_type.to_bool() {
-            let mut range: StackRange = Stack::<basic_string<i8>>::top_range(lowered_parameters, 0);
-            let range_2: *const VectorField = rt::ok!(AggregateType::fields(
-                *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
-            ));
-            for field in rt::each(VectorField::begin_const(range_2).__i, VectorField::end_const(range_2).__i) {
+            let mut range: StackRange = Stack::<string>::top_range(lowered_parameters, 0);
+            let range_2: *const vector<Field, allocator<Field>> =
+                rt::ok!(AggregateType::fields(
+                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
+                ));
+            for field in rt::each(
+                vector::<Field, allocator<Field>>::begin(range_2).__i,
+                vector::<Field, allocator<Field>>::end(range_2).__i,
+            ) {
                 let parameter_range: StackRange = {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
                     rt::ok!(Self::lower_parameter(
                         this,
                         (*field).name_and_type.type_,
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), parameter_name, c".".as_ptr());
+                                    add_copy_copy_str(t.p(), parameter_name, c".".as_ptr());
                                     t.live()
                                 },
                                 &raw const (*field).name_and_type.name,
@@ -14021,48 +13021,46 @@ impl ImplementationVisitor {
             }
             range
         } else {
-            {
-                rt::temp!(t, basic_string<i8>);
-                Stack::<basic_string<i8>>::push(lowered_parameters, {
-                    <basic_string<i8>>::construct_copy(t.p(), parameter_name);
-                    t.live()
-                });
-            }
-            Stack::<basic_string<i8>>::top_range(lowered_parameters, 1)
+            Stack::<string>::push(lowered_parameters, &mut rt::scoped(string::new_copy(parameter_name)).0);
+            Stack::<string>::top_range(lowered_parameters, 1)
         }
     }
 
     pub unsafe fn lower_label_parameter(
         this: *mut Self,
         type_: *const Type,
-        parameter_name: *const basic_string<i8>,
-        lowered_parameters: *mut VectorStringAllocator,
+        parameter_name: *const string,
+        lowered_parameters: *mut vector<string, allocator<string>>,
     ) {
         let mut struct_type: optional<*const StructType> = Type::struct_supertype(type_);
         if struct_type.to_bool() {
-            let range: *const VectorField = rt::ok!(AggregateType::fields(*optional::<*const StructType>::deref_mut(
-                &raw mut struct_type
-            ) as *const AggregateType));
-            for field in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+            let range: *const vector<Field, allocator<Field>> =
+                rt::ok!(AggregateType::fields(
+                    *optional::<*const StructType>::deref_mut(&raw mut struct_type) as *const AggregateType
+                ));
+            for field in rt::each(
+                vector::<Field, allocator<Field>>::begin(range).__i,
+                vector::<Field, allocator<Field>>::end(range).__i,
+            ) {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_3, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t, string);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_4, string);
                     rt::ok!(Self::lower_label_parameter(
                         this,
                         (*field).name_and_type.type_,
                         {
-                            add_move_str(
+                            add_str_string(
                                 t_4.p(),
                                 {
-                                    add_move(
+                                    add_copy(
                                         t_2.p(),
                                         {
-                                            add_move_str(
+                                            add_str_string(
                                                 t_3.p(),
                                                 {
-                                                    add_str(t.p(), c"&((*".as_ptr(), parameter_name);
+                                                    add_str_copy(t.p(), c"&((*".as_ptr(), parameter_name);
                                                     t.live()
                                                 },
                                                 c").".as_ptr(),
@@ -14082,35 +13080,31 @@ impl ImplementationVisitor {
                 }
             }
         } else {
-            VectorStringAllocator::push_back_string_basic_string(lowered_parameters, parameter_name);
+            vector::<string, allocator<string>>::push_back_copy_string_basic_string(lowered_parameters, parameter_name);
         }
     }
 
-    pub unsafe fn external_label_name(
-        ret: *mut basic_string<i8>,
-        this: *mut Self,
-        label_name: *const basic_string<i8>,
-    ) {
-        add_str(ret, c"label_".as_ptr(), label_name);
+    pub unsafe fn external_label_name(ret: *mut string, this: *mut Self, label_name: *const string) {
+        add_str_copy(ret, c"label_".as_ptr(), label_name);
     }
 
     pub unsafe fn external_label_parameter_name(
-        ret: *mut basic_string<i8>,
+        ret: *mut string,
         this: *mut Self,
-        label_name: *const basic_string<i8>,
+        label_name: *const string,
         i: usize,
     ) {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            add_move_move(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            add(
                 ret,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_2.p(),
                         {
-                            add_str(t.p(), c"label_".as_ptr(), label_name);
+                            add_str_copy(t.p(), c"label_".as_ptr(), label_name);
                             t.live()
                         },
                         c"_parameter_".as_ptr(),
@@ -14125,45 +13119,25 @@ impl ImplementationVisitor {
         }
     }
 
-    pub unsafe fn external_parameter_name(ret: *mut basic_string<i8>, this: *mut Self, name: *const basic_string<i8>) {
-        {
-            rt::temp!(t, basic_string<i8>);
-            add_move(
-                ret,
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"p_".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                name,
-            );
-        }
+    pub unsafe fn external_parameter_name(ret: *mut string, this: *mut Self, name: *const string) {
+        add_copy(ret, &mut rt::scoped(string::with_s(c"p_".as_ptr(), rt::zeroed!(allocator<i8>))).0, name);
     }
 }
 
 /// Determine if a callable should be considered as an overload.
-pub unsafe fn is_compatible_signature(
-    sig: *const Signature,
-    types: *const VectorTypePtrAllocator,
-    label_count: usize,
-) -> bool {
+pub unsafe fn is_compatible_signature(sig: *const Signature, types: *const TypeVector, label_count: usize) -> bool {
     let mut i: __wrap_iter<*const *const Type> =
-        VectorTypePtrAllocator::begin_const(&raw const (*sig).parameter_types.types)
-            .add((*sig).implicit_count as isize);
-    if VectorTypePtrAllocator::size(&raw const (*sig).parameter_types.types).wrapping_sub((*sig).implicit_count)
-        > VectorTypePtrAllocator::size(types)
+        TypeVector::begin(&raw const (*sig).parameter_types.types).add((*sig).implicit_count as isize);
+    if TypeVector::size(&raw const (*sig).parameter_types.types).wrapping_sub((*sig).implicit_count)
+        > TypeVector::size(types)
     {
         return false;
     }
-    if VectorLabelDeclaration::size(&raw const (*sig).labels) != label_count {
+    if LabelDeclarationVector::size(&raw const (*sig).labels) != label_count {
         return false;
     }
-    for current in
-        rt::values(VectorTypePtrAllocator::begin_const(types).__i, VectorTypePtrAllocator::end_const(types).__i)
-    {
-        if eq_wrap_iter_wrap_iter::<*const Type>(
-            i,
-            VectorTypePtrAllocator::end_const(&raw const (*sig).parameter_types.types),
-        ) {
+    for current in rt::values(TypeVector::begin(types).__i, TypeVector::end(types).__i) {
+        if eq_wrap_iter_wrap_iter::<*const Type>(i, TypeVector::end(&raw const (*sig).parameter_types.types)) {
             if !(*sig).parameter_types.var_args {
                 return false;
             }
@@ -14182,18 +13156,16 @@ pub unsafe fn is_compatible_signature(
 
 impl ImplementationVisitor {
     pub unsafe fn get_catch_block(this: *mut Self) -> optional<*mut Block> {
-        let mut catch_block: optional<*mut Block> = optional::<*mut Block>::new_4();
-        if {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(Self::try_lookup_label(this, {
-                <basic_string<i8>>::construct_with_s(t.p(), *CATCH_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                t.live()
-            }))
-            .to_bool()
-        } {
+        let mut catch_block: optional<*mut Block> = optional::<*mut Block>::new_2();
+        if rt::ok!(Self::try_lookup_label(
+            this,
+            &rt::scoped(string::with_s(*CATCH_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0
+        ))
+        .to_bool()
+        {
             catch_block = optional::<*mut Block>::from_v(CfgAssembler::new_block(
                 Self::assembler(this),
-                &mut rt::scoped(OptionalTypePtrStack::from_nullopt_t(NULLOPT)).0,
+                &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_nullopt_t(NULLOPT)).0,
                 true,
             ));
         }
@@ -14202,13 +13174,10 @@ impl ImplementationVisitor {
 
     pub unsafe fn generate_catch_block(this: *mut Self, mut catch_block: optional<*mut Block>) {
         if catch_block.to_bool() {
-            let mut catch_handler: optional<*mut Binding<LocalLabel>> = {
-                rt::temp!(t, basic_string<i8>);
-                rt::ok!(Self::try_lookup_label(this, {
-                    <basic_string<i8>>::construct_with_s(t.p(), *CATCH_LABEL_NAME.p(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                }))
-            };
+            let mut catch_handler: optional<*mut Binding<LocalLabel>> = rt::ok!(Self::try_lookup_label(
+                this,
+                &rt::scoped(string::with_s(*CATCH_LABEL_NAME.p(), rt::zeroed!(allocator<i8>))).0
+            ));
             // Reset the local scopes to prevent the macro calls below from using the
             // current catch handler.
             rt::local!(bindings_managers_scope, BindingsManagersScope);
@@ -14217,63 +13186,53 @@ impl ImplementationVisitor {
             if rt::ok!(CfgAssembler::current_block_is_complete(Self::assembler(this))) {
                 CfgAssembler::bind(Self::assembler(this), *optional::<*mut Block>::deref_mut(&raw mut catch_block));
                 {
-                    rt::temp!(t, [basic_string<i8>; 1]);
-                    rt::temp!(t_4, VectorStringAllocator);
-                    rt::temp!(t_5, basic_string<i8>);
-                    rt::temp!(t_3, QualifiedName);
-                    rt::temp!(t_6, Arguments);
-                    rt::temp!(t_7, VectorTypePtrAllocator);
-                    rt::temp!(t_2, VisitResult);
+                    rt::temp!(t, [string; 1]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_4, QualifiedName);
+                    rt::temp!(t_5, Arguments);
+                    rt::temp!(t_6, TypeVector);
+                    rt::temp!(t_7, VisitResult);
                     rt::ok!(Self::generate_call_qualified_name(
-                        t_2.p(),
+                        t_7.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_3.p(),
+                            *t_4.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_4.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
-                                    t_4.live()
+                                            }),
+                                        );
+                                    t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_5.p(),
+                                    *t_3.p() = string::with_s(
                                         c"GetAndResetPendingMessage".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
-                                    t_5.live()
+                                    t_3.live()
                                 },
                             );
-                            t_3.live()
+                            t_4.live()
                         },
                         {
-                            *t_6.p() = Arguments {
-                                parameters: VisitResultVector::new(),
-                                labels: VectorLocalLabelBindingPtrAllocator::new(),
-                            };
+                            *t_5.p() =
+                                Arguments { parameters: VisitResultVector::new(), labels: VectorLocalLabel::new() };
+                            t_5.live()
+                        },
+                        {
+                            *t_6.p() = TypeVector::new();
                             t_6.live()
-                        },
-                        {
-                            *t_7.p() = VectorTypePtrAllocator::new();
-                            t_7.live()
                         },
                         false
                     ));
-                    t_2.live();
+                    t_7.live();
                 }
                 rt::ok!(CfgAssembler::goto_with_preserved_slots(
                     Self::assembler(this),
@@ -14289,41 +13248,33 @@ impl ImplementationVisitor {
                 );
                 let _temp = rt::guard(temp);
                 {
-                    rt::temp!(t, [basic_string<i8>; 1]);
-                    rt::temp!(t_2, VectorStringAllocator);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t, [string; 1]);
+                    rt::temp!(t_2, vector<string, allocator<string>>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, QualifiedName);
                     rt::temp!(t_5, Arguments);
-                    rt::temp!(t_6, VectorTypePtrAllocator);
+                    rt::temp!(t_6, TypeVector);
                     rt::temp!(t_7, VisitResult);
                     rt::ok!(Self::generate_call_qualified_name(
                         t_7.p(),
                         this,
                         {
-                            QualifiedName::construct_with_namespace_qualification(
-                                t_4.p(),
+                            *t_4.p() = QualifiedName::with_namespace_qualification(
                                 {
-                                    VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                                        t_2.p(),
-                                        initializer_list::<basic_string<i8>> {
-                                            __begin: {
-                                                let a = t.p() as *mut basic_string<i8>;
-                                                <basic_string<i8>>::construct_with_s(
-                                                    a,
+                                    *t_2.p() =
+                                        vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(
+                                            initializer_list::<string>::of({
+                                                *t.p() = [string::with_s(
                                                     *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
                                                     rt::zeroed!(allocator<i8>),
-                                                );
+                                                )];
                                                 t.live()
-                                            }
-                                                as *const basic_string<i8>,
-                                            __size: 1,
-                                        },
-                                    );
+                                            }),
+                                        );
                                     t_2.live()
                                 },
                                 {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t_3.p(),
+                                    *t_3.p() = string::with_s(
                                         c"GetAndResetPendingMessage".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
@@ -14333,14 +13284,12 @@ impl ImplementationVisitor {
                             t_4.live()
                         },
                         {
-                            *t_5.p() = Arguments {
-                                parameters: VisitResultVector::new(),
-                                labels: VectorLocalLabelBindingPtrAllocator::new(),
-                            };
+                            *t_5.p() =
+                                Arguments { parameters: VisitResultVector::new(), labels: VectorLocalLabel::new() };
                             t_5.live()
                         },
                         {
-                            *t_6.p() = VectorTypePtrAllocator::new();
+                            *t_6.p() = TypeVector::new();
                             t_6.live()
                         },
                         false
@@ -14363,18 +13312,18 @@ impl ImplementationVisitor {
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
         let _current_callable = rt::guard(current_callable);
-        let all_declarables: *const VectorDeclarableUniquePtrAllocator = GlobalContext::all_declarables();
+        let all_declarables: *const VectorDeclarable = GlobalContext::all_declarables();
         // This has to be an index-based loop because all_declarables can be extended
         // during the loop.
         let mut i: usize = 0;
-        while i < VectorDeclarableUniquePtrAllocator::size(all_declarables) {
+        while i < VectorDeclarable::size(all_declarables) {
             'tried: {
                 'caught: {
                     rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
                     rt::ok!(
                         Self::visit_declarable(
                             this,
-                            (*VectorDeclarableUniquePtrAllocator::index_const(all_declarables, i)).get(),
+                            (*VectorDeclarable::index(all_declarables, i)).get(),
                             optional::<SourceId>::new()
                         ),
                         break 'caught
@@ -14406,10 +13355,8 @@ impl ImplementationVisitor {
                     rt::ok!(
                         Self::visit_declarable(
                             this,
-                            (*VectorTorqueMacro::index_const(cc_debug_macros, i)).first as *mut Declarable,
-                            optional::<SourceId>::from_v_2(
-                                (*VectorTorqueMacro::index_const(cc_debug_macros, i)).second
-                            )
+                            (*VectorTorqueMacro::index(cc_debug_macros, i)).first as *mut Declarable,
+                            optional::<SourceId>::from_v_2((*VectorTorqueMacro::index(cc_debug_macros, i)).second)
                         ),
                         break 'caught
                     );
@@ -14430,7 +13377,7 @@ impl ImplementationVisitor {
 
     pub unsafe fn visit_declarable(this: *mut Self, declarable: *mut Declarable, mut file: optional<SourceId>) {
         rt::local!(current_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_6(
+        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
             current_scope,
             Declarable::parent_scope(declarable),
         );
@@ -14442,7 +13389,7 @@ impl ImplementationVisitor {
         );
         let _current_source_position = rt::guard(current_source_position);
         rt::local!(current_file_streams, ContextualVariableScope<CurrentFileStreams, *mut PerFileStreams>);
-        ContextualVariableScope::<CurrentFileStreams, *mut PerFileStreams>::construct_6(
+        ContextualVariableScope::<CurrentFileStreams, *mut PerFileStreams>::construct_5(
             current_file_streams,
             GlobalContext::generated_per_file(if file.to_bool() {
                 *optional::<SourceId>::deref_mut(&raw mut file)
@@ -14485,26 +13432,26 @@ impl ImplementationVisitor {
     }
 }
 
-pub unsafe fn machine_type_string(ret: *mut basic_string<i8>, type_: *const Type) {
-    if ((**(type_ as *const *const TypeVtable)).is_subtype_of)(type_, rt::ok!(TypeOracle::get_smi_type())) {
-        <basic_string<i8>>::construct_with_s(ret, c"MachineType::TaggedSigned()".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn machine_type_string(ret: *mut string, type_: *const Type) {
+    if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_smi_type())) {
+        *ret = string::with_s(c"MachineType::TaggedSigned()".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    if ((**(type_ as *const *const TypeVtable)).is_subtype_of)(type_, rt::ok!(TypeOracle::get_heap_object_type())) {
-        <basic_string<i8>>::construct_with_s(ret, c"MachineType::TaggedPointer()".as_ptr(), rt::zeroed!(allocator<i8>));
+    if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_heap_object_type())) {
+        *ret = string::with_s(c"MachineType::TaggedPointer()".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    if ((**(type_ as *const *const TypeVtable)).is_subtype_of)(type_, rt::ok!(TypeOracle::get_tagged_type())) {
-        <basic_string<i8>>::construct_with_s(ret, c"MachineType::AnyTagged()".as_ptr(), rt::zeroed!(allocator<i8>));
+    if Type::dyn_is_subtype_of(type_, rt::ok!(TypeOracle::get_tagged_type())) {
+        *ret = string::with_s(c"MachineType::AnyTagged()".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str_string(
             ret,
             {
-                add_str_move(t_2.p(), c"MachineTypeOf<".as_ptr(), {
+                add_str(t_2.p(), c"MachineTypeOf<".as_ptr(), {
                     rt::ok!(Type::get_generated_t_node_type_name(t.p(), type_));
                     t.live()
                 });
@@ -14518,55 +13465,42 @@ pub unsafe fn machine_type_string(ret: *mut basic_string<i8>, type_: *const Type
 impl ImplementationVisitor {
     pub unsafe fn generate_builtin_definitions_and_interface_descriptors(
         this: *mut Self,
-        output_directory: *const basic_string<i8>,
+        output_directory: *const string,
     ) {
-        rt::local!(builtin_definitions, basic_stringstream);
-        basic_stringstream::construct(builtin_definitions);
+        rt::local!(builtin_definitions, stringstream);
+        stringstream::construct(builtin_definitions);
         let _builtin_definitions = rt::guard(builtin_definitions);
-        rt::local!(builtin_definitions_file_name, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            builtin_definitions_file_name,
-            c"builtin-definitions.h".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            builtin_definitions_file_name =
+                string::with_s(c"builtin-definitions.h".as_ptr(), rt::zeroed!(allocator<i8>))
         );
-        let _builtin_definitions_file_name = rt::guard(builtin_definitions_file_name);
         // This file contains plain interface descriptor definitions and has to be
         // included in the middle of interface-descriptors.h. Thus it is not a normal
         // header file and uses the .inc suffix instead of the .h suffix.
-        rt::local!(interface_descriptors, basic_stringstream);
-        basic_stringstream::construct(interface_descriptors);
+        rt::local!(interface_descriptors, stringstream);
+        stringstream::construct(interface_descriptors);
         let _interface_descriptors = rt::guard(interface_descriptors);
-        rt::local!(interface_descriptors_file_name, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            interface_descriptors_file_name,
-            c"interface-descriptors.inc".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            interface_descriptors_file_name =
+                string::with_s(c"interface-descriptors.inc".as_ptr(), rt::zeroed!(allocator<i8>))
         );
-        let _interface_descriptors_file_name = rt::guard(interface_descriptors_file_name);
         {
             rt::local!(builtin_definitions_include_guard, utils::IncludeGuardScope);
-            {
-                rt::temp!(t, basic_string<i8>);
-                utils::IncludeGuardScope::construct(
-                    builtin_definitions_include_guard,
-                    (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    {
-                        <basic_string<i8>>::construct_copy(t.p(), builtin_definitions_file_name);
-                        t.live()
-                    },
-                );
-            }
+            utils::IncludeGuardScope::construct(
+                builtin_definitions_include_guard,
+                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                &mut rt::scoped(string::new_copy(&raw const builtin_definitions_file_name)).0,
+            );
             let _builtin_definitions_include_guard = rt::guard(builtin_definitions_include_guard);
             print_str(
-                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n#define BUILTIN_LIST_FROM_TORQUE(CPP, TFJ_TSA, TFJ, TFC_TSA, TFC, TFS, TFH, ASM) \\\n".as_ptr(),
             );
             {
-                let range: *const VectorDeclarableUniquePtrAllocator = GlobalContext::all_declarables();
-                for declarable in rt::each(
-                    VectorDeclarableUniquePtrAllocator::begin_const(range).__i,
-                    VectorDeclarableUniquePtrAllocator::end_const(range).__i,
-                ) {
+                let range: *const VectorDeclarable = GlobalContext::all_declarables();
+                for declarable in rt::each(VectorDeclarable::begin(range).__i, VectorDeclarable::end(range).__i) {
                     let builtin: *mut Builtin = Builtin::dynamic_cast((*declarable).get());
                     if builtin.is_null() || Callable::is_external(builtin as *const Callable) {
                         continue;
@@ -14576,8 +13510,8 @@ impl ImplementationVisitor {
                             print_str(
                                 print_string(
                                     print_str(
-                                        (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c"TFC(".as_ptr(),
                                     ),
                                     Callable::external_name(builtin as *const Callable),
@@ -14587,8 +13521,8 @@ impl ImplementationVisitor {
                             Callable::external_name(builtin as *const Callable),
                         );
                         if !Builtin::has_custom_interface_descriptor(builtin) {
-                            let mut descriptor_name = rt::room!(basic_string<i8>);
-                            add_str_string(
+                            let mut descriptor_name = rt::room!(string);
+                            add_copy_copy_str(
                                 &raw mut descriptor_name,
                                 Callable::external_name(builtin as *const Callable),
                                 c"Descriptor".as_ptr(),
@@ -14598,7 +13532,7 @@ impl ImplementationVisitor {
                                 Callable::signature(builtin as *const Callable)
                             ));
                             let first_non_context_parameter = if has_context_parameter { 1i32 } else { 0i32 } as usize;
-                            rt::local!(return_types, VectorTypePtrAllocator);
+                            rt::local!(return_types, TypeVector);
                             rt::ok!(lower_type(
                                 return_types,
                                 (*Callable::signature(builtin as *const Callable)).return_type
@@ -14610,8 +13544,8 @@ impl ImplementationVisitor {
                                         print_string(
                                             print_str(
                                                 (interface_descriptors as *mut u8)
-                                                    .add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                    .add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 c"class ".as_ptr(),
                                             ),
                                             &raw const descriptor_name,
@@ -14623,56 +13557,52 @@ impl ImplementationVisitor {
                                 c"> {\n".as_ptr(),
                             );
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c" public:\n".as_ptr(),
                             );
                             // Currently, no torque-defined builtins are directly exposed to
                             // objects inside the sandbox via the code pointer table.
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c"  INTERNAL_DESCRIPTOR()\n".as_ptr(),
                             );
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c"  SANDBOXING_MODE(kSandboxed)\n".as_ptr(),
                             );
                             if has_context_parameter {
                                 print_str(
-                                    (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                        as *mut ostream,
                                     c"  DEFINE_RESULT_AND_PARAMETERS(".as_ptr(),
                                 );
                             } else {
                                 print_str(
-                                    (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                        as *mut ostream,
                                     c"  DEFINE_RESULT_AND_PARAMETERS_NO_CONTEXT(".as_ptr(),
                                 );
                             }
-                            basic_ostream::shl_usize(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
-                                VectorTypePtrAllocator::size(return_types),
+                            ostream::shl_usize(
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
+                                TypeVector::size(return_types),
                             );
                             {
                                 let mut i = first_non_context_parameter;
-                                while i < VectorIdentifier_2::size(Callable::parameter_names(
-                                    builtin as *const Callable,
-                                )) {
-                                    let parameter = *VectorIdentifier_2::index_const(
-                                        Callable::parameter_names(builtin as *const Callable),
-                                        i,
-                                    );
+                                while i < NameVector::size(Callable::parameter_names(builtin as *const Callable)) {
+                                    let parameter =
+                                        *NameVector::index(Callable::parameter_names(builtin as *const Callable), i);
                                     {
-                                        rt::temp!(t, basic_string<i8>);
+                                        rt::temp!(t, string);
                                         print_string(
                                             print_str(
                                                 (interface_descriptors as *mut u8)
-                                                    .add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                    .add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 c", k".as_ptr(),
                                             ),
                                             {
@@ -14685,42 +13615,40 @@ impl ImplementationVisitor {
                                 }
                             }
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c")\n".as_ptr(),
                             );
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c"  DEFINE_RESULT_AND_PARAMETER_TYPES(".as_ptr(),
                             );
-                            rt::ok!(print_comma_separated_list_list_type::<
-                                Option<unsafe fn(*mut basic_string<i8>, *const Type)>,
+                            rt::ok!(print_comma_separated_list_with_transform_type_vector::<
+                                Option<unsafe fn(*mut string, *const Type)>,
                             >(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 return_types,
                                 Some(machine_type_string)
                             ));
-                            let mut is_first: bool = VectorTypePtrAllocator::empty(return_types);
+                            let mut is_first: bool = TypeVector::empty(return_types);
                             {
                                 let mut i = first_non_context_parameter;
-                                while i < VectorIdentifier_2::size(Callable::parameter_names(
-                                    builtin as *const Callable,
-                                )) {
-                                    let type_ = *VectorTypePtrAllocator::index_const(
+                                while i < NameVector::size(Callable::parameter_names(builtin as *const Callable)) {
+                                    let type_ = *TypeVector::index(
                                         &raw const (*Callable::signature(builtin as *const Callable))
                                             .parameter_types
                                             .types,
                                         i,
                                     );
                                     {
-                                        rt::temp!(t, basic_string<i8>);
+                                        rt::temp!(t, string);
                                         print_string(
                                             print_str(
                                                 (interface_descriptors as *mut u8)
-                                                    .add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                    .add(offset_of!(stringstream, vptr_16))
+                                                    as *mut ostream,
                                                 if is_first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() },
                                             ),
                                             {
@@ -14734,15 +13662,15 @@ impl ImplementationVisitor {
                                 }
                             }
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c")\n".as_ptr(),
                             );
                             print_str(
                                 print_string(
                                     print_str(
-                                        (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c"  DECLARE_DEFAULT_DESCRIPTOR(".as_ptr(),
                                     ),
                                     &raw const descriptor_name,
@@ -14750,24 +13678,22 @@ impl ImplementationVisitor {
                                 c")\n".as_ptr(),
                             );
                             print_str(
-                                (interface_descriptors as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (interface_descriptors as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c"};\n\n".as_ptr(),
                             );
                         }
                     } else {
                         print_string(
                             print_str(
-                                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"TFJ(".as_ptr(),
                             ),
                             Callable::external_name(builtin as *const Callable),
                         );
                         if Builtin::is_var_args_java_script(builtin) {
                             print_str(
-                                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c", kDontAdaptArgumentsSentinel".as_ptr(),
                             );
                         } else {
@@ -14776,10 +13702,10 @@ impl ImplementationVisitor {
                             let parameter_count =
                                 Signature::explicit_count(Callable::signature(builtin as *const Callable)) as i32;
                             print_str(
-                                basic_ostream::shl_i32(
+                                ostream::shl_i32(
                                     print_str(
-                                        (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c", JSParameterCount(".as_ptr(),
                                     ),
                                     parameter_count,
@@ -14788,23 +13714,19 @@ impl ImplementationVisitor {
                             );
                             // And the receiver is explicitly declared.
                             print_str(
-                                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c", kReceiver".as_ptr(),
                             );
                             let mut i = (*Callable::signature(builtin as *const Callable)).implicit_count;
-                            while i < VectorIdentifier_2::size(Callable::parameter_names(builtin as *const Callable)) {
-                                let parameter = *VectorIdentifier_2::index_const(
-                                    Callable::parameter_names(builtin as *const Callable),
-                                    i,
-                                );
+                            while i < NameVector::size(Callable::parameter_names(builtin as *const Callable)) {
+                                let parameter =
+                                    *NameVector::index(Callable::parameter_names(builtin as *const Callable), i);
                                 {
-                                    rt::temp!(t, basic_string<i8>);
+                                    rt::temp!(t, string);
                                     print_string(
                                         print_str(
-                                            (builtin_definitions as *mut u8)
-                                                .add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                as *mut ostream,
                                             c", k".as_ptr(),
                                         ),
                                         {
@@ -14818,25 +13740,25 @@ impl ImplementationVisitor {
                         }
                     }
                     print_str(
-                        (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                            as *mut basic_ostream,
+                        (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c") \\\n".as_ptr(),
                     );
                 }
             }
             print_str(
-                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n".as_ptr(),
             );
             print_str(
-                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#define TORQUE_FUNCTION_POINTER_TYPE_TO_BUILTIN_MAP(V) \\\n".as_ptr(),
             );
             {
-                let range: *const VectorBuiltinPointerType = TypeOracle::all_builtin_pointer_types();
+                let range: *const vector<*const BuiltinPointerType, allocator<*const BuiltinPointerType>> =
+                    TypeOracle::all_builtin_pointer_types();
                 for type_ in rt::values(
-                    VectorBuiltinPointerType::begin_const(range).__i,
-                    VectorBuiltinPointerType::end_const(range).__i,
+                    vector::<*const BuiltinPointerType, allocator<*const BuiltinPointerType>>::begin(range).__i,
+                    vector::<*const BuiltinPointerType, allocator<*const BuiltinPointerType>>::end(range).__i,
                 ) {
                     let example_builtin: *mut Builtin = Declarations::find_some_internal_builtin_with_type(type_);
                     if example_builtin.is_null() {
@@ -14862,10 +13784,10 @@ impl ImplementationVisitor {
                     print_str(
                         print_string(
                             print_str(
-                                basic_ostream::shl_usize(
+                                ostream::shl_usize(
                                     print_str(
-                                        (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c"  V(".as_ptr(),
                                     ),
                                     BuiltinPointerType::function_pointer_type_id(type_),
@@ -14879,52 +13801,52 @@ impl ImplementationVisitor {
                 }
             }
             print_str(
-                (builtin_definitions as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (builtin_definitions as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             Self::write_file(
                 this,
                 {
-                    add_move(
+                    add_copy(
                         t_2.p(),
                         {
-                            add_str_string(t.p(), output_directory, c"/".as_ptr());
+                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
-                        builtin_definitions_file_name,
+                        &raw const builtin_definitions_file_name,
                     );
                     t_2.live()
                 },
                 {
-                    basic_stringstream::str(t_3.p(), builtin_definitions);
+                    stringstream::str(t_3.p(), builtin_definitions);
                     t_3.live()
                 },
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             Self::write_file(
                 this,
                 {
-                    add_move(
+                    add_copy(
                         t_2.p(),
                         {
-                            add_str_string(t.p(), output_directory, c"/".as_ptr());
+                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
-                        interface_descriptors_file_name,
+                        &raw const interface_descriptors_file_name,
                     );
                     t_2.live()
                 },
                 {
-                    basic_stringstream::str(t_3.p(), interface_descriptors);
+                    stringstream::str(t_3.p(), interface_descriptors);
                     t_3.live()
                 },
             );
@@ -14945,19 +13867,19 @@ pub unsafe fn is_pointer_section(type_: FieldSectionType) -> bool {
     matches!(type_, FieldSectionType::WeakSection | FieldSectionType::StrongSection)
 }
 
-pub unsafe fn to_string(ret: *mut basic_string<i8>, type_: FieldSectionType) {
+pub unsafe fn to_string(ret: *mut string, type_: FieldSectionType) {
     match type_ {
         FieldSectionType::NoSection => {
-            <basic_string<i8>>::construct_with_s(ret, c"NoSection".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"NoSection".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         FieldSectionType::WeakSection => {
-            <basic_string<i8>>::construct_with_s(ret, c"WeakFields".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"WeakFields".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         FieldSectionType::StrongSection => {
-            <basic_string<i8>>::construct_with_s(ret, c"StrongFields".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"StrongFields".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         FieldSectionType::ScalarSection => {
-            <basic_string<i8>>::construct_with_s(ret, c"ScalarFields".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret = string::with_s(c"ScalarFields".as_ptr(), rt::zeroed!(allocator<i8>));
         }
     }
 }
@@ -14968,7 +13890,7 @@ pub struct FieldOffsetsGenerator {
     pub vptr: *const rt::Table,
     pub type_: *const ClassType,
     pub current_section: FieldSectionType,
-    pub completed_sections: Flags<FieldSectionType, u32>,
+    pub completed_sections: FieldSections,
     pub is_finished: bool,
     pub header_size_emitted: bool,
 }
@@ -14977,12 +13899,10 @@ impl FieldOffsetsGenerator {
     #[inline]
     pub unsafe fn new(type_: *const ClassType) -> Self {
         Self {
-            vptr: &raw const FIELD_OFFSETS_GENERATOR_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(FIELD_OFFSETS_GENERATOR_VTABLE),
             type_,
             current_section: FieldSectionType::NoSection,
-            completed_sections: <Flags<FieldSectionType, u32>>::from_flag_field_section_type(
-                FieldSectionType::NoSection,
-            ),
+            completed_sections: FieldSections::from_flag_field_section_type(FieldSectionType::NoSection),
             is_finished: false,
             header_size_emitted: false,
         }
@@ -14990,7 +13910,7 @@ impl FieldOffsetsGenerator {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const FIELD_OFFSETS_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FIELD_OFFSETS_GENERATOR_VTABLE);
         check!((*this).is_finished, c"is_finished_");
     }
 
@@ -14999,33 +13919,34 @@ impl FieldOffsetsGenerator {
         check!(!(*this).is_finished, c"!is_finished_");
         rt::ok!(Self::update_section(this, f));
         // Emit HEADER_SIZE before any indexed field.
-        if OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*f).index.base.base.base.base.base)
-            && !(*this).header_size_emitted
+        if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
+            &raw const (*f).index.base.base.base.base.base,
+        ) && !(*this).header_size_emitted
         {
-            {
-                rt::temp!(t, basic_string<i8>);
-                ClassFieldOffsetGenerator::write_marker(this as *mut ClassFieldOffsetGenerator, {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"kHeaderSize".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            ClassFieldOffsetGenerator::write_marker(
+                this as *mut ClassFieldOffsetGenerator,
+                &rt::scoped(string::with_s(c"kHeaderSize".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             (*this).header_size_emitted = true;
         }
         // For variable-indexed fields we don't know statically how much space the
         // field takes, so report it as zero. For constant-indexed fields with a
         // literal length (e.g. padding[5]) we can compute the size as the literal
         // multiplied by the element size.
-        rt::local!(size_string, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(size_string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-        let _size_string = rt::guard(size_string);
-        if !OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*f).index.base.base.base.base.base) {
+        rt::scoped!(string, size_string = string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>)));
+        if !__optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(
+            &raw const (*f).index.base.base.base.base.base,
+        ) {
             let mut field_size: usize = 0;
             {
-                rt::temp!(t, TupleStringBasicStringUsize);
+                rt::temp!(t, TupleUsizeString);
                 rt::ok!(Field::get_field_size_information(t.p(), f));
                 let a = t.live();
-                TupleStringRefUsize::assign_tuple::<basic_string<i8>>(
-                    &mut tie::<*mut usize, *mut basic_string<i8>>(&raw mut field_size, size_string),
+                tuple_2::<*mut usize, *mut string>::assign::<TupleUsizeString>(
+                    &mut tie::<*mut usize, *mut string, tuple_2<*mut usize, *mut string>>(
+                        &raw mut field_size,
+                        &raw mut size_string,
+                    ),
                     a,
                 );
             }
@@ -15037,36 +13958,37 @@ impl FieldOffsetsGenerator {
                 let mut count: optional<i32> = (*literal).value.try_to_i32();
                 if count.to_bool() {
                     let mut element_size: usize = 0;
-                    rt::local!(element_size_string, basic_string<i8>);
-                    <basic_string<i8>>::construct(element_size_string);
-                    let _element_size_string = rt::guard(element_size_string);
+                    rt::scoped!(string, element_size_string = string::new());
                     {
-                        rt::temp!(t, TupleStringBasicStringUsize);
+                        rt::temp!(t, TupleUsizeString);
                         rt::ok!(Field::get_field_size_information(t.p(), f));
                         let a = t.live();
-                        TupleStringRefUsize::assign_tuple::<basic_string<i8>>(
-                            &mut tie::<*mut usize, *mut basic_string<i8>>(&raw mut element_size, element_size_string),
+                        tuple_2::<*mut usize, *mut string>::assign::<TupleUsizeString>(
+                            &mut tie::<*mut usize, *mut string, tuple_2<*mut usize, *mut string>>(
+                                &raw mut element_size,
+                                &raw mut element_size_string,
+                            ),
                             a,
                         );
                     }
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
-                        rt::temp!(t_4, basic_string<i8>);
-                        rt::temp!(t_5, basic_string<i8>);
-                        <basic_string<i8>>::assign_move(size_string, {
-                            add_move_str(
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
+                        rt::temp!(t_4, string);
+                        rt::temp!(t_5, string);
+                        string::assign_move(&raw mut size_string, {
+                            add_str_string(
                                 t_5.p(),
                                 {
-                                    add_move(
+                                    add_copy(
                                         t_4.p(),
                                         {
-                                            add_move_str(
+                                            add_str_string(
                                                 t_3.p(),
                                                 {
-                                                    add_str_move(t_2.p(), c"(".as_ptr(), {
-                                                        string::to_string(
+                                                    add_str(t_2.p(), c"(".as_ptr(), {
+                                                        crate::third_party::libc__::src::src::string::to_string(
                                                             t.p(),
                                                             *optional::<i32>::deref_mut(&raw mut count),
                                                         );
@@ -15078,7 +14000,7 @@ impl FieldOffsetsGenerator {
                                             );
                                             t_3.live()
                                         },
-                                        element_size_string,
+                                        &raw const element_size_string,
                                     );
                                     t_4.live()
                                 },
@@ -15091,7 +14013,7 @@ impl FieldOffsetsGenerator {
             }
         }
         if (*f).offset.base.base.base.base.base.has_value() {
-            ClassFieldOffsetGenerator::write_field(this as *mut ClassFieldOffsetGenerator, f, size_string);
+            ClassFieldOffsetGenerator::write_field(this as *mut ClassFieldOffsetGenerator, f, &raw const size_string);
         } else {
             rt::ok!(ClassFieldOffsetGenerator::write_field_offset_getter(this as *mut ClassFieldOffsetGenerator, f));
         }
@@ -15100,11 +14022,11 @@ impl FieldOffsetsGenerator {
     #[inline]
     pub unsafe fn finish(this: *mut Self) {
         Self::end(this, (*this).current_section);
-        if bitand_4::<FieldSectionType, u32>((*this).completed_sections, FieldSectionType::WeakSection).not_3() {
+        if bitand_4::<FieldSectionType, u32>((*this).completed_sections, FieldSectionType::WeakSection).not() {
             Self::begin(this, FieldSectionType::WeakSection);
             Self::end(this, FieldSectionType::WeakSection);
         }
-        if bitand_4::<FieldSectionType, u32>((*this).completed_sections, FieldSectionType::StrongSection).not_3() {
+        if bitand_4::<FieldSectionType, u32>((*this).completed_sections, FieldSectionType::StrongSection).not() {
             Self::begin(this, FieldSectionType::StrongSection);
             Self::end(this, FieldSectionType::StrongSection);
         }
@@ -15112,22 +14034,16 @@ impl FieldOffsetsGenerator {
         // In the presence of indexed fields, we already emitted HEADER_SIZE before
         // the indexed field.
         if !ClassType::is_shape((*this).type_) && !(*this).header_size_emitted {
-            {
-                rt::temp!(t, basic_string<i8>);
-                ClassFieldOffsetGenerator::write_marker(this as *mut ClassFieldOffsetGenerator, {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"kHeaderSize".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            ClassFieldOffsetGenerator::write_marker(
+                this as *mut ClassFieldOffsetGenerator,
+                &rt::scoped(string::with_s(c"kHeaderSize".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
         if !ClassType::is_abstract((*this).type_) && rt::ok!(ClassType::has_static_size((*this).type_)) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                ClassFieldOffsetGenerator::write_marker(this as *mut ClassFieldOffsetGenerator, {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"kSize".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-            }
+            ClassFieldOffsetGenerator::write_marker(
+                this as *mut ClassFieldOffsetGenerator,
+                &rt::scoped(string::with_s(c"kSize".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
         }
     }
 
@@ -15151,10 +14067,10 @@ impl FieldOffsetsGenerator {
         {
             // It's okay for a struct to contain both strong and weak data. We'll just
             // treat the whole thing as weak. This is required for DescriptorEntry.
-            <Flags<ClassificationFlag, i32>>::bitand_assign_flags_3(
+            <Flags<ClassificationFlag, i32>>::bitand_assign_flags(
                 &raw mut struct_contents,
                 <Flags<ClassificationFlag, i32>>::from_flag_classification_flag(ClassificationFlag::StrongTagged)
-                    .bitnot_3(),
+                    .bitnot(),
             );
         }
         let struct_contains_tagged_fields =
@@ -15176,17 +14092,13 @@ impl FieldOffsetsGenerator {
                 );
             }
         }
-        if (((**(field_type as *const *const TypeVtable)).is_subtype_of)(
-            field_type,
-            rt::ok!(TypeOracle::get_strong_tagged_type()),
-        ) || struct_contents.eq_3(ClassificationFlag::StrongTagged))
+        if (Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_strong_tagged_type()))
+            || struct_contents.eq(ClassificationFlag::StrongTagged))
             && !(*f).custom_weak_marking
         {
             FieldSectionType::StrongSection
-        } else if ((**(field_type as *const *const TypeVtable)).is_subtype_of)(
-            field_type,
-            rt::ok!(TypeOracle::get_tagged_type()),
-        ) || struct_contains_tagged_fields
+        } else if Type::dyn_is_subtype_of(field_type, rt::ok!(TypeOracle::get_tagged_type()))
+            || struct_contains_tagged_fields
         {
             FieldSectionType::WeakSection
         } else {
@@ -15202,11 +14114,11 @@ impl FieldOffsetsGenerator {
         }
         if is_pointer_section(type_) {
             if bitand_4::<FieldSectionType, u32>((*this).completed_sections, type_).to_u32() != 0 {
-                rt::local!(s, basic_stringstream);
-                basic_stringstream::construct(s);
+                rt::local!(s, stringstream);
+                stringstream::construct(s);
                 let _s = rt::guard(s);
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_str(
                         print_string(
                             print_str(
@@ -15214,8 +14126,7 @@ impl FieldOffsetsGenerator {
                                     print_str(
                                         print_string(
                                             print_str(
-                                                (s as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                    as *mut basic_ostream,
+                                                (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                                 c"cannot declare field ".as_ptr(),
                                             ),
                                             &raw const (*f).name_and_type.name,
@@ -15235,12 +14146,12 @@ impl FieldOffsetsGenerator {
                     );
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, MessageBuilder);
                     MessageBuilder::position(
                         {
-                            error::<*mut basic_string<i8>, basic_string<i8>>(t_2.p(), {
-                                basic_stringstream::str(t.p(), s);
+                            error::<*mut string, string>(t_2.p(), {
+                                stringstream::str(t.p(), s);
                                 t.live()
                             });
                             t_2.live()
@@ -15261,14 +14172,14 @@ impl FieldOffsetsGenerator {
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             ClassFieldOffsetGenerator::write_marker(this as *mut ClassFieldOffsetGenerator, {
-                add_move_str(
+                add_str_string(
                     t_3.p(),
                     {
-                        add_str_move(t_2.p(), c"kStartOf".as_ptr(), {
+                        add_str(t_2.p(), c"kStartOf".as_ptr(), {
                             to_string(t.p(), type_);
                             t.live()
                         });
@@ -15286,16 +14197,16 @@ impl FieldOffsetsGenerator {
         if !is_pointer_section(type_) {
             return;
         }
-        <Flags<FieldSectionType, u32>>::bitor_assign(&raw mut (*this).completed_sections, type_);
+        FieldSections::bitor_assign(&raw mut (*this).completed_sections, type_);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             ClassFieldOffsetGenerator::write_marker(this as *mut ClassFieldOffsetGenerator, {
-                add_move_str(
+                add_str_string(
                     t_3.p(),
                     {
-                        add_str_move(t_2.p(), c"kEndOf".as_ptr(), {
+                        add_str(t_2.p(), c"kEndOf".as_ptr(), {
                             to_string(t.p(), type_);
                             t.live()
                         });
@@ -15315,9 +14226,9 @@ pub static FIELD_OFFSETS_GENERATOR_TYPE_INFO: rt::Const<rt::TypeInfo> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FieldOffsetsGeneratorVtable {
-    pub write_field: unsafe fn(*mut FieldOffsetsGenerator, *const Field, *const basic_string<i8>),
+    pub write_field: unsafe fn(*mut FieldOffsetsGenerator, *const Field, *const string),
     pub write_field_offset_getter: unsafe fn(*mut FieldOffsetsGenerator, *const Field),
-    pub write_marker: unsafe fn(*mut FieldOffsetsGenerator, *const basic_string<i8>),
+    pub write_marker: unsafe fn(*mut FieldOffsetsGenerator, *const string),
     pub destroy: unsafe fn(*mut FieldOffsetsGenerator),
     pub delete: unsafe fn(*mut FieldOffsetsGenerator),
 }
@@ -15344,7 +14255,7 @@ pub static FIELD_OFFSETS_GENERATOR_VTABLE: rt::Const<(rt::VTable<FieldOffsetsGen
     },));
 
 impl ImplementationVisitor {
-    pub unsafe fn generate_bit_fields(this: *mut Self, output_directory: *const basic_string<i8>) {
+    pub unsafe fn generate_bit_fields(this: *mut Self, output_directory: *const string) {
         // Cross-check the hand-written C++ `base::BitField<...>` typedefs named by
         // each `bitfield struct`'s `@cppScope('Class[::Inner]')` annotation against
         // the offsets and widths Torque computes from the .tq decl. All checks live
@@ -15352,8 +14263,8 @@ impl ImplementationVisitor {
         // classes whose typedefs are private grant it access with a friend
         // declaration. Bitfield structs without @cppScope have no C++ counterpart.
         let file_name: *const i8 = c"bit-field-asserts.cc".as_ptr();
-        rt::local!(cc_contents, basic_stringstream);
-        basic_stringstream::construct(cc_contents);
+        rt::local!(cc_contents, stringstream);
+        stringstream::construct(cc_contents);
         let _cc_contents = rt::guard(cc_contents);
         {
             rt::local!(headers, SetStringString);
@@ -15361,20 +14272,19 @@ impl ImplementationVisitor {
             let _headers = rt::guard(headers);
             {
                 let range: *const VectorBitFieldStructType = TypeOracle::get_bit_field_struct_types();
-                for type_ in rt::each(
-                    VectorBitFieldStructType::begin_const(range).__i,
-                    VectorBitFieldStructType::end_const(range).__i,
-                ) {
-                    if !OptionalStorageBaseStringBasicString::has_value_2(
+                for type_ in
+                    rt::each(VectorBitFieldStructType::begin(range).__i, VectorBitFieldStructType::end(range).__i)
+                {
+                    if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
                         &raw const (*BitFieldStructType::cpp_scope((*type_).arrow())).base.base.base.base.base,
                     ) {
                         continue;
                     }
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        SetStringString::insert_move_string(headers, {
-                            add_move_str(
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        SetStringString::insert(headers, {
+                            add_str_string(
                                 t_2.p(),
                                 {
                                     rt::ok!(SourceFileMap::path_from_v8_root_without_extension(
@@ -15391,78 +14301,64 @@ impl ImplementationVisitor {
                 }
             }
             {
-                let mut begin: TreeConstIteratorStringBasicString = SetStringString::begin(headers);
-                let end: TreeConstIteratorStringBasicString = SetStringString::end(headers);
-                while ne_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(begin, end) {
-                    let header: *const basic_string<i8> =
-                        TreeConstIteratorStringBasicString::deref::<basic_string<i8>>(&raw const begin);
+                let mut begin: __tree_const_iterator<string, *mut __tree_node<string, string>> =
+                    SetStringString::begin_mut(headers);
+                let end: __tree_const_iterator<string, *mut __tree_node<string, string>> =
+                    SetStringString::end_mut(headers);
+                while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin, end) {
+                    let header: *const string =
+                        __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<string>(
+                            &raw const begin,
+                        );
                     print_str(
                         print_string(
                             print_str(
-                                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"#include \"".as_ptr(),
                             ),
                             header,
                         ),
                         c"\"\n".as_ptr(),
                     );
-                    TreeConstIteratorStringBasicString::inc(&raw mut begin);
+                    __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin);
                 }
             }
-            print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                c"\n".as_ptr(),
-            );
+            print_str((cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n".as_ptr());
             rt::local!(cc_namespaces, NamespaceScope);
-            {
-                rt::temp!(t, [basic_string<i8>; 2]);
-                NamespaceScope::construct(
-                    cc_namespaces,
-                    (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    initializer_list::<basic_string<i8>> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                            }
-                            t.live()
-                        } as *const basic_string<i8>,
-                        __size: 2,
-                    },
-                );
-            }
+            NamespaceScope::construct(
+                cc_namespaces,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            );
             let _cc_namespaces = rt::guard(cc_namespaces);
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"class TorqueGeneratedBitFieldAsserts {\n".as_ptr(),
             );
             {
                 let range: *const VectorBitFieldStructType = TypeOracle::get_bit_field_struct_types();
-                for type_ in rt::each(
-                    VectorBitFieldStructType::begin_const(range).__i,
-                    VectorBitFieldStructType::end_const(range).__i,
-                ) {
-                    if !OptionalStorageBaseStringBasicString::has_value_2(
+                for type_ in
+                    rt::each(VectorBitFieldStructType::begin(range).__i, VectorBitFieldStructType::end(range).__i)
+                {
+                    if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
                         &raw const (*BitFieldStructType::cpp_scope((*type_).arrow())).base.base.base.base.base,
                     ) {
                         continue;
                     }
-                    let scope: *const basic_string<i8> =
+                    let scope: *const string =
                         OptionalStringBasicString::deref(BitFieldStructType::cpp_scope((*type_).arrow()));
                     print_str(
                         print_source_position(
                             print_str(
                                 print_string(
                                     print_str(
-                                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"  // ".as_ptr(),
                                     ),
                                     BitFieldStructType::name((*type_).arrow()),
@@ -15473,23 +14369,25 @@ impl ImplementationVisitor {
                         ),
                         c")\n".as_ptr(),
                     );
-                    let range_2: *const VectorBitField = BitFieldStructType::fields((*type_).arrow());
-                    for field in
-                        rt::each(VectorBitField::begin_const(range_2).__i, VectorBitField::end_const(range_2).__i)
-                    {
+                    let range_2: *const vector<BitField, allocator<BitField>> =
+                        BitFieldStructType::fields((*type_).arrow());
+                    for field in rt::each(
+                        vector::<BitField, allocator<BitField>>::begin(range_2).__i,
+                        vector::<BitField, allocator<BitField>>::end(range_2).__i,
+                    ) {
                         let suffix: *const i8 = if (*field).num_bits == 1 { c"Bit".as_ptr() } else { c"Bits".as_ptr() };
-                        let mut symbol = rt::room!(basic_string<i8>);
+                        let mut symbol = rt::room!(string);
                         {
-                            rt::temp!(t, basic_string<i8>);
-                            rt::temp!(t_2, basic_string<i8>);
-                            rt::temp!(t_3, basic_string<i8>);
-                            add_move_str(
+                            rt::temp!(t, string);
+                            rt::temp!(t_2, string);
+                            rt::temp!(t_3, string);
+                            add_str_string(
                                 &raw mut symbol,
                                 {
-                                    add_move_move(
+                                    add(
                                         t_3.p(),
                                         {
-                                            add_str_string(t.p(), scope, c"::".as_ptr());
+                                            add_copy_copy_str(t.p(), scope, c"::".as_ptr());
                                             t.live()
                                         },
                                         {
@@ -15504,18 +14402,18 @@ impl ImplementationVisitor {
                         }
                         let _symbol = rt::guard(&raw mut symbol);
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
                                     print_string(
                                         print_str(
                                             print_str(
-                                                basic_ostream::shl_i32(
+                                                ostream::shl_i32(
                                                     print_str(
                                                         print_string(
                                                             print_str(
                                                                 (cc_contents as *mut u8)
-                                                                    .add(offset_of!(basic_stringstream, vptr_16))
-                                                                    as *mut basic_ostream,
+                                                                    .add(offset_of!(stringstream, vptr_16))
+                                                                    as *mut ostream,
                                                                 c"  static_assert(".as_ptr(),
                                                             ),
                                                             &raw const symbol,
@@ -15540,21 +14438,21 @@ impl ImplementationVisitor {
                 }
             }
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"};\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             Self::write_file(
                 this,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_2.p(),
                         {
-                            add_str_string(t.p(), output_directory, c"/".as_ptr());
+                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
                         file_name,
@@ -15562,7 +14460,7 @@ impl ImplementationVisitor {
                     t_2.live()
                 },
                 {
-                    basic_stringstream::str(t_3.p(), cc_contents);
+                    stringstream::str(t_3.p(), cc_contents);
                     t_3.live()
                 },
             );
@@ -15574,55 +14472,60 @@ impl ImplementationVisitor {
 #[derive(Clone, Copy)]
 pub struct ClassFieldOffsetGenerator {
     pub base: FieldOffsetsGenerator,
-    pub hdr: *mut basic_ostream,
-    pub inl: *mut basic_ostream,
-    pub previous_field_end: basic_string<i8>,
-    pub gen_name: basic_string<i8>,
+    pub hdr: *mut ostream,
+    pub inl: *mut ostream,
+    pub previous_field_end: string,
+    pub gen_name: string,
     pub for_cpp_object_layout: bool,
 }
 
 impl ClassFieldOffsetGenerator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const CLASS_FIELD_OFFSET_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
-        <basic_string<i8>>::destroy(&raw mut (*this).gen_name);
-        <basic_string<i8>>::destroy(&raw mut (*this).previous_field_end);
+        (*this).base.vptr = rt::table!(CLASS_FIELD_OFFSET_GENERATOR_VTABLE);
+        string::destroy(&raw mut (*this).gen_name);
+        string::destroy(&raw mut (*this).previous_field_end);
         FieldOffsetsGenerator::destroy(this as *mut FieldOffsetsGenerator);
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        header: *mut basic_ostream,
-        inline_header: *mut basic_ostream,
+    pub unsafe fn new(
+        header: *mut ostream,
+        inline_header: *mut ostream,
         type_: *const ClassType,
-        gen_name: *mut basic_string<i8>,
+        gen_name: *mut string,
         parent: *const ClassType,
         use_templates: bool,
         for_cpp_object_layout: bool,
-    ) {
-        *(this as *mut FieldOffsetsGenerator) = FieldOffsetsGenerator::new(type_);
-        let _part = rt::part(this as *mut FieldOffsetsGenerator);
-        (*this).base.vptr = &raw const CLASS_FIELD_OFFSET_GENERATOR_VTABLE.0.0.slots as *const rt::Table;
-        (*this).hdr = header;
-        (*this).inl = inline_header;
-        rt::ok!(Self::first_field_start(&raw mut (*this).previous_field_end, type_, parent, use_templates));
+    ) -> Self {
+        let mut this = Self {
+            base: FieldOffsetsGenerator::new(type_),
+            hdr: header,
+            inl: inline_header,
+            previous_field_end: rt::room!(string),
+            gen_name: rt::room!(string),
+            for_cpp_object_layout: false,
+        };
+        let _part = rt::part(&raw mut this as *mut FieldOffsetsGenerator);
+        this.base.vptr = rt::table!(CLASS_FIELD_OFFSET_GENERATOR_VTABLE);
+        rt::ok!(Self::first_field_start(&raw mut this.previous_field_end, type_, parent, use_templates));
 
-        <basic_string<i8>>::construct_copy(&raw mut (*this).gen_name, gen_name);
-        (*this).for_cpp_object_layout = for_cpp_object_layout;
+        this.gen_name = string::new_copy(gen_name);
+        this.for_cpp_object_layout = for_cpp_object_layout;
+        this
     }
 
     #[inline]
-    pub unsafe fn write_field(this: *mut Self, f: *const Field, size_string: *const basic_string<i8>) {
+    pub unsafe fn write_field(this: *mut Self, f: *const Field, size_string: *const string) {
         print_str(print_source_position(print_str((*this).hdr, c"  // ".as_ptr()), (*f).pos), c"\n".as_ptr());
-        let mut field = rt::room!(basic_string<i8>);
+        let mut field = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str_string(
                 &raw mut field,
                 {
-                    add_str_move(t_2.p(), c"k".as_ptr(), {
+                    add_str(t_2.p(), c"k".as_ptr(), {
                         camelify_string(t.p(), &raw const (*f).name_and_type.name);
                         t.live()
                     });
@@ -15632,8 +14535,8 @@ impl ClassFieldOffsetGenerator {
             );
         }
         let _field = rt::guard(&raw mut field);
-        let mut field_end = rt::room!(basic_string<i8>);
-        add_str_string(&raw mut field_end, &raw const field, c"End".as_ptr());
+        let mut field_end = rt::room!(string);
+        add_copy_copy_str(&raw mut field_end, &raw const field, c"End".as_ptr());
         let _field_end = rt::guard(&raw mut field_end);
         print_str(
             print_string(
@@ -15665,9 +14568,9 @@ impl ClassFieldOffsetGenerator {
             c" - 1;\n".as_ptr(),
         );
         {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::assign_move(&raw mut (*this).previous_field_end, {
-                add_str_string(t.p(), &raw const field_end, c" + 1".as_ptr());
+            rt::temp!(t, string);
+            string::assign_move(&raw mut (*this).previous_field_end, {
+                add_copy_copy_str(t.p(), &raw const field_end, c" + 1".as_ptr());
                 t.live()
             });
         }
@@ -15689,10 +14592,10 @@ impl ClassFieldOffsetGenerator {
         if (*this).for_cpp_object_layout {
             return;
         }
-        let mut function_name = rt::room!(basic_string<i8>);
+        let mut function_name = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            add_str_string(
                 &raw mut function_name,
                 {
                     camelify_string(t.p(), &raw const (*f).name_and_type.name);
@@ -15702,81 +14605,30 @@ impl ClassFieldOffsetGenerator {
             );
         }
         let _function_name = rt::guard(&raw mut function_name);
-        rt::local!(params, VectorTemplateParameter);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, [TemplateParameter; 2]);
-            VectorTemplateParameter::construct_from_initializer_list_initializer_list_5(
-                params,
-                initializer_list::<TemplateParameter> {
-                    __begin: {
-                        {
-                            let a = t_2.p() as *mut TemplateParameter;
-                            TemplateParameter::construct(a, {
-                                <basic_string<i8>>::construct_with_s(t.p(), c"D".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            });
-
-                            TemplateParameter::construct(a.add(1), {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"P".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            });
-                        }
-                        t_2.live()
-                    } as *const TemplateParameter,
-                    __size: 2,
-                },
-            );
-        }
-        let _params = rt::guard(params);
-        rt::local!(owner, Class);
-        {
-            rt::temp!(t, VectorTemplateParameter);
-            rt::temp!(t_2, basic_string<i8>);
-            Class::construct_with_template_parameters(
-                owner,
-                {
-                    *t.p() = VectorTemplateParameter::new_move(params);
-                    t.live()
-                },
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*this).gen_name);
-                    t_2.live()
-                },
-            );
-        }
-        let _owner = rt::guard(owner);
+        rt::scoped!(vector<TemplateParameter, allocator<TemplateParameter>>, params = vector::<TemplateParameter, allocator<TemplateParameter>>::from_initializer_list_initializer_list_3(initializer_list::<TemplateParameter>::of(&rt::scoped([TemplateParameter::new(&mut rt::scoped(string::with_s(c"D".as_ptr(), rt::zeroed!(allocator<i8>))).0), TemplateParameter::new(&mut rt::scoped(string::with_s(c"P".as_ptr(), rt::zeroed!(allocator<i8>))).0)]).0)));
+        rt::scoped!(
+            Class,
+            owner = Class::with_template_parameters(
+                &mut rt::scoped(vector::<TemplateParameter, allocator<TemplateParameter>>::new_move(&raw mut params)).0,
+                &mut rt::scoped(string::new_copy(&raw const (*this).gen_name)).0
+            )
+        );
         rt::local!(getter, Function);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            Function::default_getter(
-                getter,
-                {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"int".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                owner,
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const function_name);
-                    t_2.live()
-                },
-            );
-        }
+        Function::default_getter(
+            getter,
+            &mut rt::scoped(string::with_s(c"int".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &raw mut owner,
+            &mut rt::scoped(string::new_copy(&raw const function_name)).0,
+        );
         let _getter = rt::guard(getter);
         Function::print_declaration(getter, (*this).hdr, Function::AUTOMATIC_INDENTATION);
         {
-            rt::temp!(t, function<*const __policy_storage, *mut basic_ostream>);
+            rt::temp!(t, function<*const __policy_storage, *mut ostream>);
             rt::ok!(Function::print_definition(
                 getter,
                 (*this).inl,
                 {
-                    function::<*const __policy_storage, *mut basic_ostream>::construct::<WriteFieldOffsetGetterClosure>(
+                    function::<*const __policy_storage, *mut ostream>::construct::<WriteFieldOffsetGetterClosure>(
                         t.p(),
                         WriteFieldOffsetGetterClosure { this_: this, f },
                     );
@@ -15797,11 +14649,11 @@ pub struct WriteFieldOffsetGetterClosure {
 
 impl WriteFieldOffsetGetterClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, stream: *mut basic_ostream) {
+    pub unsafe fn call(this: *const Self, stream: *mut ostream) {
         // Item 1 in a flattened slice is the offset.
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
             print_str(
                 print_string(print_str(stream, c"  return static_cast<int>(std::get<1>(".as_ptr()), {
                     Callable::prefix_name_for_cc_output(t_2.p(), {
@@ -15818,7 +14670,7 @@ impl WriteFieldOffsetGetterClosure {
 
 impl ClassFieldOffsetGenerator {
     #[inline]
-    pub unsafe fn write_marker(this: *mut Self, marker: *const basic_string<i8>) {
+    pub unsafe fn write_marker(this: *mut Self, marker: *const string) {
         print_str(
             print_string(
                 print_str(
@@ -15833,21 +14685,19 @@ impl ClassFieldOffsetGenerator {
 
     #[inline]
     pub unsafe fn first_field_start(
-        ret: *mut basic_string<i8>,
+        ret: *mut string,
         type_: *const ClassType,
         parent: *const ClassType,
         use_templates: bool,
     ) {
-        let mut parent_name = rt::room!(basic_string<i8>);
-        if use_templates {
-            <basic_string<i8>>::construct_with_s(&raw mut parent_name, c"P".as_ptr(), rt::zeroed!(allocator<i8>));
-        } else {
-            <basic_string<i8>>::construct_copy(
-                &raw mut parent_name,
-                AggregateType::name(parent as *const AggregateType),
-            );
-        }
-        let _parent_name = rt::guard(&raw mut parent_name);
+        rt::scoped!(
+            string,
+            parent_name = if use_templates {
+                string::with_s(c"P".as_ptr(), rt::zeroed!(allocator<i8>))
+            } else {
+                string::new_copy(AggregateType::name(parent as *const AggregateType))
+            }
+        );
         if ClassType::is_layout_defined_in_cpp(type_) {
             if !parent.is_null() {
                 let mut packed_size: optional<usize> = ResidueClass::single_value(&rt::ok!(ClassType::size(parent)));
@@ -15857,11 +14707,11 @@ impl ClassFieldOffsetGenerator {
                 }
             }
             {
-                rt::temp!(t, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t, string);
+                add_str_string(
                     ret,
                     {
-                        add_str(t.p(), c"sizeof(".as_ptr(), &raw const parent_name);
+                        add_str_copy(t.p(), c"sizeof(".as_ptr(), &raw const parent_name);
                         t.live()
                     },
                     c")".as_ptr(),
@@ -15870,10 +14720,10 @@ impl ClassFieldOffsetGenerator {
             return;
         }
         if !parent.is_null() && ClassType::is_shape(parent) {
-            add_str_string(ret, &raw const parent_name, c"::kSize".as_ptr());
+            add_copy_copy_str(ret, &raw const parent_name, c"::kSize".as_ptr());
             return;
         }
-        add_str_string(ret, &raw const parent_name, c"::kHeaderSize".as_ptr());
+        add_copy_copy_str(ret, &raw const parent_name, c"::kHeaderSize".as_ptr());
     }
 }
 
@@ -15886,9 +14736,9 @@ pub static CLASS_FIELD_OFFSET_GENERATOR_TYPE_INFO: rt::Const<rt::TypeInfo<*const
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassFieldOffsetGeneratorVtable {
-    pub write_field: unsafe fn(*mut ClassFieldOffsetGenerator, *const Field, *const basic_string<i8>),
+    pub write_field: unsafe fn(*mut ClassFieldOffsetGenerator, *const Field, *const string),
     pub write_field_offset_getter: unsafe fn(*mut ClassFieldOffsetGenerator, *const Field),
-    pub write_marker: unsafe fn(*mut ClassFieldOffsetGenerator, *const basic_string<i8>),
+    pub write_marker: unsafe fn(*mut ClassFieldOffsetGenerator, *const string),
     pub destroy: unsafe fn(*mut ClassFieldOffsetGenerator),
     pub delete: unsafe fn(*mut ClassFieldOffsetGenerator),
 }
@@ -15914,10 +14764,7 @@ pub static CLASS_FIELD_OFFSET_GENERATOR_VTABLE: rt::Const<(rt::VTable<ClassField
         },
     },));
 
-impl builtins_array_gen::Call<*mut basic_ostream, ()> for WriteFieldOffsetGetterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, stream: *mut basic_ostream) { WriteFieldOffsetGetterClosure::call(this, stream) }
-}
+rt::forward!(WriteFieldOffsetGetterClosure as CallWithArgs<*mut ostream, ()>: call(this: *const Self, stream: *mut ostream) = Self::call);
 
 pub static WRITE_FIELD_OFFSET_GETTER_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"ZN2v88internal6torque12_GLOBAL__N_125ClassFieldOffsetGenerator22WriteFieldOffsetGetterERKNS1_5FieldEEUlRNSt4__Cr13basic_ostreamIcNS7_11char_traitsIcEEEEE_"));
 
@@ -15925,24 +14772,24 @@ pub static WRITE_FIELD_OFFSET_GETTER_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> 
 #[derive(Clone, Copy)]
 pub struct CppClassGenerator {
     pub type_: *const ClassType,
-    pub name: basic_string<i8>,
-    pub gen_name: basic_string<i8>,
-    pub impl_: *mut basic_ostream,
+    pub name: string,
+    pub gen_name: string,
+    pub impl_: *mut ostream,
 }
 
 impl CppClassGenerator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).gen_name);
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        string::destroy(&raw mut (*this).gen_name);
+        string::destroy(&raw mut (*this).name);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, type_: *const ClassType, impl_: *mut basic_ostream) {
+    pub unsafe fn construct(this: *mut Self, type_: *const ClassType, impl_: *mut ostream) {
         (*this).type_ = type_;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, AggregateType::name(type_ as *const AggregateType));
+        (*this).name = string::new_copy(AggregateType::name(type_ as *const AggregateType));
 
-        add_str(&raw mut (*this).gen_name, c"TorqueGenerated".as_ptr(), &raw const (*this).name);
+        add_str_copy(&raw mut (*this).gen_name, c"TorqueGenerated".as_ptr(), &raw const (*this).name);
         (*this).impl_ = impl_;
     }
 }
@@ -15970,27 +14817,25 @@ impl CppClassGenerator {
             ),
             c"Asserts {\n".as_ptr(),
         );
-        rt::local!(g, ClassFieldOffsetGenerator);
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::ok!(ClassFieldOffsetGenerator::construct(
-                g,
+        rt::scoped!(
+            ClassFieldOffsetGenerator,
+            g = rt::ok!(ClassFieldOffsetGenerator::new(
                 (*this).impl_,
                 (*this).impl_,
                 (*this).type_,
-                {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*this).gen_name);
-                    t.live()
-                },
+                &mut rt::scoped(string::new_copy(&raw const (*this).gen_name)).0,
                 ClassType::get_super_class((*this).type_),
                 /* use_templates= */ false,
                 /* for_cpp_object_layout= */ true
-            ));
-        }
-        let _g = rt::guard(g);
+            ))
+        );
         let mut first_indexed_field_emitted = false;
-        let range: *const VectorField = rt::ok!(AggregateType::fields((*this).type_ as *const AggregateType));
-        for f in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+        let range: *const vector<Field, allocator<Field>> =
+            rt::ok!(AggregateType::fields((*this).type_ as *const AggregateType));
+        for f in rt::each(
+            vector::<Field, allocator<Field>>::begin(range).__i,
+            vector::<Field, allocator<Field>>::end(range).__i,
+        ) {
             rt::local!(scope, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
             ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct_from_source_position(
                 scope,
@@ -16001,21 +14846,23 @@ impl CppClassGenerator {
             // first variable-length tail. Subsequent variable-length fields share
             // that tail (with dynamic offsets), so don't attempt to generate their
             // constexpr offsets or verifier static_asserts.
-            if OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*f).index.base.base.base.base.base)
-                && !(*f).index_is_constant
-            {
+            if __optional_storage_base::<ClassFieldIndexInfo, OptionalDestructBaseTrue<ClassFieldIndexInfo>>::has_value_2(&raw const (*f).index.base.base.base.base.base) && !(*f).index_is_constant {
                 if first_indexed_field_emitted {
                     continue;
                 }
                 first_indexed_field_emitted = true;
             }
-            rt::ok!(FieldOffsetsGenerator::record_offset_for(g as *mut FieldOffsetsGenerator, f));
+            rt::ok!(FieldOffsetsGenerator::record_offset_for(&raw mut g.base, f));
         }
-        rt::ok!(FieldOffsetsGenerator::finish(g as *mut FieldOffsetsGenerator));
+        rt::ok!(FieldOffsetsGenerator::finish(&raw mut g.base));
         print_str((*this).impl_, c"\n".as_ptr());
         first_indexed_field_emitted = false;
-        let range_2: *const VectorField = rt::ok!(AggregateType::fields((*this).type_ as *const AggregateType));
-        for f in rt::each(VectorField::begin_const(range_2).__i, VectorField::end_const(range_2).__i) {
+        let range_2: *const vector<Field, allocator<Field>> =
+            rt::ok!(AggregateType::fields((*this).type_ as *const AggregateType));
+        for f in rt::each(
+            vector::<Field, allocator<Field>>::begin(range_2).__i,
+            vector::<Field, allocator<Field>>::end(range_2).__i,
+        ) {
             // Fields with conditional (runtime-computed) offsets have no Torque-
             // generated kFooOffset constant, so there's nothing to assert against
             // the C++ layout. They are asserted at runtime via DCHECKs in the
@@ -16030,23 +14877,25 @@ impl CppClassGenerator {
             if TypeBase::is_struct_type((*f).name_and_type.type_ as *const TypeBase) {
                 continue;
             }
-            let is_indexed =
-                OptionalStorageBaseClassFieldIndexInfo::has_value_3(&raw const (*f).index.base.base.base.base.base)
-                    && !(*f).index_is_constant;
+            let is_indexed = __optional_storage_base::<
+                ClassFieldIndexInfo,
+                OptionalDestructBaseTrue<ClassFieldIndexInfo>,
+            >::has_value_2(&raw const (*f).index.base.base.base.base.base)
+                && !(*f).index_is_constant;
             if is_indexed {
                 if first_indexed_field_emitted {
                     continue;
                 }
                 first_indexed_field_emitted = true;
             }
-            let mut field_offset = rt::room!(basic_string<i8>);
+            let mut field_offset = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                add_move_str(
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                add_str_string(
                     &raw mut field_offset,
                     {
-                        add_str_move(t_2.p(), c"k".as_ptr(), {
+                        add_str(t_2.p(), c"k".as_ptr(), {
                             camelify_string(t.p(), &raw const (*f).name_and_type.name);
                             t.live()
                         });
@@ -16056,32 +14905,32 @@ impl CppClassGenerator {
                 );
             }
             let _field_offset = rt::guard(&raw mut field_offset);
-            let mut cpp_field_offset = rt::room!(basic_string<i8>);
+            let mut cpp_field_offset = rt::room!(string);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_4, string);
                 if is_indexed {
-                    add_move_str(
+                    add_str_string(
                         &raw mut cpp_field_offset,
                         {
-                            add_str(t.p(), c"OFFSET_OF_DATA_START(".as_ptr(), &raw const (*this).name);
+                            add_str_copy(t.p(), c"OFFSET_OF_DATA_START(".as_ptr(), &raw const (*this).name);
                             t.live()
                         },
                         c")".as_ptr(),
                     );
                 } else {
-                    add_move_str(
+                    add_str_string(
                         &raw mut cpp_field_offset,
                         {
-                            add_move(
+                            add_copy(
                                 t_4.p(),
                                 {
-                                    add_move_str(
+                                    add_str_string(
                                         t_3.p(),
                                         {
-                                            add_str(t_2.p(), c"offsetof(".as_ptr(), &raw const (*this).name);
+                                            add_str_copy(t_2.p(), c"offsetof(".as_ptr(), &raw const (*this).name);
                                             t_2.live()
                                         },
                                         c", ".as_ptr(),
@@ -16140,29 +14989,29 @@ impl CppClassGenerator {
         }
         if !ClassType::is_abstract((*this).type_) && rt::ok!(ClassType::has_static_size((*this).type_)) {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
-                rt::temp!(t_3, basic_string<i8>);
-                rt::temp!(t_4, basic_string<i8>);
-                rt::temp!(t_5, basic_string<i8>);
-                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, string);
+                rt::temp!(t_4, string);
+                rt::temp!(t_5, string);
+                rt::temp!(t_6, string);
                 print_string((*this).impl_, {
-                    add_move_str(
+                    add_str_string(
                         t_6.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_5.p(),
                                 {
-                                    add_move_str(
+                                    add_str_string(
                                         t_4.p(),
                                         {
-                                            add_move(
+                                            add_copy(
                                                 t_3.p(),
                                                 {
-                                                    add_move_str(
+                                                    add_str_string(
                                                         t_2.p(),
                                                         {
-                                                            add_str(
+                                                            add_str_copy(
                                                                 t.p(),
                                                                 c"  static_assert(kSize <= sizeof(".as_ptr(),
                                                                 &raw const (*this).name,
@@ -16198,57 +15047,35 @@ impl CppClassGenerator {
 }
 
 impl ImplementationVisitor {
-    pub unsafe fn generate_class_definitions(this: *mut Self, output_directory: *const basic_string<i8>) {
-        rt::local!(forward_declarations, basic_stringstream);
-        basic_stringstream::construct(forward_declarations);
+    pub unsafe fn generate_class_definitions(this: *mut Self, output_directory: *const string) {
+        rt::local!(forward_declarations, stringstream);
+        stringstream::construct(forward_declarations);
         let _forward_declarations = rt::guard(forward_declarations);
-        rt::local!(forward_declarations_filename, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            forward_declarations_filename,
-            c"class-forward-declarations.h".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+        rt::scoped!(
+            string,
+            forward_declarations_filename =
+                string::with_s(c"class-forward-declarations.h".as_ptr(), rt::zeroed!(allocator<i8>))
         );
-        let _forward_declarations_filename = rt::guard(forward_declarations_filename);
         {
             rt::local!(include_guard, utils::IncludeGuardScope);
-            {
-                rt::temp!(t, basic_string<i8>);
-                utils::IncludeGuardScope::construct(
-                    include_guard,
-                    (forward_declarations as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream,
-                    {
-                        <basic_string<i8>>::construct_copy(t.p(), forward_declarations_filename);
-                        t.live()
-                    },
-                );
-            }
+            utils::IncludeGuardScope::construct(
+                include_guard,
+                (forward_declarations as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                &mut rt::scoped(string::new_copy(&raw const forward_declarations_filename)).0,
+            );
             let _include_guard = rt::guard(include_guard);
             rt::local!(forward_declarations_namespaces, NamespaceScope);
-            {
-                rt::temp!(t, [basic_string<i8>; 2]);
-                NamespaceScope::construct(
-                    forward_declarations_namespaces,
-                    (forward_declarations as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream,
-                    initializer_list::<basic_string<i8>> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                            }
-                            t.live()
-                        } as *const basic_string<i8>,
-                        __size: 2,
-                    },
-                );
-            }
+            NamespaceScope::construct(
+                forward_declarations_namespaces,
+                (forward_declarations as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            );
             let _forward_declarations_namespaces = rt::guard(forward_declarations_namespaces);
             // Emit forward declarations. Several class types can share a
             // generated name, and the order TypeOracle creates them in follows
@@ -16258,10 +15085,13 @@ impl ImplementationVisitor {
             SetStringString::construct(generated_names);
             let _generated_names = rt::guard(generated_names);
             {
-                rt::local!(range, VectorClassType);
+                rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
                 TypeOracle::get_classes(range);
                 let _range = rt::guard(range);
-                for type_ in rt::values(VectorClassType::begin(range).__i, VectorClassType::end(range).__i) {
+                for type_ in rt::values(
+                    vector::<*const ClassType, allocator<*const ClassType>>::begin_mut(range).__i,
+                    vector::<*const ClassType, allocator<*const ClassType>>::end_mut(range).__i,
+                ) {
                     rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                     ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                         position_activator,
@@ -16269,8 +15099,8 @@ impl ImplementationVisitor {
                     );
                     let _position_activator = rt::guard(position_activator);
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        SetStringString::insert_move_string(generated_names, {
+                        rt::temp!(t, string);
+                        SetStringString::insert(generated_names, {
                             rt::ok!(Type::get_generated_t_node_type_name(t.p(), type_ as *const Type));
                             t.live()
                         });
@@ -16278,30 +15108,36 @@ impl ImplementationVisitor {
                 }
             }
             {
-                let mut begin: TreeConstIteratorStringBasicString = SetStringString::begin(generated_names);
-                let end: TreeConstIteratorStringBasicString = SetStringString::end(generated_names);
-                while ne_tree_const_iterator::<basic_string<i8>, TreeNodeI8CharTraitsString>(begin, end) {
-                    let name: *const basic_string<i8> =
-                        TreeConstIteratorStringBasicString::deref::<basic_string<i8>>(&raw const begin);
+                let mut begin: __tree_const_iterator<string, *mut __tree_node<string, string>> =
+                    SetStringString::begin_mut(generated_names);
+                let end: __tree_const_iterator<string, *mut __tree_node<string, string>> =
+                    SetStringString::end_mut(generated_names);
+                while ne_tree_const_iterator::<string, __tree_node<string, string>>(begin, end) {
+                    let name: *const string = __tree_const_iterator::<string, *mut __tree_node<string, string>>::deref::<
+                        string,
+                    >(&raw const begin);
                     print_str(
                         print_string(
                             print_str(
-                                (forward_declarations as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (forward_declarations as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                    as *mut ostream,
                                 c"class ".as_ptr(),
                             ),
                             name,
                         ),
                         c";\n".as_ptr(),
                     );
-                    TreeConstIteratorStringBasicString::inc(&raw mut begin);
+                    __tree_const_iterator::<string, *mut __tree_node<string, string>>::inc(&raw mut begin);
                 }
             }
             {
-                rt::local!(range, VectorClassType);
+                rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
                 TypeOracle::get_classes(range);
                 let _range = rt::guard(range);
-                for type_ in rt::values(VectorClassType::begin(range).__i, VectorClassType::end(range).__i) {
+                for type_ in rt::values(
+                    vector::<*const ClassType, allocator<*const ClassType>>::begin_mut(range).__i,
+                    vector::<*const ClassType, allocator<*const ClassType>>::end_mut(range).__i,
+                ) {
                     rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
                     ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
                         position_activator,
@@ -16311,8 +15147,8 @@ impl ImplementationVisitor {
                     let streams: *mut PerFileStreams =
                         GlobalContext::generated_per_file(ClassType::attributed_to_file(type_));
                     let implementation = (&raw mut (*streams).class_definition_ccfile as *mut u8)
-                        .add(offset_of!(basic_stringstream, vptr_16))
-                        as *mut basic_ostream;
+                        .add(offset_of!(stringstream, vptr_16))
+                        as *mut ostream;
                     if ClassType::should_generate_cpp_object_layout_definition_asserts(type_) {
                         rt::local!(g, CppClassGenerator);
                         CppClassGenerator::construct(g, type_, implementation);
@@ -16323,56 +15159,58 @@ impl ImplementationVisitor {
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
             Self::write_file(
                 this,
                 {
-                    add_move(
+                    add_copy(
                         t_2.p(),
                         {
-                            add_str_string(t.p(), output_directory, c"/".as_ptr());
+                            add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                             t.live()
                         },
-                        forward_declarations_filename,
+                        &raw const forward_declarations_filename,
                     );
                     t_2.live()
                 },
                 {
-                    basic_stringstream::str(t_3.p(), forward_declarations);
+                    stringstream::str(t_3.p(), forward_declarations);
                     t_3.live()
                 },
             );
         }
     }
 
-    pub unsafe fn generate_enum_verifiers(this: *mut Self, output_directory: *const basic_string<i8>) {
-        rt::local!(file_name, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(file_name, c"enum-verifiers".as_ptr(), rt::zeroed!(allocator<i8>));
-        let _file_name = rt::guard(file_name);
-        rt::local!(cc_contents, basic_stringstream);
-        basic_stringstream::construct(cc_contents);
+    pub unsafe fn generate_enum_verifiers(this: *mut Self, output_directory: *const string) {
+        rt::scoped!(string, file_name = string::with_s(c"enum-verifiers".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::local!(cc_contents, stringstream);
+        stringstream::construct(cc_contents);
         let _cc_contents = rt::guard(cc_contents);
         {
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"src/compiler/code-assembler.h\"\n".as_ptr(),
             );
             {
                 let range: *const SetCppInclude = GlobalContext::cpp_includes();
-                let mut begin: TreeConstIteratorCppInclude = SetCppInclude::begin_const(range);
-                let end: TreeConstIteratorCppInclude = SetCppInclude::end_const(range);
+                let mut begin: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::begin(range);
+                let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::end(range);
                 while ne_tree_const_iterator::<CppInclude, __tree_node<CppInclude, CppInclude>>(begin, end) {
-                    let include: *const CppInclude = TreeConstIteratorCppInclude::deref::<CppInclude>(&raw const begin);
+                    let include: *const CppInclude = __tree_const_iterator::<
+                        CppInclude,
+                        *mut __tree_node<CppInclude, CppInclude>,
+                    >::deref::<CppInclude>(&raw const begin);
                     if CppInclude::csa_selected(include) {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_str(
                                 print_string(
                                     print_str(
-                                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"#include ".as_ptr(),
                                     ),
                                     {
@@ -16384,61 +15222,44 @@ impl ImplementationVisitor {
                             );
                         }
                     }
-                    TreeConstIteratorCppInclude::inc(&raw mut begin);
+                    __tree_const_iterator::<CppInclude, *mut __tree_node<CppInclude, CppInclude>>::inc(&raw mut begin);
                 }
             }
-            print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                c"\n".as_ptr(),
-            );
+            print_str((cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n".as_ptr());
             rt::local!(cc_namespaces, NamespaceScope);
-            {
-                rt::temp!(t, [basic_string<i8>; 3]);
-                NamespaceScope::construct(
-                    cc_namespaces,
-                    (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    initializer_list::<basic_string<i8>> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(2),
-                                    rt::EMPTY.as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                            }
-                            t.live()
-                        } as *const basic_string<i8>,
-                        __size: 3,
-                    },
-                );
-            }
+            NamespaceScope::construct(
+                cc_namespaces,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            );
             let _cc_namespaces = rt::guard(cc_namespaces);
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"class EnumVerifier {\n".as_ptr(),
             );
             {
-                let range: *mut VectorEnumDescription = Ast::enum_descriptions(GlobalContext::ast());
-                for desc in rt::each(VectorEnumDescription::begin(range).__i, VectorEnumDescription::end(range).__i) {
-                    rt::local!(alias_checks, basic_stringstream);
-                    basic_stringstream::construct(alias_checks);
+                let range: *mut vector<EnumDescription, allocator<EnumDescription>> =
+                    Ast::enum_descriptions(GlobalContext::ast());
+                for desc in rt::each(
+                    vector::<EnumDescription, allocator<EnumDescription>>::begin_mut(range).__i,
+                    vector::<EnumDescription, allocator<EnumDescription>>::end_mut(range).__i,
+                ) {
+                    rt::local!(alias_checks, stringstream);
+                    stringstream::construct(alias_checks);
                     let _alias_checks = rt::guard(alias_checks);
                     print_str(
                         print_source_position(
                             print_str(
                                 print_string(
                                     print_str(
-                                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"  // ".as_ptr(),
                                     ),
                                     &raw const (*desc).name,
@@ -16454,8 +15275,7 @@ impl ImplementationVisitor {
                             print_str(
                                 print_string(
                                     print_str(
-                                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"  void VerifyEnum_".as_ptr(),
                                     ),
                                     &raw const (*desc).name,
@@ -16468,15 +15288,21 @@ impl ImplementationVisitor {
                     );
                     {
                         for entry in rt::each(
-                            VectorEnumDescriptionEntry::begin_const(&raw const (*desc).entries).__i,
-                            VectorEnumDescriptionEntry::end_const(&raw const (*desc).entries).__i,
+                            vector::<EnumDescriptionEntry, allocator<EnumDescriptionEntry>>::begin(
+                                &raw const (*desc).entries,
+                            )
+                            .__i,
+                            vector::<EnumDescriptionEntry, allocator<EnumDescriptionEntry>>::end(
+                                &raw const (*desc).entries,
+                            )
+                            .__i,
                         ) {
-                            if <basic_string<i8>>::empty(&raw const (*entry).alias_entry) {
+                            if string::empty(&raw const (*entry).alias_entry) {
                                 print_str(
                                     print_string(
                                         print_str(
-                                            (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                                as *mut basic_ostream,
+                                            (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                as *mut ostream,
                                             c"      case ".as_ptr(),
                                         ),
                                         &raw const (*entry).name,
@@ -16491,9 +15317,8 @@ impl ImplementationVisitor {
                                         print_str(
                                             print_string(
                                                 print_str(
-                                                    (alias_checks as *mut u8)
-                                                        .add(offset_of!(basic_stringstream, vptr_16))
-                                                        as *mut basic_ostream,
+                                                    (alias_checks as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                                        as *mut ostream,
                                                     c"    static_assert(".as_ptr(),
                                                 ),
                                                 &raw const (*entry).name,
@@ -16509,53 +15334,53 @@ impl ImplementationVisitor {
                     }
                     if (*desc).is_open {
                         print_str(
-                            (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c"      default: break;\n".as_ptr(),
                         );
                     }
                     print_str(
-                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"    }\n".as_ptr(),
                     );
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         print_string(
-                            (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             {
-                                basic_stringstream::str(t.p(), alias_checks);
+                                stringstream::str(t.p(), alias_checks);
                                 t.live()
                             },
                         );
                     }
                     print_str(
-                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"  }\n\n".as_ptr(),
                     );
                 }
             }
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"};\n".as_ptr(),
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
             Self::write_file(
                 this,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_3.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), output_directory, c"/".as_ptr());
+                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
-                                file_name,
+                                &raw const file_name,
                             );
                             t_2.live()
                         },
@@ -16564,69 +15389,70 @@ impl ImplementationVisitor {
                     t_3.live()
                 },
                 {
-                    basic_stringstream::str(t_4.p(), cc_contents);
+                    stringstream::str(t_4.p(), cc_contents);
                     t_4.live()
                 },
             );
         }
     }
 
-    pub unsafe fn generate_exported_macros_assembler(this: *mut Self, output_directory: *const basic_string<i8>) {
-        rt::local!(file_name, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            file_name,
-            c"exported-macros-assembler".as_ptr(),
-            rt::zeroed!(allocator<i8>),
+    pub unsafe fn generate_exported_macros_assembler(this: *mut Self, output_directory: *const string) {
+        rt::scoped!(
+            string,
+            file_name = string::with_s(c"exported-macros-assembler".as_ptr(), rt::zeroed!(allocator<i8>))
         );
-        let _file_name = rt::guard(file_name);
-        rt::local!(h_contents, basic_stringstream);
-        basic_stringstream::construct(h_contents);
+        rt::local!(h_contents, stringstream);
+        stringstream::construct(h_contents);
         let _h_contents = rt::guard(h_contents);
-        rt::local!(cc_contents, basic_stringstream);
-        basic_stringstream::construct(cc_contents);
+        rt::local!(cc_contents, stringstream);
+        stringstream::construct(cc_contents);
         let _cc_contents = rt::guard(cc_contents);
-        rt::scoped!(VectorKytheInlineMetadata, h_rules = VectorKytheInlineMetadata::new());
-        rt::scoped!(VectorKytheInlineMetadata, cc_rules = VectorKytheInlineMetadata::new());
+        rt::scoped!(vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>, h_rules = vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::new());
+        rt::scoped!(vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>, cc_rules = vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::new());
         {
             rt::local!(include_guard, utils::IncludeGuardScope);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 utils::IncludeGuardScope::construct(
                     include_guard,
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     {
-                        add_str_string(t.p(), file_name, c".h".as_ptr());
+                        add_copy_copy_str(t.p(), &raw const file_name, c".h".as_ptr());
                         t.live()
                     },
                 );
             }
             let _include_guard = rt::guard(include_guard);
             print_str(
-                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"src/compiler/code-assembler.h\"\n".as_ptr(),
             );
             print_str(
-                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"src/execution/frames.h\"\n".as_ptr(),
             );
             print_str(
-                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"torque-generated/csa-types.h\"\n".as_ptr(),
             );
             {
                 let range: *const SetCppInclude = GlobalContext::cpp_includes();
-                let mut begin: TreeConstIteratorCppInclude = SetCppInclude::begin_const(range);
-                let end: TreeConstIteratorCppInclude = SetCppInclude::end_const(range);
+                let mut begin: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::begin(range);
+                let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
+                    SetCppInclude::end(range);
                 while ne_tree_const_iterator::<CppInclude, __tree_node<CppInclude, CppInclude>>(begin, end) {
-                    let include: *const CppInclude = TreeConstIteratorCppInclude::deref::<CppInclude>(&raw const begin);
+                    let include: *const CppInclude = __tree_const_iterator::<
+                        CppInclude,
+                        *mut __tree_node<CppInclude, CppInclude>,
+                    >::deref::<CppInclude>(&raw const begin);
                     if CppInclude::csa_selected(include) {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_str(
                                 print_string(
                                     print_str(
-                                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                         c"#include ".as_ptr(),
                                     ),
                                     {
@@ -16638,35 +15464,38 @@ impl ImplementationVisitor {
                             );
                         }
                     }
-                    TreeConstIteratorCppInclude::inc(&raw mut begin);
+                    __tree_const_iterator::<CppInclude, *mut __tree_node<CppInclude, CppInclude>>::inc(&raw mut begin);
                 }
             }
             print_str(
                 print_string(
                     print_str(
-                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                         c"#include \"torque-generated/".as_ptr(),
                     ),
-                    file_name,
+                    &raw const file_name,
                 ),
                 c".h\"\n".as_ptr(),
             );
             {
-                rt::local!(range, VectorSourceId);
+                rt::local!(range, vector<SourceId, allocator<SourceId>>);
                 SourceFileMap::all_sources(range);
                 let _range = rt::guard(range);
-                for file in rt::values(VectorSourceId::begin(range).__i, VectorSourceId::end(range).__i) {
+                for file in rt::values(
+                    vector::<SourceId, allocator<SourceId>>::begin_mut(range).__i,
+                    vector::<SourceId, allocator<SourceId>>::end_mut(range).__i,
+                ) {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        rt::temp!(t_3, string);
                         print_string(
-                            (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             {
-                                add_move_str(
+                                add_str_string(
                                     t_3.p(),
                                     {
-                                        add_str_move(t_2.p(), c"#include \"torque-generated/".as_ptr(), {
+                                        add_str(t_2.p(), c"#include \"torque-generated/".as_ptr(), {
                                             rt::ok!(SourceFileMap::path_from_v8_root_without_extension(t.p(), file));
                                             t.live()
                                         });
@@ -16682,63 +15511,36 @@ impl ImplementationVisitor {
             }
             {
                 rt::local!(h_namespaces, NamespaceScope);
-                {
-                    rt::temp!(t, [basic_string<i8>; 2]);
-                    NamespaceScope::construct(
-                        h_namespaces,
-                        (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                {
-                                    let a = t.p() as *mut basic_string<i8>;
-                                    <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                    <basic_string<i8>>::construct_with_s(
-                                        a.add(1),
-                                        c"internal".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                }
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 2,
-                        },
-                    );
-                }
+                NamespaceScope::construct(
+                    h_namespaces,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    initializer_list::<string>::of(
+                        &rt::scoped([
+                            string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        ])
+                        .0,
+                    ),
+                );
                 let _h_namespaces = rt::guard(h_namespaces);
                 rt::local!(cc_namespaces, NamespaceScope);
-                {
-                    rt::temp!(t, [basic_string<i8>; 2]);
-                    NamespaceScope::construct(
-                        cc_namespaces,
-                        (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                {
-                                    let a = t.p() as *mut basic_string<i8>;
-                                    <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                    <basic_string<i8>>::construct_with_s(
-                                        a.add(1),
-                                        c"internal".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                }
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 2,
-                        },
-                    );
-                }
+                NamespaceScope::construct(
+                    cc_namespaces,
+                    (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                    initializer_list::<string>::of(
+                        &rt::scoped([
+                            string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        ])
+                        .0,
+                    ),
+                );
                 let _cc_namespaces = rt::guard(cc_namespaces);
-                print_str(print_str(print_str(print_str(print_str((h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream, c"class V8_EXPORT_PRIVATE TorqueGeneratedExportedMacrosAssembler {\n".as_ptr()), c" public:\n".as_ptr()), c"  explicit TorqueGeneratedExportedMacrosAssembler(compiler::CodeAssemblerState* state) : state_(state) {\n".as_ptr()), c"    USE(state_);\n".as_ptr()), c"  }\n".as_ptr());
+                print_str(print_str(print_str(print_str(print_str((h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"class V8_EXPORT_PRIVATE TorqueGeneratedExportedMacrosAssembler {\n".as_ptr()), c" public:\n".as_ptr()), c"  explicit TorqueGeneratedExportedMacrosAssembler(compiler::CodeAssemblerState* state) : state_(state) {\n".as_ptr()), c"    USE(state_);\n".as_ptr()), c"  }\n".as_ptr());
                 {
-                    let range: *const VectorDeclarableUniquePtrAllocator = GlobalContext::all_declarables();
-                    for declarable in rt::each(
-                        VectorDeclarableUniquePtrAllocator::begin_const(range).__i,
-                        VectorDeclarableUniquePtrAllocator::end_const(range).__i,
-                    ) {
-                        let mut macro_: *mut TorqueMacro = TorqueMacro::dynamic_cast((*declarable).get());
+                    let range: *const VectorDeclarable = GlobalContext::all_declarables();
+                    for declarable in rt::each(VectorDeclarable::begin(range).__i, VectorDeclarable::end(range).__i) {
+                        let mut macro_: *mut TorqueMacro = TorqueMacro::dynamic_cast_mut((*declarable).get());
                         if !(!macro_.is_null() && TorqueMacro::is_exported_to_csa(macro_)) {
                             continue;
                         }
@@ -16748,25 +15550,22 @@ impl ImplementationVisitor {
                             &mut Declarable::position(macro_ as *const Declarable),
                         );
                         let _position_activator = rt::guard(position_activator);
-                        rt::local!(assembler, Class);
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            Class::construct(assembler, {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
+                        rt::scoped!(
+                            Class,
+                            assembler = Class::new(
+                                &mut rt::scoped(string::with_s(
                                     c"TorqueGeneratedExportedMacrosAssembler".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            });
-                        }
-                        let _assembler = rt::guard(assembler);
-                        rt::scoped!(VectorStringAllocator, generated_parameter_names = VectorStringAllocator::new());
+                                    rt::zeroed!(allocator<i8>)
+                                ))
+                                .0
+                            )
+                        );
+                        rt::scoped!(vector<string, allocator<string>>, generated_parameter_names = vector::<string, allocator<string>>::new());
                         rt::local!(f, Function);
                         rt::ok!(Self::generate_function(
                             f,
                             this,
-                            assembler,
+                            &raw mut assembler,
                             Callable::readable_name(macro_ as *const Callable),
                             Callable::signature(macro_ as *const Callable),
                             Callable::parameter_names(macro_ as *const Callable),
@@ -16776,32 +15575,28 @@ impl ImplementationVisitor {
                         let _f = rt::guard(f);
                         let ident_pos: SourcePosition = Declarable::identifier_position(macro_ as *const Declarable);
                         if GlobalContext::has_kythe_inline_metadata() && ident_pos.source.is_valid() {
-                            rt::local!(vname_sig, basic_string<i8>);
-                            <basic_string<i8>>::construct_copy(
-                                vname_sig,
-                                Callable::external_name(macro_ as *const Callable),
+                            rt::scoped!(
+                                string,
+                                vname_sig = string::new_copy(Callable::external_name(macro_ as *const Callable))
                             );
-                            let _vname_sig = rt::guard(vname_sig);
-                            rt::local!(vname_path, basic_string<i8>);
+                            rt::local!(vname_path, string);
                             kythe_source_file_path(vname_path, ident_pos.source);
                             let _vname_path = rt::guard(vname_path);
                             {
                                 rt::temp!(t, ImplementationVisitorGenerateExportedMacrosAssemblerClosure);
-                                rt::temp!(t_2, function_7<*mut basic_ostream, usize>);
+                                rt::temp!(t_2, function_7<*mut ostream, usize>);
                                 Function::set_kythe_callback(f, {
-                                    <function_7<*mut basic_ostream, usize>>::construct_2::<
+                                    <function_7<*mut ostream, usize>>::construct_2::<
                                         ImplementationVisitorGenerateExportedMacrosAssemblerClosure,
                                     >(t_2.p(), {
-                                        {
-                                            let v = t.p();
-                                            (*v).h_contents = h_contents;
-                                            (*v).cc_contents = cc_contents;
-                                            (*v).h_rules = &raw mut h_rules;
-                                            (*v).cc_rules = &raw mut cc_rules;
-                                            <basic_string<i8>>::construct_move(&raw mut (*v).vname_sig, vname_sig);
-
-                                            <basic_string<i8>>::construct_move(&raw mut (*v).vname_path, vname_path);
-                                        }
+                                        *t.p() = ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
+                                            h_contents,
+                                            cc_contents,
+                                            h_rules: &raw mut h_rules,
+                                            cc_rules: &raw mut cc_rules,
+                                            vname_sig: string::new_move(&raw mut vname_sig),
+                                            vname_path: string::new_move(vname_path),
+                                        };
                                         t.live()
                                     });
                                     t_2.live()
@@ -16810,17 +15605,16 @@ impl ImplementationVisitor {
                         }
                         Function::print_declaration(
                             f,
-                            (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             Function::AUTOMATIC_INDENTATION,
                         );
                         {
-                            rt::temp!(t, function<*const __policy_storage, *mut basic_ostream>);
+                            rt::temp!(t, function<*const __policy_storage, *mut ostream>);
                             rt::ok!(Function::print_definition(
                                 f,
-                                (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 {
-                                    function::<*const __policy_storage, *mut basic_ostream>::construct::<
+                                    function::<*const __policy_storage, *mut ostream>::construct::<
                                         ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2,
                                     >(
                                         t.p(),
@@ -16839,7 +15633,7 @@ impl ImplementationVisitor {
                 print_str(
                     print_str(
                         print_str(
-                            (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" private:\n".as_ptr(),
                         ),
                         c"  compiler::CodeAssemblerState* state_;\n".as_ptr(),
@@ -16848,32 +15642,32 @@ impl ImplementationVisitor {
                 );
             }
             emit_kythe_inline_metadata(
-                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 &raw const h_rules,
             );
         }
         emit_kythe_inline_metadata(
-            (cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+            (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
             &raw const cc_rules,
         );
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
             Self::write_file(
                 this,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_3.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), output_directory, c"/".as_ptr());
+                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
-                                file_name,
+                                &raw const file_name,
                             );
                             t_2.live()
                         },
@@ -16882,29 +15676,29 @@ impl ImplementationVisitor {
                     t_3.live()
                 },
                 {
-                    basic_stringstream::str(t_4.p(), h_contents);
+                    stringstream::str(t_4.p(), h_contents);
                     t_4.live()
                 },
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
             Self::write_file(
                 this,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_3.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), output_directory, c"/".as_ptr());
+                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
-                                file_name,
+                                &raw const file_name,
                             );
                             t_2.live()
                         },
@@ -16913,7 +15707,7 @@ impl ImplementationVisitor {
                     t_3.live()
                 },
                 {
-                    basic_stringstream::str(t_4.p(), cc_contents);
+                    stringstream::str(t_4.p(), cc_contents);
                     t_4.live()
                 },
             );
@@ -16924,79 +15718,79 @@ impl ImplementationVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
-    pub h_contents: *mut basic_stringstream,
-    pub cc_contents: *mut basic_stringstream,
-    pub h_rules: *mut VectorKytheInlineMetadata,
-    pub cc_rules: *mut VectorKytheInlineMetadata,
-    pub vname_sig: basic_string<i8>,
-    pub vname_path: basic_string<i8>,
+    pub h_contents: *mut stringstream,
+    pub cc_contents: *mut stringstream,
+    pub h_rules: *mut vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>,
+    pub cc_rules: *mut vector<KytheInlineMetadata, allocator<KytheInlineMetadata>>,
+    pub vname_sig: string,
+    pub vname_path: string,
 }
 
 impl ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).h_contents = (*p1).h_contents;
-        (*this).cc_contents = (*p1).cc_contents;
-        (*this).h_rules = (*p1).h_rules;
-        (*this).cc_rules = (*p1).cc_rules;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).vname_sig, &raw const (*p1).vname_sig);
-
-        <basic_string<i8>>::construct_copy(&raw mut (*this).vname_path, &raw const (*p1).vname_path);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            h_contents: (*other).h_contents,
+            cc_contents: (*other).cc_contents,
+            h_rules: (*other).h_rules,
+            cc_rules: (*other).cc_rules,
+            vname_sig: string::new_copy(&raw const (*other).vname_sig),
+            vname_path: string::new_copy(&raw const (*other).vname_path),
+        }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).h_contents = (*p1).h_contents;
-        (*this).cc_contents = (*p1).cc_contents;
-        (*this).h_rules = (*p1).h_rules;
-        (*this).cc_rules = (*p1).cc_rules;
-        <basic_string<i8>>::construct_move(&raw mut (*this).vname_sig, &raw mut (*p1).vname_sig);
-        <basic_string<i8>>::construct_move(&raw mut (*this).vname_path, &raw mut (*p1).vname_path);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            h_contents: (*other).h_contents,
+            cc_contents: (*other).cc_contents,
+            h_rules: (*other).h_rules,
+            cc_rules: (*other).cc_rules,
+            vname_sig: string::new_move(&raw mut (*other).vname_sig),
+            vname_path: string::new_move(&raw mut (*other).vname_path),
+        }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, stream: *mut basic_ostream, begin: usize, end: usize) {
-        if stream == ((*this).h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream
-        {
+    pub unsafe fn call(this: *const Self, stream: *mut ostream, begin: usize, end: usize) {
+        if stream == ((*this).h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, KytheInlineMetadata);
-                VectorKytheInlineMetadata::push_back_move_move_10((*this).h_rules, {
+                vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::push_back_move_8((*this).h_rules, {
                     KytheInlineMetadata::generates(
                         t_3.p(),
                         begin,
                         end,
                         {
-                            <basic_string<i8>>::construct_copy(t.p(), &raw const (*this).vname_sig);
+                            *t.p() = string::new_copy(&raw const (*this).vname_sig);
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*this).vname_path);
+                            *t_2.p() = string::new_copy(&raw const (*this).vname_path);
                             t_2.live()
                         },
                     );
                     t_3.live()
                 });
             }
-        } else if stream
-            == ((*this).cc_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream
-        {
+        } else if stream == ((*this).cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream {
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t, string);
+                rt::temp!(t_2, string);
                 rt::temp!(t_3, KytheInlineMetadata);
-                VectorKytheInlineMetadata::push_back_move_move_10((*this).cc_rules, {
+                vector::<KytheInlineMetadata, allocator<KytheInlineMetadata>>::push_back_move_8((*this).cc_rules, {
                     KytheInlineMetadata::generates(
                         t_3.p(),
                         begin,
                         end,
                         {
-                            <basic_string<i8>>::construct_copy(t.p(), &raw const (*this).vname_sig);
+                            *t.p() = string::new_copy(&raw const (*this).vname_sig);
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*this).vname_path);
+                            *t_2.p() = string::new_copy(&raw const (*this).vname_path);
                             t_2.live()
                         },
                     );
@@ -17008,8 +15802,8 @@ impl ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        <basic_string<i8>>::destroy(&raw mut (*this).vname_path);
-        <basic_string<i8>>::destroy(&raw mut (*this).vname_sig);
+        string::destroy(&raw mut (*this).vname_path);
+        string::destroy(&raw mut (*this).vname_sig);
     }
 }
 
@@ -17024,12 +15818,12 @@ impl rt::Destroy for ImplementationVisitorGenerateExportedMacrosAssemblerClosure
 #[derive(Clone, Copy)]
 pub struct ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2 {
     pub macro_: *mut *mut TorqueMacro,
-    pub generated_parameter_names: *mut VectorStringAllocator,
+    pub generated_parameter_names: *mut vector<string, allocator<string>>,
 }
 
 impl ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, stream: *mut basic_ostream) {
+    pub unsafe fn call(this: *const Self, stream: *mut ostream) {
         print_str(
             print_string(
                 print_str(stream, c"return ".as_ptr()),
@@ -17038,8 +15832,8 @@ impl ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2 {
             c"(state_".as_ptr(),
         );
         for name in rt::each(
-            VectorStringAllocator::begin((*this).generated_parameter_names).__i,
-            VectorStringAllocator::end((*this).generated_parameter_names).__i,
+            vector::<string, allocator<string>>::begin_mut((*this).generated_parameter_names).__i,
+            vector::<string, allocator<string>>::end_mut((*this).generated_parameter_names).__i,
         ) {
             print_string(print_str(stream, c", ".as_ptr()), name);
         }
@@ -17047,70 +15841,49 @@ impl ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2 {
     }
 }
 
-impl ConstructCopy for ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ImplementationVisitorGenerateExportedMacrosAssemblerClosure::construct_copy(this, p1)
-    }
-}
-
-impl builtins_collections_gen::Call<*mut basic_ostream, usize, usize>
-    for ImplementationVisitorGenerateExportedMacrosAssemblerClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, stream: *mut basic_ostream, begin: usize, end: usize) {
-        ImplementationVisitorGenerateExportedMacrosAssemblerClosure::call(this, stream, begin, end)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for ImplementationVisitorGenerateExportedMacrosAssemblerClosure {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ImplementationVisitorGenerateExportedMacrosAssemblerClosure::destroy(this) }
-}
+rt::forward!(ImplementationVisitorGenerateExportedMacrosAssemblerClosure as NewCopyGenerateExportedMacrosAssemblerClosure: new_copy(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(ImplementationVisitorGenerateExportedMacrosAssemblerClosure as Call<*mut ostream, usize, usize>: call(this: *const Self, stream: *mut ostream, begin: usize, end: usize) = Self::call);
+rt::forward!(ImplementationVisitorGenerateExportedMacrosAssemblerClosure as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static IMPLEMENTATION_VISITOR_GENERATE_EXPORTED_MACROS_ASSEMBLER_CLOSURE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"ZN2v88internal6torque21ImplementationVisitor31GenerateExportedMacrosAssemblerERKNSt4__Cr12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEE3$_1"));
 
-impl builtins_array_gen::Call<*mut basic_ostream, ()>
-    for ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, stream: *mut basic_ostream) {
-        ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2::call(this, stream)
-    }
-}
+rt::forward!(ImplementationVisitorGenerateExportedMacrosAssemblerClosure_2 as CallWithArgs<*mut ostream, ()>: call(this: *const Self, stream: *mut ostream) = Self::call);
 
 pub static IMPLEMENTATION_VISITOR_GENERATE_EXPORTED_MACROS_ASSEMBLER_CLOSURE_2_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"ZN2v88internal6torque21ImplementationVisitor31GenerateExportedMacrosAssemblerERKNSt4__Cr12basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEEE3$_0"));
 
 pub unsafe fn collect_all_fields(
-    path: *const basic_string<i8>,
+    path: *const string,
     field: *const Field,
-    result: *mut VectorStringAllocator,
+    result: *mut vector<string, allocator<string>>,
 ) {
     if Type::struct_supertype((*field).name_and_type.type_).to_bool() {
-        let mut next_path = rt::room!(basic_string<i8>);
+        let mut next_path = rt::room!(string);
         {
-            rt::temp!(t, basic_string<i8>);
-            add_move_str(
+            rt::temp!(t, string);
+            add_str_string(
                 &raw mut next_path,
                 {
-                    add(t.p(), path, &raw const (*field).name_and_type.name);
+                    add_copy_copy(t.p(), path, &raw const (*field).name_and_type.name);
                     t.live()
                 },
                 c".".as_ptr(),
             );
         }
         let _next_path = rt::guard(&raw mut next_path);
-        let struct_type: *const StructType =
-            StructType::dynamic_cast_2((*field).name_and_type.type_ as *const TypeBase);
-        let range: *const VectorField = rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
-        for inner_field in rt::each(VectorField::begin_const(range).__i, VectorField::end_const(range).__i) {
+        let struct_type: *const StructType = StructType::dynamic_cast((*field).name_and_type.type_ as *const TypeBase);
+        let range: *const vector<Field, allocator<Field>> =
+            rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
+        for inner_field in rt::each(
+            vector::<Field, allocator<Field>>::begin(range).__i,
+            vector::<Field, allocator<Field>>::end(range).__i,
+        ) {
             rt::ok!(collect_all_fields(&raw const next_path, inner_field, result));
         }
     } else {
         {
-            rt::temp!(t, basic_string<i8>);
-            VectorStringAllocator::push_back_move_move_8(result, {
-                add(t.p(), path, &raw const (*field).name_and_type.name);
+            rt::temp!(t, string);
+            vector::<string, allocator<string>>::push_back_move_5(result, {
+                add_copy_copy(t.p(), path, &raw const (*field).name_and_type.name);
                 t.live()
             });
         }
@@ -17118,74 +15891,56 @@ pub unsafe fn collect_all_fields(
 }
 
 impl ImplementationVisitor {
-    pub unsafe fn generate_csa_types(this: *mut Self, output_directory: *const basic_string<i8>) {
-        rt::local!(file_name, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(file_name, c"csa-types".as_ptr(), rt::zeroed!(allocator<i8>));
-        let _file_name = rt::guard(file_name);
-        rt::local!(h_contents, basic_stringstream);
-        basic_stringstream::construct(h_contents);
+    pub unsafe fn generate_csa_types(this: *mut Self, output_directory: *const string) {
+        rt::scoped!(string, file_name = string::with_s(c"csa-types".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::local!(h_contents, stringstream);
+        stringstream::construct(h_contents);
         let _h_contents = rt::guard(h_contents);
         {
             rt::local!(include_guard, utils::IncludeGuardScope);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 utils::IncludeGuardScope::construct(
                     include_guard,
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     {
-                        add_str_string(t.p(), file_name, c".h".as_ptr());
+                        add_copy_copy_str(t.p(), &raw const file_name, c".h".as_ptr());
                         t.live()
                     },
                 );
             }
             let _include_guard = rt::guard(include_guard);
             print_str(
-                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"#include \"src/compiler/code-assembler.h\"\n\n".as_ptr(),
             );
             rt::local!(h_namespaces, NamespaceScope);
-            {
-                rt::temp!(t, [basic_string<i8>; 2]);
-                NamespaceScope::construct(
-                    h_namespaces,
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
-                    initializer_list::<basic_string<i8>> {
-                        __begin: {
-                            {
-                                let a = t.p() as *mut basic_string<i8>;
-                                <basic_string<i8>>::construct_with_s(a, c"v8".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                                <basic_string<i8>>::construct_with_s(
-                                    a.add(1),
-                                    c"internal".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                            }
-                            t.live()
-                        } as *const basic_string<i8>,
-                        __size: 2,
-                    },
-                );
-            }
+            NamespaceScope::construct(
+                h_namespaces,
+                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                initializer_list::<string>::of(
+                    &rt::scoped([
+                        string::with_s(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_s(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    ])
+                    .0,
+                ),
+            );
             let _h_namespaces = rt::guard(h_namespaces);
             // Generates headers for all structs in a topologically-sorted order, since
             // TypeOracle keeps them in the order of their resolution
-            let range: *const VectorAggregateTypeUniquePtrAllocator = TypeOracle::get_aggregate_types();
-            for type_ in rt::each(
-                VectorAggregateTypeUniquePtrAllocator::begin_const(range).__i,
-                VectorAggregateTypeUniquePtrAllocator::end_const(range).__i,
-            ) {
-                let struct_type = StructType::dynamic_cast((*type_).get() as *mut TypeBase) as *const StructType;
+            let range: *const VectorAggregateType = TypeOracle::get_aggregate_types();
+            for type_ in rt::each(VectorAggregateType::begin(range).__i, VectorAggregateType::end(range).__i) {
+                let struct_type = StructType::dynamic_cast_mut((*type_).get() as *mut TypeBase) as *const StructType;
                 if struct_type.is_null() {
                     continue;
                 }
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     print_str(
                         print_string(
                             print_str(
-                                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c"struct ".as_ptr(),
                             ),
                             {
@@ -17197,15 +15952,17 @@ impl ImplementationVisitor {
                     );
                 }
                 {
-                    let range_2: *const VectorField =
+                    let range_2: *const vector<Field, allocator<Field>> =
                         rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
-                    for field in rt::each(VectorField::begin_const(range_2).__i, VectorField::end_const(range_2).__i) {
+                    for field in rt::each(
+                        vector::<Field, allocator<Field>>::begin(range_2).__i,
+                        vector::<Field, allocator<Field>>::end(range_2).__i,
+                    ) {
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_string(
                                 print_str(
-                                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c"  ".as_ptr(),
                                 ),
                                 {
@@ -17217,8 +15974,7 @@ impl ImplementationVisitor {
                         print_str(
                             print_string(
                                 print_str(
-                                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                        as *mut basic_ostream,
+                                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                     c" ".as_ptr(),
                                 ),
                                 &raw const (*field).name_and_type.name,
@@ -17228,30 +15984,27 @@ impl ImplementationVisitor {
                     }
                 }
                 print_str(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"\n  std::tuple<".as_ptr(),
                 );
                 let mut first = true;
                 {
-                    rt::local!(range_2, VectorTypePtrAllocator);
+                    rt::local!(range_2, TypeVector);
                     rt::ok!(lower_type(range_2, struct_type as *const Type));
                     let _range = rt::guard(range_2);
-                    for lowered_type in
-                        rt::values(VectorTypePtrAllocator::begin(range_2).__i, VectorTypePtrAllocator::end(range_2).__i)
+                    for lowered_type in rt::values(TypeVector::begin_mut(range_2).__i, TypeVector::end_mut(range_2).__i)
                     {
                         if !first {
                             print_str(
-                                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 c", ".as_ptr(),
                             );
                         }
                         first = false;
                         {
-                            rt::temp!(t, basic_string<i8>);
+                            rt::temp!(t, string);
                             print_string(
-                                (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 {
                                     rt::ok!(Type::get_generated_type_name(t.p(), lowered_type));
                                     t.live()
@@ -17260,68 +16013,61 @@ impl ImplementationVisitor {
                         }
                     }
                 }
-                rt::scoped!(VectorStringAllocator, all_fields = VectorStringAllocator::new());
+                rt::scoped!(vector<string, allocator<string>>, all_fields = vector::<string, allocator<string>>::new());
                 {
-                    let range_2: *const VectorField =
+                    let range_2: *const vector<Field, allocator<Field>> =
                         rt::ok!(AggregateType::fields(struct_type as *const AggregateType));
-                    for field in rt::each(VectorField::begin_const(range_2).__i, VectorField::end_const(range_2).__i) {
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            rt::ok!(collect_all_fields(
-                                {
-                                    <basic_string<i8>>::construct_with_s(
-                                        t.p(),
-                                        rt::EMPTY.as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                },
-                                field,
-                                &raw mut all_fields
-                            ));
-                        }
+                    for field in rt::each(
+                        vector::<Field, allocator<Field>>::begin(range_2).__i,
+                        vector::<Field, allocator<Field>>::end(range_2).__i,
+                    ) {
+                        rt::ok!(collect_all_fields(
+                            &rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                            field,
+                            &raw mut all_fields
+                        ));
                     }
                 }
                 print_str(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"> Flatten() const {\n    return std::make_tuple(".as_ptr(),
                 );
                 print_comma_separated_list_string(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     &raw const all_fields,
                 );
                 print_str(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c");\n".as_ptr(),
                 );
                 print_str(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"  }\n".as_ptr(),
                 );
                 print_str(
-                    (h_contents as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     c"};\n".as_ptr(),
                 );
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
             Self::write_file(
                 this,
                 {
-                    add_move_str(
+                    add_str_string(
                         t_3.p(),
                         {
-                            add_move(
+                            add_copy(
                                 t_2.p(),
                                 {
-                                    add_str_string(t.p(), output_directory, c"/".as_ptr());
+                                    add_copy_copy_str(t.p(), output_directory, c"/".as_ptr());
                                     t.live()
                                 },
-                                file_name,
+                                &raw const file_name,
                             );
                             t_2.live()
                         },
@@ -17330,7 +16076,7 @@ impl ImplementationVisitor {
                     t_3.live()
                 },
                 {
-                    basic_stringstream::str(t_4.p(), h_contents);
+                    stringstream::str(t_4.p(), h_contents);
                     t_4.live()
                 },
             );
@@ -17339,11 +16085,8 @@ impl ImplementationVisitor {
 }
 
 pub unsafe fn report_all_unused_macros() {
-    let range: *const VectorDeclarableUniquePtrAllocator = GlobalContext::all_declarables();
-    for declarable in rt::each(
-        VectorDeclarableUniquePtrAllocator::begin_const(range).__i,
-        VectorDeclarableUniquePtrAllocator::end_const(range).__i,
-    ) {
+    let range: *const VectorDeclarable = GlobalContext::all_declarables();
+    for declarable in rt::each(VectorDeclarable::begin(range).__i, VectorDeclarable::end(range).__i) {
         if !Declarable::is_macro((*declarable).arrow()) || Declarable::is_extern_macro((*declarable).arrow()) {
             continue;
         }
@@ -17361,60 +16104,29 @@ pub unsafe fn report_all_unused_macros() {
         let method: *mut Method = Method::dynamic_cast(macro_ as *mut Declarable);
         if !method.is_null() {
             let struct_type: *mut StructType =
-                StructType::dynamic_cast(Method::aggregate_type(method) as *mut TypeBase);
+                StructType::dynamic_cast_mut(Method::aggregate_type(method) as *mut TypeBase);
             if !struct_type.is_null() {
-                if OptionalStorageBaseGenericTypeSpecializationKey::has_value_2(
+                if OptionalStorageBaseGenericType::has_value(
                     &raw const (*Type::get_specialized_from(struct_type as *const Type)).base.base.base.base.base,
                 ) {
                     continue;
                 }
             }
         }
-        rt::local!(ignored_prefixes, VectorStringAllocator);
-        {
-            rt::temp!(t, [basic_string<i8>; 3]);
-            VectorStringAllocator::construct_from_initializer_list_initializer_list_5(
-                ignored_prefixes,
-                initializer_list::<basic_string<i8>> {
-                    __begin: {
-                        {
-                            let a = t.p() as *mut basic_string<i8>;
-                            <basic_string<i8>>::construct_with_s(a, c"Convert<".as_ptr(), rt::zeroed!(allocator<i8>));
-
-                            <basic_string<i8>>::construct_with_s(
-                                a.add(1),
-                                c"Cast<".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-
-                            <basic_string<i8>>::construct_with_s(
-                                a.add(2),
-                                c"FromConstexpr<".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                        }
-                        t.live()
-                    } as *const basic_string<i8>,
-                    __size: 3,
-                },
-            );
-        }
-        let _ignored_prefixes = rt::guard(ignored_prefixes);
-        rt::local!(name, basic_string<i8>);
-        <basic_string<i8>>::construct_copy(name, Callable::readable_name(macro_ as *const Callable));
-        let _name = rt::guard(name);
-        let ignore = starts_with_single_underscore(name)
-            || any_of_3::<__wrap_iter<*mut basic_string<i8>>, ReportAllUnusedMacrosClosure, *mut basic_string<i8>>(
-                VectorStringAllocator::begin(ignored_prefixes),
-                VectorStringAllocator::end(ignored_prefixes),
-                ReportAllUnusedMacrosClosure { name: name },
+        rt::scoped!(vector<string, allocator<string>>, ignored_prefixes = vector::<string, allocator<string>>::from_initializer_list_initializer_list_3(initializer_list::<string>::of(&rt::scoped([string::with_s(c"Convert<".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"Cast<".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"FromConstexpr<".as_ptr(), rt::zeroed!(allocator<i8>))]).0)));
+        rt::scoped!(string, name = string::new_copy(Callable::readable_name(macro_ as *const Callable)));
+        let ignore = starts_with_single_underscore(&raw const name)
+            || any_of::<__wrap_iter<*mut string>, ReportAllUnusedMacrosClosure>(
+                vector::<string, allocator<string>>::begin_mut(&raw mut ignored_prefixes),
+                vector::<string, allocator<string>>::end_mut(&raw mut ignored_prefixes),
+                ReportAllUnusedMacrosClosure { name: &raw const name },
             );
         if !ignore {
             {
                 rt::temp!(t, MessageBuilder);
                 MessageBuilder::position(
                     {
-                        lint_3::<8, *const basic_string<i8>, *const [i8; 17]>(
+                        lint_3::<8, *const string, *const [i8; 17]>(
                             t.p(),
                             rt::literal(b"Macro '\0"),
                             Callable::readable_name(macro_ as *const Callable),
@@ -17432,19 +16144,12 @@ pub unsafe fn report_all_unused_macros() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReportAllUnusedMacrosClosure {
-    pub name: *const basic_string<i8>,
+    pub name: *const string,
 }
 
 impl ReportAllUnusedMacrosClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, prefix: *const basic_string<i8>) -> bool {
-        string_starts_with((*this).name, prefix)
-    }
+    pub unsafe fn call(this: *const Self, prefix: *const string) -> bool { string_starts_with((*this).name, prefix) }
 }
 
-impl builder::Call<basic_string<i8>> for ReportAllUnusedMacrosClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, prefix: *const basic_string<i8>) -> bool {
-        ReportAllUnusedMacrosClosure::call(this, prefix)
-    }
-}
+rt::forward!(ReportAllUnusedMacrosClosure as CallWithPrefix<string>: call(this: *const Self, prefix: *const string) -> bool = Self::call);

@@ -5,9 +5,9 @@
 // From test/bigint/bigint-shell.cc
 
 use crate::imports::{__errno_location, cerr, cout, get_current_time_nanos, strcmp, strncmp, strtol};
-use crate::lib::memory::{UniquePtrI8Array, allocator, unique_ptr};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::{add_move_move, basic_string};
+use crate::lib::memory::{UniquePtrArray_2, allocator, unique_ptr};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::{add, string};
 use crate::src::base::logging::check;
 use crate::src::bigint::bigint::{
     BARRETT_THRESHOLD, BURNIKEL_THRESHOLD, DIGIT_BITS, DefaultPlatform, Digits, FFT_THRESHOLD,
@@ -242,10 +242,10 @@ pub const CHARS_PER_DIGIT: i32 = DIGIT_BITS / 4;
 
 pub static CONVERSION_CHARS: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
 
-pub unsafe fn format_hex(ret: *mut basic_string<i8>, mut x: Digits) {
+pub unsafe fn format_hex(ret: *mut string, mut x: Digits) {
     Digits::normalize(&raw mut x);
     if Digits::len(&raw mut x) == 0 {
-        <basic_string<i8>>::construct_with_s(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut msd = Digits::msd(&raw mut x);
@@ -255,14 +255,14 @@ pub unsafe fn format_hex(ret: *mut basic_string<i8>, mut x: Digits) {
     let chars = bit_length.wrapping_sub(1) / 4 + 1;
     if chars > 100000 {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_4, basic_string<i8>);
-            add_move_move(
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_4, string);
+            add(
                 t_3.p(),
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 {
@@ -270,17 +270,14 @@ pub unsafe fn format_hex(ret: *mut basic_string<i8>, mut x: Digits) {
                     t_2.live()
                 },
             );
-            add_move_move(ret, t_3.live(), {
-                <basic_string<i8>>::construct_with_s(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
+            add(ret, t_3.live(), {
+                *t_4.p() = string::with_s(c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
         return;
     }
-    rt::scoped!(
-        UniquePtrI8Array,
-        result = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(chars, 0)) as *mut i8)
-    );
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, result = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(chars, 0)) as *mut i8));
     for i in 0..chars {
         *result.index(i) = b'?' as i8;
     }
@@ -308,13 +305,13 @@ pub unsafe fn format_hex(ret: *mut basic_string<i8>, mut x: Digits) {
         msd = msd >> 4;
     }
     check!(pos == -1, c"pos == -1");
-    <basic_string<i8>>::construct_with_s_and_n(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
+    *ret = string::with_s_and_n(result.get(), chars, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThresholdRunner {
-    pub line: basic_string<i8>,
+    pub line: string,
     pub prev_pos_star: i32,
     pub processor: *mut ProcessorImpl,
     pub rng: *mut RNG,
@@ -322,7 +319,7 @@ pub struct ThresholdRunner {
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).line); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).line); }
 }
 
 #[repr(u32)]
@@ -340,17 +337,14 @@ pub enum ThresholdRunnerWhich {
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, processor: *mut ProcessorImpl, rng: *mut RNG) {
-        <basic_string<i8>>::construct_with_n(&raw mut (*this).line, 101, b' ' as i8, rt::zeroed!(allocator<i8>));
-        (*this).prev_pos_star = 0;
-        (*this).processor = processor;
-        (*this).rng = rng;
+    pub unsafe fn new(processor: *mut ProcessorImpl, rng: *mut RNG) -> Self {
+        Self { line: string::with_n(101, b' ' as i8, rt::zeroed!(allocator<i8>)), prev_pos_star: 0, processor, rng }
     }
 
     #[inline]
     pub unsafe fn measure(this: *mut Self, which: ThresholdRunnerWhich) {
-        rt::object!(basic_string<i8>, base_name = <basic_string<i8>>::construct());
-        rt::object!(basic_string<i8>, other_name = <basic_string<i8>>::construct());
+        rt::scoped!(string, base_name = string::new());
+        rt::scoped!(string, other_name = string::new());
         let mut base: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut other: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut a_len_factor: u32 = 1; // 2 for divisions.
@@ -360,62 +354,62 @@ impl ThresholdRunner {
                 estimate = KARATSUBA_THRESHOLD;
                 base = Some(Self::schoolbook);
                 other = Some(Self::karatsuba);
-                <basic_string<i8>>::assign_str_2(base_name, c"Schoolbook".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Karatsuba".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Schoolbook".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Karatsuba".as_ptr());
             }
             ThresholdRunnerWhich::Burnikel => {
                 a_len_factor = 2;
                 estimate = BURNIKEL_THRESHOLD;
                 base = Some(Self::divide_schoolbook);
                 other = Some(Self::burnikel);
-                <basic_string<i8>>::assign_str_2(base_name, c"Schoolbook".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Burnikel-Ziegler".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Schoolbook".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Burnikel-Ziegler".as_ptr());
             }
             ThresholdRunnerWhich::ToString => {
                 estimate = TO_STRING_FAST_THRESHOLD;
-                <basic_string<i8>>::assign_str_2(base_name, c"Classic".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Fast ToString".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Classic".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Fast ToString".as_ptr());
             }
             ThresholdRunnerWhich::FromString => {
                 estimate = FROM_STRING_LARGE_THRESHOLD;
-                <basic_string<i8>>::assign_str_2(base_name, c"Classic".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Large FromString".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Classic".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Large FromString".as_ptr());
             }
             ThresholdRunnerWhich::Toom => {
                 estimate = TOOM_THRESHOLD;
                 base = Some(Self::karatsuba);
                 other = Some(Self::toom);
-                <basic_string<i8>>::assign_str_2(base_name, c"Karatsuba".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Toom-Cook".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Karatsuba".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Toom-Cook".as_ptr());
             }
             ThresholdRunnerWhich::FFT => {
                 estimate = FFT_THRESHOLD;
                 base = Some(Self::toom);
                 other = Some(Self::fft);
-                <basic_string<i8>>::assign_str_2(base_name, c"Toom-Cook".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"FFT".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Toom-Cook".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"FFT".as_ptr());
             }
             ThresholdRunnerWhich::Barrett => {
                 a_len_factor = 2;
                 estimate = BARRETT_THRESHOLD;
                 base = Some(Self::burnikel);
                 other = Some(Self::barrett);
-                <basic_string<i8>>::assign_str_2(base_name, c"Burnikel-Ziegler".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Barrett".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Burnikel-Ziegler".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Barrett".as_ptr());
             }
             ThresholdRunnerWhich::Newton => {
                 estimate = NEWTON_INVERSION_THRESHOLD;
                 base = Some(Self::invert);
                 other = Some(Self::newton);
-                <basic_string<i8>>::assign_str_2(base_name, c"Invert".as_ptr());
-                <basic_string<i8>>::assign_str_2(other_name, c"Newton".as_ptr());
+                string::assign_str_2(&raw mut base_name, c"Invert".as_ptr());
+                string::assign_str_2(&raw mut other_name, c"Newton".as_ptr());
             }
         }
         print_str(cout.p(), c"#########################################################\n".as_ptr());
         print_str(
             print_string(
-                print_str(print_string(print_str(cout.p(), c"##  ".as_ptr()), base_name), c" vs. ".as_ptr()),
-                other_name,
+                print_str(print_string(print_str(cout.p(), c"##  ".as_ptr()), &raw const base_name), c" vs. ".as_ptr()),
+                &raw const other_name,
             ),
             c"\n".as_ptr(),
         );
@@ -471,7 +465,7 @@ impl ThresholdRunner {
                 + MEASURE_SLACK as f64,
         );
         let original_string_len = string_len;
-        let string = rt::operator_new(rt::array_size::<i8>(string_len as usize, 0)) as *mut i8;
+        let string = rt::operator_new_array(rt::array_size::<i8>(string_len as usize, 0)) as *mut i8;
         let mut size = min;
         while size <= max {
             let mut a = RWDigits::new(Storage::get(&raw mut a_mem), size.wrapping_mul(a_len_factor));
@@ -587,17 +581,17 @@ impl ThresholdRunner {
             let base_time: isize = rt::div(base_total, count as isize) / 1000;
             let other_time: isize = rt::div(other_total, count as isize) / 1000;
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(
-                        basic_ostream::shl_isize(
+                        ostream::shl_isize(
                             print_str(
                                 print_string(
                                     print_str(
-                                        basic_ostream::shl_isize(
+                                        ostream::shl_isize(
                                             print_str(
                                                 print_string(
                                                     print_str(
-                                                        basic_ostream::shl_u32(
+                                                        ostream::shl_u32(
                                                             print_str(
                                                                 print_string(cout.p(), &raw const (*this).line),
                                                                 c" size: ".as_ptr(),
@@ -606,7 +600,7 @@ impl ThresholdRunner {
                                                         ),
                                                         c" ".as_ptr(),
                                                     ),
-                                                    base_name,
+                                                    &raw const base_name,
                                                 ),
                                                 c": ".as_ptr(),
                                             ),
@@ -614,7 +608,7 @@ impl ThresholdRunner {
                                         ),
                                         c" μs, ".as_ptr(),
                                     ),
-                                    other_name,
+                                    &raw const other_name,
                                 ),
                                 c": ".as_ptr(),
                             ),
@@ -629,9 +623,9 @@ impl ThresholdRunner {
             size = size.wrapping_add(delta);
         }
         print_str(
-            basic_ostream::shl_u32(
+            ostream::shl_u32(
                 print_str(
-                    basic_ostream::shl_u32(print_str(cout.p(), c"A good threshold would be between ".as_ptr()), lower),
+                    ostream::shl_u32(print_str(cout.p(), c"A good threshold would be between ".as_ptr()), lower),
                     c" and ".as_ptr(),
                 ),
                 upper,
@@ -715,9 +709,9 @@ impl ThresholdRunner {
         let pos_bar: i32 = 50;
         let mut pos_star = percent.wrapping_sub(50).max(0);
         pos_star = pos_star.min(100);
-        *<basic_string<i8>>::index_mut(&raw mut (*this).line, (*this).prev_pos_star as usize) = b' ' as i8;
-        *<basic_string<i8>>::index_mut(&raw mut (*this).line, pos_bar as usize) = b'|' as i8;
-        *<basic_string<i8>>::index_mut(&raw mut (*this).line, pos_star as usize) = b'*' as i8;
+        *string::index_mut(&raw mut (*this).line, (*this).prev_pos_star as usize) = b' ' as i8;
+        *string::index_mut(&raw mut (*this).line, pos_bar as usize) = b'|' as i8;
+        *string::index_mut(&raw mut (*this).line, pos_star as usize) = b'*' as i8;
         (*this).prev_pos_star = pos_star;
     }
 }
@@ -743,7 +737,7 @@ pub struct Runner {
 impl Runner {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<Processor, ProcessorDestroyer>::destroy_4(&raw mut (*this).processor);
+        unique_ptr::<Processor, ProcessorDestroyer>::destroy_7(&raw mut (*this).processor);
     }
 
     #[inline]
@@ -763,7 +757,7 @@ impl Runner {
     #[inline]
     pub unsafe fn initialize(this: *mut Self) {
         RNG::initialize(&raw mut (*this).rng, (*this).random_seed);
-        unique_ptr::<Processor, ProcessorDestroyer>::reset_ptr_4(
+        unique_ptr::<Processor, ProcessorDestroyer>::reset_ptr_5(
             &raw mut (*this).processor,
             Processor::make(rt::new_at(
                 rt::operator_new(size_of::<DefaultPlatform>()) as *mut DefaultPlatform,
@@ -809,7 +803,7 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Input 1:  ".as_ptr()), {
                     format_hex(t.p(), input1);
@@ -819,7 +813,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Input 2:  ".as_ptr()), {
                     format_hex(t.p(), input2);
@@ -829,7 +823,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
                     format_hex(t.p(), expected);
@@ -839,7 +833,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
                     format_hex(t.p(), actual);
@@ -867,7 +861,7 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Input:    ".as_ptr()), {
                     format_hex(t.p(), x);
@@ -876,37 +870,21 @@ impl Runner {
                 c"\n".as_ptr(),
             );
         }
-        print_str(basic_ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_str(
-                print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
-                    <basic_string<i8>>::construct_with_s_and_n(
-                        t.p(),
-                        expected,
-                        expected_length as usize,
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                c"\n".as_ptr(),
-            );
-        }
-        {
-            rt::temp!(t, basic_string<i8>);
-            print_str(
-                print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
-                    <basic_string<i8>>::construct_with_s_and_n(
-                        t.p(),
-                        actual,
-                        actual_length as usize,
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                c"\n".as_ptr(),
-            );
-        }
+        print_str(ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
+        print_str(
+            print_string(
+                print_str(cerr.p(), c"Expected: ".as_ptr()),
+                &rt::scoped(string::with_s_and_n(expected, expected_length as usize, rt::zeroed!(allocator<i8>))).0,
+            ),
+            c"\n".as_ptr(),
+        );
+        print_str(
+            print_string(
+                print_str(cerr.p(), c"Actual:   ".as_ptr()),
+                &rt::scoped(string::with_s_and_n(actual, actual_length as usize, rt::zeroed!(allocator<i8>))).0,
+            ),
+            c"\n".as_ptr(),
+        );
         (*this).error = true;
     }
 
@@ -922,24 +900,16 @@ impl Runner {
         if compare(expected, actual) == 0 {
             return;
         }
+        print_str(
+            print_string(
+                print_str(cerr.p(), c"Input:    ".as_ptr()),
+                &rt::scoped(string::with_s_and_n(input, input_length as usize, rt::zeroed!(allocator<i8>))).0,
+            ),
+            c"\n".as_ptr(),
+        );
+        print_str(ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
         {
-            rt::temp!(t, basic_string<i8>);
-            print_str(
-                print_string(print_str(cerr.p(), c"Input:    ".as_ptr()), {
-                    <basic_string<i8>>::construct_with_s_and_n(
-                        t.p(),
-                        input,
-                        input_length as usize,
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                }),
-                c"\n".as_ptr(),
-            );
-        }
-        print_str(basic_ostream::shl_i32(print_str(cerr.p(), c"Radix:    ".as_ptr()), radix), c"\n".as_ptr());
-        {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Expected: ".as_ptr()), {
                     format_hex(t.p(), expected);
@@ -949,7 +919,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             print_str(
                 print_string(print_str(cerr.p(), c"Actual:   ".as_ptr()), {
                     format_hex(t.p(), actual);
@@ -1022,7 +992,7 @@ impl Runner {
         if (*this).error {
             return 1;
         }
-        print_str(basic_ostream::shl_i32(cout.p(), count), c" tests run, no error reported.\n".as_ptr());
+        print_str(ostream::shl_i32(cout.p(), count), c" tests run, no error reported.\n".as_ptr());
         0
     }
 
@@ -1110,13 +1080,10 @@ impl Runner {
         // to be zero, we'd even loop forever!
         let delta = (10 + (random_bits & 127)) as u32;
         print_str(
-            basic_ostream::shl_u32(
+            ostream::shl_u32(
                 print_str(
-                    basic_ostream::shl_u32(
-                        print_str(
-                            basic_ostream::shl_u32(print_str(cout.p(), c"min ".as_ptr()), min),
-                            c" max ".as_ptr(),
-                        ),
+                    ostream::shl_u32(
+                        print_str(ostream::shl_u32(print_str(cout.p(), c"min ".as_ptr()), min), c" max ".as_ptr()),
                         max,
                     ),
                     c" delta ".as_ptr(),
@@ -1347,20 +1314,8 @@ impl Runner {
                     let chars_required = to_string_result_length(x.base.base, radix, false);
                     let mut result_len = chars_required;
                     let mut reference_len = chars_required;
-                    rt::scoped!(
-                        UniquePtrI8Array,
-                        result = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
-                            result_len as usize,
-                            0
-                        )) as *mut i8)
-                    );
-                    rt::scoped!(
-                        UniquePtrI8Array,
-                        reference = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
-                            reference_len as usize,
-                            0
-                        )) as *mut i8)
-                    );
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, result = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(result_len as usize, 0)) as *mut i8));
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, reference = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(reference_len as usize, 0)) as *mut i8));
                     ProcessorImpl::to_string_impl(
                         Self::processor(this),
                         result.get(),
@@ -1415,12 +1370,7 @@ impl Runner {
             let radix_index = (RNG::next_uint64(&raw mut (*this).rng) & 31) as i32;
             let radix = *(TEST_FROM_STRING_RADIXES.p() as *const u8).offset(radix_index as isize) as i32;
             let num_chars: i32 = rt::f64_to_i32(rt::math::round((size * DIGIT_BITS as u32) as f64 / log2(radix)));
-            rt::scoped!(
-                UniquePtrI8Array,
-                chars = UniquePtrI8Array::with_ptr(
-                    rt::operator_new(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8
-                )
-            );
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, chars = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(num_chars as usize, 0)) as *mut i8));
             Self::generate_random_string(this, chars.get(), num_chars, radix);
             rt::scoped!(FromStringAccumulator, accumulator = FromStringAccumulator::new(max_digits, (*this).platform));
             rt::scoped!(
@@ -1482,13 +1432,7 @@ impl Runner {
                     let radix = 1i32.wrapping_shl(bits as u32) as u32;
                     let chars_required = to_string_result_length(x.base.base, radix as i32, false);
                     let mut string_len = chars_required;
-                    rt::scoped!(
-                        UniquePtrI8Array,
-                        chars = UniquePtrI8Array::with_ptr(rt::operator_new(rt::array_size::<i8>(
-                            string_len as usize,
-                            0
-                        )) as *mut i8)
-                    );
+                    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, chars = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(rt::array_size::<i8>(string_len as usize, 0)) as *mut i8));
                     ProcessorImpl::to_string_impl(
                         Self::processor(this),
                         chars.get(),
@@ -1539,15 +1483,15 @@ impl Runner {
     #[inline]
     pub unsafe fn run_thresholds(this: *mut Self) {
         print_str(cout.p(), c"Thresholds testing mode selected.\nThe plotted vertical line represents the performance of the respective\n\"smaller\" algorithm; the stars represent the relative performance of the\n\"larger\" algorithm. Less is better. So as threshold you want to pick the\nsize where the starry line crosses the vertical line towards the left.\n\n".as_ptr());
-        rt::object!(runner = ThresholdRunner::construct(Self::processor(this), &raw mut (*this).rng));
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Karatsuba);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Burnikel);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::ToString);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::FromString);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Toom);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::FFT);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Newton);
-        ThresholdRunner::measure(runner, ThresholdRunnerWhich::Barrett);
+        rt::scoped!(ThresholdRunner, runner = ThresholdRunner::new(Self::processor(this), &raw mut (*this).rng));
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::Karatsuba);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::Burnikel);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::ToString);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::FromString);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::Toom);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::FFT);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::Newton);
+        ThresholdRunner::measure(&raw mut runner, ThresholdRunnerWhich::Barrett);
     }
 
     #[inline]

@@ -6,37 +6,37 @@
 // From src/builtins/builtins-constructor-gen.cc, src/builtins/builtins-constructor-gen.h
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_2, function_91};
+use crate::lib::functional::{__policy_storage, function, function_2};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_13, BitFieldBool21, BitFieldBool24, BitFieldU32_13_5};
-use crate::src::base::flags::{Flags, FlagsPropertyHandlerFlags};
+use crate::lib::type_traits::{Call, CallWithArgs};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_13, BitField};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
-use crate::src::builtins::builtins_array_gen;
 use crate::src::builtins::builtins::{CallOrConstructMode, ForwardWhichFrame, Generate};
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_call_gen::CallOrConstructBuiltinsAssembler;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_103_VALUE, SOURCE_LOCATION_IMPL_1053_VALUE, SOURCE_LOCATION_IMPL_1068_VALUE,
-    SOURCE_LOCATION_IMPL_1086_VALUE, SOURCE_LOCATION_IMPL_1101_VALUE, SOURCE_LOCATION_IMPL_113_VALUE,
-    SOURCE_LOCATION_IMPL_1182_VALUE, SOURCE_LOCATION_IMPL_1209_VALUE, SOURCE_LOCATION_IMPL_1245_VALUE,
-    SOURCE_LOCATION_IMPL_1251_VALUE, SOURCE_LOCATION_IMPL_1272_VALUE, SOURCE_LOCATION_IMPL_1284_VALUE,
-    SOURCE_LOCATION_IMPL_1392_VALUE, SOURCE_LOCATION_IMPL_1445_VALUE, SOURCE_LOCATION_IMPL_1458_VALUE,
-    SOURCE_LOCATION_IMPL_1493_VALUE, SOURCE_LOCATION_IMPL_1526_VALUE, SOURCE_LOCATION_IMPL_1545_VALUE,
-    SOURCE_LOCATION_IMPL_1552_VALUE, SOURCE_LOCATION_IMPL_1568_VALUE, SOURCE_LOCATION_IMPL_1674_VALUE,
-    SOURCE_LOCATION_IMPL_1703_VALUE, SOURCE_LOCATION_IMPL_173_VALUE, SOURCE_LOCATION_IMPL_1790_VALUE,
-    SOURCE_LOCATION_IMPL_17_VALUE, SOURCE_LOCATION_IMPL_1820_VALUE, SOURCE_LOCATION_IMPL_1857_VALUE,
+    SOURCE_LOCATION_IMPL_103_VALUE, SOURCE_LOCATION_IMPL_1049_VALUE, SOURCE_LOCATION_IMPL_1064_VALUE,
+    SOURCE_LOCATION_IMPL_1084_VALUE, SOURCE_LOCATION_IMPL_1099_VALUE, SOURCE_LOCATION_IMPL_113_VALUE,
+    SOURCE_LOCATION_IMPL_1179_VALUE, SOURCE_LOCATION_IMPL_1206_VALUE, SOURCE_LOCATION_IMPL_1242_VALUE,
+    SOURCE_LOCATION_IMPL_1248_VALUE, SOURCE_LOCATION_IMPL_1269_VALUE, SOURCE_LOCATION_IMPL_1281_VALUE,
+    SOURCE_LOCATION_IMPL_1389_VALUE, SOURCE_LOCATION_IMPL_1442_VALUE, SOURCE_LOCATION_IMPL_1455_VALUE,
+    SOURCE_LOCATION_IMPL_1490_VALUE, SOURCE_LOCATION_IMPL_1523_VALUE, SOURCE_LOCATION_IMPL_1542_VALUE,
+    SOURCE_LOCATION_IMPL_1549_VALUE, SOURCE_LOCATION_IMPL_1565_VALUE, SOURCE_LOCATION_IMPL_1672_VALUE,
+    SOURCE_LOCATION_IMPL_1701_VALUE, SOURCE_LOCATION_IMPL_173_VALUE, SOURCE_LOCATION_IMPL_1789_VALUE,
+    SOURCE_LOCATION_IMPL_17_VALUE, SOURCE_LOCATION_IMPL_1820_VALUE, SOURCE_LOCATION_IMPL_1858_VALUE,
     SOURCE_LOCATION_IMPL_1896_VALUE, SOURCE_LOCATION_IMPL_1927_VALUE, SOURCE_LOCATION_IMPL_1953_VALUE,
-    SOURCE_LOCATION_IMPL_1961_VALUE, SOURCE_LOCATION_IMPL_199_VALUE, SOURCE_LOCATION_IMPL_250_VALUE,
+    SOURCE_LOCATION_IMPL_1961_VALUE, SOURCE_LOCATION_IMPL_199_VALUE, SOURCE_LOCATION_IMPL_249_VALUE,
     SOURCE_LOCATION_IMPL_326_VALUE, SOURCE_LOCATION_IMPL_335_VALUE, SOURCE_LOCATION_IMPL_336_VALUE,
-    SOURCE_LOCATION_IMPL_382_VALUE, SOURCE_LOCATION_IMPL_516_VALUE, SOURCE_LOCATION_IMPL_599_VALUE,
-    SOURCE_LOCATION_IMPL_613_VALUE, SOURCE_LOCATION_IMPL_648_VALUE, SOURCE_LOCATION_IMPL_662_VALUE,
-    SOURCE_LOCATION_IMPL_678_VALUE, SOURCE_LOCATION_IMPL_688_VALUE, SOURCE_LOCATION_IMPL_70_VALUE,
-    SOURCE_LOCATION_IMPL_711_VALUE, SOURCE_LOCATION_IMPL_891_VALUE, SOURCE_LOCATION_IMPL_893_VALUE,
-    SOURCE_LOCATION_IMPL_934_VALUE, SOURCE_LOCATION_IMPL_953_VALUE, SOURCE_LOCATION_IMPL_994_VALUE,
+    SOURCE_LOCATION_IMPL_382_VALUE, SOURCE_LOCATION_IMPL_516_VALUE, SOURCE_LOCATION_IMPL_597_VALUE,
+    SOURCE_LOCATION_IMPL_611_VALUE, SOURCE_LOCATION_IMPL_646_VALUE, SOURCE_LOCATION_IMPL_659_VALUE,
+    SOURCE_LOCATION_IMPL_675_VALUE, SOURCE_LOCATION_IMPL_684_VALUE, SOURCE_LOCATION_IMPL_707_VALUE,
+    SOURCE_LOCATION_IMPL_70_VALUE, SOURCE_LOCATION_IMPL_887_VALUE, SOURCE_LOCATION_IMPL_889_VALUE,
+    SOURCE_LOCATION_IMPL_931_VALUE, SOURCE_LOCATION_IMPL_950_VALUE, SOURCE_LOCATION_IMPL_989_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     MACHINE_REPRESENTATION_OF_VALUE, PHI_MACHINE_REPRESENTATION_OF_ALLOCATION_SITE,
@@ -59,16 +59,16 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{
     Int32T, IntPtrT, IntegralT, JSDispatchHandleT, MACHINE_REPRESENTATION_OF_VALUE_2,
-    MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf, TNode, TNodeFeedbackVector,
-    TNodeUndefinedFeedbackVector, Uint32T, UintPtrT, Word32T, WordT,
+    MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf, TNode, Uint32T, UintPtrT, Word32T, WordT,
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{
     AllocationSiteMode, BranchHint, ContextMode, GotoHint, MAX_REGULAR_HEAP_OBJECT_SIZE, ScopeType, TAGGED_SIZE,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, MessageWithSourceLocation, Parameter, TypedCodeAssemblerVariable, cast_2,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeJSReceiver, CodeAssemblerLabel,
+    CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation,
+    TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::contexts::{Context, ContextField};
@@ -78,6 +78,7 @@ use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode};
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::{JSFunction, JSFunctionWithPrototype, JSFunctionWithoutPrototype};
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -85,16 +86,18 @@ use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
 use crate::src::objects::literal_objects::RegExpBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionMapTheHole, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, Union, Union4, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::trusted_pointer_tag::REGEXP_DATA_TRUSTED_POINTER_TAG;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 use rt::offset_of;
 
 #[repr(C)]
@@ -168,7 +171,7 @@ impl ConstructBaselineAssembler {
         let new_target = Self::parameter(
             this,
             ConstructBaselineDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_893_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_889_VALUE.p() }),
         );
         let argc = Self::unchecked_parameter::<Int32T>(
             this,
@@ -177,7 +180,7 @@ impl ConstructBaselineAssembler {
         let slot = Self::unchecked_parameter::<UintPtrT>(this, ConstructBaselineDescriptorParameterIndices::Slot);
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<ConstructBaselineAssemblerGenerateConstructBaselineImplClosure>(
                 t.p(),
                 ConstructBaselineAssemblerGenerateConstructBaselineImplClosure { this_: this },
@@ -189,7 +192,7 @@ impl ConstructBaselineAssembler {
                 argc,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<
                         ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2,
                     >(
                         t_2.p(), ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2 { this_: this }
@@ -245,7 +248,7 @@ impl ConstructBaselineAssembler {
         this: *mut Self,
         index: ConstructBaselineDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         CodeAssembler::parameter_js_any(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
@@ -263,19 +266,8 @@ impl rt::Destroy for ConstructBaselineAssembler {
     unsafe fn destroy(this: *mut ConstructBaselineAssembler) { ConstructBaselineAssembler::destroy(this) }
 }
 
-impl Call<TNode<Context>, 0> for ConstructBaselineAssemblerGenerateConstructBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructBaselineAssemblerGenerateConstructBaselineImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructBaselineAssemblerGenerateConstructBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructBaselineAssemblerGenerateConstructBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl Generate {
     pub unsafe fn Construct_WithFeedback(state: *mut CodeAssemblerState) {
@@ -299,15 +291,15 @@ pub struct ConstructWithFeedbackAssembler {
 
 impl ConstructWithFeedbackAssembler {
     pub unsafe fn generate_construct_with_feedback_impl(this: *mut Self) {
-        let target = Self::parameter::<UnionHeapNumberBigInt>(
+        let target = Self::parameter::<JSAny>(
             this,
             ConstructWithFeedbackDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1568_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1565_VALUE.p() }),
         );
-        let new_target = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_target = Self::parameter::<JSAny>(
             this,
             ConstructWithFeedbackDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1674_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1672_VALUE.p() }),
         );
         let argc = Self::unchecked_parameter::<Int32T>(
             this,
@@ -315,18 +307,18 @@ impl ConstructWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ConstructWithFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1245_VALUE.p() }),
+            ConstructWithFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1242_VALUE.p() }),
         );
         let feedback_vector = Self::parameter::<FeedbackVector>(
             this,
             ConstructWithFeedbackDescriptorParameterIndices::FeedbackVector,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1392_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1389_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter::<UintPtrT>(this, ConstructWithFeedbackDescriptorParameterIndices::Slot);
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<
                 ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure,
             >(t.p(), ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure { context });
@@ -337,7 +329,7 @@ impl ConstructWithFeedbackAssembler {
                 argc,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<
                         ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2,
                     >(
                         t_2.p(),
@@ -411,28 +403,17 @@ impl rt::Destroy for ConstructWithFeedbackAssembler {
     unsafe fn destroy(this: *mut ConstructWithFeedbackAssembler) { ConstructWithFeedbackAssembler::destroy(this) }
 }
 
-impl Call<TNode<Context>, 0> for ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructWithFeedbackAssemblerGenerateConstructWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn build_construct(
         this: *mut Self,
-        target: TNode<UnionHeapNumberBigInt>,
-        new_target: TNode<UnionHeapNumberBigInt>,
+        target: TNode<JSAny>,
+        new_target: TNode<JSAny>,
         argc: TNode<Int32T>,
         context: *const function_2<TNode<Context>>,
-        feedback_vector: *const function_2<TNodeUndefinedFeedbackVector>,
+        feedback_vector: *const function_2<TNode<Union<Undefined, FeedbackVector>>>,
         slot: TNode<UintPtrT>,
         mode: UpdateFeedbackMode,
     ) {
@@ -461,9 +442,9 @@ impl CallOrConstructBuiltinsAssembler {
             eager_context,
             target,
             new_target,
-            TNodeFeedbackVector::from_t_node_undefined_union(function_2::<TNodeUndefinedFeedbackVector>::call(
-                feedback_vector,
-            )),
+            TNode::<Union<FeedbackVector, Undefined>>::from_t_node_undefined_union(function_2::<
+                TNode<Union<Undefined, FeedbackVector>>,
+            >::call(feedback_vector)),
             CodeStubAssembler::int_ptr_to_tagged_index(
                 this as *mut CodeStubAssembler,
                 CodeAssembler::signed_word_t(
@@ -477,7 +458,7 @@ impl CallOrConstructBuiltinsAssembler {
             allocation_site,
         );
         bind!(this, if_construct_generic);
-        CodeAssembler::tail_call_builtin_t_node_t_node::<UnionHeapNumberBigInt, UnionHeapNumberBigInt, Int32T>(
+        CodeAssembler::tail_call_builtin_t_node_t_node::<JSAny, JSAny, Int32T>(
             &raw mut (*this).base.base_code_assembler,
             builtin::Construct,
             TNode::<Object>::from_t_node_context(eager_context),
@@ -486,7 +467,7 @@ impl CallOrConstructBuiltinsAssembler {
             argc,
         );
         bind!(this, if_construct_array);
-        CodeAssembler::tail_call_builtin::<UnionHeapNumberBigInt, UnionHeapNumberBigInt, Int32T, AllocationSite>(
+        CodeAssembler::tail_call_builtin::<JSAny, JSAny, Int32T, AllocationSite>(
             &raw mut (*this).base.base_code_assembler,
             builtin::ArrayConstructorImpl,
             TNode::<Object>::from_t_node_context(eager_context),
@@ -520,15 +501,15 @@ pub struct ConstructWithArrayLikeAssembler {
 
 impl ConstructWithArrayLikeAssembler {
     pub unsafe fn generate_construct_with_array_like_impl(this: *mut Self) {
-        let target = Self::parameter::<UnionHeapNumberBigInt>(
+        let target = Self::parameter::<JSAny>(
             this,
             ConstructWithArrayLikeDescriptorParameterIndices::Target,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_199_VALUE.p() }),
         );
-        let new_target = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_target = Self::parameter::<JSAny>(
             this,
             ConstructWithArrayLikeDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1790_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1789_VALUE.p() }),
         );
         let arguments_list = Self::parameter::<Object>(
             this,
@@ -537,13 +518,13 @@ impl ConstructWithArrayLikeAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ConstructWithArrayLikeDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_613_VALUE.p() }),
+            ConstructWithArrayLikeDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_611_VALUE.p() }),
         );
         CallOrConstructBuiltinsAssembler::call_or_construct_with_array_like(
             this as *mut CallOrConstructBuiltinsAssembler,
             target,
-            optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
             arguments_list,
             context,
         );
@@ -599,32 +580,32 @@ pub struct ConstructWithSpreadAssembler {
 
 impl ConstructWithSpreadAssembler {
     pub unsafe fn generate_construct_with_spread_impl(this: *mut Self) {
-        let target = Self::parameter::<UnionHeapNumberBigInt>(
+        let target = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1857_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1858_VALUE.p() }),
         );
-        let new_target = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_target = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1209_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1206_VALUE.p() }),
         );
-        let spread = Self::parameter::<UnionHeapNumberBigInt>(
+        let spread = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadDescriptorParameterIndices::Spread,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_711_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_707_VALUE.p() }),
         );
         let args_count =
             Self::unchecked_parameter(this, ConstructWithSpreadDescriptorParameterIndices::ActualArgumentsCount);
         let context = Self::parameter::<Context>(
             this,
-            ConstructWithSpreadDescriptorParameterIndices::Context,
+            ConstructWithSpreadDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1820_VALUE.p() }),
         );
         CallOrConstructBuiltinsAssembler::call_or_construct_with_spread(
             this as *mut CallOrConstructBuiltinsAssembler,
             target,
-            optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
             spread,
             args_count,
             context,
@@ -692,12 +673,12 @@ impl ConstructWithSpreadBaselineAssembler {
         let target = Self::parameter(
             this,
             ConstructWithSpreadBaselineDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1101_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1099_VALUE.p() }),
         );
         let new_target = Self::parameter(
             this,
             ConstructWithSpreadBaselineDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1053_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1049_VALUE.p() }),
         );
         let spread = Self::parameter(
             this,
@@ -712,7 +693,7 @@ impl ConstructWithSpreadBaselineAssembler {
             Self::unchecked_parameter::<TaggedIndex>(this, ConstructWithSpreadBaselineDescriptorParameterIndices::Slot);
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<
                 ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure,
             >(
@@ -727,7 +708,7 @@ impl ConstructWithSpreadBaselineAssembler {
                 args_count,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<
                         ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2,
                     >(
                         t_2.p(),
@@ -786,7 +767,7 @@ impl ConstructWithSpreadBaselineAssembler {
         this: *mut Self,
         index: ConstructWithSpreadBaselineDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         CodeAssembler::parameter_js_any(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
@@ -806,21 +787,8 @@ impl rt::Destroy for ConstructWithSpreadBaselineAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0>
-    for ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructWithSpreadBaselineAssemblerGenerateConstructWithSpreadBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl Generate {
     pub unsafe fn ConstructWithSpread_WithFeedback(state: *mut CodeAssemblerState) {
@@ -847,17 +815,17 @@ pub struct ConstructWithSpreadWithFeedbackAssembler {
 
 impl ConstructWithSpreadWithFeedbackAssembler {
     pub unsafe fn generate_construct_with_spread_with_feedback_impl(this: *mut Self) {
-        let target = Self::parameter::<UnionHeapNumberBigInt>(
+        let target = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadWithFeedbackDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1458_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1455_VALUE.p() }),
         );
-        let new_target = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_target = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadWithFeedbackDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1552_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1549_VALUE.p() }),
         );
-        let spread = Self::parameter::<UnionHeapNumberBigInt>(
+        let spread = Self::parameter::<JSAny>(
             this,
             ConstructWithSpreadWithFeedbackDescriptorParameterIndices::Spread,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_326_VALUE.p() }),
@@ -868,13 +836,13 @@ impl ConstructWithSpreadWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ConstructWithSpreadWithFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_994_VALUE.p() }),
+            ConstructWithSpreadWithFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_989_VALUE.p() }),
         );
         let feedback_vector = Self::parameter::<FeedbackVector>(
             this,
             ConstructWithSpreadWithFeedbackDescriptorParameterIndices::Vector,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_678_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_675_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter::<TaggedIndex>(
             this,
@@ -882,7 +850,7 @@ impl ConstructWithSpreadWithFeedbackAssembler {
         );
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<
                 ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure,
             >(
@@ -897,7 +865,7 @@ impl ConstructWithSpreadWithFeedbackAssembler {
                 args_count,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<
                         ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2,
                     >(
                         t_2.p(),
@@ -975,33 +943,18 @@ impl rt::Destroy for ConstructWithSpreadWithFeedbackAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0>
-    for ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0>
-    for ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructWithSpreadWithFeedbackAssemblerGenerateConstructWithSpreadWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn build_construct_with_spread(
         this: *mut Self,
-        target: TNode<UnionHeapNumberBigInt>,
-        new_target: TNode<UnionHeapNumberBigInt>,
-        spread: TNode<UnionHeapNumberBigInt>,
+        target: TNode<JSAny>,
+        new_target: TNode<JSAny>,
+        spread: TNode<JSAny>,
         argc: TNode<Int32T>,
         context: *const function_2<TNode<Context>>,
-        feedback_vector: *const function_2<TNodeUndefinedFeedbackVector>,
+        feedback_vector: *const function_2<TNode<Union<Undefined, FeedbackVector>>>,
         slot: TNode<TaggedIndex>,
         mode: UpdateFeedbackMode,
     ) {
@@ -1029,9 +982,9 @@ impl CallOrConstructBuiltinsAssembler {
             eager_context,
             target,
             new_target,
-            TNodeFeedbackVector::from_t_node_undefined_union(function_2::<TNodeUndefinedFeedbackVector>::call(
-                feedback_vector,
-            )),
+            TNode::<Union<FeedbackVector, Undefined>>::from_t_node_undefined_union(function_2::<
+                TNode<Union<Undefined, FeedbackVector>>,
+            >::call(feedback_vector)),
             slot,
             UpdateFeedbackMode::GuaranteedFeedback,
             if_construct_generic,
@@ -1044,7 +997,7 @@ impl CallOrConstructBuiltinsAssembler {
         Self::call_or_construct_with_spread(
             this,
             target,
-            optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+            optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
             spread,
             argc,
             eager_context,
@@ -1080,17 +1033,17 @@ impl ConstructForwardAllArgsBaselineAssembler {
         let target = Self::parameter(
             this,
             ConstructForwardAllArgsBaselineDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1182_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1179_VALUE.p() }),
         );
         let new_target = Self::parameter(
             this,
             ConstructForwardAllArgsBaselineDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_599_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_597_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter(this, ConstructForwardAllArgsBaselineDescriptorParameterIndices::Slot);
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<
                 ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure,
             >(
@@ -1105,7 +1058,7 @@ impl ConstructForwardAllArgsBaselineAssembler {
                 new_target,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<
                         ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2,
                     >(
                         t_2.p(),
@@ -1163,7 +1116,7 @@ impl ConstructForwardAllArgsBaselineAssembler {
         this: *mut Self,
         index: ConstructForwardAllArgsBaselineDescriptorParameterIndices,
         loc: SourceLocation,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         CodeAssembler::parameter_js_any(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
     }
 
@@ -1183,23 +1136,8 @@ impl rt::Destroy for ConstructForwardAllArgsBaselineAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0>
-    for ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0>
-    for ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructForwardAllArgsBaselineAssemblerGenerateConstructForwardAllArgsBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl Generate {
     pub unsafe fn ConstructForwardAllArgs_WithFeedback(state: *mut CodeAssemblerState) {
@@ -1226,15 +1164,15 @@ pub struct ConstructForwardAllArgsWithFeedbackAssembler {
 
 impl ConstructForwardAllArgsWithFeedbackAssembler {
     pub unsafe fn generate_construct_forward_all_args_with_feedback_impl(this: *mut Self) {
-        let target = Self::parameter::<UnionHeapNumberBigInt>(
+        let target = Self::parameter::<JSAny>(
             this,
             ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1086_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1084_VALUE.p() }),
         );
-        let new_target = Self::parameter::<UnionHeapNumberBigInt>(
+        let new_target = Self::parameter::<JSAny>(
             this,
             ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1068_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1064_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter(this, ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices::Slot);
         let feedback_vector = Self::parameter::<FeedbackVector>(
@@ -1244,12 +1182,12 @@ impl ConstructForwardAllArgsWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1526_VALUE.p() }),
+            ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1523_VALUE.p() }),
         );
         {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNodeUndefinedFeedbackVector>);
+            rt::temp!(t_2, function_2<TNode<Union<Undefined, FeedbackVector>>>);
             function_2::<TNode<Context>>::construct::<
                 ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure,
             >(
@@ -1264,7 +1202,7 @@ impl ConstructForwardAllArgsWithFeedbackAssembler {
                 new_target,
                 t.live(),
                 {
-                    function_2::<TNodeUndefinedFeedbackVector>::construct::<ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2>(t_2.p(), ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2 { feedback_vector });
+                    function_2::<TNode<Union<Undefined, FeedbackVector>>>::construct::<ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2>(t_2.p(), ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2 { feedback_vector });
                     t_2.live()
                 },
                 slot,
@@ -1334,31 +1272,16 @@ impl rt::Destroy for ConstructForwardAllArgsWithFeedbackAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0>
-    for ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0>
-    for ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2::call(this)
-    }
-}
+rt::forward!(ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(ConstructForwardAllArgsWithFeedbackAssemblerGenerateConstructForwardAllArgsWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl CallOrConstructBuiltinsAssembler {
     pub unsafe fn build_construct_forward_all_args(
         this: *mut Self,
-        target: TNode<UnionHeapNumberBigInt>,
-        new_target: TNode<UnionHeapNumberBigInt>,
+        target: TNode<JSAny>,
+        new_target: TNode<JSAny>,
         context: *const function_2<TNode<Context>>,
-        feedback_vector: *const function_2<TNodeUndefinedFeedbackVector>,
+        feedback_vector: *const function_2<TNode<Union<Undefined, FeedbackVector>>>,
         slot: TNode<TaggedIndex>,
     ) {
         rt::object!(
@@ -1379,9 +1302,9 @@ impl CallOrConstructBuiltinsAssembler {
             eager_context,
             target,
             new_target,
-            TNodeFeedbackVector::from_t_node_undefined_union(function_2::<TNodeUndefinedFeedbackVector>::call(
-                feedback_vector,
-            )),
+            TNode::<Union<FeedbackVector, Undefined>>::from_t_node_undefined_union(function_2::<
+                TNode<Union<Undefined, FeedbackVector>>,
+            >::call(feedback_vector)),
             slot,
             UpdateFeedbackMode::GuaranteedFeedback,
             construct,
@@ -1389,7 +1312,7 @@ impl CallOrConstructBuiltinsAssembler {
             allocation_site,
         );
         bind!(this, construct);
-        CodeAssembler::tail_call_builtin_builtin::<UnionHeapNumberBigInt, UnionHeapNumberBigInt>(
+        CodeAssembler::tail_call_builtin_builtin::<JSAny, JSAny>(
             &raw mut (*this).base.base_code_assembler,
             builtin::ConstructForwardAllArgs,
             TNode::<Object>::from_t_node_context(eager_context),
@@ -1424,17 +1347,17 @@ impl FastNewClosureAssembler {
         let shared_function_info = Self::parameter::<SharedFunctionInfo>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_30::SharedFunctionInfo,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_648_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_646_VALUE.p() }),
         );
         let feedback_cell = Self::parameter::<FeedbackCell>(
             this,
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_30::FeedbackCell,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_250_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_249_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_30::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1545_VALUE.p() }),
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_30::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1542_VALUE.p() }),
         );
         // Bump the closure counter encoded in the {feedback_cell}s map.
         {
@@ -1465,7 +1388,7 @@ impl FastNewClosureAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_no_closures_cell_map(
                     &raw mut (*this).base.base,
                     TNode::<Object>::from_t_node_map(feedback_cell_map),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1703_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1701_VALUE.p() }),
                 )),
                 no_closures,
                 GotoHint::None,
@@ -1475,7 +1398,7 @@ impl FastNewClosureAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_one_closure_cell_map(
                     &raw mut (*this).base.base,
                     TNode::<Object>::from_t_node_map(feedback_cell_map),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_688_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_684_VALUE.p() }),
                 )),
                 one_closure,
                 GotoHint::None,
@@ -1507,7 +1430,7 @@ impl FastNewClosureAssembler {
         }
         // The calculation of |function_map_index| must be in sync with
         // SharedFunctionInfo::function_map_index().
-        let flags = CodeStubAssembler::load_object_field_uint32_t(
+        let flags = CodeStubAssembler::load_object_field_as_uint32_t(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_shared_function_info(shared_function_info),
             offset_of!(SharedFunctionInfo, flags) as i32,
@@ -1522,7 +1445,7 @@ impl FastNewClosureAssembler {
                     5,
                     u32,
                     { BIT_FIELD_SHIFT_13 },
-                    { BitFieldU32_13_5::MASK_U32 },
+                    { BitField::<u32, 13, 5, u32>::MASK_U32 },
                 >(
                     &raw mut (*this).base.base,
                     TNode::<Word32T>::from_t_node_uint32_t(flags),
@@ -1629,7 +1552,7 @@ impl FastNewClosureAssembler {
             Context,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
         >(&raw mut (*this).base.base, result, offset_of!(JSFunction, context) as i32, context);
-        let dispatch_handle = CodeStubAssembler::load_object_field_js_dispatch_handle_t(
+        let dispatch_handle = CodeStubAssembler::load_object_field_as_js_dispatch_handle_t(
             &raw mut (*this).base.base,
             TNode::<HeapObject>::from_t_node_feedback_cell(feedback_cell),
             offset_of!(FeedbackCell, dispatch_handle) as i32,
@@ -1696,18 +1619,18 @@ impl FastNewObjectAssembler {
     pub unsafe fn generate_fast_new_object_impl(this: *mut Self) {
         let context = Self::parameter::<Context>(
             this,
-            FastNewObjectDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1284_VALUE.p() }),
+            FastNewObjectDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1281_VALUE.p() }),
         );
         let target = Self::parameter::<JSFunction>(
             this,
             FastNewObjectDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1445_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1442_VALUE.p() }),
         );
         let new_target = Self::parameter::<JSReceiver>(
             this,
             FastNewObjectDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_662_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_659_VALUE.p() }),
         );
         rt::object!(
             call_runtime = CodeAssemblerLabel::construct(
@@ -1863,8 +1786,8 @@ impl ConstructorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_not_equal(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionObject>::from_t_node_js_function(target),
-                TNode::<UnionObject>::from_t_node_object(new_target_constructor),
+                TNode::<UnionHeapObject>::from_t_node_js_function(target),
+                TNode::<UnionHeapObject>::from_t_node_object(new_target_constructor),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_113_VALUE.p() }),
             )),
             call_runtime,
@@ -2025,17 +1948,13 @@ impl ConstructorBuiltinsAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, extension_field_done);
             bind!(this, extension_field_done);
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_list(
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[offset as *mut CodeAssemblerVariable] as *const [*mut CodeAssemblerVariable; 1]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 1,
-                },
+            let vars = CodeAssemblerVariableList::with_list(
+                initializer_list::of(&[offset as *mut CodeAssemblerVariable]),
                 CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
             );
             {
-                rt::temp!(t, function_91);
-                CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+                CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                     IntPtrT,
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
                 >(
@@ -2044,7 +1963,9 @@ impl ConstructorBuiltinsAssembler {
                     CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
                     local_count,
                     {
-                        function_91::construct::<ConstructorBuiltinsAssemblerFastNewFunctionContextClosure>(
+                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                            ConstructorBuiltinsAssemblerFastNewFunctionContextClosure,
+                        >(
                             t.p(),
                             ConstructorBuiltinsAssemblerFastNewFunctionContextClosure {
                                 this_: this,
@@ -2093,13 +2014,15 @@ impl ConstructorBuiltinsAssembler {
                 &raw mut (*this).base.base_code_assembler,
                 Context::TODO_HEADER_SIZE as isize,
             );
-            let vars = ZoneVector::<*mut CodeAssemblerVariable>::with_size_usize_zone(
+            let vars = CodeAssemblerVariableList::with_size_usize_zone(
                 0,
                 CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
             );
             {
-                rt::temp!(t, function_91);
-                function_91::construct::<ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2>(
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+                function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                    ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2,
+                >(
                     t.p(),
                     ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2 {
                         this_: this,
@@ -2107,7 +2030,7 @@ impl ConstructorBuiltinsAssembler {
                         undefined,
                     },
                 );
-                CodeStubAssembler::build_fast_loop_code_assembler_variable::<
+                CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
                     IntPtrT,
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
                 >(
@@ -2183,19 +2106,8 @@ impl ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2 {
     }
 }
 
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for ConstructorBuiltinsAssemblerFastNewFunctionContextClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
-        ConstructorBuiltinsAssemblerFastNewFunctionContextClosure::call(this, index)
-    }
-}
-
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
-        ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2::call(this, offset)
-    }
-}
+rt::forward!(ConstructorBuiltinsAssemblerFastNewFunctionContextClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
+rt::forward!(ConstructorBuiltinsAssemblerFastNewFunctionContextClosure_2 as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, offset: TNode<IntPtrT>) = Self::call);
 
 impl ConstructorBuiltinsAssembler {
     pub unsafe fn create_regexp_literal(
@@ -2223,7 +2135,7 @@ impl ConstructorBuiltinsAssembler {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_undefined(
                 this as *mut CodeStubAssembler,
                 TNode::<Object>::from_t_node_heap_object(maybe_feedback_vector),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1493_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1490_VALUE.p() }),
             )),
             call_runtime,
             GotoHint::None,
@@ -2243,8 +2155,8 @@ impl ConstructorBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         let literal_site =
-            <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionHeapObject,
+            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
+                MaybeObject,
             >(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
@@ -2294,17 +2206,16 @@ impl ConstructorBuiltinsAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let initial_map =
-            <CodeAssemblerCheckedNode<UnionMapTheHole, true>>::to_map_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionMapTheHole,
-            >(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::load_js_function_prototype_or_initial_map(
-                    this as *mut CodeStubAssembler,
-                    regexp_function,
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+        let initial_map = CodeAssemblerCheckedNodeJSReceiver::to_map_t_node(&mut CodeAssembler::cast_t_node::<
+            Union4<JSReceiver, Map, Tuple2, TheHole>,
+        >(
+            &raw mut (*this).base.base_code_assembler,
+            CodeStubAssembler::load_js_function_prototype_or_initial_map(
+                this as *mut CodeStubAssembler,
+                regexp_function,
+            ),
+            rt::EMPTY.as_ptr(),
+        ));
         CodeStubAssembler::store_map_no_write_barrier_map(this as *mut CodeStubAssembler, new_object, initial_map);
         // Initialize JSReceiver fields.
         CodeStubAssembler::store_object_field_root(
@@ -2398,8 +2309,8 @@ impl ConstructorBuiltinsAssembler {
         call_runtime: *mut CodeAssemblerLabel,
     ) -> TNode<JSArray> {
         let maybe_allocation_site =
-            <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionHeapObject,
+            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
+                MaybeObject,
             >(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
@@ -2462,8 +2373,8 @@ impl ConstructorBuiltinsAssembler {
         // Array literals always have a valid AllocationSite to properly track
         // elements transitions.
         let maybe_allocation_site =
-            <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionHeapObject,
+            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
+                MaybeObject,
             >(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
@@ -2502,7 +2413,7 @@ impl ConstructorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(maybe_allocation_site),
+                TNode::<MaybeObject>::from_t_node_object(maybe_allocation_site),
             )),
             initialize_allocation_site,
             GotoHint::None,
@@ -2546,7 +2457,7 @@ impl ConstructorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"LoadJSArrayElementsMap".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1272_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1269_VALUE.p() }),
             ),
         );
         let array_map =
@@ -2599,8 +2510,8 @@ impl ConstructorBuiltinsAssembler {
         call_runtime: *mut CodeAssemblerLabel,
     ) -> TNode<HeapObject> {
         let maybe_allocation_site =
-            <CodeAssemblerCheckedNode<UnionHeapObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
-                UnionHeapObject,
+            <CodeAssemblerCheckedNode<MaybeObject, true>>::to_object_t_node(&mut CodeAssembler::cast_t_node::<
+                MaybeObject,
             >(
                 &raw mut (*this).base.base_code_assembler,
                 CodeStubAssembler::load_feedback_vector_slot::<TaggedIndex>(
@@ -2652,7 +2563,9 @@ impl ConstructorBuiltinsAssembler {
             let bit_field_3 = CodeStubAssembler::load_map_bit_field3(this as *mut CodeStubAssembler, boilerplate_map);
             CodeAssembler::goto_if(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<{ BitFieldBool24::MASK_BOOL }>(
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<
+                    { <BitField<bool, 24, 1>>::MASK_BOOL },
+                >(
                     this as *mut CodeStubAssembler,
                     TNode::<Word32T>::from_t_node_uint32_t(bit_field_3),
                 )),
@@ -2680,7 +2593,9 @@ impl ConstructorBuiltinsAssembler {
             );
             CodeAssembler::branch_integral_t(
                 &raw mut (*this).base.base_code_assembler,
-                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<{ BitFieldBool21::MASK_BOOL }>(
+                TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_set_word32::<
+                    { <BitField<bool, 21, 1>>::MASK_BOOL },
+                >(
                     this as *mut CodeStubAssembler,
                     TNode::<Word32T>::from_t_node_uint32_t(bit_field_3),
                 )),
@@ -2732,7 +2647,7 @@ impl ConstructorBuiltinsAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_empty_fixed_array(
                     this as *mut CodeStubAssembler,
                     TNode::<Object>::from_t_node_heap_object(boilerplate_properties),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_934_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_931_VALUE.p() }),
                 )),
                 call_runtime,
                 GotoHint::None,
@@ -2794,7 +2709,7 @@ impl ConstructorBuiltinsAssembler {
                 CodeStubAssembler::clone_fixed_array(
                     this as *mut CodeStubAssembler,
                     boilerplate_elements,
-                    FlagsPropertyHandlerFlags::from_flag(flags),
+                    Flags::<i32, i32, i32>::from_flag(flags),
                 ),
             );
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
@@ -2819,7 +2734,7 @@ impl ConstructorBuiltinsAssembler {
             &raw mut (*this).base.base_code_assembler,
             MessageWithSourceLocation::new(
                 c"Initialize Literal Copy".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_953_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_950_VALUE.p() }),
             ),
         );
         // Initialize Object fields.
@@ -2910,7 +2825,7 @@ impl ConstructorBuiltinsAssembler {
                     &raw mut (*this).base.base_code_assembler,
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                         this as *mut CodeStubAssembler,
-                        TNode::<UnionHeapObject>::from_t_node_object(field),
+                        TNode::<MaybeObject>::from_t_node_object(field),
                     )),
                     store_field,
                     GotoHint::None,
@@ -2933,7 +2848,7 @@ impl ConstructorBuiltinsAssembler {
                     TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_uninitialized_heap_number_map(
                         this as *mut CodeStubAssembler,
                         TNode::<Object>::from_t_node_map(field_map),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1251_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1248_VALUE.p() }),
                     )),
                     continue_with_write_barrier,
                     GotoHint::None,
@@ -2982,15 +2897,16 @@ impl ConstructorBuiltinsAssembler {
                 ),
             );
             {
-                rt::temp!(t, function_91);
+                rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
                 CodeStubAssembler::build_fast_loop(
                     this as *mut CodeStubAssembler,
                     TypedCodeAssemblerVariable::<IntPtrT>::value(offset),
                     instance_size,
                     {
-                        function_91::construct::<CreateShallowObjectLiteralClosure>(
-                            t.p(),
-                            CreateShallowObjectLiteralClosure { this_: this, boilerplate, copy },
+                        function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                            CreateShallowObjectLiteralClosure,
+                        >(
+                            t.p(), CreateShallowObjectLiteralClosure { this_: this, boilerplate, copy }
                         );
                         t.live()
                     },
@@ -3038,10 +2954,7 @@ impl CreateShallowObjectLiteralClosure {
     }
 }
 
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for CreateShallowObjectLiteralClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) { CreateShallowObjectLiteralClosure::call(this, offset) }
-}
+rt::forward!(CreateShallowObjectLiteralClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, offset: TNode<IntPtrT>) = Self::call);
 
 impl ConstructorBuiltinsAssembler {
     /// Used by the create_empty_object_literal bytecode and the Object constructor.
@@ -3056,7 +2969,7 @@ impl ConstructorBuiltinsAssembler {
         let result = CodeStubAssembler::allocate_js_object_from_map(
             this as *mut CodeStubAssembler,
             map,
-            optional::<TNode<HeapObject>>::from_v_6::<TNode<FixedArray>, FixedArray>(empty_fixed_array),
+            optional::<TNode<HeapObject>>::from_v_3::<TNode<FixedArray>, FixedArray>(empty_fixed_array),
             optional::<TNode<FixedArray>>::from_v_ref(empty_fixed_array),
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             SlackTrackingMode::NoSlackTracking,
@@ -3080,8 +2993,8 @@ impl ConstructorBuiltinsAssembler {
             ),
         );
         {
-            rt::temp!(t, function_91);
-            function_91::construct::<CopyMutableHeapNumbersInObjectClosure>(
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
+            function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<CopyMutableHeapNumbersInObjectClosure>(
                 t.p(),
                 CopyMutableHeapNumbersInObjectClosure { this_: this, copy },
             );
@@ -3136,7 +3049,7 @@ impl CopyMutableHeapNumbersInObjectClosure {
             &raw mut (*(*this).this_).base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 (*this).this_ as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(field),
+                TNode::<MaybeObject>::from_t_node_object(field),
             )),
             continue_loop,
             GotoHint::None,
@@ -3166,7 +3079,7 @@ impl CopyMutableHeapNumbersInObjectClosure {
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_uninitialized_heap_number_map(
                 (*this).this_ as *mut CodeStubAssembler,
                 TNode::<Object>::from_t_node_map(field_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_891_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_887_VALUE.p() }),
             )),
             copy_uninitialized_heap_number,
             continue_loop,
@@ -3204,9 +3117,4 @@ impl CopyMutableHeapNumbersInObjectClosure {
     }
 }
 
-impl builtins_array_gen::Call<TNode<IntPtrT>, ()> for CopyMutableHeapNumbersInObjectClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
-        CopyMutableHeapNumbersInObjectClosure::call(this, offset)
-    }
-}
+rt::forward!(CopyMutableHeapNumbersInObjectClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, offset: TNode<IntPtrT>) = Self::call);

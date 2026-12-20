@@ -17,9 +17,9 @@ use crate::lib::memory::{
     UniquePtrSchedulerTestSwitchTest, UniquePtrSchedulerTestTailCallTest, UniquePtrSchedulerTestTerminateTest,
     allocator, make_unique,
 };
-use crate::lib::ostream::{basic_ostream, shl_4};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, shl_3};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::{Use, use_2};
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
@@ -44,10 +44,10 @@ use crate::src::compiler::verifier::ScheduleVerifier;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::BasicBlockVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ge_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_scheduler_test;
-use crate::test_::unittests::test_utils::WithZoneMixinTestWithIsolate;
+use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -57,7 +57,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -66,7 +66,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
     pub tick_counter: TickCounter,
     pub graph: TFGraph,
     pub common: CommonOperatorBuilder,
@@ -76,62 +76,54 @@ pub struct SchedulerTest {
 
 impl SchedulerTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const SCHEDULER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_VTABLE);
         (*this).tick_counter = TickCounter::new();
-        TFGraph::construct(
-            &raw mut (*this).graph,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-        );
+        TFGraph::construct(&raw mut (*this).graph, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
         CommonOperatorBuilder::construct(
             &raw mut (*this).common,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         SimplifiedOperatorBuilder::construct(
             &raw mut (*this).simplified,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         JSOperatorBuilder::construct(
             &raw mut (*this).js,
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
     }
 
     #[inline]
     pub unsafe fn compute_and_verify_schedule(this: *mut Self, expected: usize) -> *mut Schedule {
-        if (*V8_FLAGS.p()).trace_turbo.to_bool() {
+        if V8_FLAGS.trace_turbo.to_bool() {
             rt::local!(table = SourcePositionTable::construct(Self::graph(this)));
             rt::local!(table2 = NodeOriginTable::construct(Self::graph(this)));
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const GraphAsJSON>(
+                shl_3::<StdoutStream, *const GraphAsJSON>(
                     t.live(),
                     &as_json_tf_graph(Self::graph(this), table, table2),
                 );
             }
         }
         let schedule = Scheduler::compute_schedule(
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Self::graph(this),
             <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::SplitNodes),
             Self::tick_counter(this),
             std::ptr::null::<ProfileDataFromFile>(),
         );
-        if (*V8_FLAGS.p()).trace_turbo_scheduler.to_bool() {
+        if V8_FLAGS.trace_turbo_scheduler.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_4::<StdoutStream, *const Schedule>(t.live(), schedule) as *mut basic_ostream,
-                    Some(endl),
-                );
+                ostream::shl(shl_3::<StdoutStream, *const Schedule>(t.live(), schedule) as *mut ostream, Some(endl));
             }
         }
         ScheduleVerifier::run(schedule);
@@ -168,11 +160,8 @@ impl SchedulerTest {
     #[inline]
     pub unsafe fn get_scheduled_node_count(this: *mut Self, schedule: *const Schedule) -> usize {
         let mut node_count: usize = 0;
-        let range = Schedule::rpo_order_const(schedule);
-        for block in rt::values(
-            ZoneVector::<*mut BasicBlock>::begin_const(range),
-            ZoneVector::<*mut BasicBlock>::end_const(range),
-        ) {
+        let range = Schedule::rpo_order(schedule);
+        for block in rt::values(BasicBlockVector::begin(range), BasicBlockVector::end(range)) {
             node_count = node_count.wrapping_add(BasicBlock::node_count(block));
             if !matches!(BasicBlock::control(block), BasicBlockControl::None) {
                 node_count = node_count.wrapping_add(1);
@@ -313,7 +302,7 @@ impl SchedulerTestBuildScheduleEmptyTest {
             ),
         );
         use_2!(Use::new::<*mut Schedule>(&mut Scheduler::compute_schedule(
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             SchedulerTest::graph(this as *mut SchedulerTest),
             <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::NoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
@@ -326,45 +315,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestBuildScheduleEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BuildScheduleEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    92,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                92,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                92,
-            ),
-            UniquePtrSchedulerTestBuildScheduleEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBuildScheduleEmptyTest>>(TestFactoryImplVtable::<SchedulerTestBuildScheduleEmptyTest>::new_scheduler_test_build_schedule_empty_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BuildScheduleEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 92), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 92), UniquePtrSchedulerTestBuildScheduleEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestBuildScheduleEmptyTest>, UniquePtrSchedulerTestBuildScheduleEmptyTest>(TestFactoryImpl::<SchedulerTestBuildScheduleEmptyTest>::new_scheduler_test_build_schedule_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -372,8 +323,7 @@ impl SchedulerTestBuildScheduleEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_BUILD_SCHEDULE_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_BUILD_SCHEDULE_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -454,7 +404,7 @@ impl SchedulerTestBuildScheduleOneParameterTest {
             ),
         );
         use_2!(Use::new::<*mut Schedule>(&mut Scheduler::compute_schedule(
-            WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             SchedulerTest::graph(this as *mut SchedulerTest),
             <Flags<SchedulerFlag, u32>>::from_flag_scheduler_flag(SchedulerFlag::NoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
@@ -467,45 +417,7 @@ pub static SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_scheduler_test_build_schedule_one_parameter_test_test_info() {
     *SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestBuildScheduleOneParameterTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BuildScheduleOneParameter".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    100,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                100,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                100,
-            ),
-            UniquePtrSchedulerTestBuildScheduleOneParameterTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBuildScheduleOneParameterTest>>(TestFactoryImplVtable::<SchedulerTestBuildScheduleOneParameterTest>::new_scheduler_test_build_schedule_one_parameter_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BuildScheduleOneParameter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 100), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 100), UniquePtrSchedulerTestBuildScheduleOneParameterTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestBuildScheduleOneParameterTest>, UniquePtrSchedulerTestBuildScheduleOneParameterTest>(TestFactoryImpl::<SchedulerTestBuildScheduleOneParameterTest>::new_scheduler_test_build_schedule_one_parameter_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -513,8 +425,7 @@ impl SchedulerTestBuildScheduleOneParameterTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_BUILD_SCHEDULE_ONE_PARAMETER_TEST_VTABLE);
     }
 
     #[inline]
@@ -625,31 +536,20 @@ pub static SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_scheduler_test_floating_diamond1_test_test_info() {
     *SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FloatingDiamond1".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    132,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                132,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -659,10 +559,15 @@ pub unsafe fn start_scheduler_test_floating_diamond1_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 132,
             ),
-            UniquePtrSchedulerTestFloatingDiamond1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond1Test>::new_scheduler_test_floating_diamond1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestFloatingDiamond1Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestFloatingDiamond1Test>,
+                    UniquePtrSchedulerTestFloatingDiamond1Test,
+                >(
+                    TestFactoryImpl::<SchedulerTestFloatingDiamond1Test>::new_scheduler_test_floating_diamond1_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -671,8 +576,7 @@ impl SchedulerTestFloatingDiamond1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_DIAMOND1_TEST_VTABLE);
     }
 
     #[inline]
@@ -761,45 +665,7 @@ pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_scheduler_test_floating_dead_diamond1_test_test_info() {
     *SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDeadDiamond1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FloatingDeadDiamond1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrSchedulerTestFloatingDeadDiamond1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDeadDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDeadDiamond1Test>::new_scheduler_test_floating_dead_diamond1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FloatingDeadDiamond1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 147), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 147), UniquePtrSchedulerTestFloatingDeadDiamond1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestFloatingDeadDiamond1Test>, UniquePtrSchedulerTestFloatingDeadDiamond1Test>(TestFactoryImpl::<SchedulerTestFloatingDeadDiamond1Test>::new_scheduler_test_floating_dead_diamond1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -807,8 +673,7 @@ impl SchedulerTestFloatingDeadDiamond1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_DEAD_DIAMOND1_TEST_VTABLE);
     }
 
     #[inline]
@@ -966,45 +831,7 @@ pub static SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_scheduler_test_floating_dead_diamond2_test_test_info() {
     *SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDeadDiamond2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FloatingDeadDiamond2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    163,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                163,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                163,
-            ),
-            UniquePtrSchedulerTestFloatingDeadDiamond2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDeadDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDeadDiamond2Test>::new_scheduler_test_floating_dead_diamond2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FloatingDeadDiamond2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 163), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 163), UniquePtrSchedulerTestFloatingDeadDiamond2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestFloatingDeadDiamond2Test>, UniquePtrSchedulerTestFloatingDeadDiamond2Test>(TestFactoryImpl::<SchedulerTestFloatingDeadDiamond2Test>::new_scheduler_test_floating_dead_diamond2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1012,8 +839,7 @@ impl SchedulerTestFloatingDeadDiamond2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_DEAD_DIAMOND2_TEST_VTABLE);
     }
 
     #[inline]
@@ -1118,31 +944,20 @@ pub static SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_scheduler_test_floating_diamond2_test_test_info() {
     *SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FloatingDiamond2".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    195,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                195,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -1152,10 +967,15 @@ pub unsafe fn start_scheduler_test_floating_diamond2_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 195,
             ),
-            UniquePtrSchedulerTestFloatingDiamond2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond2Test>::new_scheduler_test_floating_diamond2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestFloatingDiamond2Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestFloatingDiamond2Test>,
+                    UniquePtrSchedulerTestFloatingDiamond2Test,
+                >(
+                    TestFactoryImpl::<SchedulerTestFloatingDiamond2Test>::new_scheduler_test_floating_diamond2_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1164,8 +984,7 @@ impl SchedulerTestFloatingDiamond2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_DIAMOND2_TEST_VTABLE);
     }
 
     #[inline]
@@ -1275,31 +1094,20 @@ pub static SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_scheduler_test_floating_diamond3_test_test_info() {
     *SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingDiamond3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FloatingDiamond3".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    214,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                214,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -1309,10 +1117,15 @@ pub unsafe fn start_scheduler_test_floating_diamond3_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 214,
             ),
-            UniquePtrSchedulerTestFloatingDiamond3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingDiamond3Test>>(TestFactoryImplVtable::<SchedulerTestFloatingDiamond3Test>::new_scheduler_test_floating_diamond3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestFloatingDiamond3Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestFloatingDiamond3Test>,
+                    UniquePtrSchedulerTestFloatingDiamond3Test,
+                >(
+                    TestFactoryImpl::<SchedulerTestFloatingDiamond3Test>::new_scheduler_test_floating_diamond3_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1321,8 +1134,7 @@ impl SchedulerTestFloatingDiamond3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_DIAMOND3_TEST_VTABLE);
     }
 
     #[inline]
@@ -1510,45 +1322,7 @@ pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_scheduler_test_nested_floating_diamonds_test_test_info() {
     *SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedFloatingDiamonds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    234,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrSchedulerTestNestedFloatingDiamondsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondsTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondsTest>::new_scheduler_test_nested_floating_diamonds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedFloatingDiamonds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 234), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 234), UniquePtrSchedulerTestNestedFloatingDiamondsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestNestedFloatingDiamondsTest>, UniquePtrSchedulerTestNestedFloatingDiamondsTest>(TestFactoryImpl::<SchedulerTestNestedFloatingDiamondsTest>::new_scheduler_test_nested_floating_diamonds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1556,8 +1330,7 @@ impl SchedulerTestNestedFloatingDiamondsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_NESTED_FLOATING_DIAMONDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1809,45 +1582,7 @@ pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_scheduler_test_nested_floating_diamond_with_chain_test_test_info() {
     *SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedFloatingDiamondWithChain".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    273,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                273,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                273,
-            ),
-            UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondWithChainTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondWithChainTest>::new_scheduler_test_nested_floating_diamond_with_chain_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedFloatingDiamondWithChain".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 273)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 273), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 273), UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestNestedFloatingDiamondWithChainTest>, UniquePtrSchedulerTestNestedFloatingDiamondWithChainTest>(TestFactoryImpl::<SchedulerTestNestedFloatingDiamondWithChainTest>::new_scheduler_test_nested_floating_diamond_with_chain_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1855,8 +1590,7 @@ impl SchedulerTestNestedFloatingDiamondWithChainTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_CHAIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -2027,45 +1761,7 @@ pub static SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_scheduler_test_nested_floating_diamond_with_loop_test_test_info() {
     *SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedFloatingDiamondWithLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    320,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                320,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                320,
-            ),
-            UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestNestedFloatingDiamondWithLoopTest>>(TestFactoryImplVtable::<SchedulerTestNestedFloatingDiamondWithLoopTest>::new_scheduler_test_nested_floating_diamond_with_loop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedFloatingDiamondWithLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 320)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 320), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 320), UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestNestedFloatingDiamondWithLoopTest>, UniquePtrSchedulerTestNestedFloatingDiamondWithLoopTest>(TestFactoryImpl::<SchedulerTestNestedFloatingDiamondWithLoopTest>::new_scheduler_test_nested_floating_diamond_with_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2073,8 +1769,7 @@ impl SchedulerTestNestedFloatingDiamondWithLoopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_NESTED_FLOATING_DIAMOND_WITH_LOOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -2241,45 +1936,7 @@ pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_scheduler_test_looped_floating_diamond1_test_test_info() {
     *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond1Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LoopedFloatingDiamond1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    357,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                357,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                357,
-            ),
-            UniquePtrSchedulerTestLoopedFloatingDiamond1Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond1Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond1Test>::new_scheduler_test_looped_floating_diamond1_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopedFloatingDiamond1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 357)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 357), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 357), UniquePtrSchedulerTestLoopedFloatingDiamond1Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestLoopedFloatingDiamond1Test>, UniquePtrSchedulerTestLoopedFloatingDiamond1Test>(TestFactoryImpl::<SchedulerTestLoopedFloatingDiamond1Test>::new_scheduler_test_looped_floating_diamond1_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2287,8 +1944,7 @@ impl SchedulerTestLoopedFloatingDiamond1Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND1_TEST_VTABLE);
     }
 
     #[inline]
@@ -2459,45 +2115,7 @@ pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_scheduler_test_looped_floating_diamond2_test_test_info() {
     *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LoopedFloatingDiamond2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    393,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                393,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                393,
-            ),
-            UniquePtrSchedulerTestLoopedFloatingDiamond2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond2Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond2Test>::new_scheduler_test_looped_floating_diamond2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopedFloatingDiamond2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 393)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 393), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 393), UniquePtrSchedulerTestLoopedFloatingDiamond2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestLoopedFloatingDiamond2Test>, UniquePtrSchedulerTestLoopedFloatingDiamond2Test>(TestFactoryImpl::<SchedulerTestLoopedFloatingDiamond2Test>::new_scheduler_test_looped_floating_diamond2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2505,8 +2123,7 @@ impl SchedulerTestLoopedFloatingDiamond2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2722,45 +2339,7 @@ pub static SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_scheduler_test_looped_floating_diamond3_test_test_info() {
     *SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestLoopedFloatingDiamond3Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LoopedFloatingDiamond3".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    430,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                430,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                430,
-            ),
-            UniquePtrSchedulerTestLoopedFloatingDiamond3Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestLoopedFloatingDiamond3Test>>(TestFactoryImplVtable::<SchedulerTestLoopedFloatingDiamond3Test>::new_scheduler_test_looped_floating_diamond3_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopedFloatingDiamond3".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 430)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 430), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 430), UniquePtrSchedulerTestLoopedFloatingDiamond3Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestLoopedFloatingDiamond3Test>, UniquePtrSchedulerTestLoopedFloatingDiamond3Test>(TestFactoryImpl::<SchedulerTestLoopedFloatingDiamond3Test>::new_scheduler_test_looped_floating_diamond3_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2768,8 +2347,7 @@ impl SchedulerTestLoopedFloatingDiamond3Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_LOOPED_FLOATING_DIAMOND3_TEST_VTABLE);
     }
 
     #[inline]
@@ -2964,45 +2542,7 @@ pub static SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_TEST_INFO:
 
 pub unsafe fn start_scheduler_test_phis_pushed_down_to_different_branches_test_test_info() {
     *SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PhisPushedDownToDifferentBranches".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    480,
-                );
-                t_2.live()
-            },
-            get_type_id_scheduler_test(),
-            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                480,
-            ),
-            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                480,
-            ),
-            UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestPhisPushedDownToDifferentBranchesTest>>(TestFactoryImplVtable::<SchedulerTestPhisPushedDownToDifferentBranchesTest>::new_scheduler_test_phis_pushed_down_to_different_branches_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PhisPushedDownToDifferentBranches".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_type_id_scheduler_test(), SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 480), SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(), 480), UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<SchedulerTestPhisPushedDownToDifferentBranchesTest>, UniquePtrSchedulerTestPhisPushedDownToDifferentBranchesTest>(TestFactoryImpl::<SchedulerTestPhisPushedDownToDifferentBranchesTest>::new_scheduler_test_phis_pushed_down_to_different_branches_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3011,7 +2551,7 @@ impl SchedulerTestPhisPushedDownToDifferentBranchesTest {
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
         *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SCHEDULER_TEST_PHIS_PUSHED_DOWN_TO_DIFFERENT_BRANCHES_TEST_VTABLE);
     }
 
     #[inline]
@@ -3145,20 +2685,16 @@ impl SchedulerTestBranchHintTrueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         538,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3184,20 +2720,16 @@ impl SchedulerTestBranchHintTrueTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         539,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3219,31 +2751,20 @@ pub static SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_scheduler_test_branch_hint_true_test_test_info() {
     *SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestBranchHintTrueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchHintTrue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    517,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                517,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -3253,13 +2774,15 @@ pub unsafe fn start_scheduler_test_branch_hint_true_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 517,
             ),
-            UniquePtrSchedulerTestBranchHintTrueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBranchHintTrueTest>>(
-                    TestFactoryImplVtable::<SchedulerTestBranchHintTrueTest>::new_scheduler_test_branch_hint_true_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestBranchHintTrueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestBranchHintTrueTest>,
+                    UniquePtrSchedulerTestBranchHintTrueTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestBranchHintTrueTest>::new_scheduler_test_branch_hint_true_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3268,8 +2791,7 @@ impl SchedulerTestBranchHintTrueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_BRANCH_HINT_TRUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3403,20 +2925,16 @@ impl SchedulerTestBranchHintFalseTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         564,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3442,20 +2960,16 @@ impl SchedulerTestBranchHintFalseTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     rt::temp!(t_4, AssertHelper);
                     Message::construct(t_2.p());
                     let a = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_4.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         565,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_3.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3477,31 +2991,20 @@ pub static SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_scheduler_test_branch_hint_false_test_test_info() {
     *SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestBranchHintFalseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BranchHintFalse".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    543,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                543,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -3511,10 +3014,15 @@ pub unsafe fn start_scheduler_test_branch_hint_false_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 543,
             ),
-            UniquePtrSchedulerTestBranchHintFalseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestBranchHintFalseTest>>(TestFactoryImplVtable::<SchedulerTestBranchHintFalseTest>::new_scheduler_test_branch_hint_false_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestBranchHintFalseTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestBranchHintFalseTest>,
+                    UniquePtrSchedulerTestBranchHintFalseTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestBranchHintFalseTest>::new_scheduler_test_branch_hint_false_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3523,8 +3031,7 @@ impl SchedulerTestBranchHintFalseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_BRANCH_HINT_FALSE_TEST_VTABLE);
     }
 
     #[inline]
@@ -3661,20 +3168,16 @@ impl SchedulerTestCallExceptionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         592,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3700,20 +3203,16 @@ impl SchedulerTestCallExceptionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         593,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3739,20 +3238,16 @@ impl SchedulerTestCallExceptionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         594,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3778,20 +3273,16 @@ impl SchedulerTestCallExceptionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/scheduler-unittest.cc"),
                         595,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3813,31 +3304,20 @@ pub static SCHEDULER_TEST_CALL_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_scheduler_test_call_exception_test_test_info() {
     *SCHEDULER_TEST_CALL_EXCEPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestCallExceptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"CallException".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    569,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                569,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -3847,12 +3327,15 @@ pub unsafe fn start_scheduler_test_call_exception_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 569,
             ),
-            UniquePtrSchedulerTestCallExceptionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestCallExceptionTest>>(
-                    TestFactoryImplVtable::<SchedulerTestCallExceptionTest>::new_scheduler_test_call_exception_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestCallExceptionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestCallExceptionTest>,
+                    UniquePtrSchedulerTestCallExceptionTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestCallExceptionTest>::new_scheduler_test_call_exception_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3861,8 +3344,7 @@ impl SchedulerTestCallExceptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_CALL_EXCEPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_CALL_EXCEPTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -3939,58 +3421,48 @@ impl SchedulerTestTailCallTest {
 pub static SCHEDULER_TEST_TAIL_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_scheduler_test_tail_call_test_test_info() {
-    *SCHEDULER_TEST_TAIL_CALL_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrSchedulerTestTailCallTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"TailCall".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        599,
-                    );
-                    t_2.live()
-                },
-                get_type_id_scheduler_test(),
-                SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+    *SCHEDULER_TEST_TAIL_CALL_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"TailCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    599,
-                ),
-                SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    599,
-                ),
-                UniquePtrSchedulerTestTailCallTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestTailCallTest>>(
-                        TestFactoryImplVtable::<SchedulerTestTailCallTest>::new_scheduler_test_tail_call_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                599,
+            ))
+            .0,
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                599,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                599,
+            ),
+            UniquePtrSchedulerTestTailCallTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestTailCallTest>,
+                    UniquePtrSchedulerTestTailCallTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestTailCallTest>::new_scheduler_test_tail_call_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl SchedulerTestTailCallTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_TAIL_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_TAIL_CALL_TEST_VTABLE);
     }
 
     #[inline]
@@ -4125,31 +3597,20 @@ pub static SCHEDULER_TEST_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_scheduler_test_switch_test_test_info() {
     *SCHEDULER_TEST_SWITCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestSwitchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Switch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    613,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                613,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -4159,14 +3620,15 @@ pub unsafe fn start_scheduler_test_switch_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 613,
             ),
-            UniquePtrSchedulerTestSwitchTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<SchedulerTestSwitchTest>>(TestFactoryImplVtable::<
-                        SchedulerTestSwitchTest,
-                    >::new_scheduler_test_switch_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestSwitchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestSwitchTest>,
+                    UniquePtrSchedulerTestSwitchTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestSwitchTest>::new_scheduler_test_switch_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4175,7 +3637,7 @@ impl SchedulerTestSwitchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) = &raw const SCHEDULER_TEST_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_SWITCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -4310,31 +3772,20 @@ pub static SCHEDULER_TEST_FLOATING_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_scheduler_test_floating_switch_test_test_info() {
     *SCHEDULER_TEST_FLOATING_SWITCH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrSchedulerTestFloatingSwitchTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FloatingSwitch".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    638,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                638,
+            ))
+            .0,
             get_type_id_scheduler_test(),
             SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
@@ -4344,12 +3795,15 @@ pub unsafe fn start_scheduler_test_floating_switch_test_test_info() {
                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                 638,
             ),
-            UniquePtrSchedulerTestFloatingSwitchTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestFloatingSwitchTest>>(
-                    TestFactoryImplVtable::<SchedulerTestFloatingSwitchTest>::new_scheduler_test_floating_switch_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrSchedulerTestFloatingSwitchTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestFloatingSwitchTest>,
+                    UniquePtrSchedulerTestFloatingSwitchTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestFloatingSwitchTest>::new_scheduler_test_floating_switch_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4358,8 +3812,7 @@ impl SchedulerTestFloatingSwitchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_FLOATING_SWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_FLOATING_SWITCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -4496,58 +3949,48 @@ impl SchedulerTestTerminateTest {
 pub static SCHEDULER_TEST_TERMINATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_scheduler_test_terminate_test_test_info() {
-    *SCHEDULER_TEST_TERMINATE_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrSchedulerTestTerminateTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Terminate".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        663,
-                    );
-                    t_2.live()
-                },
-                get_type_id_scheduler_test(),
-                SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+    *SCHEDULER_TEST_TERMINATE_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Terminate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    663,
-                ),
-                SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
-                    663,
-                ),
-                UniquePtrSchedulerTestTerminateTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<SchedulerTestTerminateTest>>(
-                        TestFactoryImplVtable::<SchedulerTestTerminateTest>::new_scheduler_test_terminate_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                663,
+            ))
+            .0,
+            get_type_id_scheduler_test(),
+            SuiteApiResolver::<SchedulerTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                663,
+            ),
+            SuiteApiResolver::<SchedulerTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
+                663,
+            ),
+            UniquePtrSchedulerTestTerminateTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<SchedulerTestTerminateTest>,
+                    UniquePtrSchedulerTestTerminateTest,
+                >(
+                    TestFactoryImpl::<SchedulerTestTerminateTest>::new_scheduler_test_terminate_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl SchedulerTestTerminateTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SchedulerTest::construct(this as *mut SchedulerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SCHEDULER_TEST_TERMINATE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SCHEDULER_TEST_TERMINATE_TEST_VTABLE);
     }
 
     #[inline]

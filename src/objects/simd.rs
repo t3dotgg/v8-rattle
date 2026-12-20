@@ -7,9 +7,8 @@
 use core::sync::atomic::AtomicU8;
 use core::sync::atomic::Ordering::Relaxed;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::dcheck;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::ConstVector;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::fixed_array::FixedArray;
@@ -67,7 +66,7 @@ pub unsafe fn array_index_of_includes_double(
 pub unsafe fn uint8_array_to_hex(
     bytes: *const i8,
     length: usize,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
     string_output: DirectHandle<SeqOneByteString>,
 ) -> TaggedObject {
     let string = *rt::bit_cast::<DirectHandle<SeqOneByteString>, *const usize>(string_output);
@@ -103,7 +102,7 @@ pub unsafe fn uint8_array_to_hex(
 /// Writes the bytes that the text names, up to the first pair with a character that is no digit. False if there is one.
 pub unsafe fn array_buffer_from_hex_u8(
     input_vector: *const ConstVector<u8>,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
@@ -137,7 +136,7 @@ pub unsafe fn array_buffer_from_hex_u8(
 
 pub unsafe fn array_buffer_from_hex_u16(
     input_vector: *const ConstVector<u16>,
-    is_shared: StrongAlias<SharedFlagTag, bool>,
+    is_shared: SharedFlag,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {

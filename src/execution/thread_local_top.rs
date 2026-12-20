@@ -10,7 +10,7 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::{Internals, NULL_ADDRESS};
 use crate::include::v8_isolate::SuppressMicrotaskExecutionScope;
 use crate::include::v8_unwinder::StateTag;
-use crate::lib::atomic::{AtomicBaseThreadId, atomic};
+use crate::lib::atomic::AtomicThreadId;
 use crate::opaque::Simulator;
 use crate::src::api::api::CallDepthScope;
 use crate::src::base::thread_id::ThreadId;
@@ -23,6 +23,7 @@ use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadLocalTop {
@@ -84,7 +85,7 @@ pub struct ThreadLocalTop {
     pub try_catch_handler: *mut TryCatch,
     /// These two fields are updated rarely (on every thread restore).
     pub isolate: *mut Isolate,
-    pub thread_id: atomic<ThreadId, AtomicBaseThreadId>,
+    pub thread_id: AtomicThreadId,
     /// TODO(all): Combine into a bitfield.
     pub num_frames_above_pending_handler: usize,
     /// Wasm Stack Switching: The central stack.
@@ -129,7 +130,7 @@ impl ThreadLocalTop {
         (*this).last_entered_context = <Tagged<NativeContext>>::new();
         (*this).exception = TaggedObject::from_tagged_impl(Smi::zero().base);
         (*this).pending_handler_context = <Tagged<Context>>::new();
-        (*this).thread_id = atomic::<ThreadId, AtomicBaseThreadId>::from_d(ThreadId::invalid());
+        (*this).thread_id = AtomicThreadId::from_d(ThreadId::invalid());
         (*this).pending_message = TaggedObject::from_tagged_impl(Smi::zero().base);
         Self::clear(this);
     }
@@ -234,7 +235,7 @@ impl ThreadLocalTop {
         (*this).context = <Tagged<Context>>::new();
         (*this).last_entered_context = <Tagged<NativeContext>>::new();
         (*this).topmost_script_having_context = <Tagged<Context>>::new();
-        atomic::<ThreadId, AtomicBaseThreadId>::assign(&raw mut (*this).thread_id, ThreadId::invalid());
+        AtomicThreadId::assign(&raw mut (*this).thread_id, ThreadId::invalid());
         (*this).pending_handler_entrypoint = NULL_ADDRESS;
         (*this).pending_handler_constant_pool = NULL_ADDRESS;
         (*this).pending_handler_fp = NULL_ADDRESS;
@@ -259,9 +260,15 @@ impl ThreadLocalTop {
     pub unsafe fn initialize(this: *mut Self, isolate: *mut Isolate) {
         Self::clear(this);
         (*this).isolate = isolate;
-        atomic::<ThreadId, AtomicBaseThreadId>::assign(&raw mut (*this).thread_id, ThreadId::current());
+        AtomicThreadId::assign(&raw mut (*this).thread_id, ThreadId::current());
         (*this).is_on_central_stack_flag = true as u8;
     }
 
     pub unsafe fn free(this: *mut Self) {}
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/execution/thread_local_top.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

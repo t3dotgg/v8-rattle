@@ -13,15 +13,15 @@ use crate::lib::memory::{
     UniquePtrHeapObjectHeaderTestPayloadEndTest, UniquePtrHeapObjectHeaderTestPayloadTest,
     UniquePtrHeapObjectHeaderTestTryMarkTest, UniquePtrHeapObjectHeaderTestUnmarkTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, ALLOCATION_MASK, AccessMode};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_2, expect_false_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -29,7 +29,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -113,20 +113,16 @@ impl HeapObjectHeaderTestConstructorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         26,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -154,20 +150,16 @@ impl HeapObjectHeaderTestConstructorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         27,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -189,45 +181,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestConstructorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"Constructor".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                20,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                20,
-            ),
-            UniquePtrHeapObjectHeaderTestConstructorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestConstructorTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestConstructorTest>::new_heap_object_header_test_constructor_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Constructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 20), UniquePtrHeapObjectHeaderTestConstructorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestConstructorTest>, UniquePtrHeapObjectHeaderTestConstructorTest>(TestFactoryImpl::<HeapObjectHeaderTestConstructorTest>::new_heap_object_header_test_constructor_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -235,7 +189,7 @@ impl HeapObjectHeaderTestConstructorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_CONSTRUCTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_CONSTRUCTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -316,31 +270,20 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_heap_object_header_test_payload_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestPayloadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Payload".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                30,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -350,13 +293,15 @@ pub unsafe fn start_heap_object_header_test_payload_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 30,
             ),
-            UniquePtrHeapObjectHeaderTestPayloadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestPayloadTest>>(
-                    TestFactoryImplVtable::<HeapObjectHeaderTestPayloadTest>::new_heap_object_header_test_payload_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestPayloadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapObjectHeaderTestPayloadTest>,
+                    UniquePtrHeapObjectHeaderTestPayloadTest,
+                >(
+                    TestFactoryImpl::<HeapObjectHeaderTestPayloadTest>::new_heap_object_header_test_payload_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -365,7 +310,7 @@ impl HeapObjectHeaderTestPayloadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_PAYLOAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -446,31 +391,20 @@ pub static HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_heap_object_header_test_payload_end_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestPayloadEndTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PayloadEnd".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    38,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                38,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -480,10 +414,16 @@ pub unsafe fn start_heap_object_header_test_payload_end_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 38,
             ),
-            UniquePtrHeapObjectHeaderTestPayloadEndTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestPayloadEndTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestPayloadEndTest>::new_heap_object_header_test_payload_end_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestPayloadEndTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapObjectHeaderTestPayloadEndTest>,
+                    UniquePtrHeapObjectHeaderTestPayloadEndTest,
+                >(
+                    TestFactoryImpl::<HeapObjectHeaderTestPayloadEndTest>::new_heap_object_header_test_payload_end_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -492,7 +432,7 @@ impl HeapObjectHeaderTestPayloadEndTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_PAYLOAD_END_TEST_VTABLE);
     }
 
     #[inline]
@@ -600,45 +540,7 @@ pub static HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_heap_object_header_test_get_gc_info_index_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetGCInfoIndex".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                46,
-            ),
-            UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestGetGCInfoIndexTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestGetGCInfoIndexTest>::new_heap_object_header_test_get_gc_info_index_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetGCInfoIndex".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 46), UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestGetGCInfoIndexTest>, UniquePtrHeapObjectHeaderTestGetGCInfoIndexTest>(TestFactoryImpl::<HeapObjectHeaderTestGetGCInfoIndexTest>::new_heap_object_header_test_get_gc_info_index_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -646,8 +548,7 @@ impl HeapObjectHeaderTestGetGCInfoIndexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_GET_GC_INFO_INDEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -755,45 +656,7 @@ pub static HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_heap_object_header_test_allocated_size_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestAllocatedSizeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AllocatedSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                54,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                54,
-            ),
-            UniquePtrHeapObjectHeaderTestAllocatedSizeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestAllocatedSizeTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestAllocatedSizeTest>::new_heap_object_header_test_allocated_size_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocatedSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 54), UniquePtrHeapObjectHeaderTestAllocatedSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestAllocatedSizeTest>, UniquePtrHeapObjectHeaderTestAllocatedSizeTest>(TestFactoryImpl::<HeapObjectHeaderTestAllocatedSizeTest>::new_heap_object_header_test_allocated_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -801,7 +664,7 @@ impl HeapObjectHeaderTestAllocatedSizeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_ALLOCATED_SIZE_TEST_VTABLE);
     }
 
     #[inline]
@@ -964,45 +827,7 @@ pub static HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_heap_object_header_test_is_large_object_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestIsLargeObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IsLargeObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    62,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                62,
-            ),
-            UniquePtrHeapObjectHeaderTestIsLargeObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestIsLargeObjectTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestIsLargeObjectTest>::new_heap_object_header_test_is_large_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsLargeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(), 62), UniquePtrHeapObjectHeaderTestIsLargeObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HeapObjectHeaderTestIsLargeObjectTest>, UniquePtrHeapObjectHeaderTestIsLargeObjectTest>(TestFactoryImpl::<HeapObjectHeaderTestIsLargeObjectTest>::new_heap_object_header_test_is_large_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1010,8 +835,7 @@ impl HeapObjectHeaderTestIsLargeObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_IS_LARGE_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1071,20 +895,16 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         77,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1113,20 +933,16 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         79,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1178,31 +994,20 @@ pub static HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_TEST_IN
 
 pub unsafe fn start_heap_object_header_test_mark_object_as_fully_constructed_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MarkObjectAsFullyConstructed".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    73,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                73,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -1212,10 +1017,16 @@ pub unsafe fn start_heap_object_header_test_mark_object_as_fully_constructed_tes
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 73,
             ),
-            UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestMarkObjectAsFullyConstructedTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestMarkObjectAsFullyConstructedTest>::new_heap_object_header_test_mark_object_as_fully_constructed_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapObjectHeaderTestMarkObjectAsFullyConstructedTest>,
+                    UniquePtrHeapObjectHeaderTestMarkObjectAsFullyConstructedTest,
+                >(TestFactoryImpl::<
+                    HeapObjectHeaderTestMarkObjectAsFullyConstructedTest,
+                >::new_heap_object_header_test_mark_object_as_fully_constructed_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1224,8 +1035,7 @@ impl HeapObjectHeaderTestMarkObjectAsFullyConstructedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_MARK_OBJECT_AS_FULLY_CONSTRUCTED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1286,20 +1096,16 @@ impl HeapObjectHeaderTestTryMarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         89,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1325,20 +1131,16 @@ impl HeapObjectHeaderTestTryMarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         90,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1393,20 +1195,16 @@ impl HeapObjectHeaderTestTryMarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         94,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1463,20 +1261,16 @@ impl HeapObjectHeaderTestTryMarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         98,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1498,31 +1292,20 @@ pub static HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_heap_object_header_test_try_mark_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestTryMarkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryMark".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    85,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                85,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -1532,13 +1315,15 @@ pub unsafe fn start_heap_object_header_test_try_mark_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 85,
             ),
-            UniquePtrHeapObjectHeaderTestTryMarkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestTryMarkTest>>(
-                    TestFactoryImplVtable::<HeapObjectHeaderTestTryMarkTest>::new_heap_object_header_test_try_mark_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestTryMarkTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapObjectHeaderTestTryMarkTest>,
+                    UniquePtrHeapObjectHeaderTestTryMarkTest,
+                >(
+                    TestFactoryImpl::<HeapObjectHeaderTestTryMarkTest>::new_heap_object_header_test_try_mark_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1547,7 +1332,7 @@ impl HeapObjectHeaderTestTryMarkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_TRY_MARK_TEST_VTABLE);
     }
 
     #[inline]
@@ -1607,20 +1392,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         105,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1646,20 +1427,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         106,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1714,20 +1491,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         108,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1771,89 +1544,17 @@ impl HeapObjectHeaderTestUnmarkTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
-                        112,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"header.IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_4!(
+            HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header),
+            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc",
+            c"header.IsMarked()"
+        );
         rt::local!(header2 = HeapObjectHeader::construct(size, gc_info_index));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(HeapObjectHeader::is_marked::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header2)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
-                        114,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"header2.IsMarked()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header2),
+            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc",
+            c"header2.IsMarked()"
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1865,20 +1566,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         115,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1906,20 +1603,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         116,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1976,20 +1669,16 @@ impl HeapObjectHeaderTestUnmarkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc"),
                         120,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2011,31 +1700,20 @@ pub static HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_heap_object_header_test_unmark_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestUnmarkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Unmark".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                101,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -2045,12 +1723,15 @@ pub unsafe fn start_heap_object_header_test_unmark_test_test_info() {
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 101,
             ),
-            UniquePtrHeapObjectHeaderTestUnmarkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestUnmarkTest>>(
-                    TestFactoryImplVtable::<HeapObjectHeaderTestUnmarkTest>::new_heap_object_header_test_unmark_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestUnmarkTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HeapObjectHeaderTestUnmarkTest>,
+                    UniquePtrHeapObjectHeaderTestUnmarkTest,
+                >(
+                    TestFactoryImpl::<HeapObjectHeaderTestUnmarkTest>::new_heap_object_header_test_unmark_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2059,7 +1740,7 @@ impl HeapObjectHeaderTestUnmarkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_UNMARK_TEST_VTABLE);
     }
 
     #[inline]
@@ -2120,7 +1801,7 @@ impl ConcurrentGCThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, header: *mut HeapObjectHeader, payload: *mut Payload) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"Thread accessing object.".as_ptr(), 0));
-        (*this).base.vptr = &raw const CONCURRENT_GC_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONCURRENT_GC_THREAD_VTABLE);
         (*this).header = header;
         (*this).payload = payload;
     }
@@ -2195,31 +1876,20 @@ pub static HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_T
 
 pub unsafe fn start_heap_object_header_test_construction_bit_protects_non_atomic_writes_test_test_info() {
     *HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HeapObjectHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstructionBitProtectsNonAtomicWrites".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    150,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                150,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
@@ -2229,10 +1899,18 @@ pub unsafe fn start_heap_object_header_test_construction_bit_protects_non_atomic
                 c"../../test/unittests/heap/cppgc/heap-object-header-unittest.cc".as_ptr(),
                 150,
             ),
-            UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>>(TestFactoryImplVtable::<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>::new_heap_object_header_test_construction_bit_protects_non_atomic_writes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest>,
+                        UniquePtrHeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest,
+                    >(TestFactoryImpl::<
+                        HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest,
+                    >::new_heap_object_header_test_construction_bit_protects_non_atomic_writes_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2241,9 +1919,7 @@ impl HeapObjectHeaderTestConstructionBitProtectsNonAtomicWritesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_OBJECT_HEADER_TEST_CONSTRUCTION_BIT_PROTECTS_NON_ATOMIC_WRITES_TEST_VTABLE);
     }
 
     #[inline]

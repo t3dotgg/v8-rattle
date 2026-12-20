@@ -9,7 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/math/sincos_eval.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_10;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_add_fast2_sum;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_mul};
@@ -76,7 +76,13 @@ pub unsafe fn sincos_eval(u: NumberPair, sin_u: *mut NumberPair, cos_u: *mut Num
 
     *sin_u = exact_add_fast2_sum(u.hi, sin_lo);
     *cos_u = exact_add_fast2_sum(v.hi, cos_lo);
-    multiply_add(FPBitsF64::get_val(&FPBitsF64::new(u_hi_3).base.abs()), 4.440892098500626e-16, 2.465190328815662e-32)
+    multiply_add(
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+            &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(u_hi_3).base.abs(),
+        ),
+        4.440892098500626e-16,
+        2.465190328815662e-32,
+    )
 }
 
 #[inline]

@@ -1,0 +1,7 @@
+let sum = 0; for (let i = 0; i < 3000; i++) sum += all['f' + i](1); sum: 4501500
+sum = 0; for (let i = 0; i < 3000; i++) sum += all['p' + i]; sum: 4498500
+sum = 0; for (let i = 0; i < 3000; i += 10) sum += all['o' + i].x; sum: -448500
+function hot(o, n) { let s = 0; for (let i = 0; i < n; i++) s += o.f7(i) + o.p2999; return s; } for (let i = 0; i < 100; i++) hot(all, 1000); hot(all, 1e5): 5300550000
+freed 4500
+interrupted 13495500, tasks 13495500
+exit 0

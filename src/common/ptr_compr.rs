@@ -13,9 +13,8 @@ use crate::src::common::globals::{PtrComprCageBase, TAGGED_SIZE};
 use crate::src::copies::base::macros::{round_down_4096, round_down_4294967296};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::heap::conservative_stack_visitor::{
-    Call, ConservativeStackVisitorBaseVisitPointerClosureConservativeStackVisitor_2,
-};
+use crate::src::objects::compressed_slots::CompressObject;
+use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::tagged::TaggedHeapObject;
 
 /// This is just a collection of common compression scheme related functions.
@@ -27,6 +26,10 @@ pub struct V8HeapCompressionSchemeImpl<Cage> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Cage>,
 }
+
+pub type V8HeapCompressionScheme = V8HeapCompressionSchemeImpl<MainCage>;
+
+pub type TrustedSpaceCompressionScheme = V8HeapCompressionSchemeImpl<TrustedCage>;
 
 /// The main pointer compression cage, used for most objects.
 #[repr(C)]
@@ -76,7 +79,6 @@ pub struct TrustedCage {
 /// * Decompression of Smi values is made a no-op for simplicity given that
 ///   on the hot paths of decompressing the Code pointers it's already known
 ///   that the value is not a Smi.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalCodeCompressionScheme {
@@ -124,38 +126,26 @@ impl PtrComprCageAccessScope {
     pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { _empty: 0 } }
 }
 
-pub trait New<T>: Sized {
-    unsafe fn new(isolate: *const T) -> PtrComprCageBase;
-}
-
 impl PtrComprCageBase {
     // Include the non-inl header before the rest of the headers.
 
     /// NOLINTNEXTLINE
     /// Always return the global/thread local cage base for isolate
     #[inline]
-    pub unsafe fn from_isolate(isolate: *const Isolate) -> Self {
-        Self { address: V8HeapCompressionSchemeImpl::<MainCage>::base() }
-    }
+    pub unsafe fn from_isolate(isolate: *const Isolate) -> Self { Self { address: V8HeapCompressionScheme::base() } }
 }
 
-impl New<Isolate> for PtrComprCageBase {
-    #[inline(always)]
-    unsafe fn new(isolate: *const Isolate) -> Self { PtrComprCageBase::from_isolate(isolate) }
-}
+rt::forward!(PtrComprCageBase as New<Isolate>: new(isolate: *const Isolate) -> Self = Self::from_isolate);
 
 impl PtrComprCageBase {
     /// NOLINTNEXTLINE
     #[inline]
     pub unsafe fn from_local_isolate(isolate: *const LocalIsolate) -> Self {
-        Self { address: V8HeapCompressionSchemeImpl::<MainCage>::base() }
+        Self { address: V8HeapCompressionScheme::base() }
     }
 }
 
-impl New<LocalIsolate> for PtrComprCageBase {
-    #[inline(always)]
-    unsafe fn new(isolate: *const LocalIsolate) -> Self { PtrComprCageBase::from_local_isolate(isolate) }
-}
+rt::forward!(PtrComprCageBase as New<LocalIsolate>: new(isolate: *const LocalIsolate) -> Self = Self::from_local_isolate);
 
 impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
     #[inline(always)]
@@ -205,26 +195,23 @@ impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
     /// this value, either as complete compressed pointers or as intermediate
     /// (half-computed) results.
     #[inline(always)]
-    pub unsafe fn process_intermediate_pointers<ProcessPointerCallback: Copy>(
-        raw_value: usize,
-        callback: ProcessPointerCallback,
-    ) where
+    pub unsafe fn process_intermediate_pointers(raw_value: usize, callback: impl Fn(usize) + Copy)
+    where
         Self: DecompressTagged,
-        ProcessPointerCallback: Call,
     {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
         let decompressed_low = <Self as DecompressTagged>::decompress_tagged(raw_value as u32);
-        <ProcessPointerCallback as Call>::call(&raw const callback, decompressed_low);
+        callback(decompressed_low);
         let decompressed_high =
             <Self as DecompressTagged>::decompress_tagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
-        <ProcessPointerCallback as Call>::call(&raw const callback, decompressed_high);
+        callback(decompressed_high);
     }
 }
 
-pub trait CompressObject: Sized {
-    unsafe fn compress_object(tagged: usize) -> u32;
+pub trait Base: Sized {
+    unsafe fn value() -> &'static rt::Global<usize>;
 }
 
 impl<Cage: Copy> CompressObject for V8HeapCompressionSchemeImpl<Cage> {
@@ -232,7 +219,7 @@ impl<Cage: Copy> CompressObject for V8HeapCompressionSchemeImpl<Cage> {
     unsafe fn compress_object(tagged: usize) -> u32 { V8HeapCompressionSchemeImpl::<Cage>::compress_object(tagged) }
 }
 
-impl V8HeapCompressionSchemeImpl<MainCage> {
+impl V8HeapCompressionScheme {
     /// Decompresses smi value.
     #[inline(always)]
     pub unsafe fn decompress_tagged_signed(raw_value: u32) -> usize {
@@ -250,11 +237,7 @@ impl V8HeapCompressionSchemeImpl<MainCage> {
     }
 }
 
-pub trait DecompressTagged: Sized {
-    unsafe fn decompress_tagged(raw_value: u32) -> usize;
-}
-
-impl V8HeapCompressionSchemeImpl<TrustedCage> {
+impl TrustedSpaceCompressionScheme {
     #[inline(always)]
     pub unsafe fn decompress_tagged(raw_value: u32) -> usize {
         let base = rt::Pointer::address(TRUSTED_CAGE_BASE.p()) as *const u32;
@@ -262,18 +245,11 @@ impl V8HeapCompressionSchemeImpl<TrustedCage> {
     }
 }
 
-impl DecompressTagged for V8HeapCompressionSchemeImpl<MainCage> {
-    #[inline(always)]
-    unsafe fn decompress_tagged(raw_value: u32) -> usize {
-        V8HeapCompressionSchemeImpl::<MainCage>::decompress_tagged(raw_value)
-    }
-}
+rt::forward!(V8HeapCompressionScheme as DecompressTagged: decompress_tagged(raw_value: u32) -> usize = Self::decompress_tagged);
+rt::forward!(TrustedSpaceCompressionScheme as DecompressTagged: decompress_tagged(raw_value: u32) -> usize = Self::decompress_tagged);
 
-impl DecompressTagged for V8HeapCompressionSchemeImpl<TrustedCage> {
-    #[inline(always)]
-    unsafe fn decompress_tagged(raw_value: u32) -> usize {
-        V8HeapCompressionSchemeImpl::<TrustedCage>::decompress_tagged(raw_value)
-    }
+pub trait DecompressTagged: Sized {
+    unsafe fn decompress_tagged(raw_value: u32) -> usize;
 }
 
 impl ExternalCodeCompressionScheme {
@@ -308,10 +284,7 @@ impl ExternalCodeCompressionScheme {
     }
 }
 
-impl CompressObject for ExternalCodeCompressionScheme {
-    #[inline(always)]
-    unsafe fn compress_object(tagged: usize) -> u32 { ExternalCodeCompressionScheme::compress_object(tagged) }
-}
+rt::forward!(ExternalCodeCompressionScheme as CompressObject: compress_object(tagged: usize) -> u32 = Self::compress_object);
 
 impl ExternalCodeCompressionScheme {
     /// Compress anything that does not follow the above requirements (e.g. a maybe
@@ -335,10 +308,7 @@ impl ExternalCodeCompressionScheme {
     }
 }
 
-impl DecompressTagged for ExternalCodeCompressionScheme {
-    #[inline(always)]
-    unsafe fn decompress_tagged(raw_value: u32) -> usize { ExternalCodeCompressionScheme::decompress_tagged(raw_value) }
-}
+rt::forward!(ExternalCodeCompressionScheme as DecompressTagged: decompress_tagged(raw_value: u32) -> usize = Self::decompress_tagged);
 
 impl ExternalCodeCompressionScheme {
     /// Given a 64bit raw value, found on the stack, calls the callback function
@@ -346,40 +316,28 @@ impl ExternalCodeCompressionScheme {
     /// this value, either as complete compressed pointers or as intermediate
     /// (half-computed) results.
     #[inline(always)]
-    pub unsafe fn process_intermediate_pointers(
-        raw_value: usize,
-        callback: ConservativeStackVisitorBaseVisitPointerClosureConservativeStackVisitor_2,
-    ) {
+    pub unsafe fn process_intermediate_pointers(raw_value: usize, callback: impl Fn(usize) + Copy) {
         // If pointer compression is enabled, we may have random compressed pointers
         // on the stack that may be used for subsequent operations.
         // Extract, decompress and trace both halfwords.
         let decompressed_low = Self::decompress_tagged(raw_value as u32);
-        ConservativeStackVisitorBaseVisitPointerClosureConservativeStackVisitor_2::call(
-            &raw const callback,
-            decompressed_low,
-        );
+        callback(decompressed_low);
         let decompressed_high = Self::decompress_tagged(raw_value.wrapping_shr((size_of::<u32>() * 8) as u32) as u32);
-        ConservativeStackVisitorBaseVisitPointerClosureConservativeStackVisitor_2::call(
-            &raw const callback,
-            decompressed_high,
-        );
+        callback(decompressed_high);
     }
 }
 
 //
 // Misc functions.
-//
 
 #[inline(always)]
 pub unsafe fn get_ptr_compr_cage_base_from_on_heap_address(address: usize) -> PtrComprCageBase {
-    PtrComprCageBase::new(V8HeapCompressionSchemeImpl::<MainCage>::get_ptr_compr_cage_base_address(address))
+    PtrComprCageBase::new(V8HeapCompressionScheme::get_ptr_compr_cage_base_address(address))
 }
 
 /// Load the main pointer compression cage base.
 #[inline(always)]
-pub unsafe fn get_ptr_compr_cage_base() -> PtrComprCageBase {
-    PtrComprCageBase::new(V8HeapCompressionSchemeImpl::<MainCage>::base())
-}
+pub unsafe fn get_ptr_compr_cage_base() -> PtrComprCageBase { PtrComprCageBase::new(V8HeapCompressionScheme::base()) }
 
 /// Computes the pointer compression cage base from any read only or writable
 /// heap object. The resulting value is intended to be used only as a hoisted
@@ -398,16 +356,9 @@ struct Halves {
     high: u32,
 }
 
-pub trait Base: Sized {
-    unsafe fn value() -> &'static rt::Global<usize>;
-}
-
 pub static MAIN_CAGE_BASE: rt::Global<usize> = rt::Global::new(NULL_ADDRESS);
 
-impl Base for MainCage {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Global<usize> { &MAIN_CAGE_BASE }
-}
+rt::forward!(MainCage as Base: value() -> &'static rt::Global<usize> = &MAIN_CAGE_BASE);
 
 impl MainCage {
     /// These non-inlined accessors to base field are used in component builds
@@ -419,10 +370,7 @@ impl MainCage {
 
 pub static TRUSTED_CAGE_BASE: rt::Global<usize> = rt::Global::new(NULL_ADDRESS);
 
-impl Base for TrustedCage {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Global<usize> { &TRUSTED_CAGE_BASE }
-}
+rt::forward!(TrustedCage as Base: value() -> &'static rt::Global<usize> = &TRUSTED_CAGE_BASE);
 
 impl TrustedCage {
     /// Just to unify code with other cages in the multi-cage mode.

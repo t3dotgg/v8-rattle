@@ -5,12 +5,12 @@
 // From test/unittests/interpreter/bytecode-decoder-unittest.cc
 
 use crate::lib::iomanip::{print___iom_t6, setw};
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::{UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest, allocator, make_unique};
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
-use crate::lib::sstream::basic_stringstream;
-use crate::lib::streambuf::basic_streambuf;
-use crate::lib::string::basic_string;
+use crate::lib::ostream::{ostream, print_i8, print_str};
+use crate::lib::sstream::stringstream;
+use crate::lib::streambuf::streambuf;
+use crate::lib::string::string;
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::{AllocationType, SYSTEM_POINTER_SIZE};
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
@@ -22,15 +22,12 @@ use crate::src::objects::contexts::ContextField;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_string_2;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithIsolate, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
@@ -38,21 +35,13 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let constant_pool = FactoryBase::<Factory>::new_trusted_fixed_array(
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::factory(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ) as *mut FactoryBase<Factory>,
+            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate) as *mut FactoryBase<Factory>,
             2000,
             AllocationType::Trusted,
         );
@@ -60,24 +49,20 @@ impl BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
         while i < rt::len(TEST_BODY_CASES.p()) {
             {
                 // Generate reference string by prepending formatted bytes.
-                rt::object!(expected_ss = basic_stringstream::construct());
-                rt::object!(default_format = basic_ios::construct_with_sb(std::ptr::null_mut::<basic_streambuf>()));
-                basic_ios::copyfmt(
-                    default_format,
-                    rt::virtual_base_const::<basic_stringstream, basic_ios>(expected_ss, -3),
-                );
+                rt::object!(expected_ss = stringstream::construct());
+                rt::object!(default_format = ios::construct_with_sb(std::ptr::null_mut::<streambuf>()));
+                ios::copyfmt(default_format, rt::virtual_base_const::<stringstream, ios>(expected_ss, -3));
                 // Match format of BytecodeDecoder::Decode() for byte representations.
-                basic_ios::fill_with_ch(rt::virtual_base::<basic_stringstream, basic_ios>(expected_ss, -3), b'0' as i8);
+                ios::fill_with_ch(rt::virtual_base::<stringstream, ios>(expected_ss, -3), b'0' as i8);
                 ios_base::flags_with_fmtfl(
-                    rt::virtual_base::<basic_stringstream, ios_base>(expected_ss, -3),
+                    rt::virtual_base::<stringstream, ios_base>(expected_ss, -3),
                     ios_base::RIGHT | ios_base::HEX,
                 );
                 for b in 0..(*(TEST_BODY_CASES.p() as *const BytecodesAndResult).add(i)).length {
                     print_i8(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print___iom_t6(
-                                (expected_ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                    as *mut basic_ostream,
+                                (expected_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                                 setw(2),
                             ),
                             *(&raw const (*(TEST_BODY_CASES.p() as *const BytecodesAndResult).add(i)).bytecode
@@ -87,26 +72,26 @@ impl BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
                         b' ' as i8,
                     );
                 }
-                basic_ios::copyfmt(rt::virtual_base::<basic_stringstream, basic_ios>(expected_ss, -3), default_format);
+                ios::copyfmt(rt::virtual_base::<stringstream, ios>(expected_ss, -3), default_format);
                 print_str(
-                    (expected_ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (expected_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     (*(TEST_BODY_CASES.p() as *const BytecodesAndResult).add(i)).output,
                 );
                 // Generate decoded byte output.
-                rt::object!(actual_ss = basic_stringstream::construct());
+                rt::object!(actual_ss = stringstream::construct());
                 BytecodeDecoder::decode(
-                    (actual_ss as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                    (actual_ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                     &raw const (*(TEST_BODY_CASES.p() as *const BytecodesAndResult).add(i)).bytecode as *const u8,
                     constant_pool.deref(),
                     true,
                 );
                 // Compare.
                 let _cmp: bool = {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    basic_stringstream::str(t.p(), actual_ss);
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    stringstream::str(t.p(), actual_ss);
                     cmp_eq_impl_string_2(t.live(), {
-                        basic_stringstream::str(t_2.p(), expected_ss);
+                        stringstream::str(t_2.p(), expected_ss);
                         t_2.live()
                     })
                 };
@@ -121,45 +106,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DecodeBytecodeAndOperands".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    27,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_isolate_with_internal_isolate_mixin(),
-            SuiteApiResolverTestWithIsolate::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                27,
-            ),
-            SuiteApiResolverTestWithIsolate::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(),
-                27,
-            ),
-            UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>>(TestFactoryImplVtable::<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>::new_bytecode_decoder_test_decode_bytecode_and_operands_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DecodeBytecodeAndOperands".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 27)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-decoder-unittest.cc".as_ptr(), 27), UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>, UniquePtrBytecodeDecoderTestDecodeBytecodeAndOperandsTest>(TestFactoryImpl::<BytecodeDecoderTestDecodeBytecodeAndOperandsTest>::new_bytecode_decoder_test_decode_bytecode_and_operands_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -387,25 +334,16 @@ pub static TEST_BODY_CASES: rt::Const<[BytecodesAndResult; 18]> = rt::Const::new
 impl BytecodeDecoderTestDecodeBytecodeAndOperandsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_DECODER_TEST_DECODE_BYTECODE_AND_OPERANDS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_DECODER_TEST_DECODE_BYTECODE_AND_OPERANDS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 }

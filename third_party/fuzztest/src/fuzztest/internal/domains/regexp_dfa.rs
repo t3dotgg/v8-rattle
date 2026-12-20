@@ -14,11 +14,8 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc, third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
-use crate::experimental::redline::base::json_parser::{Construct, ConstructCopy};
-use crate::experimental::redline::core_::tunable;
-use crate::experimental::redline::fast::scope;
 use crate::imports::construct_with_file_and_failure_msg;
+use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
@@ -26,27 +23,29 @@ use crate::lib::absl::random::discrete_distribution::discrete_distribution;
 use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref};
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
-use crate::lib::algorithm::{__unwrap_iter_impl, lower_bound_with_comp_ptr___wrap_iter, reverse, sort_with_comp};
+use crate::lib::algorithm::{lower_bound_with_comp, reverse};
 use crate::lib::bit_reference::__bit_reference;
-use crate::lib::functional::function_70;
+use crate::lib::deque::deque;
+use crate::lib::functional::{__policy_storage, function_5};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, distance_4, eq_wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrProg, allocator};
+use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::queue::QueueI32;
-use crate::lib::string::{CharTraitsI8, add_str, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{
-    VectorBoolVectorAllocator, VectorF64Allocator, VectorI16Allocator, VectorI32Allocator, VectorI32OptionalAllocator,
-    VectorI32VectorAllocator, VectorLastEdgeAndCounterAllocator, VectorLastEdgeAndCounterVectorAllocator,
-    VectorRegexpDFAEdgeAllocator, VectorRegexpDFAState, VectorStateTransition,
-};
+use crate::lib::queue::queue;
+use crate::lib::string::{add_str_copy, string};
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::CallWithNeedle;
+use crate::lib::vector::{VectorI32Optional, VectorI32Vector, VectorLastEdgeAndCounter, vector};
+use crate::src::base::lazy_instance::Construct;
+use crate::src::baseline::baseline_compiler::Call;
 use crate::src::copies::lib::optional::eq_v_i32;
-use crate::src::copies::lib::vector::VectorBoolAllocator;
-use crate::src::handles::traced_handles::Call;
+use crate::src::copies::lib::vector::VectorBool;
+use crate::test_::unittests::copies::lib::absl::random::internal::fast_uniform_bits::GENERATE_MIN;
+use crate::test_::unittests::copies::lib::algorithm::sort_state_transition;
 use crate::test_::unittests::copies::lib::optional::ne;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapI32I32;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapI32I32;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapI32I32, FlatHashMapPolicy};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_2;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, internal_error, invalid_argument_error};
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::re2::src::re2::prog::{Prog, ProgMatchKind};
@@ -56,25 +55,29 @@ use crate::third_party::re2::src::re2::regexp::{Regexp, RegexpStatus};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFA {
-    pub states: VectorRegexpDFAState,
+    pub states: vector<RegexpDFAState, allocator<RegexpDFAState>>,
     pub end_state_id: i32,
 }
 
 impl RegexpDFA {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorRegexpDFAState::construct_copy_vector_3(&raw mut (*this).states, &raw const (*p1).states);
-        (*this).end_state_id = (*p1).end_state_id;
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            states: vector::<RegexpDFAState, allocator<RegexpDFAState>>::new_copy_vector_2(&raw const (*other).states),
+            end_state_id: (*other).end_state_id,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorRegexpDFAState::destroy_2(&raw mut (*this).states); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<RegexpDFAState, allocator<RegexpDFAState>>::destroy_2(&raw mut (*this).states);
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegexpDFAState {
-    pub next: VectorStateTransition,
+    pub next: vector<StateTransition, allocator<StateTransition>>,
     /// The weight represents the probability of an edge being chosen during
     /// random walk. The larger the weight, the higher chance the edge gets
     /// picked. An edge transitioning to a node that is more likely to reach the
@@ -87,7 +90,7 @@ pub struct RegexpDFAState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StateTransition {
-    pub chars_to_match: VectorI16Allocator,
+    pub chars_to_match: vector<i16, allocator<i16>>,
     pub next_state_id: i32,
 }
 
@@ -98,33 +101,37 @@ impl rt::Destroy for StateTransition {
 
 impl RegexpDFAState {
     #[inline]
-    pub unsafe fn is_end_state(this: *const Self) -> bool { VectorStateTransition::empty(&raw const (*this).next) }
+    pub unsafe fn is_end_state(this: *const Self) -> bool {
+        vector::<StateTransition, allocator<StateTransition>>::empty(&raw const (*this).next)
+    }
 }
 
 impl StateTransition {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            chars_to_match: VectorI16Allocator::new_move(&raw mut (*p1).chars_to_match),
-            next_state_id: (*p1).next_state_id,
+            chars_to_match: vector::<i16, allocator<i16>>::new_copy(&raw const (*other).chars_to_match),
+            next_state_id: (*other).next_state_id,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorI16Allocator::construct_copy(&raw mut (*this).chars_to_match, &raw const (*p1).chars_to_match);
-        (*this).next_state_id = (*p1).next_state_id;
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            chars_to_match: vector::<i16, allocator<i16>>::new_move(&raw mut (*other).chars_to_match),
+            next_state_id: (*other).next_state_id,
+        }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        VectorI16Allocator::assign_move(&raw mut (*this).chars_to_match, &raw mut (*p1).chars_to_match);
-        (*this).next_state_id = (*p1).next_state_id;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        vector::<i16, allocator<i16>>::assign_move(&raw mut (*this).chars_to_match, &raw mut (*other).chars_to_match);
+        (*this).next_state_id = (*other).next_state_id;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorI16Allocator::destroy(&raw mut (*this).chars_to_match); }
+    pub unsafe fn destroy(this: *mut Self) { vector::<i16, allocator<i16>>::destroy(&raw mut (*this).chars_to_match); }
 }
 
 /// `edge_index` is the index for the outgoing edge in State::next
@@ -137,34 +144,36 @@ pub struct RegexpDFAEdge {
 
 impl RegexpDFAState {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            next: VectorStateTransition::new_move(&raw mut (*p1).next),
-            edge_weight_distribution: discrete_distribution::new_move(&raw mut (*p1).edge_weight_distribution),
+            next: vector::<StateTransition, allocator<StateTransition>>::new_copy_vector_2(&raw const (*other).next),
+            edge_weight_distribution: discrete_distribution::new_copy(&raw const (*other).edge_weight_distribution),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            next: vector::<StateTransition, allocator<StateTransition>>::new_move(&raw mut (*other).next),
+            edge_weight_distribution: discrete_distribution::new_move(&raw mut (*other).edge_weight_distribution),
         }
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).next = VectorStateTransition::new();
+        (*this).next = vector::<StateTransition, allocator<StateTransition>>::new();
         discrete_distribution::construct(&raw mut (*this).edge_weight_distribution);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorStateTransition::construct_copy_vector_3(&raw mut (*this).next, &raw const (*p1).next);
-        discrete_distribution::construct_copy(
-            &raw mut (*this).edge_weight_distribution,
-            &raw const (*p1).edge_weight_distribution,
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        vector::<StateTransition, allocator<StateTransition>>::assign_move_move(
+            &raw mut (*this).next,
+            &raw mut (*other).next,
         );
-    }
-
-    #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        VectorStateTransition::assign_move_move(&raw mut (*this).next, &raw mut (*p1).next);
         discrete_distribution::assign_move(
             &raw mut (*this).edge_weight_distribution,
-            &raw mut (*p1).edge_weight_distribution,
+            &raw mut (*other).edge_weight_distribution,
         );
         this
     }
@@ -172,19 +181,23 @@ impl RegexpDFAState {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         discrete_distribution::destroy(&raw mut (*this).edge_weight_distribution);
-        VectorStateTransition::destroy_2(&raw mut (*this).next);
+        vector::<StateTransition, allocator<StateTransition>>::destroy_2(&raw mut (*this).next);
     }
 }
 
 impl RegexpDFA {
     #[inline]
-    pub unsafe fn state_count(this: *const Self) -> usize { VectorRegexpDFAState::size(&raw const (*this).states) }
+    pub unsafe fn state_count(this: *const Self) -> usize {
+        vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states)
+    }
 
     #[inline]
     pub unsafe fn end_state_id(this: *const Self) -> i32 { (*this).end_state_id }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { states: VectorRegexpDFAState::new(), end_state_id: 0 } }
+    pub unsafe fn new() -> Self {
+        Self { states: vector::<RegexpDFAState, allocator<RegexpDFAState>>::new(), end_state_id: 0 }
+    }
 
     /// We need a special character representing "end of string". This is necessary
     /// to make sure that we have exact matches: i.e., that we always reach end
@@ -197,48 +210,17 @@ impl rt::Destroy for RegexpDFA {
     unsafe fn destroy(this: *mut RegexpDFA) { RegexpDFA::destroy(this) }
 }
 
-impl New<*mut RegexpDFAState, false, (), (), (), false> for RegexpDFAState {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { RegexpDFAState::new_move(p1) }
-}
-
-impl Construct for RegexpDFAState {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { RegexpDFAState::construct(this) }
-}
-
-impl ConstructCopy<*const RegexpDFAState, 0, (), (), (), (), (), (), (), (), (), (), 0> for RegexpDFAState {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { RegexpDFAState::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for RegexpDFAState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { RegexpDFAState::destroy(this) }
-}
-
-impl New<*mut StateTransition, false, (), (), (), false> for StateTransition {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { StateTransition::new_move(p1) }
-}
-
-impl ConstructCopy<*const StateTransition, 0, (), (), (), (), (), (), (), (), (), (), 0> for StateTransition {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { StateTransition::construct_copy(this, p1) }
-}
-
-impl AssignMove<*mut StateTransition, (), ()> for StateTransition {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { StateTransition::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for StateTransition {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StateTransition::destroy(this) }
-}
+rt::forward!(RegexpDFAState as NewWithZone<*const RegexpDFAState, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(RegexpDFAState as NewWithZone<*mut RegexpDFAState, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(RegexpDFAState as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(RegexpDFAState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(StateTransition as NewWithZone<*const StateTransition, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(StateTransition as NewWithZone<*mut StateTransition, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(StateTransition as AssignMove<*mut StateTransition, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(StateTransition as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl RegexpDFA {
-    pub unsafe fn create(ret: *mut Self, regexp: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn create(ret: *mut Self, regexp: string_view) {
         *ret = Self::new();
         let _dfa = rt::guard(ret);
         Self::build_entire_dfa(ret, Self::compile_regexp(regexp));
@@ -247,27 +229,36 @@ impl RegexpDFA {
         core::mem::forget(_dfa);
     }
 
-    pub unsafe fn generate_string(ret: *mut basic_string<i8>, this: *mut Self, mut prng: BitGenRef) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn generate_string(ret: *mut string, this: *mut Self, mut prng: BitGenRef) {
+        *ret = string::new();
         let _result = rt::guard(ret);
-        let mut state = VectorRegexpDFAState::front(&raw mut (*this).states);
+        let mut state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::front_mut(&raw mut (*this).states);
         while !RegexpDFAState::is_end_state(state) {
             // Pick a random next state by weight.
-            let rand_index =
-                discrete_distribution::call::<BitGenRef>(&raw mut (*state).edge_weight_distribution, &raw mut prng);
-            let parts =
-                VectorStateTransition::index(&raw mut (*state).next, rand_index as usize) as *const StateTransition;
-            <basic_string<i8>>::insert_str::<__wrap_iter<*const i16>>(
-                ret,
-                __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end(ret)),
-                VectorI16Allocator::begin_const(&raw const (*parts).chars_to_match),
-                VectorI16Allocator::end_const(&raw const (*parts).chars_to_match),
+            let rand_index = discrete_distribution::call::<BitGenRef, { GENERATE_MIN }, { GENERATE_MIN }>(
+                &raw mut (*state).edge_weight_distribution,
+                &raw mut prng,
             );
-            state = VectorRegexpDFAState::index(&raw mut (*this).states, (*parts).next_state_id as usize);
+            let parts = vector::<StateTransition, allocator<StateTransition>>::index_mut(
+                &raw mut (*state).next,
+                rand_index as usize,
+            ) as *const StateTransition;
+            string::insert_str::<__wrap_iter<*const i16>>(
+                ret,
+                __wrap_iter::<*const i8>::from_ptr(string::end_mut(ret)),
+                vector::<i16, allocator<i16>>::begin(&raw const (*parts).chars_to_match),
+                vector::<i16, allocator<i16>>::end(&raw const (*parts).chars_to_match),
+            );
+            state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                &raw mut (*this).states,
+                (*parts).next_state_id as usize,
+            );
             if RegexpDFAState::is_end_state(state) {
                 {
                     rt::temp!(t, LogMessageFatal);
-                    if !(*VectorI16Allocator::back_const(&raw const (*parts).chars_to_match) == Self::END_OF_STRING) {
+                    if !(*vector::<i16, allocator<i16>>::back(&raw const (*parts).chars_to_match)
+                        == Self::END_OF_STRING)
+                    {
                         construct_with_file_and_failure_msg(
                             t.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
@@ -280,7 +271,7 @@ impl RegexpDFA {
                         ));
                     }
                 }
-                <basic_string<i8>>::pop_back(ret);
+                string::pop_back(ret);
                 break;
             }
         }
@@ -290,16 +281,19 @@ impl RegexpDFA {
     /// Randomly walk from the state of `from_state_id` to any state of
     /// `to_state_ids` or an end state.
     pub unsafe fn find_path(
-        ret: *mut VectorRegexpDFAEdgeAllocator,
+        ret: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
         this: *mut Self,
         from_state_id: i32,
-        to_state_ids: *const VectorI32OptionalAllocator,
+        to_state_ids: *const VectorI32Optional,
         mut prng: BitGenRef,
     ) {
-        *ret = VectorRegexpDFAEdgeAllocator::new();
+        *ret = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new();
         let _path = rt::guard(ret);
         let mut cur_state_id = from_state_id;
-        let mut cur_state = VectorRegexpDFAState::index(&raw mut (*this).states, cur_state_id as usize);
+        let mut cur_state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+            &raw mut (*this).states,
+            cur_state_id as usize,
+        );
         {
             rt::temp!(t, LogMessageFatal);
             if !!RegexpDFAState::is_end_state(cur_state) {
@@ -317,27 +311,28 @@ impl RegexpDFA {
         }
         loop {
             // Pick a random next state.
-            let offset =
-                discrete_distribution::call::<BitGenRef>(&raw mut (*cur_state).edge_weight_distribution, &raw mut prng);
-            VectorRegexpDFAEdgeAllocator::push_back_move_move(
+            let offset = discrete_distribution::call::<BitGenRef, { GENERATE_MIN }, { GENERATE_MIN }>(
+                &raw mut (*cur_state).edge_weight_distribution,
+                &raw mut prng,
+            );
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_move(
                 ret,
                 RegexpDFAEdge { from_state_id: cur_state_id, edge_index: offset },
             );
-            let parts =
-                VectorStateTransition::index(&raw mut (*cur_state).next, offset as usize) as *const StateTransition;
+            let parts = vector::<StateTransition, allocator<StateTransition>>::index_mut(
+                &raw mut (*cur_state).next,
+                offset as usize,
+            ) as *const StateTransition;
             cur_state_id = (*parts).next_state_id;
-            cur_state = VectorRegexpDFAState::index(&raw mut (*this).states, cur_state_id as usize);
+            cur_state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                &raw mut (*this).states,
+                cur_state_id as usize,
+            );
             // Reached an end state or found a state in the original path?
             if RegexpDFAState::is_end_state(cur_state)
-                || (*VectorI32OptionalAllocator::index_const(to_state_ids, cur_state_id as usize))
-                    .base
-                    .base
-                    .base
-                    .base
-                    .base
-                    .has_value()
+                || (*VectorI32Optional::index(to_state_ids, cur_state_id as usize)).base.base.base.base.base.has_value()
             {
-                VectorRegexpDFAEdgeAllocator::push_back_move_move(
+                vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_move(
                     ret,
                     RegexpDFAEdge { from_state_id: cur_state_id, edge_index: -1 },
                 );
@@ -353,7 +348,7 @@ impl RegexpDFA {
     /// this (nearly) fully explores all the paths, there is no big difference in
     /// the efficiency. And we prefer DFS to BFS for better readability.
     pub unsafe fn find_path_within_length_dfs(
-        ret: *mut VectorRegexpDFAEdgeAllocator,
+        ret: *mut vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
         this: *mut Self,
         from_state_id: i32,
         to_state_id: i32,
@@ -364,76 +359,82 @@ impl RegexpDFA {
         // edge is the last edge in the path from `from_state` to the state and can
         // be used to reconstruct the path. And the counter is the number of paths
         // to the state, which can be used for reservoir sampling.
-        rt::local!(last_edges_and_counters, VectorLastEdgeAndCounterVectorAllocator);
-        {
-            rt::temp!(t, VectorLastEdgeAndCounterAllocator);
-            VectorLastEdgeAndCounterVectorAllocator::construct_with_x_vector(
-                last_edges_and_counters,
-                VectorRegexpDFAState::size(&raw const (*this).states),
-                {
-                    VectorLastEdgeAndCounterAllocator::construct(t.p(), length.wrapping_add(1) as usize);
-                    t.live()
-                },
-            );
-        }
-        let _last_edges_and_counters = rt::guard(last_edges_and_counters);
+        rt::scoped!(
+            VectorLastEdgeAndCounter,
+            last_edges_and_counters = VectorLastEdgeAndCounter::with_n_and_x_vector(
+                vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states),
+                &rt::scoped(vector::<LastEdgeAndCounter, allocator<LastEdgeAndCounter>>::with_n(
+                    length.wrapping_add(1) as usize
+                ))
+                .0
+            )
+        );
         // Randomness for DFS. Instead of always starting to explore from edge index
         // 0, we start with a different random offset for each state.
-        rt::scoped!(VectorI32Allocator, rand_edge_offsets = VectorI32Allocator::new());
-        VectorI32Allocator::reserve(&raw mut rand_edge_offsets, VectorRegexpDFAState::size(&raw const (*this).states));
+        rt::scoped!(vector<i32, allocator<i32>>, rand_edge_offsets = vector::<i32, allocator<i32>>::new());
+        vector::<i32, allocator<i32>>::reserve(
+            &raw mut rand_edge_offsets,
+            vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states),
+        );
         for state in rt::each(
-            VectorRegexpDFAState::begin(&raw mut (*this).states).__i,
-            VectorRegexpDFAState::end(&raw mut (*this).states).__i,
+            vector::<RegexpDFAState, allocator<RegexpDFAState>>::begin_mut(&raw mut (*this).states).__i,
+            vector::<RegexpDFAState, allocator<RegexpDFAState>>::end_mut(&raw mut (*this).states).__i,
         ) {
-            VectorI32Allocator::push_back_move_move(
+            vector::<i32, allocator<i32>>::push_back_move(
                 &raw mut rand_edge_offsets,
                 uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(
                     &raw mut prng,
                     0,
-                    VectorStateTransition::size(&raw const (*state).next) as i32,
+                    vector::<StateTransition, allocator<StateTransition>>::size(&raw const (*state).next) as i32,
                 ),
             );
         }
-        rt::object!(
-            stack = VectorRegexpDFAEdgeAllocator::construct_from_initializer_list(initializer_list::<RegexpDFAEdge> {
-                __begin: &[RegexpDFAEdge { from_state_id, edge_index: 0 }] as *const [RegexpDFAEdge; 1]
-                    as *const RegexpDFAEdge,
-                __size: 1
-            })
-        );
+        rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, stack = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::from_initializer_list(initializer_list::of(&[RegexpDFAEdge { from_state_id, edge_index: 0 }])));
         loop {
             'next: {
                 let RegexpDFAEdge { from_state_id: current_state_id, edge_index } =
-                    *VectorRegexpDFAEdgeAllocator::back(stack);
+                    *vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::back_mut(&raw mut stack);
                 if edge_index as usize
-                    == VectorStateTransition::size(
-                        &raw const (*VectorRegexpDFAState::index(&raw mut (*this).states, current_state_id as usize))
-                            .next,
+                    == vector::<StateTransition, allocator<StateTransition>>::size(
+                        &raw const (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                            &raw mut (*this).states,
+                            current_state_id as usize,
+                        ))
+                        .next,
                     )
                 {
-                    VectorRegexpDFAEdgeAllocator::pop_back(stack);
+                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::pop_back(&raw mut stack);
                     break 'next;
                 }
-                let p = &raw mut (*VectorRegexpDFAEdgeAllocator::back(stack)).edge_index;
+                let p =
+                    &raw mut (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::back_mut(&raw mut stack)).edge_index;
                 *p = (*p).wrapping_add(1);
-                let current_path_length = VectorRegexpDFAEdgeAllocator::size(stack) as i32;
+                let current_path_length =
+                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::size(&raw const stack) as i32;
                 let real_edge_index: i32 = rt::rem(
-                    edge_index.wrapping_add(*VectorI32Allocator::index(
+                    edge_index.wrapping_add(*vector::<i32, allocator<i32>>::index_mut(
                         &raw mut rand_edge_offsets,
                         current_state_id as usize,
                     )),
-                    VectorStateTransition::size(
-                        &raw const (*VectorRegexpDFAState::index(&raw mut (*this).states, current_state_id as usize))
-                            .next,
+                    vector::<StateTransition, allocator<StateTransition>>::size(
+                        &raw const (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                            &raw mut (*this).states,
+                            current_state_id as usize,
+                        ))
+                        .next,
                     ) as i32,
                 );
-                let next_state_id = (*VectorStateTransition::index(
-                    &raw mut (*VectorRegexpDFAState::index(&raw mut (*this).states, current_state_id as usize)).next,
+                let next_state_id = (*vector::<StateTransition, allocator<StateTransition>>::index_mut(
+                    &raw mut (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                        &raw mut (*this).states,
+                        current_state_id as usize,
+                    ))
+                    .next,
                     real_edge_index as usize,
                 ))
                 .next_state_id;
-                let p_2 = &raw mut (*VectorLastEdgeAndCounterAllocator::index(
-                    VectorLastEdgeAndCounterVectorAllocator::index(last_edges_and_counters, next_state_id as usize),
+                let p_2 = &raw mut (*vector::<LastEdgeAndCounter, allocator<LastEdgeAndCounter>>::index_mut(
+                    VectorLastEdgeAndCounter::index_mut(&raw mut last_edges_and_counters, next_state_id as usize),
                     current_path_length as usize,
                 ))
                 .counter;
@@ -442,9 +443,9 @@ impl RegexpDFA {
                 // Reservoir Sampling.
                 if bernoulli(&raw mut prng, 1.0 / n_path_of_current_length as f64) {
                     optional::<RegexpDFAEdge>::assign_v(
-                        &raw mut (*VectorLastEdgeAndCounterAllocator::index(
-                            VectorLastEdgeAndCounterVectorAllocator::index(
-                                last_edges_and_counters,
+                        &raw mut (*vector::<LastEdgeAndCounter, allocator<LastEdgeAndCounter>>::index_mut(
+                            VectorLastEdgeAndCounter::index_mut(
+                                &raw mut last_edges_and_counters,
                                 next_state_id as usize,
                             ),
                             current_path_length as usize,
@@ -454,21 +455,21 @@ impl RegexpDFA {
                     );
                 }
                 if n_path_of_current_length == 1 && current_path_length != length {
-                    VectorRegexpDFAEdgeAllocator::push_back_move_move(
-                        stack,
+                    vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_move(
+                        &raw mut stack,
                         RegexpDFAEdge { from_state_id: next_state_id, edge_index: 0 },
                     );
                 }
             }
-            if VectorRegexpDFAEdgeAllocator::empty(stack) {
+            if vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::empty(&raw const stack) {
                 break;
             }
         }
-        rt::scoped!(VectorI32Allocator, candidate_lens = VectorI32Allocator::new());
+        rt::scoped!(vector<i32, allocator<i32>>, candidate_lens = vector::<i32, allocator<i32>>::new());
         let mut len: i32 = 1;
         while len <= length {
-            if (*VectorLastEdgeAndCounterAllocator::index(
-                VectorLastEdgeAndCounterVectorAllocator::index(last_edges_and_counters, to_state_id as usize),
+            if (*vector::<LastEdgeAndCounter, allocator<LastEdgeAndCounter>>::index_mut(
+                VectorLastEdgeAndCounter::index_mut(&raw mut last_edges_and_counters, to_state_id as usize),
                 len as usize,
             ))
             .edge
@@ -479,13 +480,13 @@ impl RegexpDFA {
             .base
             .has_value()
             {
-                VectorI32Allocator::push_back(&raw mut candidate_lens, len);
+                vector::<i32, allocator<i32>>::push_back_copy(&raw mut candidate_lens, len);
             }
             len = len.wrapping_add(1);
         }
         {
             rt::temp!(t, LogMessageFatal);
-            if !!VectorI32Allocator::empty(&raw const candidate_lens) {
+            if !!vector::<i32, allocator<i32>>::empty(&raw const candidate_lens) {
                 construct_with_file_and_failure_msg(
                     t.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
@@ -499,28 +500,28 @@ impl RegexpDFA {
             }
         }
         let mut state_id = to_state_id;
-        *ret = VectorRegexpDFAEdgeAllocator::new();
+        *ret = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new();
         let _result = rt::guard(ret);
-        let mut len = *VectorI32Allocator::index(
+        let mut len = *vector::<i32, allocator<i32>>::index_mut(
             &raw mut candidate_lens,
             uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(
                 &raw mut prng,
                 0,
-                VectorI32Allocator::size(&raw const candidate_lens) as i32,
+                vector::<i32, allocator<i32>>::size(&raw const candidate_lens) as i32,
             ) as usize,
         );
         while len > 0 {
-            VectorRegexpDFAEdgeAllocator::push_back(
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_copy(
                 ret,
                 *optional::<RegexpDFAEdge>::deref_mut(
-                    &raw mut (*VectorLastEdgeAndCounterAllocator::index(
-                        VectorLastEdgeAndCounterVectorAllocator::index(last_edges_and_counters, state_id as usize),
+                    &raw mut (*vector::<LastEdgeAndCounter, allocator<LastEdgeAndCounter>>::index_mut(
+                        VectorLastEdgeAndCounter::index_mut(&raw mut last_edges_and_counters, state_id as usize),
                         len as usize,
                     ))
                     .edge,
                 ),
             );
-            state_id = (*VectorRegexpDFAEdgeAllocator::back(ret)).from_state_id;
+            state_id = (*vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::back_mut(ret)).from_state_id;
             len -= 1;
         }
         {
@@ -539,8 +540,8 @@ impl RegexpDFA {
             }
         }
         reverse::<__wrap_iter<*mut RegexpDFAEdge>, 0>(
-            VectorRegexpDFAEdgeAllocator::begin(ret),
-            VectorRegexpDFAEdgeAllocator::end(ret),
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin_mut(ret),
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::end_mut(ret),
         );
         core::mem::forget(_result);
     }
@@ -562,30 +563,30 @@ impl LastEdgeAndCounter {
     pub unsafe fn new() -> Self { Self { edge: optional::<RegexpDFAEdge>::new(), counter: 0 } }
 }
 
-impl scope::New for LastEdgeAndCounter {
-    #[inline(always)]
-    unsafe fn new() -> Self { LastEdgeAndCounter::new() }
-}
+rt::forward!(LastEdgeAndCounter as New: new() -> Self = Self::new);
 
 impl RegexpDFA {
     pub unsafe fn string_to_path(
-        ret: *mut StatusOr<VectorRegexpDFAEdgeAllocator>,
+        ret: *mut StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>,
         this: *const Self,
-        s: basic_string_view<i8, CharTraitsI8>,
+        s: string_view,
     ) {
-        rt::scoped!(VectorRegexpDFAEdgeAllocator, path = VectorRegexpDFAEdgeAllocator::new());
+        rt::scoped!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>, path = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::new());
         let mut state_id: i32 = 0;
-        rt::scoped!(VectorI16Allocator, characters = VectorI16Allocator::new());
-        VectorI16Allocator::reserve(&raw mut characters, s.size());
+        rt::scoped!(vector<i16, allocator<i16>>, characters = vector::<i16, allocator<i16>>::new());
+        vector::<i16, allocator<i16>>::reserve(&raw mut characters, s.size());
         for c in rt::values(s.begin().__i, s.end().__i) {
-            VectorI16Allocator::push_back_move_move(&raw mut characters, c as u8 as i16);
+            vector::<i16, allocator<i16>>::push_back_move(&raw mut characters, c as u8 as i16);
         }
-        VectorI16Allocator::push_back(&raw mut characters, Self::END_OF_STRING);
+        vector::<i16, allocator<i16>>::push_back_copy(&raw mut characters, Self::END_OF_STRING);
         let mut cur_index: usize = 0;
-        while cur_index < VectorI16Allocator::size(&raw const characters) {
+        while cur_index < vector::<i16, allocator<i16>>::size(&raw const characters) {
             let mut edge_index = Self::next_state(
                 this,
-                VectorRegexpDFAState::index_const(&raw const (*this).states, state_id as usize),
+                vector::<RegexpDFAState, allocator<RegexpDFAState>>::index(
+                    &raw const (*this).states,
+                    state_id as usize,
+                ),
                 &raw const characters,
                 &raw mut cur_index,
             );
@@ -594,32 +595,32 @@ impl RegexpDFA {
                     rt::temp!(t, Status);
                     internal_error(
                         t.p(),
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Error while matching a string with a DFA.".as_ptr(),
-                            __size: 41,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"Error while matching a string with a DFA."),
                         SourceLocation::current(
                             rt::zeroed!(PrivateTag),
                             178,
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<VectorRegexpDFAEdgeAllocator>>::construct_from_status(ret, t.live());
+                    <StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            VectorRegexpDFAEdgeAllocator::push_back_move_move(
+            vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::push_back_move(
                 &raw mut path,
                 RegexpDFAEdge { from_state_id: state_id, edge_index: *optional::<i32>::deref_mut(&raw mut edge_index) },
             );
-            state_id = (*VectorStateTransition::index_const(
-                &raw const (*VectorRegexpDFAState::index_const(&raw const (*this).states, state_id as usize)).next,
+            state_id = (*vector::<StateTransition, allocator<StateTransition>>::index(
+                &raw const (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index(
+                    &raw const (*this).states,
+                    state_id as usize,
+                ))
+                .next,
                 *optional::<i32>::deref_mut(&raw mut edge_index) as usize,
             ))
             .next_state_id;
         }
-        if !RegexpDFAState::is_end_state(VectorRegexpDFAState::index_const(
+        if !RegexpDFAState::is_end_state(vector::<RegexpDFAState, allocator<RegexpDFAState>>::index(
             &raw const (*this).states,
             state_id as usize,
         )) {
@@ -627,61 +628,54 @@ impl RegexpDFA {
                 rt::temp!(t, Status);
                 invalid_argument_error(
                     t.p(),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Didn't reach an end state while matching a string with a DFA.".as_ptr(),
-                        __size: 61,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"Didn't reach an end state while matching a string with a DFA."),
                     SourceLocation::current(
                         rt::zeroed!(PrivateTag),
                         184,
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                <StatusOr<VectorRegexpDFAEdgeAllocator>>::construct_from_status(ret, t.live());
+                <StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::construct_from_status(ret, t.live());
             }
             return;
         }
-        if cur_index != VectorI16Allocator::size(&raw const characters)
-            || VectorRegexpDFAEdgeAllocator::empty(&raw const path)
+        if cur_index != vector::<i16, allocator<i16>>::size(&raw const characters)
+            || vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::empty(&raw const path)
         {
             {
                 rt::temp!(t, Status);
                 internal_error(
                     t.p(),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Impossible case while matching a string with a DFA!".as_ptr(),
-                        __size: 51,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"Impossible case while matching a string with a DFA!"),
                     SourceLocation::current(
                         rt::zeroed!(PrivateTag),
                         188,
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                <StatusOr<VectorRegexpDFAEdgeAllocator>>::construct_from_status(ret, t.live());
+                <StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::construct_from_status(ret, t.live());
             }
             return;
         }
-        <StatusOr<VectorRegexpDFAEdgeAllocator>>::construct_from_u(ret, &raw mut path);
+        <StatusOr<vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>>>::construct_from_u(ret, &raw mut path);
     }
 
     pub unsafe fn path_to_string(
-        ret: *mut StatusOr<basic_string<i8>>,
+        ret: *mut StatusOr<string>,
         this: *const Self,
-        path: *const VectorRegexpDFAEdgeAllocator,
+        path: *const vector<RegexpDFAEdge, allocator<RegexpDFAEdge>>,
     ) {
-        rt::object!(basic_string<i8>, result = <basic_string<i8>>::construct());
+        rt::scoped!(string, result = string::new());
         let mut next_state_id = optional::<i32>::new_2();
-        let mut begin = VectorRegexpDFAEdgeAllocator::begin_const(path);
-        let end = VectorRegexpDFAEdgeAllocator::end_const(path);
+        let mut begin = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::begin(path);
+        let end = vector::<RegexpDFAEdge, allocator<RegexpDFAEdge>>::end(path);
         while !eq_wrap_iter_wrap_iter::<RegexpDFAEdge>(begin, end) {
             let parts = begin.deref();
-            if (*parts).from_state_id as usize >= VectorRegexpDFAState::size(&raw const (*this).states)
+            if (*parts).from_state_id as usize
+                >= vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states)
                 || (*parts).edge_index as usize
-                    >= VectorStateTransition::size(
-                        &raw const (*VectorRegexpDFAState::index_const(
+                    >= vector::<StateTransition, allocator<StateTransition>>::size(
+                        &raw const (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index(
                             &raw const (*this).states,
                             (*parts).from_state_id as usize,
                         ))
@@ -694,23 +688,19 @@ impl RegexpDFA {
                     rt::temp!(t, Status);
                     invalid_argument_error(
                         t.p(),
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"Invalid DFA path.".as_ptr(),
-                            __size: 17,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"Invalid DFA path."),
                         SourceLocation::current(
                             rt::zeroed!(PrivateTag),
                             202,
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+                    <StatusOr<string>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            let transition = VectorStateTransition::index_const(
-                &raw const (*VectorRegexpDFAState::index_const(
+            let transition = vector::<StateTransition, allocator<StateTransition>>::index(
+                &raw const (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index(
                     &raw const (*this).states,
                     (*parts).from_state_id as usize,
                 ))
@@ -719,16 +709,16 @@ impl RegexpDFA {
             );
             next_state_id = optional::<i32>::from_v_2((*transition).next_state_id);
             let fragment = &raw const (*transition).chars_to_match;
-            <basic_string<i8>>::insert_str::<__wrap_iter<*const i16>>(
-                result,
-                __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end(result)),
-                VectorI16Allocator::begin_const(fragment),
-                VectorI16Allocator::end_const(fragment),
+            string::insert_str::<__wrap_iter<*const i16>>(
+                &raw mut result,
+                __wrap_iter::<*const i8>::from_ptr(string::end_mut(&raw mut result)),
+                vector::<i16, allocator<i16>>::begin(fragment),
+                vector::<i16, allocator<i16>>::end(fragment),
             );
             if eq_v_i32(&raw const next_state_id, &raw const (*this).end_state_id) {
                 {
                     rt::temp!(t, LogMessageFatal);
-                    if !(*VectorI16Allocator::back_const(fragment) == Self::END_OF_STRING) {
+                    if !(*vector::<i16, allocator<i16>>::back(fragment) == Self::END_OF_STRING) {
                         construct_with_file_and_failure_msg(
                             t.p(),
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
@@ -741,7 +731,7 @@ impl RegexpDFA {
                         ));
                     }
                 }
-                <basic_string<i8>>::pop_back(result);
+                string::pop_back(&raw mut result);
             }
             __wrap_iter::<*const RegexpDFAEdge>::inc(&raw mut begin);
         }
@@ -750,22 +740,18 @@ impl RegexpDFA {
                 rt::temp!(t, Status);
                 internal_error(
                     t.p(),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"DFA path doesn't end in the end state.".as_ptr(),
-                        __size: 38,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"DFA path doesn't end in the end state."),
                     SourceLocation::current(
                         rt::zeroed!(PrivateTag),
                         216,
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+                <StatusOr<string>>::construct_from_status(ret, t.live());
             }
             return;
         }
-        <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(ret, result);
+        <StatusOr<string>>::construct_from_u(ret, &raw mut result);
     }
 
     /// Given a state and the next input character, try to match the character and
@@ -773,33 +759,38 @@ impl RegexpDFA {
     pub unsafe fn next_state(
         this: *const Self,
         cur_state: *const RegexpDFAState,
-        input_chars: *const VectorI16Allocator,
+        input_chars: *const vector<i16, allocator<i16>>,
         cur_index: *mut usize,
     ) -> optional<i32> {
-        let iter = lower_bound_with_comp_ptr___wrap_iter::<*const StateTransition, VectorI16Allocator, NextStateClosure>(
-            VectorStateTransition::begin_const(&raw const (*cur_state).next),
-            VectorStateTransition::end_const(&raw const (*cur_state).next),
+        let iter = lower_bound_with_comp::<
+            __wrap_iter<*const StateTransition>,
+            vector<i16, allocator<i16>>,
+            NextStateClosure,
+        >(
+            vector::<StateTransition, allocator<StateTransition>>::begin(&raw const (*cur_state).next),
+            vector::<StateTransition, allocator<StateTransition>>::end(&raw const (*cur_state).next),
             input_chars,
             NextStateClosure { cur_index: *cur_index },
         );
         if eq_wrap_iter_wrap_iter::<StateTransition>(
             iter,
-            VectorStateTransition::end_const(&raw const (*cur_state).next),
-        ) || VectorI16Allocator::size(&raw const (*iter.arrow()).chars_to_match)
-            > VectorI16Allocator::size(input_chars).wrapping_sub(*cur_index)
+            vector::<StateTransition, allocator<StateTransition>>::end(&raw const (*cur_state).next),
+        ) || vector::<i16, allocator<i16>>::size(&raw const (*iter.arrow()).chars_to_match)
+            > vector::<i16, allocator<i16>>::size(input_chars).wrapping_sub(*cur_index)
         {
             return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        for i in 0..VectorI16Allocator::size(&raw const (*iter.arrow()).chars_to_match) {
-            if *VectorI16Allocator::index_const(&raw const (*iter.arrow()).chars_to_match, i)
-                != *VectorI16Allocator::index_const(input_chars, (*cur_index).wrapping_add(i))
+        for i in 0..vector::<i16, allocator<i16>>::size(&raw const (*iter.arrow()).chars_to_match) {
+            if *vector::<i16, allocator<i16>>::index(&raw const (*iter.arrow()).chars_to_match, i)
+                != *vector::<i16, allocator<i16>>::index(input_chars, (*cur_index).wrapping_add(i))
             {
                 return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
             }
         }
-        *cur_index = (*cur_index).wrapping_add(VectorI16Allocator::size(&raw const (*iter.arrow()).chars_to_match));
-        optional::from_v(distance_4::<__wrap_iter<*const StateTransition>, *const StateTransition>(
-            VectorStateTransition::begin_const(&raw const (*cur_state).next),
+        *cur_index =
+            (*cur_index).wrapping_add(vector::<i16, allocator<i16>>::size(&raw const (*iter.arrow()).chars_to_match));
+        optional::from_v(distance_2::<__wrap_iter<*const StateTransition>, *const StateTransition>(
+            vector::<StateTransition, allocator<StateTransition>>::begin(&raw const (*cur_state).next),
             iter,
         ) as i32)
     }
@@ -816,10 +807,10 @@ impl NextStateClosure {
     pub unsafe fn call(
         this: *const Self,
         transition: *const StateTransition,
-        chars: *const VectorI16Allocator,
+        chars: *const vector<i16, allocator<i16>>,
     ) -> bool {
-        let compare_size = VectorI16Allocator::size(&raw const (*transition).chars_to_match)
-            .min(VectorI16Allocator::size(chars).wrapping_sub((*this).cur_index));
+        let compare_size = vector::<i16, allocator<i16>>::size(&raw const (*transition).chars_to_match)
+            .min(vector::<i16, allocator<i16>>::size(chars).wrapping_sub((*this).cur_index));
         {
             rt::temp!(t, LogMessageFatal);
             if !(compare_size != 0) {
@@ -836,44 +827,36 @@ impl NextStateClosure {
             }
         }
         for i in 0..compare_size {
-            if *VectorI16Allocator::index_const(&raw const (*transition).chars_to_match, i)
-                == *VectorI16Allocator::index_const(chars, (*this).cur_index.wrapping_add(i))
+            if *vector::<i16, allocator<i16>>::index(&raw const (*transition).chars_to_match, i)
+                == *vector::<i16, allocator<i16>>::index(chars, (*this).cur_index.wrapping_add(i))
             {
                 continue;
             }
-            return *VectorI16Allocator::index_const(&raw const (*transition).chars_to_match, i)
-                < *VectorI16Allocator::index_const(chars, (*this).cur_index.wrapping_add(i));
+            return *vector::<i16, allocator<i16>>::index(&raw const (*transition).chars_to_match, i)
+                < *vector::<i16, allocator<i16>>::index(chars, (*this).cur_index.wrapping_add(i));
         }
         false
     }
 }
 
-impl Call<StateTransition, *const VectorI16Allocator, StateTransition> for NextStateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, transition: *const StateTransition, chars: *const VectorI16Allocator) -> bool {
-        NextStateClosure::call(this, transition, chars)
-    }
-}
+rt::forward!(NextStateClosure as CallWithNeedle<StateTransition, *const vector<i16, allocator<i16>>, StateTransition>: call(this: *const Self, transition: *const StateTransition, chars: *const vector<i16, allocator<i16>>) -> bool = Self::call);
 
 impl RegexpDFA {
-    pub unsafe fn compile_regexp(regexp: basic_string_view<i8, CharTraitsI8>) -> UniquePtrProg {
+    pub unsafe fn compile_regexp(regexp: string_view) -> unique_ptr<Prog, default_delete<Prog>> {
         // Build the RegexpDFA for only full match.
-        rt::object!(
-            basic_string<i8>,
-            full_text_regexp = <basic_string<i8>>::construct_with_t(regexp, rt::zeroed!(allocator<i8>))
-        );
+        rt::scoped!(string, full_text_regexp = string::with_t(regexp, rt::zeroed!(allocator<i8>)));
         if regexp.empty() || *regexp.index(0) as u8 != b'^' {
             {
-                rt::temp!(t, basic_string<i8>);
-                add_str(t.p(), c"^".as_ptr(), full_text_regexp);
-                <basic_string<i8>>::assign_move(full_text_regexp, t.live());
+                rt::temp!(t, string);
+                add_str_copy(t.p(), c"^".as_ptr(), &raw const full_text_regexp);
+                string::assign_move(&raw mut full_text_regexp, t.live());
             }
         }
-        if *<basic_string<i8>>::back(full_text_regexp) as u8 != b'$' {
-            <basic_string<i8>>::add_assign_2(full_text_regexp, c"$".as_ptr());
+        if *string::back_mut(&raw mut full_text_regexp) as u8 != b'$' {
+            string::add_assign_2(&raw mut full_text_regexp, c"$".as_ptr());
         }
         let re = Regexp::parse(
-            <basic_string<i8>>::to_string_view(full_text_regexp),
+            string::to_string_view(&raw const full_text_regexp),
             Regexp::LIKE_PERL,
             std::ptr::null_mut::<RegexpStatus>(),
         );
@@ -913,22 +896,22 @@ impl RegexpDFA {
             }
         }
         Regexp::decref(re);
-        UniquePtrProg::with_p(prog)
+        unique_ptr::with_p(prog)
     }
 
-    pub unsafe fn build_entire_dfa(this: *mut Self, mut compiled_regexp: UniquePtrProg) {
+    pub unsafe fn build_entire_dfa(this: *mut Self, mut compiled_regexp: unique_ptr<Prog, default_delete<Prog>>) {
         let _compiled_regexp = rt::guard(&raw mut compiled_regexp);
         // Transition table for the states.
-        rt::scoped!(VectorI32VectorAllocator, transition_table = VectorI32VectorAllocator::new());
+        rt::scoped!(VectorI32Vector, transition_table = VectorI32Vector::new());
         // Whether the state is a end state.
-        rt::scoped!(VectorBoolAllocator, end_vec = VectorBoolAllocator::new());
+        rt::scoped!(VectorBool, end_vec = VectorBool::new());
         // Full match has no effect on re2::Prog::build_entire_dfa.
         let state_n: i32 = {
-            rt::temp!(t, function_70);
+            rt::temp!(t, function_5<*const __policy_storage, *const i32, bool>);
             Prog::build_entire_dfa(compiled_regexp.arrow(), ProgMatchKind::FirstMatch, {
-                function_70::construct::<RegexpDFABuildEntireDFAClosure_2>(
+                function_5::<*const __policy_storage, *const i32, bool>::construct::<BuildEntireDFAClosure>(
                     t.p(),
-                    RegexpDFABuildEntireDFAClosure_2 {
+                    BuildEntireDFAClosure {
                         transition_table: &raw mut transition_table,
                         compiled_regexp: &raw mut compiled_regexp,
                         end_vec: &raw mut end_vec,
@@ -937,75 +920,71 @@ impl RegexpDFA {
                 t.live()
             })
         };
-        VectorRegexpDFAState::resize_usize_2(&raw mut (*this).states, state_n as usize);
+        vector::<RegexpDFAState, allocator<RegexpDFAState>>::resize_usize_3(&raw mut (*this).states, state_n as usize);
         let dead_state: i32 = -1;
         // Construct our own DFA graph.
         for i in 0..state_n {
-            let transition_vec = VectorI32VectorAllocator::index(&raw mut transition_table, i as usize);
-            let state = VectorRegexpDFAState::index(&raw mut (*this).states, i as usize);
+            let transition_vec = VectorI32Vector::index_mut(&raw mut transition_table, i as usize);
+            let state =
+                vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(&raw mut (*this).states, i as usize);
             let mut j: i32 = 0;
-            while (j.wrapping_add(1) as usize) < VectorI32Allocator::size(transition_vec) {
+            while (j.wrapping_add(1) as usize) < vector::<i32, allocator<i32>>::size(transition_vec) {
                 'next: {
                     // If `transition_vec[bytemap_idx] == state_id` at state `s`, it means
                     // that given a character `c` whose bytemap index is `bytemap_idx`,
                     // `s` will transition into state with id `state_id`. The bytemap index
                     // that equals `bytemap_range()` means the end of the string.
 
-                    let next_state_id = *VectorI32Allocator::index(transition_vec, j as usize);
+                    let next_state_id = *vector::<i32, allocator<i32>>::index_mut(transition_vec, j as usize);
                     if next_state_id == dead_state {
                         break 'next;
                     }
                     for c in 0..256i16 {
                         if j == *Prog::bytemap(compiled_regexp.arrow()).offset(c as isize) as i32 {
-                            {
-                                rt::temp!(t, StateTransition);
-                                let v = t.p();
-                                let t_2: [i16; 1] = [c];
-                                VectorI16Allocator::construct_from_initializer_list(
-                                    &raw mut (*v).chars_to_match,
-                                    initializer_list::<i16> { __begin: &raw const t_2 as *const i16, __size: 1 },
-                                );
-                                (*v).next_state_id = next_state_id;
-                                VectorStateTransition::push_back_move_move_6(&raw mut (*state).next, t.live());
-                            }
+                            vector::<StateTransition, allocator<StateTransition>>::push_back_move_6(
+                                &raw mut (*state).next,
+                                &mut rt::scoped(StateTransition {
+                                    chars_to_match: vector::<i16, allocator<i16>>::from_initializer_list(
+                                        initializer_list::of(&[c]),
+                                    ),
+                                    next_state_id,
+                                })
+                                .0,
+                            );
                         }
                     }
                 }
                 j = j.wrapping_add(1);
             }
-            let final_state_id = *VectorI32Allocator::back(transition_vec);
+            let final_state_id = *vector::<i32, allocator<i32>>::back_mut(transition_vec);
             if final_state_id != dead_state {
-                {
-                    rt::temp!(t, StateTransition);
-                    let v = t.p();
-                    let t_2: [i16; 1] = [Self::END_OF_STRING];
-                    VectorI16Allocator::construct_from_initializer_list(
-                        &raw mut (*v).chars_to_match,
-                        initializer_list::<i16> { __begin: &raw const t_2 as *const i16, __size: 1 },
-                    );
-                    (*v).next_state_id = final_state_id;
-                    VectorStateTransition::push_back_move_move_6(&raw mut (*state).next, t.live());
-                }
+                vector::<StateTransition, allocator<StateTransition>>::push_back_move_6(
+                    &raw mut (*state).next,
+                    &mut rt::scoped(StateTransition {
+                        chars_to_match: vector::<i16, allocator<i16>>::from_initializer_list(initializer_list::of(&[
+                            Self::END_OF_STRING,
+                        ])),
+                        next_state_id: final_state_id,
+                    })
+                    .0,
+                );
             }
             // Sort State::next so that we can use binary search in matching.
-            sort_with_comp::<
-                __wrap_iter<*mut StateTransition>,
-                RegexpDFABuildEntireDFAClosure,
-                *mut StateTransition,
-                (),
-                __unwrap_iter_impl<__wrap_iter<*mut StateTransition>>,
-            >(
-                VectorStateTransition::begin(&raw mut (*state).next),
-                VectorStateTransition::end(&raw mut (*state).next),
-                RegexpDFABuildEntireDFAClosure { _empty: 0 },
+            sort_state_transition(
+                vector::<StateTransition, allocator<StateTransition>>::begin_mut(&raw mut (*state).next),
+                vector::<StateTransition, allocator<StateTransition>>::end_mut(&raw mut (*state).next),
+                |a: *const StateTransition, b: *const StateTransition| {
+                    *vector::<i16, allocator<i16>>::front(&raw const (*a).chars_to_match)
+                        < *vector::<i16, allocator<i16>>::front(&raw const (*b).chars_to_match)
+                },
             );
-            if VectorBoolAllocator::index(&raw mut end_vec, i as usize).to_bool() {
+            if VectorBool::index_mut(&raw mut end_vec, i as usize).to_bool() {
                 (*this).end_state_id = i;
             }
             {
                 rt::temp!(t, LogMessageFatal);
-                if !(!VectorBoolAllocator::index(&raw mut end_vec, i as usize).to_bool()
-                    || VectorStateTransition::empty(&raw const (*state).next))
+                if !(!VectorBool::index_mut(&raw mut end_vec, i as usize).to_bool()
+                    || vector::<StateTransition, allocator<StateTransition>>::empty(&raw const (*state).next))
                 {
                     construct_with_file_and_failure_msg(
                         t.p(),
@@ -1025,13 +1004,13 @@ impl RegexpDFA {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct RegexpDFABuildEntireDFAClosure_2 {
-    pub transition_table: *mut VectorI32VectorAllocator,
-    pub compiled_regexp: *mut UniquePtrProg,
-    pub end_vec: *mut VectorBoolAllocator,
+pub struct BuildEntireDFAClosure {
+    pub transition_table: *mut VectorI32Vector,
+    pub compiled_regexp: *mut unique_ptr<Prog, default_delete<Prog>>,
+    pub end_vec: *mut VectorBool,
 }
 
-impl RegexpDFABuildEntireDFAClosure_2 {
+impl BuildEntireDFAClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, mut next: *const i32, match_: bool) {
         {
@@ -1046,42 +1025,16 @@ impl RegexpDFABuildEntireDFAClosure_2 {
                 rt::zeroed!(Voidify).and(LogMessage::shl_i8::<312>(LogMessage::shl_i8::<40>(LogMessage::internal_stream(t.live() as *mut LogMessage), rt::literal(b"[Failed precondition] Incorrect usage: \0")), rt::literal(b"The memory budget for building the state machine (DFA) for the given regular expression has been exhausted. You might try to reduce the number of states by using more specific character classes (e.g., [[:alpha:]] instead of `.`, i.e., any character) in your regular expression, or wait until the issue is fixed.\0")));
             }
         }
-        VectorI32VectorAllocator::emplace_back_25::<*const i32, *const i32, *mut *const i32, *const i32>(
+        VectorI32Vector::emplace_back_9::<*const i32, *const i32, *mut *const i32, *const i32>(
             (*this).transition_table,
             &raw mut next,
             &mut next.offset(Prog::bytemap_range((*(*this).compiled_regexp).arrow()) as isize).add(1),
         );
-        VectorBoolAllocator::push_back((*this).end_vec, &raw const match_);
+        VectorBool::push_back((*this).end_vec, &raw const match_);
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RegexpDFABuildEntireDFAClosure {
-    pub _empty: u8,
-}
-
-impl RegexpDFABuildEntireDFAClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: *const StateTransition, b: *const StateTransition) -> bool {
-        *VectorI16Allocator::front_const(&raw const (*a).chars_to_match)
-            < *VectorI16Allocator::front_const(&raw const (*b).chars_to_match)
-    }
-}
-
-impl scope::Call<*const i32, bool> for RegexpDFABuildEntireDFAClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, next: *const i32, match_: bool) {
-        RegexpDFABuildEntireDFAClosure_2::call(this, next, match_)
-    }
-}
-
-impl tunable::Call<*const StateTransition, *const StateTransition, bool> for RegexpDFABuildEntireDFAClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *const StateTransition, b: *const StateTransition) -> bool {
-        RegexpDFABuildEntireDFAClosure::call(this, a, b)
-    }
-}
+rt::forward!(BuildEntireDFAClosure as Call<*const i32, bool>: call(this: *const Self, next: *const i32, match_: bool) = Self::call);
 
 impl RegexpDFA {
     /// Assign weights (the probability of being picked during random walk)
@@ -1099,31 +1052,31 @@ impl RegexpDFA {
     pub unsafe fn compute_edge_weights(this: *mut Self) {
         let prob_to_safe_node: f64 = 0.5;
         // A graph to record the predecessor states for every state.
-        rt::local!(is_predecessor, VectorBoolVectorAllocator);
-        {
+        rt::scoped!(vector<VectorBool, allocator<VectorBool>>, is_predecessor = {
             let t = false;
-            rt::temp!(t_2, VectorBoolAllocator);
-            VectorBoolVectorAllocator::construct_with_x_bool(
-                is_predecessor,
-                VectorRegexpDFAState::size(&raw const (*this).states),
-                {
-                    VectorBoolAllocator::construct_with_x(
-                        t_2.p(),
-                        VectorRegexpDFAState::size(&raw const (*this).states),
-                        &raw const t,
-                    );
-                    t_2.live()
-                },
-            );
-        }
-        let _is_predecessor = rt::guard(is_predecessor);
+            rt::temp!(t_2, VectorBool);
+            vector::<VectorBool, allocator<VectorBool>>::with_n_and_x_bool(vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states), {
+                VectorBool::construct_with_x(t_2.p(), vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states), &raw const t);
+                t_2.live()
+            })
+        });
         let mut i: i32 = 0;
-        while (i as usize) < VectorRegexpDFAState::size(&raw const (*this).states) {
-            let range = &raw mut (*VectorRegexpDFAState::index(&raw mut (*this).states, i as usize)).next;
-            for transition in rt::each(VectorStateTransition::begin(range).__i, VectorStateTransition::end(range).__i) {
-                __bit_reference::<VectorBoolAllocator>::assign(
-                    &mut VectorBoolAllocator::index(
-                        VectorBoolVectorAllocator::index(is_predecessor, (*transition).next_state_id as usize),
+        while (i as usize) < vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states) {
+            let range = &raw mut (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                &raw mut (*this).states,
+                i as usize,
+            ))
+            .next;
+            for transition in rt::each(
+                vector::<StateTransition, allocator<StateTransition>>::begin_mut(range).__i,
+                vector::<StateTransition, allocator<StateTransition>>::end_mut(range).__i,
+            ) {
+                __bit_reference::<VectorBool>::assign(
+                    &mut VectorBool::index_mut(
+                        vector::<VectorBool, allocator<VectorBool>>::index_mut(
+                            &raw mut is_predecessor,
+                            (*transition).next_state_id as usize,
+                        ),
                         i as usize,
                     ),
                     true,
@@ -1132,51 +1085,68 @@ impl RegexpDFA {
             i = i.wrapping_add(1);
         }
         rt::object!(
-            is_safe_node =
-                VectorBoolAllocator::construct_with_x(VectorRegexpDFAState::size(&raw const (*this).states), &false)
+            is_safe_node = VectorBool::construct_with_x(
+                vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states),
+                &false
+            )
         );
         // Starting from the end state, BFS to make all the state safe.
-        rt::scoped!(QueueI32, q = QueueI32::new());
-        QueueI32::push_i32(&raw mut q, &raw const (*this).end_state_id);
+        rt::scoped!(queue<i32, deque<i32>>, q = queue::<i32, deque<i32>>::new());
+        queue::<i32, deque<i32>>::push_copy(&raw mut q, &raw const (*this).end_state_id);
         loop {
             'next: {
-                let state_id = *QueueI32::front::<128>(&raw mut q);
-                QueueI32::pop_2::<128>(&raw mut q);
-                if VectorBoolAllocator::index(is_safe_node, state_id as usize).to_bool() {
+                let state_id = *queue::<i32, deque<i32>>::front::<128>(&raw mut q);
+                queue::<i32, deque<i32>>::pop_2::<128>(&raw mut q);
+                if VectorBool::index_mut(is_safe_node, state_id as usize).to_bool() {
                     break 'next;
                 }
                 let mut j: i32 = 0;
-                while (j as usize) < VectorRegexpDFAState::size(&raw const (*this).states) {
-                    if VectorBoolAllocator::index(
-                        VectorBoolVectorAllocator::index(is_predecessor, state_id as usize),
+                while (j as usize)
+                    < vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states)
+                {
+                    if VectorBool::index_mut(
+                        vector::<VectorBool, allocator<VectorBool>>::index_mut(
+                            &raw mut is_predecessor,
+                            state_id as usize,
+                        ),
                         j as usize,
                     )
                     .to_bool()
                     {
-                        QueueI32::push_i32(&raw mut q, &raw const j);
+                        queue::<i32, deque<i32>>::push_copy(&raw mut q, &raw const j);
                     }
                     j = j.wrapping_add(1);
                 }
-                let state = VectorRegexpDFAState::index(&raw mut (*this).states, state_id as usize);
-                rt::scoped!(VectorI32Allocator, edge_to_safe_nodes = VectorI32Allocator::new());
-                rt::scoped!(VectorI32Allocator, edge_to_unsafe_nodes = VectorI32Allocator::new());
+                let state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                    &raw mut (*this).states,
+                    state_id as usize,
+                );
+                rt::scoped!(vector<i32, allocator<i32>>, edge_to_safe_nodes = vector::<i32, allocator<i32>>::new());
+                rt::scoped!(vector<i32, allocator<i32>>, edge_to_unsafe_nodes = vector::<i32, allocator<i32>>::new());
                 let mut j: i32 = 0;
-                while (j as usize) < VectorStateTransition::size(&raw const (*state).next) {
-                    if VectorBoolAllocator::index(
+                while (j as usize)
+                    < vector::<StateTransition, allocator<StateTransition>>::size(&raw const (*state).next)
+                {
+                    if VectorBool::index_mut(
                         is_safe_node,
-                        (*VectorStateTransition::index(&raw mut (*state).next, j as usize)).next_state_id as usize,
+                        (*vector::<StateTransition, allocator<StateTransition>>::index_mut(
+                            &raw mut (*state).next,
+                            j as usize,
+                        ))
+                        .next_state_id as usize,
                     )
                     .to_bool()
                     {
-                        VectorI32Allocator::push_back(&raw mut edge_to_safe_nodes, j);
+                        vector::<i32, allocator<i32>>::push_back_copy(&raw mut edge_to_safe_nodes, j);
                     } else {
-                        VectorI32Allocator::push_back(&raw mut edge_to_unsafe_nodes, j);
+                        vector::<i32, allocator<i32>>::push_back_copy(&raw mut edge_to_unsafe_nodes, j);
                     }
                     j = j.wrapping_add(1);
                 }
                 {
                     rt::temp!(t, LogMessageFatal);
-                    if !(state_id == (*this).end_state_id || !VectorI32Allocator::empty(&raw const edge_to_safe_nodes))
+                    if !(state_id == (*this).end_state_id
+                        || !vector::<i32, allocator<i32>>::empty(&raw const edge_to_safe_nodes))
                     {
                         construct_with_file_and_failure_msg(
                             t.p(),
@@ -1191,42 +1161,46 @@ impl RegexpDFA {
                     }
                 }
                 let probability_to_safe_node: f64 =
-                    if VectorI32Allocator::empty(&raw const edge_to_unsafe_nodes) { 1.0 } else { prob_to_safe_node };
+                    if vector::<i32, allocator<i32>>::empty(&raw const edge_to_unsafe_nodes) {
+                        1.0
+                    } else {
+                        prob_to_safe_node
+                    };
                 // Distribute `probability_to_safe_node` evenly to every edge that leads
                 // to a safe node. Also distribute 1-`probability_to_safe_node` to the
                 // unsafe edges.
-                rt::object!(
-                    edge_weights = VectorF64Allocator::construct(VectorStateTransition::size(&raw const (*state).next))
-                );
+                rt::scoped!(vector<f64, allocator<f64>>, edge_weights = vector::<f64, allocator<f64>>::with_n(vector::<StateTransition, allocator<StateTransition>>::size(&raw const (*state).next)));
                 for edge_index in rt::values(
-                    VectorI32Allocator::begin(&raw mut edge_to_safe_nodes).__i,
-                    VectorI32Allocator::end(&raw mut edge_to_safe_nodes).__i,
+                    vector::<i32, allocator<i32>>::begin_mut(&raw mut edge_to_safe_nodes).__i,
+                    vector::<i32, allocator<i32>>::end_mut(&raw mut edge_to_safe_nodes).__i,
                 ) {
-                    *VectorF64Allocator::index(edge_weights, edge_index as usize) =
-                        probability_to_safe_node / VectorI32Allocator::size(&raw const edge_to_safe_nodes) as f64;
+                    *vector::<f64, allocator<f64>>::index_mut(&raw mut edge_weights, edge_index as usize) =
+                        probability_to_safe_node
+                            / vector::<i32, allocator<i32>>::size(&raw const edge_to_safe_nodes) as f64;
                 }
                 for edge_index in rt::values(
-                    VectorI32Allocator::begin(&raw mut edge_to_unsafe_nodes).__i,
-                    VectorI32Allocator::end(&raw mut edge_to_unsafe_nodes).__i,
+                    vector::<i32, allocator<i32>>::begin_mut(&raw mut edge_to_unsafe_nodes).__i,
+                    vector::<i32, allocator<i32>>::end_mut(&raw mut edge_to_unsafe_nodes).__i,
                 ) {
-                    *VectorF64Allocator::index(edge_weights, edge_index as usize) = (1.0 - probability_to_safe_node)
-                        / VectorI32Allocator::size(&raw const edge_to_unsafe_nodes) as f64;
+                    *vector::<f64, allocator<f64>>::index_mut(&raw mut edge_weights, edge_index as usize) = (1.0
+                        - probability_to_safe_node)
+                        / vector::<i32, allocator<i32>>::size(&raw const edge_to_unsafe_nodes) as f64;
                 }
-                __bit_reference::<VectorBoolAllocator>::assign(
-                    &mut VectorBoolAllocator::index(is_safe_node, state_id as usize),
+                __bit_reference::<VectorBool>::assign(
+                    &mut VectorBool::index_mut(is_safe_node, state_id as usize),
                     true,
                 );
                 {
                     rt::temp!(t, discrete_distribution);
                     discrete_distribution::construct_with_begin(
                         t.p(),
-                        VectorF64Allocator::begin(edge_weights),
-                        VectorF64Allocator::end(edge_weights),
+                        vector::<f64, allocator<f64>>::begin_mut(&raw mut edge_weights),
+                        vector::<f64, allocator<f64>>::end_mut(&raw mut edge_weights),
                     );
                     discrete_distribution::assign_move(&raw mut (*state).edge_weight_distribution, t.live());
                 }
             }
-            if QueueI32::empty(&raw const q) {
+            if queue::<i32, deque<i32>>::empty(&raw const q) {
                 break;
             }
         }
@@ -1241,18 +1215,21 @@ impl RegexpDFA {
     /// characters to S0's edge.
     pub unsafe fn compress_states(this: *mut Self) {
         rt::object!(
-            is_dead_state =
-                VectorBoolAllocator::construct_with_x(VectorRegexpDFAState::size(&raw const (*this).states), &false)
+            is_dead_state = VectorBool::construct_with_x(
+                vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states),
+                &false
+            )
         );
         // Skip the start state as it should never be compressed.
         let mut i: usize = 1;
-        while i < VectorRegexpDFAState::size(&raw const (*this).states) {
+        while i < vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states) {
             'next: {
-                let state = VectorRegexpDFAState::index(&raw mut (*this).states, i);
-                if VectorStateTransition::size(&raw const (*state).next) != 1 {
+                let state = vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(&raw mut (*this).states, i);
+                if vector::<StateTransition, allocator<StateTransition>>::size(&raw const (*state).next) != 1 {
                     break 'next;
                 }
-                let parts = VectorStateTransition::index(&raw mut (*state).next, 0) as *const StateTransition;
+                let parts = vector::<StateTransition, allocator<StateTransition>>::index_mut(&raw mut (*state).next, 0)
+                    as *const StateTransition;
                 {
                     rt::temp!(t, LogMessageFatal);
                     if !((*parts).next_state_id as usize != i) {
@@ -1269,28 +1246,32 @@ impl RegexpDFA {
                     }
                 }
                 let mut j: usize = 0;
-                while j < VectorRegexpDFAState::size(&raw const (*this).states) {
-                    let range = &raw mut (*VectorRegexpDFAState::index(&raw mut (*this).states, j)).next;
-                    let mut begin = VectorStateTransition::begin(range);
-                    let end = VectorStateTransition::end(range);
+                while j < vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states) {
+                    let range = &raw mut (*vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                        &raw mut (*this).states,
+                        j,
+                    ))
+                    .next;
+                    let mut begin = vector::<StateTransition, allocator<StateTransition>>::begin_mut(range);
+                    let end = vector::<StateTransition, allocator<StateTransition>>::end_mut(range);
                     while !eq_wrap_iter::<StateTransition>(begin, end) {
                         let parts_2 = begin.deref();
                         if (*parts_2).next_state_id as usize == i {
-                            VectorI16Allocator::insert_with_last_ptr___wrap_iter_ptr___wrap_iter(
+                            vector::<i16, allocator<i16>>::insert_copy_with_last_wrap_iter_ptr(
                                 &raw mut (*parts_2).chars_to_match,
-                                __wrap_iter::<*const i16>::from_ptr(VectorI16Allocator::end(
+                                __wrap_iter::<*const i16>::from_ptr(vector::<i16, allocator<i16>>::end_mut(
                                     &raw mut (*parts_2).chars_to_match,
                                 )),
-                                VectorI16Allocator::begin_const(&raw const (*parts).chars_to_match),
-                                VectorI16Allocator::end_const(&raw const (*parts).chars_to_match),
+                                vector::<i16, allocator<i16>>::begin(&raw const (*parts).chars_to_match),
+                                vector::<i16, allocator<i16>>::end(&raw const (*parts).chars_to_match),
                             );
                             (*parts_2).next_state_id = (*parts).next_state_id;
                         }
-                        __wrap_iter::<*mut StateTransition>::inc_2(&raw mut begin);
+                        __wrap_iter::<*mut StateTransition>::inc(&raw mut begin);
                     }
                     j += 1;
                 }
-                __bit_reference::<VectorBoolAllocator>::assign(&mut VectorBoolAllocator::index(is_dead_state, i), true);
+                __bit_reference::<VectorBool>::assign(&mut VectorBool::index_mut(is_dead_state, i), true);
             }
             i += 1;
         }
@@ -1298,39 +1279,55 @@ impl RegexpDFA {
         rt::scoped!(FlatHashMapI32I32, state_id_map = FlatHashMapI32I32::new_2());
         let mut live_state_num: i32 = 0;
         let mut i: i32 = 0;
-        while (i as usize) < VectorRegexpDFAState::size(&raw const (*this).states) {
+        while (i as usize) < vector::<RegexpDFAState, allocator<RegexpDFAState>>::size(&raw const (*this).states) {
             'next: {
-                if VectorBoolAllocator::index(is_dead_state, i as usize).to_bool() {
+                if VectorBool::index_mut(is_dead_state, i as usize).to_bool() {
                     break 'next;
                 }
-                *RawHashMapI32I32::index_key_3(&raw mut state_id_map.base, &raw const i) = live_state_num;
-                if RegexpDFAState::is_end_state(VectorRegexpDFAState::index(&raw mut (*this).states, i as usize)) {
+                *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<i32, i32>>>::index_flat_hash_map_policy_2(
+                    &raw mut state_id_map.base,
+                    &raw const i,
+                ) = live_state_num;
+                if RegexpDFAState::is_end_state(vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                    &raw mut (*this).states,
+                    i as usize,
+                )) {
                     (*this).end_state_id = live_state_num;
                 }
                 if live_state_num != i {
                     RegexpDFAState::assign_move(
-                        VectorRegexpDFAState::index(&raw mut (*this).states, live_state_num as usize),
-                        VectorRegexpDFAState::index(&raw mut (*this).states, i as usize),
+                        vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                            &raw mut (*this).states,
+                            live_state_num as usize,
+                        ),
+                        vector::<RegexpDFAState, allocator<RegexpDFAState>>::index_mut(
+                            &raw mut (*this).states,
+                            i as usize,
+                        ),
                     );
                 }
                 live_state_num = live_state_num.wrapping_add(1);
             }
             i = i.wrapping_add(1);
         }
-        VectorRegexpDFAState::resize_usize_2(&raw mut (*this).states, live_state_num as usize);
+        vector::<RegexpDFAState, allocator<RegexpDFAState>>::resize_usize_3(
+            &raw mut (*this).states,
+            live_state_num as usize,
+        );
         // Fix the indexes in `states`.
         for state in rt::each(
-            VectorRegexpDFAState::begin(&raw mut (*this).states).__i,
-            VectorRegexpDFAState::end(&raw mut (*this).states).__i,
+            vector::<RegexpDFAState, allocator<RegexpDFAState>>::begin_mut(&raw mut (*this).states).__i,
+            vector::<RegexpDFAState, allocator<RegexpDFAState>>::end_mut(&raw mut (*this).states).__i,
         ) {
             for transition_edge in rt::each(
-                VectorStateTransition::begin(&raw mut (*state).next).__i,
-                VectorStateTransition::end(&raw mut (*state).next).__i,
+                vector::<StateTransition, allocator<StateTransition>>::begin_mut(&raw mut (*state).next).__i,
+                vector::<StateTransition, allocator<StateTransition>>::end_mut(&raw mut (*state).next).__i,
             ) {
-                (*transition_edge).next_state_id = *RawHashMapI32I32::index_key_3(
-                    &raw mut state_id_map.base,
-                    &raw const (*transition_edge).next_state_id,
-                );
+                (*transition_edge).next_state_id =
+                    *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<i32, i32>>>::index_flat_hash_map_policy_2(
+                        &raw mut state_id_map.base,
+                        &raw const (*transition_edge).next_state_id,
+                    );
             }
         }
     }

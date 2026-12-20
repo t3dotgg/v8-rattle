@@ -34,7 +34,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::format::Format;
 use crate::lib::third_party::icu::source::i18n::unicode::fpositer::FieldPositionIterator;
 use crate::opaque::DecimalQuantity;
 
-/// *
 /// <p><strong>IMPORTANT:</strong> New users are strongly encouraged to see if
 /// numberformatter.h fits their use case.  Although not deprecated, this header
 /// is provided for backwards compatibility only.
@@ -168,7 +167,6 @@ pub struct NumberFormat {
     pub f_capitalization_context: UDisplayContext,
 }
 
-/// *
 /// Rounding mode.
 ///
 /// <p>
@@ -178,36 +176,32 @@ pub struct NumberFormat {
 /// @stable ICU 2.4
 pub type ERoundingMode = u32;
 impl NumberFormat {
-    /// *< Round towards positive infinity
+    /// < Round towards positive infinity
     pub const ROUND_CEILING: ERoundingMode = 0;
-    /// *< Round towards negative infinity
+    /// < Round towards negative infinity
     pub const ROUND_FLOOR: ERoundingMode = 1;
-    /// *< Round towards zero
+    /// < Round towards zero
     pub const ROUND_DOWN: ERoundingMode = 2;
-    /// *< Round away from zero
+    /// < Round away from zero
     pub const ROUND_UP: ERoundingMode = 3;
-    /// *< Round towards the nearest integer, or
+    /// < Round towards the nearest integer, or
     /// towards the nearest even integer if equidistant
     pub const ROUND_HALF_EVEN: ERoundingMode = 4;
-    /// *< Round towards the nearest integer, or
+    /// < Round towards the nearest integer, or
     /// towards zero if equidistant
     pub const ROUND_HALF_DOWN: ERoundingMode = 5;
-    /// *< Round towards the nearest integer, or
+    /// < Round towards the nearest integer, or
     /// away from zero if equidistant
     pub const ROUND_HALF_UP: ERoundingMode = 6;
-    /// *
     /// Return U_FORMAT_INEXACT_ERROR if number does not format exactly.
     /// @stable ICU 4.8
     pub const ROUND_UNNECESSARY: ERoundingMode = 7;
-    /// *
     /// Rounds ties toward the odd number.
     /// @stable ICU 73
     pub const ROUND_HALF_ODD: ERoundingMode = 8;
-    /// *
     /// Rounds ties toward +∞.
     /// @stable ICU 73
     pub const ROUND_HALF_CEILING: ERoundingMode = 9;
-    /// *
     /// Rounds ties toward -∞.
     /// @stable ICU 73
     pub const ROUND_HALF_FLOOR: ERoundingMode = 10;

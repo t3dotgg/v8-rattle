@@ -7,15 +7,14 @@
 
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::lib::atomic::{
-    AtomicBaseBaseSpace, AtomicBaseIsize, AtomicIsize, AtomicPtr, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED,
+    AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl,
+    atomic,
 };
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_12,
     BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_14, BIT_FIELD_SHIFT_15, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_2,
     BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8,
-    BIT_FIELD_SHIFT_9, BitFieldBool0U32, BitFieldBool10U32, BitFieldBool11U32, BitFieldBool12, BitFieldBool13U32,
-    BitFieldBool14, BitFieldBool15U32, BitFieldBool16, BitFieldBool1U32, BitFieldBool2U32, BitFieldBool3U32,
-    BitFieldBool4U32, BitFieldBool5U32, BitFieldBool6U32, BitFieldBool7U32, BitFieldBool8U32, BitFieldBool9U32,
+    BIT_FIELD_SHIFT_9, BitField,
 };
 use crate::src::common::globals::{AllocationSpace, Executability, is_any_trusted_space, is_any_writable_shared_space};
 use crate::src::execution::isolate::Isolate;
@@ -26,6 +25,7 @@ use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 use rt::offset_of;
 
+#[cfg(not(feature = "libv8.so"))]
 /// Base class for all pages of any size or type on the heap.
 ///
 /// For the purpose of the V8 sandbox the a page always resides in trusted
@@ -42,7 +42,7 @@ pub struct BasePage {
     pub wasted_memory: usize,
     /// Assuming the initial allocation on a page is sequential, count highest
     /// number of bytes ever allocated on the page.
-    pub high_water_mark: AtomicIsize,
+    pub high_water_mark: atomic<isize, AtomicBaseTrue<isize>>,
     /// Overall size of the chunk, including the header and guards.
     pub size: usize,
     pub area_end: usize,
@@ -60,7 +60,7 @@ pub struct BasePage {
 impl BasePage {
     #[inline]
     pub unsafe fn is_read_only_page(this: *const Self) -> bool {
-        BitFieldBool15U32::decode::<{ BitFieldBool15U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 15, 1>>::decode::<{ <BitField<bool, 15, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
@@ -78,14 +78,14 @@ impl BasePage {
     }
 
     #[inline]
-    pub unsafe fn chunk_address(this: *const Self) -> usize { MemoryChunk::address(Self::chunk_const(this)) }
+    pub unsafe fn chunk_address(this: *const Self) -> usize { MemoryChunk::address(Self::chunk(this)) }
 
     #[inline]
     pub unsafe fn metadata_address(this: *const Self) -> usize { this as usize }
 
     /// Returns the offset of a given address to this page.
     #[inline]
-    pub unsafe fn offset(this: *const Self, a: usize) -> usize { MemoryChunk::offset(Self::chunk_const(this), a) }
+    pub unsafe fn offset(this: *const Self, a: usize) -> usize { MemoryChunk::offset(Self::chunk(this), a) }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { (*this).size }
@@ -112,9 +112,12 @@ impl BasePage {
     /// spaces.
     #[inline]
     pub unsafe fn owner(this: *const Self) -> *mut BaseSpace {
-        AtomicBaseBaseSpace::to_base_space_ptr(&raw const (*this).owner.base)
+        __atomic_base::<*mut BaseSpace, __cxx_atomic_base_impl<*mut BaseSpace>>::to_base_space_ptr(
+            &raw const (*this).owner.base,
+        )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_owner(this: *mut Self, space: *mut BaseSpace) {
         AtomicPtr::<*mut BaseSpace>::assign(&raw mut (*this).owner, space);
@@ -145,8 +148,9 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn high_water_mark(this: *const Self) -> usize {
-        Self::chunk_address(this)
-            .wrapping_add(AtomicBaseIsize::to_isize(&raw const (*this).high_water_mark.base.base) as usize)
+        Self::chunk_address(this).wrapping_add(__atomic_base::<isize, __cxx_atomic_base_impl<isize>>::to_isize(
+            &raw const (*this).high_water_mark.base.base,
+        ) as usize)
     }
 
     #[inline]
@@ -169,90 +173,100 @@ impl BasePage {
     }
 
     #[inline]
-    pub unsafe fn chunk(this: *mut Self) -> *mut MemoryChunk { MemoryChunk::from_address(Self::area_start(this)) }
+    pub unsafe fn chunk_mut(this: *mut Self) -> *mut MemoryChunk { MemoryChunk::from_address(Self::area_start(this)) }
 
     #[inline]
-    pub unsafe fn chunk_const(this: *const Self) -> *const MemoryChunk {
-        MemoryChunk::from_address(Self::area_start(this))
-    }
+    pub unsafe fn chunk(this: *const Self) -> *const MemoryChunk { MemoryChunk::from_address(Self::area_start(this)) }
 
     #[inline]
     pub unsafe fn is_pinned_for_testing(this: *const Self) -> bool {
-        let is_pinned = BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>((*this).flags);
+        let is_pinned = <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>((*this).flags);
         is_pinned
     }
 
     #[inline]
     pub unsafe fn set_is_pinned_for_testing(this: *mut Self, value: bool) {
-        (*this).flags =
-            BitFieldBool0U32::update::<{ BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 0, 1>>::update::<{ <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn set_is_unregistered(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
-        (*this).flags =
-            BitFieldBool1U32::update::<{ BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>((*this).flags, true);
+        (*this).flags = <BitField<bool, 1, 1>>::update::<{ <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0>(
+            (*this).flags,
+            true,
+        );
     }
 
     #[inline]
     pub unsafe fn set_is_pre_freed(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
-        (*this).flags =
-            BitFieldBool2U32::update::<{ BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>((*this).flags, true);
+        (*this).flags = <BitField<bool, 2, 1>>::update::<{ <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0>(
+            (*this).flags,
+            true,
+        );
     }
 
     #[inline]
     pub unsafe fn is_large(this: *const Self) -> bool {
-        BitFieldBool3U32::decode::<{ BitFieldBool3U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 3, 1>>::decode::<{ <BitField<bool, 3, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_is_large(this: *mut Self) {
         // Metadata will be re-initialized before being reused.
-        (*this).flags =
-            BitFieldBool3U32::update::<{ BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>((*this).flags, true);
+        (*this).flags = <BitField<bool, 3, 1>>::update::<{ <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0>(
+            (*this).flags,
+            true,
+        );
     }
 
     #[inline]
     pub unsafe fn is_executable(this: *const Self) -> bool {
-        BitFieldBool4U32::decode::<{ BitFieldBool4U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 4, 1>>::decode::<{ <BitField<bool, 4, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn will_be_promoted(this: *const Self) -> bool {
-        BitFieldBool5U32::decode::<{ BitFieldBool5U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 5, 1>>::decode::<{ <BitField<bool, 5, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_will_be_promoted(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
-        (*this).flags =
-            BitFieldBool5U32::update::<{ BitFieldBool5U32::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 5, 1>>::update::<{ <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn is_quarantined(this: *const Self) -> bool {
-        BitFieldBool6U32::decode::<{ BitFieldBool6U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 6, 1>>::decode::<{ <BitField<bool, 6, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_is_quarantined(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
-        (*this).flags =
-            BitFieldBool6U32::update::<{ BitFieldBool6U32::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 6, 1>>::update::<{ <BitField<bool, 6, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn is_evacuation_candidate(this: *const Self) -> bool {
-        BitFieldBool7U32::decode::<{ BitFieldBool7U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 7, 1>>::decode::<{ <BitField<bool, 7, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn evacuation_was_aborted(this: *const Self) -> bool {
-        let value = BitFieldBool8U32::decode::<{ BitFieldBool8U32::MASK_BOOL }>((*this).flags);
+        let value = <BitField<bool, 8, 1>>::decode::<{ <BitField<bool, 8, 1>>::MASK_BOOL }>((*this).flags);
         // Aborted pages are either evacuation candidates or new space pages.
         value
     }
@@ -261,26 +275,29 @@ impl BasePage {
     pub unsafe fn set_evacuation_was_aborted(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
-        (*this).flags =
-            BitFieldBool8U32::update::<{ BitFieldBool8U32::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 8, 1>>::update::<{ <BitField<bool, 8, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_8 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn never_evacuate(this: *const Self) -> bool {
-        BitFieldBool9U32::decode::<{ BitFieldBool9U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 9, 1>>::decode::<{ <BitField<bool, 9, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn never_allocate_on_chunk(this: *const Self) -> bool {
-        BitFieldBool10U32::decode::<{ BitFieldBool10U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 10, 1>>::decode::<{ <BitField<bool, 10, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_never_allocate_on_chunk(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool10U32::update::<{ BitFieldBool10U32::MASK_BOOL }, { BIT_FIELD_SHIFT_10 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = <BitField<bool, 10, 1>>::update::<
+            { <BitField<bool, 10, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_10 },
+            0,
+        >((*this).flags, value);
     }
 
     #[inline]
@@ -290,30 +307,31 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn is_forced_evacuation_candidate_for_testing(this: *const Self) -> bool {
-        BitFieldBool11U32::decode::<{ BitFieldBool11U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 11, 1>>::decode::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn set_forced_evacuation_candidate_for_testing(this: *mut Self, value: bool) {
-        (*this).flags = BitFieldBool11U32::update::<{ BitFieldBool11U32::MASK_BOOL }, { BIT_FIELD_SHIFT_11 }, 0>(
-            (*this).flags,
-            value,
-        );
+        (*this).flags = <BitField<bool, 11, 1>>::update::<
+            { <BitField<bool, 11, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_11 },
+            0,
+        >((*this).flags, value);
     }
 
     #[inline]
     pub unsafe fn is_trusted(this: *const Self) -> bool {
-        BitFieldBool12::decode::<{ BitFieldBool12::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 12, 1>>::decode::<{ <BitField<bool, 12, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn is_writable_shared(this: *const Self) -> bool {
-        BitFieldBool13U32::decode::<{ BitFieldBool13U32::MASK_BOOL }>((*this).flags)
+        <BitField<bool, 13, 1>>::decode::<{ <BitField<bool, 13, 1>>::MASK_BOOL }>((*this).flags)
     }
 
     #[inline]
     pub unsafe fn is_black_allocated(this: *const Self) -> bool {
-        let black_allocated = BitFieldBool16::decode::<{ BitFieldBool16::MASK_BOOL }>((*this).flags);
+        let black_allocated = <BitField<bool, 16, 1>>::decode::<{ <BitField<bool, 16, 1>>::MASK_BOOL }>((*this).flags);
         black_allocated
     }
 
@@ -321,36 +339,47 @@ impl BasePage {
     pub unsafe fn set_is_evacuation_candidate(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
-        (*this).flags =
-            BitFieldBool7U32::update::<{ BitFieldBool7U32::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 7, 1>>::update::<{ <BitField<bool, 7, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0>(
+            (*this).flags,
+            value,
+        );
     }
 
     #[inline]
     pub unsafe fn set_never_evacuate(this: *mut Self) {
-        (*this).flags =
-            BitFieldBool9U32::update::<{ BitFieldBool9U32::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>((*this).flags, true);
-    }
-
-    #[inline]
-    pub unsafe fn set_is_sealed_ro_space(this: *mut Self) {
-        (*this).flags =
-            BitFieldBool14::update::<{ BitFieldBool14::MASK_BOOL }, { BIT_FIELD_SHIFT_14 }, 0>((*this).flags, true);
-    }
-
-    #[inline]
-    pub unsafe fn set_is_read_only_page(this: *mut Self) {
-        (*this).flags = BitFieldBool15U32::update::<{ BitFieldBool15U32::MASK_BOOL }, { BIT_FIELD_SHIFT_15 }, 0>(
+        (*this).flags = <BitField<bool, 9, 1>>::update::<{ <BitField<bool, 9, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_9 }, 0>(
             (*this).flags,
             true,
         );
     }
 
     #[inline]
+    pub unsafe fn set_is_sealed_ro_space(this: *mut Self) {
+        (*this).flags = <BitField<bool, 14, 1>>::update::<
+            { <BitField<bool, 14, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_14 },
+            0,
+        >((*this).flags, true);
+    }
+
+    #[inline]
+    pub unsafe fn set_is_read_only_page(this: *mut Self) {
+        (*this).flags = <BitField<bool, 15, 1>>::update::<
+            { <BitField<bool, 15, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_15 },
+            0,
+        >((*this).flags, true);
+    }
+
+    #[inline]
     pub unsafe fn set_is_black_allocated(this: *mut Self, value: bool) {
         // Only support toggling the value as we should always know which state we
         // are in.
-        (*this).flags =
-            BitFieldBool16::update::<{ BitFieldBool16::MASK_BOOL }, { BIT_FIELD_SHIFT_16 }, 0>((*this).flags, value);
+        (*this).flags = <BitField<bool, 16, 1>>::update::<
+            { <BitField<bool, 16, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_16 },
+            0,
+        >((*this).flags, value);
     }
 
     #[inline]
@@ -378,7 +407,7 @@ pub struct HashBasePage_2 {
 impl HashBasePage_2 {
     #[inline(always)]
     pub unsafe fn call(self, chunk_metadata: *const BasePage) -> usize {
-        rt::zeroed!(HashMemoryChunk).call(BasePage::chunk_const(chunk_metadata))
+        rt::zeroed!(HashMemoryChunk).call(BasePage::chunk(chunk_metadata))
     }
 }
 
@@ -405,7 +434,7 @@ impl BasePage {
 
     #[inline(always)]
     pub unsafe fn from_address_isolate(i: *const Isolate, a: usize) -> *mut Self {
-        MemoryChunk::metadata_with_isolate(MemoryChunk::from_address(a), i)
+        MemoryChunk::metadata_with_isolate_mut(MemoryChunk::from_address(a), i)
     }
 
     /// Objects pointers always point within the first kPageSize, so these calls
@@ -431,9 +460,12 @@ impl BasePage {
         // NormalPage::from_allocation_area_address.
         let chunk = Self::from_address_isolate(Isolate::Current(), mark - 1);
         let new_mark = mark.wrapping_sub(Self::chunk_address(chunk)) as isize;
-        let mut old_mark = AtomicBaseIsize::load(&raw const (*chunk).high_water_mark.base.base, MEMORY_ORDER_RELAXED);
+        let mut old_mark = __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
+            &raw const (*chunk).high_water_mark.base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         while new_mark > old_mark
-            && !AtomicBaseIsize::compare_exchange_weak(
+            && !__atomic_base::<isize, __cxx_atomic_base_impl<isize>>::compare_exchange_weak(
                 &raw mut (*chunk).high_water_mark.base.base,
                 &raw mut old_mark,
                 new_mark,
@@ -444,7 +476,7 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn is_writable(this: *const Self) -> bool {
-        let is_sealed_ro = BitFieldBool14::decode::<{ BitFieldBool14::MASK_BOOL }>((*this).flags);
+        let is_sealed_ro = <BitField<bool, 14, 1>>::decode::<{ <BitField<bool, 14, 1>>::MASK_BOOL }>((*this).flags);
         !is_sealed_ro
     }
 
@@ -458,6 +490,7 @@ impl BasePage {
         BaseSpace::identity(Self::owner(this))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         heap: *mut Heap,
@@ -471,7 +504,7 @@ impl BasePage {
         VirtualMemory::construct_move(&raw mut (*this).reservation, reservation);
         (*this).allocated_bytes = area_end.wrapping_sub(area_start);
         (*this).wasted_memory = 0;
-        (*this).high_water_mark = AtomicIsize::from_d(
+        (*this).high_water_mark = atomic::<isize, AtomicBaseTrue<isize>>::from_d(
             area_start.wrapping_sub(MemoryChunk::address(MemoryChunk::from_address(area_start))) as isize,
         );
         (*this).size = chunk_size;
@@ -480,7 +513,7 @@ impl BasePage {
         (*this).area_start = area_start;
         (*this).owner = AtomicPtr::<*mut BaseSpace>::from_d(space);
         (*this).flags = 0;
-        (*this).flags = BitFieldBool4U32::update::<{ BitFieldBool4U32::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
+        (*this).flags = <BitField<bool, 4, 1>>::update::<{ <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0>(
             (*this).flags,
             matches!(executability, Executability::EXECUTABLE),
         );
@@ -494,17 +527,19 @@ impl BasePage {
         // 2. References between trusted objects must use the TRUSTED_TO_TRUSTED
         //    remembered set. However, that will only be used if both the host
         //    and the value chunk are marked as IS_TRUSTED.
-        (*this).flags = BitFieldBool12::update::<{ BitFieldBool12::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>(
-            (*this).flags,
-            is_any_trusted_space(BaseSpace::identity(Self::owner(this)))
-                || matches!(executability, Executability::EXECUTABLE),
-        );
+        (*this).flags =
+            <BitField<bool, 12, 1>>::update::<{ <BitField<bool, 12, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_12 }, 0>(
+                (*this).flags,
+                is_any_trusted_space(BaseSpace::identity(Self::owner(this)))
+                    || matches!(executability, Executability::EXECUTABLE),
+            );
         // "Trusted" chunks should never be located inside the sandbox as they
         // couldn't be trusted in that case.
-        (*this).flags = BitFieldBool13U32::update::<{ BitFieldBool13U32::MASK_BOOL }, { BIT_FIELD_SHIFT_13 }, 0>(
-            (*this).flags,
-            is_any_writable_shared_space(BaseSpace::identity(Self::owner(this))),
-        );
+        (*this).flags = <BitField<bool, 13, 1>>::update::<
+            { <BitField<bool, 13, 1>>::MASK_BOOL },
+            { BIT_FIELD_SHIFT_13 },
+            0,
+        >((*this).flags, is_any_writable_shared_space(BaseSpace::identity(Self::owner(this))));
     }
 
     pub unsafe fn destroy(this: *mut Self) {
@@ -512,3 +547,9 @@ impl BasePage {
         VirtualMemory::destroy(&raw mut (*this).reservation);
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/base_page.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

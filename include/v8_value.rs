@@ -8,7 +8,6 @@ use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, StaticReadOnlyRoot, ValueHelper};
 use crate::include::v8_local_handle::Local;
 
-/// *
 /// The superclass of all JavaScript values and objects.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16,7 +15,6 @@ pub struct Value {
     pub _empty: u8,
 }
 
-/// *
 /// Can be used to avoid repeated expensive type checks for groups of objects
 /// that are expected to be similar (e.g. when Blink converts a bunch of
 /// JavaScript objects to "ScriptWrappable" after a "HasInstance" check) by
@@ -39,7 +37,6 @@ impl Value {
     #[inline(always)]
     pub unsafe fn cast(value: *mut Data) -> *mut Self { value as *mut Self }
 
-    /// *
     /// Returns true if this value is the undefined value.  See ECMA-262
     /// 4.3.10.
     ///
@@ -53,7 +50,6 @@ impl Value {
         Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
-    /// *
     /// Returns true if this value is the null value.  See ECMA-262
     /// 4.3.11.
     ///
@@ -67,7 +63,6 @@ impl Value {
         Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
-    /// *
     /// Returns true if this value is either the null or the undefined value.
     /// See ECMA-262
     /// 4.3.11. and 4.3.12
@@ -81,7 +76,6 @@ impl Value {
         Self::quick_is_null(this) || Self::quick_is_undefined(this)
     }
 
-    /// *
     /// Returns true if this value is true.
     ///
     /// This is not the same as `boolean_value()`. The latter performs a
@@ -96,7 +90,6 @@ impl Value {
         Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
-    /// *
     /// Returns true if this value is false.
     ///
     /// This is not the same as `!boolean_value()`. The latter performs a
@@ -111,7 +104,6 @@ impl Value {
         Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
-    /// *
     /// Returns true if this value is an instance of the String type.
     /// See ECMA-262 8.4.
     ///
@@ -134,7 +126,6 @@ impl Value {
 }
 
 impl TypecheckWitness {
-    /// *
     /// Checks whether {candidate} can cheaply be identified as being "similar"
     /// to the {baseline} that was passed to {Update} earlier.
     /// It's safe to call this on an uninitialized {TypecheckWitness} instance:

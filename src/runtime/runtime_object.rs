@@ -5,21 +5,22 @@
 // From src/runtime/runtime-object.cc
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_bool, nothing_should_throw};
-use crate::lib::vector::VectorPrivateMember;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::api::api_arguments::PropertyCallbackArguments;
-use crate::src::base::flags::{Flags, bitand_4};
-use crate::src::base::logging::{check, cmp_eq_impl_tagged_tagged, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::flags::{DefineKeyedOwnPropertyInLiteralFlags, bitand_4};
+use crate::src::base::logging::{check, cmp_eq_impl_tagged, unreachable, v8_fatal};
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::vector::{ConstVector, Vector, vector_of_array_ref};
 use crate::src::common::globals::{
-    ACQUIRE_LOAD, AllocationType, ArgumentsType, DefineKeyedOwnPropertyInLiteralFlag, IcCheckType, InlineCacheState,
-    IsStaticFlag, LanguageMode, NewJSObjectType, PropertiesEnumerationMode, ShouldThrow, StoreOrigin, VariableMode,
-    WhereToStart, is_private_method_or_accessor_variable_mode,
+    ACQUIRE_LOAD, AllocationType, DefineKeyedOwnPropertyInLiteralFlag, IcCheckType, InlineCacheState, IsStaticFlag,
+    LanguageMode, NewJSObjectType, PropertiesEnumerationMode, ShouldThrow, StoreOrigin, VariableMode, WhereToStart,
+    is_private_method_or_accessor_variable_mode,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::arguments::Arguments;
+use crate::src::copies::include::v8_maybe::{nothing_bool, nothing_should_throw};
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2, assign_return_on_exception_2,
@@ -27,10 +28,7 @@ use crate::src::execution::isolate::{
     return_result_or_failure, return_result_or_failure_2,
 };
 use crate::src::execution::messages::{ErrorUtils, MessageLocation};
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleHeapNumber, DirectHandleNullJSPrototype, DirectHandleVector, Handle, HandleScope,
-    direct_handle_tagged,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeObjectDirectHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -48,10 +46,9 @@ use crate::src::objects::elements_kind::{
     ElementsKind, is_double_elements_kind, is_fast_packed_elements_kind, is_holey_elements_kind,
 };
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{BaseShape, HashTable};
-use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, is_accessor_pair, is_cell, is_function_template_info, is_js_array, is_js_function,
     is_js_function_heap_object, is_js_global_object, is_js_global_object_heap_object, is_js_global_proxy_heap_object,
@@ -77,6 +74,7 @@ use crate::src::objects::oddball_predicates::{
     is_null, is_null_object, is_null_or_undefined, is_property_cell_hole_object, is_true_object, is_undefined,
     is_undefined_object,
 };
+use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::property_details::{
@@ -90,12 +88,9 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::tagged::{
-    Tagged, TaggedArrayListUnion, TaggedHeapObject, TaggedJSPrototype, TaggedObject, TaggedSmi, TaggedStringUnion,
-    TaggedUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::templates::{FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfoWithProperties};
-use crate::src::objects::union::{Union, UnionFixedArrayBaseSwissNameDictionary, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, JSPrototype, Number, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -103,15 +98,15 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 impl Runtime {
     pub unsafe fn get_object_property(
         isolate: *mut Isolate,
-        lookup_start_object: DirectHandle<UnionHeapNumberBigInt>,
+        lookup_start_object: DirectHandle<JSAny>,
         key: DirectHandle<Object>,
-        mut receiver: DirectHandle<UnionHeapNumberBigInt>,
+        mut receiver: DirectHandle<JSAny>,
         is_found: *mut bool,
     ) -> MaybeDirectHandle<Object> {
         if receiver.is_null() {
             receiver = lookup_start_object;
         }
-        if is_null_or_undefined(lookup_start_object.deref_3().base) {
+        if is_null_or_undefined(lookup_start_object.deref_2().base) {
             ErrorUtils::throw_load_from_null_or_undefined(
                 isolate,
                 DirectHandle::<Object>::from_direct_handle_js_any(lookup_start_object),
@@ -154,7 +149,7 @@ impl Runtime {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_and_args_object_object(
+                    Factory::new_type_error_with_2_args_object_object(
                         Isolate::factory(isolate),
                         MessageTemplate::InvalidInOperatorUse,
                         key,
@@ -200,7 +195,7 @@ impl Runtime {
         rt::local!(
             it = LookupIterator::construct_with_key(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                 *lookup_key,
                 LookupIteratorConfiguration::OWN
             )
@@ -212,15 +207,12 @@ impl Runtime {
 /// https://tc39.es/ecma262/#sec-object.keys
 pub unsafe fn runtime_object_keys(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // https://tc39.es/ecma262/#sec-object.keys
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_keys_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_keys_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_keys_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     // Convert the {object} to a proper {receiver}.
@@ -255,13 +247,13 @@ pub unsafe fn runtime_object_get_own_property_names(
     isolate: *mut Isolate,
 ) -> usize {
     // https://tc39.es/ecma262/#sec-object.getOwnPropertyNames
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_get_own_property_names_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_object_get_own_property_names_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -298,13 +290,13 @@ pub unsafe fn runtime_object_get_own_property_names_try_fast(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_get_own_property_names_try_fast_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_object_get_own_property_names_try_fast_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -359,15 +351,12 @@ pub unsafe fn runtime_object_has_own_property(
     isolate: *mut Isolate,
 ) -> usize {
     // ES6 19.1.3.2
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_has_own_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_has_own_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_has_own_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let property = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     // TODO(ishell): To improve performance, consider performing the to-string
@@ -377,12 +366,9 @@ pub unsafe fn runtime_object_has_own_property_impl(
     if !success {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    let object = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
-    if is_js_receiver(object.deref_3().base) {
-        let receiver =
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(
-                object,
-            );
+    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
+    if is_js_receiver(object.deref_2().base) {
+        let receiver = cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(object);
         let maybe: Maybe<bool> = if (*key).is_element() {
             JSReceiver::has_own_property(isolate, receiver, (*key).index())
         } else {
@@ -398,19 +384,14 @@ pub unsafe fn runtime_object_has_own_property_impl(
                 .base
                 .base,
         );
-    } else if is_string(object.deref_3().base) {
+    } else if is_string(object.deref_2().base) {
         return TaggedObject::from_tagged_impl(
             ReadOnlyRoots::from_isolate(isolate)
                 .boolean_value(if (*key).is_element() {
                     (*key).index()
                         < String::length(
-                            cast::<
-                                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                                Tagged<String>,
-                                String,
-                                UnionHeapNumberBigInt,
-                            >(object.deref_3())
-                            .arrow(),
+                            cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(object.deref_2())
+                                .arrow(),
                         ) as usize
                 } else {
                     Name::equals(
@@ -424,7 +405,7 @@ pub unsafe fn runtime_object_has_own_property_impl(
                 .base
                 .base,
         );
-    } else if is_null_or_undefined(object.deref_3().base) {
+    } else if is_null_or_undefined(object.deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -445,15 +426,12 @@ pub unsafe fn runtime_has_own_const_data_property(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_own_const_data_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_own_const_data_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_own_const_data_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let property = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -467,9 +445,9 @@ pub unsafe fn runtime_has_own_const_data_property_impl(
         rt::local!(
             it = LookupIterator::construct_with_key_and_lookup_start_object(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_obj),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(js_obj),
                 *key,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(js_obj),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(js_obj),
                 LookupIteratorConfiguration::OWN
             )
         );
@@ -513,13 +491,13 @@ pub unsafe fn runtime_is_dict_property_const_tracking_enabled(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_dict_property_const_tracking_enabled_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_is_dict_property_const_tracking_enabled_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(false).base.base.base)
@@ -530,15 +508,12 @@ pub unsafe fn runtime_add_dictionary_property(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_add_dictionary_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_dictionary_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_add_dictionary_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     let name = DirectHandle::<Name>::from_handle(args.at::<Name>(1));
@@ -570,21 +545,20 @@ pub unsafe fn runtime_add_dictionary_property_impl(
     }
     JSReceiver::set_properties(
         receiver.arrow().arrow().arrow() as *mut JSReceiver,
-        <TaggedUnion<UnionFixedArrayBaseSwissNameDictionary>>::from_tagged::<NameDictionary>(dictionary.deref()),
+        <TaggedUnion<Union3<SwissNameDictionary, FixedArrayBase, PropertyArray>>>::from_tagged::<NameDictionary>(
+            dictionary.deref(),
+        ),
     );
     value.deref_object()
 }
 
 pub unsafe fn runtime_add_private_brand(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_add_private_brand_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_private_brand_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_add_private_brand_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let brand = DirectHandle::<Symbol>::from_handle(args.at::<Symbol>(1));
@@ -593,7 +567,7 @@ pub unsafe fn runtime_add_private_brand_impl(
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_direct_handle_symbol(brand),
             LookupIteratorConfiguration::OWN
         )
@@ -628,7 +602,7 @@ pub unsafe fn runtime_add_private_brand_impl(
         it,
         DirectHandle::<Object>::from_direct_handle_context(context),
         attributes,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         StoreOrigin::MaybeKeyed,
         EnforceDefineSemantics::Set,
     );
@@ -645,23 +619,20 @@ pub unsafe fn runtime_object_create(args_length: i32, args_object: *mut usize, i
     // ES6 section 19.1.2.2 Object.create ( O [ , Properties ] )
     // TODO(verwaest): Support the common cases with precached map directly in
     // an Object.create stub.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_create_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_create_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_create_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_prototype = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let properties = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let mut obj = DirectHandle::<JSObject>::new();
     // 1. If Type(O) is neither Object nor Null, throw a TypeError exception.
-    let mut prototype = DirectHandleNullJSPrototype::new();
+    let mut prototype = DirectHandle::<JSPrototype>::new();
     if !try_cast_object_direct_handle::<
-        Union<JSReceiver, Null>,
+        JSPrototype,
         CastTraitsImpl<JSReceiver>,
         CastTraitsJSReceiver,
         CastTraitsImpl<Null>,
@@ -706,34 +677,31 @@ pub unsafe fn runtime_object_create_impl(
 impl Runtime {
     pub unsafe fn set_object_property_js_any(
         isolate: *mut Isolate,
-        lookup_start_obj: DirectHandle<UnionHeapNumberBigInt>,
+        lookup_start_obj: DirectHandle<JSAny>,
         key: DirectHandle<Object>,
         value: DirectHandle<Object>,
-        maybe_receiver: MaybeDirectHandle<UnionHeapNumberBigInt>,
+        maybe_receiver: MaybeDirectHandle<JSAny>,
         store_origin: StoreOrigin,
         should_throw: Maybe<ShouldThrow>,
     ) -> MaybeDirectHandle<Object> {
-        let mut receiver = DirectHandle::<UnionHeapNumberBigInt>::new();
+        let mut receiver = DirectHandle::<JSAny>::new();
         if !maybe_receiver.to_handle(&raw mut receiver) {
             receiver = lookup_start_obj;
         }
-        if is_null_or_undefined(lookup_start_obj.deref_3().base) {
+        if is_null_or_undefined(lookup_start_obj.deref_2().base) {
             let maybe_property = Object::no_side_effects_to_maybe_string(isolate, key);
             let mut property_name = DirectHandle::<String>::new();
             if maybe_property.to_handle(&raw mut property_name) {
+                Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_2_args::<DirectHandle<JSAny>, DirectHandle<String>, JSAny, String>(Isolate::factory(isolate), MessageTemplate::NonObjectPropertyStoreWithProperty, lookup_start_obj, property_name).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            } else {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_and_args::<
-                            DirectHandle<UnionHeapNumberBigInt>,
-                            DirectHandle<String>,
-                            UnionHeapNumberBigInt,
-                            String,
-                        >(
+                        Factory::new_type_error_with_args::<DirectHandle<JSAny>, JSAny>(
                             Isolate::factory(isolate),
-                            MessageTemplate::NonObjectPropertyStoreWithProperty,
+                            MessageTemplate::NonObjectPropertyStore,
                             lookup_start_obj,
-                            property_name,
                         )
                         .deref()
                         .base
@@ -742,9 +710,6 @@ impl Runtime {
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            } else {
-                Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_args::<DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(Isolate::factory(isolate), MessageTemplate::NonObjectPropertyStore, lookup_start_obj).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
@@ -782,7 +747,7 @@ impl Runtime {
 
     pub unsafe fn set_object_property(
         isolate: *mut Isolate,
-        object: DirectHandle<UnionHeapNumberBigInt>,
+        object: DirectHandle<JSAny>,
         key: DirectHandle<Object>,
         value: DirectHandle<Object>,
         store_origin: StoreOrigin,
@@ -793,7 +758,7 @@ impl Runtime {
             object,
             key,
             value,
-            MaybeDirectHandle::<UnionHeapNumberBigInt>::from_direct_handle(object),
+            MaybeDirectHandle::<JSAny>::from_direct_handle(object),
             store_origin,
             should_throw,
         )
@@ -801,28 +766,25 @@ impl Runtime {
 
     pub unsafe fn define_object_own_property(
         isolate: *mut Isolate,
-        object: DirectHandle<UnionHeapNumberBigInt>,
+        object: DirectHandle<JSAny>,
         key: DirectHandle<Object>,
         value: DirectHandle<Object>,
         store_origin: StoreOrigin,
     ) -> MaybeDirectHandle<Object> {
-        if is_null_or_undefined(object.deref_3().base) {
+        if is_null_or_undefined(object.deref_2().base) {
             let maybe_property = Object::no_side_effects_to_maybe_string(isolate, key);
             let mut property_name = DirectHandle::<String>::new();
             if maybe_property.to_handle(&raw mut property_name) {
+                Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_2_args::<DirectHandle<JSAny>, DirectHandle<String>, JSAny, String>(Isolate::factory(isolate), MessageTemplate::NonObjectPropertyStoreWithProperty, object, property_name).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
+            } else {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_and_args::<
-                            DirectHandle<UnionHeapNumberBigInt>,
-                            DirectHandle<String>,
-                            UnionHeapNumberBigInt,
-                            String,
-                        >(
+                        Factory::new_type_error_with_args::<DirectHandle<JSAny>, JSAny>(
                             Isolate::factory(isolate),
-                            MessageTemplate::NonObjectPropertyStoreWithProperty,
+                            MessageTemplate::NonObjectPropertyStore,
                             object,
-                            property_name,
                         )
                         .deref()
                         .base
@@ -831,9 +793,6 @@ impl Runtime {
                     std::ptr::null_mut::<MessageLocation>(),
                     false,
                 );
-                return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
-            } else {
-                Isolate::throw(isolate, TaggedObject::from_tagged_impl(Factory::new_type_error_with_args::<DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(Isolate::factory(isolate), MessageTemplate::NonObjectPropertyStore, object).deref().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
@@ -875,15 +834,12 @@ pub unsafe fn runtime_internal_set_prototype(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_internal_set_prototype_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_internal_set_prototype_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_internal_set_prototype_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let obj = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let prototype = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -899,13 +855,13 @@ pub unsafe fn runtime_optimize_object_for_adding_multiple_properties(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_optimize_object_for_adding_multiple_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_optimize_object_for_adding_multiple_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -930,15 +886,12 @@ pub unsafe fn runtime_optimize_object_for_adding_multiple_properties_impl(
 }
 
 pub unsafe fn runtime_object_values(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_values_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_values_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_values_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let mut values = DirectHandle::<FixedArray>::new();
@@ -965,15 +918,12 @@ pub unsafe fn runtime_object_values_skip_fast_path(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_values_skip_fast_path_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_values_skip_fast_path_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_values_skip_fast_path_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let mut value = DirectHandle::<FixedArray>::new();
@@ -996,15 +946,12 @@ pub unsafe fn runtime_object_values_skip_fast_path_impl(
 }
 
 pub unsafe fn runtime_object_entries(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_entries_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_entries_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_entries_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let mut entries = DirectHandle::<FixedArray>::new();
@@ -1031,13 +978,13 @@ pub unsafe fn runtime_object_entries_skip_fast_path(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_entries_skip_fast_path_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_object_entries_skip_fast_path_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1062,15 +1009,12 @@ pub unsafe fn runtime_object_entries_skip_fast_path_impl(
 }
 
 pub unsafe fn runtime_object_is_extensible(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_object_is_extensible_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_object_is_extensible_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_object_is_extensible_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let result: Maybe<bool> = if is_js_receiver(object.deref_object()) {
@@ -1079,7 +1023,7 @@ pub unsafe fn runtime_object_is_extensible_impl(
             cast::<DirectHandle<Object>, DirectHandle<JSReceiver>, JSReceiver, Object>(object),
         )
     } else {
-        just_move::<bool>(false)
+        just::<bool>(false)
     };
     maybe_return!(
         result,
@@ -1095,13 +1039,13 @@ pub unsafe fn runtime_js_receiver_prevent_extensions_throw(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_receiver_prevent_extensions_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_receiver_prevent_extensions_throw_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1122,13 +1066,13 @@ pub unsafe fn runtime_js_receiver_prevent_extensions_dont_throw(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_receiver_prevent_extensions_dont_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_receiver_prevent_extensions_dont_throw_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1158,22 +1102,19 @@ pub unsafe fn runtime_js_receiver_get_prototype_of(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_receiver_get_prototype_of_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_js_receiver_get_prototype_of_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_js_receiver_get_prototype_of_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
-    let mut result = DirectHandleNullJSPrototype::new();
+    let mut result = DirectHandle::<JSPrototype>::new();
     if !JSReceiver::get_prototype(isolate, receiver).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    return TaggedObject::from_tagged_impl(result.deref_2().base.base);
+    return TaggedObject::from_tagged_impl(result.deref_3().base.base);
 }
 
 pub unsafe fn runtime_js_receiver_set_prototype_of_throw(
@@ -1181,13 +1122,13 @@ pub unsafe fn runtime_js_receiver_set_prototype_of_throw(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_receiver_set_prototype_of_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_receiver_set_prototype_of_throw_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1205,13 +1146,13 @@ pub unsafe fn runtime_js_receiver_set_prototype_of_dont_throw(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_receiver_set_prototype_of_dont_throw_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_receiver_set_prototype_of_dont_throw_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1234,21 +1175,18 @@ pub unsafe fn runtime_js_receiver_set_prototype_of_dont_throw_impl(
 }
 
 pub unsafe fn runtime_get_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let lookup_start_obj = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let lookup_start_obj = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let mut key_obj = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let mut receiver_obj = lookup_start_obj;
     if args.length() == 3 {
-        receiver_obj = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(2));
+        receiver_obj = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(2));
     }
     // Fast cases for getting named properties of the lookup_start_obj JSObject
     // itself.
@@ -1279,15 +1217,13 @@ pub unsafe fn runtime_get_property_impl(
             index,
         ));
     }
-    if is_js_object(lookup_start_obj.deref_3().base) {
+    if is_js_object(lookup_start_obj.deref_2().base) {
         let lookup_start_object =
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                lookup_start_obj,
-            );
+            cast::<DirectHandle<JSAny>, DirectHandle<JSObject>, JSObject, JSAny>(lookup_start_obj);
         if is_name(key_obj.deref_object())
             && (!is_special_receiver_map(HeapObject::map(
                 lookup_start_object.arrow().arrow().arrow() as *const HeapObject
-            )) || (is_js_global_object(lookup_start_obj.deref_3().base)
+            )) || (is_js_global_object(lookup_start_obj.deref_2().base)
                 && !Map::has_named_interceptor(
                     HeapObject::map(lookup_start_object.arrow().arrow().arrow() as *const HeapObject).arrow(),
                 )))
@@ -1372,7 +1308,7 @@ pub unsafe fn runtime_get_property_impl(
             let mut elements_kind = JSObject::get_elements_kind(lookup_start_object.arrow().arrow().arrow());
             if is_double_elements_kind(elements_kind) {
                 if Smi::to_int(key_obj.deref_object())
-                    >= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+                    >= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                         JSObject::elements(lookup_start_object.arrow().arrow().arrow()).arrow(),
                     )) as i32
                 {
@@ -1385,11 +1321,9 @@ pub unsafe fn runtime_get_property_impl(
                 }
             }
         }
-    } else if is_string(lookup_start_obj.deref_3().base) && is_smi_object(key_obj.deref_object()) {
+    } else if is_string(lookup_start_obj.deref_2().base) && is_smi_object(key_obj.deref_object()) {
         // Fast case for string indexing using [] with a smi index.
-        let str_ = cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<String>, String, UnionHeapNumberBigInt>(
-            lookup_start_obj,
-        );
+        let str_ = cast::<DirectHandle<JSAny>, DirectHandle<String>, String, JSAny>(lookup_start_obj);
         let smi_index = cast::<TaggedObject, TaggedSmi, Smi, Object>(key_obj.deref_object()).value() as u32;
         if smi_index < String::length(str_.arrow().arrow().arrow()) {
             let factory = Isolate::factory(isolate);
@@ -1419,17 +1353,14 @@ pub unsafe fn runtime_get_property_impl(
 }
 
 pub unsafe fn runtime_set_keyed_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_keyed_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_keyed_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_keyed_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     return_result_or_failure!(
@@ -1443,17 +1374,14 @@ pub unsafe fn runtime_define_object_own_property(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_object_own_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_define_object_own_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_define_object_own_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     return_result_or_failure!(
@@ -1463,17 +1391,14 @@ pub unsafe fn runtime_define_object_own_property_impl(
 }
 
 pub unsafe fn runtime_set_named_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_named_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_named_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_named_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let object = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.at::<UnionHeapNumberBigInt>(0));
+    let object = DirectHandle::<JSAny>::from_handle(args.at::<JSAny>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(2));
     return_result_or_failure!(
@@ -1506,20 +1431,17 @@ pub unsafe fn delete_property(
 }
 
 pub unsafe fn runtime_delete_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_delete_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_delete_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_delete_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
     let language_mode = args.smi_value_at(2);
-    delete_property(isolate, object, key, LanguageMode::language_mode((language_mode != 0) as u8))
+    delete_property(isolate, object, key, LanguageMode::from_raw((language_mode != 0) as u8))
 }
 
 pub unsafe fn runtime_shrink_name_dictionary(
@@ -1527,15 +1449,12 @@ pub unsafe fn runtime_shrink_name_dictionary(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shrink_name_dictionary_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_shrink_name_dictionary_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_shrink_name_dictionary_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let dictionary = DirectHandle::<NameDictionary>::from_handle(args.at::<NameDictionary>(0));
     TaggedObject::from_tagged_impl(
@@ -1551,15 +1470,12 @@ pub unsafe fn runtime_shrink_swiss_name_dictionary(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_shrink_swiss_name_dictionary_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_shrink_swiss_name_dictionary_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_shrink_swiss_name_dictionary_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let dictionary = DirectHandle::<SwissNameDictionary>::from_handle(args.at::<SwissNameDictionary>(0));
     TaggedObject::from_tagged_impl(SwissNameDictionary::shrink_direct_handle(isolate, dictionary).deref().base.base)
@@ -1568,15 +1484,12 @@ pub unsafe fn runtime_shrink_swiss_name_dictionary_impl(
 /// ES6 section 12.9.3, operator in.
 pub unsafe fn runtime_has_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES6 section 12.9.3, operator in.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -1585,7 +1498,7 @@ pub unsafe fn runtime_has_property_impl(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_object_object(
+                Factory::new_type_error_with_2_args_object_object(
                     Isolate::factory(isolate),
                     MessageTemplate::InvalidInOperatorUse,
                     key,
@@ -1614,15 +1527,12 @@ pub unsafe fn runtime_has_property_impl(
 }
 
 pub unsafe fn runtime_get_own_property_keys(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_own_property_keys_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_own_property_keys_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_own_property_keys_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let filter_value = args.smi_value_at(1);
@@ -1655,15 +1565,12 @@ pub unsafe fn runtime_get_own_property_keys_impl(
 }
 
 pub unsafe fn runtime_to_fast_properties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_fast_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_fast_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_fast_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     if is_js_object(object.deref_object()) && !is_js_global_object(object.deref_object()) {
@@ -1677,15 +1584,12 @@ pub unsafe fn runtime_to_fast_properties_impl(
 }
 
 pub unsafe fn runtime_allocate_heap_number(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_allocate_heap_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_allocate_heap_number_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_allocate_heap_number_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::new_heap_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 0.0)
@@ -1696,15 +1600,12 @@ pub unsafe fn runtime_allocate_heap_number_impl(
 }
 
 pub unsafe fn runtime_new_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_new_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_new_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let new_target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(1));
@@ -1723,15 +1624,12 @@ pub unsafe fn runtime_new_object_impl(
 }
 
 pub unsafe fn runtime_get_derived_map(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_derived_map_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_derived_map_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_derived_map_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     let new_target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(1));
@@ -1756,13 +1654,13 @@ pub unsafe fn runtime_complete_inobject_slack_tracking_for_map(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_complete_inobject_slack_tracking_for_map_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_complete_inobject_slack_tracking_for_map_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1772,15 +1670,12 @@ pub unsafe fn runtime_complete_inobject_slack_tracking_for_map_impl(
 }
 
 pub unsafe fn runtime_try_migrate_instance(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_try_migrate_instance_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_try_migrate_instance_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_try_migrate_instance_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let js_object = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     // It could have been a DCHECK but we call this function directly from tests.
@@ -1802,13 +1697,13 @@ pub unsafe fn runtime_try_migrate_instance_and_mark_map_as_migration_target(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_try_migrate_instance_and_mark_map_as_migration_target_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_try_migrate_instance_and_mark_map_as_migration_target_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1841,13 +1736,13 @@ pub unsafe fn runtime_define_accessor_property_unchecked(
     // Steps 9c & 12 - replace an existing data property with an accessor property.
     // Step 12 - update an existing accessor property with an accessor or generic
     //           descriptor.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_accessor_property_unchecked_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_define_accessor_property_unchecked_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1866,15 +1761,12 @@ pub unsafe fn runtime_define_accessor_property_unchecked_impl(
 }
 
 pub unsafe fn runtime_set_function_name(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_function_name_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_function_name_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_function_name_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let name = DirectHandle::<Name>::from_handle(args.at::<Name>(1));
@@ -1899,13 +1791,13 @@ pub unsafe fn runtime_define_keyed_own_property_in_literal(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_keyed_own_property_in_literal_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_define_keyed_own_property_in_literal_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -1944,7 +1836,7 @@ pub unsafe fn runtime_define_keyed_own_property_in_literal_impl(
             }
         }
     }
-    let flags = <Flags<DefineKeyedOwnPropertyInLiteralFlag, i32>>::with_mask(flag);
+    let flags = DefineKeyedOwnPropertyInLiteralFlags::with_mask(flag);
     if bitand_4::<DefineKeyedOwnPropertyInLiteralFlag, i32>(flags, DefineKeyedOwnPropertyInLiteralFlag::SetFunctionName)
         .to_i32()
         != 0
@@ -1970,9 +1862,9 @@ pub unsafe fn runtime_define_keyed_own_property_in_literal_impl(
     rt::local!(
         it = LookupIterator::construct_with_key_and_lookup_start_object(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
             *key,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
             LookupIteratorConfiguration::OWN
         )
     );
@@ -1980,7 +1872,7 @@ pub unsafe fn runtime_define_keyed_own_property_in_literal_impl(
         it,
         value,
         NONE,
-        just_move::<ShouldThrow>(ShouldThrow::DontThrow),
+        just::<ShouldThrow>(ShouldThrow::DontThrow),
         AccessorInfoHandling::DONT_FORCE_FIELD,
         EnforceDefineSemantics::Set,
         StoreOrigin::Named,
@@ -2000,15 +1892,12 @@ pub unsafe fn runtime_has_fast_packed_elements(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_fast_packed_elements_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_fast_packed_elements_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_fast_packed_elements_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let obj = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(args.index(0));
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate)
@@ -2020,15 +1909,12 @@ pub unsafe fn runtime_has_fast_packed_elements_impl(
 }
 
 pub unsafe fn runtime_is_js_receiver(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_js_receiver_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_js_receiver_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_js_receiver_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let obj = args.index(0);
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate).boolean_value(is_js_receiver(obj)).base.base.base,
@@ -2036,15 +1922,12 @@ pub unsafe fn runtime_is_js_receiver_impl(
 }
 
 pub unsafe fn runtime_get_function_name(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_function_name_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_function_name_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_function_name_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let function = DirectHandle::<JSFunction>::from_handle(args.at::<JSFunction>(0));
     TaggedObject::from_tagged_impl(JSFunction::get_name(isolate, function).deref().base.base)
@@ -2055,13 +1938,13 @@ pub unsafe fn runtime_define_getter_property_unchecked(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_getter_property_unchecked_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_define_getter_property_unchecked_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2090,7 +1973,7 @@ pub unsafe fn runtime_define_getter_property_unchecked_impl(
         ) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             getter_map.deref(),
             HeapObject::map(getter.arrow().arrow().arrow() as *const HeapObject),
         );
@@ -2113,15 +1996,12 @@ pub unsafe fn runtime_define_getter_property_unchecked_impl(
 }
 
 pub unsafe fn runtime_set_data_properties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_data_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_data_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_data_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let source = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -2144,15 +2024,12 @@ pub unsafe fn runtime_set_data_properties_impl(
 }
 
 pub unsafe fn runtime_copy_data_properties(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_copy_data_properties_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_copy_data_properties_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_copy_data_properties_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<JSObject>::from_handle(args.at::<JSObject>(0));
     let source = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -2179,13 +2056,13 @@ pub unsafe fn runtime_copy_data_properties_with_excluded_properties_on_stack(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_copy_data_properties_with_excluded_properties_on_stack_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_copy_data_properties_with_excluded_properties_on_stack_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2199,8 +2076,9 @@ pub unsafe fn runtime_copy_data_properties_with_excluded_properties_on_stack_imp
     if is_null_or_undefined(source.deref_object()) {
         return ErrorUtils::throw_load_from_null_or_undefined(isolate, source, MaybeDirectHandle::<Object>::new());
     }
-    rt::object!(
-        excluded_properties = DirectHandleVector::<Object>::construct(isolate, excluded_property_count as usize)
+    rt::scoped!(
+        DirectHandleVector<Object>,
+        excluded_properties = DirectHandleVector::<Object>::new_isolate(isolate, excluded_property_count as usize)
     );
     for i in 0..excluded_property_count {
         // Because the excluded properties on stack is from high address
@@ -2217,14 +2095,15 @@ pub unsafe fn runtime_copy_data_properties_with_excluded_properties_on_stack_imp
                 &raw mut property_num,
             )
         {
-            property = Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(
-                FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    property_num,
-                ),
-            );
+            property = Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_uint::<
+                Isolate,
+                { AllocationType::Young as u8 },
+            >(
+                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                property_num,
+            ));
         }
-        *DirectHandleVector::<Object>::index(excluded_properties, i as usize) =
+        *DirectHandleVector::<Object>::index_mut(&raw mut excluded_properties, i as usize) =
             DirectHandle::<Object>::from_handle(property);
     }
     let target = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
@@ -2240,8 +2119,8 @@ pub unsafe fn runtime_copy_data_properties_with_excluded_properties_on_stack_imp
             source,
             PropertiesEnumerationMode::PropertyAdditionOrder,
             Vector::<DirectHandle<Object>>::with_data(
-                DirectHandleVector::<Object>::data(excluded_properties),
-                DirectHandleVector::<Object>::size(excluded_properties)
+                DirectHandleVector::<Object>::data_mut(&raw mut excluded_properties),
+                DirectHandleVector::<Object>::size(&raw const excluded_properties)
             ),
             false
         ),
@@ -2255,13 +2134,13 @@ pub unsafe fn runtime_define_setter_property_unchecked(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_define_setter_property_unchecked_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_define_setter_property_unchecked_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2290,7 +2169,7 @@ pub unsafe fn runtime_define_setter_property_unchecked_impl(
         ) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
-        let _cmp = cmp_eq_impl_tagged_tagged::<Map, Map>(
+        let _cmp = cmp_eq_impl_tagged::<Map, Map>(
             setter_map.deref(),
             HeapObject::map(setter.arrow().arrow().arrow() as *const HeapObject),
         );
@@ -2313,49 +2192,40 @@ pub unsafe fn runtime_define_setter_property_unchecked_impl(
 }
 
 pub unsafe fn runtime_to_object(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     // Runtime call is implemented in InterpreterIntrinsics and lowered in
     // JSIntrinsicLowering.
     unreachable!()
 }
 
 pub unsafe fn runtime_to_number(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_number_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_number_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let input = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
-    let mut result = DirectHandleHeapNumber::new();
+    let mut result = DirectHandle::<Number>::new();
     if !Object::to_number_object_direct_handle(isolate, input).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    return result.deref_3().base;
+    return result.deref_2().base;
 }
 
 pub unsafe fn runtime_to_numeric(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_numeric_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_numeric_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_numeric_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let input = args.at::<Object>(0);
     let mut result = Handle::<Object>::new();
@@ -2366,15 +2236,12 @@ pub unsafe fn runtime_to_numeric_impl(
 }
 
 pub unsafe fn runtime_to_length(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_length_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_length_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_length_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let input = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let mut result = Handle::<Object>::new();
@@ -2385,30 +2252,24 @@ pub unsafe fn runtime_to_length_impl(
 }
 
 pub unsafe fn runtime_to_string(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_string_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_string_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_string_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let input = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     return_result_or_failure_2!(Object::to_string_object_direct_handle(isolate, input), isolate);
 }
 
 pub unsafe fn runtime_to_name(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_to_name_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_to_name_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_to_name_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let input = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let mut result = DirectHandle::<Name>::new();
@@ -2423,15 +2284,12 @@ pub unsafe fn runtime_has_in_prototype_chain(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_in_prototype_chain_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_in_prototype_chain_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_in_prototype_chain_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let prototype = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -2459,15 +2317,12 @@ pub unsafe fn runtime_create_iter_result_object(
     isolate: *mut Isolate,
 ) -> usize {
     // ES6 section 7.4.7 CreateIterResultObject ( value, done )
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_iter_result_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_iter_result_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_iter_result_object_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = DirectHandle::<Object>::from_handle(args.at::<Object>(0));
     let done = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -2484,15 +2339,12 @@ pub unsafe fn runtime_create_iter_result_object_impl(
 }
 
 pub unsafe fn runtime_create_data_property(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_data_property_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_data_property_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_data_property_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let o = DirectHandle::<JSReceiver>::from_handle(args.at::<JSReceiver>(0));
     let key = DirectHandle::<Object>::from_handle(args.at::<Object>(1));
@@ -2508,7 +2360,7 @@ pub unsafe fn runtime_create_data_property_impl(
             o,
             *lookup_key,
             value,
-            just_move::<ShouldThrow>(ShouldThrow::ThrowOnError)
+            just::<ShouldThrow>(ShouldThrow::ThrowOnError)
         ),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
@@ -2520,13 +2372,13 @@ pub unsafe fn runtime_set_own_property_ignore_attributes(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_own_property_ignore_attributes_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_set_own_property_ignore_attributes_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2552,13 +2404,13 @@ pub unsafe fn runtime_get_own_property_descriptor_object(
     isolate: *mut Isolate,
 ) -> usize {
     // Returns a PropertyDescriptorObject (property-descriptor-object.h)
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_own_property_descriptor_object_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_get_own_property_descriptor_object_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -2619,7 +2471,7 @@ pub unsafe fn collect_private_methods_and_accessors_from_context(
     desc: DirectHandle<String>,
     brand: Handle<Object>,
     is_static_flag: IsStaticFlag,
-    results: *mut VectorPrivateMember,
+    results: *mut vector<PrivateMember, allocator<PrivateMember>>,
 ) {
     let scope_info =
         DirectHandle::<ScopeInfo>::with_object(Context::scope_info(context.arrow().arrow().arrow()), isolate);
@@ -2639,7 +2491,7 @@ pub unsafe fn collect_private_methods_and_accessors_from_context(
         Context::get_no_cell(context.arrow().arrow().arrow(), context_index),
         isolate,
     );
-    VectorPrivateMember::push_back_move_move_2(
+    vector::<PrivateMember, allocator<PrivateMember>>::push_back_move_4(
         results,
         &mut PrivateMember {
             type_: if matches!(lookup_result.mode, VariableMode::PrivateMethod) {
@@ -2657,7 +2509,7 @@ pub unsafe fn collect_private_members_from_receiver(
     isolate: *mut Isolate,
     receiver: DirectHandle<JSReceiver>,
     desc: DirectHandle<String>,
-    results: *mut VectorPrivateMember,
+    results: *mut vector<PrivateMember, allocator<PrivateMember>>,
 ) -> Maybe<bool> {
     let key_filter = PRIVATE_NAMES_ONLY;
     let mut keys = DirectHandle::<FixedArray>::new();
@@ -2698,8 +2550,8 @@ pub unsafe fn collect_private_members_from_receiver(
             );
         }
     }
-    let keys_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-        keys.arrow().arrow().arrow() as *const FixedArrayBase,
+    let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+        keys.arrow().arrow().arrow() as *const FixedArrayBase
     ));
     for i in 0..keys_len {
         let obj_key = DirectHandle::<Object>::with_object_object(
@@ -2717,7 +2569,7 @@ pub unsafe fn collect_private_members_from_receiver(
         let mut value = Handle::<Object>::new();
         if !Object::get_property_isolate(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
             DirectHandle::<Name>::from_handle_symbol(symbol),
         )
         .to(&raw mut value)
@@ -2739,13 +2591,13 @@ pub unsafe fn collect_private_members_from_receiver(
             );
         } else {
             let symbol_desc = DirectHandle::<String>::with_object(
-                cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(Symbol::description(
-                    symbol.arrow().arrow(),
-                )),
+                cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
+                    Symbol::description(symbol.arrow().arrow()),
+                ),
                 isolate,
             );
             if String::equals(symbol_desc.arrow().arrow().arrow(), desc.deref()) {
-                VectorPrivateMember::push_back_move_move_2(
+                vector::<PrivateMember, allocator<PrivateMember>>::push_back_move_4(
                     results,
                     &mut PrivateMember {
                         type_: PrivateMemberType::PrivateField,
@@ -2756,7 +2608,7 @@ pub unsafe fn collect_private_members_from_receiver(
             }
         }
     }
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 pub unsafe fn find_private_members_from_receiver(
@@ -2766,9 +2618,9 @@ pub unsafe fn find_private_members_from_receiver(
     not_found_message: MessageTemplate,
     result: *mut PrivateMember,
 ) -> Maybe<bool> {
-    rt::scoped!(VectorPrivateMember, results = VectorPrivateMember::new());
+    rt::scoped!(vector<PrivateMember, allocator<PrivateMember>>, results = vector::<PrivateMember, allocator<PrivateMember>>::new());
     maybe_return!(collect_private_members_from_receiver(isolate, receiver, desc, &raw mut results), nothing_bool());
-    if VectorPrivateMember::empty(&raw const results) {
+    if vector::<PrivateMember, allocator<PrivateMember>>::empty(&raw const results) {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -2785,7 +2637,7 @@ pub unsafe fn find_private_members_from_receiver(
             false,
         );
         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
-    } else if VectorPrivateMember::size(&raw const results) > 1 {
+    } else if vector::<PrivateMember, allocator<PrivateMember>>::size(&raw const results) > 1 {
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -2803,8 +2655,8 @@ pub unsafe fn find_private_members_from_receiver(
         );
         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
     }
-    *result = *VectorPrivateMember::index(&raw mut results, 0);
-    just_move::<bool>(true)
+    *result = *vector::<PrivateMember, allocator<PrivateMember>>::index_mut(&raw mut results, 0);
+    just::<bool>(true)
 }
 
 impl Runtime {
@@ -2813,9 +2665,9 @@ impl Runtime {
         receiver: DirectHandle<JSReceiver>,
         desc: DirectHandle<String>,
     ) -> MaybeDirectHandle<Object> {
-        rt::scoped!(VectorPrivateMember, results = VectorPrivateMember::new());
+        rt::scoped!(vector<PrivateMember, allocator<PrivateMember>>, results = vector::<PrivateMember, allocator<PrivateMember>>::new());
         maybe_return_null!(collect_private_members_from_receiver(isolate, receiver, desc, &raw mut results));
-        if VectorPrivateMember::size(&raw const results) > 1 {
+        if vector::<PrivateMember, allocator<PrivateMember>>::size(&raw const results) > 1 {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
@@ -2835,7 +2687,7 @@ impl Runtime {
         }
         MaybeDirectHandle::from_handle::<Boolean>(FactoryBase::<Factory>::to_boolean(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            !VectorPrivateMember::empty(&raw const results),
+            !vector::<PrivateMember, allocator<PrivateMember>>::empty(&raw const results),
         ))
     }
 
@@ -2913,7 +2765,7 @@ impl Runtime {
                 let symbol = cast::<Handle<Object>, Handle<Symbol>, Symbol, Object>(result.brand_or_field_symbol);
                 return MaybeDirectHandle::from_maybe_handle(Object::set_property_isolate(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
                     DirectHandle::<Name>::from_handle_symbol(symbol),
                     value,
                     StoreOrigin::MaybeKeyed,
@@ -2979,15 +2831,12 @@ impl Runtime {
 }
 
 pub unsafe fn runtime_has_private_member(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_has_private_member_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_has_private_member_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_has_private_member_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(chromium:1381806) support specifying scopes, or selecting the right
     // one from the conflicting names.
@@ -3006,7 +2855,7 @@ pub unsafe fn runtime_has_private_member_impl(
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_object_string(
+            Factory::new_type_error_with_2_args_object_string(
                 Isolate::factory(isolate),
                 MessageTemplate::InvalidInOperatorUse,
                 desc,
@@ -3022,15 +2871,12 @@ pub unsafe fn runtime_has_private_member_impl(
 }
 
 pub unsafe fn runtime_get_private_member(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_get_private_member_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_get_private_member_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_get_private_member_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(chromium:1381806) support specifying scopes, or selecting the right
     // one from the conflicting names.
@@ -3049,7 +2895,7 @@ pub unsafe fn runtime_get_private_member_impl(
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_object_string(
+            Factory::new_type_error_with_2_args_object_string(
                 Isolate::factory(isolate),
                 MessageTemplate::NonObjectPrivateNameAccess,
                 desc,
@@ -3065,15 +2911,12 @@ pub unsafe fn runtime_get_private_member_impl(
 }
 
 pub unsafe fn runtime_set_private_member(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_private_member_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_private_member_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_private_member_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // TODO(chromium:1381806) support specifying scopes, or selecting the right
     // one from the conflicting names.
@@ -3094,7 +2937,7 @@ pub unsafe fn runtime_set_private_member_impl(
     return Isolate::throw(
         isolate,
         TaggedObject::from_tagged_impl(
-            Factory::new_type_error_with_args_and_args_object_string(
+            Factory::new_type_error_with_2_args_object_string(
                 Isolate::factory(isolate),
                 MessageTemplate::NonObjectPrivateNameAccess,
                 desc,
@@ -3110,30 +2953,24 @@ pub unsafe fn runtime_set_private_member_impl(
 }
 
 pub unsafe fn runtime_load_private_setter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_private_setter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_private_setter_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_load_private_setter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let pair = DirectHandle::<AccessorPair>::from_handle(args.at::<AccessorPair>(0));
     AccessorPair::setter(pair.arrow().arrow().arrow())
 }
 
 pub unsafe fn runtime_load_private_getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_private_getter_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_private_getter_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_load_private_getter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let pair = DirectHandle::<AccessorPair>::from_handle(args.at::<AccessorPair>(0));
     AccessorPair::getter(pair.arrow().arrow().arrow())
@@ -3144,15 +2981,12 @@ pub unsafe fn runtime_create_private_accessors(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_create_private_accessors_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_create_private_accessors_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_create_private_accessors_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let pair = DirectHandle::<AccessorPair>::from_handle(FactoryBase::<Factory>::new_accessor_pair(Isolate::factory(
         isolate,
@@ -3167,15 +3001,12 @@ pub unsafe fn runtime_create_private_accessors_impl(
 pub unsafe fn runtime_swiss_table_allocate(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_allocate_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_allocate_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_allocate_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let at_least_space_for = args.smi_value_at(0);
     TaggedObject::from_tagged_impl(
@@ -3195,15 +3026,12 @@ pub unsafe fn runtime_swiss_table_allocate_impl(
 pub unsafe fn runtime_swiss_table_add(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_add_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_add_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_add_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = DirectHandle::<SwissNameDictionary>::from_handle(args.at::<SwissNameDictionary>(0));
     let key = DirectHandle::<Name>::from_handle(args.at::<Name>(1));
@@ -3233,15 +3061,12 @@ pub unsafe fn runtime_swiss_table_find_entry(
 ) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_find_entry_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_find_entry_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_find_entry_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let key = cast::<TaggedObject, Tagged<Name>, Name, Object>(args.index(1));
@@ -3256,15 +3081,12 @@ pub unsafe fn runtime_swiss_table_find_entry_impl(
 pub unsafe fn runtime_swiss_table_update(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_update_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_update_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_update_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let index = InternalIndex::new(args.smi_value_at(1) as usize);
@@ -3280,15 +3102,12 @@ pub unsafe fn runtime_swiss_table_update_impl(
 pub unsafe fn runtime_swiss_table_delete(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_delete_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_delete_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_delete_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = DirectHandle::<SwissNameDictionary>::from_handle(args.at::<SwissNameDictionary>(0));
     let index = InternalIndex::new(args.smi_value_at(1) as usize);
@@ -3302,15 +3121,12 @@ pub unsafe fn runtime_swiss_table_delete_impl(
 pub unsafe fn runtime_swiss_table_equals(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_equals_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_equals_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_equals_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let other = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
@@ -3328,15 +3144,12 @@ pub unsafe fn runtime_swiss_table_elements_count(
 ) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_elements_count_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_elements_count_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_elements_count_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     TaggedObject::from_tagged_impl(Smi::from_int(SwissNameDictionary::number_of_elements(table.arrow()) as i32).base)
@@ -3347,15 +3160,12 @@ pub unsafe fn runtime_swiss_table_elements_count_impl(
 pub unsafe fn runtime_swiss_table_key_at(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_key_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_key_at_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_key_at_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let index = InternalIndex::new(args.smi_value_at(1) as usize);
@@ -3367,15 +3177,12 @@ pub unsafe fn runtime_swiss_table_key_at_impl(
 pub unsafe fn runtime_swiss_table_value_at(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_value_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_value_at_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_value_at_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let index = InternalIndex::new(args.smi_value_at(1) as usize);
@@ -3391,15 +3198,12 @@ pub unsafe fn runtime_swiss_table_details_at(
 ) -> usize {
     // TODO(v8:11330) This is only here while the CSA/Torque implementation of
     // SwissNameDictionary is work in progress.
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_swiss_table_details_at_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_swiss_table_details_at_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_swiss_table_details_at_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let table = cast::<TaggedObject, Tagged<SwissNameDictionary>, SwissNameDictionary, Object>(args.index(0));
     let index = InternalIndex::new(args.smi_value_at(1) as usize);
@@ -3412,13 +3216,13 @@ pub unsafe fn runtime_iterable_to_list_with_interceptor(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_iterable_to_list_with_interceptor_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_iterable_to_list_with_interceptor_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -3436,19 +3240,17 @@ pub unsafe fn runtime_iterable_to_list_with_interceptor_impl(
     let result = PropertyCallbackArguments::call_indexed_iterable_to_list(arguments, isolate, interceptor);
     // An exception was thrown in the interceptor. Propagate.
     return_failure_if_exception_detector!(isolate);
-    check!(is_js_array(result.deref_3().base), c"IsJSArray(*result)");
+    check!(is_js_array(result.deref_2().base), c"IsJSArray(*result)");
     // TODO(ishell): array with dictionary elements is likely too big to be
     // handled by spread operator anyway.
     check!(
         JSObject::has_fast_elements(
-            cast::<DirectHandle<UnionHeapNumberBigInt>, DirectHandle<JSArray>, JSArray, UnionHeapNumberBigInt>(result)
-                .arrow()
-                .arrow()
-                .arrow() as *const JSObject
+            cast::<DirectHandle<JSAny>, DirectHandle<JSArray>, JSArray, JSAny>(result).arrow().arrow().arrow()
+                as *const JSObject
         ),
         c"Cast<JSArray>(result)->HasFastElements()"
     );
-    result.deref_3().base
+    result.deref_2().base
 }
 
 pub unsafe fn runtime_check_fast_iterable_to_list_prototype(
@@ -3456,13 +3258,13 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_check_fast_iterable_to_list_prototype_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -3479,7 +3281,7 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
     }
     let prototype = DirectHandle::<JSObject>::with_object(
-        cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(Map::prototype(
+        cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(Map::prototype(
             map.arrow().arrow().arrow() as *const Map,
         )),
         isolate,
@@ -3500,7 +3302,7 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
         rt::local!(
             it_iterator = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(prototype),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(prototype),
                 iterator_symbol,
                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
             )
@@ -3512,7 +3314,7 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
         }
         let iterator_val = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(
             it_iterator,
-            StrongAlias::<AllowAllocationTag, bool>::from_move(true),
+            AllowAllocation::new(true),
         ));
         if !is_js_function(iterator_val.deref_object()) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).false_value().base.base.base);
@@ -3533,7 +3335,7 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
         rt::local!(
             it_length = LookupIterator::construct(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(prototype),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(prototype),
                 DirectHandle::<Name>::from_direct_handle(length_string),
                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
             )
@@ -3593,11 +3395,12 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
     let proto_template =
         cast::<DirectHandle<Object>, DirectHandle<ObjectTemplateInfo>, ObjectTemplateInfo, Object>(proto_template_obj);
     let mut found_matching_length_getter = false;
-    let properties = cast::<TaggedArrayListUnion, Tagged<ArrayList>, ArrayList, Union<ArrayList, Undefined>>(
-        TemplateInfoWithProperties::property_list(
-            proto_template.arrow().arrow().arrow() as *const TemplateInfoWithProperties
-        ),
-    );
+    let properties =
+        cast::<TaggedUnion<Union<ArrayList, Undefined>>, Tagged<ArrayList>, ArrayList, Union<ArrayList, Undefined>>(
+            TemplateInfoWithProperties::property_list(
+                proto_template.arrow().arrow().arrow() as *const TemplateInfoWithProperties
+            ),
+        );
     // The properties list consists of tuples describing each property:
     //  - <name, property details, property value> (data property),
     //  - <name, property details, getter, setter> (accessor property),
@@ -3607,13 +3410,16 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
     let properties_length = ArrayList::length(properties.arrow());
     let mut i: i32 = 0;
     while i < properties_length {
-        let name = cast::<TaggedObject, Tagged<Name>, Name, Object>(TaggedArrayBaseArrayList::get(
-            properties.arrow() as *const TaggedArrayBaseArrayList,
-            i as u32,
-        ));
+        let name =
+            cast::<TaggedObject, Tagged<Name>, Name, Object>(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                properties.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                i as u32,
+            ));
         i += 1;
-        let intrinsic_marker_or_details =
-            TaggedArrayBaseArrayList::get(properties.arrow() as *const TaggedArrayBaseArrayList, i as u32);
+        let intrinsic_marker_or_details = TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+            properties.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+            i as u32,
+        );
         i = i.wrapping_add(1);
         if is_smi_object(intrinsic_marker_or_details) {
             let details =
@@ -3623,8 +3429,10 @@ pub unsafe fn runtime_check_fast_iterable_to_list_prototype_impl(
                 i = i.wrapping_add(1); // skip value
             } else {
                 // This is an accessor property.
-                let getter =
-                    TaggedArrayBaseArrayList::get(properties.arrow() as *const TaggedArrayBaseArrayList, i as u32);
+                let getter = TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    properties.arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                    i as u32,
+                );
                 i = i.wrapping_add(1);
                 i = i.wrapping_add(1); // skip setter
                 if name.base.base.eq(length_string.deref().base.base) {

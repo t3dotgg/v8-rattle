@@ -5,8 +5,8 @@
 //
 // From src/wasm/code-space-access.cc, src/wasm/code-space-access.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
+use crate::include::v8_maybe::Destroy;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 
 /// Within the scope, the code space is writable (and for Apple M1 also not
@@ -43,10 +43,7 @@ impl CodeSpaceWriteScope {
     pub unsafe fn destroy(this: *mut Self) { RwxMemoryWriteScope::destroy(&raw mut (*this).rwx_write_scope); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CodeSpaceWriteScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeSpaceWriteScope::destroy(this) }
-}
+rt::forward!(CodeSpaceWriteScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for CodeSpaceWriteScope {
     #[inline(always)]
@@ -59,7 +56,4 @@ impl CodeSpaceWriteScope {
     }
 }
 
-impl Construct for CodeSpaceWriteScope {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { CodeSpaceWriteScope::construct(this) }
-}
+rt::forward!(CodeSpaceWriteScope as Construct: construct(this: *mut Self) = Self::construct);

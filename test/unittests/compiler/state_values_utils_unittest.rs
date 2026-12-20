@@ -11,8 +11,8 @@ use crate::lib::memory::{
     UniquePtrStateValuesIteratorTestSimpleIterationTest, UniquePtrStateValuesIteratorTestTreeFromVectorTest,
     UniquePtrStateValuesIteratorTestTreeFromVectorWithLivenessTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, SparseInputMask};
@@ -23,13 +23,13 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::state_values_utils::{StateValuesAccess, StateValuesAccessIterator, StateValuesCache};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::NodeVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::is_int32_constant;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_state_values_iterator_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -41,7 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -60,12 +60,12 @@ impl StateValuesIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GraphTest::construct(this as *mut GraphTest, 3);
-        *(this as *mut *const rt::Table) = &raw const STATE_VALUES_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn state_values_from_vector(this: *mut Self, nodes: *mut ZoneVector<*mut Node>) -> *mut Node {
-        let count = ZoneVector::<*mut Node>::size(nodes) as i32;
+    pub unsafe fn state_values_from_vector(this: *mut Self, nodes: *mut NodeVector) -> *mut Node {
+        let count = NodeVector::size(nodes) as i32;
         TFGraph::new_node_with_input_count(
             GraphTest::graph(this as *mut GraphTest),
             CommonOperatorBuilder::state_values(
@@ -74,7 +74,7 @@ impl StateValuesIteratorTest {
                 SparseInputMask::dense(),
             ),
             count,
-            if count == 0 { std::ptr::null_mut::<*mut Node>() } else { ZoneVector::<*mut Node>::front(nodes) },
+            if count == 0 { std::ptr::null_mut::<*mut Node>() } else { NodeVector::front_mut(nodes) },
             false,
         )
     }
@@ -116,15 +116,10 @@ pub struct StateValuesIteratorTestSimpleIterationTest {
 
 impl StateValuesIteratorTestSimpleIterationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        ));
+        let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let count: i32 = 10;
         for i in 0..count {
-            ZoneVector::<*mut Node>::push_back_move(
-                &raw mut inputs,
-                &mut GraphTest::int32_constant(this as *mut GraphTest, i),
-            );
+            NodeVector::push_back(&raw mut inputs, &mut GraphTest::int32_constant(this as *mut GraphTest, i));
         }
         let state_values =
             StateValuesIteratorTest::state_values_from_vector(this as *mut StateValuesIteratorTest, &raw mut inputs);
@@ -151,7 +146,7 @@ impl StateValuesIteratorTestSimpleIterationTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_3.live(), c"node.node".as_ptr(), &raw const node.node);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -209,45 +204,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestSimpleIterationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SimpleIteration".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                30,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                30,
-            ),
-            UniquePtrStateValuesIteratorTestSimpleIterationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestSimpleIterationTest>>(TestFactoryImplVtable::<StateValuesIteratorTestSimpleIterationTest>::new_state_values_iterator_test_simple_iteration_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleIteration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 30), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 30), UniquePtrStateValuesIteratorTestSimpleIterationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestSimpleIterationTest>, UniquePtrStateValuesIteratorTestSimpleIterationTest>(TestFactoryImpl::<StateValuesIteratorTestSimpleIterationTest>::new_state_values_iterator_test_simple_iteration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -255,8 +212,7 @@ impl StateValuesIteratorTestSimpleIterationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_SIMPLE_ITERATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_SIMPLE_ITERATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -300,9 +256,7 @@ pub struct StateValuesIteratorTestEmptyIterationTest {
 
 impl StateValuesIteratorTestEmptyIterationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        ));
+        let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let state_values =
             StateValuesIteratorTest::state_values_from_vector(this as *mut StateValuesIteratorTest, &raw mut inputs);
         let mut empty = true;
@@ -325,20 +279,16 @@ impl StateValuesIteratorTestEmptyIterationTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/state-values-utils-unittest.cc"),
                         54,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -360,45 +310,7 @@ pub static STATE_VALUES_ITERATOR_TEST_EMPTY_ITERATION_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_state_values_iterator_test_empty_iteration_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_EMPTY_ITERATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestEmptyIterationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"EmptyIteration".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                46,
-            ),
-            UniquePtrStateValuesIteratorTestEmptyIterationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestEmptyIterationTest>>(TestFactoryImplVtable::<StateValuesIteratorTestEmptyIterationTest>::new_state_values_iterator_test_empty_iteration_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyIteration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 46), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 46), UniquePtrStateValuesIteratorTestEmptyIterationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestEmptyIterationTest>, UniquePtrStateValuesIteratorTestEmptyIterationTest>(TestFactoryImpl::<StateValuesIteratorTestEmptyIterationTest>::new_state_values_iterator_test_empty_iteration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -406,8 +318,7 @@ impl StateValuesIteratorTestEmptyIterationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_EMPTY_ITERATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_EMPTY_ITERATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -451,26 +362,22 @@ pub struct StateValuesIteratorTestNestedIterationTest {
 
 impl StateValuesIteratorTestNestedIterationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        ));
+        let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let mut count: i32 = 0;
         for i in 0..8i32 {
             if i == 2 {
                 // Single nested in index 2.
                 let mut nested_inputs =
-                    ZoneVector::<*mut Node>::new(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-                    ));
+                    NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
                 for _ in 0..8i32 {
                     let v = count;
                     count = v.wrapping_add(1);
-                    ZoneVector::<*mut Node>::push_back_move(
+                    NodeVector::push_back(
                         &raw mut nested_inputs,
                         &mut GraphTest::int32_constant(this as *mut GraphTest, v),
                     );
                 }
-                ZoneVector::<*mut Node>::push_back_move(
+                NodeVector::push_back(
                     &raw mut inputs,
                     &mut StateValuesIteratorTest::state_values_from_vector(
                         this as *mut StateValuesIteratorTest,
@@ -480,25 +387,21 @@ impl StateValuesIteratorTestNestedIterationTest {
             } else if i == 5 {
                 // Double nested at index 5.
                 let mut nested_inputs =
-                    ZoneVector::<*mut Node>::new(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-                    ));
+                    NodeVector::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
                 for j in 0..8i32 {
                     if j == 7 {
-                        let mut doubly_nested_inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<
-                            WithInternalIsolateMixinTestWithContext,
-                        >::zone(
-                            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+                        let mut doubly_nested_inputs = NodeVector::new(TestWithNativeContextAndZone::zone(
+                            this as *mut TestWithNativeContextAndZone,
                         ));
                         for _ in 0..2i32 {
                             let v = count;
                             count = v.wrapping_add(1);
-                            ZoneVector::<*mut Node>::push_back_move(
+                            NodeVector::push_back(
                                 &raw mut doubly_nested_inputs,
                                 &mut GraphTest::int32_constant(this as *mut GraphTest, v),
                             );
                         }
-                        ZoneVector::<*mut Node>::push_back_move(
+                        NodeVector::push_back(
                             &raw mut nested_inputs,
                             &mut StateValuesIteratorTest::state_values_from_vector(
                                 this as *mut StateValuesIteratorTest,
@@ -508,13 +411,13 @@ impl StateValuesIteratorTestNestedIterationTest {
                     } else {
                         let v = count;
                         count = v.wrapping_add(1);
-                        ZoneVector::<*mut Node>::push_back_move(
+                        NodeVector::push_back(
                             &raw mut nested_inputs,
                             &mut GraphTest::int32_constant(this as *mut GraphTest, v),
                         );
                     }
                 }
-                ZoneVector::<*mut Node>::push_back_move(
+                NodeVector::push_back(
                     &raw mut inputs,
                     &mut StateValuesIteratorTest::state_values_from_vector(
                         this as *mut StateValuesIteratorTest,
@@ -524,10 +427,7 @@ impl StateValuesIteratorTestNestedIterationTest {
             } else {
                 let v = count;
                 count = v.wrapping_add(1);
-                ZoneVector::<*mut Node>::push_back_move(
-                    &raw mut inputs,
-                    &mut GraphTest::int32_constant(this as *mut GraphTest, v),
-                );
+                NodeVector::push_back(&raw mut inputs, &mut GraphTest::int32_constant(this as *mut GraphTest, v));
             }
         }
         let state_values =
@@ -555,7 +455,7 @@ impl StateValuesIteratorTestNestedIterationTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_3.live(), c"node.node".as_ptr(), &raw const node.node);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -613,45 +513,7 @@ pub static STATE_VALUES_ITERATOR_TEST_NESTED_ITERATION_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_state_values_iterator_test_nested_iteration_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_NESTED_ITERATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestNestedIterationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NestedIteration".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    58,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                58,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                58,
-            ),
-            UniquePtrStateValuesIteratorTestNestedIterationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestNestedIterationTest>>(TestFactoryImplVtable::<StateValuesIteratorTestNestedIterationTest>::new_state_values_iterator_test_nested_iteration_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedIteration".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 58), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 58), UniquePtrStateValuesIteratorTestNestedIterationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestNestedIterationTest>, UniquePtrStateValuesIteratorTestNestedIterationTest>(TestFactoryImpl::<StateValuesIteratorTestNestedIterationTest>::new_state_values_iterator_test_nested_iteration_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -659,8 +521,7 @@ impl StateValuesIteratorTestNestedIterationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_NESTED_ITERATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_NESTED_ITERATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -735,17 +596,13 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                     while !count_done {
                         {
                             rt::local!(
-                                javascript = JSOperatorBuilder::construct(WithZoneMixin::<
-                                    WithInternalIsolateMixinTestWithContext,
-                                >::zone(
-                                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                                javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                                    this as *mut TestWithNativeContextAndZone
                                 ))
                             );
                             rt::local!(
                                 machine = MachineOperatorBuilder::construct(
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    ),
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                     MachineType::PointerRepresentation(),
                                     MachineOperatorBuilder::NO_FLAGS,
                                     AlignmentRequirements::full_unaligned_access_support()
@@ -753,9 +610,7 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                             );
                             rt::object!(
                                 jsgraph = JSGraph::construct(
-                                    WithInternalIsolateMixinTestWithContext::isolate(
-                                        this as *const WithInternalIsolateMixinTestWithContext
-                                    ),
+                                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                     GraphTest::graph(this as *mut GraphTest),
                                     GraphTest::common(this as *mut GraphTest),
                                     javascript,
@@ -764,13 +619,11 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                                 )
                             );
                             // Generate the input vector.
-                            let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<
-                                WithInternalIsolateMixinTestWithContext,
-                            >::zone(
-                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+                            let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(
+                                this as *mut TestWithNativeContextAndZone,
                             ));
                             for i in 0..count {
-                                ZoneVector::<*mut Node>::push_back_move(
+                                NodeVector::push_back(
                                     &raw mut inputs,
                                     &mut GraphTest::int32_constant(this as *mut GraphTest, i),
                                 );
@@ -779,12 +632,12 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                             rt::local!(builder = StateValuesCache::construct(jsgraph));
                             let values_node = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 std::ptr::null::<BytecodeLivenessState>(),
                             );
                             // Check the tree contents with vector.
@@ -811,7 +664,7 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                                             *mut Node,
                                             *mut Node,
                                             0,
-                                            MatcherCastImplNodePtrMatcherNode,
+                                            MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                                         >(
                                             &raw mut gtest_ar, t_2.live(), c"node.node".as_ptr(), &raw const node.node
                                         );
@@ -844,7 +697,7 @@ impl StateValuesIteratorTestTreeFromVectorTest {
                                     &raw mut gtest_ar,
                                     c"inputs.size()".as_ptr(),
                                     c"static_cast<size_t>(i)".as_ptr(),
-                                    &ZoneVector::<*mut Node>::size(&raw const inputs),
+                                    &NodeVector::size(&raw const inputs),
                                     &(i as usize),
                                 );
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -878,45 +731,7 @@ pub static STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_state_values_iterator_test_tree_from_vector_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestTreeFromVectorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TreeFromVector".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    98,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                98,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                98,
-            ),
-            UniquePtrStateValuesIteratorTestTreeFromVectorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestTreeFromVectorTest>>(TestFactoryImplVtable::<StateValuesIteratorTestTreeFromVectorTest>::new_state_values_iterator_test_tree_from_vector_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TreeFromVector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 98)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 98), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 98), UniquePtrStateValuesIteratorTestTreeFromVectorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestTreeFromVectorTest>, UniquePtrStateValuesIteratorTestTreeFromVectorTest>(TestFactoryImpl::<StateValuesIteratorTestTreeFromVectorTest>::new_state_values_iterator_test_tree_from_vector_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -924,8 +739,7 @@ impl StateValuesIteratorTestTreeFromVectorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1000,17 +814,13 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                     while !count_done {
                         {
                             rt::local!(
-                                javascript = JSOperatorBuilder::construct(WithZoneMixin::<
-                                    WithInternalIsolateMixinTestWithContext,
-                                >::zone(
-                                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                                javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                                    this as *mut TestWithNativeContextAndZone
                                 ))
                             );
                             rt::local!(
                                 machine = MachineOperatorBuilder::construct(
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    ),
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                     MachineType::PointerRepresentation(),
                                     MachineOperatorBuilder::NO_FLAGS,
                                     AlignmentRequirements::full_unaligned_access_support()
@@ -1018,9 +828,7 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                             );
                             rt::object!(
                                 jsgraph = JSGraph::construct(
-                                    WithInternalIsolateMixinTestWithContext::isolate(
-                                        this as *const WithInternalIsolateMixinTestWithContext
-                                    ),
+                                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                     GraphTest::graph(this as *mut GraphTest),
                                     GraphTest::common(this as *mut GraphTest),
                                     javascript,
@@ -1029,13 +837,11 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                                 )
                             );
                             // Generate the input vector.
-                            let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<
-                                WithInternalIsolateMixinTestWithContext,
-                            >::zone(
-                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+                            let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(
+                                this as *mut TestWithNativeContextAndZone,
                             ));
                             for i in 0..count {
-                                ZoneVector::<*mut Node>::push_back_move(
+                                NodeVector::push_back(
                                     &raw mut inputs,
                                     &mut GraphTest::int32_constant(this as *mut GraphTest, i),
                                 );
@@ -1044,9 +850,7 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                             rt::local!(
                                 liveness = BytecodeLivenessState::construct(
                                     count,
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    )
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                                 )
                             );
                             for i in 0..count {
@@ -1058,12 +862,12 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                             rt::local!(builder = StateValuesCache::construct(jsgraph));
                             let values_node = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 liveness,
                             );
                             // Check the tree contents with vector.
@@ -1088,7 +892,7 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                                                 *mut Node,
                                                 *mut Node,
                                                 0,
-                                                MatcherCastImplNodePtrMatcherNode,
+                                                MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                                             >(
                                                 &raw mut gtest_ar,
                                                 t_2.live(),
@@ -1154,7 +958,7 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
                                     &raw mut gtest_ar,
                                     c"inputs.size()".as_ptr(),
                                     c"static_cast<size_t>(i)".as_ptr(),
-                                    &ZoneVector::<*mut Node>::size(&raw const inputs),
+                                    &NodeVector::size(&raw const inputs),
                                     &(i as usize),
                                 );
                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1189,31 +993,20 @@ pub static STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_WITH_LIVENESS_TEST_TEST_I
 
 pub unsafe fn start_state_values_iterator_test_tree_from_vector_with_liveness_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_WITH_LIVENESS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestTreeFromVectorWithLivenessTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TreeFromVectorWithLiveness".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    128,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                128,
+            ))
+            .0,
             get_type_id_state_values_iterator_test(),
             SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
@@ -1223,10 +1016,16 @@ pub unsafe fn start_state_values_iterator_test_tree_from_vector_with_liveness_te
                 c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
                 128,
             ),
-            UniquePtrStateValuesIteratorTestTreeFromVectorWithLivenessTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestTreeFromVectorWithLivenessTest>>(TestFactoryImplVtable::<StateValuesIteratorTestTreeFromVectorWithLivenessTest>::new_state_values_iterator_test_tree_from_vector_with_liveness_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrStateValuesIteratorTestTreeFromVectorWithLivenessTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<StateValuesIteratorTestTreeFromVectorWithLivenessTest>,
+                    UniquePtrStateValuesIteratorTestTreeFromVectorWithLivenessTest,
+                >(TestFactoryImpl::<
+                    StateValuesIteratorTestTreeFromVectorWithLivenessTest,
+                >::new_state_values_iterator_test_tree_from_vector_with_liveness_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1236,8 +1035,7 @@ impl StateValuesIteratorTestTreeFromVectorWithLivenessTest {
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_WITH_LIVENESS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STATE_VALUES_ITERATOR_TEST_TREE_FROM_VECTOR_WITH_LIVENESS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1313,17 +1111,13 @@ impl StateValuesIteratorTestBuildTreeIdenticalTest {
                     while !count_done {
                         {
                             rt::local!(
-                                javascript = JSOperatorBuilder::construct(WithZoneMixin::<
-                                    WithInternalIsolateMixinTestWithContext,
-                                >::zone(
-                                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                                javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                                    this as *mut TestWithNativeContextAndZone
                                 ))
                             );
                             rt::local!(
                                 machine = MachineOperatorBuilder::construct(
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    ),
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                     MachineType::PointerRepresentation(),
                                     MachineOperatorBuilder::NO_FLAGS,
                                     AlignmentRequirements::full_unaligned_access_support()
@@ -1331,9 +1125,7 @@ impl StateValuesIteratorTestBuildTreeIdenticalTest {
                             );
                             rt::object!(
                                 jsgraph = JSGraph::construct(
-                                    WithInternalIsolateMixinTestWithContext::isolate(
-                                        this as *const WithInternalIsolateMixinTestWithContext
-                                    ),
+                                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                     GraphTest::graph(this as *mut GraphTest),
                                     GraphTest::common(this as *mut GraphTest),
                                     javascript,
@@ -1342,13 +1134,11 @@ impl StateValuesIteratorTestBuildTreeIdenticalTest {
                                 )
                             );
                             // Generate the input vector.
-                            let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<
-                                WithInternalIsolateMixinTestWithContext,
-                            >::zone(
-                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+                            let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(
+                                this as *mut TestWithNativeContextAndZone,
                             ));
                             for i in 0..count {
-                                ZoneVector::<*mut Node>::push_back_move(
+                                NodeVector::push_back(
                                     &raw mut inputs,
                                     &mut GraphTest::int32_constant(this as *mut GraphTest, i),
                                 );
@@ -1357,22 +1147,22 @@ impl StateValuesIteratorTestBuildTreeIdenticalTest {
                             rt::local!(builder = StateValuesCache::construct(jsgraph));
                             let node1 = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 std::ptr::null::<BytecodeLivenessState>(),
                             );
                             let node2 = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 std::ptr::null::<BytecodeLivenessState>(),
                             );
                             // The trees should be equal since the data was the same.
@@ -1416,45 +1206,7 @@ pub static STATE_VALUES_ITERATOR_TEST_BUILD_TREE_IDENTICAL_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_state_values_iterator_test_build_tree_identical_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_BUILD_TREE_IDENTICAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestBuildTreeIdenticalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BuildTreeIdentical".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    171,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                171,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                171,
-            ),
-            UniquePtrStateValuesIteratorTestBuildTreeIdenticalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<StateValuesIteratorTestBuildTreeIdenticalTest>>(TestFactoryImplVtable::<StateValuesIteratorTestBuildTreeIdenticalTest>::new_state_values_iterator_test_build_tree_identical_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BuildTreeIdentical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 171)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 171), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 171), UniquePtrStateValuesIteratorTestBuildTreeIdenticalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestBuildTreeIdenticalTest>, UniquePtrStateValuesIteratorTestBuildTreeIdenticalTest>(TestFactoryImpl::<StateValuesIteratorTestBuildTreeIdenticalTest>::new_state_values_iterator_test_build_tree_identical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1462,8 +1214,7 @@ impl StateValuesIteratorTestBuildTreeIdenticalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_BUILD_TREE_IDENTICAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(STATE_VALUES_ITERATOR_TEST_BUILD_TREE_IDENTICAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1538,17 +1289,13 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
                     while !count_done {
                         {
                             rt::local!(
-                                javascript = JSOperatorBuilder::construct(WithZoneMixin::<
-                                    WithInternalIsolateMixinTestWithContext,
-                                >::zone(
-                                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+                                javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                                    this as *mut TestWithNativeContextAndZone
                                 ))
                             );
                             rt::local!(
                                 machine = MachineOperatorBuilder::construct(
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    ),
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                                     MachineType::PointerRepresentation(),
                                     MachineOperatorBuilder::NO_FLAGS,
                                     AlignmentRequirements::full_unaligned_access_support()
@@ -1556,9 +1303,7 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
                             );
                             rt::object!(
                                 jsgraph = JSGraph::construct(
-                                    WithInternalIsolateMixinTestWithContext::isolate(
-                                        this as *const WithInternalIsolateMixinTestWithContext
-                                    ),
+                                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                                     GraphTest::graph(this as *mut GraphTest),
                                     GraphTest::common(this as *mut GraphTest),
                                     javascript,
@@ -1567,13 +1312,11 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
                                 )
                             );
                             // Generate the input vector.
-                            let mut inputs = ZoneVector::<*mut Node>::new(WithZoneMixin::<
-                                WithInternalIsolateMixinTestWithContext,
-                            >::zone(
-                                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+                            let mut inputs = NodeVector::new(TestWithNativeContextAndZone::zone(
+                                this as *mut TestWithNativeContextAndZone,
                             ));
                             for i in 0..count {
-                                ZoneVector::<*mut Node>::push_back_move(
+                                NodeVector::push_back(
                                     &raw mut inputs,
                                     &mut GraphTest::int32_constant(this as *mut GraphTest, i),
                                 );
@@ -1582,9 +1325,7 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
                             rt::local!(
                                 liveness = BytecodeLivenessState::construct(
                                     count,
-                                    WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                                        this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                                    )
+                                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
                                 )
                             );
                             for i in 0..count {
@@ -1596,22 +1337,22 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
                             rt::local!(builder = StateValuesCache::construct(jsgraph));
                             let node1 = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 liveness,
                             );
                             let node2 = StateValuesCache::get_node_for_values(
                                 builder,
-                                if ZoneVector::<*mut Node>::size(&raw const inputs) == 0 {
+                                if NodeVector::size(&raw const inputs) == 0 {
                                     std::ptr::null_mut::<*mut Node>()
                                 } else {
-                                    ZoneVector::<*mut Node>::front(&raw mut inputs)
+                                    NodeVector::front_mut(&raw mut inputs)
                                 },
-                                ZoneVector::<*mut Node>::size(&raw const inputs),
+                                NodeVector::size(&raw const inputs),
                                 liveness,
                             );
                             // The trees should be equal since the data was the same.
@@ -1656,50 +1397,7 @@ pub static STATE_VALUES_ITERATOR_TEST_BUILD_TREE_WITH_LIVENESS_IDENTICAL_TEST_TE
 
 pub unsafe fn start_state_values_iterator_test_build_tree_with_liveness_identical_test_test_info() {
     *STATE_VALUES_ITERATOR_TEST_BUILD_TREE_WITH_LIVENESS_IDENTICAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrStateValuesIteratorTestBuildTreeWithLivenessIdenticalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BuildTreeWithLivenessIdentical".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    199,
-                );
-                t_2.live()
-            },
-            get_type_id_state_values_iterator_test(),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                199,
-            ),
-            SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(),
-                199,
-            ),
-            UniquePtrStateValuesIteratorTestBuildTreeWithLivenessIdenticalTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest>,
-                >(TestFactoryImplVtable::<
-                    StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest,
-                >::new_state_values_iterator_test_build_tree_with_liveness_identical_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"StateValuesIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BuildTreeWithLivenessIdentical".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_state_values_iterator_test(), SuiteApiResolver::<StateValuesIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 199), SuiteApiResolver::<StateValuesIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/state-values-utils-unittest.cc".as_ptr(), 199), UniquePtrStateValuesIteratorTestBuildTreeWithLivenessIdenticalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest>, UniquePtrStateValuesIteratorTestBuildTreeWithLivenessIdenticalTest>(TestFactoryImpl::<StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest>::new_state_values_iterator_test_build_tree_with_liveness_identical_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1708,8 +1406,7 @@ impl StateValuesIteratorTestBuildTreeWithLivenessIdenticalTest {
     pub unsafe fn construct(this: *mut Self) {
         StateValuesIteratorTest::construct(this as *mut StateValuesIteratorTest);
         *(this as *mut *const rt::Table) =
-            &raw const STATE_VALUES_ITERATOR_TEST_BUILD_TREE_WITH_LIVENESS_IDENTICAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(STATE_VALUES_ITERATOR_TEST_BUILD_TREE_WITH_LIVENESS_IDENTICAL_TEST_VTABLE);
     }
 
     #[inline]

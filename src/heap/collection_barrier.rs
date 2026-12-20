@@ -4,20 +4,20 @@
 //
 // From src/heap/collection-barrier.cc, src/heap/collection-barrier.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_platform::{BlockingType, Platform, TaskRunner, TaskVtable};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{BlockingType, Task, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseWaitState, AtomicU8, MEMORY_ORDER_RELAXED};
-use crate::lib::memory::{UniquePtrTask, make_unique_4, shared_ptr};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::{Delete, default_delete, make_unique_5, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_390_VALUE, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_392_VALUE, source_location};
 use crate::src::base::logging::check;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::common::globals::{RequestedGCKind, requested_gc_kind};
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
 use crate::src::execution::isolate::{ExecutionAccess, Isolate, SetCurrentIsolateScope};
+use crate::src::execution::local_isolate::Call;
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::heap::heap::Heap;
 use crate::src::heap::local_heap::{LocalHeap, SetCurrentLocalHeapScope};
@@ -25,6 +25,10 @@ use crate::src::init::v8::V8;
 use crate::src::logging::counters::{Counters, TimedHistogram};
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::Platform;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::concurrent_marking::Construct;
 
 /// This class stops and resumes all background threads waiting for GC.
 #[repr(C)]
@@ -56,20 +60,17 @@ impl CollectionBarrier {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for CollectionBarrier {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CollectionBarrier::destroy(this) }
-}
+rt::forward!(CollectionBarrier as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CollectionRequest {
-    pub state: AtomicU8,
+    pub state: atomic<u8, AtomicBaseTrue<u8>>,
 }
 
 impl CollectionRequest {
     #[inline]
-    pub unsafe fn new() -> Self { Self { state: AtomicU8::from_d(0) } }
+    pub unsafe fn new() -> Self { Self { state: atomic::<u8, AtomicBaseTrue<u8>>::from_d(0) } }
 }
 
 #[repr(C)]
@@ -83,11 +84,14 @@ impl BackgroundCollectionInterruptTask {
     #[inline]
     pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
         CancelableTask::construct(this as *mut CancelableTask, Heap::isolate(heap));
-        (*this).base.base_cancelable.vptr =
-            &raw const BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_task.vptr =
-            &raw const BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_cancelable.vptr = rt::table!(BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE);
+        (*this).base.base_task.vptr = rt::table!(BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE, 1);
         (*this).heap = heap;
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const BackgroundCollectionInterruptTaskVtable)).delete)(this)
     }
 
     #[inline]
@@ -113,6 +117,7 @@ pub struct BackgroundCollectionInterruptTaskVtable {
     pub run_internal: unsafe fn(*mut BackgroundCollectionInterruptTask),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
     rt::VTable<BackgroundCollectionInterruptTaskVtable>,
     rt::VTable<TaskVtable>,
@@ -155,14 +160,9 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
 ));
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(this: *mut Self, heap: *mut T);
-}
-
-impl Construct<Heap> for BackgroundCollectionInterruptTask {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, heap: *mut Heap) { BackgroundCollectionInterruptTask::construct(this, heap) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BackgroundCollectionInterruptTask as Construct<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
+rt::forward!(BackgroundCollectionInterruptTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl CollectionRequest {
     /// Sets `kind` flag and returns true if a flag of equal or higher priority
@@ -185,22 +185,34 @@ impl CollectionRequest {
 
     /// Clear all flags.
     pub unsafe fn clear_all(this: *mut Self) {
-        AtomicBaseWaitState::store(&raw mut (*this).state.base.base, 0, MEMORY_ORDER_RELAXED);
+        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::store(
+            &raw mut (*this).state.base.base,
+            0,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     /// Returns whether `kind` flag was set.
     pub unsafe fn has(this: *const Self, kind: RequestedGCKind) -> bool {
-        (AtomicBaseWaitState::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED) & kind) != 0
+        (__atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
+            &raw const (*this).state.base.base,
+            MEMORY_ORDER_RELAXED,
+        ) & kind)
+            != 0
     }
 
     /// Returns true if any flag is set.
     pub unsafe fn has_any(this: *const Self) -> bool {
-        AtomicBaseWaitState::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED) != 0
+        __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED)
+            != 0
     }
 
     /// Returns the highest priority flag if any, or std::nullopt.
     pub unsafe fn get(this: *const Self) -> optional<u8> {
-        let state = AtomicBaseWaitState::load(&raw const (*this).state.base.base, MEMORY_ORDER_RELAXED);
+        let state = __atomic_base::<u8, __cxx_atomic_base_impl<u8>>::load(
+            &raw const (*this).state.base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         if (state & requested_gc_kind::LAST_RESORT) != 0 {
             return optional::from_v(requested_gc_kind::LAST_RESORT);
         } else if (state & requested_gc_kind::MAJOR) != 0 {
@@ -233,7 +245,7 @@ impl CollectionBarrier {
     /// requested. Requesting a GC can fail when isolate shutdown was already
     /// initiated.
     pub unsafe fn try_request_gc(this: *mut Self, kind: RequestedGCKind) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).shutdown_requested {
             return false;
         }
@@ -255,10 +267,10 @@ impl CollectionBarrier {
             StackGuard::request_gc(Isolate::stack_guard(isolate));
             TaskRunner::post_task(
                 (*this).foreground_task_runner.arrow(),
-                UniquePtrTask::from_unique_ptr_background_collection_interrupt_task(
-                    &mut rt::scoped(make_unique_4::<Heap, BackgroundCollectionInterruptTask>((*this).heap)).0,
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_background_collection_interrupt_task(
+                    &mut rt::scoped(make_unique_5::<Heap, BackgroundCollectionInterruptTask>((*this).heap)).0,
                 ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_390_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_392_VALUE.p() }),
             );
         }
         true
@@ -266,7 +278,7 @@ impl CollectionBarrier {
 
     /// Resumes all threads waiting for GC when tear down starts.
     pub unsafe fn notify_shutdown_requested(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).major_timer.is_started() {
             ElapsedTimer::stop(&raw mut (*this).major_timer);
         }
@@ -279,7 +291,7 @@ impl CollectionBarrier {
 
     /// Resumes threads waiting for collection of `kind`.
     pub unsafe fn resume_threads_awaiting_collection(this: *mut Self, kind: RequestedGCKind) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let was_requested = CollectionRequest::clear(&raw mut (*this).collection_request, kind);
         if was_requested {
             (*this).collection_performed = true;
@@ -289,7 +301,7 @@ impl CollectionBarrier {
 
     /// Cancels collection if one was requested and resumes threads waiting for GC.
     pub unsafe fn cancel_collection_and_resume_threads(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if (*this).major_timer.is_started() {
             ElapsedTimer::stop(&raw mut (*this).major_timer);
         }
@@ -311,7 +323,7 @@ impl CollectionBarrier {
         {
             // Update flag before parking this thread, this guarantees that the flag is
             // set before the next GC.
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             if (*this).shutdown_requested {
                 return false;
             }
@@ -341,14 +353,15 @@ pub struct AwaitCollectionBackgroundClosure {
     pub kind: RequestedGCKind,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl AwaitCollectionBackgroundClosure {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         // Notify Chromium that this thread is about to block. This allows the
         // thread_pool to spawn a new thread to prevent starvation.
-        let object = V8::get_current_platform();
-        let _scoped_blocking_call = rt::scoped(Platform::create_blocking_scope(object, BlockingType::WillBlock));
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(*this).this_).mutex));
+        let _scoped_blocking_call =
+            rt::scoped(Platform::create_blocking_scope(V8::get_current_platform(), BlockingType::WillBlock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).this_).mutex));
         while CollectionRequest::has(&raw const (*(*this).this_).collection_request, (*this).kind) {
             if (*(*this).this_).shutdown_requested {
                 *(*this).collection_performed = false;
@@ -361,16 +374,13 @@ impl AwaitCollectionBackgroundClosure {
     }
 }
 
-impl Call_2 for AwaitCollectionBackgroundClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { AwaitCollectionBackgroundClosure::call(this) }
-}
+rt::forward!(AwaitCollectionBackgroundClosure as Call: call(this: *const Self) = Self::call);
 
 impl CollectionBarrier {
     /// Stops the TimeToCollection timer when starting the GC.
     pub unsafe fn stop_time_to_collection_timer(this: *mut Self, kind: RequestedGCKind) {
         if CollectionRequest::has(&raw const (*this).collection_request, kind) {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
             let timer = Self::get_timer_for_collection_request(this, kind);
             // The first thread that requests the GC, starts the timer first and *then*
             // parks itself. Since we are in a safepoint here, the timer is always
@@ -393,3 +403,9 @@ impl CollectionBarrier {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/heap/collection_barrier.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

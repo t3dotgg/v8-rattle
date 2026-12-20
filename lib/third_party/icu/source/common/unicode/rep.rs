@@ -19,7 +19,6 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 #[cfg(feature = "v8")]
 use crate::imports::replaceable_vtable;
 
-/// *
 /// <code>Replaceable</code> is an abstract base class representing a
 /// string of characters that supports the replacement of a range of
 /// itself with a new string of characters.  It is used by APIs that
@@ -68,7 +67,6 @@ pub struct Replaceable {
 }
 
 impl Replaceable {
-    /// *
     /// Default constructor.
     /// @stable ICU 2.4
     #[cfg(feature = "v8")]

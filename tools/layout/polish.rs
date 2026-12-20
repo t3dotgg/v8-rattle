@@ -20,7 +20,7 @@ const ADDRESS: u8 = 5;
 
 /// No register.
 pub const NONE: u8 = 16;
-const RAX: u8 = 0;
+pub const RAX: u8 = 0;
 pub const RSP: u8 = 4;
 
 /// What is live: a bit for the low half of each register, one for the high half, and one for the flags.

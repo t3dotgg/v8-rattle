@@ -5,18 +5,17 @@
 // From src/torque/type-inference.cc, src/torque/type-inference.h
 
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::HashIteratorString_12;
+use crate::lib::hash_table::{HashNodeUsizeString, __hash_iterator};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{OptionalGenericType, OptionalStorageBaseStringBasicString, OptionalStringBasicString, optional};
-use crate::lib::string::{HashString, basic_string};
-use crate::lib::unordered_map::{UnorderedMapUsizeString, __hash_map_iterator, eq};
-use crate::lib::vector::{
-    VectorGenericParameter, VectorStringAllocator, VectorTypeExpression, VectorTypePtrAllocator,
-    VectorTypePtrOptionalAllocator,
+use crate::lib::optional::{
+    MaybeSpecializationKey, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base, optional,
 };
+use crate::lib::string::{HashBasicString, string};
+use crate::lib::unordered_map::{UnorderedMapUsizeString, __hash_map_iterator, eq};
+use crate::lib::vector::{GenericParameters, TypeVector, VectorTypePtr, vector};
 use crate::src::base::logging::check;
 use crate::src::torque::ast::{AstNode, BasicTypeExpression, TypeExpression};
-use crate::src::torque::copies::lib::algorithm::transform_type_ptr_optional_ptr_wrap_iter;
+use crate::src::torque::copies::lib::algorithm::transform_type_optional;
 use crate::src::torque::declarable::{GenericType, QualifiedName};
 use crate::src::torque::declarations::Declarations;
 use crate::src::torque::types::Type;
@@ -63,7 +62,7 @@ use crate::src::torque::utils::{MessageBuilder, error};
 pub struct TypeArgumentInference {
     pub num_explicit: usize,
     pub type_parameter_from_name: UnorderedMapUsizeString,
-    pub inferred: VectorTypePtrOptionalAllocator,
+    pub inferred: VectorTypePtr,
     pub failure_reason: OptionalStringBasicString,
 }
 
@@ -71,29 +70,28 @@ impl TypeArgumentInference {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         OptionalStringBasicString::destroy(&raw mut (*this).failure_reason);
-        VectorTypePtrOptionalAllocator::destroy_3(&raw mut (*this).inferred);
-        UnorderedMapUsizeString::destroy_5(&raw mut (*this).type_parameter_from_name);
+        VectorTypePtr::destroy_3(&raw mut (*this).inferred);
+        UnorderedMapUsizeString::destroy_7(&raw mut (*this).type_parameter_from_name);
     }
 
     #[inline]
     pub unsafe fn has_failed(this: *const Self) -> bool {
-        OptionalStorageBaseStringBasicString::has_value_2(&raw const (*this).failure_reason.base.base.base.base.base)
+        __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
+            &raw const (*this).failure_reason.base.base.base.base.base,
+        )
     }
 
     #[inline]
-    pub unsafe fn get_failure_reason(this: *mut Self) -> *const basic_string<i8> {
+    pub unsafe fn get_failure_reason(this: *mut Self) -> *const string {
         OptionalStringBasicString::deref_mut(&raw mut (*this).failure_reason)
     }
 
     #[inline]
-    pub unsafe fn fail(this: *mut Self, reason: *mut basic_string<i8>) {
-        {
-            rt::temp!(t, OptionalStringBasicString);
-            OptionalStringBasicString::assign_move_string_basic_string(&raw mut (*this).failure_reason, {
-                OptionalStringBasicString::construct_from_v_ref(t.p(), reason);
-                t.live()
-            });
-        }
+    pub unsafe fn fail(this: *mut Self, reason: *mut string) {
+        OptionalStringBasicString::assign_move_string_basic_string(
+            &raw mut (*this).failure_reason,
+            &mut rt::scoped(OptionalStringBasicString::from_v_ref(reason)).0,
+        );
     }
 }
 
@@ -105,83 +103,66 @@ impl rt::Destroy for TypeArgumentInference {
 impl TypeArgumentInference {
     pub unsafe fn construct(
         this: *mut Self,
-        type_parameters: *const VectorGenericParameter,
-        explicit_type_arguments: *const VectorTypePtrAllocator,
-        term_parameters: *const VectorTypeExpression,
-        term_argument_types: *const VectorTypePtrOptionalAllocator,
+        type_parameters: *const GenericParameters,
+        explicit_type_arguments: *const TypeVector,
+        term_parameters: *const vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+        term_argument_types: *const VectorTypePtr,
     ) {
-        (*this).num_explicit = VectorTypePtrAllocator::size(explicit_type_arguments);
+        (*this).num_explicit = TypeVector::size(explicit_type_arguments);
         UnorderedMapUsizeString::construct_with_n(
             &raw mut (*this).type_parameter_from_name,
-            VectorGenericParameter::size(type_parameters),
-            rt::zeroed!(HashString),
-            rt::zeroed!(equal_to<basic_string<i8>>),
+            GenericParameters::size(type_parameters),
+            rt::zeroed!(HashBasicString),
+            rt::zeroed!(equal_to<string>),
         );
         let _part = rt::part(&raw mut (*this).type_parameter_from_name);
-        VectorTypePtrOptionalAllocator::construct_from_usize_2(
-            &raw mut (*this).inferred,
-            VectorGenericParameter::size(type_parameters),
-        );
+        (*this).inferred = VectorTypePtr::with_n_type_optional(GenericParameters::size(type_parameters));
         let _part_2 = rt::part(&raw mut (*this).inferred);
         (*this).failure_reason = OptionalStringBasicString::new();
         let _part_3 = rt::part(&raw mut (*this).failure_reason);
-        if (*this).num_explicit > VectorGenericParameter::size(type_parameters) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                Self::fail(this, {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"more explicit type arguments than expected".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+        if (*this).num_explicit > GenericParameters::size(type_parameters) {
+            Self::fail(
+                this,
+                &mut rt::scoped(string::with_s(
+                    c"more explicit type arguments than expected".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             return;
         }
-        if VectorTypePtrOptionalAllocator::size(term_argument_types) > VectorTypeExpression::size(term_parameters) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                Self::fail(this, {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"more arguments than expected".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
+        if VectorTypePtr::size(term_argument_types)
+            > vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(term_parameters)
+        {
+            Self::fail(
+                this,
+                &mut rt::scoped(string::with_s(c"more arguments than expected".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         let mut i: usize = 0;
-        while i < VectorGenericParameter::size(type_parameters) {
-            *UnorderedMapUsizeString::index_string(
+        while i < GenericParameters::size(type_parameters) {
+            *UnorderedMapUsizeString::index_copy_3(
                 &raw mut (*this).type_parameter_from_name,
-                &raw const (*(*VectorGenericParameter::index_const(type_parameters, i)).name).value,
+                &raw const (*(*GenericParameters::index(type_parameters, i)).name).value,
             ) = i;
             i += 1;
         }
         let mut i: usize = 0;
         while i < (*this).num_explicit {
             optional::<*const Type>::assign_move(
-                VectorTypePtrOptionalAllocator::index(&raw mut (*this).inferred, i),
-                &mut optional::<*const Type>::from_v_2(*VectorTypePtrAllocator::index_const(
-                    explicit_type_arguments,
-                    i,
-                )),
+                VectorTypePtr::index_mut(&raw mut (*this).inferred, i),
+                &mut optional::<*const Type>::from_v_2(*TypeVector::index(explicit_type_arguments, i)),
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < VectorTypePtrOptionalAllocator::size(term_argument_types) {
-            if (*VectorTypePtrOptionalAllocator::index_const(term_argument_types, i)).to_bool() {
+        while i < VectorTypePtr::size(term_argument_types) {
+            if (*VectorTypePtr::index(term_argument_types, i)).to_bool() {
                 rt::ok!(Self::match_(
                     this,
-                    *VectorTypeExpression::index_const(term_parameters, i),
-                    *optional::<*const Type>::deref(VectorTypePtrOptionalAllocator::index_const(
-                        term_argument_types,
-                        i
-                    ))
+                    *vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index(term_parameters, i),
+                    *optional::<*const Type>::deref(VectorTypePtr::index(term_argument_types, i))
                 ));
             }
             if Self::has_failed(this) {
@@ -190,36 +171,30 @@ impl TypeArgumentInference {
             i += 1;
         }
         let mut i: usize = 0;
-        while i < VectorGenericParameter::size(type_parameters) {
-            if !(*VectorTypePtrOptionalAllocator::index(&raw mut (*this).inferred, i)).to_bool() {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    Self::fail(this, {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"failed to infer arguments for all type parameters".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                }
+        while i < GenericParameters::size(type_parameters) {
+            if !(*VectorTypePtr::index_mut(&raw mut (*this).inferred, i)).to_bool() {
+                Self::fail(
+                    this,
+                    &mut rt::scoped(string::with_s(
+                        c"failed to infer arguments for all type parameters".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                );
                 return;
             }
             i += 1;
         }
     }
 
-    pub unsafe fn get_result(ret: *mut VectorTypePtrAllocator, this: *const Self) {
+    pub unsafe fn get_result(ret: *mut TypeVector, this: *const Self) {
         check!(!Self::has_failed(this), c"!HasFailed()");
-        VectorTypePtrAllocator::construct_from_usize_2(
-            ret,
-            VectorTypePtrOptionalAllocator::size(&raw const (*this).inferred),
-        );
+        *ret = TypeVector::with_n_type(VectorTypePtr::size(&raw const (*this).inferred));
         let _result = rt::guard(ret);
-        transform_type_ptr_optional_ptr_wrap_iter(
-            VectorTypePtrOptionalAllocator::begin_const(&raw const (*this).inferred),
-            VectorTypePtrOptionalAllocator::end_const(&raw const (*this).inferred),
-            VectorTypePtrAllocator::begin(ret),
+        transform_type_optional(
+            VectorTypePtr::begin(&raw const (*this).inferred),
+            VectorTypePtr::end(&raw const (*this).inferred),
+            TypeVector::begin_mut(ret),
             GetResultClosure { _empty: 0 },
         );
         core::mem::forget(_result);
@@ -244,38 +219,38 @@ impl TypeArgumentInference {
         let basic: *mut BasicTypeExpression = BasicTypeExpression::dynamic_cast(parameter as *mut AstNode);
         if !basic.is_null() {
             // If the parameter is referring to one of the type parameters, substitute
-            if VectorStringAllocator::empty(&raw const (*basic).namespace_qualification) && !(*basic).is_constexpr {
-                let result: __hash_map_iterator<HashIteratorString_12> = UnorderedMapUsizeString::find_string(
-                    &raw mut (*this).type_parameter_from_name,
-                    &raw const (*(*basic).name).value,
-                );
-                if !eq::<basic_string<i8>, usize>(
+            if vector::<string, allocator<string>>::empty(&raw const (*basic).namespace_qualification)
+                && !(*basic).is_constexpr
+            {
+                let result: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeString>> =
+                    UnorderedMapUsizeString::find_mut_string(
+                        &raw mut (*this).type_parameter_from_name,
+                        &raw const (*(*basic).name).value,
+                    );
+                if !eq::<string, usize>(
                     result,
-                    UnorderedMapUsizeString::end(&raw mut (*this).type_parameter_from_name),
+                    UnorderedMapUsizeString::end_mut(&raw mut (*this).type_parameter_from_name),
                 ) {
                     let type_parameter_index = (*result.arrow()).second;
                     if type_parameter_index < (*this).num_explicit {
                         return;
                     }
                     let maybe_inferred: *mut optional<*const Type> =
-                        VectorTypePtrOptionalAllocator::index(&raw mut (*this).inferred, type_parameter_index);
+                        VectorTypePtr::index_mut(&raw mut (*this).inferred, type_parameter_index);
                     if (*maybe_inferred).to_bool()
                         && *optional::<*const Type>::deref_mut(maybe_inferred) != argument_type
                     {
-                        {
-                            rt::temp!(t, basic_string<i8>);
-                            Self::fail(this, {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p(),
-                                    c"found conflicting types for generic parameter".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            });
-                        }
+                        Self::fail(
+                            this,
+                            &mut rt::scoped(string::with_s(
+                                c"found conflicting types for generic parameter".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        );
                     } else {
                         optional::<*const Type>::assign_move(
-                            VectorTypePtrOptionalAllocator::index(&raw mut (*this).inferred, type_parameter_index),
+                            VectorTypePtr::index_mut(&raw mut (*this).inferred, type_parameter_index),
                             &mut optional::<*const Type>::from_v_ref(argument_type),
                         );
                     }
@@ -283,7 +258,9 @@ impl TypeArgumentInference {
                 }
             }
             // Try to recurse in case of generic types
-            if !VectorTypeExpression::empty(&raw const (*basic).generic_arguments) {
+            if !vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::empty(
+                &raw const (*basic).generic_arguments,
+            ) {
                 rt::ok!(Self::match_generic(this, basic, argument_type));
             }
             // NOTE: We could also check whether ground parameter types match the
@@ -295,44 +272,37 @@ impl TypeArgumentInference {
     }
 
     pub unsafe fn match_generic(this: *mut Self, parameter: *mut BasicTypeExpression, argument_type: *const Type) {
-        rt::local!(qualified_name, QualifiedName);
+        rt::scoped!(
+            QualifiedName,
+            qualified_name = QualifiedName::with_namespace_qualification(
+                &mut rt::scoped(vector::<string, allocator<string>>::new_copy_3(
+                    &raw const (*parameter).namespace_qualification
+                ))
+                .0,
+                &mut rt::scoped(string::new_copy(&raw const (*(*parameter).name).value)).0
+            )
+        );
+        let generic_type: *mut GenericType =
+            rt::ok!(Declarations::lookup_unique_generic_type(&raw const qualified_name));
+        let specialized_from: *const MaybeSpecializationKey = Type::get_specialized_from(argument_type);
+        if !MaybeSpecializationKey::to_bool(specialized_from)
+            || (*MaybeSpecializationKey::arrow(specialized_from)).generic != generic_type
         {
-            rt::temp!(t, VectorStringAllocator);
-            rt::temp!(t_2, basic_string<i8>);
-            QualifiedName::construct_with_namespace_qualification(
-                qualified_name,
-                {
-                    VectorStringAllocator::construct_copy_3(t.p(), &raw const (*parameter).namespace_qualification);
-                    t.live()
-                },
-                {
-                    <basic_string<i8>>::construct_copy(t_2.p(), &raw const (*(*parameter).name).value);
-                    t_2.live()
-                },
+            Self::fail(
+                this,
+                &mut rt::scoped(string::with_s(
+                    c"found conflicting generic type constructors".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             );
-        }
-        let _qualified_name = rt::guard(qualified_name);
-        let generic_type: *mut GenericType = rt::ok!(Declarations::lookup_unique_generic_type(qualified_name));
-        let specialized_from: *const OptionalGenericType = Type::get_specialized_from(argument_type);
-        if !OptionalGenericType::to_bool(specialized_from)
-            || (*OptionalGenericType::arrow(specialized_from)).generic != generic_type
-        {
-            {
-                rt::temp!(t, basic_string<i8>);
-                Self::fail(this, {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"found conflicting generic type constructors".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-            }
             return;
         }
         let parameters = &raw mut (*parameter).generic_arguments;
-        let argument_types = &raw const (*OptionalGenericType::arrow(specialized_from)).specialized_types;
-        if VectorTypeExpression::size(parameters) != VectorTypePtrAllocator::size(argument_types) {
+        let argument_types = &raw const (*MaybeSpecializationKey::arrow(specialized_from)).specialized_types;
+        if vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(parameters)
+            != TypeVector::size(argument_types)
+        {
             {
                 rt::temp!(t, MessageBuilder);
                 {
@@ -348,11 +318,11 @@ impl TypeArgumentInference {
             }
         }
         let mut i: usize = 0;
-        while i < VectorTypeExpression::size(parameters) {
+        while i < vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::size(parameters) {
             rt::ok!(Self::match_(
                 this,
-                *VectorTypeExpression::index(parameters, i),
-                *VectorTypePtrAllocator::index_const(argument_types, i)
+                *vector::<*mut TypeExpression, allocator<*mut TypeExpression>>::index_mut(parameters, i),
+                *TypeVector::index(argument_types, i)
             ));
             if Self::has_failed(this) {
                 return;

@@ -18,9 +18,7 @@ pub struct NameConverter {
 
 impl NameConverter {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const NAME_CONVERTER_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(NAME_CONVERTER_VTABLE); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}

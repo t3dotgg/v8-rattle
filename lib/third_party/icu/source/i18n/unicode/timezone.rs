@@ -33,7 +33,6 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 
-/// *
 ///
 /// <code>TimeZone</code> represents a time zone offset, and also figures out daylight
 /// savings.
@@ -121,43 +120,34 @@ pub struct TimeZone {
     pub f_id: UnicodeString,
 }
 
-/// *
 /// Enum for use with getDisplayName
 /// @stable ICU 2.4
 pub type EDisplayType = u32;
 impl TimeZone {
-    /// *
     /// Selector for short display name
     /// @stable ICU 2.4
     pub const SHORT: EDisplayType = 1;
-    /// *
     /// Selector for long display name
     /// @stable ICU 2.4
     pub const LONG: EDisplayType = 2;
-    /// *
     /// Selector for short generic display name
     /// @stable ICU 4.4
     pub const SHORT_GENERIC: EDisplayType = 3;
-    /// *
     /// Selector for long generic display name
     /// @stable ICU 4.4
     pub const LONG_GENERIC: EDisplayType = 4;
-    /// *
     /// Selector for short display name derived
     /// from time zone offset
     /// @stable ICU 4.4
     pub const SHORT_GMT: EDisplayType = 5;
-    /// *
     /// Selector for long display name derived
     /// from time zone offset
     /// @stable ICU 4.4
     pub const LONG_GMT: EDisplayType = 6;
-    /// *
     /// Selector for short display name derived
     /// from the time zone's fallback name
     /// @stable ICU 4.4
     pub const SHORT_COMMONLY_USED: EDisplayType = 7;
-    /// *
     /// Selector for long display name derived
     /// from the time zone's fallback name
     /// @stable ICU 4.4
@@ -186,7 +176,6 @@ pub struct TimeZoneVtable {
 impl TimeZone {
     // -------------------------------------
 
-    /// *
     /// Fills in "ID" with the TimeZone's ID.
     ///
     /// @param ID  Receives this TimeZone's ID.

@@ -4,8 +4,6 @@
 //
 // From experimental/redline/base/v8_runtime.cc, experimental/redline/base/v8_runtime.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::experimental::redline::base::log::{LogLevel, log, string_printf};
 use crate::experimental::redline::copies::lib::mutex::scoped_lock;
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, PriorityMode};
@@ -16,10 +14,11 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope, ResourceConstraints};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::Platform;
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_script::{
     CachedData, ConsumeCodeCacheTask, NoCacheReason, ScriptCompiler, ScriptCompilerSource, UnboundScript,
@@ -29,14 +28,12 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{
-    UniquePtrArrayBufferAllocator, UniquePtrPlatform, UniquePtrSyntaxCheckerImpl, UniquePtrTracingController,
-    allocator, make_unique,
-};
+use crate::lib::memory::{allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::mutex::mutex;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::x86_64_linux_gnu::bits::unistd::readlink;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::libplatform::default_platform::new_default_platform;
 
 /// An isolate that only compiles scripts, to ask the real V8 parser whether
@@ -44,7 +41,7 @@ use crate::src::libplatform::default_platform::new_default_platform;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SyntaxChecker {
-    pub impl_: UniquePtrSyntaxCheckerImpl,
+    pub impl_: unique_ptr<SyntaxCheckerImpl, default_delete<SyntaxCheckerImpl>>,
 }
 
 impl rt::Destroy for SyntaxChecker {
@@ -61,75 +58,70 @@ pub static G_INITIALIZED: rt::Global<bool> = rt::Global::new(false);
 
 pub static G_INIT_MUTEX: rt::Global<mutex> = rt::Global::zeroed();
 
-pub unsafe fn executable_path(ret: *mut basic_string<i8>) {
+pub unsafe fn executable_path(ret: *mut string) {
     rt::local!(buffer, [i8; 4096]);
-    let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, size_of::<[i8; 4096]>() - 1);
+    let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, rt::len(buffer) - 1);
     if n <= 0 {
-        <basic_string<i8>>::construct_with_s(ret, c"redline".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(c"redline".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     *(buffer as *mut i8).offset(n) = 0;
-    <basic_string<i8>>::construct_with_s(ret, buffer as *const i8, rt::zeroed!(allocator<i8>));
+    *ret = string::with_s(buffer as *const i8, rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn to_std_string(ret: *mut basic_string<i8>, isolate: *mut Isolate, value: Local<Value>) {
+pub unsafe fn to_std_string(ret: *mut string, isolate: *mut Isolate, value: Local<Value>) {
     if value.base.base.is_empty() {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret = string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     rt::object!(utf8 = Utf8Value::construct(isolate, value));
-    if Utf8Value::deref(utf8).is_null() {
-        <basic_string<i8>>::construct_with_s(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret = if Utf8Value::deref_mut(utf8).is_null() {
+        string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
     } else {
-        <basic_string<i8>>::construct_with_s_and_n(
-            ret,
-            Utf8Value::deref(utf8),
-            Utf8Value::length(utf8),
-            rt::zeroed!(allocator<i8>),
-        );
-    }
+        string::with_s_and_n(Utf8Value::deref_mut(utf8), Utf8Value::length(utf8), rt::zeroed!(allocator<i8>))
+    };
 }
 
 /// Initializes the V8 engine linked into this binary (platform, ICU, startup
 /// snapshot). Idempotent; `flags` (e.g. "--allow-natives-syntax") are only
 /// applied by the first call because V8 freezes its flags afterwards.
 /// Returns false with a message if initialization fails.
-pub unsafe fn initialize_v8(flags: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
+pub unsafe fn initialize_v8(flags: *const string, error: *mut string) -> bool {
     rt::object!(lock = scoped_lock::construct(G_INIT_MUTEX.p()));
     if *G_INITIALIZED.p() {
         return true;
     }
-    rt::object!(basic_string<i8>, exe = executable_path());
+    rt::object!(string, exe = executable_path());
     // ICU data and the startup snapshot live next to the executable (as for
     // d8). Failing to find ICU is not fatal for parsing.
-    if !V8::initialize_icu_default_location(<basic_string<i8>>::c_str(exe), std::ptr::null::<i8>()) {
+    if !V8::initialize_icu_default_location(string::c_str(exe), std::ptr::null::<i8>()) {
         log(
             LogLevel::Verbose,
             *LOG.p(),
             c"ICU data not found next to %s; continuing without it".as_ptr(),
-            rt::va!(<basic_string<i8>>::c_str(exe)),
+            rt::va!(string::c_str(exe)),
         );
     }
-    V8::initialize_external_startup_data(<basic_string<i8>>::c_str(exe));
-    if !<basic_string<i8>>::empty(flags) {
-        V8::set_flags_from_string(<basic_string<i8>>::c_str(flags));
+    V8::initialize_external_startup_data(string::c_str(exe));
+    if !string::empty(flags) {
+        V8::set_flags_from_string(string::c_str(flags));
     }
     // The oracle only parses; cached compiled scripts would just retain memory
     // (one isolate per worker, all in the same pointer-compression cage).
     V8::set_flags_from_string(c"--no-compilation-cache".as_ptr());
-    *G_PLATFORM.p() = UniquePtrPlatform::release(
+    *G_PLATFORM.p() = unique_ptr::<Platform, default_delete<Platform>>::release(
         &mut rt::scoped(new_default_platform(
             /* thread_pool_size= */ 2,
             IdleTaskSupport::Disabled,
             InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
+            unique_ptr::<TracingController, default_delete<TracingController>>::new(),
             PriorityMode::DontApply,
         ))
         .0,
     );
     V8::initialize_platform(*G_PLATFORM.p());
     if !V8::initialize() {
-        <basic_string<i8>>::assign_str_2(error, c"v8::V8::Initialize() failed".as_ptr());
+        string::assign_str_2(error, c"v8::V8::Initialize() failed".as_ptr());
         return false;
     }
     *G_INITIALIZED.p() = true;
@@ -137,7 +129,7 @@ pub unsafe fn initialize_v8(flags: *const basic_string<i8>, error: *mut basic_st
         LogLevel::Verbose,
         *LOG.p(),
         c"V8 %s initialized in-process (flags: %s)".as_ptr(),
-        rt::va!(V8::get_version(), <basic_string<i8>>::c_str(flags)),
+        rt::va!(V8::get_version(), string::c_str(flags)),
     );
     true
 }
@@ -145,7 +137,7 @@ pub unsafe fn initialize_v8(flags: *const basic_string<i8>, error: *mut basic_st
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SyntaxCheckerImpl {
-    pub allocator: UniquePtrArrayBufferAllocator,
+    pub allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
     pub isolate: *mut Isolate,
     pub context: Global<Context>,
     pub checks: usize,
@@ -155,7 +147,7 @@ impl SyntaxCheckerImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            allocator: UniquePtrArrayBufferAllocator::new(),
+            allocator: unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::new(),
             isolate: std::ptr::null_mut::<Isolate>(),
             context: Global::<Context>::new(),
             checks: 0,
@@ -165,19 +157,21 @@ impl SyntaxCheckerImpl {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         Global::<Context>::destroy(&raw mut (*this).context);
-        UniquePtrArrayBufferAllocator::destroy::<(), (), ()>(&raw mut (*this).allocator);
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::destroy::<(), (), ()>(
+            &raw mut (*this).allocator,
+        );
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SyntaxCheckerImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SyntaxCheckerImpl::destroy(this) }
-}
+rt::forward!(SyntaxCheckerImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SyntaxChecker {
     pub unsafe fn construct(this: *mut Self) {
-        (*this).impl_ = make_unique::<SyntaxCheckerImpl>(SyntaxCheckerImpl::new());
-        UniquePtrArrayBufferAllocator::reset_array_buffer_allocator(
+        (*this).impl_ = make_unique::<
+            SyntaxCheckerImpl,
+            unique_ptr<SyntaxCheckerImpl, default_delete<SyntaxCheckerImpl>>,
+        >(SyntaxCheckerImpl::new());
+        unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::reset_ptr::<(), (), ()>(
             &raw mut (*(*this).impl_.arrow()).allocator,
             ArrayBufferAllocator::new_default_allocator(),
         );
@@ -209,33 +203,23 @@ impl SyntaxChecker {
     }
 }
 
-impl Construct for SyntaxChecker {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SyntaxChecker::construct(this) }
-}
+rt::forward!(SyntaxChecker as Construct: construct(this: *mut Self) = Self::construct);
 
 impl SyntaxChecker {
     pub unsafe fn destroy(this: *mut Self) {
         PersistentBase::<Context>::reset(&raw mut (*(*this).impl_.arrow()).context.base);
         Isolate::dispose((*(*this).impl_.arrow()).isolate);
-        UniquePtrSyntaxCheckerImpl::destroy_2::<()>(&raw mut (*this).impl_);
+        unique_ptr::<SyntaxCheckerImpl, default_delete<SyntaxCheckerImpl>>::destroy_2::<()>(&raw mut (*this).impl_);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for SyntaxChecker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SyntaxChecker::destroy(this) }
-}
+rt::forward!(SyntaxChecker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl SyntaxChecker {
     /// Compiles `source` as a classic script (no execution). Returns true if V8
     /// accepts it; otherwise `message` receives V8's syntax_error message with
     /// line and column.
-    pub unsafe fn accepts(
-        this: *mut Self,
-        source: basic_string_view<i8, CharTraitsI8>,
-        message: *mut basic_string<i8>,
-    ) -> bool {
+    pub unsafe fn accepts(this: *mut Self, source: string_view, message: *mut string) -> bool {
         let isolate = (*(*this).impl_.arrow()).isolate;
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
         // Keep the heap compact: everything from previous checks is garbage.
@@ -255,7 +239,7 @@ impl SyntaxChecker {
             &raw mut text,
         ) {
             if !message.is_null() {
-                <basic_string<i8>>::assign_str_2(message, c"source is too large or not valid UTF-8".as_ptr());
+                string::assign_str_2(message, c"source is too large or not valid UTF-8".as_ptr());
             }
             return false;
         }
@@ -304,17 +288,13 @@ impl SyntaxChecker {
             return true;
         }
         if !message.is_null() {
-            rt::object!(
-                basic_string<i8>,
-                text_message =
-                    <basic_string<i8>>::construct_with_s(c"SyntaxError".as_ptr(), rt::zeroed!(allocator<i8>))
-            );
+            rt::scoped!(string, text_message = string::with_s(c"SyntaxError".as_ptr(), rt::zeroed!(allocator<i8>)));
             if TryCatch::has_caught(try_catch) {
                 let v8_message = TryCatch::message(try_catch);
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     to_std_string(t.p(), isolate, TryCatch::exception(try_catch));
-                    <basic_string<i8>>::assign_move(text_message, t.live());
+                    string::assign_move(&raw mut text_message, t.live());
                 }
                 if !v8_message.base.base.is_empty() {
                     let line = Message::get_line_number(Local::<Message>::arrow(&raw const v8_message), context)
@@ -324,17 +304,17 @@ impl SyntaxChecker {
                             .from_maybe(&-1)
                             .wrapping_add(1);
                     {
-                        rt::temp!(t, basic_string<i8>);
+                        rt::temp!(t, string);
                         string_printf(
                             t.p(),
                             c"%d:%d: %s".as_ptr(),
-                            rt::va!(line, column, <basic_string<i8>>::c_str(text_message)),
+                            rt::va!(line, column, string::c_str(&raw const text_message)),
                         );
-                        <basic_string<i8>>::assign_move(text_message, t.live());
+                        string::assign_move(&raw mut text_message, t.live());
                     }
                 }
             }
-            <basic_string<i8>>::assign_str_str_2(message, text_message);
+            string::assign_str_str_2(message, &raw const text_message);
         }
         false
     }

@@ -5,37 +5,40 @@
 // From src/wasm/local-decl-encoder.cc, src/wasm/local-decl-encoder.h
 
 use crate::lib::utility::pair;
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::value_type::{HeapType, ValueType, ValueTypeBase};
 use crate::src::wasm::wasm_constants::{EXACT_CODE, SHARED_FLAG_CODE};
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVectorU32;
+use crate::src::zone::zone_containers::ZoneVector;
 
 /// A helper for encoding local declarations prepended to the body of a function.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalDeclEncoder {
-    pub sig: *const Signature<ValueType>,
-    pub local_decls: ZoneVectorU32,
+    pub sig: *const FunctionSig,
+    pub local_decls: ZoneVector<pair<u32, ValueType>>,
     pub total: usize,
 }
 
 impl LocalDeclEncoder {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, s: *const Signature<ValueType>) -> Self {
-        Self { sig: s, local_decls: ZoneVectorU32::new(zone), total: 0 }
+    pub unsafe fn new(zone: *mut Zone, s: *const FunctionSig) -> Self {
+        Self { sig: s, local_decls: ZoneVector::<pair<u32, ValueType>>::new(zone), total: 0 }
     }
 
     #[inline]
-    pub unsafe fn set_sig(this: *mut Self, s: *const Signature<ValueType>) { (*this).sig = s; }
+    pub unsafe fn set_sig(this: *mut Self, s: *const FunctionSig) { (*this).sig = s; }
 
     pub unsafe fn emit(this: *const Self, buffer: *mut u8) -> usize {
         let mut pos = buffer;
-        LEBHelper::write_u32v(&raw mut pos, ZoneVectorU32::size(&raw const (*this).local_decls) as u32);
+        LEBHelper::write_u32v(
+            &raw mut pos,
+            ZoneVector::<pair<u32, ValueType>>::size(&raw const (*this).local_decls) as u32,
+        );
         for local_decl in rt::each(
-            ZoneVectorU32::begin_const(&raw const (*this).local_decls),
-            ZoneVectorU32::end_const(&raw const (*this).local_decls),
+            ZoneVector::<pair<u32, ValueType>>::begin(&raw const (*this).local_decls),
+            ZoneVector::<pair<u32, ValueType>>::end(&raw const (*this).local_decls),
         ) {
             let locals_count = (*local_decl).first;
             let locals_type = (*local_decl).second;
@@ -61,18 +64,19 @@ impl LocalDeclEncoder {
     /// local(s), with an optional adjustment for the parameters.
     pub unsafe fn add_locals(this: *mut Self, mut count: u32, type_: ValueType) -> u32 {
         let result = (*this).total.wrapping_add(if !(*this).sig.is_null() {
-            Signature::<ValueType>::parameter_count((*this).sig)
+            FunctionSig::parameter_count((*this).sig)
         } else {
             0
         }) as u32;
         (*this).total = (*this).total.wrapping_add(count as usize);
-        if !ZoneVectorU32::empty(&raw const (*this).local_decls)
-            && (*ZoneVectorU32::back(&raw mut (*this).local_decls)).second.eq(type_)
+        if !ZoneVector::<pair<u32, ValueType>>::empty(&raw const (*this).local_decls)
+            && (*ZoneVector::<pair<u32, ValueType>>::back_mut(&raw mut (*this).local_decls)).second.eq(type_)
         {
-            count = count.wrapping_add((*ZoneVectorU32::back(&raw mut (*this).local_decls)).first);
-            ZoneVectorU32::pop_back(&raw mut (*this).local_decls);
+            count =
+                count.wrapping_add((*ZoneVector::<pair<u32, ValueType>>::back_mut(&raw mut (*this).local_decls)).first);
+            ZoneVector::<pair<u32, ValueType>>::pop_back(&raw mut (*this).local_decls);
         }
-        ZoneVectorU32::push_back_move_3(
+        ZoneVector::<pair<u32, ValueType>>::push_back_2(
             &raw mut (*this).local_decls,
             &mut pair::<u32, ValueType>::with_u1(count, type_),
         );
@@ -82,10 +86,10 @@ impl LocalDeclEncoder {
     /// Size = (size of locals count) +
     /// (for each local pair <reps, type>, (size of reps) + (size of type))
     pub unsafe fn size(this: *const Self) -> usize {
-        let mut size = LEBHelper::sizeof_u32v(ZoneVectorU32::size(&raw const (*this).local_decls));
+        let mut size = LEBHelper::sizeof_u32v(ZoneVector::<pair<u32, ValueType>>::size(&raw const (*this).local_decls));
         for p in rt::values(
-            ZoneVectorU32::begin_const(&raw const (*this).local_decls),
-            ZoneVectorU32::end_const(&raw const (*this).local_decls),
+            ZoneVector::<pair<u32, ValueType>>::begin(&raw const (*this).local_decls),
+            ZoneVector::<pair<u32, ValueType>>::end(&raw const (*this).local_decls),
         ) {
             // number of locals
             // Opcode

@@ -5,24 +5,21 @@
 // From test/unittests/objects/array-list-unittest.cc
 
 use crate::lib::memory::{UniquePtrArrayListTestArrayListTest, allocator, make_unique};
-use crate::lib::string::basic_string;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::lib::string::string;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::AllocationType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, TaggedArrayBase};
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -30,35 +27,21 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayListTestArrayListTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ArrayListTestArrayListTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let mut array = DirectHandle::<ArrayList>::from_handle(FactoryBase::<Factory>::empty_array_list::<Isolate>(
-            Isolate::factory(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -67,7 +50,7 @@ impl ArrayListTestArrayListTest {
                 c"0u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &0,
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
+                SafeHeapObjectSize::value_move(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -87,7 +70,15 @@ impl ArrayListTestArrayListTest {
                 }
             }
         }
-        array = ArrayList::add_object(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), array, DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(100), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))), AllocationType::Young);
+        array = ArrayList::add_object(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            array,
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                Smi::from_int(100),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )),
+            AllocationType::Young,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -95,7 +86,7 @@ impl ArrayListTestArrayListTest {
                 c"1u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &1,
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
+                SafeHeapObjectSize::value_move(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -122,8 +113,8 @@ impl ArrayListTestArrayListTest {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     0,
                 )),
             );
@@ -145,7 +136,19 @@ impl ArrayListTestArrayListTest {
                 }
             }
         }
-        array = ArrayList::add_object_object(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), array, DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(200), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))), DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(300), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))), AllocationType::Young);
+        array = ArrayList::add_object_object(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            array,
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                Smi::from_int(200),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )),
+            DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+                Smi::from_int(300),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            )),
+            AllocationType::Young,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -153,7 +156,7 @@ impl ArrayListTestArrayListTest {
                 c"3u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &3,
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
+                SafeHeapObjectSize::value_move(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -180,8 +183,8 @@ impl ArrayListTestArrayListTest {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     0,
                 )),
             );
@@ -210,8 +213,8 @@ impl ArrayListTestArrayListTest {
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
                 &200,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     1,
                 )),
             );
@@ -240,8 +243,8 @@ impl ArrayListTestArrayListTest {
                 c"300".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
                 &300,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     2,
                 )),
             );
@@ -263,8 +266,8 @@ impl ArrayListTestArrayListTest {
                 }
             }
         }
-        TaggedArrayBaseArrayList::set(
-            array.arrow().arrow().arrow() as *mut TaggedArrayBaseArrayList,
+        TaggedArrayBase::<ArrayList, Object, HeapObject>::set(
+            array.arrow().arrow().arrow() as *mut TaggedArrayBase<ArrayList, Object, HeapObject>,
             2,
             Smi::from_int(400),
         );
@@ -275,8 +278,8 @@ impl ArrayListTestArrayListTest {
                 c"400".as_ptr(),
                 c"Smi::ToInt(array->get(2))".as_ptr(),
                 &400,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     2,
                 )),
             );
@@ -298,21 +301,15 @@ impl ArrayListTestArrayListTest {
                 }
             }
         }
-        TaggedArrayBaseArrayList::set_value(
-            array.arrow().arrow().arrow() as *mut TaggedArrayBaseArrayList,
+        TaggedArrayBase::<ArrayList, Object, HeapObject>::set_value(
+            array.arrow().arrow().arrow() as *mut TaggedArrayBase<ArrayList, Object, HeapObject>,
             2,
             TaggedObject::from_tagged_impl(
-                ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                ))
-                .undefined_value()
-                .base
-                .base
-                .base,
+                ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    .undefined_value()
+                    .base
+                    .base
+                    .base,
             ),
             DEFAULT_MODE,
         );
@@ -324,7 +321,7 @@ impl ArrayListTestArrayListTest {
                 c"2u".as_ptr(),
                 c"array->ulength().value()".as_ptr(),
                 &2,
-                StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
+                SafeHeapObjectSize::value_move(&mut ArrayList::ulength(array.arrow().arrow().arrow())),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -351,8 +348,8 @@ impl ArrayListTestArrayListTest {
                 c"100".as_ptr(),
                 c"Smi::ToInt(array->get(0))".as_ptr(),
                 &100,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     0,
                 )),
             );
@@ -381,8 +378,8 @@ impl ArrayListTestArrayListTest {
                 c"200".as_ptr(),
                 c"Smi::ToInt(array->get(1))".as_ptr(),
                 &200,
-                &Smi::to_int(TaggedArrayBaseArrayList::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                &Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                    array.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                     1,
                 )),
             );
@@ -411,46 +408,38 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrArrayListTestArrayListTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ArrayList".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    17,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                17,
+            ))
+            .0,
             get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
                 c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
+            SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
                 c"../../test/unittests/objects/array-list-unittest.cc".as_ptr(),
                 17,
             ),
-            UniquePtrArrayListTestArrayListTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ArrayListTestArrayListTest>>(
-                    TestFactoryImplVtable::<ArrayListTestArrayListTest>::new_array_list_test_array_list_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrArrayListTestArrayListTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ArrayListTestArrayListTest>,
+                    UniquePtrArrayListTestArrayListTest,
+                >(
+                    TestFactoryImpl::<ArrayListTestArrayListTest>::new_array_list_test_array_list_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -458,26 +447,13 @@ pub unsafe fn start_test_info() {
 impl ArrayListTestArrayListTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const ARRAY_LIST_TEST_ARRAY_LIST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(ARRAY_LIST_TEST_ARRAY_LIST_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

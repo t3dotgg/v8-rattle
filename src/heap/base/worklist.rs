@@ -4,29 +4,20 @@
 //
 // From src/heap/base/worklist.cc, src/heap/base/worklist.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED};
-use crate::lib::utility::{exchange, swap_ref};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::memory::Construct;
+use crate::lib::utility::{exchange, swap_mut};
 use crate::src::base::logging::{OOMType, check, fatal_oom, v8_fatal};
 use crate::src::base::platform::memory::{AllocationResult, free, malloc};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::copies::base::platform::memory::allocate_at_least;
-use crate::src::heap::scavenger::{ClearYoungEphemeronsClosure, ScavengedObjectListEntry};
-use crate::src::heap::weak_object_worklists::HeapObjectAndSlotPOD;
-use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, OffHeapCompressedMaybeObjectSlot};
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::heap::scavenger::ScavengedObjectListEntry;
 use crate::src::objects::hash_table::EphemeronHashTable;
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_weak_refs::{JSWeakRef, WeakCell};
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
-use crate::src::objects::transitions::TransitionArray;
 #[cfg(feature = "testing")]
-use crate::test_::unittests::heap::base::worklist_unittest::{
-    Call, Call_2, SomeObject, WorkListTestGlobalUpdateNullTestTestBodyClosure,
-    WorkListTestGlobalUpdateTestTestBodyClosure, WorkListTestSegmentUpdateFalseTestTestBodyClosure,
-    WorkListTestSegmentUpdateTestTestBodyClosure,
-};
+use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -80,27 +71,12 @@ impl WorklistBase {
 pub struct Worklist<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub lock: Mutex,
     pub top: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>,
-    pub size: AtomicUsize,
+    pub size: atomic<usize, AtomicBaseTrue<usize>>,
     pub _of: std::marker::PhantomData<EntryType>,
 }
 
-pub type WorklistEphemeronHashTable128 = Worklist<Tagged<EphemeronHashTable>, 128>;
-
-pub type WorklistEphemeronHashTable64 = Worklist<Tagged<EphemeronHashTable>, 64>;
-
-pub type WorklistJSFunction = Worklist<Tagged<JSFunction>, 64>;
-
-pub type WorklistJSWeakRef = Worklist<Tagged<JSWeakRef>, 64>;
-
-pub type WorklistSharedFunctionInfo = Worklist<Tagged<SharedFunctionInfo>, 64>;
-
-pub type WorklistTransitionArray = Worklist<Tagged<TransitionArray>, 64>;
-
-pub type WorklistWeakCell = Worklist<Tagged<WeakCell>, 64>;
-
-pub type WorklistHeapObjectAndSlot = Worklist<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
-
-pub type WorklistTrustedObjectAndSlot = Worklist<HeapObjectAndSlotPOD<OffHeapCompressedMaybeObjectSlot>, 64>;
+#[cfg(feature = "testing")]
+pub type TestWorklist = Worklist<*mut SomeObject, 64>;
 
 impl Worklist<ScavengedObjectListEntry, 256> {
     pub const MIN_SEGMENT_SIZE: i32 = 256;
@@ -111,7 +87,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
     pub unsafe fn construct(this: *mut Self) {
         Mutex::construct(&raw mut (*this).lock);
         (*this).top = std::ptr::null_mut::<WorklistSegment<EntryType, MIN_SEGMENT_SIZE>>();
-        (*this).size = AtomicUsize::from_d(0);
+        (*this).size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
     }
 
     #[inline]
@@ -121,14 +97,14 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
     }
 
     pub unsafe fn push(this: *mut Self, segment: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         WorklistSegment::<EntryType, MIN_SEGMENT_SIZE>::set_next(segment, (*this).top);
         (*this).top = segment;
         AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, 1, MEMORY_ORDER_RELAXED);
     }
 
     pub unsafe fn pop(this: *mut Self, segment: *mut *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
         if (*this).top.is_null() {
             return false;
         }
@@ -148,13 +124,20 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Worklist<EntryType, MIN_SEGME
         // It is safe to read |size| without a lock since this variable is
         // atomic, keeping in mind that threads may not immediately see the new
         // value when it is updated.
-        AtomicBaseUsize::load(&raw const (*this).size.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).size.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     /// Removes all segments from the worklist.
     pub unsafe fn clear(this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
-        AtomicBaseUsize::store(&raw mut (*this).size.base.base, 0, MEMORY_ORDER_RELAXED);
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
+            &raw mut (*this).size.base.base,
+            0,
+            MEMORY_ORDER_RELAXED,
+        );
         let mut current = (*this).top;
         while !current.is_null() {
             let tmp = current;
@@ -184,48 +167,13 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> Destroy<(), (), (), 0, 0, 0>
     unsafe fn destroy(this: *mut Self) { Worklist::<EntryType, MIN_SEGMENT_SIZE>::destroy(this) }
 }
 
-#[cfg(feature = "testing")]
-impl Worklist<*mut SomeObject, 64> {
-    /// Invokes `callback` on each item. Callback is of type `bool(EntryType&)` and
-    /// should return true if the entry should be kept and false if the entry
-    /// should be removed.
-    pub unsafe fn update<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        WorklistSegment<*mut SomeObject, 64>: Update<Callback>,
-    {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
-        let mut prev: *mut WorklistSegment<*mut SomeObject, 64> =
-            std::ptr::null_mut::<WorklistSegment<*mut SomeObject, 64>>();
-        let mut current = (*this).top;
-        let mut num_deleted: usize = 0;
-        while !current.is_null() {
-            <WorklistSegment<*mut SomeObject, 64> as Update<Callback>>::update(current, callback);
-            if (*current).base.is_empty() {
-                num_deleted = num_deleted.wrapping_add(1);
-                if prev.is_null() {
-                    (*this).top = (*current).next();
-                } else {
-                    WorklistSegment::<*mut SomeObject, 64>::set_next(prev, (*current).next());
-                }
-                let tmp = current;
-                current = (*current).next();
-                WorklistSegment::<*mut SomeObject, 64>::delete(tmp);
-            } else {
-                prev = current;
-                current = (*current).next();
-            }
-        }
-        AtomicBaseTrue::<usize>::fetch_sub(&raw mut (*this).size.base, num_deleted, MEMORY_ORDER_RELAXED);
-    }
-}
-
-impl WorklistEphemeronHashTable128 {
+impl Worklist<Tagged<EphemeronHashTable>, 128> {
     /// Invokes `callback` on each item. Callback is of type `void(EntryType&)`.
-    pub unsafe fn iterate(this: *const Self, callback: ClearYoungEphemeronsClosure) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).lock));
+    pub unsafe fn iterate(this: *const Self, callback: impl Fn(Tagged<EphemeronHashTable>) + Copy) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).lock));
         let mut current = (*this).top;
         while !current.is_null() {
-            WorklistSegmentEphemeronHashTable128::iterate(current, callback);
+            WorklistSegment::<Tagged<EphemeronHashTable>, 128>::iterate(current, callback);
             current = (*current).next();
         }
     }
@@ -238,7 +186,7 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
         let other_top: *mut WorklistSegment<EntryType, 64>;
         let other_size: usize;
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*other).lock));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*other).lock));
             if (*other).top.is_null() {
                 return;
             }
@@ -246,7 +194,11 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
                 &raw mut (*other).top,
                 &mut std::ptr::null_mut::<rt::c_void>(),
             );
-            other_size = AtomicBaseUsize::exchange(&raw mut (*other).size.base.base, 0, MEMORY_ORDER_RELAXED);
+            other_size = __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::exchange(
+                &raw mut (*other).size.base.base,
+                0,
+                MEMORY_ORDER_RELAXED,
+            );
         }
         // It's safe to iterate through these segments because the top was
         // extracted from `other`.
@@ -255,7 +207,7 @@ impl<EntryType: Copy> Worklist<EntryType, 64> {
             end = (*end).next();
         }
         {
-            let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock));
+            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
             AtomicBaseTrue::<usize>::fetch_add(&raw mut (*this).size.base, other_size, MEMORY_ORDER_RELAXED);
             WorklistSegment::<EntryType, 64>::set_next(end, (*this).top);
             (*this).top = other_top;
@@ -270,25 +222,6 @@ pub struct WorklistSegment<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub next: *mut WorklistSegment<EntryType, MIN_SEGMENT_SIZE>,
     pub _of: std::marker::PhantomData<EntryType>,
 }
-
-pub type WorklistSegmentEphemeronHashTable128 = WorklistSegment<Tagged<EphemeronHashTable>, 128>;
-
-pub type WorklistSegmentEphemeronHashTable64 = WorklistSegment<Tagged<EphemeronHashTable>, 64>;
-
-pub type WorklistSegmentJSFunction = WorklistSegment<Tagged<JSFunction>, 64>;
-
-pub type WorklistSegmentJSWeakRef = WorklistSegment<Tagged<JSWeakRef>, 64>;
-
-pub type WorklistSegmentSharedFunctionInfo = WorklistSegment<Tagged<SharedFunctionInfo>, 64>;
-
-pub type WorklistSegmentTransitionArray = WorklistSegment<Tagged<TransitionArray>, 64>;
-
-pub type WorklistSegmentWeakCell = WorklistSegment<Tagged<WeakCell>, 64>;
-
-pub type WorklistSegmentHeapObjectAndSlot = WorklistSegment<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
-
-pub type WorklistSegmentTrustedObjectAndSlot =
-    WorklistSegment<HeapObjectAndSlotPOD<OffHeapCompressedMaybeObjectSlot>, 64>;
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MIN_SEGMENT_SIZE> {
     #[inline]
@@ -336,32 +269,34 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistSegment<EntryType, MI
     }
 
     #[inline]
-    pub unsafe fn entry(this: *mut Self, index: usize) -> *mut EntryType { (this.add(1) as *mut EntryType).add(index) }
+    pub unsafe fn entry_mut(this: *mut Self, index: usize) -> *mut EntryType {
+        (this.add(1) as *mut EntryType).add(index)
+    }
 
     #[inline(always)]
     pub unsafe fn push(this: *mut Self, e: EntryType) {
         let v = (*this).base.index;
         (*this).base.index = v.wrapping_add(1);
-        *Self::entry(this, v as usize) = e;
+        *Self::entry_mut(this, v as usize) = e;
     }
 
     #[inline(always)]
     pub unsafe fn pop(this: *mut Self, e: *mut EntryType) {
         (*this).base.index = (*this).base.index.wrapping_sub(1);
-        *e = *Self::entry(this, (*this).base.index as usize);
+        *e = *Self::entry_mut(this, (*this).base.index as usize);
     }
 }
 
-impl WorklistSegmentEphemeronHashTable128 {
+impl WorklistSegment<Tagged<EphemeronHashTable>, 128> {
     #[inline]
-    pub unsafe fn entry_const(this: *const Self, index: usize) -> *const Tagged<EphemeronHashTable> {
+    pub unsafe fn entry(this: *const Self, index: usize) -> *const Tagged<EphemeronHashTable> {
         (this.add(1) as *const Tagged<EphemeronHashTable>).add(index)
     }
 
-    pub unsafe fn iterate(this: *const Self, callback: ClearYoungEphemeronsClosure) {
+    pub unsafe fn iterate(this: *const Self, callback: impl Fn(Tagged<EphemeronHashTable>) + Copy) {
         let mut i: usize = 0;
         while i < (*this).base.index as usize {
-            ClearYoungEphemeronsClosure::call(&raw const callback, *Self::entry_const(this, i));
+            callback(*Self::entry(this, i));
             i += 1;
         }
     }
@@ -372,85 +307,38 @@ impl WorklistSegment<ScavengedObjectListEntry, 256> {
     pub unsafe fn push_scavenged_object_list_entry(this: *mut Self, e: ScavengedObjectListEntry) {
         let v = (*this).base.index;
         (*this).base.index = v.wrapping_add(1);
-        ScavengedObjectListEntry::assign(Self::entry(this, v as usize), &raw const e);
+        ScavengedObjectListEntry::assign(Self::entry_mut(this, v as usize), &raw const e);
     }
 
     #[inline(always)]
     pub unsafe fn pop_scavenged_object_list_entry(this: *mut Self, e: *mut ScavengedObjectListEntry) {
         (*this).base.index = (*this).base.index.wrapping_sub(1);
-        ScavengedObjectListEntry::assign(e, Self::entry(this, (*this).base.index as usize));
+        ScavengedObjectListEntry::assign(e, Self::entry_mut(this, (*this).base.index as usize));
     }
 }
 
 #[cfg(feature = "testing")]
 impl WorklistSegment<*mut SomeObject, 64> {
-    pub unsafe fn update<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call,
-    {
+    pub unsafe fn update(this: *mut Self, callback: impl Fn(*mut SomeObject, *mut *mut SomeObject) -> bool + Copy) {
         let mut new_index: usize = 0;
         for i in 0..(*this).base.index as usize {
-            if <Callback as Call>::call(&raw const callback, *Self::entry(this, i), Self::entry(this, new_index)) {
+            if callback(*Self::entry_mut(this, i), Self::entry_mut(this, new_index)) {
                 new_index = new_index.wrapping_add(1);
             }
         }
         (*this).base.index = new_index as u16;
     }
 
-    pub unsafe fn update_2<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call_2,
-    {
+    pub unsafe fn update_2(this: *mut Self, callback: impl Fn(*mut SomeObject, *mut *mut SomeObject) -> bool + Copy) {
         let mut new_index: usize = 0;
         let mut i: usize = 0;
         while i < (*this).base.index as usize {
-            if <Callback as Call_2>::call(&raw const callback, *Self::entry(this, i), Self::entry(this, new_index)) {
+            if callback(*Self::entry_mut(this, i), Self::entry_mut(this, new_index)) {
                 new_index = new_index.wrapping_add(1);
             }
             i += 1;
         }
         (*this).base.index = new_index as u16;
-    }
-}
-
-#[cfg(feature = "testing")]
-pub trait Update<Callback>: Sized {
-    unsafe fn update(this: *mut WorklistSegment<*mut SomeObject, 64>, callback: Callback);
-}
-
-#[cfg(feature = "testing")]
-impl Update<WorkListTestGlobalUpdateNullTestTestBodyClosure> for WorklistSegment<*mut SomeObject, 64> {
-    #[inline(always)]
-    unsafe fn update(this: *mut Self, callback: WorkListTestGlobalUpdateNullTestTestBodyClosure) {
-        WorklistSegment::<*mut SomeObject, 64>::update::<WorkListTestGlobalUpdateNullTestTestBodyClosure>(
-            this, callback,
-        )
-    }
-}
-
-#[cfg(feature = "testing")]
-impl Update<WorkListTestSegmentUpdateFalseTestTestBodyClosure> for WorklistSegment<*mut SomeObject, 64> {
-    #[inline(always)]
-    unsafe fn update(this: *mut Self, callback: WorkListTestSegmentUpdateFalseTestTestBodyClosure) {
-        WorklistSegment::<*mut SomeObject, 64>::update::<WorkListTestSegmentUpdateFalseTestTestBodyClosure>(
-            this, callback,
-        )
-    }
-}
-
-#[cfg(feature = "testing")]
-impl Update<WorkListTestGlobalUpdateTestTestBodyClosure> for WorklistSegment<*mut SomeObject, 64> {
-    #[inline(always)]
-    unsafe fn update(this: *mut Self, callback: WorkListTestGlobalUpdateTestTestBodyClosure) {
-        WorklistSegment::<*mut SomeObject, 64>::update_2::<WorkListTestGlobalUpdateTestTestBodyClosure>(this, callback)
-    }
-}
-
-#[cfg(feature = "testing")]
-impl Update<WorkListTestSegmentUpdateTestTestBodyClosure> for WorklistSegment<*mut SomeObject, 64> {
-    #[inline(always)]
-    unsafe fn update(this: *mut Self, callback: WorkListTestSegmentUpdateTestTestBodyClosure) {
-        WorklistSegment::<*mut SomeObject, 64>::update_2::<WorkListTestSegmentUpdateTestTestBodyClosure>(this, callback)
     }
 }
 
@@ -464,24 +352,6 @@ pub struct WorklistLocal<EntryType, const MIN_SEGMENT_SIZE: u16> {
     pub _of: std::marker::PhantomData<EntryType>,
 }
 
-pub type WorklistLocalEphemeronHashTable128 = WorklistLocal<Tagged<EphemeronHashTable>, 128>;
-
-pub type WorklistLocalEphemeronHashTable64 = WorklistLocal<Tagged<EphemeronHashTable>, 64>;
-
-pub type WorklistLocalJSFunction = WorklistLocal<Tagged<JSFunction>, 64>;
-
-pub type WorklistLocalJSWeakRef = WorklistLocal<Tagged<JSWeakRef>, 64>;
-
-pub type WorklistLocalSharedFunctionInfo = WorklistLocal<Tagged<SharedFunctionInfo>, 64>;
-
-pub type WorklistLocalTransitionArray = WorklistLocal<Tagged<TransitionArray>, 64>;
-
-pub type WorklistLocalWeakCell = WorklistLocal<Tagged<WeakCell>, 64>;
-
-pub type WorklistLocalHeapObjectAndSlot = WorklistLocal<HeapObjectAndSlotPOD<CompressedHeapObjectSlot>, 64>;
-
-pub type WorklistLocalTrustedObjectAndSlot = WorklistLocal<HeapObjectAndSlotPOD<OffHeapCompressedMaybeObjectSlot>, 64>;
-
 impl WorklistLocal<TaggedHeapObject, 64> {
     /// Moving needs to specify whether the `worklist` pointer is preserved or
     /// not.
@@ -490,8 +360,8 @@ impl WorklistLocal<TaggedHeapObject, 64> {
         (*this).worklist = (*other).worklist;
         (*this).push_segment = std::ptr::null_mut::<SegmentBase>();
         (*this).pop_segment = std::ptr::null_mut::<SegmentBase>();
-        swap_ref::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*other).push_segment);
-        swap_ref::<*mut SegmentBase>(&raw mut (*this).pop_segment, &raw mut (*other).pop_segment);
+        swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*other).push_segment);
+        swap_mut::<*mut SegmentBase>(&raw mut (*this).pop_segment, &raw mut (*other).pop_segment);
     }
 }
 
@@ -515,7 +385,7 @@ impl WorklistLocal<ScavengedObjectListEntry, 256> {
     pub unsafe fn pop_scavenged_object_list_entry(this: *mut Self, entry: *mut ScavengedObjectListEntry) -> bool {
         if (*(*this).pop_segment).is_empty() {
             if !(*(*this).push_segment).is_empty() {
-                swap_ref::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
+                swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
             } else if !Self::steal_pop_segment(this) {
                 return false;
             }
@@ -592,7 +462,7 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> WorklistLocal<EntryType, MIN_
     pub unsafe fn pop(this: *mut Self, entry: *mut EntryType) -> bool {
         if (*(*this).pop_segment).is_empty() {
             if !(*(*this).push_segment).is_empty() {
-                swap_ref::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
+                swap_mut::<*mut SegmentBase>(&raw mut (*this).push_segment, &raw mut (*this).pop_segment);
             } else if !Self::steal_pop_segment(this) {
                 return false;
             }
@@ -658,17 +528,10 @@ impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16> rt::Destroy for WorklistLocal
     }
 }
 
-impl ConstructCopy<*mut WorklistLocal<TaggedHeapObject, 64>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for WorklistLocal<TaggedHeapObject, 64>
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) {
-        WorklistLocal::<TaggedHeapObject, 64>::construct_move(this, other)
-    }
-}
+rt::forward!(WorklistLocal<TaggedHeapObject, 64> as ConstructMove<*mut WorklistLocal<TaggedHeapObject, 64>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = WorklistLocal::<TaggedHeapObject, 64>::construct_move);
 
 impl<EntryType: Copy, const MIN_SEGMENT_SIZE: u16>
-    New<*mut Worklist<EntryType, MIN_SEGMENT_SIZE>, false, (), (), (), false>
+    NewWithZone<*mut Worklist<EntryType, MIN_SEGMENT_SIZE>, (), false, (), (), false>
     for WorklistLocal<EntryType, MIN_SEGMENT_SIZE>
 {
     #[inline(always)]

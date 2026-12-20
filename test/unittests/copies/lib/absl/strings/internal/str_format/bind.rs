@@ -15,15 +15,14 @@
 // From third_party/abseil-cpp/absl/strings/internal/str_format/bind.h
 
 use crate::lib::absl::strings::str_format::UntypedFormatSpec;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 
 /// Implicitly convertible from `const char*`, `string_view`, and the
 /// `ExtendedParsedFormat` type. This abstraction allows all format functions to
 /// operate on any without providing too many overloads.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormatSpecTemplate262148_262148 {
+pub struct FormatSpecTemplate262148 {
     pub base: UntypedFormatSpec,
 }
 
@@ -35,28 +34,22 @@ pub struct FormatSpecTemplate654848 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FormatSpecTemplate {
+pub struct FormatSpecTemplate0 {
     pub base: UntypedFormatSpec,
 }
 
-impl FormatSpecTemplate262148_262148 {
+impl FormatSpecTemplate262148 {
     /// Good format overload.
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self {
-        Self { base: UntypedFormatSpec::new(basic_string_view::<i8, CharTraitsI8>::from_s(s)) }
-    }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
 }
 
 impl FormatSpecTemplate654848 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self {
-        Self { base: UntypedFormatSpec::new(basic_string_view::<i8, CharTraitsI8>::from_s(s)) }
-    }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
 }
 
-impl FormatSpecTemplate {
+impl FormatSpecTemplate0 {
     #[inline]
-    pub unsafe fn new(s: *const i8) -> Self {
-        Self { base: UntypedFormatSpec::new(basic_string_view::<i8, CharTraitsI8>::from_s(s)) }
-    }
+    pub unsafe fn new(s: *const i8) -> Self { Self { base: UntypedFormatSpec::new(string_view::from_s(s)) } }
 }

@@ -21,7 +21,6 @@
 #[cfg(feature = "v8")]
 use crate::imports::u_object_vtable;
 
-/// *
 /// UMemory is the common ICU base class.
 /// All other ICU C++ classes are derived from UMemory (starting with ICU 2.4).
 ///
@@ -41,7 +40,6 @@ pub struct UMemory {
     pub _empty: u8,
 }
 
-/// *
 /// UObject is the common ICU "boilerplate" class.
 /// UObject inherits UMemory (starting with ICU 2.4),
 /// and all other public ICU C++ classes

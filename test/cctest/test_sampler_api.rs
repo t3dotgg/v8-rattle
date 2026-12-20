@@ -6,8 +6,6 @@
 //
 // From test/cctest/test-sampler-api.cc
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::include::v8_callbacks::{JitCodeEvent, JitCodeEventEventType, JitCodeEventOptions};
 use crate::include::v8_context::ExtensionConfiguration;
 use crate::include::v8_data::Data;
@@ -15,6 +13,7 @@ use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
 use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_unwinder::{RegisterState, SampleInfo};
@@ -22,18 +21,19 @@ use crate::include::v8_value::Value;
 use crate::lib::array::array;
 use crate::lib::functional::less;
 use crate::lib::map::{
-    LazySynthThreeWayComparatorCodeEventEntryVoidPtrLess, MapCodeEventEntry, __map_const_iterator,
+    LazySynthThreeWayComparatorCodeEventEntryPtr, MapCodeEventEntry, MapConstIteratorCodeEventEntry,
     eq_tree_const_iterator, ne,
 };
 use crate::lib::memory::allocator;
-use crate::lib::string::{add_move_str, basic_string};
-use crate::lib::tree::{TreeConstIteratorVoidPtrValueTypeCodeEventEntry, TreeNodeCodeEventEntry};
+use crate::lib::string::{add_str_string, string};
+use crate::lib::tree::TreeNodeCodeEventEntry;
 use crate::lib::utility::pair;
 use crate::src::api::api::validate_callback_info_value;
-use crate::src::base::logging::{check, check_2, check_le, cmp_eq_impl_i32_usize, cmp_eq_impl_usize, v8_fatal};
+use crate::src::base::logging::{check, check_2, check_le, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::test_::cctest::cctest::{CcTest, LocalContext, compile_run, v8_str};
 use crate::test_::cctest::copies::lib::utility::make_pair;
+use crate::test_::cctest::copies::src::base::logging::cmp_eq_impl_sample_enum;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,7 +51,7 @@ impl Sample {
 
     #[inline]
     pub unsafe fn index(this: *const Self, index: usize) -> *const rt::c_void {
-        *array::<*mut rt::c_void, 255>::index_const(&raw const (*this).data, index)
+        *array::<*mut rt::c_void, 255>::index(&raw const (*this).data, index)
     }
 
     #[inline]
@@ -76,7 +76,7 @@ pub struct SamplingTestHelper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEventEntry {
-    pub name: basic_string<i8>,
+    pub name: string,
     pub code_start: *const rt::c_void,
     pub code_len: usize,
 }
@@ -88,29 +88,35 @@ impl rt::Destroy for CodeEventEntry {
 
 impl CodeEventEntry {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).name); }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).name, &raw const (*p1).name);
-        (*this).code_start = (*p1).code_start;
-        (*this).code_len = (*p1).code_len;
+    pub unsafe fn new() -> Self {
+        Self { name: string::new(), code_start: std::ptr::null::<rt::c_void>(), code_len: 0 }
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).name, &raw mut (*p1).name);
-        (*this).code_start = (*p1).code_start;
-        (*this).code_len = (*p1).code_len;
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            name: string::new_copy(&raw const (*other).name),
+            code_start: (*other).code_start,
+            code_len: (*other).code_len,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).name); }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            name: string::new_move(&raw mut (*other).name),
+            code_start: (*other).code_start,
+            code_len: (*other).code_len,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
 }
 
 impl SamplingTestHelper {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, test_function: *const basic_string<i8>) {
+    pub unsafe fn construct(this: *mut Self, test_function: *const string) {
         Sample::construct(&raw mut (*this).sample);
         (*this).sample_is_taken = false;
         (*this).isolate = CcTest::isolate();
@@ -151,7 +157,7 @@ impl SamplingTestHelper {
             JitCodeEventOptions::JitCodeEventEnumExisting,
             Some(Self::jit_code_event_handler),
         );
-        compile_run(v8_str(<basic_string<i8>>::c_str(test_function)));
+        compile_run(v8_str(string::c_str(test_function)));
     }
 
     #[inline]
@@ -167,25 +173,25 @@ impl SamplingTestHelper {
     #[inline]
     pub unsafe fn find_event_entry(this: *mut Self, address: *const rt::c_void) -> *const CodeEventEntry {
         let mut it =
-            __map_const_iterator::<TreeConstIteratorVoidPtrValueTypeCodeEventEntry>::from___value_type_tree_iterator(
-                MapCodeEventEntry::upper_bound::<
-                    TreeNodeCodeEventEntry,
-                    LazySynthThreeWayComparatorCodeEventEntryVoidPtrLess,
-                    less<*const rt::c_void>,
-                >(&raw mut (*this).code_entries, &raw const address),
-            );
+            MapConstIteratorCodeEventEntry::from___value_type_tree_iterator(MapCodeEventEntry::upper_bound_mut::<
+                TreeNodeCodeEventEntry,
+                LazySynthThreeWayComparatorCodeEventEntryPtr,
+                less<*const rt::c_void>,
+            >(
+                &raw mut (*this).code_entries,
+                &raw const address,
+            ));
         if eq_tree_const_iterator::<*const rt::c_void, CodeEventEntry, TreeNodeCodeEventEntry>(
             it,
-            __map_const_iterator::<TreeConstIteratorVoidPtrValueTypeCodeEventEntry>::from___value_type_tree_iterator(
-                MapCodeEventEntry::begin(&raw mut (*this).code_entries),
-            ),
+            MapConstIteratorCodeEventEntry::from___value_type_tree_iterator(MapCodeEventEntry::begin_mut(
+                &raw mut (*this).code_entries,
+            )),
         ) {
             return std::ptr::null::<CodeEventEntry>();
         }
-        let entry = &raw const (*__map_const_iterator::<TreeConstIteratorVoidPtrValueTypeCodeEventEntry>::arrow(
-            __map_const_iterator::<TreeConstIteratorVoidPtrValueTypeCodeEventEntry>::dec(&raw mut it),
-        ))
-        .second;
+        let entry =
+            &raw const (*MapConstIteratorCodeEventEntry::arrow(MapConstIteratorCodeEventEntry::dec(&raw mut it)))
+                .second;
         let code_end = ((*entry).code_start as *const u8).add((*entry).code_len) as *const rt::c_void;
         if address < code_end { entry } else { std::ptr::null::<CodeEventEntry>() }
     }
@@ -212,7 +218,7 @@ impl SamplingTestHelper {
         Isolate::get_stack_sample(
             (*this).isolate,
             state,
-            array::<*mut rt::c_void, 255>::data(Sample::data(&raw mut (*this).sample)),
+            array::<*mut rt::c_void, 255>::data_mut(Sample::data(&raw mut (*this).sample)),
             Sample::size(&raw const (*this).sample),
             &raw mut info,
         );
@@ -229,34 +235,33 @@ impl SamplingTestHelper {
         }
         match (*event).type_ {
             JitCodeEventEventType::CODE_ADDED => {
-                rt::object!(entry = CodeEventEntry::construct());
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s_and_n(
-                        t.p(),
+                rt::scoped!(CodeEventEntry, entry = CodeEventEntry::new());
+                string::assign_move(
+                    &raw mut entry.name,
+                    &mut rt::scoped(string::with_s_and_n(
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
-                    );
-                    <basic_string<i8>>::assign_move(&raw mut (*entry).name, t.live());
-                }
-                (*entry).code_start = (*event).code_start;
-                (*entry).code_len = (*event).code_len;
+                    ))
+                    .0,
+                );
+                entry.code_start = (*event).code_start;
+                entry.code_len = (*event).code_len;
                 {
                     rt::temp!(t, pair<*const rt::c_void, CodeEventEntry>);
-                    make_pair(t.p(), (*entry).code_start, entry);
-                    MapCodeEventEntry::insert(&raw mut (*this).code_entries, t.live());
+                    make_pair(t.p(), entry.code_start, &raw mut entry);
+                    MapCodeEventEntry::insert_pair(&raw mut (*this).code_entries, t.live());
                 }
             }
             JitCodeEventEventType::CODE_MOVED => {
-                let it = MapCodeEventEntry::find(
+                let it = MapCodeEventEntry::find_mut_2(
                     &raw mut (*this).code_entries,
                     &raw const (*event).code_start as *const *const rt::c_void,
                 );
                 check!(
                     ne::<*const rt::c_void, CodeEventEntry, TreeNodeCodeEventEntry>(
                         it,
-                        MapCodeEventEntry::end(&raw mut (*this).code_entries)
+                        MapCodeEventEntry::end_mut(&raw mut (*this).code_entries)
                     ),
                     c"it != code_entries_.end()"
                 );
@@ -264,27 +269,26 @@ impl SamplingTestHelper {
                     &raw mut (*this).code_entries,
                     it,
                 );
-                rt::object!(entry = CodeEventEntry::construct());
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s_and_n(
-                        t.p(),
+                rt::scoped!(CodeEventEntry, entry = CodeEventEntry::new());
+                string::assign_move(
+                    &raw mut entry.name,
+                    &mut rt::scoped(string::with_s_and_n(
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
-                    );
-                    <basic_string<i8>>::assign_move(&raw mut (*entry).name, t.live());
-                }
-                (*entry).code_start = *(*event).new_code_start();
-                (*entry).code_len = (*event).code_len;
+                    ))
+                    .0,
+                );
+                entry.code_start = *(*event).new_code_start();
+                entry.code_len = (*event).code_len;
                 {
                     rt::temp!(t, pair<*const rt::c_void, CodeEventEntry>);
-                    make_pair(t.p(), (*entry).code_start, entry);
-                    MapCodeEventEntry::insert(&raw mut (*this).code_entries, t.live());
+                    make_pair(t.p(), entry.code_start, &raw mut entry);
+                    MapCodeEventEntry::insert_pair(&raw mut (*this).code_entries, t.live());
                 }
             }
             JitCodeEventEventType::CODE_REMOVED => {
-                MapCodeEventEntry::erase_k_2(
+                MapCodeEventEntry::erase_k_void(
                     &raw mut (*this).code_entries,
                     &raw const (*event).code_start as *const *const rt::c_void,
                 );
@@ -299,20 +303,9 @@ impl rt::Destroy for SamplingTestHelper {
     unsafe fn destroy(this: *mut SamplingTestHelper) { SamplingTestHelper::destroy(this) }
 }
 
-impl ConstructCopy<*const CodeEventEntry, 0, (), (), (), (), (), (), (), (), (), (), 0> for CodeEventEntry {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { CodeEventEntry::construct_copy(this, p1) }
-}
-
-impl ConstructCopy<*mut CodeEventEntry, 0, (), (), (), (), (), (), (), (), (), (), 0> for CodeEventEntry {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { CodeEventEntry::construct_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for CodeEventEntry {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { CodeEventEntry::destroy(this) }
-}
+rt::forward!(CodeEventEntry as NewWithZone<*const CodeEventEntry, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+rt::forward!(CodeEventEntry as NewWithZone<*mut CodeEventEntry, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(CodeEventEntry as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 pub static SAMPLING_TEST_HELPER_INSTANCE: rt::Global<*mut SamplingTestHelper> = rt::Global::zeroed();
 
@@ -328,12 +321,12 @@ pub static TEST_FUNCTION: rt::Global<*const i8> = rt::Global::new(
 pub unsafe fn test_stack_depth_is_consistent() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str_string(
             t_2.p(),
             {
-                <basic_string<i8>>::construct_with_s(t.p(), *TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(8);".as_ptr(),
@@ -364,12 +357,12 @@ pub unsafe fn start_register_test_stack_depth_is_consistent() {
 pub unsafe fn test_stack_depth_does_not_exceed_max_value() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str_string(
             t_2.p(),
             {
-                <basic_string<i8>>::construct_with_s(t.p(), *TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
+                *t.p() = string::with_s(*TEST_FUNCTION.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(300);".as_ptr(),
@@ -377,7 +370,7 @@ pub unsafe fn test_stack_depth_does_not_exceed_max_value() {
         SamplingTestHelper::construct(helper, t_2.live());
     }
     let _helper = rt::guard(helper);
-    let _cmp = cmp_eq_impl_usize(Sample::FRAMES_LIMIT, Sample::size(SamplingTestHelper::sample(helper)));
+    let _cmp = cmp_eq_impl_sample_enum(Sample::FRAMES_LIMIT, Sample::size(SamplingTestHelper::sample(helper)));
     rt::check!(_cmp, v8_fatal, c"Sample::kFramesLimit == helper.sample().size()");
 }
 
@@ -402,16 +395,12 @@ pub static TEST_FUNCTION_CALL_BUILTIN: rt::Global<*const i8> = rt::Global::new(c
 pub unsafe fn test_builtins_in_samples() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_move_str(
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str_string(
             t_2.p(),
             {
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    *TEST_FUNCTION_CALL_BUILTIN.p(),
-                    rt::zeroed!(allocator<i8>),
-                );
+                *t.p() = string::with_s(*TEST_FUNCTION_CALL_BUILTIN.p(), rt::zeroed!(allocator<i8>));
                 t.live()
             },
             c"func(10);".as_ptr(),
@@ -427,19 +416,19 @@ pub unsafe fn test_builtins_in_samples() {
         match i % 3 {
             0 => {
                 check!(
-                    usize::MAX != <basic_string<i8>>::find_str(&raw const (*entry).name, c"func".as_ptr(), 0),
+                    usize::MAX != string::find_str(&raw const (*entry).name, c"func".as_ptr(), 0),
                     c"std::string::npos != entry->name.find(\"func\")"
                 );
             }
             1 => {
                 check!(
-                    usize::MAX != <basic_string<i8>>::find_str(&raw const (*entry).name, c"recurse".as_ptr(), 0),
+                    usize::MAX != string::find_str(&raw const (*entry).name, c"recurse".as_ptr(), 0),
                     c"std::string::npos != entry->name.find(\"recurse\")"
                 );
             }
             2 => {
                 check!(
-                    usize::MAX != <basic_string<i8>>::find_str(&raw const (*entry).name, c"ArrayForEach".as_ptr(), 0),
+                    usize::MAX != string::find_str(&raw const (*entry).name, c"ArrayForEach".as_ptr(), 0),
                     c"std::string::npos != entry->name.find(\"ArrayForEach\")"
                 );
             }
@@ -473,26 +462,22 @@ pub unsafe fn start_register_test_builtins_in_samples() {
 pub unsafe fn test_stack_frames_consistent() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
     let test_script: *const i8 = c"function test_sampler_api_inner() {  CollectSample();  return 0;}function test_sampler_api_outer() {  return test_sampler_api_inner();}%NeverOptimizeFunction(test_sampler_api_inner);%NeverOptimizeFunction(test_sampler_api_outer);test_sampler_api_outer();".as_ptr();
-    rt::local!(helper, SamplingTestHelper);
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(t.p(), test_script, rt::zeroed!(allocator<i8>));
-        SamplingTestHelper::construct(helper, t.live());
-    }
-    let _helper = rt::guard(helper);
+    rt::object!(
+        helper = SamplingTestHelper::construct(&rt::scoped(string::with_s(test_script, rt::zeroed!(allocator<i8>))).0)
+    );
     let sample = SamplingTestHelper::sample(helper);
     let _cmp = cmp_eq_impl_i32_usize(3, Sample::size(sample));
     rt::check!(_cmp, v8_fatal, c"3 == sample.size()");
     let mut entry = SamplingTestHelper::find_event_entry(helper, Sample::index(sample, 0));
     check_2!(entry, c"entry");
     check!(
-        usize::MAX != <basic_string<i8>>::find_str(&raw const (*entry).name, c"test_sampler_api_inner".as_ptr(), 0),
+        usize::MAX != string::find_str(&raw const (*entry).name, c"test_sampler_api_inner".as_ptr(), 0),
         c"std::string::npos != entry->name.find(\"test_sampler_api_inner\")"
     );
     entry = SamplingTestHelper::find_event_entry(helper, Sample::index(sample, 1));
     check_2!(entry, c"entry");
     check!(
-        usize::MAX != <basic_string<i8>>::find_str(&raw const (*entry).name, c"test_sampler_api_outer".as_ptr(), 0),
+        usize::MAX != string::find_str(&raw const (*entry).name, c"test_sampler_api_outer".as_ptr(), 0),
         c"std::string::npos != entry->name.find(\"test_sampler_api_outer\")"
     );
 }

@@ -5,8 +5,7 @@
 //
 // From src/builtins/builtins-utils-inl.h, src/builtins/builtins-utils.h
 
-use crate::src::common::globals::ArgumentsType;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::JavaScriptArguments;
 use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -17,20 +16,20 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 
 /// Arguments object passed to C++ builtins.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinArguments {
-    pub base: Arguments<{ ArgumentsType::JS as i32 }>,
+    pub base: JavaScriptArguments,
 }
 
 impl BuiltinArguments {
     #[inline]
     pub unsafe fn new(length: i32, arguments: *mut usize) -> Self {
         // Check we have at least the receiver.
-        Self { base: Arguments::<{ ArgumentsType::JS as i32 }>::new(length, arguments) }
+        Self { base: JavaScriptArguments::new(length, arguments) }
     }
 
     /// Zero index states for receiver.
@@ -112,8 +111,8 @@ impl BuiltinArguments {
     }
 
     #[inline]
-    pub unsafe fn receiver(self) -> Handle<UnionHeapNumberBigInt> {
-        Handle::<UnionHeapNumberBigInt>::with_location(self.base.address_of_arg_at(Self::RECEIVER_INDEX))
+    pub unsafe fn receiver(self) -> Handle<JSAny> {
+        Handle::<JSAny>::with_location(self.base.address_of_arg_at(Self::RECEIVER_INDEX))
     }
 
     #[inline]

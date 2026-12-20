@@ -4,7 +4,8 @@
 //
 // From src/sandbox/trusted-pointer-scope.cc, src/sandbox/trusted-pointer-scope.h
 
-use crate::lib::vector::VectorTrustedPointerTableEntry;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
@@ -25,8 +26,11 @@ pub struct TrustedPointerPublishingScope {
 
 impl TrustedPointerPublishingScope {
     #[inline(always)]
-    pub unsafe fn vector(&self) -> *mut *mut VectorTrustedPointerTableEntry {
-        &raw const self.singleton as *mut *mut VectorTrustedPointerTableEntry
+    pub unsafe fn vector(
+        &self,
+    ) -> *mut *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>> {
+        &raw const self.singleton
+            as *mut *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>
     }
 }
 
@@ -91,8 +95,14 @@ impl TrustedPointerPublishingScope {
                 TrustedPointerTableEntry::unpublish((*this).singleton);
             } else if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Vector) {
                 for entry in rt::values(
-                    VectorTrustedPointerTableEntry::begin(*(*this).vector()).__i,
-                    VectorTrustedPointerTableEntry::end(*(*this).vector()).__i,
+                    vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::begin_mut(
+                        *(*this).vector(),
+                    )
+                    .__i,
+                    vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::end_mut(
+                        *(*this).vector(),
+                    )
+                    .__i,
                 ) {
                     TrustedPointerTableEntry::unpublish(entry);
                 }
@@ -103,7 +113,7 @@ impl TrustedPointerPublishingScope {
         if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Vector) {
             let p = *(*this).vector();
             if !p.is_null() {
-                VectorTrustedPointerTableEntry::destroy(p);
+                vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::destroy(p);
                 rt::operator_delete(p as *mut rt::c_void);
             }
         }
@@ -119,14 +129,26 @@ impl TrustedPointerPublishingScope {
         if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Singleton) {
             let previous = (*this).singleton;
             *(*this).vector() = rt::new_at(
-                rt::operator_new(size_of::<VectorTrustedPointerTableEntry>()) as *mut VectorTrustedPointerTableEntry,
-                VectorTrustedPointerTableEntry::new(),
+                rt::operator_new(size_of::<
+                    vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>,
+                >())
+                    as *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>,
+                vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::new(),
             );
-            VectorTrustedPointerTableEntry::reserve(*(*this).vector(), 4);
-            VectorTrustedPointerTableEntry::push_back(*(*this).vector(), previous);
+            vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::reserve(
+                *(*this).vector(),
+                4,
+            );
+            vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::push_back_copy(
+                *(*this).vector(),
+                previous,
+            );
             (*this).storage = TrustedPointerPublishingScopeStorage::Vector;
         }
-        VectorTrustedPointerTableEntry::push_back(*(*this).vector(), entry);
+        vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::push_back_copy(
+            *(*this).vector(),
+            entry,
+        );
     }
 }
 

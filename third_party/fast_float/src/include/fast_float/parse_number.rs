@@ -1,25 +1,20 @@
 // From third_party/fast_float/src/include/fast_float/parse_number.h
 
 use crate::lib::system_error::errc_;
+use crate::third_party::fast_float::src::include::fast_float::ascii_number;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
-    ParseEightDigitsUnrolled, ParseNumberStringImpl, ParseNumberStringImpl_2, ParseNumberStringImpl_3,
     parse_number_string_javascript, parsed_number_string_t,
 };
 use crate::third_party::fast_float::src::include::fast_float::decimal_to_binary::{compute_error, compute_float};
 use crate::third_party::fast_float::src::include::fast_float::digit_comparison::{
-    IsTruncated, ParseOneDigit, SkipZeros, digit_comp,
+    IsTruncated, ParseEightDigitsUnrolled, ParseOneDigit, SkipZeros, digit_comp,
 };
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
-    BASIC_JAVASCRIPT_FMT, BASIC_JSON_FMT, IsSpace, binary_format, bitand, chars_format, chars_format_,
-    cpp20_and_in_constexpr, fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result_t, parse_options_t,
+    BASIC_JAVASCRIPT_FMT, BASIC_JSON_FMT, binary_format, bitand, chars_format, chars_format_, cpp20_and_in_constexpr,
+    fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result, from_chars_result_t, parse_options_t,
     str_const_inf, str_const_inf_u16, str_const_nan, str_const_nan_u16, to_float,
 };
 
-pub trait ParseInfnan<UC>: Sized {
-    unsafe fn parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<UC>;
-}
-
-/// *
 /// Special case +inf, -inf, nan, infinity, -infinity.
 /// The case comparisons could be made much faster given that we know that the
 /// strings a null-free and fixed.
@@ -86,8 +81,8 @@ pub unsafe fn parse_infnan_i8(
     last: *const i8,
     value: *mut f64,
     fmt: chars_format,
-) -> from_chars_result_t<i8> {
-    let mut answer = from_chars_result_t::<i8> { ptr: std::ptr::null::<i8>(), ec: 0 };
+) -> from_chars_result {
+    let mut answer = from_chars_result { ptr: std::ptr::null::<i8>(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
@@ -136,21 +131,9 @@ pub unsafe fn parse_infnan_i8(
     answer
 }
 
-impl ParseInfnan<u16> for *const u16 {
-    #[inline(always)]
-    unsafe fn parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<u16> {
-        parse_infnan_u16(first, last, value, fmt)
-    }
-}
+rt::forward!(*const u16 as ParseInfnan<u16>: parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<u16> = parse_infnan_u16);
+rt::forward!(*const i8 as ParseInfnan<i8>: parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result = parse_infnan_i8);
 
-impl ParseInfnan<i8> for *const i8 {
-    #[inline(always)]
-    unsafe fn parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<i8> {
-        parse_infnan_i8(first, last, value, fmt)
-    }
-}
-
-/// *
 /// Returns true if the floating-pointing rounding mode is to 'nearest'.
 /// It is the default on most system. This function is meant to be inexpensive.
 /// Credit : @mwalcott3
@@ -277,7 +260,6 @@ pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negati
     false
 }
 
-/// *
 /// This function overload takes parsed_number_string_t structure that is created
 /// and populated either by from_chars_advanced function taking chars range and
 /// parsing options or other parsing custom function implemented by user.
@@ -316,6 +298,24 @@ where
     answer
 }
 
+pub trait ParseNumberStringImpl<UC>: Sized {
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<UC>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<UC>;
+}
+
+pub trait ParseNumberStringImpl_2<UC>: Sized {
+    unsafe fn parse_number_string_impl(
+        p: Self,
+        pend: Self,
+        options: parse_options_t<UC>,
+        store_spans: bool,
+    ) -> parsed_number_string_t<UC>;
+}
+
 /// Slow path: re-parse materializing the integer/fraction spans the hot no-span
 /// parse skipped, then run the full algorithm. The two callers reach it only
 /// through a fastfloat_unlikely branch, so the optimizer keeps this re-parse off
@@ -332,15 +332,23 @@ pub unsafe fn parse_number_slow_path<UC: Copy>(
     bjf: bool,
 ) -> from_chars_result_t<UC>
 where
-    *const UC: ParseNumberStringImpl_3<UC> + ParseNumberStringImpl<UC> + ParseEightDigitsUnrolled + IsTruncated,
+    *const UC: ParseNumberStringImpl_2<UC> + ParseNumberStringImpl<UC> + ParseEightDigitsUnrolled + IsTruncated,
     *mut *const UC: SkipZeros<UC> + ParseOneDigit,
 {
     let mut pns: parsed_number_string_t<UC> = if bjf {
-        <*const UC as ParseNumberStringImpl_3<UC>>::parse_number_string_impl(first, last, options, true)
+        <*const UC as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, true)
     } else {
         <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, true)
     };
     from_chars_advanced::<UC>(&raw mut pns, value)
+}
+
+pub trait IsSpace: Sized {
+    unsafe fn is_space(c: Self) -> bool;
+}
+
+pub trait ParseInfnan<UC>: Sized {
+    unsafe fn parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<UC>;
 }
 
 /// Cold: the whole chars_format::javascript conversion. Kept out of line and out
@@ -356,7 +364,7 @@ pub unsafe fn from_chars_float_javascript<UC: Copy>(
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ParseNumberStringImpl_2<UC> + ParseInfnan<UC> + ParseEightDigitsUnrolled + IsTruncated,
+    *const UC: ascii_number::ParseNumberStringImpl<UC> + ParseInfnan<UC> + ParseEightDigitsUnrolled + IsTruncated,
     *mut *const UC: SkipZeros<UC> + ParseOneDigit,
 {
     let fmt = options.format;
@@ -390,11 +398,11 @@ pub unsafe fn from_chars_float_advanced<UC: Copy>(
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ParseNumberStringImpl_2<UC>
+    *const UC: ascii_number::ParseNumberStringImpl<UC>
         + ParseInfnan<UC>
         + ParseEightDigitsUnrolled
         + IsTruncated
-        + ParseNumberStringImpl_3<UC>
+        + ParseNumberStringImpl_2<UC>
         + ParseNumberStringImpl<UC>,
     *mut *const UC: SkipZeros<UC> + ParseOneDigit,
 {
@@ -424,7 +432,7 @@ where
     // parsed_number_string_t off the hot path. store_spans is a runtime argument,
     // so this reuses the single parse_number_string_impl instantiation.
     let pns: parsed_number_string_t<UC> = if bjf {
-        <*const UC as ParseNumberStringImpl_3<UC>>::parse_number_string_impl(first, last, options, false)
+        <*const UC as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, false)
     } else {
         <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, false)
     };
@@ -488,11 +496,11 @@ impl from_chars_advanced_caller {
     ) -> from_chars_result_t<UC>
     where
         UC: IsSpace,
-        *const UC: ParseNumberStringImpl_2<UC>
+        *const UC: ascii_number::ParseNumberStringImpl<UC>
             + ParseInfnan<UC>
             + ParseEightDigitsUnrolled
             + IsTruncated
-            + ParseNumberStringImpl_3<UC>
+            + ParseNumberStringImpl_2<UC>
             + ParseNumberStringImpl<UC>,
         *mut *const UC: SkipZeros<UC> + ParseOneDigit,
     {
@@ -500,11 +508,10 @@ impl from_chars_advanced_caller {
     }
 }
 
-/// *
 /// Like from_chars, but accepts an `options` argument to govern number parsing.
 /// Both for floating-point types and integer types.
 #[inline(always)]
-pub unsafe fn from_chars_advanced_first<UC: Copy>(
+pub unsafe fn from_chars_advanced_const<UC: Copy>(
     first: *const UC,
     last: *const UC,
     value: *mut f64,
@@ -512,11 +519,11 @@ pub unsafe fn from_chars_advanced_first<UC: Copy>(
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ParseNumberStringImpl_2<UC>
+    *const UC: ascii_number::ParseNumberStringImpl<UC>
         + ParseInfnan<UC>
         + ParseEightDigitsUnrolled
         + IsTruncated
-        + ParseNumberStringImpl_3<UC>
+        + ParseNumberStringImpl_2<UC>
         + ParseNumberStringImpl<UC>,
     *mut *const UC: SkipZeros<UC> + ParseOneDigit,
 {

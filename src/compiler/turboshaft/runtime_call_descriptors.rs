@@ -4,16 +4,15 @@
 //
 // From src/compiler/turboshaft/runtime-call-descriptors.h
 
-use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{CanThrow, LazyDeoptOnThrow};
 use crate::src::compiler::js_operator::JSWasmCallParameters;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::builtin_call_descriptors::CollectArguments;
-use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag0};
-use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V, VNumber};
+use crate::src::compiler::turboshaft::assembler::{Create, Create_2};
+use crate::src::compiler::turboshaft::call_descriptors_util::{CollectArguments, IndexTag, IndexTag0};
+use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -24,8 +23,11 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
+use crate::src::objects::union::Number;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::zone::zone::Zone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::index::OptionalV;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,7 +51,7 @@ impl RuntimeDescriptor<RuntimeAbort> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -64,13 +66,13 @@ impl RuntimeDescriptor<RuntimeAbort> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(RuntimeAbort::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -87,7 +89,7 @@ impl RuntimeDescriptor<ArrayIsArray> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -102,13 +104,13 @@ impl RuntimeDescriptor<ArrayIsArray> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(ArrayIsArray::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -125,7 +127,7 @@ impl RuntimeDescriptor<DateCurrentTime> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -140,13 +142,13 @@ impl RuntimeDescriptor<DateCurrentTime> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(DateCurrentTime::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -163,7 +165,7 @@ impl RuntimeDescriptor<HandleNoHeapWritesInterrupts> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -178,16 +180,16 @@ impl RuntimeDescriptor<HandleNoHeapWritesInterrupts> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(HandleNoHeapWritesInterrupts::PROPERTIES, OperatorProperty::NoThrow)
                 .to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -204,7 +206,7 @@ impl RuntimeDescriptor<RuntimeHasInPrototypeChain> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -219,16 +221,16 @@ impl RuntimeDescriptor<RuntimeHasInPrototypeChain> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(RuntimeHasInPrototypeChain::PROPERTIES, OperatorProperty::NoThrow)
                 .to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -245,7 +247,7 @@ impl RuntimeDescriptor<RuntimeMajorGCForCompilerTesting> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -260,18 +262,18 @@ impl RuntimeDescriptor<RuntimeMajorGCForCompilerTesting> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             RuntimeMajorGCForCompilerTesting::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -288,7 +290,7 @@ impl RuntimeDescriptor<NewClosure> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -303,13 +305,13 @@ impl RuntimeDescriptor<NewClosure> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(NewClosure::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -326,7 +328,7 @@ impl RuntimeDescriptor<PropagateException> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -341,14 +343,14 @@ impl RuntimeDescriptor<PropagateException> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(PropagateException::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -365,7 +367,7 @@ impl RuntimeDescriptor<RuntimeStackGuard> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -380,18 +382,18 @@ impl RuntimeDescriptor<RuntimeStackGuard> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             RuntimeStackGuard::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -408,7 +410,7 @@ impl RuntimeDescriptor<StackGuardWithGap> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -423,18 +425,18 @@ impl RuntimeDescriptor<StackGuardWithGap> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             StackGuardWithGap::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -451,7 +453,7 @@ impl RuntimeDescriptor<StringCharCodeAt> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -466,13 +468,13 @@ impl RuntimeDescriptor<StringCharCodeAt> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(StringCharCodeAt::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0 {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -489,7 +491,7 @@ impl RuntimeDescriptor<StringToUpperCaseIntl> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -504,15 +506,15 @@ impl RuntimeDescriptor<StringToUpperCaseIntl> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(StringToUpperCaseIntl::PROPERTIES, OperatorProperty::NoThrow).to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -529,7 +531,7 @@ impl RuntimeDescriptor<SymbolDescriptiveString> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -544,15 +546,15 @@ impl RuntimeDescriptor<SymbolDescriptiveString> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(SymbolDescriptiveString::PROPERTIES, OperatorProperty::NoThrow).to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -569,7 +571,7 @@ impl RuntimeDescriptor<TerminateExecution> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -584,14 +586,14 @@ impl RuntimeDescriptor<TerminateExecution> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(TerminateExecution::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -608,7 +610,7 @@ impl RuntimeDescriptor<ThrowAccessedUninitializedVariable> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -623,18 +625,18 @@ impl RuntimeDescriptor<ThrowAccessedUninitializedVariable> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             ThrowAccessedUninitializedVariable::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -651,7 +653,7 @@ impl RuntimeDescriptor<ThrowCalledNonCallable> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -666,15 +668,15 @@ impl RuntimeDescriptor<ThrowCalledNonCallable> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(ThrowCalledNonCallable::PROPERTIES, OperatorProperty::NoThrow).to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -691,7 +693,7 @@ impl RuntimeDescriptor<ThrowConstructorReturnedNonObject> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -706,18 +708,18 @@ impl RuntimeDescriptor<ThrowConstructorReturnedNonObject> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             ThrowConstructorReturnedNonObject::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -734,7 +736,7 @@ impl RuntimeDescriptor<ThrowInvalidStringLength> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -749,18 +751,18 @@ impl RuntimeDescriptor<ThrowInvalidStringLength> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             ThrowInvalidStringLength::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -777,7 +779,7 @@ impl RuntimeDescriptor<ThrowNotSuperConstructor> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -792,18 +794,18 @@ impl RuntimeDescriptor<ThrowNotSuperConstructor> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             ThrowNotSuperConstructor::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -820,7 +822,7 @@ impl RuntimeDescriptor<ThrowSuperAlreadyCalledError> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -835,16 +837,16 @@ impl RuntimeDescriptor<ThrowSuperAlreadyCalledError> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(ThrowSuperAlreadyCalledError::PROPERTIES, OperatorProperty::NoThrow)
                 .to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -861,7 +863,7 @@ impl RuntimeDescriptor<ThrowSuperNotCalled> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -876,18 +878,18 @@ impl RuntimeDescriptor<ThrowSuperNotCalled> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             ThrowSuperNotCalled::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -904,7 +906,7 @@ impl RuntimeDescriptor<RuntimeTransitionElementsKind> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -919,16 +921,16 @@ impl RuntimeDescriptor<RuntimeTransitionElementsKind> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(RuntimeTransitionElementsKind::PROPERTIES, OperatorProperty::NoThrow)
                 .to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -945,7 +947,7 @@ impl RuntimeDescriptor<TryMigrateInstance> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -960,14 +962,14 @@ impl RuntimeDescriptor<TryMigrateInstance> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(TryMigrateInstance::PROPERTIES, OperatorProperty::NoThrow).to_u8() != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -984,7 +986,7 @@ impl RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -999,18 +1001,18 @@ impl RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> = if bitand_4::<OperatorProperty, u8>(
+        let can_throw: CanThrow = if bitand_4::<OperatorProperty, u8>(
             TryMigrateInstanceAndMarkMapAsMigrationTarget::PROPERTIES,
             OperatorProperty::NoThrow,
         )
         .to_u8()
             != 0
         {
-            StrongAlias::<CanThrowTag, bool>::from_move(false)
+            CanThrow::new(false)
         } else {
-            StrongAlias::<CanThrowTag, bool>::from_move(true)
+            CanThrow::new(true)
         };
         TSCallDescriptor::create(
             descriptor,
@@ -1027,7 +1029,7 @@ impl RuntimeDescriptor<WasmExternConvertAny> {
     pub unsafe fn create(
         actual_argument_count: usize,
         zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
     ) -> *const TSCallDescriptor {
         let descriptor = Linkage::get_runtime_call_descriptor(
@@ -1042,15 +1044,15 @@ impl RuntimeDescriptor<WasmExternConvertAny> {
                     CallDescriptorFlag::NoFlags
                 },
             ),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
-        let can_throw: StrongAlias<CanThrowTag, bool> =
+        let can_throw: CanThrow =
             if bitand_4::<OperatorProperty, u8>(WasmExternConvertAny::PROPERTIES, OperatorProperty::NoThrow).to_u8()
                 != 0
             {
-                StrongAlias::<CanThrowTag, bool>::from_move(false)
+                CanThrow::new(false)
             } else {
-                StrongAlias::<CanThrowTag, bool>::from_move(true)
+                CanThrow::new(true)
             };
         TSCallDescriptor::create(
             descriptor,
@@ -1119,6 +1121,7 @@ pub struct BigIntUnaryOpArguments {
     pub opcode: V<Smi>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BigIntUnaryOpArguments {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -1270,6 +1273,7 @@ pub struct ReThrowArguments {
     pub exception: V<Object>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ReThrowArguments {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -1302,7 +1306,7 @@ pub struct StringCharCodeAt {
 #[derive(Clone, Copy)]
 pub struct StringCharCodeAtArguments {
     pub string: V<String>,
-    pub index: VNumber,
+    pub index: V<Number>,
 }
 
 impl StringCharCodeAtArguments {
@@ -1341,7 +1345,7 @@ impl StringCharCodeAtArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl_number(
         this: *const Self,
-        arg: VNumber,
+        arg: V<Number>,
         args: *mut SmallVector<OpIndex, 8>,
         p3: bool,
         p4: IndexTag<1>,
@@ -2156,654 +2160,53 @@ impl WasmExternConvertAny {
     };
 }
 
-pub trait Create: Sized {
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor;
-}
-
-pub trait Create_2: Sized {
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor;
-}
-
-impl Create for RuntimeDescriptor<RuntimeAbort> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<RuntimeAbort>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
-impl Create for RuntimeDescriptor<ArrayIsArray> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ArrayIsArray>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
+rt::forward!(RuntimeDescriptor<RuntimeAbort> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeAbort>::create);
+rt::forward!(RuntimeDescriptor<ArrayIsArray> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ArrayIsArray>::create);
 #[cfg(feature = "builtins")]
-impl Create for RuntimeDescriptor<RuntimeBigIntUnaryOp> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<RuntimeBigIntUnaryOp>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<DateCurrentTime> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<DateCurrentTime>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<HandleNoHeapWritesInterrupts> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<HandleNoHeapWritesInterrupts>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<RuntimeHasInPrototypeChain> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<RuntimeHasInPrototypeChain>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<NewClosure> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<NewClosure>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<PropagateException> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<PropagateException>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
+rt::forward!(RuntimeDescriptor<RuntimeBigIntUnaryOp> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeBigIntUnaryOp>::create);
+rt::forward!(RuntimeDescriptor<DateCurrentTime> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<DateCurrentTime>::create);
+rt::forward!(RuntimeDescriptor<HandleNoHeapWritesInterrupts> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<HandleNoHeapWritesInterrupts>::create);
+rt::forward!(RuntimeDescriptor<RuntimeHasInPrototypeChain> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeHasInPrototypeChain>::create);
+rt::forward!(RuntimeDescriptor<NewClosure> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<NewClosure>::create);
+rt::forward!(RuntimeDescriptor<PropagateException> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<PropagateException>::create);
 #[cfg(feature = "builtins")]
-impl Create for RuntimeDescriptor<ReThrow> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ReThrow>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<RuntimeStackGuard> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<RuntimeStackGuard>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<StackGuardWithGap> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<StackGuardWithGap>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<StringCharCodeAt> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<StringCharCodeAt>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<StringToUpperCaseIntl> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<StringToUpperCaseIntl>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<SymbolDescriptiveString> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<SymbolDescriptiveString>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<TerminateExecution> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<TerminateExecution>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<ThrowAccessedUninitializedVariable> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowAccessedUninitializedVariable>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<ThrowCalledNonCallable> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowCalledNonCallable>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<ThrowConstructorReturnedNonObject> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowConstructorReturnedNonObject>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<ThrowInvalidStringLength> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowInvalidStringLength>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<ThrowNotSuperConstructor> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowNotSuperConstructor>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<ThrowSuperAlreadyCalledError> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowSuperAlreadyCalledError>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create_2 for RuntimeDescriptor<ThrowSuperNotCalled> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowSuperNotCalled>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
+rt::forward!(RuntimeDescriptor<ReThrow> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ReThrow>::create);
+rt::forward!(RuntimeDescriptor<RuntimeStackGuard> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeStackGuard>::create);
+rt::forward!(RuntimeDescriptor<StackGuardWithGap> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StackGuardWithGap>::create);
+rt::forward!(RuntimeDescriptor<StringCharCodeAt> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StringCharCodeAt>::create);
+rt::forward!(RuntimeDescriptor<StringToUpperCaseIntl> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<StringToUpperCaseIntl>::create);
+rt::forward!(RuntimeDescriptor<SymbolDescriptiveString> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<SymbolDescriptiveString>::create);
+rt::forward!(RuntimeDescriptor<TerminateExecution> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TerminateExecution>::create);
+rt::forward!(RuntimeDescriptor<ThrowAccessedUninitializedVariable> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowAccessedUninitializedVariable>::create);
+rt::forward!(RuntimeDescriptor<ThrowCalledNonCallable> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowCalledNonCallable>::create);
+rt::forward!(RuntimeDescriptor<ThrowConstructorReturnedNonObject> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowConstructorReturnedNonObject>::create);
+rt::forward!(RuntimeDescriptor<ThrowInvalidStringLength> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowInvalidStringLength>::create);
+rt::forward!(RuntimeDescriptor<ThrowNotSuperConstructor> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowNotSuperConstructor>::create);
+rt::forward!(RuntimeDescriptor<ThrowSuperAlreadyCalledError> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowSuperAlreadyCalledError>::create);
+rt::forward!(RuntimeDescriptor<ThrowSuperNotCalled> as Create_2: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowSuperNotCalled>::create);
 #[cfg(feature = "unittests")]
-impl Create for RuntimeDescriptor<ThrowTypeError> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<ThrowTypeError>::create(actual_argument_count, zone, lazy_deopt_on_throw, caller_can_deopt)
-    }
-}
-
-impl Create for RuntimeDescriptor<RuntimeTransitionElementsKind> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<RuntimeTransitionElementsKind>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<TryMigrateInstance> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<TryMigrateInstance>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl Create for RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> {
-    #[inline(always)]
-    unsafe fn create(
-        actual_argument_count: usize,
-        zone: *mut Zone,
-        lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
-        caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor {
-        RuntimeDescriptor::<TryMigrateInstanceAndMarkMapAsMigrationTarget>::create(
-            actual_argument_count,
-            zone,
-            lazy_deopt_on_throw,
-            caller_can_deopt,
-        )
-    }
-}
-
-impl CollectArguments for AbortArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        AbortArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(RuntimeDescriptor<ThrowTypeError> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<ThrowTypeError>::create);
+rt::forward!(RuntimeDescriptor<RuntimeTransitionElementsKind> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<RuntimeTransitionElementsKind>::create);
+rt::forward!(RuntimeDescriptor<TryMigrateInstance> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TryMigrateInstance>::create);
+rt::forward!(RuntimeDescriptor<TryMigrateInstanceAndMarkMapAsMigrationTarget> as Create: create(actual_argument_count: usize, zone: *mut Zone, lazy_deopt_on_throw: LazyDeoptOnThrow, caller_can_deopt: bool) -> *const TSCallDescriptor = RuntimeDescriptor::<TryMigrateInstanceAndMarkMapAsMigrationTarget>::create);
+rt::forward!(AbortArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 #[cfg(feature = "builtins")]
-impl CollectArguments for BigIntUnaryOpArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        BigIntUnaryOpArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StackGuardWithGapArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StackGuardWithGapArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(BigIntUnaryOpArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StackGuardWithGapArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 #[cfg(feature = "builtins")]
-impl CollectArguments for ReThrowArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ReThrowArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringCharCodeAtArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringCharCodeAtArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for StringToUpperCaseIntlArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringToUpperCaseIntlArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for SymbolDescriptiveStringArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        SymbolDescriptiveStringArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for TransitionElementsKindArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        TransitionElementsKindArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for TryMigrateInstanceArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        TryMigrateInstanceArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for TryMigrateInstanceAndMarkMapAsMigrationTargetArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        TryMigrateInstanceAndMarkMapAsMigrationTargetArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ThrowAccessedUninitializedVariableArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ThrowAccessedUninitializedVariableArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ThrowNotSuperConstructorArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ThrowNotSuperConstructorArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ThrowCalledNonCallableArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ThrowCalledNonCallableArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(ReThrowArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringCharCodeAtArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringToUpperCaseIntlArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(SymbolDescriptiveStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TransitionElementsKindArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TryMigrateInstanceArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(TryMigrateInstanceAndMarkMapAsMigrationTargetArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowAccessedUninitializedVariableArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowNotSuperConstructorArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ThrowCalledNonCallableArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 #[cfg(feature = "unittests")]
-impl CollectArguments for ThrowTypeErrorArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ThrowTypeErrorArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for NewClosureArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        NewClosureArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for HasInPrototypeChainArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        HasInPrototypeChainArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for ArrayIsArrayArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        ArrayIsArrayArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
-impl CollectArguments for WasmExternConvertAnyArguments {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        WasmExternConvertAnyArguments::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
+rt::forward!(ThrowTypeErrorArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(NewClosureArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(HasInPrototypeChainArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(ArrayIsArrayArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(WasmExternConvertAnyArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);

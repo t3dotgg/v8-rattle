@@ -4,9 +4,9 @@
 //
 // From src/objects/oddball-predicates-inl.h
 
-use crate::src::base::bounds::is_in_range_2;
+use crate::src::base::bounds::is_in_range_3;
 use crate::src::common::globals::HeapObjectReferenceType;
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::objects::casting::try_cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
@@ -111,111 +111,107 @@ pub unsafe fn is_uninitialized_hole(obj: *const HeapObject) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_false_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::FalseValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::FalseValue
 }
 
 #[inline(always)]
 pub unsafe fn is_null_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::NullValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::NullValue
 }
 
 #[inline(always)]
 pub unsafe fn is_true_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TrueValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::TrueValue
 }
 
 #[inline(always)]
 pub unsafe fn is_undefined_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
 pub unsafe fn is_undefined_object_with_roots(obj: TaggedObject, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedValue
 }
 
 #[inline(always)]
 pub unsafe fn is_arguments_marker_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::ArgumentsMarker
 }
 
 #[inline(always)]
 pub unsafe fn is_basic_block_counters_marker_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
-        == crate::static_roots::BasicBlockCountersMarker
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::BasicBlockCountersMarker
 }
 
 #[inline(always)]
 pub unsafe fn is_exception_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::Exception
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::Exception
 }
 
 #[inline(always)]
 pub unsafe fn is_hash_table_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::HashTableHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_optimized_out_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::OptimizedOut
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::OptimizedOut
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::PromiseHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_property_cell_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
-        == crate::static_roots::PropertyCellHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::PropertyCellHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_self_reference_marker_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::SelfReferenceMarker
 }
 
 #[inline(always)]
 pub unsafe fn is_stale_register_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::StaleRegister
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::StaleRegister
 }
 
 #[inline(always)]
 pub unsafe fn is_tdz_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TdzHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::TdzHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_termination_exception_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
-        == crate::static_roots::TerminationException
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::TerminationException
 }
 
 #[inline(always)]
 pub unsafe fn is_the_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_the_hole_object_with_roots(obj: TaggedObject, roots: EarlyReadOnlyRoots) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::TheHoleValue
 }
 
 #[inline(always)]
 pub unsafe fn is_uninitialized_hole_object(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr()) == crate::static_roots::UninitializedValue
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::UninitializedValue
 }
 
 #[inline(always)]
 pub unsafe fn is_undefined_context_cell(obj: TaggedObject) -> bool {
-    V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
-        == crate::static_roots::UndefinedContextCell
+    V8HeapCompressionScheme::compress_object(obj.base.ptr()) == crate::static_roots::UndefinedContextCell
 }
 
 #[inline]
 pub unsafe fn is_any_hole_no_space_check(obj: TaggedHeapObject) -> bool {
-    is_in_range_2(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
+    is_in_range_3(obj.base.ptr() as u32, crate::static_roots::FirstHole, crate::static_roots::LastHole)
 }
 
 #[inline]

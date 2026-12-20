@@ -4,10 +4,9 @@
 //
 // From third_party/inspector_protocol/crdtp/serializable.cc, third_party/inspector_protocol/crdtp/serializable.h
 
-use crate::experimental::redline::engine::amplifier::New;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{UniquePtrPreSerialized, UniquePtrSerializable, make_unique_with_args_move};
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::{Delete, NewWithData, allocator, default_delete, make_unique_with_args_move, unique_ptr};
+use crate::lib::vector::vector;
 
 /// =============================================================================
 /// Serializable - An object to be emitted as a sequence of bytes.
@@ -20,7 +19,15 @@ pub struct Serializable {
 
 impl Serializable {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const SERIALIZABLE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SERIALIZABLE_VTABLE) } }
+
+    #[inline(always)]
+    pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
+        ((**(this as *const *const SerializableVtable)).append_serialized)(this, out)
+    }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SerializableVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -29,7 +36,7 @@ impl Serializable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializableVtable {
-    pub append_serialized: unsafe fn(*const Serializable, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const Serializable, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut Serializable),
     pub delete: unsafe fn(*mut Serializable),
 }
@@ -47,16 +54,18 @@ pub static SERIALIZABLE_VTABLE: rt::Const<(rt::VTable<SerializableVtable>,)> = r
     },
 },));
 
+rt::forward!(Serializable as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl Serializable {
     // =============================================================================
     // Serializable - An object to be emitted as a sequence of bytes.
     // =============================================================================
 
     /// Convenience: Invokes |AppendSerialized| on an empty vector.
-    pub unsafe fn serialize(ret: *mut VectorWasmType, this: *const Self) {
-        *ret = VectorWasmType::new();
+    pub unsafe fn serialize(ret: *mut vector<u8, allocator<u8>>, this: *const Self) {
+        *ret = vector::<u8, allocator<u8>>::new();
         let _out = rt::guard(ret);
-        ((**(this as *const *const SerializableVtable)).append_serialized)(this, ret);
+        Self::append_serialized(this, ret);
         core::mem::forget(_out);
     }
 }
@@ -65,31 +74,38 @@ impl Serializable {
 #[derive(Clone, Copy)]
 pub struct PreSerialized {
     pub base: Serializable,
-    pub bytes: VectorWasmType,
+    pub bytes: vector<u8, allocator<u8>>,
 }
 
 impl PreSerialized {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const PRE_SERIALIZED_VTABLE.0.0.slots as *const rt::Table;
-        VectorWasmType::destroy(&raw mut (*this).bytes);
-        Serializable::destroy(this as *mut Serializable);
-    }
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PreSerializedVtable)).delete)(this) }
 
     #[inline]
-    pub unsafe fn new(bytes: *mut VectorWasmType) -> Self {
-        let mut this = Self { base: Serializable::new(), bytes: VectorWasmType::new_move(bytes) };
-        this.base.vptr = &raw const PRE_SERIALIZED_VTABLE.0.0.slots as *const rt::Table;
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(PRE_SERIALIZED_VTABLE);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).bytes);
+        Serializable::destroy(this as *mut Serializable);
+    }
+}
+
+rt::forward!(PreSerialized as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl PreSerialized {
+    #[inline]
+    pub unsafe fn new(bytes: *mut vector<u8, allocator<u8>>) -> Self {
+        let mut this = Self { base: Serializable::new(), bytes: vector::<u8, allocator<u8>>::new_move(bytes) };
+        this.base.vptr = rt::table!(PRE_SERIALIZED_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn append_serialized(this: *const Self, out: *mut VectorWasmType) {
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+    pub unsafe fn append_serialized(this: *const Self, out: *mut vector<u8, allocator<u8>>) {
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             out,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(out)),
-            VectorWasmType::begin_const(&raw const (*this).bytes),
-            VectorWasmType::end_const(&raw const (*this).bytes),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(out)),
+            vector::<u8, allocator<u8>>::begin(&raw const (*this).bytes),
+            vector::<u8, allocator<u8>>::end(&raw const (*this).bytes),
         );
     }
 }
@@ -97,7 +113,7 @@ impl PreSerialized {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreSerializedVtable {
-    pub append_serialized: unsafe fn(*const PreSerialized, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const PreSerialized, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut PreSerialized),
     pub delete: unsafe fn(*mut PreSerialized),
 }
@@ -115,17 +131,15 @@ pub static PRE_SERIALIZED_VTABLE: rt::Const<(rt::VTable<PreSerializedVtable>,)> 
     },
 },));
 
-impl New<VectorWasmType> for PreSerialized {
-    #[inline(always)]
-    unsafe fn new(bytes: *mut VectorWasmType) -> Self { PreSerialized::new(bytes) }
-}
+rt::forward!(PreSerialized as NewWithData<vector<u8, allocator<u8>>>: new(bytes: *mut vector<u8, allocator<u8>>) -> Self = Self::new);
 
 impl Serializable {
     /// Wraps a vector of |bytes| into a Serializable for situations in which we
     /// eagerly serialize a structure.
-    pub unsafe fn from(bytes: *mut VectorWasmType) -> UniquePtrSerializable {
-        UniquePtrSerializable::from_unique_ptr::<UniquePtrPreSerialized, PreSerialized>(
-            &mut rt::scoped(make_unique_with_args_move::<VectorWasmType, PreSerialized>(bytes)).0,
-        )
+    pub unsafe fn from(bytes: *mut vector<u8, allocator<u8>>) -> unique_ptr<Self, default_delete<Self>> {
+        unique_ptr::<Self, default_delete<Self>>::from_unique_ptr::<
+            unique_ptr<PreSerialized, default_delete<PreSerialized>>,
+            PreSerialized,
+        >(&mut rt::scoped(make_unique_with_args_move::<vector<u8, allocator<u8>>, PreSerialized>(bytes)).0)
     }
 }

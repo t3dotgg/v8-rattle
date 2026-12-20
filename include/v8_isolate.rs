@@ -17,7 +17,6 @@ use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::init::isolate_group;
 
-/// *
 /// A set of constraints that specifies the limits of the runtime's memory use.
 /// You must set the heap size before initializing the VM - the size cannot be
 /// adjusted after the VM is initialized.
@@ -56,12 +55,10 @@ impl ResourceConstraints {
         }
     }
 
-    /// *
     /// The address beyond which the VM's stack may not grow.
     #[inline]
     pub unsafe fn stack_limit(this: *const Self) -> *mut u32 { (*this).stack_limit }
 
-    /// *
     /// The amount of virtual memory reserved for generated code. This is relevant
     /// for 64-bit architectures that rely on code range for calls in code.
     ///
@@ -75,7 +72,6 @@ impl ResourceConstraints {
     #[inline]
     pub unsafe fn set_code_range_size_in_bytes(this: *mut Self, limit: usize) { (*this).code_range_size = limit; }
 
-    /// *
     /// The maximum size of the old generation.
     /// When the old generation approaches this limit, V8 will perform series of
     /// garbage collections and invoke the near_heap_limit_callback.
@@ -89,7 +85,6 @@ impl ResourceConstraints {
         (*this).max_old_generation_size = limit;
     }
 
-    /// *
     /// The maximum size of the young generation, which consists of two semi-spaces
     /// and a large object space. This affects frequency of Scavenge garbage
     /// collections and should be typically much smaller that the old generation.
@@ -125,7 +120,7 @@ impl ResourceConstraints {
     pub unsafe fn physical_memory_size_in_bytes(this: *const Self) -> usize { (*this).physical_memory_size }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Memory pressure level for the memory_pressure_notification.
 /// kNone hints V8 that there is no memory pressure.
 /// Moderate hints V8 to speed up incremental garbage collection at the cost of
@@ -140,20 +135,18 @@ pub enum MemoryPressureLevel {
     Critical,
 }
 
-/// *
 /// Signal for dependants of contexts. Useful for
 /// `context_disposed_notification()` to implement different strategies.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ContextDependants {
-    /// * Context has no dependants. These are usually top-level contexts.
+    /// Context has no dependants. These are usually top-level contexts.
     NoDependants,
-    /// * Context has some dependants, i.e., it may depend on other contexts. This
+    /// Context has some dependants, i.e., it may depend on other contexts. This
     /// is usually the case for inner contexts.
     SomeDependants,
 }
 
-/// *
 /// The set of V8 isolates in a process is partitioned into groups. Each group
 /// has its own sandbox (if V8 was configured with support for the sandbox) and
 /// pointer-compression cage (if configured with pointer compression).
@@ -175,7 +168,6 @@ pub enum ContextDependants {
 ///
 /// Note that it's not going to be possible to pass shared JS objects
 /// across IsolateGroup boundary.
-///
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
@@ -192,7 +184,6 @@ impl rt::Destroy for IsolateGroup {
     unsafe fn destroy(this: *mut IsolateGroup) { IsolateGroup::destroy(this) }
 }
 
-/// *
 /// Isolate represents an isolated instance of the V8 engine.  V8 isolates have
 /// completely separate states.  Objects from one isolate must not be used in
 /// other isolates.  The embedder can create multiple isolates and use them in
@@ -205,34 +196,28 @@ pub struct Isolate {
     pub _empty: u8,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Initial configuration parameters for a new Isolate.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateParams {
-    /// *
     /// Allows the host application to provide the address of a function that is
     /// notified each time code is added, moved or removed.
     pub code_event_handler: Option<unsafe fn(*const JitCodeEvent)>,
-    /// *
     /// ResourceConstraints to use for the new Isolate.
     pub constraints: ResourceConstraints,
-    /// *
     /// Explicitly specify a startup snapshot blob. The embedder owns the blob.
     /// The embedder *must* ensure that the snapshot is from a trusted source.
     pub snapshot_blob: *const StartupData,
-    /// *
     /// Enables the host application to provide a mechanism for recording
     /// statistics counters.
     pub counter_lookup_callback: Option<unsafe fn(*const i8) -> *mut i32>,
-    /// *
     /// Enables the host application to provide a mechanism for recording
     /// histograms. The create_histogram function returns a
     /// histogram which will later be passed to the add_histogram_sample
     /// function.
     pub create_histogram_callback: Option<unsafe fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
     pub add_histogram_sample_callback: Option<unsafe fn(*mut rt::c_void, i32)>,
-    /// *
     /// The ArrayBuffer::Allocator to use for allocating and freeing the backing
     /// store of ArrayBuffers.
     ///
@@ -242,21 +227,17 @@ pub struct CreateParams {
     /// management for the allocator instance.
     pub array_buffer_allocator: *mut ArrayBufferAllocator,
     pub array_buffer_allocator_shared: shared_ptr<ArrayBufferAllocator>,
-    /// *
     /// Specifies an optional nullptr-terminated array of raw addresses in the
     /// embedder that V8 can match against during serialization and use for
     /// deserialization. This array and its content must stay valid for the
     /// entire lifetime of the isolate.
     pub external_references: *const isize,
-    /// *
     /// Whether calling Atomics.wait (a function that may block) is allowed in
     /// this isolate. This can also be configured via set_allow_atomics_wait.
     pub allow_atomics_wait: bool,
-    /// *
     /// Callbacks to invoke in case of fatal or OOM errors.
     pub fatal_error_callback: Option<unsafe fn(*const i8, *const i8)>,
     pub oom_error_callback: Option<unsafe fn(*const i8, *const OOMDetails)>,
-    /// *
     /// A CppHeap used to construct the Isolate. V8 takes ownership of the
     /// CppHeap passed this way.
     pub cpp_heap: *mut CppHeap,
@@ -264,81 +245,81 @@ pub struct CreateParams {
 
 impl CreateParams {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        (*this).code_event_handler = (*p1).code_event_handler;
-        (*this).constraints = (*p1).constraints;
-        (*this).snapshot_blob = (*p1).snapshot_blob;
-        (*this).counter_lookup_callback = (*p1).counter_lookup_callback;
-        (*this).create_histogram_callback = (*p1).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        (*this).code_event_handler = (*other).code_event_handler;
+        (*this).constraints = (*other).constraints;
+        (*this).snapshot_blob = (*other).snapshot_blob;
+        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
+        (*this).create_histogram_callback = (*other).create_histogram_callback;
+        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
+        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBufferAllocator>>::new_copy((*p1).array_buffer_allocator_shared);
-        (*this).external_references = (*p1).external_references;
-        (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
-        (*this).fatal_error_callback = (*p1).fatal_error_callback;
-        (*this).oom_error_callback = (*p1).oom_error_callback;
-        (*this).cpp_heap = (*p1).cpp_heap;
+            <shared_ptr<ArrayBufferAllocator>>::new_copy((*other).array_buffer_allocator_shared);
+        (*this).external_references = (*other).external_references;
+        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
+        (*this).fatal_error_callback = (*other).fatal_error_callback;
+        (*this).oom_error_callback = (*other).oom_error_callback;
+        (*this).cpp_heap = (*other).cpp_heap;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).code_event_handler = (*p1).code_event_handler;
-        (*this).constraints = (*p1).constraints;
-        (*this).snapshot_blob = (*p1).snapshot_blob;
-        (*this).counter_lookup_callback = (*p1).counter_lookup_callback;
-        (*this).create_histogram_callback = (*p1).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        (*this).code_event_handler = (*other).code_event_handler;
+        (*this).constraints = (*other).constraints;
+        (*this).snapshot_blob = (*other).snapshot_blob;
+        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
+        (*this).create_histogram_callback = (*other).create_histogram_callback;
+        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
+        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBufferAllocator>>::new_move(&raw mut (*p1).array_buffer_allocator_shared);
-        (*this).external_references = (*p1).external_references;
-        (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
-        (*this).fatal_error_callback = (*p1).fatal_error_callback;
-        (*this).oom_error_callback = (*p1).oom_error_callback;
-        (*this).cpp_heap = (*p1).cpp_heap;
+            <shared_ptr<ArrayBufferAllocator>>::new_move(&raw mut (*other).array_buffer_allocator_shared);
+        (*this).external_references = (*other).external_references;
+        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
+        (*this).fatal_error_callback = (*other).fatal_error_callback;
+        (*this).oom_error_callback = (*other).oom_error_callback;
+        (*this).cpp_heap = (*other).cpp_heap;
     }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).code_event_handler = (*p1).code_event_handler;
-        (*this).constraints = (*p1).constraints;
-        (*this).snapshot_blob = (*p1).snapshot_blob;
-        (*this).counter_lookup_callback = (*p1).counter_lookup_callback;
-        (*this).create_histogram_callback = (*p1).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).code_event_handler = (*other).code_event_handler;
+        (*this).constraints = (*other).constraints;
+        (*this).snapshot_blob = (*other).snapshot_blob;
+        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
+        (*this).create_histogram_callback = (*other).create_histogram_callback;
+        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
+        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
         <shared_ptr<ArrayBufferAllocator>>::assign(
             &raw mut (*this).array_buffer_allocator_shared,
-            (*p1).array_buffer_allocator_shared,
+            (*other).array_buffer_allocator_shared,
         );
-        (*this).external_references = (*p1).external_references;
-        (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
-        (*this).fatal_error_callback = (*p1).fatal_error_callback;
-        (*this).oom_error_callback = (*p1).oom_error_callback;
-        (*this).cpp_heap = (*p1).cpp_heap;
+        (*this).external_references = (*other).external_references;
+        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
+        (*this).fatal_error_callback = (*other).fatal_error_callback;
+        (*this).oom_error_callback = (*other).oom_error_callback;
+        (*this).cpp_heap = (*other).cpp_heap;
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).code_event_handler = (*p1).code_event_handler;
-        (*this).constraints = (*p1).constraints;
-        (*this).snapshot_blob = (*p1).snapshot_blob;
-        (*this).counter_lookup_callback = (*p1).counter_lookup_callback;
-        (*this).create_histogram_callback = (*p1).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).code_event_handler = (*other).code_event_handler;
+        (*this).constraints = (*other).constraints;
+        (*this).snapshot_blob = (*other).snapshot_blob;
+        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
+        (*this).create_histogram_callback = (*other).create_histogram_callback;
+        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
+        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
         <shared_ptr<ArrayBufferAllocator>>::assign_move(
             &raw mut (*this).array_buffer_allocator_shared,
-            &raw mut (*p1).array_buffer_allocator_shared,
+            &raw mut (*other).array_buffer_allocator_shared,
         );
-        (*this).external_references = (*p1).external_references;
-        (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
-        (*this).fatal_error_callback = (*p1).fatal_error_callback;
-        (*this).oom_error_callback = (*p1).oom_error_callback;
-        (*this).cpp_heap = (*p1).cpp_heap;
+        (*this).external_references = (*other).external_references;
+        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
+        (*this).fatal_error_callback = (*other).fatal_error_callback;
+        (*this).oom_error_callback = (*other).oom_error_callback;
+        (*this).cpp_heap = (*other).cpp_heap;
         this
     }
 }
@@ -348,7 +329,6 @@ impl rt::Destroy for CreateParams {
     unsafe fn destroy(this: *mut CreateParams) { CreateParams::destroy(this) }
 }
 
-/// *
 /// Stack-allocated class which sets the isolate for all operations
 /// executed within a local scope.
 #[repr(C)]
@@ -374,7 +354,6 @@ impl rt::Destroy for IsolateScope {
     unsafe fn destroy(this: *mut IsolateScope) { IsolateScope::destroy(this) }
 }
 
-/// *
 /// Assert that no Javascript code is invoked.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -397,7 +376,6 @@ impl rt::Destroy for DisallowJavascriptExecutionScope {
     unsafe fn destroy(this: *mut DisallowJavascriptExecutionScope) { DisallowJavascriptExecutionScope::destroy(this) }
 }
 
-/// *
 /// Introduce exception to DisallowJavascriptExecutionScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -413,7 +391,6 @@ impl rt::Destroy for AllowJavascriptExecutionScope {
     unsafe fn destroy(this: *mut AllowJavascriptExecutionScope) { AllowJavascriptExecutionScope::destroy(this) }
 }
 
-/// *
 /// Do not run microtasks while this scope is active, even if microtasks are
 /// automatically executed otherwise.
 #[repr(C)]
@@ -429,7 +406,6 @@ impl rt::Destroy for SuppressMicrotaskExecutionScope {
     unsafe fn destroy(this: *mut SuppressMicrotaskExecutionScope) { SuppressMicrotaskExecutionScope::destroy(this) }
 }
 
-/// *
 /// Types of garbage collections that can be requested via
 /// request_garbage_collection_for_testing.
 #[repr(u32)]
@@ -439,7 +415,6 @@ pub enum GarbageCollectionType {
     MinorGarbageCollection,
 }
 
-/// *
 /// Features reported via the set_use_counter_callback callback. Do not change
 /// assigned numbers of existing items; add new features to the end of this
 /// list.
@@ -675,7 +650,6 @@ pub enum IsolatePriority {
     UserBlocking,
 }
 
-/// *
 /// Time zone redetection indicator for
 /// date_time_configuration_change_notification.
 ///
@@ -697,8 +671,8 @@ pub enum IsolateTimeZoneDetection {
 impl UseCounterFeature {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn use_counter_feature(number: u32) -> Self {
-        if !matches!(number, 0..=193) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::UseCounterFeatureCount as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -706,7 +680,6 @@ impl UseCounterFeature {
 }
 
 impl Isolate {
-    /// *
     /// Schedules a v8::Exception::Error with the given message.
     /// See throw_exception for more details. Templatized to provide compile-time
     /// errors in case of too long strings (see v8::String::new_from_utf8_literal).
@@ -721,14 +694,12 @@ impl Isolate {
         )
     }
 
-    /// *
     /// Return data that was previously attached to the isolate snapshot via
     /// SnapshotCreator, and removes the reference to it.
     /// Repeated call with the same index returns an empty MaybeLocal.
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn get_data_from_snapshot_once<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
-        let repr = Self::get_data_from_snapshot_once_2(this, index);
+    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
+        let repr = Self::get_data_from_snapshot_once(this, index);
         if repr != *VALUE_HELPER_EMPTY.p() {
             return MaybeLocal::from_local(Local::<T>::from_repr(repr));
         }
@@ -737,7 +708,6 @@ impl Isolate {
 
     pub const MIN_CODE_PAGES_BUFFER_SIZE: usize = 32;
 
-    /// *
     /// Associate embedder-specific data with the isolate. |slot| has to be
     /// between 0 and get_number_of_data_slots() - 1.
     #[inline(always)]
@@ -745,15 +715,19 @@ impl Isolate {
         Internals::set_embedder_data(this, slot, data);
     }
 
-    /// *
     /// Retrieve embedder-specific data from the isolate.
     /// Returns NULL if set_data has never been called for the given |slot|.
     #[inline(always)]
     pub unsafe fn get_data(this: *mut Self, slot: u32) -> *mut rt::c_void { Internals::get_embedder_data(this, slot) }
 
-    /// *
     /// Returns the maximum number of available embedder data slots. Valid slots
     /// are in the range of 0 - get_number_of_data_slots() - 1.
     #[inline(always)]
     pub unsafe fn get_number_of_data_slots() -> u32 { Internals::NUM_ISOLATE_DATA_SLOTS }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_isolate.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -6,11 +6,13 @@
 
 use crate::include::cppgc::heap_consistency::HeapConsistency;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
+use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
-use crate::include::cppgc::member::{BasicMemberWeakTableBacking, MemberBase};
+use crate::include::cppgc::member::{BasicMember, MemberBase};
+use crate::opaque::StrongMemberTag;
+use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::WeakTableBacking;
 
 impl HeapConsistency {
-    /// *
     /// Gets the required write barrier type for a specific write. This override is
     /// only used for all the BasicMember types.
     ///
@@ -24,13 +26,13 @@ impl HeapConsistency {
     /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
     pub unsafe fn get_write_barrier_type(
-        value: *const BasicMemberWeakTableBacking,
+        value: *const BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>,
         params: *mut WriteBarrierParams,
     ) -> WriteBarrierType {
         WriteBarrier::get_write_barrier_type_compressed_pointer(
             MemberBase::<CompressedPointer>::get_raw_slot(value as *const MemberBase<CompressedPointer>)
                 as *const rt::c_void,
-            BasicMemberWeakTableBacking::get_raw_storage(value),
+            <BasicMember<WeakTableBacking, StrongMemberTag, DijkstraWriteBarrierPolicy>>::get_raw_storage(value),
             params,
         )
     }

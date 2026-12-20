@@ -18,7 +18,7 @@ use crate::imports::construct;
 use crate::lib::absl::random::internal::nonsecure_base::RandenPoolSeedSeq;
 use crate::lib::absl::random::internal::randen::Randen;
 use crate::lib::algorithm::fill;
-use crate::lib::utility::swap_ref;
+use crate::lib::utility::swap_mut;
 use crate::src::copies::lib::algorithm::fill_usize;
 use crate::test_::unittests::copies::lib::algorithm;
 
@@ -120,25 +120,25 @@ impl randen_engine {
                 // swap 128-bits into the even bucket
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_ref::<u32>(
+                swap_mut::<u32>(
                     (&raw mut (*buffer).0 as *mut u32).add(dst),
                     (&raw mut (*buffer).0 as *mut u32).add(src),
                 );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_ref::<u32>(
+                swap_mut::<u32>(
                     (&raw mut (*buffer).0 as *mut u32).add(dst),
                     (&raw mut (*buffer).0 as *mut u32).add(src),
                 );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_ref::<u32>(
+                swap_mut::<u32>(
                     (&raw mut (*buffer).0 as *mut u32).add(dst),
                     (&raw mut (*buffer).0 as *mut u32).add(src),
                 );
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_ref::<u32>(
+                swap_mut::<u32>(
                     (&raw mut (*buffer).0 as *mut u32).add(dst),
                     (&raw mut (*buffer).0 as *mut u32).add(src),
                 );

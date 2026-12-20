@@ -4,8 +4,7 @@
 //
 // From src/objects/js-array-inl.h, src/objects/js-array.h
 
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     DOUBLE_SIZE_LOG2, IterationKind, MAX_REGULAR_HEAP_OBJECT_SIZE, MAX_UINT32, RelaxedLoadTag,
 };
@@ -21,14 +20,15 @@ use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{EnsureElementsMode, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedNumber, TaggedSmi};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberNumber};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::Number;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSArray {
     pub base: JSObject,
-    pub length: TaggedMemberNumber,
+    pub length: TaggedMember<Number>,
 }
 const _: () = assert!(JSArray::MAX_ARRAY_LENGTH == MAX_UINT32);
 const _: () = assert!(JSArray::MAX_ARRAY_INDEX == MAX_UINT32 - 1);
@@ -71,7 +71,7 @@ impl JSArray {
 pub struct JSArrayIterator {
     pub base: JSObject,
     pub iterated_object: TaggedMember<JSReceiver>,
-    pub next_index: TaggedMemberNumber,
+    pub next_index: TaggedMember<Number>,
     /// SmiTagged<IterationKind>.
     pub kind: TaggedMember<Smi>,
 }
@@ -102,11 +102,11 @@ impl JSArray {
 
     /// [length]: The length property.
     #[inline]
-    pub unsafe fn length(this: *const Self) -> TaggedNumber { (*this).length.load_3() }
+    pub unsafe fn length(this: *const Self) -> TaggedUnion<Number, TaggedObject> { (*this).length.load_3() }
 
     #[inline]
-    pub unsafe fn set_length_number(this: *mut Self, value: TaggedNumber, mode: WriteBarrierMode) {
-        TaggedMemberNumber::relaxed_store::<TaggedNumber>(
+    pub unsafe fn set_length_number(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
+        <TaggedMember<Number>>::relaxed_store::<TaggedUnion<Number, TaggedObject>>(
             &raw mut (*this).length,
             &raw mut (*this).base.base.base,
             value,
@@ -115,15 +115,22 @@ impl JSArray {
     }
 
     #[inline]
-    pub unsafe fn length_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> TaggedNumber {
-        TaggedMemberNumber::relaxed_load::<TaggedNumber>(&raw const (*this).length)
+    pub unsafe fn length_with_relaxed_load_tag(
+        this: *const Self,
+        p1: RelaxedLoadTag,
+    ) -> TaggedUnion<Number, TaggedObject> {
+        <TaggedMember<Number>>::relaxed_load::<TaggedUnion<Number, TaggedObject>>(&raw const (*this).length)
     }
 
     /// Overload the length setter to skip write barrier when the length
     /// is set to a smi. This matches the set function on FixedArray.
     #[inline]
     pub unsafe fn set_length(this: *mut Self, length: TaggedSmi) {
-        Self::set_length_number(this, TaggedNumber::from_tagged_smi(length), WriteBarrierMode::SKIP_WRITE_BARRIER);
+        Self::set_length_number(
+            this,
+            TaggedUnion::<Number, TaggedObject>::from_tagged_smi(length),
+            WriteBarrierMode::SKIP_WRITE_BARRIER,
+        );
     }
 
     #[inline]
@@ -134,9 +141,8 @@ impl JSArray {
     /// Set the content of the array to the content of storage.
     #[inline]
     pub unsafe fn set_content(isolate: *mut Isolate, array: DirectHandle<Self>, storage: DirectHandle<FixedArrayBase>) {
-        let storage_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            storage.arrow().arrow().arrow(),
-        ));
+        let storage_len =
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(storage.arrow().arrow().arrow()));
         JSObject::ensure_can_contain_elements_fixed_array_base(
             isolate,
             cast::<DirectHandle<Self>, DirectHandle<JSObject>, JSObject, Self>(array),
@@ -213,11 +219,11 @@ impl JSArrayIterator {
     }
 
     #[inline]
-    pub unsafe fn next_index(this: *const Self) -> TaggedNumber { (*this).next_index.load_3() }
+    pub unsafe fn next_index(this: *const Self) -> TaggedUnion<Number, TaggedObject> { (*this).next_index.load_3() }
 
     #[inline]
-    pub unsafe fn set_next_index(this: *mut Self, value: TaggedNumber, mode: WriteBarrierMode) {
-        TaggedMemberNumber::store_heap_object_ptr_2(
+    pub unsafe fn set_next_index(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
+        <TaggedMember<Number>>::store_heap_object_ptr_2(
             &raw mut (*this).next_index,
             &raw mut (*this).base.base.base,
             value,
@@ -240,7 +246,7 @@ impl JSArrayIterator {
 
     /// [kind]: the [[ArrayIterationKind]] inobject property.
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> IterationKind { IterationKind::iteration_kind(Self::raw_kind(this)) }
+    pub unsafe fn kind(this: *const Self) -> IterationKind { IterationKind::from_raw(Self::raw_kind(this)) }
 
     #[inline]
     pub unsafe fn set_kind(this: *mut Self, kind: IterationKind) { Self::set_raw_kind(this, kind as i32); }

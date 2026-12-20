@@ -14,8 +14,8 @@ use crate::lib::memory::{
     UniquePtrTypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest,
     UniquePtrTypedOptimizationTestToBooleanWithStringTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::graph_reducer::{AdvancedReducerEditor, GraphReducer, Reduction};
@@ -39,13 +39,13 @@ use crate::test_::unittests::compiler::node_test_utils::{
     is_object_is_undetectable, is_reference_equal,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_typed_optimization_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
     make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -54,7 +54,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -72,25 +72,21 @@ impl TypedOptimizationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedGraphTest::construct(this as *mut TypedGraphTest, 3);
-        *(this as *mut *const rt::Table) = &raw const TYPED_OPTIMIZATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_VTABLE);
         SimplifiedOperatorBuilder::construct(
             &raw mut (*this).simplified,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::construct(
             &raw mut (*this).deps,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const TYPED_OPTIMIZATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_VTABLE);
         CompilationDependencies::destroy(&raw mut (*this).deps);
         TypedGraphTest::destroy(this as *mut TypedGraphTest);
     }
@@ -99,24 +95,20 @@ impl TypedOptimizationTest {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         rt::local!(
-            javascript = JSOperatorBuilder::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+            javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                this as *mut TestWithNativeContextAndZone
             ))
         );
         rt::object!(
             jsgraph = JSGraph::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::common(this as *mut GraphTest),
                 javascript,
@@ -126,9 +118,7 @@ impl TypedOptimizationTest {
         );
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
@@ -212,20 +202,16 @@ impl TypedOptimizationTestToBooleanWithBooleanTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         53,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -275,45 +261,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithBooleanTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToBooleanWithBoolean".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    50,
-                );
-                t_2.live()
-            },
-            get_type_id_typed_optimization_test(),
-            SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                50,
-            ),
-            SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                50,
-            ),
-            UniquePtrTypedOptimizationTestToBooleanWithBooleanTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithBooleanTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithBooleanTest>::new_typed_optimization_test_to_boolean_with_boolean_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithBoolean".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_type_id_typed_optimization_test(), SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 50), SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 50), UniquePtrTypedOptimizationTestToBooleanWithBooleanTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedOptimizationTestToBooleanWithBooleanTest>, UniquePtrTypedOptimizationTestToBooleanWithBooleanTest>(TestFactoryImpl::<TypedOptimizationTestToBooleanWithBooleanTest>::new_typed_optimization_test_to_boolean_with_boolean_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -321,8 +269,7 @@ impl TypedOptimizationTestToBooleanWithBooleanTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_BOOLEAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_BOOLEAN_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // ToBoolean
     }
@@ -390,20 +337,16 @@ impl TypedOptimizationTestToBooleanWithOrderedNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         60,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -452,7 +395,7 @@ impl TypedOptimizationTestToBooleanWithOrderedNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -481,31 +424,20 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ORDERED_NUMBER_TEST_TEST_INFO
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_ordered_number_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ORDERED_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithOrderedNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToBooleanWithOrderedNumber".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    57,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                57,
+            ))
+            .0,
             get_type_id_typed_optimization_test(),
             SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
@@ -515,10 +447,16 @@ pub unsafe fn start_typed_optimization_test_to_boolean_with_ordered_number_test_
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                 57,
             ),
-            UniquePtrTypedOptimizationTestToBooleanWithOrderedNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithOrderedNumberTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithOrderedNumberTest>::new_typed_optimization_test_to_boolean_with_ordered_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypedOptimizationTestToBooleanWithOrderedNumberTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypedOptimizationTestToBooleanWithOrderedNumberTest>,
+                    UniquePtrTypedOptimizationTestToBooleanWithOrderedNumberTest,
+                >(TestFactoryImpl::<
+                    TypedOptimizationTestToBooleanWithOrderedNumberTest,
+                >::new_typed_optimization_test_to_boolean_with_ordered_number_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -528,7 +466,7 @@ impl TypedOptimizationTestToBooleanWithOrderedNumberTest {
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ORDERED_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ORDERED_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -595,20 +533,16 @@ impl TypedOptimizationTestToBooleanWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         68,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -641,7 +575,7 @@ impl TypedOptimizationTestToBooleanWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -669,45 +603,7 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_NUMBER_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_number_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToBooleanWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    65,
-                );
-                t_2.live()
-            },
-            get_type_id_typed_optimization_test(),
-            SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                65,
-            ),
-            SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                65,
-            ),
-            UniquePtrTypedOptimizationTestToBooleanWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithNumberTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithNumberTest>::new_typed_optimization_test_to_boolean_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 65)).0, get_type_id_typed_optimization_test(), SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 65), SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 65), UniquePtrTypedOptimizationTestToBooleanWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedOptimizationTestToBooleanWithNumberTest>, UniquePtrTypedOptimizationTestToBooleanWithNumberTest>(TestFactoryImpl::<TypedOptimizationTestToBooleanWithNumberTest>::new_typed_optimization_test_to_boolean_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -715,8 +611,7 @@ impl TypedOptimizationTestToBooleanWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -782,20 +677,16 @@ impl TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         75,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -840,7 +731,7 @@ impl TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -869,31 +760,20 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_DETECTABLE_RECEIVER_OR_NULL_T
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_detectable_receiver_or_null_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_DETECTABLE_RECEIVER_OR_NULL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ToBooleanWithDetectableReceiverOrNull".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    72,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                72,
+            ))
+            .0,
             get_type_id_typed_optimization_test(),
             SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
@@ -903,10 +783,18 @@ pub unsafe fn start_typed_optimization_test_to_boolean_with_detectable_receiver_
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                 72,
             ),
-            UniquePtrTypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest>::new_typed_optimization_test_to_boolean_with_detectable_receiver_or_null_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest>,
+                        UniquePtrTypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest,
+                    >(TestFactoryImpl::<
+                        TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest,
+                    >::new_typed_optimization_test_to_boolean_with_detectable_receiver_or_null_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -916,8 +804,7 @@ impl TypedOptimizationTestToBooleanWithDetectableReceiverOrNullTest {
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_DETECTABLE_RECEIVER_OR_NULL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_DETECTABLE_RECEIVER_OR_NULL_TEST_VTABLE);
     }
 
     #[inline]
@@ -985,20 +872,16 @@ impl TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         83,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1035,7 +918,7 @@ impl TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1065,45 +948,7 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_RECEIVER_OR_NULL_OR_UNDEFINED
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_receiver_or_null_or_undefined_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_RECEIVER_OR_NULL_OR_UNDEFINED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToBooleanWithReceiverOrNullOrUndefined".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    80,
-                );
-                t_2.live()
-            },
-            get_type_id_typed_optimization_test(),
-            SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                80,
-            ),
-            SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                80,
-            ),
-            UniquePtrTypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest>::new_typed_optimization_test_to_boolean_with_receiver_or_null_or_undefined_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithReceiverOrNullOrUndefined".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 80)).0, get_type_id_typed_optimization_test(), SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 80), SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 80), UniquePtrTypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest>, UniquePtrTypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest>(TestFactoryImpl::<TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest>::new_typed_optimization_test_to_boolean_with_receiver_or_null_or_undefined_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1112,8 +957,7 @@ impl TypedOptimizationTestToBooleanWithReceiverOrNullOrUndefinedTest {
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_RECEIVER_OR_NULL_OR_UNDEFINED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_RECEIVER_OR_NULL_OR_UNDEFINED_TEST_VTABLE);
     }
 
     #[inline]
@@ -1181,20 +1025,16 @@ impl TypedOptimizationTestToBooleanWithStringTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         90,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1230,11 +1070,10 @@ impl TypedOptimizationTestToBooleanWithStringTest {
                                 is_heap_constant(
                                     t_2.p(),
                                     Handle::<HeapObject>::from_handle::<InternalizedString>(
-                                        FactoryBase::<Factory>::empty_string(
-                                            WithInternalIsolateMixinTestWithContext::factory(
-                                                this as *const WithInternalIsolateMixinTestWithContext,
-                                            ) as *mut FactoryBase<Factory>,
-                                        ),
+                                        FactoryBase::<Factory>::empty_string(TestWithNativeContext::factory(
+                                            this as *const TestWithNativeContext,
+                                        )
+                                            as *mut FactoryBase<Factory>),
                                     ),
                                 );
                                 t_2.live()
@@ -1248,7 +1087,7 @@ impl TypedOptimizationTestToBooleanWithStringTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1276,45 +1115,7 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_STRING_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_string_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToBooleanWithString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    87,
-                );
-                t_2.live()
-            },
-            get_type_id_typed_optimization_test(),
-            SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                87,
-            ),
-            SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                87,
-            ),
-            UniquePtrTypedOptimizationTestToBooleanWithStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithStringTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithStringTest>::new_typed_optimization_test_to_boolean_with_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_typed_optimization_test(), SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 87), SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 87), UniquePtrTypedOptimizationTestToBooleanWithStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedOptimizationTestToBooleanWithStringTest>, UniquePtrTypedOptimizationTestToBooleanWithStringTest>(TestFactoryImpl::<TypedOptimizationTestToBooleanWithStringTest>::new_typed_optimization_test_to_boolean_with_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1322,8 +1123,7 @@ impl TypedOptimizationTestToBooleanWithStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_STRING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1389,20 +1189,16 @@ impl TypedOptimizationTestToBooleanWithAnyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         99,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1425,45 +1221,7 @@ pub static TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ANY_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_typed_optimization_test_to_boolean_with_any_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ANY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestToBooleanWithAnyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ToBooleanWithAny".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    96,
-                );
-                t_2.live()
-            },
-            get_type_id_typed_optimization_test(),
-            SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                96,
-            ),
-            SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                96,
-            ),
-            UniquePtrTypedOptimizationTestToBooleanWithAnyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestToBooleanWithAnyTest>>(TestFactoryImplVtable::<TypedOptimizationTestToBooleanWithAnyTest>::new_typed_optimization_test_to_boolean_with_any_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ToBooleanWithAny".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_typed_optimization_test(), SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 96), SuiteApiResolver::<TypedOptimizationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(), 96), UniquePtrTypedOptimizationTestToBooleanWithAnyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<TypedOptimizationTestToBooleanWithAnyTest>, UniquePtrTypedOptimizationTestToBooleanWithAnyTest>(TestFactoryImpl::<TypedOptimizationTestToBooleanWithAnyTest>::new_typed_optimization_test_to_boolean_with_any_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1471,8 +1229,7 @@ impl TypedOptimizationTestToBooleanWithAnyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ANY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPED_OPTIMIZATION_TEST_TO_BOOLEAN_WITH_ANY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1542,20 +1299,16 @@ impl TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/typed-optimization-unittest.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1605,31 +1358,20 @@ pub static TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_TRUE_CONSTANT_TE
 
 pub unsafe fn start_typed_optimization_test_reference_equal_with_boolean_true_constant_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_TRUE_CONSTANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReferenceEqualWithBooleanTrueConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    104,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                104,
+            ))
+            .0,
             get_type_id_typed_optimization_test(),
             SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
@@ -1639,10 +1381,18 @@ pub unsafe fn start_typed_optimization_test_reference_equal_with_boolean_true_co
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                 104,
             ),
-            UniquePtrTypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest>>(TestFactoryImplVtable::<TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest>::new_typed_optimization_test_reference_equal_with_boolean_true_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest>,
+                        UniquePtrTypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest,
+                    >(TestFactoryImpl::<
+                        TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest,
+                    >::new_typed_optimization_test_reference_equal_with_boolean_true_constant_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1652,8 +1402,7 @@ impl TypedOptimizationTestReferenceEqualWithBooleanTrueConstantTest {
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_TRUE_CONSTANT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_TRUE_CONSTANT_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // reference_equal
     }
@@ -1714,46 +1463,7 @@ impl TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest {
                 right,
             ),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(r.changed()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            __size: 60,
-                            _of: std::marker::PhantomData,
-                        },
-                        118,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Changed()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(r.changed(), c"../../test/unittests/compiler/typed-optimization-unittest.cc");
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -1771,7 +1481,7 @@ impl TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1800,31 +1510,20 @@ pub static TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_FALSE_CONSTANT_T
 
 pub unsafe fn start_typed_optimization_test_reference_equal_with_boolean_false_constant_test_test_info() {
     *TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_FALSE_CONSTANT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ReferenceEqualWithBooleanFalseConstant".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    113,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                113,
+            ))
+            .0,
             get_type_id_typed_optimization_test(),
             SuiteApiResolver::<TypedOptimizationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
@@ -1834,10 +1533,18 @@ pub unsafe fn start_typed_optimization_test_reference_equal_with_boolean_false_c
                 c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                 113,
             ),
-            UniquePtrTypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest>>(TestFactoryImplVtable::<TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest>::new_typed_optimization_test_reference_equal_with_boolean_false_constant_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest>,
+                        UniquePtrTypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest,
+                    >(TestFactoryImpl::<
+                        TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest,
+                    >::new_typed_optimization_test_reference_equal_with_boolean_false_constant_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1847,8 +1554,7 @@ impl TypedOptimizationTestReferenceEqualWithBooleanFalseConstantTest {
     pub unsafe fn construct(this: *mut Self) {
         TypedOptimizationTest::construct(this as *mut TypedOptimizationTest);
         *(this as *mut *const rt::Table) =
-            &raw const TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_FALSE_CONSTANT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(TYPED_OPTIMIZATION_TEST_REFERENCE_EQUAL_WITH_BOOLEAN_FALSE_CONSTANT_TEST_VTABLE);
     }
 
     #[inline]

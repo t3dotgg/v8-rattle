@@ -4,7 +4,7 @@
 //
 // From src/objects/cpp-heap-object-wrapper-inl.h, src/objects/cpp-heap-object-wrapper.h
 
-use crate::include::v8_internal::TagRange;
+use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::include::v8_sandbox::CppHeapPointerTag;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::casting::cast;
@@ -17,7 +17,7 @@ use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSObject, JS
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::string::ExternalString;
 use crate::src::objects::tagged::{Tagged, TaggedUnion};
-use crate::src::objects::union::UnionCppHeapExternalObject;
+use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
 
@@ -26,7 +26,7 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapObjectWrapper {
-    pub object: TaggedUnion<UnionCppHeapExternalObject>,
+    pub object: TaggedUnion<UnionCppGCManagedBase>,
     pub offset: i32,
 }
 const _: () = assert!(
@@ -37,43 +37,43 @@ impl CppHeapObjectWrapper {
     // Include the non-inl header before the rest of the headers.
 
     #[inline(always)]
-    pub unsafe fn from(object: TaggedUnion<UnionCppHeapExternalObject>) -> Self {
+    pub unsafe fn from(object: TaggedUnion<UnionCppGCManagedBase>) -> Self {
         if is_cpp_heap_external_object_heap_object(object.base) {
             return Self::new(cast::<
-                TaggedUnion<UnionCppHeapExternalObject>,
+                TaggedUnion<UnionCppGCManagedBase>,
                 Tagged<CppHeapExternalObject>,
                 CppHeapExternalObject,
-                UnionCppHeapExternalObject,
+                UnionCppGCManagedBase,
             >(object));
         }
         if is_cpp_gc_managed_base_heap_object(object.base) {
             return Self::from_cpp_gc_managed_base(cast::<
-                TaggedUnion<UnionCppHeapExternalObject>,
+                TaggedUnion<UnionCppGCManagedBase>,
                 Tagged<CppGCManagedBase>,
                 CppGCManagedBase,
-                UnionCppHeapExternalObject,
+                UnionCppGCManagedBase,
             >(object));
         }
         if is_external_string_heap_object(object.base) {
             return Self::from_external_string(cast::<
-                TaggedUnion<UnionCppHeapExternalObject>,
+                TaggedUnion<UnionCppGCManagedBase>,
                 Tagged<ExternalString>,
                 ExternalString,
-                UnionCppHeapExternalObject,
+                UnionCppGCManagedBase,
             >(object));
         }
         Self::from_js_object(cast::<
-            TaggedUnion<UnionCppHeapExternalObject>,
+            TaggedUnion<UnionCppGCManagedBase>,
             Tagged<JSObject>,
             JSObject,
-            UnionCppHeapExternalObject,
+            UnionCppGCManagedBase,
         >(object))
     }
 
     #[inline(always)]
     pub unsafe fn new(object: Tagged<CppHeapExternalObject>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppHeapExternalObject>(object),
+            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppHeapExternalObject>(object),
             offset: offset_of!(CppHeapExternalObject, cpp_heap_wrappable) as i32,
         }
     }
@@ -81,7 +81,7 @@ impl CppHeapObjectWrapper {
     #[inline(always)]
     pub unsafe fn from_cpp_gc_managed_base(object: Tagged<CppGCManagedBase>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<CppGCManagedBase>(object),
+            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<CppGCManagedBase>(object),
             offset: offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
         }
     }
@@ -89,7 +89,7 @@ impl CppHeapObjectWrapper {
     #[inline(always)]
     pub unsafe fn from_external_string(object: Tagged<ExternalString>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<ExternalString>(object),
+            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<ExternalString>(object),
             offset: offset_of!(ExternalString, base.resource) as i32,
         }
     }
@@ -97,7 +97,7 @@ impl CppHeapObjectWrapper {
     #[inline(always)]
     pub unsafe fn from_js_object(object: Tagged<JSObject>) -> Self {
         Self {
-            object: <TaggedUnion<UnionCppHeapExternalObject>>::from_tagged::<JSObject>(object),
+            object: <TaggedUnion<UnionCppGCManagedBase>>::from_tagged::<JSObject>(object),
             offset: offset_of!(JSAPIObjectWithEmbedderSlots, cpp_heap_wrappable) as i32,
         }
     }
@@ -114,7 +114,7 @@ impl CppHeapObjectWrapper {
     pub unsafe fn get_cpp_heap_wrappable(
         self,
         isolate: IsolateForPointerCompression,
-        tag_range: TagRange,
+        tag_range: CppHeapPointerTagRange,
     ) -> *mut rt::c_void {
         HeapObject::read_cpp_heap_pointer_field_with_tag_range(
             self.object.base.arrow(),

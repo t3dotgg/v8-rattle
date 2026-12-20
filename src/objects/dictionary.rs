@@ -7,11 +7,10 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitFieldBool0U32};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::AllocationType;
 use crate::src::common::ptr_compr::MainCage;
 use crate::src::execution::isolate::Isolate;
@@ -22,29 +21,24 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::{cast, cast_ptr};
-use crate::src::objects::compilation_cache_table::{Hash, HashForObject, IsMatch};
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::hash_table::{ENTRY_KEY_INDEX, EntryToIndex, HashTable, HashTableBase};
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::hash_table::{ENTRY_KEY_INDEX, Hash, HashTable, HashTableBase, IsMatch, Unwrap};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::internal_index::InternalIndex;
+use crate::src::objects::keys::NameAt;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{Object, Shrink, WriteBarrierMode};
+use crate::src::objects::objects::{AsHandle, AsHandleLocalIsolate, GetMap, HashForObject, Object, WriteBarrierMode};
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::property_details::{PropertyCellType, PropertyDetails};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged, TaggedGlobalDictionary, TaggedNameDictionaryDictionary, TaggedNumber, TaggedNumberDictionaryDictionary,
-    TaggedObject, TaggedSmi,
-};
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::Number;
 use crate::src::roots::roots::{ReadOnlyRoots, RootsTable, get_read_only_roots};
 use crate::src::utils::utils::compute_seeded_hash;
 
@@ -91,7 +85,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         // We can read length() in a non-atomic way since we are reading an
         // initialized object which is not pending allocation.
         if <HashTable<Derived, Shape> as EntryToIndex>::entry_to_index(entry).wrapping_add(N) as u32
-            >= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            >= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 &raw const (*this).base.base.base.base.base,
             ))
         {
@@ -122,9 +116,9 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
     #[inline]
     pub unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails
     where
-        Shape: DetailsAt_2<Derived>,
+        Shape: DetailsAtWithDict<Derived>,
     {
-        <Shape as DetailsAt_2<Derived>>::details_at(
+        <Shape as DetailsAtWithDict<Derived>>::details_at(
             cast_ptr::<Dictionary<Derived, Shape>, Derived, Tagged<Dictionary<Derived, Shape>>>(
                 this,
                 SourceLocation::current_if_debug(),
@@ -168,9 +162,9 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         HashTable<Derived, Shape>: EntryToIndex,
         T: DetailsAtPut<Derived, U, K, L, N2>,
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let the_hole = TaggedObject::from_tagged_impl(get_read_only_roots().the_hole_value().base.base.base);
-        let details = PropertyDetails::empty(PropertyCellType::NoCell);
+        let details = PropertyDetails::empty(PropertyCellType::NO_CELL);
         Self::set_entry_with_mode::<N, M, T, U, K, L, N2>(
             cast_ptr::<Dictionary<Derived, Shape>, Derived, Tagged<Dictionary<Derived, Shape>>>(
                 this,
@@ -198,7 +192,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         HashTable<Derived, Shape>: EntryToIndex,
         T: DetailsAtPut<Derived, U, K, L, N2>,
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(
             &raw mut write_barrier_scope,
@@ -237,7 +231,7 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
         value: TaggedObject,
         details: PropertyDetails,
         mode: WriteBarrierMode,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) where
         HashTable<Derived, Shape>: EntryToIndex,
         T: DetailsAtPut<Derived, U, K, L, N2>,
@@ -271,6 +265,10 @@ impl<Derived: Copy, Shape: Copy> Dictionary<Derived, Shape> {
             <HashTable<Derived, Shape> as EntryToIndex>::entry_to_index(entry).wrapping_add(N) as u32,
         )
     }
+}
+
+pub trait Shrink<T>: Sized {
+    unsafe fn shrink(isolate: *mut Isolate, table: T, additional_capacity: i32) -> T;
 }
 
 #[repr(C)]
@@ -351,19 +349,8 @@ impl SimpleNameDictionaryShape {
     }
 }
 
-impl DetailsAt_2<SimpleNameDictionary> for SimpleNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at(dict: Tagged<SimpleNameDictionary>, entry: InternalIndex) -> PropertyDetails {
-        SimpleNameDictionaryShape::details_at(dict, entry)
-    }
-}
-
-impl DetailsAtPut<SimpleNameDictionary, (), 0, 0, 0> for SimpleNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at_put(dict: Tagged<SimpleNameDictionary>, entry: InternalIndex, value: PropertyDetails) {
-        SimpleNameDictionaryShape::details_at_put(dict, entry, value)
-    }
-}
+rt::forward!(SimpleNameDictionaryShape as DetailsAtWithDict<SimpleNameDictionary>: details_at(dict: Tagged<SimpleNameDictionary>, entry: InternalIndex) -> PropertyDetails = Self::details_at);
+rt::forward!(SimpleNameDictionaryShape as DetailsAtPut<SimpleNameDictionary, (), 0, 0, 0>: details_at_put(dict: Tagged<SimpleNameDictionary>, entry: InternalIndex, value: PropertyDetails) = Self::details_at_put);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -407,10 +394,7 @@ impl NameDictionary {
     pub const FLAGS_DEFAULT: i32 = 0;
 }
 
-impl New<u32> for NameDictionaryFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { NameDictionaryFlags::new(p1) }
-}
+rt::forward!(NameDictionaryFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -478,19 +462,8 @@ impl SimpleNumberDictionaryShape {
     }
 }
 
-impl DetailsAt_2<SimpleNumberDictionary> for SimpleNumberDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at(dict: Tagged<SimpleNumberDictionary>, entry: InternalIndex) -> PropertyDetails {
-        SimpleNumberDictionaryShape::details_at(dict, entry)
-    }
-}
-
-impl DetailsAtPut<SimpleNumberDictionary, (), 0, 0, 0> for SimpleNumberDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at_put(dict: Tagged<SimpleNumberDictionary>, entry: InternalIndex, value: PropertyDetails) {
-        SimpleNumberDictionaryShape::details_at_put(dict, entry, value)
-    }
-}
+rt::forward!(SimpleNumberDictionaryShape as DetailsAtWithDict<SimpleNumberDictionary>: details_at(dict: Tagged<SimpleNumberDictionary>, entry: InternalIndex) -> PropertyDetails = Self::details_at);
+rt::forward!(SimpleNumberDictionaryShape as DetailsAtPut<SimpleNumberDictionary, (), 0, 0, 0>: details_at_put(dict: Tagged<SimpleNumberDictionary>, entry: InternalIndex, value: PropertyDetails) = Self::details_at_put);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -562,6 +535,10 @@ pub trait DetailsAt: Sized {
     unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails;
 }
 
+pub trait EntryToIndex: Sized {
+    unsafe fn entry_to_index(entry: InternalIndex) -> i32;
+}
+
 impl Dictionary<NameDictionary, NameDictionaryShape> {
     #[inline]
     pub unsafe fn details_at_name_dictionary(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
@@ -572,10 +549,11 @@ impl Dictionary<NameDictionary, NameDictionaryShape> {
             { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
             { NameDictionary::ENTRY_DETAILS_INDEX },
         >(
-            cast_ptr::<Dictionary<NameDictionary, NameDictionaryShape>, NameDictionary, TaggedNameDictionaryDictionary>(
-                this,
-                SourceLocation::current_if_debug(),
-            ),
+            cast_ptr::<
+                Dictionary<NameDictionary, NameDictionaryShape>,
+                NameDictionary,
+                Tagged<Dictionary<NameDictionary, NameDictionaryShape>>,
+            >(this, SourceLocation::current_if_debug()),
             entry,
         )
     }
@@ -594,46 +572,25 @@ impl Dictionary<NumberDictionary, NumberDictionaryShape> {
             cast_ptr::<
                 Dictionary<NumberDictionary, NumberDictionaryShape>,
                 NumberDictionary,
-                TaggedNumberDictionaryDictionary,
+                Tagged<Dictionary<NumberDictionary, NumberDictionaryShape>>,
             >(this, SourceLocation::current_if_debug()),
             entry,
         )
     }
 }
 
-impl DetailsAt for Dictionary<GlobalDictionary, GlobalDictionaryShape> {
-    #[inline(always)]
-    unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Dictionary::<GlobalDictionary, GlobalDictionaryShape>::details_at(this, entry)
-    }
+pub trait DetailsAtWithDict<Dictionary>: Sized {
+    unsafe fn details_at(dict: Tagged<Dictionary>, entry: InternalIndex) -> PropertyDetails;
 }
 
-impl DetailsAt for Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> {
-    #[inline(always)]
-    unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Dictionary::<SimpleNameDictionary, SimpleNameDictionaryShape>::details_at(this, entry)
-    }
-}
+rt::forward!(Dictionary<GlobalDictionary, GlobalDictionaryShape> as DetailsAt: details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails = Self::details_at);
+rt::forward!(Dictionary<SimpleNameDictionary, SimpleNameDictionaryShape> as DetailsAt: details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails = Self::details_at);
+rt::forward!(Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> as DetailsAt: details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails = Self::details_at);
+rt::forward!(Dictionary<NameDictionary, NameDictionaryShape> as DetailsAt: details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails = Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary);
+rt::forward!(Dictionary<NumberDictionary, NumberDictionaryShape> as DetailsAt: details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails = Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_number_dictionary);
 
-impl DetailsAt for Dictionary<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
-    #[inline(always)]
-    unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Dictionary::<SimpleNumberDictionary, SimpleNumberDictionaryShape>::details_at(this, entry)
-    }
-}
-
-impl DetailsAt for Dictionary<NameDictionary, NameDictionaryShape> {
-    #[inline(always)]
-    unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary(this, entry)
-    }
-}
-
-impl DetailsAt for Dictionary<NumberDictionary, NumberDictionaryShape> {
-    #[inline(always)]
-    unsafe fn details_at(this: *mut Self, entry: InternalIndex) -> PropertyDetails {
-        Dictionary::<NumberDictionary, NumberDictionaryShape>::details_at_number_dictionary(this, entry)
-    }
+pub trait DetailsAtPut<T, U, const N: i32, const M: i32, const K: i32>: Sized {
+    unsafe fn details_at_put(dict: Tagged<T>, entry: InternalIndex, value: PropertyDetails);
 }
 
 impl<Derived: Copy, Shape: Copy> BaseNameDictionary<Derived, Shape> {
@@ -720,14 +677,15 @@ impl NumberDictionary {
 impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
     #[inline]
     pub unsafe fn clear_entry_global_dictionary(this: *mut Self, entry: InternalIndex) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let the_hole = TaggedObject::from_tagged_impl(get_read_only_roots().the_hole_value().base.base.base);
-        let details = PropertyDetails::empty(PropertyCellType::NoCell);
+        let details = PropertyDetails::empty(PropertyCellType::NO_CELL);
         GlobalDictionary::set_entry_with_mode(
-            cast_ptr::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary, TaggedGlobalDictionary>(
-                this,
-                SourceLocation::current_if_debug(),
-            )
+            cast_ptr::<
+                Dictionary<GlobalDictionary, GlobalDictionaryShape>,
+                GlobalDictionary,
+                Tagged<Dictionary<GlobalDictionary, GlobalDictionaryShape>>,
+            >(this, SourceLocation::current_if_debug())
             .arrow(),
             entry,
             the_hole,
@@ -746,7 +704,7 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         value: TaggedObject,
         details: PropertyDetails,
     ) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut write_barrier_scope = rt::room!(WriteBarrierModeScope);
         HeapObject::get_write_barrier_mode(
             &raw mut write_barrier_scope,
@@ -755,10 +713,11 @@ impl Dictionary<GlobalDictionary, GlobalDictionaryShape> {
         );
         let _write_barrier_scope = rt::guard(&raw mut write_barrier_scope);
         GlobalDictionary::set_entry_with_mode(
-            cast_ptr::<Dictionary<GlobalDictionary, GlobalDictionaryShape>, GlobalDictionary, TaggedGlobalDictionary>(
-                this,
-                SourceLocation::current_if_debug(),
-            )
+            cast_ptr::<
+                Dictionary<GlobalDictionary, GlobalDictionaryShape>,
+                GlobalDictionary,
+                Tagged<Dictionary<GlobalDictionary, GlobalDictionaryShape>>,
+            >(this, SourceLocation::current_if_debug())
             .arrow(),
             entry,
             key,
@@ -798,10 +757,6 @@ impl<Key: Copy> BaseDictionaryShape<Key> {
     }
 }
 
-pub trait DetailsAtPut<T, U, const N: i32, const M: i32, const K: i32>: Sized {
-    unsafe fn details_at_put(dict: Tagged<T>, entry: InternalIndex, value: PropertyDetails);
-}
-
 impl<Dictionary: Copy, Key: Copy, T: Copy, const N: i32, const M: i32, const K: i32>
     DetailsAtPut<Dictionary, T, N, M, K> for BaseDictionaryShape<Key>
 {
@@ -809,10 +764,6 @@ impl<Dictionary: Copy, Key: Copy, T: Copy, const N: i32, const M: i32, const K: 
     unsafe fn details_at_put(dict: Tagged<Dictionary>, entry: InternalIndex, value: PropertyDetails) {
         BaseDictionaryShape::<Key>::details_at_put::<Dictionary, T, N, M, K>(dict, entry, value)
     }
-}
-
-pub trait Unwrap: Sized {
-    unsafe fn unwrap(key: TaggedObject) -> TaggedObject;
 }
 
 impl GlobalDictionaryShape {
@@ -826,14 +777,7 @@ impl GlobalDictionaryShape {
     }
 }
 
-impl Unwrap for GlobalDictionaryShape {
-    #[inline(always)]
-    unsafe fn unwrap(object: TaggedObject) -> TaggedObject { GlobalDictionaryShape::unwrap(object) }
-}
-
-pub trait GetMap: Sized {
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map>;
-}
+rt::forward!(GlobalDictionaryShape as Unwrap: unwrap(object: TaggedObject) -> TaggedObject = Self::unwrap);
 
 impl GlobalDictionary {
     #[inline]
@@ -842,14 +786,7 @@ impl GlobalDictionary {
     }
 }
 
-impl GetMap for GlobalDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> { GlobalDictionary::get_map(roots) }
-}
-
-pub trait NameAt: Sized {
-    unsafe fn name_at(this: *mut Self, entry: InternalIndex) -> Tagged<Name>;
-}
+rt::forward!(GlobalDictionary as GetMap: get_map(roots: *mut RootsTable) -> DirectHandle<Map> = Self::get_map);
 
 impl NameDictionary {
     #[inline]
@@ -861,10 +798,7 @@ impl NameDictionary {
     }
 }
 
-impl NameAt for NameDictionary {
-    #[inline(always)]
-    unsafe fn name_at(this: *mut Self, entry: InternalIndex) -> Tagged<Name> { NameDictionary::name_at(this, entry) }
-}
+rt::forward!(NameDictionary as NameAt: name_at(this: *mut Self, entry: InternalIndex) -> Tagged<Name> = Self::name_at);
 
 impl NameDictionary {
     #[inline]
@@ -873,10 +807,7 @@ impl NameDictionary {
     }
 }
 
-impl GetMap for NameDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> { NameDictionary::get_map(roots) }
-}
+rt::forward!(NameDictionary as GetMap: get_map(roots: *mut RootsTable) -> DirectHandle<Map> = Self::get_map);
 
 impl NameDictionary {
     #[inline]
@@ -902,7 +833,7 @@ impl NameDictionary {
             this,
             Self::flags(this)
                 .base
-                .with::<bool, 0, 1, { BitFieldBool0U32::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
         );
     }
 }
@@ -921,10 +852,7 @@ impl GlobalDictionary {
     }
 }
 
-impl NameAt for GlobalDictionary {
-    #[inline(always)]
-    unsafe fn name_at(this: *mut Self, entry: InternalIndex) -> Tagged<Name> { GlobalDictionary::name_at(this, entry) }
-}
+rt::forward!(GlobalDictionary as NameAt: name_at(this: *mut Self, entry: InternalIndex) -> Tagged<Name> = Self::name_at);
 
 impl GlobalDictionary {
     #[inline]
@@ -940,7 +868,7 @@ impl GlobalDictionary {
         value: TaggedObject,
         details: PropertyDetails,
     ) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         Self::set_entry_with_mode(this, entry, key, value, details, WriteBarrierMode::UPDATE_WRITE_BARRIER, no_gc);
     }
 
@@ -952,7 +880,7 @@ impl GlobalDictionary {
         value: TaggedObject,
         details: PropertyDetails,
         mode: WriteBarrierMode,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) {
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             &raw mut (*this).base.base.base.base.base.base,
@@ -1003,16 +931,16 @@ impl GlobalDictionary {
 impl NumberDictionaryBaseShape {
     #[inline]
     pub unsafe fn is_match(key: u32, other: TaggedObject) -> bool {
-        key == rt::f64_to_u32(Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
-            other,
-        )))
+        key == rt::f64_to_u32(Object::number_value(cast::<
+            TaggedObject,
+            TaggedUnion<Number, TaggedObject>,
+            Number,
+            Object,
+        >(other)))
     }
 }
 
-impl IsMatch<u32> for NumberDictionaryBaseShape {
-    #[inline(always)]
-    unsafe fn is_match(key: u32, other: TaggedObject) -> bool { NumberDictionaryBaseShape::is_match(key, other) }
-}
+rt::forward!(NumberDictionaryBaseShape as IsMatch<u32>: is_match(key: u32, other: TaggedObject) -> bool = Self::is_match);
 
 impl NumberDictionaryBaseShape {
     #[inline]
@@ -1021,33 +949,21 @@ impl NumberDictionaryBaseShape {
     }
 }
 
-impl Hash<u32> for NumberDictionaryBaseShape {
-    #[inline(always)]
-    unsafe fn hash(roots: ReadOnlyRoots, key: u32) -> u32 { NumberDictionaryBaseShape::hash(roots, key) }
-}
+rt::forward!(NumberDictionaryBaseShape as Hash<u32>: hash(roots: ReadOnlyRoots, key: u32) -> u32 = Self::hash);
 
 impl NumberDictionaryBaseShape {
     #[inline]
     pub unsafe fn hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 {
         compute_seeded_hash(
-            rt::f64_to_u32(Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
-                other,
-            ))),
+            rt::f64_to_u32(Object::number_value(
+                cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(other),
+            )),
             HashSeed::from_read_only_roots(roots).seed(),
         )
     }
 }
 
-impl HashForObject for NumberDictionaryBaseShape {
-    #[inline(always)]
-    unsafe fn hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 {
-        NumberDictionaryBaseShape::hash_for_object(roots, other)
-    }
-}
-
-pub trait AsHandle<T>: Sized {
-    unsafe fn as_handle(isolate: *mut Isolate, key: T) -> DirectHandle<Object>;
-}
+rt::forward!(NumberDictionaryBaseShape as HashForObject: hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 = Self::hash_for_object);
 
 impl NumberDictionaryBaseShape {
     #[inline]
@@ -1061,16 +977,7 @@ impl NumberDictionaryBaseShape {
     }
 }
 
-impl AsHandle<u32> for NumberDictionaryBaseShape {
-    #[inline(always)]
-    unsafe fn as_handle(isolate: *mut Isolate, key: u32) -> DirectHandle<Object> {
-        NumberDictionaryBaseShape::as_handle(isolate, key)
-    }
-}
-
-pub trait AsHandle_2<T>: Sized {
-    unsafe fn as_handle(isolate: *mut LocalIsolate, key: T) -> DirectHandle<Object>;
-}
+rt::forward!(NumberDictionaryBaseShape as AsHandle<u32>: as_handle(isolate: *mut Isolate, key: u32) -> DirectHandle<Object> = Self::as_handle);
 
 impl NumberDictionaryBaseShape {
     #[inline]
@@ -1085,12 +992,7 @@ impl NumberDictionaryBaseShape {
     }
 }
 
-impl AsHandle_2<u32> for NumberDictionaryBaseShape {
-    #[inline(always)]
-    unsafe fn as_handle(isolate: *mut LocalIsolate, key: u32) -> DirectHandle<Object> {
-        NumberDictionaryBaseShape::as_handle_local_isolate(isolate, key)
-    }
-}
+rt::forward!(NumberDictionaryBaseShape as AsHandleLocalIsolate<u32>: as_handle(isolate: *mut LocalIsolate, key: u32) -> DirectHandle<Object> = Self::as_handle_local_isolate);
 
 impl NumberDictionary {
     #[inline]
@@ -1099,10 +1001,7 @@ impl NumberDictionary {
     }
 }
 
-impl GetMap for NumberDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> { NumberDictionary::get_map(roots) }
-}
+rt::forward!(NumberDictionary as GetMap: get_map(roots: *mut RootsTable) -> DirectHandle<Map> = Self::get_map);
 
 impl SimpleNameDictionary {
     #[inline]
@@ -1111,10 +1010,7 @@ impl SimpleNameDictionary {
     }
 }
 
-impl GetMap for SimpleNameDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> { SimpleNameDictionary::get_map(roots) }
-}
+rt::forward!(SimpleNameDictionary as GetMap: get_map(roots: *mut RootsTable) -> DirectHandle<Map> = Self::get_map);
 
 impl SimpleNumberDictionary {
     #[inline]
@@ -1123,10 +1019,7 @@ impl SimpleNumberDictionary {
     }
 }
 
-impl GetMap for SimpleNumberDictionary {
-    #[inline(always)]
-    unsafe fn get_map(roots: *mut RootsTable) -> DirectHandle<Map> { SimpleNumberDictionary::get_map(roots) }
-}
+rt::forward!(SimpleNumberDictionary as GetMap: get_map(roots: *mut RootsTable) -> DirectHandle<Map> = Self::get_map);
 
 impl BaseNameDictionaryShape {
     #[inline]
@@ -1135,22 +1028,14 @@ impl BaseNameDictionaryShape {
     }
 }
 
-impl IsMatch<DirectHandle<Name>> for BaseNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn is_match(key: DirectHandle<Name>, other: TaggedObject) -> bool {
-        BaseNameDictionaryShape::is_match(key, other)
-    }
-}
+rt::forward!(BaseNameDictionaryShape as IsMatch<DirectHandle<Name>>: is_match(key: DirectHandle<Name>, other: TaggedObject) -> bool = Self::is_match);
 
 impl BaseNameDictionaryShape {
     #[inline]
     pub unsafe fn hash(roots: ReadOnlyRoots, key: DirectHandle<Name>) -> u32 { Name::hash(key.arrow().arrow().arrow()) }
 }
 
-impl Hash<DirectHandle<Name>> for BaseNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn hash(roots: ReadOnlyRoots, key: DirectHandle<Name>) -> u32 { BaseNameDictionaryShape::hash(roots, key) }
-}
+rt::forward!(BaseNameDictionaryShape as Hash<DirectHandle<Name>>: hash(roots: ReadOnlyRoots, key: DirectHandle<Name>) -> u32 = Self::hash);
 
 impl BaseNameDictionaryShape {
     #[inline]
@@ -1159,12 +1044,7 @@ impl BaseNameDictionaryShape {
     }
 }
 
-impl HashForObject for BaseNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 {
-        BaseNameDictionaryShape::hash_for_object(roots, other)
-    }
-}
+rt::forward!(BaseNameDictionaryShape as HashForObject: hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 = Self::hash_for_object);
 
 impl GlobalDictionaryShape {
     #[inline]
@@ -1177,12 +1057,7 @@ impl GlobalDictionaryShape {
     }
 }
 
-impl IsMatch<DirectHandle<Name>> for GlobalDictionaryShape {
-    #[inline(always)]
-    unsafe fn is_match(key: DirectHandle<Name>, other: TaggedObject) -> bool {
-        GlobalDictionaryShape::is_match(key, other)
-    }
-}
+rt::forward!(GlobalDictionaryShape as IsMatch<DirectHandle<Name>>: is_match(key: DirectHandle<Name>, other: TaggedObject) -> bool = Self::is_match);
 
 impl GlobalDictionaryShape {
     #[inline]
@@ -1193,12 +1068,7 @@ impl GlobalDictionaryShape {
     }
 }
 
-impl HashForObject for GlobalDictionaryShape {
-    #[inline(always)]
-    unsafe fn hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 {
-        GlobalDictionaryShape::hash_for_object(roots, other)
-    }
-}
+rt::forward!(GlobalDictionaryShape as HashForObject: hash_for_object(roots: ReadOnlyRoots, other: TaggedObject) -> u32 = Self::hash_for_object);
 
 impl BaseNameDictionaryShape {
     #[inline]
@@ -1207,12 +1077,7 @@ impl BaseNameDictionaryShape {
     }
 }
 
-impl AsHandle<DirectHandle<Name>> for BaseNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn as_handle(isolate: *mut Isolate, key: DirectHandle<Name>) -> DirectHandle<Object> {
-        BaseNameDictionaryShape::as_handle(isolate, key)
-    }
-}
+rt::forward!(BaseNameDictionaryShape as AsHandle<DirectHandle<Name>>: as_handle(isolate: *mut Isolate, key: DirectHandle<Name>) -> DirectHandle<Object> = Self::as_handle);
 
 impl BaseNameDictionaryShape {
     #[inline]
@@ -1221,16 +1086,7 @@ impl BaseNameDictionaryShape {
     }
 }
 
-impl AsHandle_2<DirectHandle<Name>> for BaseNameDictionaryShape {
-    #[inline(always)]
-    unsafe fn as_handle(isolate: *mut LocalIsolate, key: DirectHandle<Name>) -> DirectHandle<Object> {
-        BaseNameDictionaryShape::as_handle_local_isolate(isolate, key)
-    }
-}
-
-pub trait DetailsAt_2<Dictionary>: Sized {
-    unsafe fn details_at(dict: Tagged<Dictionary>, entry: InternalIndex) -> PropertyDetails;
-}
+rt::forward!(BaseNameDictionaryShape as AsHandleLocalIsolate<DirectHandle<Name>>: as_handle(isolate: *mut LocalIsolate, key: DirectHandle<Name>) -> DirectHandle<Object> = Self::as_handle_local_isolate);
 
 impl GlobalDictionaryShape {
     #[inline]
@@ -1239,12 +1095,7 @@ impl GlobalDictionaryShape {
     }
 }
 
-impl DetailsAt_2<GlobalDictionary> for GlobalDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at(dict: Tagged<GlobalDictionary>, entry: InternalIndex) -> PropertyDetails {
-        GlobalDictionaryShape::details_at(dict, entry)
-    }
-}
+rt::forward!(GlobalDictionaryShape as DetailsAtWithDict<GlobalDictionary>: details_at(dict: Tagged<GlobalDictionary>, entry: InternalIndex) -> PropertyDetails = Self::details_at);
 
 impl GlobalDictionaryShape {
     #[inline]
@@ -1256,9 +1107,4 @@ impl GlobalDictionaryShape {
     }
 }
 
-impl DetailsAtPut<GlobalDictionary, (), 0, 0, 0> for GlobalDictionaryShape {
-    #[inline(always)]
-    unsafe fn details_at_put(dict: Tagged<GlobalDictionary>, entry: InternalIndex, value: PropertyDetails) {
-        GlobalDictionaryShape::details_at_put(dict, entry, value)
-    }
-}
+rt::forward!(GlobalDictionaryShape as DetailsAtPut<GlobalDictionary, (), 0, 0, 0>: details_at_put(dict: Tagged<GlobalDictionary>, entry: InternalIndex, value: PropertyDetails) = Self::details_at_put);

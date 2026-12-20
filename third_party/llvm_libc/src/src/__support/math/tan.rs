@@ -10,7 +10,7 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
+    FPBits, FPLayoutIEEE754Binary64, FPRepSemIEEE754Binary64, FPStorage, FPType,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_with_a_dyadic_float_dyadic_float_dyadic_float_8;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
@@ -57,7 +57,13 @@ pub unsafe fn tan_eval_f64(u: NumberPair, result: *mut NumberPair) -> f64 {
     // And the relative errors is:
     // |(tan(y) - (u_hi + tan_lo)) / tan(y) | <= 2*ulp(u_hi^2) < 2^-64
     *result = exact_add_fast2_sum(u.hi, tan_lo);
-    multiply_add(FPBitsF64::get_val(&FPBitsF64::new(u_hi_3).base.abs()), 4.440892098500626e-16, 1.9721522630525295e-31)
+    multiply_add(
+        FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+            &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(u_hi_3).base.abs(),
+        ),
+        4.440892098500626e-16,
+        1.9721522630525295e-31,
+    )
 }
 
 #[inline]
@@ -169,7 +175,7 @@ pub static NEWTON_RAPHSON_DIV_TWO: rt::Const<DyadicFloat<128, 2>> = rt::Const::n
 
 #[inline]
 pub unsafe fn tan(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_e = xbits.base.get_biased_exponent();
     let mut y = NumberPair::new();
     let mut range_reduction_large = LargeRangeReduction::new();
@@ -199,11 +205,15 @@ pub unsafe fn tan(x: f64) -> f64 {
         // Inf or NaN
         if x_e as i32 > 2 * FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS {
             if xbits.base.base.is_signaling_nan() {
-                return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                    &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+                );
             }
             // tan(+-Inf) = NaN
             if xbits.base.get_mantissa() == 0 {}
-            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+            );
         }
         // Large range reduction.
         k = LargeRangeReduction::fast(&raw mut range_reduction_large, x, &raw mut y);
@@ -237,14 +247,20 @@ pub unsafe fn tan(x: f64) -> f64 {
     // Simple error bound: |1 / den_dd| < 2^(1 + floor(-log2(den_dd)))).
     let den_inv = (((FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 1) as usize)
         << (FPLayoutIEEE754Binary64::FRACTION_LEN + 1))
-        - (FPBitsF64::new(den_dd.hi).base.uintval()
+        - (FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(den_dd.hi).base.uintval()
             & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK);
     // For tan_x = (num_dd + err) / (den_dd + err), the error is bounded by:
     //   | tan_x - num_dd / den_dd |  <= err * ( 1 + | tan_x * den_dd | ).
     let tan_err = err
         * multiply_add(
-            FPBitsF64::get_val(&FPBitsF64::from_usize(den_inv)),
-            FPBitsF64::get_val(&FPBitsF64::new(tan_x.hi).base.abs()),
+            FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+                f64,
+                { FPType::IEEE754_Binary64 as i32 },
+                usize,
+            >::from_usize(den_inv)),
+            FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(tan_x.hi).base.abs(),
+            ),
             1.0,
         );
     let err_higher = tan_x.lo + tan_err;
@@ -262,11 +278,18 @@ pub unsafe fn tan(x: f64) -> f64 {
         *u_f128 = LargeRangeReduction::accurate(&raw const range_reduction_large);
     }
     let tan_u = tan_eval(u_f128);
-    let get_sin_k = TanClosure { _empty: 0 };
+    let get_sin_k = |kk: u32| -> DyadicFloat<128, 2> {
+        let idx: u32 = if (kk & 64) != 0 { 64 - (kk & 63) } else { kk & 63 };
+        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
+        if (kk & 128) != 0 {
+            ans.sign = Sign::NEG;
+        }
+        ans
+    };
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
-    let sin_k_f128 = TanClosure::call(&raw const get_sin_k, k);
-    let cos_k_f128 = TanClosure::call(&raw const get_sin_k, k.wrapping_add(64));
-    let msin_k_f128 = TanClosure::call(&raw const get_sin_k, k.wrapping_add(128));
+    let sin_k_f128: DyadicFloat<128, 2> = get_sin_k(k);
+    let cos_k_f128: DyadicFloat<128, 2> = get_sin_k(k.wrapping_add(64));
+    let msin_k_f128: DyadicFloat<128, 2> = get_sin_k(k.wrapping_add(128));
     // num_f128 = sin(k*pi/128) + tan(y) * cos(k*pi/128)
     let num_f128 = quick_add_128(
         sin_k_f128,
@@ -285,22 +308,4 @@ pub unsafe fn tan(x: f64) -> f64 {
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
     DyadicFloat::<128, 2>::to_f64(&raw const result)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TanClosure {
-    pub _empty: u8,
-}
-
-impl TanClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128, 2> {
-        let idx: u32 = if (kk & 64) != 0 { 64 - (kk & 63) } else { kk & 63 };
-        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
-        if (kk & 128) != 0 {
-            ans.sign = Sign::NEG;
-        }
-        ans
-    }
 }

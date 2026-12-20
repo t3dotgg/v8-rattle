@@ -30,7 +30,7 @@
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-filepath.h
 
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
 // FilePath - a class for file and directory pathname manipulation which
 // handles platform-specific conventions (like the pathname separator).
@@ -47,49 +47,45 @@ use crate::lib::string::basic_string;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePath {
-    pub pathname: basic_string<i8>,
+    pub pathname: string,
 }
 
 impl FilePath {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).pathname); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).pathname); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        <basic_string<i8>>::construct_with_s(&raw mut (*this).pathname, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-    }
+    pub unsafe fn new() -> Self { Self { pathname: string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)) } }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, rhs: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).pathname, &raw const (*rhs).pathname);
-    }
+    pub unsafe fn new_copy(rhs: *const Self) -> Self { Self { pathname: string::new_copy(&raw const (*rhs).pathname) } }
 
     #[inline]
-    pub unsafe fn construct_with_pathname(this: *mut Self, pathname: *mut basic_string<i8>) {
-        <basic_string<i8>>::construct_move(&raw mut (*this).pathname, pathname);
+    pub unsafe fn construct(this: *mut Self, pathname: *mut string) {
+        (*this).pathname = string::new_move(pathname);
         Self::normalize(this);
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, rhs: *mut Self) -> *mut Self {
-        <basic_string<i8>>::assign_move(&raw mut (*this).pathname, &raw mut (*rhs).pathname);
+        string::assign_move(&raw mut (*this).pathname, &raw mut (*rhs).pathname);
         this
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, rhs: *const Self) {
-        <basic_string<i8>>::assign_str_str_2(&raw mut (*this).pathname, &raw const (*rhs).pathname);
+        string::assign_str_str_2(&raw mut (*this).pathname, &raw const (*rhs).pathname);
     }
 
     #[inline]
-    pub unsafe fn string(this: *const Self) -> *const basic_string<i8> { &raw const (*this).pathname }
+    pub unsafe fn string(this: *const Self) -> *const string { &raw const (*this).pathname }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str(&raw const (*this).pathname) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str(&raw const (*this).pathname) }
 
     /// Returns true if and only if the path is "".
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { <basic_string<i8>>::empty(&raw const (*this).pathname) }
+    pub unsafe fn is_empty(this: *const Self) -> bool { string::empty(&raw const (*this).pathname) }
 }
 
 impl rt::Destroy for FilePath {

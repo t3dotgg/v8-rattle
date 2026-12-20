@@ -5,11 +5,10 @@
 // From src/compiler/js-generic-lowering.cc, src/compiler/js-generic-lowering.h
 
 use crate::builtin_definitions::builtin;
-use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::ast::ast::AggregateLiteralFlags;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::builtins_constructor::ConstructorBuiltins;
 use crate::src::codegen::callable::Callable;
@@ -21,21 +20,22 @@ use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{AccessMode, MapRef, NameRef, ObjectBoilerplateDescriptionRef, OptionalRef};
+use crate::src::compiler::heap_refs::{AccessMode, MapRef, ObjectBoilerplateDescriptionRef, OptionalNameRef};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::js_operator::{
     CallParameters, CloneObjectParameters, ConstructParameters, CreateArrayParameters, CreateLiteralParameters,
     DefineNamedOwnPropertyParameters, FeedbackParameter, ForOfNextParameters, GetIteratorParameters,
-    GetTemplateObjectParameters, JSBinaryOpNode, JSCallNodeBaseVtable, JSCallOrConstructNode, JSCloneObjectNode,
-    JSConstructNodeBaseVtable, JSCreateClosureNode, JSCreateEmptyLiteralArrayNode, JSCreateLiteralOpNode,
-    JSDefineKeyedOwnPropertyInLiteralNode, JSDefineKeyedOwnPropertyNode, JSDefineNamedOwnPropertyNode, JSForOfNextNode,
-    JSGetIteratorNode, JSGetTemplateObjectNode, JSHasPropertyNode, JSLoadGlobalNode, JSLoadNamedFromSuperNode,
-    JSLoadNamedNode, JSLoadPropertyNode, JSSetKeyedPropertyNode, JSSetNamedPropertyNode, JSStoreGlobalNode,
-    JSStoreInArrayLiteralNode, LoadGlobalParameters, NamedAccess, PropertyAccess, StoreGlobalParameters,
-    call_forward_varargs_parameters_of, call_runtime_parameters_of, construct_forward_varargs_parameters_of,
-    create_arguments_type_of, create_array_parameters_of, create_function_context_parameters_of, scope_info_of,
-    set_prototype_properties_parameters_of,
+    GetTemplateObjectParameters, JSBinaryOpNode, JSCallNode, JSCallOrConstructNode, JSCallWithArrayLikeNode,
+    JSCallWithSpreadNode, JSCloneObjectNode, JSConstructForwardAllArgsNode, JSConstructNode,
+    JSConstructWithArrayLikeNode, JSConstructWithSpreadNode, JSCreateClosureNode, JSCreateEmptyLiteralArrayNode,
+    JSCreateLiteralOpNode, JSDefineKeyedOwnPropertyInLiteralNode, JSDefineKeyedOwnPropertyNode,
+    JSDefineNamedOwnPropertyNode, JSForOfNextNode, JSGetIteratorNode, JSGetTemplateObjectNode, JSHasPropertyNode,
+    JSLoadGlobalNode, JSLoadNamedFromSuperNode, JSLoadNamedNode, JSLoadPropertyNode, JSSetKeyedPropertyNode,
+    JSSetNamedPropertyNode, JSStoreGlobalNode, JSStoreInArrayLiteralNode, LoadGlobalParameters, NamedAccess,
+    PropertyAccess, StoreGlobalParameters, call_forward_varargs_parameters_of, call_runtime_parameters_of,
+    construct_forward_varargs_parameters_of, create_arguments_type_of, create_array_parameters_of,
+    create_function_context_parameters_of, scope_info_of, set_prototype_properties_parameters_of,
 };
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_graph::MachineGraph;
@@ -131,7 +131,7 @@ impl JSGenericLowering {
         broker: *mut JSHeapBroker,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const JS_GENERIC_LOWERING_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(JS_GENERIC_LOWERING_VTABLE);
         (*this).jsgraph = jsgraph;
         (*this).broker = broker;
     }
@@ -651,7 +651,7 @@ impl JSGenericLowering {
             nargs,
             properties,
             flags,
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
         let ref_ = MachineGraph::external_constant(
             Self::jsgraph(this) as *mut MachineGraph,
@@ -827,7 +827,7 @@ impl JSGenericLowering {
 /// checks and does not collect feedback.
 pub unsafe fn should_use_megamorphic_access_builtin(
     source: *const FeedbackSource,
-    name: OptionalRef<NameRef>,
+    name: OptionalNameRef,
     mode: AccessMode,
     broker: *mut JSHeapBroker,
 ) -> bool {
@@ -898,7 +898,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Load,
                     Self::broker(this),
                 ) {
@@ -922,7 +922,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Load,
                     Self::broker(this),
                 ) {
@@ -978,7 +978,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::from_ref_name_ref(NamedAccess::name(p)),
+                    OptionalNameRef::from_ref_name_ref(NamedAccess::name(p)),
                     AccessMode::Load,
                     Self::broker(this),
                 ) {
@@ -1012,7 +1012,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::from_ref_name_ref(NamedAccess::name(p)),
+                    OptionalNameRef::from_ref_name_ref(NamedAccess::name(p)),
                     AccessMode::Load,
                     Self::broker(this),
                 ) {
@@ -1036,10 +1036,7 @@ impl JSGenericLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             n.home_object(),
             effect,
@@ -1193,7 +1190,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Store,
                     Self::broker(this),
                 ) {
@@ -1217,7 +1214,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     PropertyAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Store,
                     Self::broker(this),
                 ) {
@@ -1309,7 +1306,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Store,
                     Self::broker(this),
                 ) {
@@ -1343,7 +1340,7 @@ impl JSGenericLowering {
                 node,
                 if should_use_megamorphic_access_builtin(
                     NamedAccess::feedback(p),
-                    OptionalRef::<NameRef>::new(),
+                    OptionalNameRef::new(),
                     AccessMode::Store,
                     Self::broker(this),
                 ) {
@@ -1512,10 +1509,7 @@ impl JSGenericLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::load_field(
                 JSGraph::simplified(Self::jsgraph(this)),
-                &AccessBuilder::for_map(
-                    WriteBarrierKind::MapWriteBarrier,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
+                &AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false)),
             ),
             active_function,
             effect,
@@ -2032,7 +2026,7 @@ impl JSGenericLowering {
     pub unsafe fn lower_js_construct_forward_all_args(this: *mut Self, node: *mut Node) {
         // Inlined JSConstructForwardAllArgs are reduced earlier in the pipeline in
         // JSCallReducer.
-        let n = JSConstructNodeBaseVtable::<1003>::new(node);
+        let n = JSConstructForwardAllArgsNode::new(node);
         // Call a builtin for forwarding the arguments of non-inlined (i.e. outermost)
         // frames.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::ConstructForwardAllArgs);
@@ -2057,8 +2051,8 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn lower_js_construct(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBaseVtable::<1004>::new(node);
-        let p = JSConstructNodeBaseVtable::<1004>::parameters(&raw const n);
+        let n = JSConstructNode::new(node);
+        let p = JSConstructNode::parameters(&raw const n);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count = arg_count.wrapping_add(LOWER_JS_CONSTRUCT_RECEIVER);
@@ -2092,8 +2086,8 @@ pub const LOWER_JS_CONSTRUCT_RECEIVER: i32 = 1;
 
 impl JSGenericLowering {
     pub unsafe fn lower_js_construct_with_array_like(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBaseVtable::<1005>::new(node);
-        let p = JSConstructNodeBaseVtable::<1005>::parameters(&raw const n);
+        let n = JSConstructWithArrayLikeNode::new(node);
+        let p = JSConstructWithArrayLikeNode::parameters(&raw const n);
         let flags = frame_state_flag_for_call(node);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
         let stack_argument_count =
@@ -2130,8 +2124,8 @@ pub const ARGUMENT_LIST: i32 = 1;
 
 impl JSGenericLowering {
     pub unsafe fn lower_js_construct_with_spread(this: *mut Self, node: *mut Node) {
-        let n = JSConstructNodeBaseVtable::<1006>::new(node);
-        let p = JSConstructNodeBaseVtable::<1006>::parameters(&raw const n);
+        let n = JSConstructWithSpreadNode::new(node);
+        let p = JSConstructWithSpreadNode::parameters(&raw const n);
         let arg_count = ConstructParameters::arity_without_implicit_args(p);
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count =
@@ -2203,8 +2197,8 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn lower_js_call(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBaseVtable::<997>::new(node);
-        let p = JSCallNodeBaseVtable::<997>::parameters(&raw const n);
+        let n = JSCallNode::new(node);
+        let p = JSCallNode::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
         let mode = CallParameters::convert_mode(p);
         Node::remove_input(node, JSCallOrConstructNode::feedback_vector_index(&raw const n.base));
@@ -2230,8 +2224,8 @@ impl JSGenericLowering {
     }
 
     pub unsafe fn lower_js_call_with_array_like(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBaseVtable::<999>::new(node);
-        let p = JSCallNodeBaseVtable::<999>::parameters(&raw const n);
+        let n = JSCallWithArrayLikeNode::new(node);
+        let p = JSCallWithArrayLikeNode::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count =
@@ -2249,7 +2243,7 @@ impl JSGenericLowering {
             Self::jsgraph(this),
             Handle::<HeapObject>::from_handle::<Code>(callable.code()),
         );
-        let receiver = JSCallNodeBaseVtable::<999>::receiver(&raw const n).to_node_ptr();
+        let receiver = JSCallWithArrayLikeNode::receiver(&raw const n).to_node_ptr();
         let arguments_list = JSCallOrConstructNode::argument(&raw const n.base, 0).to_node_ptr();
         // Shuffling inputs.
         // Before: {target, receiver, arguments_list, vector}.
@@ -2270,8 +2264,8 @@ pub const LOWER_JS_CALL_WITH_ARRAY_LIKE_RECEIVER: i32 = 1;
 
 impl JSGenericLowering {
     pub unsafe fn lower_js_call_with_spread(this: *mut Self, node: *mut Node) {
-        let n = JSCallNodeBaseVtable::<1000>::new(node);
-        let p = JSCallNodeBaseVtable::<1000>::parameters(&raw const n);
+        let n = JSCallWithSpreadNode::new(node);
+        let p = JSCallWithSpreadNode::parameters(&raw const n);
         let arg_count = CallParameters::arity_without_implicit_args(p);
         let flags = frame_state_flag_for_call(node);
         let stack_argument_count = arg_count

@@ -3,6 +3,7 @@ pub mod algorithm;
 pub mod array;
 pub mod atomic;
 pub mod bit;
+#[cfg(feature = "v8")]
 pub mod bit_reference;
 #[cfg(feature = "v8")]
 pub mod bitset;
@@ -24,7 +25,6 @@ pub mod deque;
 pub mod exception;
 #[cfg(feature = "testing")]
 pub mod filesystem;
-#[cfg(feature = "tests")]
 pub mod format;
 #[cfg(feature = "v8")]
 pub mod forward_list;

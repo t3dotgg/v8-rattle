@@ -18,6 +18,7 @@ pub struct DefaultThreadIsolatedAllocator {
     pub pkey: i32,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultThreadIsolatedAllocatorVtable {
@@ -29,6 +30,7 @@ pub struct DefaultThreadIsolatedAllocatorVtable {
     pub pkey: unsafe fn(*const DefaultThreadIsolatedAllocator) -> i32,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -77,7 +79,7 @@ pub unsafe fn kernel_has_pkru_fix() -> bool {
 }
 
 pub unsafe fn pkey_alloc() -> i32 {
-    if !rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32)).is_some() {
+    if rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32)).is_none() {
         return -1;
     }
     if KERNEL_HAS_PKRU_FIX_GUARD.begin() {
@@ -99,12 +101,12 @@ pub unsafe fn pkey_free(pkey: i32) -> i32 { imports::pkey_free(pkey) }
 impl DefaultThreadIsolatedAllocator {
     pub unsafe fn construct(this: *mut Self) {
         *(this as *mut ThreadIsolatedAllocator) = ThreadIsolatedAllocator::new();
-        (*this).base.vptr = &raw const DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE);
         (*this).pkey = pkey_alloc();
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE);
         if (*this).pkey != -1 {
             pkey_free((*this).pkey);
         }
@@ -123,3 +125,9 @@ impl DefaultThreadIsolatedAllocator {
 
     pub unsafe fn valid(this: *const Self) -> bool { (*this).pkey != -1 }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/libplatform/default_thread_isolated_allocator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

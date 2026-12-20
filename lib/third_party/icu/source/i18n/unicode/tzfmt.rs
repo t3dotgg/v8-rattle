@@ -16,27 +16,21 @@ use crate::lib::third_party::icu::source::i18n::unicode::tznames::TimeZoneNames;
 use crate::opaque::{TZDBTimeZoneNames, TimeZoneGenericNames, UVector};
 
 pub type UTimeZoneFormatGMTOffsetPatternType = u32;
-/// *
 /// Positive offset with hours and minutes fields
 /// @stable ICU 50
 pub const UTZFMT_PAT_POSITIVE_HM: UTimeZoneFormatGMTOffsetPatternType = 0;
-/// *
 /// Positive offset with hours, minutes and seconds fields
 /// @stable ICU 50
 pub const UTZFMT_PAT_POSITIVE_HMS: UTimeZoneFormatGMTOffsetPatternType = 1;
-/// *
 /// Negative offset with hours and minutes fields
 /// @stable ICU 50
 pub const UTZFMT_PAT_NEGATIVE_HM: UTimeZoneFormatGMTOffsetPatternType = 2;
-/// *
 /// Negative offset with hours, minutes and seconds fields
 /// @stable ICU 50
 pub const UTZFMT_PAT_NEGATIVE_HMS: UTimeZoneFormatGMTOffsetPatternType = 3;
-/// *
 /// Positive offset with hours field
 /// @stable ICU 51
 pub const UTZFMT_PAT_POSITIVE_H: UTimeZoneFormatGMTOffsetPatternType = 4;
-/// *
 /// Negative offset with hours field
 /// @stable ICU 51
 pub const UTZFMT_PAT_NEGATIVE_H: UTimeZoneFormatGMTOffsetPatternType = 5;
@@ -46,7 +40,6 @@ pub const UTZFMT_PAT_NEGATIVE_H: UTimeZoneFormatGMTOffsetPatternType = 5;
 /// @internal
 pub const UTZFMT_PAT_COUNT: UTimeZoneFormatGMTOffsetPatternType = 6;
 
-/// *
 /// <code>TimeZoneFormat</code> supports time zone display name formatting and parsing.
 /// An instance of TimeZoneFormat works as a subformatter of {@link SimpleDateFormat},
 /// but you can also directly get a new instance of <code>TimeZoneFormat</code> and

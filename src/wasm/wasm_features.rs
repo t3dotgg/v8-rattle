@@ -4,14 +4,13 @@
 //
 // From src/wasm/wasm-features.cc, src/wasm/wasm-features.h
 
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::lib::string;
 use crate::lib::algorithm::{__unwrap_iter_impl, equal};
+use crate::lib::atomic::New_2;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::span::span;
-use crate::lib::string::basic_string;
-use crate::src::base::enum_set::{EnumSet, New};
+use crate::lib::string::string;
+use crate::src::base::enum_set::{CompileTimeImportFlags, EnumSet};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
@@ -20,60 +19,60 @@ use crate::src::objects::contexts::NativeContext;
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WasmEnabledFeature {
-    instruction_tracing,
-    shared,
-    fp16,
-    memory_control,
-    wasmfx,
-    compilation_hints,
-    growable_stacks,
-    stringref,
-    imported_strings_utf8,
-    acquire_release,
-    compact_imports,
-    custom_descriptors,
-    wide_arithmetic,
-    legacy_eh,
+    InstructionTracing,
+    Shared,
+    Fp16,
+    MemoryControl,
+    Wasmfx,
+    CompilationHints,
+    GrowableStacks,
+    Stringref,
+    ImportedStringsUtf8,
+    AcquireRelease,
+    CompactImports,
+    CustomDescriptors,
+    WideArithmetic,
+    LegacyEh,
 }
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WasmDetectedFeature {
-    instruction_tracing,
-    shared,
-    fp16,
-    memory_control,
-    wasmfx,
-    compilation_hints,
-    growable_stacks,
-    stringref,
-    imported_strings_utf8,
-    acquire_release,
-    compact_imports,
-    custom_descriptors,
-    wide_arithmetic,
-    legacy_eh,
-    shared_memory,
-    reftypes,
-    simd,
-    threads,
-    return_call,
-    extended_const,
-    relaxed_simd,
-    gc,
-    imported_strings,
-    typed_funcref,
-    multi_memory,
-    multi_value,
-    memory64,
-    bulk_memory,
-    mutable_globals,
-    non_trapping_float_to_int,
-    sign_extension_ops,
-    jspi,
-    exnref,
-    branch_hinting,
-    gc_allocation,
+    InstructionTracing,
+    Shared,
+    Fp16,
+    MemoryControl,
+    Wasmfx,
+    CompilationHints,
+    GrowableStacks,
+    Stringref,
+    ImportedStringsUtf8,
+    AcquireRelease,
+    CompactImports,
+    CustomDescriptors,
+    WideArithmetic,
+    LegacyEh,
+    SharedMemory,
+    Reftypes,
+    Simd,
+    Threads,
+    ReturnCall,
+    ExtendedConst,
+    RelaxedSimd,
+    Gc,
+    ImportedStrings,
+    TypedFuncref,
+    MultiMemory,
+    MultiValue,
+    Memory64,
+    BulkMemory,
+    MutableGlobals,
+    NonTrappingFloatToInt,
+    SignExtensionOps,
+    Jspi,
+    Exnref,
+    BranchHinting,
+    GcAllocation,
 }
 
 /// Set of enabled features. This only includes features that have a flag.
@@ -88,47 +87,45 @@ impl WasmEnabledFeatures {
     pub unsafe fn new() -> Self { Self { base: <EnumSet<WasmEnabledFeature>>::new() } }
 
     #[inline]
-    pub unsafe fn has_acquire_release(self) -> bool { self.base.contains_2(WasmEnabledFeature::acquire_release) }
+    pub unsafe fn has_acquire_release(self) -> bool { self.base.contains(WasmEnabledFeature::AcquireRelease) }
 
     #[inline]
-    pub unsafe fn has_compact_imports(self) -> bool { self.base.contains_2(WasmEnabledFeature::compact_imports) }
+    pub unsafe fn has_compact_imports(self) -> bool { self.base.contains(WasmEnabledFeature::CompactImports) }
 
     #[inline]
-    pub unsafe fn has_compilation_hints(self) -> bool { self.base.contains_2(WasmEnabledFeature::compilation_hints) }
+    pub unsafe fn has_compilation_hints(self) -> bool { self.base.contains(WasmEnabledFeature::CompilationHints) }
 
     #[inline]
-    pub unsafe fn has_custom_descriptors(self) -> bool { self.base.contains_2(WasmEnabledFeature::custom_descriptors) }
+    pub unsafe fn has_custom_descriptors(self) -> bool { self.base.contains(WasmEnabledFeature::CustomDescriptors) }
 
     #[inline]
-    pub unsafe fn has_fp16(self) -> bool { self.base.contains_2(WasmEnabledFeature::fp16) }
+    pub unsafe fn has_fp16(self) -> bool { self.base.contains(WasmEnabledFeature::Fp16) }
 
     #[inline]
     pub unsafe fn has_imported_strings_utf8(self) -> bool {
-        self.base.contains_2(WasmEnabledFeature::imported_strings_utf8)
+        self.base.contains(WasmEnabledFeature::ImportedStringsUtf8)
     }
 
     #[inline]
-    pub unsafe fn has_instruction_tracing(self) -> bool {
-        self.base.contains_2(WasmEnabledFeature::instruction_tracing)
-    }
+    pub unsafe fn has_instruction_tracing(self) -> bool { self.base.contains(WasmEnabledFeature::InstructionTracing) }
 
     #[inline]
-    pub unsafe fn has_legacy_eh(self) -> bool { self.base.contains_2(WasmEnabledFeature::legacy_eh) }
+    pub unsafe fn has_legacy_eh(self) -> bool { self.base.contains(WasmEnabledFeature::LegacyEh) }
 
     #[inline]
-    pub unsafe fn has_memory_control(self) -> bool { self.base.contains_2(WasmEnabledFeature::memory_control) }
+    pub unsafe fn has_memory_control(self) -> bool { self.base.contains(WasmEnabledFeature::MemoryControl) }
 
     #[inline]
-    pub unsafe fn has_shared(self) -> bool { self.base.contains_2(WasmEnabledFeature::shared) }
+    pub unsafe fn has_shared(self) -> bool { self.base.contains(WasmEnabledFeature::Shared) }
 
     #[inline]
-    pub unsafe fn has_stringref(self) -> bool { self.base.contains_2(WasmEnabledFeature::stringref) }
+    pub unsafe fn has_stringref(self) -> bool { self.base.contains(WasmEnabledFeature::Stringref) }
 
     #[inline]
-    pub unsafe fn has_wasmfx(self) -> bool { self.base.contains_2(WasmEnabledFeature::wasmfx) }
+    pub unsafe fn has_wasmfx(self) -> bool { self.base.contains(WasmEnabledFeature::Wasmfx) }
 
     #[inline]
-    pub unsafe fn has_wide_arithmetic(self) -> bool { self.base.contains_2(WasmEnabledFeature::wide_arithmetic) }
+    pub unsafe fn has_wide_arithmetic(self) -> bool { self.base.contains(WasmEnabledFeature::WideArithmetic) }
 
     #[inline]
     pub unsafe fn all() -> Self {
@@ -149,7 +146,7 @@ pub struct WasmDetectedFeatures {
 
 impl WasmDetectedFeatures {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: EnumSet::<WasmDetectedFeature, usize>::new_wasm_detected_feature() } }
+    pub unsafe fn new() -> Self { Self { base: EnumSet::<WasmDetectedFeature, usize>::new() } }
 
     /// Construct from an enum set.
     /// NOLINTNEXTLINE(runtime/explicit)
@@ -160,273 +157,270 @@ impl WasmDetectedFeatures {
 
     #[inline]
     pub unsafe fn add_branch_hinting(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::branch_hinting,
+            WasmDetectedFeature::BranchHinting,
         );
     }
 
     #[inline]
     pub unsafe fn add_bulk_memory(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::bulk_memory,
+            WasmDetectedFeature::BulkMemory,
         );
     }
 
     #[inline]
     pub unsafe fn add_compilation_hints(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::compilation_hints,
+            WasmDetectedFeature::CompilationHints,
         );
     }
 
     #[inline]
     pub unsafe fn add_custom_descriptors(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::custom_descriptors,
+            WasmDetectedFeature::CustomDescriptors,
         );
     }
 
     #[inline]
     pub unsafe fn add_exnref(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::exnref,
+            WasmDetectedFeature::Exnref,
         );
     }
 
     #[inline]
     pub unsafe fn add_extended_const(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::extended_const,
+            WasmDetectedFeature::ExtendedConst,
         );
     }
 
     #[inline]
     pub unsafe fn add_fp16(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::fp16,
+            WasmDetectedFeature::Fp16,
         );
     }
 
     #[inline]
     pub unsafe fn add_gc(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::gc,
+            WasmDetectedFeature::Gc,
         );
     }
 
     #[inline]
     pub unsafe fn add_gc_allocation(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::gc_allocation,
+            WasmDetectedFeature::GcAllocation,
         );
     }
 
     #[inline]
     pub unsafe fn add_imported_strings(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::imported_strings,
+            WasmDetectedFeature::ImportedStrings,
         );
     }
 
     #[inline]
     pub unsafe fn add_imported_strings_utf8(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::imported_strings_utf8,
+            WasmDetectedFeature::ImportedStringsUtf8,
         );
     }
 
     #[inline]
     pub unsafe fn add_legacy_eh(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::legacy_eh,
+            WasmDetectedFeature::LegacyEh,
         );
     }
 
     #[inline]
     pub unsafe fn add_memory64(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::memory64,
+            WasmDetectedFeature::Memory64,
         );
     }
 
     #[inline]
     pub unsafe fn add_multi_memory(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::multi_memory,
+            WasmDetectedFeature::MultiMemory,
         );
     }
 
     #[inline]
     pub unsafe fn add_multi_value(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::multi_value,
+            WasmDetectedFeature::MultiValue,
         );
     }
 
     #[inline]
     pub unsafe fn add_mutable_globals(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::mutable_globals,
+            WasmDetectedFeature::MutableGlobals,
         );
     }
 
     #[inline]
     pub unsafe fn add_non_trapping_float_to_int(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::non_trapping_float_to_int,
+            WasmDetectedFeature::NonTrappingFloatToInt,
         );
     }
 
     #[inline]
     pub unsafe fn add_reftypes(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::reftypes,
+            WasmDetectedFeature::Reftypes,
         );
     }
 
     #[inline]
     pub unsafe fn add_relaxed_simd(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::relaxed_simd,
+            WasmDetectedFeature::RelaxedSimd,
         );
     }
 
     #[inline]
     pub unsafe fn add_return_call(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::return_call,
+            WasmDetectedFeature::ReturnCall,
         );
     }
 
     #[inline]
     pub unsafe fn add_shared(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::shared,
+            WasmDetectedFeature::Shared,
         );
     }
 
     #[inline]
     pub unsafe fn add_shared_memory(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::shared_memory,
+            WasmDetectedFeature::SharedMemory,
         );
     }
 
     #[inline]
     pub unsafe fn add_sign_extension_ops(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::sign_extension_ops,
+            WasmDetectedFeature::SignExtensionOps,
         );
     }
 
     #[inline]
     pub unsafe fn add_simd(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::simd,
+            WasmDetectedFeature::Simd,
         );
     }
 
     #[inline]
     pub unsafe fn add_stringref(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::stringref,
+            WasmDetectedFeature::Stringref,
         );
     }
 
     #[inline]
     pub unsafe fn add_threads(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::threads,
+            WasmDetectedFeature::Threads,
         );
     }
 
     #[inline]
     pub unsafe fn add_typed_funcref(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::typed_funcref,
+            WasmDetectedFeature::TypedFuncref,
         );
     }
 
     #[inline]
     pub unsafe fn add_wasmfx(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::wasmfx,
+            WasmDetectedFeature::Wasmfx,
         );
     }
 
     #[inline]
     pub unsafe fn add_wide_arithmetic(this: *mut Self) {
-        EnumSet::<WasmDetectedFeature, usize>::add_wasm_detected_feature(
+        EnumSet::<WasmDetectedFeature, usize>::add(
             this as *mut EnumSet<WasmDetectedFeature, usize>,
-            WasmDetectedFeature::wide_arithmetic,
+            WasmDetectedFeature::WideArithmetic,
         );
     }
 
     #[inline]
-    pub unsafe fn has_exnref(self) -> bool { self.base.contains(WasmDetectedFeature::exnref) }
+    pub unsafe fn has_exnref(self) -> bool { self.base.contains(WasmDetectedFeature::Exnref) }
 
     #[inline]
-    pub unsafe fn has_gc(self) -> bool { self.base.contains(WasmDetectedFeature::gc) }
+    pub unsafe fn has_gc(self) -> bool { self.base.contains(WasmDetectedFeature::Gc) }
 
     #[inline]
-    pub unsafe fn has_imported_strings(self) -> bool { self.base.contains(WasmDetectedFeature::imported_strings) }
+    pub unsafe fn has_imported_strings(self) -> bool { self.base.contains(WasmDetectedFeature::ImportedStrings) }
 
     #[inline]
     pub unsafe fn has_imported_strings_utf8(self) -> bool {
-        self.base.contains(WasmDetectedFeature::imported_strings_utf8)
+        self.base.contains(WasmDetectedFeature::ImportedStringsUtf8)
     }
 
     #[inline]
-    pub unsafe fn has_legacy_eh(self) -> bool { self.base.contains(WasmDetectedFeature::legacy_eh) }
+    pub unsafe fn has_legacy_eh(self) -> bool { self.base.contains(WasmDetectedFeature::LegacyEh) }
 
     #[inline]
-    pub unsafe fn has_relaxed_simd(self) -> bool { self.base.contains(WasmDetectedFeature::relaxed_simd) }
+    pub unsafe fn has_relaxed_simd(self) -> bool { self.base.contains(WasmDetectedFeature::RelaxedSimd) }
 
     #[inline]
-    pub unsafe fn has_shared(self) -> bool { self.base.contains(WasmDetectedFeature::shared) }
+    pub unsafe fn has_shared(self) -> bool { self.base.contains(WasmDetectedFeature::Shared) }
 
     #[inline]
-    pub unsafe fn has_simd(self) -> bool { self.base.contains(WasmDetectedFeature::simd) }
+    pub unsafe fn has_simd(self) -> bool { self.base.contains(WasmDetectedFeature::Simd) }
 
     #[inline]
-    pub unsafe fn has_stringref(self) -> bool { self.base.contains(WasmDetectedFeature::stringref) }
+    pub unsafe fn has_stringref(self) -> bool { self.base.contains(WasmDetectedFeature::Stringref) }
 
     #[inline]
-    pub unsafe fn has_typed_funcref(self) -> bool { self.base.contains(WasmDetectedFeature::typed_funcref) }
+    pub unsafe fn has_typed_funcref(self) -> bool { self.base.contains(WasmDetectedFeature::TypedFuncref) }
 }
 
-impl New for WasmDetectedFeatures {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmDetectedFeatures::new() }
-}
+rt::forward!(WasmDetectedFeatures as New_2: new() -> Self = Self::new);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -441,47 +435,43 @@ pub enum CompileTimeImport {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileTimeImports {
-    pub bits: EnumSet<CompileTimeImport>,
-    pub constants_module: basic_string<i8>,
+    pub bits: CompileTimeImportFlags,
+    pub constants_module: string,
 }
 
 impl CompileTimeImports {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).constants_module); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).constants_module); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).bits = <EnumSet<CompileTimeImport>>::new();
-        <basic_string<i8>>::construct(&raw mut (*this).constants_module);
-    }
+    pub unsafe fn new() -> Self { Self { bits: CompileTimeImportFlags::new(), constants_module: string::new() } }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).bits = (*other).bits;
-        <basic_string<i8>>::construct_copy(&raw mut (*this).constants_module, &raw const (*other).constants_module);
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self { bits: (*other).bits, constants_module: string::new_copy(&raw const (*other).constants_module) }
     }
 
     #[inline]
     pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).bits = <EnumSet<CompileTimeImport>>::new();
-        <basic_string<i8>>::construct(&raw mut (*this).constants_module);
+        (*this).bits = CompileTimeImportFlags::new();
+        (*this).constants_module = string::new();
         Self::assign_move(this, other);
     }
 
     #[inline]
     pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).bits = (*other).bits;
-        <basic_string<i8>>::assign_move(&raw mut (*this).constants_module, &raw mut (*other).constants_module);
+        string::assign_move(&raw mut (*this).constants_module, &raw mut (*other).constants_module);
         this
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).bits.empty_2() }
+    pub unsafe fn empty(this: *const Self) -> bool { (*this).bits.empty() }
 
     #[inline]
     pub unsafe fn has_string_constants(this: *const Self, name: span<u8, *const u8>) -> bool {
-        (*this).bits.contains_2(CompileTimeImport::StringConstants)
-            && <basic_string<i8>>::size(&raw const (*this).constants_module) == name.size()
+        (*this).bits.contains(CompileTimeImport::StringConstants)
+            && string::size(&raw const (*this).constants_module) == name.size()
             && equal::<
                 __wrap_iter<*const u8>,
                 __wrap_iter<*const i8>,
@@ -489,13 +479,11 @@ impl CompileTimeImports {
                 *const i8,
                 __unwrap_iter_impl<__wrap_iter<*const u8>>,
                 __unwrap_iter_impl<__wrap_iter<*const i8>>,
-            >(
-                name.begin(), name.end(), <basic_string<i8>>::begin_const(&raw const (*this).constants_module)
-            )
+            >(name.begin(), name.end(), string::begin(&raw const (*this).constants_module))
     }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, imp: CompileTimeImport) -> bool { (*this).bits.contains_2(imp) }
+    pub unsafe fn contains(this: *const Self, imp: CompileTimeImport) -> bool { (*this).bits.contains(imp) }
 
     #[inline]
     pub unsafe fn cmp(this: *const Self, other: *const Self) -> strong_ordering {
@@ -503,7 +491,7 @@ impl CompileTimeImports {
         if !eq_strong_ordering_2(cmp, CmpUnspecifiedParam { _empty: 0 }) {
             return cmp;
         }
-        let cmp = string::cmp(&raw const (*this).constants_module, &raw const (*other).constants_module);
+        let cmp = crate::lib::string::cmp(&raw const (*this).constants_module, &raw const (*other).constants_module);
         if !eq_strong_ordering_2(cmp, CmpUnspecifiedParam { _empty: 0 }) {
             return cmp;
         }
@@ -512,19 +500,17 @@ impl CompileTimeImports {
 
     #[inline]
     pub unsafe fn add(this: *mut Self, imp: CompileTimeImport) {
-        <EnumSet<CompileTimeImport>>::add(&raw mut (*this).bits, imp);
+        CompileTimeImportFlags::add(&raw mut (*this).bits, imp);
     }
 
     #[inline]
-    pub unsafe fn constants_module(this: *mut Self) -> *mut basic_string<i8> { &raw mut (*this).constants_module }
+    pub unsafe fn constants_module_mut(this: *mut Self) -> *mut string { &raw mut (*this).constants_module }
 
     #[inline]
-    pub unsafe fn constants_module_const(this: *const Self) -> *const basic_string<i8> {
-        &raw const (*this).constants_module
-    }
+    pub unsafe fn constants_module(this: *const Self) -> *const string { &raw const (*this).constants_module }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> EnumSet<CompileTimeImport> { (*this).bits }
+    pub unsafe fn flags(this: *const Self) -> CompileTimeImportFlags { (*this).bits }
 }
 
 impl rt::Destroy for CompileTimeImports {
@@ -532,57 +518,52 @@ impl rt::Destroy for CompileTimeImports {
     unsafe fn destroy(this: *mut CompileTimeImports) { CompileTimeImports::destroy(this) }
 }
 
-impl ConstructCopy<*mut CompileTimeImports, 0, (), (), (), (), (), (), (), (), (), (), 0> for CompileTimeImports {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { CompileTimeImports::construct_move(this, other) }
-}
-
 impl WasmEnabledFeatures {
     /// Retuns optional features that are enabled by flags, plus features that are
     /// not enabled by a flag and are always on.
     pub unsafe fn from_flags() -> Self {
         let mut features = Self::none();
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_instruction_tracing.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::instruction_tracing);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_instruction_tracing.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::InstructionTracing);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_shared.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::shared);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_shared.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Shared);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_fp16.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::fp16);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_fp16.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Fp16);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_memory_control.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::memory_control);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_memory_control.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::MemoryControl);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_wasmfx.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::wasmfx);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_wasmfx.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Wasmfx);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_compilation_hints.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::compilation_hints);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_compilation_hints.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CompilationHints);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_growable_stacks.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::growable_stacks);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_growable_stacks.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::GrowableStacks);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_stringref.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::stringref);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_stringref.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::Stringref);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_imported_strings_utf8.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::imported_strings_utf8);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_imported_strings_utf8.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::ImportedStringsUtf8);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_acquire_release.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::acquire_release);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_acquire_release.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::AcquireRelease);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_compact_imports.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::compact_imports);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_compact_imports.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CompactImports);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_custom_descriptors.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::custom_descriptors);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_custom_descriptors.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CustomDescriptors);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_wide_arithmetic.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::wide_arithmetic);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_wide_arithmetic.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::WideArithmetic);
         }
-        if !FlagValues::WASM_JITLESS.to_bool() && (*V8_FLAGS.p()).wasm_legacy_eh.to_bool() {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::legacy_eh);
+        if !FlagValues::WASM_JITLESS.to_bool() && V8_FLAGS.wasm_legacy_eh.to_bool() {
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::LegacyEh);
         }
         features
     }
@@ -594,7 +575,7 @@ impl WasmEnabledFeatures {
     pub unsafe fn from_context(isolate: *mut Isolate, context: DirectHandle<NativeContext>) -> Self {
         let mut features = Self::from_flags();
         if !FlagValues::WASM_JITLESS.to_bool() && Isolate::is_wasm_custom_descriptors_enabled(isolate, context) {
-            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::custom_descriptors);
+            <EnumSet<WasmEnabledFeature>>::add(&raw mut features.base, WasmEnabledFeature::CustomDescriptors);
         }
         // This space intentionally left blank for future Wasm origin trials.
         features

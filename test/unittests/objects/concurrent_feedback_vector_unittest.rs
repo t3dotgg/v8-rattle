@@ -8,23 +8,24 @@ use crate::imports::stderr;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
-use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, atomic};
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::hash_table::{eq_hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::memory::{
-    UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest, UniquePtrFeedbackVectorExplorationThread,
-    UniquePtrPersistentHandles, allocator, make_unique,
+    Delete, UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetInlineCacheState;
 use crate::src::api::api::Utils;
 use crate::src::base::platform::platform::{PreventNonDefaultParameters, Stack, Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::common::globals::{InlineCacheState, ThreadKind};
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, DirectHandleSmallVector, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, MapHandles, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::heap::Heap;
@@ -41,10 +42,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::utils::utils::FeedbackSlot;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -54,7 +52,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -63,7 +61,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 /// CYCLES is large enough to ensure we see every state we are interested in.
 pub const CYCLES: i32 = 1000;
 
-pub static ALL_STATES_SEEN: rt::Global<atomic<bool, AtomicBaseBool>> = rt::Global::zeroed();
+pub static ALL_STATES_SEEN: rt::Global<AtomicBool> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -71,7 +69,7 @@ pub struct FeedbackVectorExplorationThread {
     pub base: Thread,
     pub heap: *mut Heap,
     pub feedback_vector: Handle<FeedbackVector>,
-    pub ph: UniquePtrPersistentHandles,
+    pub ph: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
     pub sema_started: *mut Semaphore,
     /// These two semaphores control the explicit handshaking mode in case we
     /// didn't see all states within CYCLES loops.
@@ -80,12 +78,21 @@ pub struct FeedbackVectorExplorationThread {
 }
 
 impl FeedbackVectorExplorationThread {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrPersistentHandles::destroy_2::<()>(&raw mut (*this).ph);
-        Thread::destroy(this as *mut Thread);
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const FeedbackVectorExplorationThreadVtable)).delete)(this)
     }
 
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::destroy_2::<()>(&raw mut (*this).ph);
+        Thread::destroy(this as *mut Thread);
+    }
+}
+
+rt::forward!(FeedbackVectorExplorationThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl FeedbackVectorExplorationThread {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -93,15 +100,15 @@ impl FeedbackVectorExplorationThread {
         sema_started: *mut Semaphore,
         vector_ready: *mut Semaphore,
         vector_consumed: *mut Semaphore,
-        mut ph: UniquePtrPersistentHandles,
+        mut ph: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
         feedback_vector: Handle<FeedbackVector>,
     ) {
         let _ph = rt::guard(&raw mut ph);
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ThreadWithLocalHeap".as_ptr(), 0));
-        (*this).base.vptr = &raw const FEEDBACK_VECTOR_EXPLORATION_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(FEEDBACK_VECTOR_EXPLORATION_THREAD_VTABLE);
         (*this).heap = heap;
         (*this).feedback_vector = feedback_vector;
-        (*this).ph = UniquePtrPersistentHandles::new_move(&raw mut ph);
+        (*this).ph = unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph);
         (*this).sema_started = sema_started;
         (*this).vector_ready = vector_ready;
         (*this).vector_consumed = vector_consumed;
@@ -109,18 +116,18 @@ impl FeedbackVectorExplorationThread {
 
     #[inline]
     pub unsafe fn all_required_states_seen(this: *mut Self, found: *const UnorderedSetInlineCacheState) -> bool {
-        let end = UnorderedSetInlineCacheState::end_const(found);
+        let end = UnorderedSetInlineCacheState::end(found);
         ne_hash_const_iterator::<InlineCacheState, InlineCacheState>(
-            UnorderedSetInlineCacheState::find_const(found, &InlineCacheState::UNINITIALIZED),
+            UnorderedSetInlineCacheState::find(found, &InlineCacheState::UNINITIALIZED),
             end,
         ) && ne_hash_const_iterator::<InlineCacheState, InlineCacheState>(
-            UnorderedSetInlineCacheState::find_const(found, &InlineCacheState::MONOMORPHIC),
+            UnorderedSetInlineCacheState::find(found, &InlineCacheState::MONOMORPHIC),
             end,
         ) && ne_hash_const_iterator::<InlineCacheState, InlineCacheState>(
-            UnorderedSetInlineCacheState::find_const(found, &InlineCacheState::POLYMORPHIC),
+            UnorderedSetInlineCacheState::find(found, &InlineCacheState::POLYMORPHIC),
             end,
         ) && ne_hash_const_iterator::<InlineCacheState, InlineCacheState>(
-            UnorderedSetInlineCacheState::find_const(found, &InlineCacheState::MEGAMORPHIC),
+            UnorderedSetInlineCacheState::find(found, &InlineCacheState::MEGAMORPHIC),
             end,
         )
     }
@@ -132,7 +139,7 @@ impl FeedbackVectorExplorationThread {
             local_heap = LocalHeap::construct(
                 (*this).heap,
                 ThreadKind::Background,
-                UniquePtrPersistentHandles::new_move(&raw mut (*this).ph),
+                unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut (*this).ph),
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
@@ -149,16 +156,16 @@ impl FeedbackVectorExplorationThread {
             );
             let state = FeedbackNexus::ic_state(nexus);
             if matches!(state, InlineCacheState::MONOMORPHIC | InlineCacheState::POLYMORPHIC) {
-                rt::object!(DirectHandleSmallVector<Map, 4>, maps = DirectHandleSmallVector::<Map, 4>::construct::<Isolate>(isolate));
+                rt::object!(MapHandles, maps = MapHandles::construct::<Isolate, { INLINE_SIZE_4 }>(isolate));
                 FeedbackNexus::extract_maps(nexus, maps);
                 let mut j: u32 = 0;
-                while (j as usize) < DirectHandleSmallVector::<Map, 4>::size(maps) {
+                while (j as usize) < MapHandles::size(maps) {
                     {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
                                 assertion_result: AssertionResult::from_bool(is_map_heap_object(
-                                    (*DirectHandleSmallVector::<Map, 4>::index(maps, j as usize)).deref().base
+                                    (*MapHandles::index_mut(maps, j as usize)).deref().base
                                 )),
                                 expected_result: true
                             }
@@ -166,21 +173,18 @@ impl FeedbackVectorExplorationThread {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"
-                                            .as_ptr(),
-                                        __size: 67,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(
+                                        c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc",
+                                    ),
                                     77,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -199,10 +203,10 @@ impl FeedbackVectorExplorationThread {
                 }
             }
             if eq_hash_const_iterator::<InlineCacheState, InlineCacheState>(
-                UnorderedSetInlineCacheState::find(&raw mut found_states, &raw const state),
-                UnorderedSetInlineCacheState::end(&raw mut found_states),
+                UnorderedSetInlineCacheState::find_mut(&raw mut found_states, &raw const state),
+                UnorderedSetInlineCacheState::end_mut(&raw mut found_states),
             ) {
-                UnorderedSetInlineCacheState::insert_x(&raw mut found_states, &raw const state);
+                UnorderedSetInlineCacheState::insert_copy(&raw mut found_states, &raw const state);
                 if Self::all_required_states_seen(this, &raw const found_states) {
                     // We are finished.
                     break;
@@ -287,14 +291,14 @@ impl FeedbackVectorExplorationThread {
                         }
                     }
                 }
-                rt::object!(DirectHandleSmallVector<Map, 4>, maps = DirectHandleSmallVector::<Map, 4>::construct::<Isolate>(isolate));
+                rt::object!(MapHandles, maps = MapHandles::construct::<Isolate, { INLINE_SIZE_4 }>(isolate));
                 FeedbackNexus::extract_maps(nexus, maps);
                 {
                     rt::scoped!(
                         AssertionResultExpectation,
                         gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::from_bool(is_map_heap_object(
-                                (*DirectHandleSmallVector::<Map, 4>::index(maps, 0)).deref().base
+                                (*MapHandles::index_mut(maps, 0)).deref().base
                             )),
                             expected_result: true
                         }
@@ -302,21 +306,16 @@ impl FeedbackVectorExplorationThread {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 67,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"),
                                 112,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -368,16 +367,16 @@ impl FeedbackVectorExplorationThread {
                         }
                     }
                 }
-                rt::object!(DirectHandleSmallVector<Map, 4>, maps = DirectHandleSmallVector::<Map, 4>::construct::<Isolate>(isolate));
+                rt::object!(MapHandles, maps = MapHandles::construct::<Isolate, { INLINE_SIZE_4 }>(isolate));
                 FeedbackNexus::extract_maps(nexus, maps);
                 let mut i: u32 = 0;
-                while (i as usize) < DirectHandleSmallVector::<Map, 4>::size(maps) {
+                while (i as usize) < MapHandles::size(maps) {
                     {
                         rt::scoped!(
                             AssertionResultExpectation,
                             gtest_are_ = AssertionResultExpectation {
                                 assertion_result: AssertionResult::from_bool(is_map_heap_object(
-                                    (*DirectHandleSmallVector::<Map, 4>::index(maps, i as usize)).deref().base
+                                    (*MapHandles::index_mut(maps, i as usize)).deref().base
                                 )),
                                 expected_result: true
                             }
@@ -385,21 +384,18 @@ impl FeedbackVectorExplorationThread {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t, Message);
-                                rt::temp!(t_2, basic_string<i8>);
+                                rt::temp!(t_2, string);
                                 rt::temp!(t_3, AssertHelper);
                                 Message::construct(t.p());
                                 let a = t.live() as *const Message;
                                 AssertHelper::construct_string_view(
                                     t_3.p(),
                                     TestPartResultType::NonFatalFailure,
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"
-                                            .as_ptr(),
-                                        __size: 67,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(
+                                        c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc",
+                                    ),
                                     124,
-                                    <basic_string<i8>>::to_string_view({
+                                    string::to_string_view({
                                         get_bool_assertion_failure_message(
                                             t_2.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -455,7 +451,11 @@ impl FeedbackVectorExplorationThread {
                 }
             }
         }
-        AtomicBaseBool::store(ALL_STATES_SEEN.p() as *mut AtomicBaseBool, true, MEMORY_ORDER_RELEASE);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            ALL_STATES_SEEN.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            true,
+            MEMORY_ORDER_RELEASE,
+        );
         Semaphore::signal((*this).vector_consumed);
         {
             rt::scoped!(
@@ -468,20 +468,16 @@ impl FeedbackVectorExplorationThread {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                            __size: 67,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"),
                         140,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -496,7 +492,7 @@ impl FeedbackVectorExplorationThread {
                 }
             }
         }
-        UniquePtrPersistentHandles::assign_move_unique_ptr_move(
+        unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::assign_move_unique_ptr(
             &raw mut (*this).ph,
             &mut rt::scoped(LocalHeap::detach_persistent_handles(local_heap)).0,
         );
@@ -530,7 +526,10 @@ pub static FEEDBACK_VECTOR_EXPLORATION_THREAD_VTABLE: rt::Const<(rt::VTable<Feed
     },));
 
 pub unsafe fn checked_wait(semaphore: *mut Semaphore) {
-    while !AtomicBaseBool::load(ALL_STATES_SEEN.p() as *const AtomicBaseBool, MEMORY_ORDER_ACQUIRE) {
+    while !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+        ALL_STATES_SEEN.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+        MEMORY_ORDER_ACQUIRE,
+    ) {
         if Semaphore::wait_for(semaphore, &TimeDelta::from_milliseconds(1)) {
             break;
         }
@@ -542,84 +541,53 @@ pub unsafe fn checked_wait(semaphore: *mut Semaphore) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).lazy_feedback_allocation, false);
-        rt::scoped!(
-            UniquePtrPersistentHandles,
-            ph = Isolate::new_persistent_handles(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = Isolate::new_persistent_handles(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let o1 = cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Utils::open_direct_handle_data(Local::<Value>::deref(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"o1 = { bar: {} };".as_ptr(),
             )) as *const Data),
         );
         let o2 = cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Utils::open_direct_handle_data(Local::<Value>::deref(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"o2 = { baz: 3, bar: 3 };".as_ptr(),
             )) as *const Data),
         );
         let o3 = cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Utils::open_direct_handle_data(Local::<Value>::deref(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"o3 = { blu: 3, baz: 3, bar: 3 };".as_ptr(),
             )) as *const Data),
         );
         let o4 = cast::<DirectHandle<Object>, DirectHandle<HeapObject>, HeapObject, Object>(
-            Utils::open_direct_handle_data(Local::<Value>::deref(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            Utils::open_direct_handle_data(Local::<Value>::deref(&TestWithIsolate::run_js(
+                this as *mut TestWithIsolate,
                 c"o4 = { ble: 3, blu: 3, baz: 3, bar: 3 };".as_ptr(),
             )) as *const Data),
         );
-        let result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"function foo(o) {  let a = o.bar;  return a;}foo(o1);foo;".as_ptr(),
-            );
+        let result = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"function foo(o) {  let a = o.bar;  return a;}foo(o1);foo;".as_ptr(),
+        );
         let function = cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(
             Utils::open_direct_handle_data(Local::<Value>::deref(&raw const result) as *const Data),
         );
-        let vector = Handle::<FeedbackVector>::with_object(JSFunction::feedback_vector(function.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let vector = Handle::<FeedbackVector>::with_object(
+            JSFunction::feedback_vector(function.arrow().arrow().arrow()),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         let slot = FeedbackSlot::with_id(0);
-        rt::local!(nexus = FeedbackNexus::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), vector, slot));
+        rt::local!(
+            nexus = FeedbackNexus::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), vector, slot)
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -631,20 +599,16 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                            __size: 67,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"),
                         189,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -697,23 +661,14 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
         let p = rt::operator_new(size_of::<FeedbackVectorExplorationThread>()) as *mut FeedbackVectorExplorationThread;
         FeedbackVectorExplorationThread::construct(
             p,
-            Isolate::heap(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Isolate::heap_mut(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             sema_started,
             vector_ready,
             vector_consumed,
-            UniquePtrPersistentHandles::new_move(&raw mut ph),
+            unique_ptr::<PersistentHandles, default_delete<PersistentHandles>>::new_move(&raw mut ph),
             persistent_vector,
         );
-        rt::scoped!(
-            UniquePtrFeedbackVectorExplorationThread,
-            thread = UniquePtrFeedbackVectorExplorationThread::with_p(p)
-        );
+        rt::scoped!(unique_ptr<FeedbackVectorExplorationThread, default_delete<FeedbackVectorExplorationThread>>, thread = unique_ptr::<FeedbackVectorExplorationThread, default_delete<FeedbackVectorExplorationThread>>::with_p(p));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -725,20 +680,16 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                            __size: 67,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"),
                         203,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -758,9 +709,15 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
 
         // {dummy_handler} is just an arbitrary value to associate with a map in order
         // to fill in the feedback vector slots in a minimally acceptable way.
-        let dummy_handler = MaybeObjectDirectHandle::with_object_tagged_object(TaggedObject::from_tagged_impl(Smi::from_int(10).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let dummy_handler = MaybeObjectDirectHandle::with_object_tagged_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(10).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         for i in 0..CYCLES {
-            if AtomicBaseBool::load(ALL_STATES_SEEN.p() as *const AtomicBaseBool, MEMORY_ORDER_ACQUIRE) {
+            if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+                ALL_STATES_SEEN.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+                MEMORY_ORDER_ACQUIRE,
+            ) {
                 break;
             }
             {
@@ -797,7 +754,15 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
                 checked_wait(vector_consumed);
                 rt::fprintf(*stderr.p(), c"Main thread configuring monomorphic\n".as_ptr(), rt::va!());
             }
-            FeedbackNexus::configure_monomorphic(nexus, DirectHandle::<Name>::new(), DirectHandle::<Map>::with_object(HeapObject::map(o1.arrow().arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), &raw const dummy_handler);
+            FeedbackNexus::configure_monomorphic(
+                nexus,
+                DirectHandle::<Name>::new(),
+                DirectHandle::<Map>::with_object(
+                    HeapObject::map(o1.arrow().arrow_heap_object().arrow()),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                ),
+                &raw const dummy_handler,
+            );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<InlineCacheState, InlineCacheState>(
@@ -832,18 +797,41 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
             }
             // Go polymorphic.
             rt::object!(
-                map_and_handlers = MapsAndHandlers::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
+                map_and_handlers =
+                    MapsAndHandlers::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             );
-            MapsAndHandlers::emplace_back(map_and_handlers, direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(o1.arrow().arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), dummy_handler);
-            MapsAndHandlers::emplace_back(map_and_handlers, direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(o2.arrow().arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), dummy_handler);
-            MapsAndHandlers::emplace_back(map_and_handlers, direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(o3.arrow().arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), dummy_handler);
-            MapsAndHandlers::emplace_back(map_and_handlers, direct_handle_tagged::<Tagged<Map>, Map>(HeapObject::map(o4.arrow().arrow_heap_object().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), dummy_handler);
+            MapsAndHandlers::emplace_back(
+                map_and_handlers,
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(o1.arrow().arrow_heap_object().arrow()),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                ),
+                dummy_handler,
+            );
+            MapsAndHandlers::emplace_back(
+                map_and_handlers,
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(o2.arrow().arrow_heap_object().arrow()),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                ),
+                dummy_handler,
+            );
+            MapsAndHandlers::emplace_back(
+                map_and_handlers,
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(o3.arrow().arrow_heap_object().arrow()),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                ),
+                dummy_handler,
+            );
+            MapsAndHandlers::emplace_back(
+                map_and_handlers,
+                direct_handle_tagged::<Tagged<Map>, Map>(
+                    HeapObject::map(o4.arrow().arrow_heap_object().arrow()),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                ),
+                dummy_handler,
+            );
             FeedbackNexus::configure_polymorphic(nexus, DirectHandle::<Name>::new(), map_and_handlers);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -917,30 +905,28 @@ impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(AtomicBaseBool::load(
-                        ALL_STATES_SEEN.p() as *const AtomicBaseBool,
-                        MEMORY_ORDER_ACQUIRE
-                    )),
+                    assertion_result: AssertionResult::from_bool(
+                        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+                            ALL_STATES_SEEN.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+                            MEMORY_ORDER_ACQUIRE
+                        )
+                    ),
                     expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                            __size: 67,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc"),
                         266,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -963,77 +949,22 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"ConcurrentFeedbackVectorTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"CheckLoadICStates".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    163,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                163,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(),
-                163,
-            ),
-            UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentFeedbackVectorTestCheckLoadICStatesTest>>(TestFactoryImplVtable::<ConcurrentFeedbackVectorTestCheckLoadICStatesTest>::new_concurrent_feedback_vector_test_check_load_ic_states_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentFeedbackVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CheckLoadICStates".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 163)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(), 163), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/concurrent-feedback-vector-unittest.cc".as_ptr(), 163), UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentFeedbackVectorTestCheckLoadICStatesTest>, UniquePtrConcurrentFeedbackVectorTestCheckLoadICStatesTest>(TestFactoryImpl::<ConcurrentFeedbackVectorTestCheckLoadICStatesTest>::new_concurrent_feedback_vector_test_check_load_ic_states_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl ConcurrentFeedbackVectorTestCheckLoadICStatesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_FEEDBACK_VECTOR_TEST_CHECK_LOAD_IC_STATES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_FEEDBACK_VECTOR_TEST_CHECK_LOAD_IC_STATES_TEST_VTABLE);
         // Verify that a LoadIC can be cycled through different states and safely
         // read on a background thread.
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

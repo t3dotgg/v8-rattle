@@ -60,10 +60,7 @@ impl WriteBarrierDescriptor {
     }
 }
 
-impl Registers<6> for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 6> { WriteBarrierDescriptor::registers() }
-}
+rt::forward!(WriteBarrierDescriptor as Registers<6>: registers() -> array<Register, 6> = Self::registers);
 
 impl LoadDescriptor {
     #[inline]
@@ -203,10 +200,7 @@ impl TypeofDescriptor {
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg(RAX) }
 }
 
-impl Registers<1> for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { TypeofDescriptor::registers() }
-}
+rt::forward!(TypeofDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl CallTrampolineDescriptor {
     #[inline]
@@ -217,10 +211,7 @@ impl CallTrampolineDescriptor {
     }
 }
 
-impl Registers<2> for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CallTrampolineDescriptor::registers() }
-}
+rt::forward!(CallTrampolineDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     #[inline]
@@ -231,10 +222,7 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     }
 }
 
-impl Registers<2> for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CopyDataPropertiesWithExcludedPropertiesDescriptor::registers() }
-}
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
     #[inline]
@@ -246,12 +234,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
     }
 }
 
-impl Registers<3> for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> {
-        CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::registers()
-    }
-}
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallVarargsDescriptor {
     #[inline]
@@ -264,10 +247,7 @@ impl CallVarargsDescriptor {
     }
 }
 
-impl Registers<4> for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { CallVarargsDescriptor::registers() }
-}
+rt::forward!(CallVarargsDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl CallForwardVarargsDescriptor {
     #[inline]
@@ -279,10 +259,7 @@ impl CallForwardVarargsDescriptor {
     }
 }
 
-impl Registers<3> for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CallForwardVarargsDescriptor::registers() }
-}
+rt::forward!(CallForwardVarargsDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallFunctionTemplateDescriptor {
     #[inline]
@@ -293,10 +270,7 @@ impl CallFunctionTemplateDescriptor {
     }
 }
 
-impl Registers<2> for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CallFunctionTemplateDescriptor::registers() }
-}
+rt::forward!(CallFunctionTemplateDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CallFunctionTemplateGenericDescriptor {
     #[inline]
@@ -308,10 +282,7 @@ impl CallFunctionTemplateGenericDescriptor {
     }
 }
 
-impl Registers<3> for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CallFunctionTemplateGenericDescriptor::registers() }
-}
+rt::forward!(CallFunctionTemplateGenericDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallWithSpreadDescriptor {
     #[inline]
@@ -323,10 +294,7 @@ impl CallWithSpreadDescriptor {
     }
 }
 
-impl Registers<3> for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CallWithSpreadDescriptor::registers() }
-}
+rt::forward!(CallWithSpreadDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallWithArrayLikeDescriptor {
     #[inline]
@@ -337,10 +305,7 @@ impl CallWithArrayLikeDescriptor {
     }
 }
 
-impl Registers<2> for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CallWithArrayLikeDescriptor::registers() }
-}
+rt::forward!(CallWithArrayLikeDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl ConstructVarargsDescriptor {
     #[inline]
@@ -354,10 +319,7 @@ impl ConstructVarargsDescriptor {
     }
 }
 
-impl Registers<5> for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { ConstructVarargsDescriptor::registers() }
-}
+rt::forward!(ConstructVarargsDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl ConstructForwardVarargsDescriptor {
     #[inline]
@@ -370,10 +332,7 @@ impl ConstructForwardVarargsDescriptor {
     }
 }
 
-impl Registers<4> for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { ConstructForwardVarargsDescriptor::registers() }
-}
+rt::forward!(ConstructForwardVarargsDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl ConstructWithSpreadDescriptor {
     #[inline]
@@ -386,10 +345,7 @@ impl ConstructWithSpreadDescriptor {
     }
 }
 
-impl Registers<4> for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { ConstructWithSpreadDescriptor::registers() }
-}
+rt::forward!(ConstructWithSpreadDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl ConstructWithArrayLikeDescriptor {
     #[inline]
@@ -401,10 +357,7 @@ impl ConstructWithArrayLikeDescriptor {
     }
 }
 
-impl Registers<3> for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { ConstructWithArrayLikeDescriptor::registers() }
-}
+rt::forward!(ConstructWithArrayLikeDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl ConstructStubDescriptor {
     #[inline]
@@ -416,50 +369,35 @@ impl ConstructStubDescriptor {
     }
 }
 
-impl Registers<3> for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { ConstructStubDescriptor::registers() }
-}
+rt::forward!(ConstructStubDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl AbortDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg(RDX) }
 }
 
-impl Registers<1> for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { AbortDescriptor::registers() }
-}
+rt::forward!(AbortDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl CompareDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_register(RDX, RAX) }
 }
 
-impl Registers<2> for CompareDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CompareDescriptor::registers() }
-}
+rt::forward!(CompareDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl BinaryOpDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> { register_array_with_first_reg_register(RDX, RAX) }
 }
 
-impl Registers<2> for BinaryOpDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { BinaryOpDescriptor::registers() }
-}
+rt::forward!(BinaryOpDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CompareBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
 }
 
-impl Registers<3> for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CompareBaselineDescriptor::registers() }
-}
+rt::forward!(CompareBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CompareAndTryPatchCodeDescriptor {
     #[inline]
@@ -468,10 +406,7 @@ impl CompareAndTryPatchCodeDescriptor {
     }
 }
 
-impl Registers<4> for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { CompareAndTryPatchCodeDescriptor::registers() }
-}
+rt::forward!(CompareAndTryPatchCodeDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl BinaryOpAndTryPatchCodeDescriptor {
     #[inline]
@@ -480,50 +415,35 @@ impl BinaryOpAndTryPatchCodeDescriptor {
     }
 }
 
-impl Registers<4> for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { BinaryOpAndTryPatchCodeDescriptor::registers() }
-}
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl UnaryOpAndTryPatchCodeDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RAX, RBX, RDI) }
 }
 
-impl Registers<3> for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { UnaryOpAndTryPatchCodeDescriptor::registers() }
-}
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CompareWithEmbeddedFeedbackOffsetDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
 }
 
-impl Registers<3> for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CompareWithEmbeddedFeedbackOffsetDescriptor::registers() }
-}
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl BinaryOpBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
 }
 
-impl Registers<3> for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { BinaryOpBaselineDescriptor::registers() }
-}
+rt::forward!(BinaryOpBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { register_array_with_first_reg_register_register(RDX, RAX, RBX) }
 }
 
-impl Registers<3> for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::registers() }
-}
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallApiCallbackOptimizedDescriptor {
     #[inline]
@@ -559,10 +479,7 @@ impl InterpreterDispatchDescriptor {
     }
 }
 
-impl Registers<4> for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { InterpreterDispatchDescriptor::registers() }
-}
+rt::forward!(InterpreterDispatchDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl InterpreterPushArgsThenCallDescriptor {
     #[inline]
@@ -574,10 +491,7 @@ impl InterpreterPushArgsThenCallDescriptor {
     }
 }
 
-impl Registers<3> for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { InterpreterPushArgsThenCallDescriptor::registers() }
-}
+rt::forward!(InterpreterPushArgsThenCallDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl InterpreterPushArgsThenConstructDescriptor {
     #[inline]
@@ -590,10 +504,7 @@ impl InterpreterPushArgsThenConstructDescriptor {
     }
 }
 
-impl Registers<5> for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { InterpreterPushArgsThenConstructDescriptor::registers() }
-}
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl ConstructForwardAllArgsDescriptor {
     #[inline]
@@ -603,10 +514,7 @@ impl ConstructForwardAllArgsDescriptor {
     }
 }
 
-impl Registers<2> for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { ConstructForwardAllArgsDescriptor::registers() }
-}
+rt::forward!(ConstructForwardAllArgsDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl ResumeGeneratorDescriptor {
     #[inline]
@@ -616,10 +524,7 @@ impl ResumeGeneratorDescriptor {
     }
 }
 
-impl Registers<2> for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { ResumeGeneratorDescriptor::registers() }
-}
+rt::forward!(ResumeGeneratorDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl RunMicrotasksEntryDescriptor {
     #[inline]
@@ -628,10 +533,7 @@ impl RunMicrotasksEntryDescriptor {
     }
 }
 
-impl Registers<2> for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { RunMicrotasksEntryDescriptor::registers() }
-}
+rt::forward!(RunMicrotasksEntryDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl WasmJSToWasmWrapperDescriptor {
     /// Only the first parameter, `WrapperBuffer` gets passed over a register, the
@@ -647,7 +549,4 @@ impl WasmJSToWasmWrapperDescriptor {
     }
 }
 
-impl Registers<1> for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { WasmJSToWasmWrapperDescriptor::registers() }
-}
+rt::forward!(WasmJSToWasmWrapperDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);

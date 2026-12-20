@@ -179,22 +179,22 @@ impl InstructionOperandConverter {
 
     #[inline]
     pub unsafe fn to_register(self, op: *mut InstructionOperand) -> Register {
-        (*LocationOperand::cast(op)).get_register()
+        (*LocationOperand::cast_mut(op)).get_register()
     }
 
     #[inline]
     pub unsafe fn to_float_register(this: *mut Self, op: *mut InstructionOperand) -> XMMRegister {
-        (*LocationOperand::cast(op)).get_float_register()
+        (*LocationOperand::cast_mut(op)).get_float_register()
     }
 
     #[inline]
     pub unsafe fn to_double_register(this: *mut Self, op: *mut InstructionOperand) -> XMMRegister {
-        (*LocationOperand::cast(op)).get_double_register()
+        (*LocationOperand::cast_mut(op)).get_double_register()
     }
 
     #[inline]
     pub unsafe fn to_simd128_register(this: *mut Self, op: *mut InstructionOperand) -> XMMRegister {
-        let loc_op = LocationOperand::cast(op);
+        let loc_op = LocationOperand::cast_mut(op);
         if InstructionOperand::is_simd256_register(loc_op as *const InstructionOperand) {
             return (*loc_op).get_simd256_register_as_simd128();
         }
@@ -203,7 +203,7 @@ impl InstructionOperandConverter {
 
     #[inline]
     pub unsafe fn to_simd256_register(this: *mut Self, op: *mut InstructionOperand) -> YMMRegister {
-        (*LocationOperand::cast(op)).get_simd256_register()
+        (*LocationOperand::cast_mut(op)).get_simd256_register()
     }
 
     #[inline]
@@ -211,12 +211,12 @@ impl InstructionOperandConverter {
         if (*op).is_immediate() {
             return InstructionSequence::get_immediate(
                 CodeGenerator::instructions(self.gen_),
-                ImmediateOperand::cast(op),
+                ImmediateOperand::cast_mut(op),
             );
         }
         InstructionSequence::get_constant(
             CodeGenerator::instructions(self.gen_),
-            (*ConstantOperand::cast(op)).virtual_register(),
+            (*ConstantOperand::cast_mut(op)).virtual_register(),
         )
     }
 
@@ -346,6 +346,9 @@ pub struct OutOfLineCode {
 }
 
 impl OutOfLineCode {
+    #[inline(always)]
+    pub unsafe fn generate(this: *mut Self) { ((**(this as *const *const OutOfLineCodeVtable)).generate)(this) }
+
     #[inline]
     pub unsafe fn entry(this: *mut Self) -> *mut Label { &raw mut (*this).entry }
 

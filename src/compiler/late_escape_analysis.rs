@@ -5,10 +5,10 @@
 // From src/compiler/late-escape-analysis.cc, src/compiler/late-escape-analysis.h
 
 use crate::lib::deque::DequeRecyclingZoneAllocator;
-use crate::lib::hash_table::{HashConstIteratorNodePtrHashNodePtr, ne_hash_const_iterator};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
 use crate::lib::optional::optional;
 use crate::lib::unordered_map::{UnorderedMapI32Node, eq};
-use crate::lib::unordered_set::UnorderedSetNodeNodePtrZoneAllocator;
+use crate::lib::unordered_set::UnorderedSetNodeZoneAllocator;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::node::{Edge, InputEdges, InputEdgesIterator, Node, UseEdgesIterator};
@@ -16,7 +16,7 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneDeque, ZoneUnorderedMapI32Node, ZoneUnorderedSetNode};
+use crate::src::zone::zone_containers::{NodeDeque, ZoneUnorderedMapI32, ZoneUnorderedSetNode};
 
 /// Eliminate allocated objects that have no uses besides the stores initializing
 /// the object.
@@ -27,15 +27,15 @@ pub struct LateEscapeAnalysis {
     pub dead: *mut Node,
     pub all_allocations: ZoneUnorderedSetNode,
     /// Key: Allocation; Value: Number of witnesses for the allocation escaping.
-    pub escaping_allocations: ZoneUnorderedMapI32Node,
-    pub revisit: ZoneDeque<*mut Node>,
+    pub escaping_allocations: ZoneUnorderedMapI32,
+    pub revisit: NodeDeque,
 }
 
 impl LateEscapeAnalysis {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        ZoneDeque::<*mut Node>::destroy::<64, 64>(&raw mut (*this).revisit);
-        ZoneUnorderedMapI32Node::destroy(&raw mut (*this).escaping_allocations);
+        NodeDeque::destroy::<64, 64>(&raw mut (*this).revisit);
+        ZoneUnorderedMapI32::destroy(&raw mut (*this).escaping_allocations);
         ZoneUnorderedSetNode::destroy(&raw mut (*this).all_allocations);
         AdvancedReducer::destroy(this as *mut AdvancedReducer);
     }
@@ -82,11 +82,11 @@ impl LateEscapeAnalysis {
         zone: *mut Zone,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const LATE_ESCAPE_ANALYSIS_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(LATE_ESCAPE_ANALYSIS_VTABLE);
         (*this).dead = TFGraph::new_node_2(graph, CommonOperatorBuilder::dead(common));
         ZoneUnorderedSetNode::construct(&raw mut (*this).all_allocations, zone, 0);
-        ZoneUnorderedMapI32Node::construct(&raw mut (*this).escaping_allocations, zone, 0);
-        (*this).revisit = ZoneDeque::<*mut Node>::new(zone);
+        ZoneUnorderedMapI32::construct(&raw mut (*this).escaping_allocations, zone, 0);
+        (*this).revisit = NodeDeque::new(zone);
     }
 }
 
@@ -114,7 +114,7 @@ pub unsafe fn is_escaping_allocation_witness(edge: Edge) -> bool {
 impl LateEscapeAnalysis {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         if matches!(Node::opcode(node), IrOpcodeValue::AllocateRaw) {
-            UnorderedSetNodeNodePtrZoneAllocator::insert_x(&raw mut (*this).all_allocations.base, &raw const node);
+            UnorderedSetNodeZoneAllocator::insert_copy(&raw mut (*this).all_allocations.base, &raw const node);
             return Reducer::no_change();
         }
         let range = Node::input_edges(node);
@@ -131,14 +131,14 @@ impl LateEscapeAnalysis {
     }
 
     pub unsafe fn finalize(this: *mut Self) {
-        let mut begin = UnorderedSetNodeNodePtrZoneAllocator::begin(&raw mut (*this).all_allocations.base);
-        let end = UnorderedSetNodeNodePtrZoneAllocator::end(&raw mut (*this).all_allocations.base);
+        let mut begin = UnorderedSetNodeZoneAllocator::begin_mut(&raw mut (*this).all_allocations.base);
+        let end = UnorderedSetNodeZoneAllocator::end_mut(&raw mut (*this).all_allocations.base);
         while ne_hash_const_iterator::<*mut Node, *mut Node>(begin, end) {
             let alloc_ = *begin.deref();
             if !Self::is_escaping(this, alloc_) {
                 Self::remove_allocation(this, alloc_);
             }
-            HashConstIteratorNodePtrHashNodePtr::inc(&raw mut begin);
+            __hash_const_iterator::<*mut __hash_node<*mut Node, *mut Node>>::inc(&raw mut begin);
         }
         while !DequeRecyclingZoneAllocator::<*mut Node>::empty(&raw const (*this).revisit.base) {
             let alloc_ = *DequeRecyclingZoneAllocator::<*mut Node>::front::<64>(&raw mut (*this).revisit.base);
@@ -157,15 +157,15 @@ pub unsafe fn try_get_stored_value(node: *mut Node) -> optional<*mut Node> {
         | IrOpcodeValue::StoreElement
         | IrOpcodeValue::StoreToObject => 2,
         IrOpcodeValue::StoreField => 1,
-        _ => return optional::<*mut Node>::new_4(),
+        _ => return optional::<*mut Node>::new_2(),
     };
     optional::from_v(NodeProperties::get_value_input(node, value_index))
 }
 
 impl LateEscapeAnalysis {
     pub unsafe fn is_escaping(this: *mut Self, node: *mut Node) -> bool {
-        let escaping = UnorderedMapI32Node::find(&raw mut (*this).escaping_allocations.base, &raw const node);
-        if eq::<*mut Node, i32>(escaping, UnorderedMapI32Node::end(&raw mut (*this).escaping_allocations.base)) {
+        let escaping = UnorderedMapI32Node::find_mut(&raw mut (*this).escaping_allocations.base, &raw const node);
+        if eq::<*mut Node, i32>(escaping, UnorderedMapI32Node::end_mut(&raw mut (*this).escaping_allocations.base)) {
             return false;
         }
         (*escaping.arrow()).second != 0
@@ -196,7 +196,7 @@ impl LateEscapeAnalysis {
                     && *optional::<*mut Node>::value_mut(&raw mut stored_value) != node
                 {
                     Self::remove_witness(this, *optional::<*mut Node>::value_mut(&raw mut stored_value));
-                    DequeRecyclingZoneAllocator::<*mut Node>::push_back::<64>(
+                    DequeRecyclingZoneAllocator::<*mut Node>::push_back_copy::<64>(
                         &raw mut (*this).revisit.base,
                         optional::<*mut Node>::value_mut(&raw mut stored_value),
                     );
@@ -224,12 +224,12 @@ impl LateEscapeAnalysis {
     }
 
     pub unsafe fn record_escaping_allocation(this: *mut Self, allocation: *mut Node) {
-        let p = UnorderedMapI32Node::index(&raw mut (*this).escaping_allocations.base, &raw const allocation);
+        let p = UnorderedMapI32Node::index_copy_ptr(&raw mut (*this).escaping_allocations.base, &raw const allocation);
         *p = (*p).wrapping_add(1);
     }
 
     pub unsafe fn remove_witness(this: *mut Self, allocation: *mut Node) {
-        let p = UnorderedMapI32Node::index(&raw mut (*this).escaping_allocations.base, &raw const allocation);
+        let p = UnorderedMapI32Node::index_copy_ptr(&raw mut (*this).escaping_allocations.base, &raw const allocation);
         *p = (*p).wrapping_sub(1);
     }
 }

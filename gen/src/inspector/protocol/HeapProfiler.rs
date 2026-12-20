@@ -4,27 +4,16 @@
 //
 // From gen/src/inspector/protocol/HeapProfiler.cpp, gen/src/inspector/protocol/HeapProfiler.h
 
-use crate::gen_::src::inspector::protocol::{Console, Debugger};
-use crate::gen_::src::inspector::protocol::Console::AppendSerialized;
-use crate::gen_::src::inspector::protocol::Debugger::New;
 use crate::gen_::src::inspector::protocol::Runtime::{CallFrame, RemoteObject};
-use crate::lib::initializer_list::initializer_list;
+use crate::lib::initializer_list::InitializerListU8;
 use crate::lib::memory::{
-    UniquePtrCallFrame_2, UniquePtrCollectGarbageCallback, UniquePtrCollectGarbageCallbackImpl,
-    UniquePtrDeferredMessage, UniquePtrDomainDispatcher, UniquePtrDomainDispatcherImpl_3, UniquePtrI32Vector,
-    UniquePtrRemoteObject_2, UniquePtrSamplingHeapProfile, UniquePtrSamplingHeapProfileNode,
-    UniquePtrSamplingHeapProfileNodeUniquePtrVector, UniquePtrSamplingHeapProfileSample,
-    UniquePtrSamplingHeapProfileSampleUniquePtrVector, UniquePtrSerializable, UniquePtrTakeHeapSnapshotCallback,
-    UniquePtrTakeHeapSnapshotCallbackImpl, UniquePtrWeakPtr, make_unique_frontend_channel,
-    make_unique_with_args_dispatchable,
+    ConstructWithBackendImpl, ConstructWithFrontendChannel, Delete, UniquePtrI32VectorDefaultDelete, allocator,
+    default_delete, make_unique_frontend_channel, make_unique_with_args_dispatchable, unique_ptr,
 };
-use crate::lib::optional::{OptionalMoveBaseString16, optional, optional_2};
+use crate::lib::optional::{OptionalString16, optional};
 use crate::lib::span::span;
-use crate::lib::utility::PairU8SpanMember;
-use crate::lib::vector::{
-    VectorI32Allocator, VectorSamplingHeapProfileNode, VectorSamplingHeapProfileSample,
-    VectorU8SpanPairAllocatorMember, VectorU8SpanPairAllocatorU8, VectorWasmType,
-};
+use crate::lib::utility::{PairU8SpanU8, pair};
+use crate::lib::vector::{VectorSamplingHeapProfileNode, VectorSamplingHeapProfileSample, VectorU8Pair, vector};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::ProtocolTypeTraitsString16;
 use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl;
@@ -33,13 +22,14 @@ use crate::third_party::inspector_protocol::crdtp::dispatch::{
     DispatchResponse, Dispatchable, DomainDispatcher, DomainDispatcherCallback, DomainDispatcherCallbackVtable,
     UberDispatcher, WeakPtr, create_notification,
 };
-use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value;
-use crate::third_party::inspector_protocol::crdtp::frontend_channel::{FrontendChannel, FrontendChannelVtable};
+use crate::third_party::inspector_protocol::crdtp::find_by_first::find_by_first_with_default_value_member_3;
+use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::protocol_core::{
-    ContainerSerializer, DeferredMessage, DeferredMessageVtable, DeserializableProtocolObject, DeserializerDescriptor,
-    DeserializerDescriptorField, DeserializerState, ObjectSerializer, ProtocolObject, ProtocolTypeTraits,
-    ProtocolTypeTraitsBool, ProtocolTypeTraitsF64, ProtocolTypeTraitsI32, ProtocolTypeTraitsOptional,
-    ProtocolTypeTraitsUniquePtr, ProtocolTypeTraitsVector, ProtocolTypeTraitsVectorUniquePtr, ProtocolTypeTraits_2,
+    AppendSerialized, ContainerSerializer, DeferredMessage, DeserializableProtocolObject, DeserializerDescriptor,
+    DeserializerDescriptorField, DeserializerDescriptor_2, DeserializerState, New, ObjectSerializer, ProtocolObject,
+    ProtocolTypeTraits, ProtocolTypeTraitsBool, ProtocolTypeTraitsF64, ProtocolTypeTraitsI32,
+    ProtocolTypeTraitsOptional, ProtocolTypeTraitsUniquePtr, ProtocolTypeTraitsUniquePtrVectorUniquePtr,
+    ProtocolTypeTraitsVector,
 };
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 use crate::third_party::inspector_protocol::crdtp::span::{make_span, span_from};
@@ -53,22 +43,26 @@ use rt::offset_of;
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileNode {
     pub base: ProtocolObject<SamplingHeapProfileNode>,
-    pub m_call_frame: UniquePtrCallFrame_2,
+    pub m_call_frame: unique_ptr<CallFrame, default_delete<CallFrame>>,
     pub m_self_size: f64,
     pub m_id: i32,
-    pub m_children: UniquePtrSamplingHeapProfileNodeUniquePtrVector,
+    pub m_children: unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileNodeBuilder<const STATE: i32> {
-    pub m_result: UniquePtrSamplingHeapProfileNode,
+    pub m_result: unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>,
 }
 
 impl SamplingHeapProfileNodeBuilder<30> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrSamplingHeapProfileNode {
-        UniquePtrSamplingHeapProfileNode::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(
+        this: *mut Self,
+    ) -> unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>> {
+        unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::new_move(
+            &raw mut (*this).m_result,
+        )
     }
 }
 
@@ -76,28 +70,32 @@ impl SamplingHeapProfileNodeBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrSamplingHeapProfileNode::with_p(rt::new_at(
-                rt::operator_new(size_of::<SamplingHeapProfileNode>()) as *mut SamplingHeapProfileNode,
-                SamplingHeapProfileNode::new(),
-            )),
+            m_result: unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::with_p(
+                rt::new_at(
+                    rt::operator_new(size_of::<SamplingHeapProfileNode>()) as *mut SamplingHeapProfileNode,
+                    SamplingHeapProfileNode::new(),
+                ),
+            ),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrSamplingHeapProfileNode::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_result,
+        );
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_call_frame(
         this: *mut Self,
-        mut value: UniquePtrCallFrame_2,
+        mut value: unique_ptr<CallFrame, default_delete<CallFrame>>,
     ) -> *mut SamplingHeapProfileNodeBuilder<2> {
         let _value = rt::guard(&raw mut value);
         SamplingHeapProfileNode::set_call_frame(
             (*this).m_result.arrow(),
-            UniquePtrCallFrame_2::new_move(&raw mut value),
+            unique_ptr::<CallFrame, default_delete<CallFrame>>::new_move(&raw mut value),
         );
         Self::cast_state::<2>(this)
     }
@@ -125,7 +123,7 @@ impl SamplingHeapProfileNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileNodeVtable {
-    pub append_serialized: unsafe fn(*const SamplingHeapProfileNode, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const SamplingHeapProfileNode, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut SamplingHeapProfileNode),
     pub delete: unsafe fn(*mut SamplingHeapProfileNode),
 }
@@ -156,13 +154,17 @@ pub struct SamplingHeapProfileSample {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileSampleBuilder<const STATE: i32> {
-    pub m_result: UniquePtrSamplingHeapProfileSample,
+    pub m_result: unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>,
 }
 
 impl SamplingHeapProfileSampleBuilder<14> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrSamplingHeapProfileSample {
-        UniquePtrSamplingHeapProfileSample::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(
+        this: *mut Self,
+    ) -> unique_ptr<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>> {
+        unique_ptr::<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>::new_move(
+            &raw mut (*this).m_result,
+        )
     }
 }
 
@@ -170,16 +172,20 @@ impl SamplingHeapProfileSampleBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrSamplingHeapProfileSample::with_p(rt::new_at(
-                rt::operator_new(size_of::<SamplingHeapProfileSample>()) as *mut SamplingHeapProfileSample,
-                SamplingHeapProfileSample::new(),
-            )),
+            m_result: unique_ptr::<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>::with_p(
+                rt::new_at(
+                    rt::operator_new(size_of::<SamplingHeapProfileSample>()) as *mut SamplingHeapProfileSample,
+                    SamplingHeapProfileSample::new(),
+                ),
+            ),
         }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrSamplingHeapProfileSample::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<SamplingHeapProfileSample, default_delete<SamplingHeapProfileSample>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_result,
+        );
     }
 
     /// Defined below
@@ -212,7 +218,7 @@ impl SamplingHeapProfileSample {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileSampleVtable {
-    pub append_serialized: unsafe fn(*const SamplingHeapProfileSample, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const SamplingHeapProfileSample, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut SamplingHeapProfileSample),
     pub delete: unsafe fn(*mut SamplingHeapProfileSample),
 }
@@ -235,20 +241,20 @@ pub static SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE: rt::Const<(rt::VTable<SamplingHe
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfile {
     pub base: ProtocolObject<SamplingHeapProfile>,
-    pub m_head: UniquePtrSamplingHeapProfileNode,
-    pub m_samples: UniquePtrSamplingHeapProfileSampleUniquePtrVector,
+    pub m_head: unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>,
+    pub m_samples: unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileBuilder<const STATE: i32> {
-    pub m_result: UniquePtrSamplingHeapProfile,
+    pub m_result: unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>,
 }
 
 impl SamplingHeapProfileBuilder<6> {
     #[inline]
-    pub unsafe fn build(this: *mut Self) -> UniquePtrSamplingHeapProfile {
-        UniquePtrSamplingHeapProfile::new_move(&raw mut (*this).m_result)
+    pub unsafe fn build(this: *mut Self) -> unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>> {
+        unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::new_move(&raw mut (*this).m_result)
     }
 }
 
@@ -256,7 +262,7 @@ impl SamplingHeapProfileBuilder<0> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            m_result: UniquePtrSamplingHeapProfile::with_p(rt::new_at(
+            m_result: unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::with_p(rt::new_at(
                 rt::operator_new(size_of::<SamplingHeapProfile>()) as *mut SamplingHeapProfile,
                 SamplingHeapProfile::new(),
             )),
@@ -265,19 +271,21 @@ impl SamplingHeapProfileBuilder<0> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrSamplingHeapProfile::destroy::<(), (), ()>(&raw mut (*this).m_result);
+        unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_result,
+        );
     }
 
     /// Defined below
     #[inline]
     pub unsafe fn set_head(
         this: *mut Self,
-        mut value: UniquePtrSamplingHeapProfileNode,
+        mut value: unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>,
     ) -> *mut SamplingHeapProfileBuilder<2> {
         let _value = rt::guard(&raw mut value);
         SamplingHeapProfile::set_head(
             (*this).m_result.arrow(),
-            UniquePtrSamplingHeapProfileNode::new_move(&raw mut value),
+            unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::new_move(&raw mut value),
         );
         Self::cast_state::<2>(this)
     }
@@ -303,7 +311,7 @@ impl SamplingHeapProfile {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingHeapProfileVtable {
-    pub append_serialized: unsafe fn(*const SamplingHeapProfile, *mut VectorWasmType),
+    pub append_serialized: unsafe fn(*const SamplingHeapProfile, *mut vector<u8, allocator<u8>>),
     pub destroy: unsafe fn(*mut SamplingHeapProfile),
     pub delete: unsafe fn(*mut SamplingHeapProfile),
 }
@@ -323,6 +331,9 @@ pub static SAMPLING_HEAP_PROFILE_VTABLE: rt::Const<(rt::VTable<SamplingHeapProfi
     },));
 
 impl SamplingHeapProfileNode {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SamplingHeapProfileNodeVtable)).delete)(this) }
+
     /// Defined below
     /// ------------- Type and builder method definitions.
     ///
@@ -331,17 +342,26 @@ impl SamplingHeapProfileNode {
     /// mutually recursive types, so we cannot simply reorder the types.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SAMPLING_HEAP_PROFILE_NODE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrSamplingHeapProfileNodeUniquePtrVector::destroy_6(&raw mut (*this).m_children);
-        UniquePtrCallFrame_2::destroy::<(), (), ()>(&raw mut (*this).m_call_frame);
+        (*this).base.base.vptr = rt::table!(SAMPLING_HEAP_PROFILE_NODE_VTABLE);
+        unique_ptr::<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>::destroy_4(
+            &raw mut (*this).m_children,
+        );
+        unique_ptr::<CallFrame, default_delete<CallFrame>>::destroy::<(), (), ()>(&raw mut (*this).m_call_frame);
         ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
     }
+}
 
+rt::forward!(SamplingHeapProfileNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl SamplingHeapProfileNode {
     /// Defined below
     #[inline]
-    pub unsafe fn set_call_frame(this: *mut Self, mut value: UniquePtrCallFrame_2) {
+    pub unsafe fn set_call_frame(this: *mut Self, mut value: unique_ptr<CallFrame, default_delete<CallFrame>>) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrCallFrame_2::assign_move::<(), ()>(&raw mut (*this).m_call_frame, &raw mut value);
+        unique_ptr::<CallFrame, default_delete<CallFrame>>::assign_move::<(), (), ()>(
+            &raw mut (*this).m_call_frame,
+            &raw mut value,
+        );
     }
 
     /// Defined below
@@ -354,9 +374,12 @@ impl SamplingHeapProfileNode {
 
     /// Defined below
     #[inline]
-    pub unsafe fn set_children(this: *mut Self, mut value: UniquePtrSamplingHeapProfileNodeUniquePtrVector) {
+    pub unsafe fn set_children(
+        this: *mut Self,
+        mut value: unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrSamplingHeapProfileNodeUniquePtrVector::assign_move_vector_unique_ptr_move(
+        unique_ptr::<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>::assign_move_vector(
             &raw mut (*this).m_children,
             &raw mut value,
         );
@@ -386,12 +409,14 @@ impl SamplingHeapProfileNodeBuilder<6> {
     #[inline]
     pub unsafe fn set_children(
         this: *mut Self,
-        mut value: UniquePtrSamplingHeapProfileNodeUniquePtrVector,
+        mut value: unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>,
     ) -> *mut SamplingHeapProfileNodeBuilder<22> {
         let _value = rt::guard(&raw mut value);
         SamplingHeapProfileNode::set_children(
             (*this).m_result.arrow(),
-            UniquePtrSamplingHeapProfileNodeUniquePtrVector::new_move(&raw mut value),
+            unique_ptr::<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>::new_move(
+                &raw mut value,
+            ),
         );
         Self::cast_state::<22>(this)
     }
@@ -403,28 +428,33 @@ impl SamplingHeapProfileNode {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
-            m_call_frame: UniquePtrCallFrame_2::new(),
+            m_call_frame: unique_ptr::<CallFrame, default_delete<CallFrame>>::new(),
             m_self_size: 0.0,
             m_id: 0,
-            m_children: UniquePtrSamplingHeapProfileNodeUniquePtrVector::new(),
+            m_children: unique_ptr::<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>::new(
+            ),
         };
-        this.base.base.vptr = &raw const SAMPLING_HEAP_PROFILE_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SAMPLING_HEAP_PROFILE_NODE_VTABLE);
         this.m_self_size = 0.0;
         this.m_id = 0;
         this
     }
 }
 
-impl New for SamplingHeapProfileNode {
-    #[inline(always)]
-    unsafe fn new() -> Self { SamplingHeapProfileNode::new() }
-}
+rt::forward!(SamplingHeapProfileNode as New: new() -> Self = Self::new);
 
 impl SamplingHeapProfileSample {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SamplingHeapProfileSampleVtable)).delete)(this) }
+
     /// Defined below
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>); }
+}
 
+rt::forward!(SamplingHeapProfileSample as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl SamplingHeapProfileSample {
     /// Defined below
     #[inline]
     pub unsafe fn set_size(this: *mut Self, value: f64) { (*this).m_size = value; }
@@ -461,7 +491,7 @@ impl SamplingHeapProfileSample {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ProtocolObject::<Self>::new(), m_size: 0.0, m_node_id: 0, m_ordinal: 0.0 };
-        this.base.base.vptr = &raw const SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SAMPLING_HEAP_PROFILE_SAMPLE_VTABLE);
         this.m_size = 0.0;
         this.m_node_id = 0;
         this.m_ordinal = 0.0;
@@ -469,36 +499,50 @@ impl SamplingHeapProfileSample {
     }
 }
 
-impl New for SamplingHeapProfileSample {
+rt::forward!(SamplingHeapProfileSample as New: new() -> Self = Self::new);
+
+impl SamplingHeapProfile {
     #[inline(always)]
-    unsafe fn new() -> Self { SamplingHeapProfileSample::new() }
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SamplingHeapProfileVtable)).delete)(this) }
+
+    /// Defined below
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.base.vptr = rt::table!(SAMPLING_HEAP_PROFILE_VTABLE);
+        unique_ptr::<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>::destroy_4(
+            &raw mut (*this).m_samples,
+        );
+        unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_head,
+        );
+        ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
+    }
 }
+
+rt::forward!(SamplingHeapProfile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl SamplingHeapProfile {
     /// Defined below
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const SAMPLING_HEAP_PROFILE_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrSamplingHeapProfileSampleUniquePtrVector::destroy_6(&raw mut (*this).m_samples);
-        UniquePtrSamplingHeapProfileNode::destroy::<(), (), ()>(&raw mut (*this).m_head);
-        ProtocolObject::<Self>::destroy(this as *mut ProtocolObject<Self>);
-    }
-
-    /// Defined below
-    #[inline]
-    pub unsafe fn set_head(this: *mut Self, mut value: UniquePtrSamplingHeapProfileNode) {
+    pub unsafe fn set_head(
+        this: *mut Self,
+        mut value: unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>,
+    ) {
         let _value = rt::guard(&raw mut value);
-        UniquePtrSamplingHeapProfileNode::assign_move::<(), ()>(&raw mut (*this).m_head, &raw mut value);
-    }
-
-    /// Defined below
-    #[inline]
-    pub unsafe fn set_samples(this: *mut Self, mut value: UniquePtrSamplingHeapProfileSampleUniquePtrVector) {
-        let _value = rt::guard(&raw mut value);
-        UniquePtrSamplingHeapProfileSampleUniquePtrVector::assign_move_vector_unique_ptr_move(
-            &raw mut (*this).m_samples,
+        unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::assign_move::<(), (), ()>(
+            &raw mut (*this).m_head,
             &raw mut value,
         );
+    }
+
+    /// Defined below
+    #[inline]
+    pub unsafe fn set_samples(
+        this: *mut Self,
+        mut value: unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>,
+    ) {
+        let _value = rt::guard(&raw mut value);
+        unique_ptr::<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>::assign_move_vector(&raw mut (*this).m_samples, &raw mut value);
     }
 }
 
@@ -507,12 +551,14 @@ impl SamplingHeapProfileBuilder<2> {
     #[inline]
     pub unsafe fn set_samples(
         this: *mut Self,
-        mut value: UniquePtrSamplingHeapProfileSampleUniquePtrVector,
+        mut value: unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>,
     ) -> *mut SamplingHeapProfileBuilder<6> {
         let _value = rt::guard(&raw mut value);
         SamplingHeapProfile::set_samples(
             (*this).m_result.arrow(),
-            UniquePtrSamplingHeapProfileSampleUniquePtrVector::new_move(&raw mut value),
+            unique_ptr::<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>::new_move(
+                &raw mut value,
+            ),
         );
         Self::cast_state::<6>(this)
     }
@@ -524,10 +570,11 @@ impl SamplingHeapProfile {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: ProtocolObject::<Self>::new(),
-            m_head: UniquePtrSamplingHeapProfileNode::new(),
-            m_samples: UniquePtrSamplingHeapProfileSampleUniquePtrVector::new(),
+            m_head: unique_ptr::<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>::new(),
+            m_samples:
+                unique_ptr::<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>::new(),
         };
-        this.base.base.vptr = &raw const SAMPLING_HEAP_PROFILE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(SAMPLING_HEAP_PROFILE_VTABLE);
         this
     }
 }
@@ -542,7 +589,7 @@ pub struct Backend {
 
 impl Backend {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const BACKEND_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BACKEND_VTABLE) } }
 }
 
 #[repr(C)]
@@ -552,6 +599,9 @@ pub struct CollectGarbageCallback {
 }
 
 impl CollectGarbageCallback {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CollectGarbageCallbackVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
@@ -573,6 +623,9 @@ pub struct TakeHeapSnapshotCallback {
 }
 
 impl TakeHeapSnapshotCallback {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TakeHeapSnapshotCallbackVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
@@ -594,9 +647,7 @@ impl Backend {
 
 impl CollectGarbageCallback {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const COLLECT_GARBAGE_CALLBACK_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(COLLECT_GARBAGE_CALLBACK_VTABLE) } }
 }
 
 pub static COLLECT_GARBAGE_CALLBACK_VTABLE: rt::Const<(rt::VTable<CollectGarbageCallbackVtable>,)> =
@@ -617,9 +668,7 @@ pub static COLLECT_GARBAGE_CALLBACK_VTABLE: rt::Const<(rt::VTable<CollectGarbage
 
 impl TakeHeapSnapshotCallback {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const TAKE_HEAP_SNAPSHOT_CALLBACK_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TAKE_HEAP_SNAPSHOT_CALLBACK_VTABLE) } }
 }
 
 pub static TAKE_HEAP_SNAPSHOT_CALLBACK_VTABLE: rt::Const<(rt::VTable<TakeHeapSnapshotCallbackVtable>,)> =
@@ -652,13 +701,21 @@ pub struct BackendVtable {
         *mut DispatchResponse,
         *mut Backend,
         *const String16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
-        *mut UniquePtrRemoteObject_2,
+        *mut OptionalString16,
+        *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>,
     ),
-    pub get_sampling_profile: unsafe fn(*mut DispatchResponse, *mut Backend, *mut UniquePtrSamplingHeapProfile),
+    pub get_sampling_profile: unsafe fn(
+        *mut DispatchResponse,
+        *mut Backend,
+        *mut unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>,
+    ),
     pub start_sampling: unsafe fn(*mut DispatchResponse, *mut Backend, optional<f64>, optional<f64>, u16, u16),
     pub start_tracking_heap_objects: unsafe fn(*mut DispatchResponse, *mut Backend, u16),
-    pub stop_sampling: unsafe fn(*mut DispatchResponse, *mut Backend, *mut UniquePtrSamplingHeapProfile),
+    pub stop_sampling: unsafe fn(
+        *mut DispatchResponse,
+        *mut Backend,
+        *mut unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>,
+    ),
     pub stop_tracking_heap_objects: unsafe fn(*mut DispatchResponse, *mut Backend, u16, u16, u16, u16),
     pub take_heap_snapshot: unsafe fn(*mut Backend, u16, u16, u16, u16, usize),
 }
@@ -686,6 +743,9 @@ pub static BACKEND_VTABLE: rt::Const<(rt::VTable<BackendVtable>,)> = rt::Const::
         take_heap_snapshot: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
     },
 },));
+
+rt::forward!(CollectGarbageCallback as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+rt::forward!(TakeHeapSnapshotCallback as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 // ------------- Frontend interface.
 
@@ -722,7 +782,7 @@ impl SamplingHeapProfileNode {
             DeserializerDescriptor::construct(
                 S_DESC.start(),
                 DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 4]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             S_DESC_GUARD.end();
         }
@@ -730,12 +790,7 @@ impl SamplingHeapProfileNode {
     }
 }
 
-impl Debugger::DeserializerDescriptor for SamplingHeapProfileNode {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        SamplingHeapProfileNode::deserializer_descriptor()
-    }
-}
+rt::forward!(SamplingHeapProfileNode as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> = rt::Const::new([
     DeserializerDescriptorField {
@@ -774,7 +829,7 @@ impl SamplingHeapProfileNodeDeserializerDescriptorClosure_3 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<UniquePtrCallFrame_2>::deserialize(
+        ProtocolTypeTraitsUniquePtr::<unique_ptr<CallFrame, default_delete<CallFrame>>>::deserialize_2(
             __state,
             &raw mut (*(__obj as *mut SamplingHeapProfileNode)).m_call_frame,
         )
@@ -795,7 +850,9 @@ impl SamplingHeapProfileNodeDeserializerDescriptorClosure_4 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrSamplingHeapProfileNodeUniquePtrVector>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut SamplingHeapProfileNode)).m_children)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<
+            unique_ptr<VectorSamplingHeapProfileNode, default_delete<VectorSamplingHeapProfileNode>>,
+        >::deserialize(__state, &raw mut (*(__obj as *mut SamplingHeapProfileNode)).m_children)
     }
 }
 
@@ -840,7 +897,7 @@ pub static S_DESC: rt::Late<DeserializerDescriptor> = rt::Late::zeroed();
 pub static S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl SamplingHeapProfileNode {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field_unique_ptr::<CallFrame, ProtocolTypeTraits<CallFrame>>(
             serializer,
@@ -865,12 +922,7 @@ impl SamplingHeapProfileNode {
     }
 }
 
-impl AppendSerialized for SamplingHeapProfileNode {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        SamplingHeapProfileNode::append_serialized(this, bytes)
-    }
-}
+rt::forward!(SamplingHeapProfileNode as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl SamplingHeapProfileSample {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -878,7 +930,7 @@ impl SamplingHeapProfileSample {
             DeserializerDescriptor::construct(
                 DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 SAMPLING_HEAP_PROFILE_SAMPLE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 3]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(SAMPLING_HEAP_PROFILE_SAMPLE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -886,12 +938,7 @@ impl SamplingHeapProfileSample {
     }
 }
 
-impl Debugger::DeserializerDescriptor for SamplingHeapProfileSample {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        SamplingHeapProfileSample::deserializer_descriptor()
-    }
-}
+rt::forward!(SamplingHeapProfileSample as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static SAMPLING_HEAP_PROFILE_SAMPLE_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 3]> =
     rt::Const::new([
@@ -971,7 +1018,7 @@ pub static DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<DeserializerDescriptor> = rt
 pub static DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl SamplingHeapProfileSample {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field::<f64, ProtocolTypeTraitsF64>(
             serializer,
@@ -992,12 +1039,7 @@ impl SamplingHeapProfileSample {
     }
 }
 
-impl AppendSerialized for SamplingHeapProfileSample {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        SamplingHeapProfileSample::append_serialized(this, bytes)
-    }
-}
+rt::forward!(SamplingHeapProfileSample as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl SamplingHeapProfile {
     pub unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
@@ -1005,7 +1047,7 @@ impl SamplingHeapProfile {
             DeserializerDescriptor::construct(
                 SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 2]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1041,10 +1083,7 @@ impl SamplingHeapProfileDeserializerDescriptorClosure {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsUniquePtr::<UniquePtrSamplingHeapProfileNode>::deserialize_2(
-            __state,
-            &raw mut (*(__obj as *mut SamplingHeapProfile)).m_head,
-        )
+        ProtocolTypeTraitsUniquePtr::<unique_ptr<SamplingHeapProfileNode, default_delete<SamplingHeapProfileNode>>>::deserialize(__state, &raw mut (*(__obj as *mut SamplingHeapProfile)).m_head)
     }
 }
 
@@ -1062,7 +1101,9 @@ impl SamplingHeapProfileDeserializerDescriptorClosure_2 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraitsVectorUniquePtr::<UniquePtrSamplingHeapProfileSampleUniquePtrVector>::deserialize_unique_ptr_vector_unique_ptr_ptr(__state, &raw mut (*(__obj as *mut SamplingHeapProfile)).m_samples)
+        ProtocolTypeTraitsUniquePtrVectorUniquePtr::<
+            unique_ptr<VectorSamplingHeapProfileSample, default_delete<VectorSamplingHeapProfileSample>>,
+        >::deserialize(__state, &raw mut (*(__obj as *mut SamplingHeapProfile)).m_samples)
     }
 }
 
@@ -1071,7 +1112,7 @@ pub static SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_S_DESC: rt::Late<Deseri
 pub static SAMPLING_HEAP_PROFILE_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl SamplingHeapProfile {
-    pub unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
+    pub unsafe fn append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) {
         rt::local!(serializer = ContainerSerializer::construct(bytes, encode_indefinite_length_map_start()));
         ContainerSerializer::add_field_unique_ptr::<SamplingHeapProfileNode, ProtocolTypeTraits<SamplingHeapProfileNode>>(
             serializer,
@@ -1086,12 +1127,7 @@ impl SamplingHeapProfile {
     }
 }
 
-impl AppendSerialized for SamplingHeapProfile {
-    #[inline(always)]
-    unsafe fn append_serialized(this: *const Self, bytes: *mut VectorWasmType) {
-        SamplingHeapProfile::append_serialized(this, bytes)
-    }
-}
+rt::forward!(SamplingHeapProfile as AppendSerialized: append_serialized(this: *const Self, bytes: *mut vector<u8, allocator<u8>>) = Self::append_serialized);
 
 impl Frontend {
     // ------------- Enum values from params.
@@ -1108,32 +1144,26 @@ impl Frontend {
             make_span::<6>(rt::literal(b"chunk\0")),
             chunk,
         );
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"HeapProfiler.addHeapSnapshotChunk".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"HeapProfiler.addHeapSnapshotChunk".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
-    pub unsafe fn heap_stats_update(this: *mut Self, mut stats_update: UniquePtrI32Vector) {
+    pub unsafe fn heap_stats_update(this: *mut Self, mut stats_update: UniquePtrI32VectorDefaultDelete) {
         let _stats_update = rt::guard(&raw mut stats_update);
         if (*this).frontend_channel.is_null() {
             return;
         }
         rt::object!(serializer = ObjectSerializer::construct());
         ObjectSerializer::add_field::<
-            UniquePtrI32Vector,
-            VectorI32Allocator,
-            ProtocolTypeTraitsVector<VectorI32Allocator>,
+            UniquePtrI32VectorDefaultDelete,
+            vector<i32, allocator<i32>>,
+            ProtocolTypeTraitsVector<vector<i32, allocator<i32>>>,
         >(serializer, make_span::<12>(rt::literal(b"statsUpdate\0")), stats_update);
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"HeapProfiler.heapStatsUpdate".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"HeapProfiler.heapStatsUpdate".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
@@ -1152,12 +1182,9 @@ impl Frontend {
             make_span::<10>(rt::literal(b"timestamp\0")),
             &raw const timestamp,
         );
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
-                c"HeapProfiler.lastSeenObjectId".as_ptr(),
-                ObjectSerializer::finish(serializer),
-            )),
+            create_notification(c"HeapProfiler.lastSeenObjectId".as_ptr(), ObjectSerializer::finish(serializer)),
         );
     }
 
@@ -1181,12 +1208,12 @@ impl Frontend {
             make_span::<9>(rt::literal(b"finished\0")),
             &raw const finished,
         );
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
+            create_notification(
                 c"HeapProfiler.reportHeapSnapshotProgress".as_ptr(),
                 ObjectSerializer::finish(serializer),
-            )),
+            ),
         );
     }
 
@@ -1194,26 +1221,27 @@ impl Frontend {
         if (*this).frontend_channel.is_null() {
             return;
         }
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(create_notification(
+            create_notification(
                 c"HeapProfiler.resetProfiles".as_ptr(),
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
-            )),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
+            ),
         );
     }
 
-    pub unsafe fn flush(this: *mut Self) {
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).flush_protocol_notifications)(
-            (*this).frontend_channel,
-        );
-    }
+    pub unsafe fn flush(this: *mut Self) { FrontendChannel::flush_protocol_notifications((*this).frontend_channel); }
 
-    pub unsafe fn send_raw_notification(this: *mut Self, mut notification: UniquePtrSerializable) {
+    pub unsafe fn send_raw_notification(
+        this: *mut Self,
+        mut notification: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
         let _notification = rt::guard(&raw mut notification);
-        ((**((*this).frontend_channel as *const *const FrontendChannelVtable)).send_protocol_notification)(
+        FrontendChannel::send_protocol_notification(
             (*this).frontend_channel,
-            rt::same_bytes(UniquePtrSerializable::new_move(&raw mut notification)),
+            unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut notification),
         );
     }
 }
@@ -1231,9 +1259,12 @@ impl DomainDispatcherImpl {
     #[inline]
     pub unsafe fn construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) {
         DomainDispatcher::construct(this as *mut DomainDispatcher, frontend_channel);
-        (*this).base.vptr = &raw const DOMAIN_DISPATCHER_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DOMAIN_DISPATCHER_IMPL_VTABLE);
         (*this).m_backend = backend;
     }
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DomainDispatcherImplVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { DomainDispatcher::destroy(this as *mut DomainDispatcher); }
@@ -1261,136 +1292,108 @@ pub static DOMAIN_DISPATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<DomainDispatcher
         },
     },));
 
-impl Console::Construct<Backend> for DomainDispatcherImpl {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) {
-        DomainDispatcherImpl::construct(this, frontend_channel, backend)
-    }
-}
+rt::forward!(DomainDispatcherImpl as ConstructWithFrontendChannel<Backend>: construct(this: *mut Self, frontend_channel: *mut FrontendChannel, backend: *mut Backend) = Self::construct);
+rt::forward!(DomainDispatcherImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// This helper method with a static map of command methods (instance methods
 /// of DomainDispatcherImpl declared just above) by their name is used immediately below,
 /// in the DomainDispatcherImpl::dispatch method.
 pub unsafe fn command_by_name(command_name: span<u8, *const u8>) -> rt::MemberFn {
     if COMMAND_BY_NAME_COMMANDS_GUARD.begin() {
-        *COMMAND_BY_NAME_COMMANDS.p() = CommandByNameClosure::call(&CommandByNameClosure { _empty: 0 });
+        let commands = rt::new_at(
+            rt::operator_new(size_of::<VectorU8Pair>()) as *mut VectorU8Pair,
+            VectorU8Pair::from_initializer_list_initializer_list_5(InitializerListU8::of(&[
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"addInspectedHeapObject".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::add_inspected_heap_object
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"collectGarbage".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::collect_garbage
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"disable".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"enable".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"getHeapObjectId".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::get_heap_object_id
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"getObjectByHeapObjectId".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::get_object_by_heap_object_id
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"getSamplingProfile".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::get_sampling_profile
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"startSampling".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::start_sampling as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"startTrackingHeapObjects".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::start_tracking_heap_objects
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"stopSampling".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::stop_sampling as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"stopTrackingHeapObjects".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::stop_tracking_heap_objects
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+                pair::<span<u8, *const u8>, rt::MemberFn>::with_u1_2(
+                    span_from(c"takeHeapSnapshot".as_ptr()),
+                    &mut rt::MemberFn::new(
+                        DomainDispatcherImpl::take_heap_snapshot
+                            as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
+                    ),
+                ),
+            ])),
+        );
+        *COMMAND_BY_NAME_COMMANDS.p() = commands;
         COMMAND_BY_NAME_COMMANDS_GUARD.end();
     }
-    find_by_first_with_default_value::<rt::MemberFn>(
-        *COMMAND_BY_NAME_COMMANDS.p(),
-        command_name,
-        rt::zeroed!(rt::MemberFn),
-    )
+    find_by_first_with_default_value_member_3(*COMMAND_BY_NAME_COMMANDS.p(), command_name, rt::zeroed!(rt::MemberFn))
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CommandByNameClosure {
-    pub _empty: u8,
-}
-
-pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8SpanPairAllocatorMember> = rt::Global::zeroed();
+pub static COMMAND_BY_NAME_COMMANDS: rt::Global<*mut VectorU8Pair> = rt::Global::zeroed();
 
 pub static COMMAND_BY_NAME_COMMANDS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
-
-impl CommandByNameClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut VectorU8SpanPairAllocatorMember {
-        let commands =
-            rt::operator_new(size_of::<VectorU8SpanPairAllocatorMember>()) as *mut VectorU8SpanPairAllocatorMember;
-        VectorU8SpanPairAllocatorMember::construct_from_initializer_list_initializer_list_4(
-            commands,
-            initializer_list::<PairU8SpanMember> {
-                __begin: &[
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"addInspectedHeapObject".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::add_inspected_heap_object
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"collectGarbage".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::collect_garbage
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"disable".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::disable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"enable".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::enable as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"getHeapObjectId".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::get_heap_object_id
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"getObjectByHeapObjectId".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::get_object_by_heap_object_id
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"getSamplingProfile".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::get_sampling_profile
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"startSampling".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::start_sampling
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"startTrackingHeapObjects".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::start_tracking_heap_objects
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"stopSampling".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::stop_sampling
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"stopTrackingHeapObjects".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::stop_tracking_heap_objects
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                    PairU8SpanMember::with_u1_2(
-                        span_from(c"takeHeapSnapshot".as_ptr()),
-                        &mut rt::MemberFn::new(
-                            DomainDispatcherImpl::take_heap_snapshot
-                                as unsafe fn(*mut DomainDispatcherImpl, *mut Dispatchable),
-                        ),
-                    ),
-                ] as *const [PairU8SpanMember; 12] as *const PairU8SpanMember,
-                __size: 12,
-            },
-        );
-        commands
-    }
-}
 
 impl DomainDispatcherImpl {
     pub unsafe fn dispatch(
@@ -1399,7 +1402,7 @@ impl DomainDispatcherImpl {
         dispatchable: *mut Dispatchable,
     ) -> bool {
         let handler = command_by_name(command_name);
-        if !handler.is_some() {
+        if handler.is_none() {
             return false;
         }
         handler.get::<unsafe fn(*mut Self, *mut Dispatchable), _>(this)(handler.adjust(this), dispatchable);
@@ -1415,7 +1418,7 @@ pub struct AddInspectedHeapObjectParams {
 
 impl AddInspectedHeapObjectParams {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { String16::construct(&raw mut (*this).heap_object_id); }
+    pub unsafe fn new() -> Self { Self { heap_object_id: String16::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { String16::destroy(&raw mut (*this).heap_object_id); }
@@ -1433,7 +1436,7 @@ impl AddInspectedHeapObjectParams {
                 ADD_INSPECTED_HEAP_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 ADD_INSPECTED_HEAP_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()
                     as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 1]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(ADD_INSPECTED_HEAP_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             ADD_INSPECTED_HEAP_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1441,12 +1444,7 @@ impl AddInspectedHeapObjectParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for AddInspectedHeapObjectParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        AddInspectedHeapObjectParams::deserializer_descriptor()
-    }
-}
+rt::forward!(AddInspectedHeapObjectParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static ADD_INSPECTED_HEAP_OBJECT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 1],
@@ -1487,24 +1485,25 @@ impl DomainDispatcherImpl {
     pub unsafe fn add_inspected_heap_object(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
-        rt::object!(params = AddInspectedHeapObjectParams::construct());
-        if !DeserializableProtocolObject::<AddInspectedHeapObjectParams>::deserialize_with_value(deserializer, params) {
+        rt::scoped!(AddInspectedHeapObjectParams, params = AddInspectedHeapObjectParams::new());
+        if !DeserializableProtocolObject::<AddInspectedHeapObjectParams>::deserialize_with_value(
+            deserializer,
+            &raw mut params,
+        ) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::add_inspected_heap_object(
             response,
             (*this).m_backend as *mut V8HeapProfilerAgentImpl,
-            &raw const (*params).heap_object_id,
+            &raw const params.heap_object_id,
         );
         let _response = rt::guard(response);
         if DispatchResponse::is_fall_through(response) {
@@ -1516,7 +1515,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -1530,24 +1531,36 @@ pub struct CollectGarbageCallbackImpl {
 }
 
 impl CollectGarbageCallbackImpl {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DomainDispatcherCallback::destroy(&raw mut (*this).base_callback);
-        CollectGarbageCallback::destroy(this as *mut CollectGarbageCallback);
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const CollectGarbageCallbackImplVtable)).delete)(this)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut backend_impl: UniquePtrWeakPtr, dispatchable: *mut Dispatchable) {
+    pub unsafe fn destroy(this: *mut Self) {
+        DomainDispatcherCallback::destroy(rt::base_after::<CollectGarbageCallback, _, _>(this));
+        CollectGarbageCallback::destroy(this as *mut CollectGarbageCallback);
+    }
+}
+
+rt::forward!(CollectGarbageCallbackImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl CollectGarbageCallbackImpl {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut backend_impl: unique_ptr<WeakPtr, default_delete<WeakPtr>>,
+        dispatchable: *mut Dispatchable,
+    ) {
         let _backend_impl = rt::guard(&raw mut backend_impl);
         *(this as *mut CollectGarbageCallback) = CollectGarbageCallback::new();
         DomainDispatcherCallback::construct(
-            &raw mut (*this).base_callback,
-            UniquePtrWeakPtr::new_move(&raw mut backend_impl),
+            rt::base_after::<CollectGarbageCallback, _, _>(this),
+            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
             dispatchable,
         );
-        (*this).base_collect_garbage_callback.vptr =
-            &raw const COLLECT_GARBAGE_CALLBACK_IMPL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_callback.vptr = &raw const COLLECT_GARBAGE_CALLBACK_IMPL_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_collect_garbage_callback.vptr = rt::table!(COLLECT_GARBAGE_CALLBACK_IMPL_VTABLE);
+        (*this).base_callback.vptr = rt::table!(COLLECT_GARBAGE_CALLBACK_IMPL_VTABLE, 1);
     }
 
     #[inline]
@@ -1556,7 +1569,7 @@ impl CollectGarbageCallbackImpl {
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
-                &raw mut (*this).base_callback,
+                rt::base_after::<CollectGarbageCallback, _, _>(this),
                 ObjectSerializer::finish(serializer),
                 {
                     DispatchResponse::success(t.p());
@@ -1568,14 +1581,16 @@ impl CollectGarbageCallbackImpl {
 
     #[inline]
     pub unsafe fn fall_through(this: *mut Self) {
-        DomainDispatcherCallback::fall_through_if_active(&raw mut (*this).base_callback);
+        DomainDispatcherCallback::fall_through_if_active(rt::base_after::<CollectGarbageCallback, _, _>(this));
     }
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
         DomainDispatcherCallback::send_if_active(
-            &raw mut (*this).base_callback,
-            UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            rt::base_after::<CollectGarbageCallback, _, _>(this),
+            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
             response,
         );
     }
@@ -1632,16 +1647,7 @@ pub static COLLECT_GARBAGE_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
 ));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, backend_impl: UniquePtrWeakPtr, dispatchable: *mut Dispatchable);
-}
-
-impl Construct for CollectGarbageCallbackImpl {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, backend_impl: UniquePtrWeakPtr, dispatchable: *mut Dispatchable) {
-        CollectGarbageCallbackImpl::construct(this, backend_impl, dispatchable)
-    }
-}
+rt::forward!(CollectGarbageCallbackImpl as ConstructWithBackendImpl: construct(this: *mut Self, backend_impl: unique_ptr<WeakPtr, default_delete<WeakPtr>>, dispatchable: *mut Dispatchable) = Self::construct);
 
 impl DomainDispatcherImpl {
     pub unsafe fn collect_garbage(this: *mut Self, dispatchable: *mut Dispatchable) {
@@ -1649,8 +1655,8 @@ impl DomainDispatcherImpl {
 
         V8HeapProfilerAgentImpl::collect_garbage(
             (*this).m_backend as *mut V8HeapProfilerAgentImpl,
-            UniquePtrCollectGarbageCallback::from_unique_ptr::<
-                UniquePtrCollectGarbageCallbackImpl,
+            unique_ptr::<CollectGarbageCallback, default_delete<CollectGarbageCallback>>::from_unique_ptr::<
+                unique_ptr<CollectGarbageCallbackImpl, default_delete<CollectGarbageCallbackImpl>>,
                 CollectGarbageCallbackImpl,
             >(
                 &mut rt::scoped(make_unique_with_args_dispatchable::<CollectGarbageCallbackImpl>(
@@ -1665,7 +1671,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn disable(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::disable(response, (*this).m_backend as *mut V8HeapProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -1678,7 +1684,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -1686,7 +1694,7 @@ impl DomainDispatcherImpl {
     pub unsafe fn enable(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
 
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::enable(response, (*this).m_backend as *mut V8HeapProfilerAgentImpl);
         let _response = rt::guard(response);
@@ -1699,7 +1707,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -1713,7 +1723,7 @@ pub struct GetHeapObjectIdParams {
 
 impl GetHeapObjectIdParams {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { String16::construct(&raw mut (*this).object_id); }
+    pub unsafe fn new() -> Self { Self { object_id: String16::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { String16::destroy(&raw mut (*this).object_id); }
@@ -1730,7 +1740,7 @@ impl GetHeapObjectIdParams {
             DeserializerDescriptor::construct(
                 GET_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 GET_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 1]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(GET_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             GET_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1738,12 +1748,7 @@ impl GetHeapObjectIdParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for GetHeapObjectIdParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        GetHeapObjectIdParams::deserializer_descriptor()
-    }
-}
+rt::forward!(GetHeapObjectIdParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static GET_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 1]> =
     rt::Const::new([DeserializerDescriptorField {
@@ -1779,27 +1784,26 @@ impl DomainDispatcherImpl {
     pub unsafe fn get_heap_object_id(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
-        rt::object!(params = GetHeapObjectIdParams::construct());
-        if !DeserializableProtocolObject::<GetHeapObjectIdParams>::deserialize_with_value(deserializer, params) {
+        rt::scoped!(GetHeapObjectIdParams, params = GetHeapObjectIdParams::new());
+        if !DeserializableProtocolObject::<GetHeapObjectIdParams>::deserialize_with_value(deserializer, &raw mut params)
+        {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         // Declare output parameters.
-        rt::object!(out_heap_snapshot_object_id = String16::construct());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(String16, out_heap_snapshot_object_id = String16::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::get_heap_object_id(
             response,
             (*this).m_backend as *mut V8HeapProfilerAgentImpl,
-            &raw const (*params).object_id,
-            out_heap_snapshot_object_id,
+            &raw const params.object_id,
+            &raw mut out_heap_snapshot_object_id,
         );
         let _response = rt::guard(response);
         if DispatchResponse::is_fall_through(response) {
@@ -1807,29 +1811,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field::<*const String16, String16, ProtocolTypeTraitsString16>(
                     serializer,
                     make_span::<21>(rt::literal(b"heapSnapshotObjectId\0")),
-                    out_heap_snapshot_object_id,
+                    &raw const out_heap_snapshot_object_id,
                 );
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -1839,19 +1843,16 @@ impl DomainDispatcherImpl {
 #[derive(Clone, Copy)]
 pub struct GetObjectByHeapObjectIdParams {
     pub object_id: String16,
-    pub object_group: optional_2<String16, OptionalMoveBaseString16>,
+    pub object_group: OptionalString16,
 }
 
 impl GetObjectByHeapObjectIdParams {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        String16::construct(&raw mut (*this).object_id);
-        (*this).object_group = optional_2::<String16, OptionalMoveBaseString16>::new();
-    }
+    pub unsafe fn new() -> Self { Self { object_id: String16::new(), object_group: OptionalString16::new() } }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<String16, OptionalMoveBaseString16>::destroy(&raw mut (*this).object_group);
+        OptionalString16::destroy(&raw mut (*this).object_group);
         String16::destroy(&raw mut (*this).object_id);
     }
 }
@@ -1868,7 +1869,7 @@ impl GetObjectByHeapObjectIdParams {
                 GET_OBJECT_BY_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 GET_OBJECT_BY_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()
                     as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 2]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(GET_OBJECT_BY_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             GET_OBJECT_BY_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -1876,12 +1877,7 @@ impl GetObjectByHeapObjectIdParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for GetObjectByHeapObjectIdParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        GetObjectByHeapObjectIdParams::deserializer_descriptor()
-    }
-}
+rt::forward!(GetObjectByHeapObjectIdParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static GET_OBJECT_BY_HEAP_OBJECT_ID_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 2],
@@ -1912,7 +1908,7 @@ impl GetObjectByHeapObjectIdParamsDeserializerDescriptorClosure_2 {
 
     #[inline]
     pub unsafe fn call(this: *const Self, __state: *mut DeserializerState, __obj: *mut rt::c_void) -> bool {
-        ProtocolTypeTraits_2::deserialize(
+        ProtocolTypeTraitsOptional::<OptionalString16>::deserialize(
             __state,
             &raw mut (*(__obj as *mut GetObjectByHeapObjectIdParams)).object_group,
         )
@@ -1950,34 +1946,31 @@ impl DomainDispatcherImpl {
     pub unsafe fn get_object_by_heap_object_id(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
-        rt::object!(params = GetObjectByHeapObjectIdParams::construct());
-        if !DeserializableProtocolObject::<GetObjectByHeapObjectIdParams>::deserialize_with_value(deserializer, params)
-        {
+        rt::scoped!(GetObjectByHeapObjectIdParams, params = GetObjectByHeapObjectIdParams::new());
+        if !DeserializableProtocolObject::<GetObjectByHeapObjectIdParams>::deserialize_with_value(
+            deserializer,
+            &raw mut params,
+        ) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
         // Declare output parameters.
-        rt::scoped!(UniquePtrRemoteObject_2, out_result = UniquePtrRemoteObject_2::new());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, out_result = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         {
-            rt::temp!(t, optional_2<String16, OptionalMoveBaseString16>);
+            rt::temp!(t, OptionalString16);
             V8HeapProfilerAgentImpl::get_object_by_heap_object_id(
                 response,
                 (*this).m_backend as *mut V8HeapProfilerAgentImpl,
-                &raw const (*params).object_id,
+                &raw const params.object_id,
                 {
-                    optional_2::<String16, OptionalMoveBaseString16>::construct_move_optional_move(
-                        t.p(),
-                        &raw mut (*params).object_group,
-                    );
+                    OptionalString16::construct_move(t.p(), &raw mut params.object_group);
                     t.live()
                 },
                 &raw mut out_result,
@@ -1989,29 +1982,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
-                ObjectSerializer::add_field::<UniquePtrRemoteObject_2, RemoteObject, ProtocolTypeTraits<RemoteObject>>(
-                    serializer,
-                    make_span::<7>(rt::literal(b"result\0")),
-                    out_result,
-                );
-                UniquePtrSerializable::assign_move::<(), ()>(
+                ObjectSerializer::add_field::<
+                    unique_ptr<RemoteObject, default_delete<RemoteObject>>,
+                    RemoteObject,
+                    ProtocolTypeTraits<RemoteObject>,
+                >(serializer, make_span::<7>(rt::literal(b"result\0")), out_result);
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2019,8 +2012,8 @@ impl DomainDispatcherImpl {
     pub unsafe fn get_sampling_profile(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        rt::scoped!(UniquePtrSamplingHeapProfile, out_profile = UniquePtrSamplingHeapProfile::new());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>, out_profile = unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::get_sampling_profile(
             response,
@@ -2033,29 +2026,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field::<
-                    UniquePtrSamplingHeapProfile,
+                    unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>,
                     SamplingHeapProfile,
                     ProtocolTypeTraits<SamplingHeapProfile>,
                 >(serializer, make_span::<8>(rt::literal(b"profile\0")), out_profile);
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2086,7 +2079,7 @@ impl StartSamplingParams {
             DeserializerDescriptor::construct(
                 START_SAMPLING_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 START_SAMPLING_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 4]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(START_SAMPLING_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             START_SAMPLING_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2094,12 +2087,7 @@ impl StartSamplingParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for StartSamplingParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        StartSamplingParams::deserializer_descriptor()
-    }
-}
+rt::forward!(StartSamplingParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static START_SAMPLING_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> =
     rt::Const::new([
@@ -2229,19 +2217,17 @@ impl DomainDispatcherImpl {
     pub unsafe fn start_sampling(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = StartSamplingParams::new();
         if !DeserializableProtocolObject::<StartSamplingParams>::deserialize_with_value(deserializer, &raw mut params) {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::start_sampling(
             response,
@@ -2261,7 +2247,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2283,7 +2271,7 @@ impl StartTrackingHeapObjectsParams {
                 START_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 START_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()
                     as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 1]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(START_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             START_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2291,12 +2279,7 @@ impl StartTrackingHeapObjectsParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for StartTrackingHeapObjectsParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        StartTrackingHeapObjectsParams::deserializer_descriptor()
-    }
-}
+rt::forward!(StartTrackingHeapObjectsParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static START_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 1],
@@ -2337,12 +2320,10 @@ impl DomainDispatcherImpl {
     pub unsafe fn start_tracking_heap_objects(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = StartTrackingHeapObjectsParams::new();
         if !DeserializableProtocolObject::<StartTrackingHeapObjectsParams>::deserialize_with_value(
@@ -2352,7 +2333,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::start_tracking_heap_objects(
             response,
@@ -2369,7 +2350,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2377,8 +2360,8 @@ impl DomainDispatcherImpl {
     pub unsafe fn stop_sampling(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         // Declare output parameters.
-        rt::scoped!(UniquePtrSamplingHeapProfile, out_profile = UniquePtrSamplingHeapProfile::new());
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>, out_profile = unique_ptr::<SamplingHeapProfile, default_delete<SamplingHeapProfile>>::new());
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::stop_sampling(
             response,
@@ -2391,29 +2374,29 @@ impl DomainDispatcherImpl {
             return;
         }
         if !WeakPtr::get(weak.arrow()).is_null() {
-            rt::scoped!(UniquePtrSerializable, result = UniquePtrSerializable::new());
+            rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, result = unique_ptr::<Serializable, default_delete<Serializable>>::new());
             if DispatchResponse::is_success(response) {
                 rt::object!(serializer = ObjectSerializer::construct());
                 ObjectSerializer::add_field::<
-                    UniquePtrSamplingHeapProfile,
+                    unique_ptr<SamplingHeapProfile, default_delete<SamplingHeapProfile>>,
                     SamplingHeapProfile,
                     ProtocolTypeTraits<SamplingHeapProfile>,
                 >(serializer, make_span::<8>(rt::literal(b"profile\0")), out_profile);
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
                     &mut rt::scoped(ObjectSerializer::finish(serializer)).0,
                 );
             } else {
-                UniquePtrSerializable::assign_move::<(), ()>(
+                unique_ptr::<Serializable, default_delete<Serializable>>::assign_move::<(), (), ()>(
                     &raw mut result,
-                    &mut rt::scoped(Serializable::from(&mut rt::scoped(VectorWasmType::new()).0)).0,
+                    &mut rt::scoped(Serializable::from(&mut rt::scoped(vector::<u8, allocator<u8>>::new()).0)).0,
                 );
             }
             DomainDispatcher::send_response(
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::new_move(&raw mut result),
+                unique_ptr::<Serializable, default_delete<Serializable>>::new_move(&raw mut result),
             );
         }
     }
@@ -2445,7 +2428,7 @@ impl StopTrackingHeapObjectsParams {
                 STOP_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 STOP_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()
                     as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 4]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(STOP_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             STOP_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2453,12 +2436,7 @@ impl StopTrackingHeapObjectsParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for StopTrackingHeapObjectsParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        StopTrackingHeapObjectsParams::deserializer_descriptor()
-    }
-}
+rt::forward!(StopTrackingHeapObjectsParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static STOP_TRACKING_HEAP_OBJECTS_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<
     [DeserializerDescriptorField; 4],
@@ -2587,12 +2565,10 @@ impl DomainDispatcherImpl {
     pub unsafe fn stop_tracking_heap_objects(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = StopTrackingHeapObjectsParams::new();
         if !DeserializableProtocolObject::<StopTrackingHeapObjectsParams>::deserialize_with_value(
@@ -2602,7 +2578,7 @@ impl DomainDispatcherImpl {
             DomainDispatcher::report_invalid_params(this as *mut DomainDispatcher, dispatchable, deserializer);
             return;
         }
-        rt::scoped!(UniquePtrWeakPtr, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
+        rt::scoped!(unique_ptr<WeakPtr, default_delete<WeakPtr>>, weak = DomainDispatcher::weak_ptr(this as *mut DomainDispatcher));
         rt::local!(response, DispatchResponse);
         V8HeapProfilerAgentImpl::stop_tracking_heap_objects(
             response,
@@ -2622,7 +2598,9 @@ impl DomainDispatcherImpl {
                 WeakPtr::get(weak.arrow()),
                 Dispatchable::call_id(dispatchable),
                 response,
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+                unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<
+                    rt::c_void,
+                >()),
             );
         }
     }
@@ -2636,24 +2614,36 @@ pub struct TakeHeapSnapshotCallbackImpl {
 }
 
 impl TakeHeapSnapshotCallbackImpl {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DomainDispatcherCallback::destroy(&raw mut (*this).base_callback);
-        TakeHeapSnapshotCallback::destroy(this as *mut TakeHeapSnapshotCallback);
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const TakeHeapSnapshotCallbackImplVtable)).delete)(this)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut backend_impl: UniquePtrWeakPtr, dispatchable: *mut Dispatchable) {
+    pub unsafe fn destroy(this: *mut Self) {
+        DomainDispatcherCallback::destroy(rt::base_after::<TakeHeapSnapshotCallback, _, _>(this));
+        TakeHeapSnapshotCallback::destroy(this as *mut TakeHeapSnapshotCallback);
+    }
+}
+
+rt::forward!(TakeHeapSnapshotCallbackImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TakeHeapSnapshotCallbackImpl {
+    #[inline]
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut backend_impl: unique_ptr<WeakPtr, default_delete<WeakPtr>>,
+        dispatchable: *mut Dispatchable,
+    ) {
         let _backend_impl = rt::guard(&raw mut backend_impl);
         *(this as *mut TakeHeapSnapshotCallback) = TakeHeapSnapshotCallback::new();
         DomainDispatcherCallback::construct(
-            &raw mut (*this).base_callback,
-            UniquePtrWeakPtr::new_move(&raw mut backend_impl),
+            rt::base_after::<TakeHeapSnapshotCallback, _, _>(this),
+            unique_ptr::<WeakPtr, default_delete<WeakPtr>>::new_move(&raw mut backend_impl),
             dispatchable,
         );
-        (*this).base_take_heap_snapshot_callback.vptr =
-            &raw const TAKE_HEAP_SNAPSHOT_CALLBACK_IMPL_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_callback.vptr = &raw const TAKE_HEAP_SNAPSHOT_CALLBACK_IMPL_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base_take_heap_snapshot_callback.vptr = rt::table!(TAKE_HEAP_SNAPSHOT_CALLBACK_IMPL_VTABLE);
+        (*this).base_callback.vptr = rt::table!(TAKE_HEAP_SNAPSHOT_CALLBACK_IMPL_VTABLE, 1);
     }
 
     #[inline]
@@ -2662,7 +2652,7 @@ impl TakeHeapSnapshotCallbackImpl {
         {
             rt::temp!(t, DispatchResponse);
             DomainDispatcherCallback::send_if_active(
-                &raw mut (*this).base_callback,
+                rt::base_after::<TakeHeapSnapshotCallback, _, _>(this),
                 ObjectSerializer::finish(serializer),
                 {
                     DispatchResponse::success(t.p());
@@ -2674,14 +2664,16 @@ impl TakeHeapSnapshotCallbackImpl {
 
     #[inline]
     pub unsafe fn fall_through(this: *mut Self) {
-        DomainDispatcherCallback::fall_through_if_active(&raw mut (*this).base_callback);
+        DomainDispatcherCallback::fall_through_if_active(rt::base_after::<TakeHeapSnapshotCallback, _, _>(this));
     }
 
     #[inline]
     pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
         DomainDispatcherCallback::send_if_active(
-            &raw mut (*this).base_callback,
-            UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+            rt::base_after::<TakeHeapSnapshotCallback, _, _>(this),
+            unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(
+                std::ptr::null_mut::<rt::c_void>(),
+            ),
             response,
         );
     }
@@ -2738,12 +2730,7 @@ pub static TAKE_HEAP_SNAPSHOT_CALLBACK_IMPL_VTABLE: rt::Const<(
     },
 ));
 
-impl Construct for TakeHeapSnapshotCallbackImpl {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, backend_impl: UniquePtrWeakPtr, dispatchable: *mut Dispatchable) {
-        TakeHeapSnapshotCallbackImpl::construct(this, backend_impl, dispatchable)
-    }
-}
+rt::forward!(TakeHeapSnapshotCallbackImpl as ConstructWithBackendImpl: construct(this: *mut Self, backend_impl: unique_ptr<WeakPtr, default_delete<WeakPtr>>, dispatchable: *mut Dispatchable) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2770,7 +2757,7 @@ impl TakeHeapSnapshotParams {
             DeserializerDescriptor::construct(
                 TAKE_HEAP_SNAPSHOT_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC.start(),
                 TAKE_HEAP_SNAPSHOT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p() as *const DeserializerDescriptorField,
-                size_of::<[DeserializerDescriptorField; 4]>() / size_of::<DeserializerDescriptorField>(),
+                rt::len(TAKE_HEAP_SNAPSHOT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS.p()),
             );
             TAKE_HEAP_SNAPSHOT_PARAMS_DESERIALIZER_DESCRIPTOR_S_DESC_GUARD.end();
         }
@@ -2778,12 +2765,7 @@ impl TakeHeapSnapshotParams {
     }
 }
 
-impl Debugger::DeserializerDescriptor for TakeHeapSnapshotParams {
-    #[inline(always)]
-    unsafe fn deserializer_descriptor() -> *const DeserializerDescriptor {
-        TakeHeapSnapshotParams::deserializer_descriptor()
-    }
-}
+rt::forward!(TakeHeapSnapshotParams as DeserializerDescriptor_2: deserializer_descriptor() -> *const DeserializerDescriptor = Self::deserializer_descriptor);
 
 pub static TAKE_HEAP_SNAPSHOT_PARAMS_DESERIALIZER_DESCRIPTOR_FIELDS: rt::Const<[DeserializerDescriptorField; 4]> =
     rt::Const::new([
@@ -2918,12 +2900,10 @@ impl DomainDispatcherImpl {
     pub unsafe fn take_heap_snapshot(this: *mut Self, dispatchable: *mut Dispatchable) {
         // Prepare input parameters.
         rt::local!(deserializer, DeserializerState);
-        {
-            rt::temp!(t, UniquePtrDeferredMessage);
-            *t.p() = DeferredMessage::from_span(Dispatchable::params(dispatchable));
-            let object = (*t.live()).arrow() as *const DeferredMessage;
-            ((**(object as *const *const DeferredMessageVtable)).make_deserializer)(deserializer, object);
-        }
+        DeferredMessage::make_deserializer(
+            deserializer,
+            rt::scoped(DeferredMessage::from_span(Dispatchable::params(dispatchable))).0.arrow(),
+        );
         let _deserializer = rt::guard(deserializer);
         let mut params = TakeHeapSnapshotParams::new();
         if !DeserializableProtocolObject::<TakeHeapSnapshotParams>::deserialize_with_value(
@@ -2939,8 +2919,8 @@ impl DomainDispatcherImpl {
             params.treat_global_objects_as_roots,
             params.capture_numeric_value,
             params.expose_internals,
-            UniquePtrTakeHeapSnapshotCallback::from_unique_ptr::<
-                UniquePtrTakeHeapSnapshotCallbackImpl,
+            unique_ptr::<TakeHeapSnapshotCallback, default_delete<TakeHeapSnapshotCallback>>::from_unique_ptr::<
+                unique_ptr<TakeHeapSnapshotCallbackImpl, default_delete<TakeHeapSnapshotCallbackImpl>>,
                 TakeHeapSnapshotCallbackImpl,
             >(
                 &mut rt::scoped(make_unique_with_args_dispatchable::<TakeHeapSnapshotCallbackImpl>(
@@ -2955,49 +2935,35 @@ impl DomainDispatcherImpl {
 
 /// This helper method (with a static map of redirects) is used from Dispatcher::wire
 /// immediately below.
-pub unsafe fn sorted_redirects() -> *const VectorU8SpanPairAllocatorU8 {
+pub unsafe fn sorted_redirects() -> *const vector<PairU8SpanU8, allocator<PairU8SpanU8>> {
     if SORTED_REDIRECTS_REDIRECTS_GUARD.begin() {
-        *SORTED_REDIRECTS_REDIRECTS.p() = SortedRedirectsClosure::call(&SortedRedirectsClosure { _empty: 0 });
+        let redirects = rt::new_at(
+            rt::operator_new(size_of::<vector<PairU8SpanU8, allocator<PairU8SpanU8>>>())
+                as *mut vector<PairU8SpanU8, allocator<PairU8SpanU8>>,
+            vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::new(),
+        );
+        *SORTED_REDIRECTS_REDIRECTS.p() = redirects;
         SORTED_REDIRECTS_REDIRECTS_GUARD.end();
     }
     *SORTED_REDIRECTS_REDIRECTS.p()
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SortedRedirectsClosure {
-    pub _empty: u8,
-}
-
-pub static SORTED_REDIRECTS_REDIRECTS: rt::Global<*mut VectorU8SpanPairAllocatorU8> = rt::Global::zeroed();
+pub static SORTED_REDIRECTS_REDIRECTS: rt::Global<*mut vector<PairU8SpanU8, allocator<PairU8SpanU8>>> =
+    rt::Global::zeroed();
 
 pub static SORTED_REDIRECTS_REDIRECTS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
-impl SortedRedirectsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> *mut VectorU8SpanPairAllocatorU8 {
-        let redirects = rt::new_at(
-            rt::operator_new(size_of::<VectorU8SpanPairAllocatorU8>()) as *mut VectorU8SpanPairAllocatorU8,
-            VectorU8SpanPairAllocatorU8::new(),
-        );
-        redirects
-    }
-}
-
 impl Dispatcher {
     pub unsafe fn wire(uber: *mut UberDispatcher, backend: *mut Backend) {
-        rt::scoped!(
-            UniquePtrDomainDispatcherImpl_3,
-            dispatcher =
-                make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend)
-        );
+        rt::scoped!(unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>, dispatcher = make_unique_frontend_channel::<Backend, DomainDispatcherImpl>(UberDispatcher::channel(uber), backend));
         UberDispatcher::wire_backend(
             uber,
             span_from(c"HeapProfiler".as_ptr()),
             sorted_redirects(),
-            UniquePtrDomainDispatcher::from_unique_ptr::<UniquePtrDomainDispatcherImpl_3, DomainDispatcherImpl>(
-                &raw mut dispatcher,
-            ),
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
+                unique_ptr<DomainDispatcherImpl, default_delete<DomainDispatcherImpl>>,
+                DomainDispatcherImpl,
+            >(&raw mut dispatcher),
         );
     }
 }

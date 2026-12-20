@@ -7,10 +7,11 @@
 use crate::imports::cout;
 use crate::lib::memory::allocator;
 use crate::lib::optional::OptionalI32VectorDictionaryEntry;
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::basic_string;
-use crate::lib::vector::VectorI32Allocator;
+use crate::lib::ostream::ostream;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 use crate::src::base::logging::check_with_msg;
+use crate::test_::unittests::copies::lib::tuple::{TupleI32VectorI32, TupleI32VectorSequenceContainerOfImpl};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_lt_i32, cmp_helper_ne_i8_array,
 };
@@ -18,9 +19,8 @@ use crate::third_party::fuzztest::src::fuzztest::domain_core::{in_range, vector_
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImplI32;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    DefaultRegistrationBase_2, DefaultRegistrationBase_4, RegistrationI32VectorDefaultRegistrationBase,
-    RegistrationI32VectorRegistrationWithDomainsBase, RegistrationStringDefaultRegistrationBaseNoFixtureI8,
-    get_registration,
+    DefaultRegistrationBase1, DefaultRegistrationBaseI32, NoFixture, RegistrationDefaultRegistrationBase,
+    RegistrationI32VectorDefaultRegistrationBase, RegistrationI32VectorRegistrationWithDomainsBase, get_registration,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::ContainerDictionary;
@@ -32,22 +32,32 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 // Demo fuzz tests used to probe-test the FuzzTest and Centipede integration
 // with Clusterfuzz.
 
-pub unsafe fn many_conditions(input: *mut VectorI32Allocator, failure: i32) {
+pub unsafe fn many_conditions(input: *mut vector<i32, allocator<i32>>, failure: i32) {
     let mut i: i32 = 0;
-    if VectorI32Allocator::size(input) > 4 {
-        if *VectorI32Allocator::index(input, 0) >= 1500 && *VectorI32Allocator::index(input, 0) <= 2000 {
+    if vector::<i32, allocator<i32>>::size(input) > 4 {
+        if *vector::<i32, allocator<i32>>::index_mut(input, 0) >= 1500
+            && *vector::<i32, allocator<i32>>::index_mut(input, 0) <= 2000
+        {
             i = i.wrapping_add(1);
         }
-        if *VectorI32Allocator::index(input, 1) >= 250 && *VectorI32Allocator::index(input, 1) <= 500 {
+        if *vector::<i32, allocator<i32>>::index_mut(input, 1) >= 250
+            && *vector::<i32, allocator<i32>>::index_mut(input, 1) <= 500
+        {
             i = i.wrapping_add(1);
         }
-        if *VectorI32Allocator::index(input, 2) >= 200 && *VectorI32Allocator::index(input, 2) <= 250 {
+        if *vector::<i32, allocator<i32>>::index_mut(input, 2) >= 200
+            && *vector::<i32, allocator<i32>>::index_mut(input, 2) <= 250
+        {
             i = i.wrapping_add(1);
         }
-        if *VectorI32Allocator::index(input, 3) >= 150 && *VectorI32Allocator::index(input, 3) <= 200 {
+        if *vector::<i32, allocator<i32>>::index_mut(input, 3) >= 150
+            && *vector::<i32, allocator<i32>>::index_mut(input, 3) <= 200
+        {
             i = i.wrapping_add(1);
         }
-        if *VectorI32Allocator::index(input, 4) >= 3 && *VectorI32Allocator::index(input, 4) <= 20 {
+        if *vector::<i32, allocator<i32>>::index_mut(input, 4) >= 3
+            && *vector::<i32, allocator<i32>>::index_mut(input, 4) <= 20
+        {
             i = i.wrapping_add(1);
         }
     }
@@ -85,7 +95,7 @@ pub unsafe fn many_conditions(input: *mut VectorI32Allocator, failure: i32) {
             3 => {
                 // Fake Heap-buffer-overflow.
                 let adr = rt::new_at(rt::operator_new(size_of::<i32>()) as *mut i32, 3i32);
-                basic_ostream::shl_i32(cout.p(), *adr.add(3));
+                ostream::shl_i32(cout.p(), *adr.add(3));
             }
             _ => {}
         }
@@ -96,58 +106,44 @@ pub static FUZZTEST_REG_SMOKE_TEST_MANY_CONDITIONS: rt::Global<RegistrationToken
 
 pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
     _ = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t, string);
+        rt::temp!(t_6, string);
+        rt::temp!(t_7, string);
         rt::temp!(t_2, RegistrationI32VectorDefaultRegistrationBase);
+        rt::temp!(t_4, InRangeImpl<i32>);
+        rt::temp!(t_3, SequenceContainerOfImplI32);
         rt::temp!(t_5, InRangeImpl<i32>);
-        rt::temp!(t_6, SequenceContainerOfImplI32);
-        rt::temp!(t_7, InRangeImpl<i32>);
         rt::temp!(t_8, RegistrationI32VectorRegistrationWithDomainsBase);
         *RegistrationToken::assign_registration_with_domains_base::<
-            *mut VectorI32Allocator,
+            *mut vector<i32, allocator<i32>>,
             i32,
-            VectorI32Allocator,
-            i32,
-            i32,
-            InRangeImpl<i32>,
+            TupleI32VectorI32,
         >(&mut RegistrationToken { _empty: 0 }, {
-            RegistrationI32VectorDefaultRegistrationBase::with_domains_move_2::<
+            RegistrationI32VectorDefaultRegistrationBase::with_domains_move::<
+                TupleI32VectorI32,
                 SequenceContainerOfImplI32,
                 InRangeImpl<i32>,
-                VectorI32Allocator,
-                i32,
+                TupleI32VectorI32,
+                TupleI32VectorSequenceContainerOfImpl,
             >(
                 t_8.p(),
                 {
-                    get_registration::<
-                        unsafe fn(*mut VectorI32Allocator, i32),
-                        DefaultRegistrationBase_4<VectorI32Allocator, i32>,
-                    >(
+                    get_registration::<unsafe fn(*mut vector<i32, allocator<i32>>, i32), DefaultRegistrationBaseI32>(
                         t_2.p(),
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                c"SmokeTest".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                            *t.p() = string::with_s(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t.live()
                         },
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"ManyConditions".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
+                            *t_6.p() = string::with_s(c"ManyConditions".as_ptr(), rt::zeroed!(allocator<i8>));
+                            t_6.live()
                         },
                         {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
+                            *t_7.p() = string::with_s(
                                 c"../../test/unittests/fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
-                            t_4.live()
+                            t_7.live()
                         },
                         64,
                         Some(many_conditions),
@@ -158,18 +154,18 @@ pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
                     vector_of::<
                         i32,
                         InRangeImpl<i32>,
-                        VectorI32Allocator,
-                        ContainerDictionary<VectorI32Allocator>,
+                        vector<i32, allocator<i32>>,
+                        ContainerDictionary<vector<i32, allocator<i32>>>,
                         OptionalI32VectorDictionaryEntry,
-                    >(t_6.p(), {
-                        in_range::<i32>(t_5.p(), 1, 2000);
-                        t_5.live()
+                    >(t_3.p(), {
+                        in_range::<i32>(t_4.p(), 1, 2000);
+                        t_4.live()
                     });
-                    t_6.live()
+                    t_3.live()
                 },
                 {
-                    in_range::<i32>(t_7.p(), 0, 3);
-                    t_7.live()
+                    in_range::<i32>(t_5.p(), 0, 3);
+                    t_5.live()
                 },
             );
             t_8.live()
@@ -177,7 +173,7 @@ pub unsafe fn start_fuzztest_reg_smoke_test_many_conditions() {
     };
 }
 
-pub unsafe fn single_string(input: *mut basic_string<i8>) {
+pub unsafe fn single_string(input: *mut string) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         cmp_helper_ne_i8_array(&raw mut gtest_ar, c"input".as_ptr(), c"\"V8\"".as_ptr(), input, rt::literal(b"V8\0"));
@@ -206,27 +202,23 @@ pub static FUZZTEST_REG_SMOKE_TEST_SINGLE_STRING: rt::Global<RegistrationToken> 
 
 pub unsafe fn start_fuzztest_reg_smoke_test_single_string() {
     _ = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_4, RegistrationStringDefaultRegistrationBaseNoFixtureI8);
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_4, RegistrationDefaultRegistrationBase<NoFixture, Option<unsafe fn(*mut string)>, DefaultRegistrationBase1<string>>);
         *RegistrationToken::assign_string(&mut RegistrationToken { _empty: 0 }, {
-            get_registration::<unsafe fn(*mut basic_string<i8>), DefaultRegistrationBase_2<basic_string<i8>>>(
+            get_registration::<unsafe fn(*mut string), DefaultRegistrationBase1<string>>(
                 t_4.p(),
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 {
-                    <basic_string<i8>>::construct_with_s(t_2.p(), c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t_2.p() = string::with_s(c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
-                    <basic_string<i8>>::construct_with_s(
-                        t_3.p(),
-                        c"../../test/unittests/fuzztest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
+                    *t_3.p() = string::with_s(c"../../test/unittests/fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 70,

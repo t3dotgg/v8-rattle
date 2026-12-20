@@ -7,15 +7,15 @@
 use crate::include::{v8_isolate, v8_object, v8_primitive};
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
-use crate::include::v8_local_handle::{Local, MaybeLocal, New};
+use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_primitive::NewStringType;
 use crate::include::v8_script::Script;
 use crate::include::v8_value::Value;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::api::api::Utils;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::api::api::{New, Utils};
 use crate::src::base::logging::{check, check_eq_2, check_le_2, check_not_null, unimplemented};
 use crate::src::base::vector::ConstVector;
 use crate::src::codegen::assembler::AssemblerOptions;
@@ -46,7 +46,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::Number;
 use crate::src::zone::zone::Zone;
 
 #[repr(C)]
@@ -149,11 +149,11 @@ impl FunctionTester {
         this: *mut Self,
         arg1: DirectHandle<Object>,
         args: DirectHandle<Object>,
+        args_2: DirectHandle<Object>,
         args_3: DirectHandle<Object>,
-        args_4: DirectHandle<Object>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 4] = [arg1, args, args_3, args_4];
+        let mut call_args: [DirectHandle<Object>; 4] = [arg1, args, args_2, args_3];
         Execution::call(
             (*this).isolate,
             DirectHandle::<Object>::from_handle_js_function((*this).function),
@@ -207,15 +207,15 @@ impl FunctionTester {
         this: *mut Self,
         arg1: DirectHandle<SwissNameDictionary>,
         args: DirectHandle<Name>,
-        args_3: DirectHandle<Object>,
-        args_4: Handle<Smi>,
+        args_2: DirectHandle<Object>,
+        args_3: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::from_direct_handle_swiss_name_dictionary(arg1),
             DirectHandle::<Object>::from_direct_handle_name(args),
-            args_3,
-            DirectHandle::<Object>::from_handle_smi(args_4),
+            args_2,
+            DirectHandle::<Object>::from_handle_smi(args_3),
         ];
         Execution::call(
             (*this).isolate,
@@ -233,15 +233,15 @@ impl FunctionTester {
         this: *mut Self,
         arg1: DirectHandle<SwissNameDictionary>,
         args: Handle<Smi>,
-        args_3: DirectHandle<Object>,
-        args_4: Handle<Smi>,
+        args_2: DirectHandle<Object>,
+        args_3: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::from_direct_handle_swiss_name_dictionary(arg1),
             DirectHandle::<Object>::from_handle_smi(args),
-            args_3,
-            DirectHandle::<Object>::from_handle_smi(args_4),
+            args_2,
+            DirectHandle::<Object>::from_handle_smi(args_3),
         ];
         Execution::call(
             (*this).isolate,
@@ -316,15 +316,15 @@ impl FunctionTester {
         this: *mut Self,
         arg1: Handle<Object>,
         args: Handle<Object>,
+        args_2: Handle<Object>,
         args_3: Handle<Object>,
-        args_4: Handle<Object>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
         let mut call_args: [DirectHandle<Object>; 4] = [
             DirectHandle::<Object>::from_handle(arg1),
             DirectHandle::<Object>::from_handle(args),
+            DirectHandle::<Object>::from_handle(args_2),
             DirectHandle::<Object>::from_handle(args_3),
-            DirectHandle::<Object>::from_handle(args_4),
         ];
         Execution::call(
             (*this).isolate,
@@ -488,57 +488,28 @@ impl FunctionTester {
     }
 
     #[inline]
-    pub unsafe fn build_function(ret: *mut basic_string<i8>, this: *mut Self, param_count: i32) {
-        <basic_string<i8>>::construct_with_s(ret, c"(function(".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn build_function(ret: *mut string, this: *mut Self, param_count: i32) {
+        *ret = string::with_s(c"(function(".as_ptr(), rt::zeroed!(allocator<i8>));
         let _function_string = rt::guard(ret);
         if param_count > 0 {
-            <basic_string<i8>>::add_assign_i8(ret, b'a' as i8);
+            string::add_assign_i8(ret, b'a' as i8);
             for i in 1..param_count {
-                <basic_string<i8>>::add_assign_i8(ret, b',' as i8);
-                <basic_string<i8>>::add_assign_i8(ret, (b'a' as i32).wrapping_add(i) as i8);
+                string::add_assign_i8(ret, b',' as i8);
+                string::add_assign_i8(ret, (b'a' as i32).wrapping_add(i) as i8);
             }
         }
-        <basic_string<i8>>::add_assign_2(ret, c"){})".as_ptr());
+        string::add_assign_2(ret, c"){})".as_ptr());
         core::mem::forget(_function_string);
     }
 }
 
+rt::forward!(FunctionTester as Call<DirectHandle<SwissNameDictionary>, DirectHandle<Name>>: call(this: *mut Self, arg1: DirectHandle<SwissNameDictionary>, args: DirectHandle<Name>) -> MaybeHandle<Object> = Self::call_with_arg1::<DirectHandle<SwissNameDictionary>, DirectHandle<Name>, SwissNameDictionary, Name>);
+rt::forward!(FunctionTester as Call<Handle<Object>, Handle<Object>>: call(this: *mut Self, arg1: Handle<Object>, args: Handle<Object>) -> MaybeHandle<Object> = Self::call_with_arg1::<Handle<Object>, Handle<Object>, Object, Object>);
+rt::forward!(FunctionTester as Call<DirectHandle<SwissNameDictionary>, Handle<Smi>>: call(this: *mut Self, arg1: DirectHandle<SwissNameDictionary>, args: Handle<Smi>) -> MaybeHandle<Object> = Self::call_with_arg1_smi_swiss_name_dictionary);
+rt::forward!(FunctionTester as Call<Handle<Code>, Handle<FixedArray>>: call(this: *mut Self, arg1: Handle<Code>, args: Handle<FixedArray>) -> MaybeHandle<Object> = Self::call_with_arg1_fixed_array);
+
 pub trait Call<Arg1, Args0>: Sized {
     unsafe fn call(this: *mut FunctionTester, arg1: Arg1, args: Args0) -> MaybeHandle<Object>;
-}
-
-impl Call<DirectHandle<SwissNameDictionary>, DirectHandle<Name>> for FunctionTester {
-    #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        arg1: DirectHandle<SwissNameDictionary>,
-        args: DirectHandle<Name>,
-    ) -> MaybeHandle<Object> {
-        FunctionTester::call_with_arg1::<DirectHandle<SwissNameDictionary>, DirectHandle<Name>, SwissNameDictionary, Name>(
-            this, arg1, args,
-        )
-    }
-}
-
-impl Call<Handle<Object>, Handle<Object>> for FunctionTester {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, arg1: Handle<Object>, args: Handle<Object>) -> MaybeHandle<Object> {
-        FunctionTester::call_with_arg1::<Handle<Object>, Handle<Object>, Object, Object>(this, arg1, args)
-    }
-}
-
-impl Call<DirectHandle<SwissNameDictionary>, Handle<Smi>> for FunctionTester {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, arg1: DirectHandle<SwissNameDictionary>, args: Handle<Smi>) -> MaybeHandle<Object> {
-        FunctionTester::call_with_arg1_smi_swiss_name_dictionary(this, arg1, args)
-    }
-}
-
-impl Call<Handle<Code>, Handle<FixedArray>> for FunctionTester {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, arg1: Handle<Code>, args: Handle<FixedArray>) -> MaybeHandle<Object> {
-        FunctionTester::call_with_arg1_fixed_array(this, arg1, args)
-    }
 }
 
 pub unsafe fn compile_run(isolate: *mut Isolate, source: *const i8) -> Local<Value> {
@@ -571,9 +542,9 @@ impl FunctionTester {
     pub unsafe fn construct_with_graph(this: *mut Self, isolate: *mut Isolate, graph: *mut TFGraph, param_count: i32) {
         (*this).isolate = isolate;
         (*this).function = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             Self::build_function(t.p(), this, param_count);
-            Self::new_function(this, <basic_string<i8>>::c_str(t.live()))
+            Self::new_function(this, string::c_str(t.live()))
         };
         (*this).flags = 0;
         Self::compile_graph(this, graph);
@@ -590,10 +561,10 @@ impl FunctionTester {
     ) {
         (*this).isolate = isolate;
         (*this).function = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
             Self::build_function(t.p(), this, param_count);
-            Self::new_function(this, <basic_string<i8>>::c_str(t.live()))
+            Self::new_function(this, string::c_str(t.live()))
         };
         (*this).flags = 0;
         check_le_2!(0, param_count, c"0 <= param_count");
@@ -687,14 +658,11 @@ impl FunctionTester {
     }
 
     pub unsafe fn new_string(this: *mut Self, string: *const i8) -> Handle<String> {
-        Factory::internalize_utf8_string(
-            Isolate::factory((*this).isolate),
-            basic_string_view::<i8, CharTraitsI8>::from_s(string),
-        )
+        Factory::internalize_utf8_string(Isolate::factory((*this).isolate), string_view::from_s(string))
     }
 
     pub unsafe fn new_number(this: *mut Self, value: f64) -> Handle<Object> {
-        Handle::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+        Handle::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             value,
         ))

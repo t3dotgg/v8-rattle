@@ -6,34 +6,32 @@
 
 use crate::builtin_definitions::builtin;
 use crate::copies::src::base::overflowing_math::negate_with_wraparound;
-use crate::experimental::redline::commands::minimize_command::Call;
-use crate::include::v8_internal::{KB, TRUSTED_POINTER_HANDLE_SHIFT, TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2, TagRange};
+use crate::include::v8_internal::{
+    CppHeapPointerTagRange, KB, TRUSTED_POINTER_HANDLE_SHIFT, TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2,
+};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::algorithm::all_of_u32;
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, memory_order_};
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_79_VALUE, SOURCE_LOCATION_IMPL_855_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_77_VALUE, SOURCE_LOCATION_IMPL_856_VALUE, source_location};
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
-use crate::lib::vector::VectorI32PairAllocatorLabel;
-use crate::opaque::SharedFlagTag;
+use crate::lib::vector::VectorI32PairLabel;
 use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_27, BIT_FIELD_SHIFT_5, BitFieldAddressingMode,
-    BitFieldArchOpcode, BitFieldAtomicMemoryOrder, BitFieldAtomicWidth, BitFieldBool29, BitFieldFlagsCondition,
-    BitFieldFlagsMode, BitFieldI32_0_5_2, BitFieldI32_23_9, BitFieldI32_5_5, BitFieldLaneSize, BitFieldRecordWriteMode,
-    BitFieldVectorLength,
+    AddressingModeField, ArchOpcodeField, AtomicWidthField, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_27,
+    BIT_FIELD_SHIFT_5, BitField, FlagsConditionField, FlagsModeField, LaneSizeField, RecordWriteModeField,
+    VectorLengthField,
 };
 use crate::src::base::build_config::RETURN_ADDRESS_STACK_SLOT_COUNT;
-use crate::src::base::flags::FlagsFooEnum;
+use crate::src::base::flags::Flags;
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::{check, check_le, unimplemented, unreachable, v8_fatal};
 use crate::src::base::macros::{bit_cast, make_uint64};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::Vector;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::assembler::AssemblerBase;
-use crate::src::codegen::atomic_memory_order::atomic_memory_order;
+use crate::src::codegen::atomic_memory_order::{AtomicMemoryOrder, atomic_memory_order};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::codegen::external_reference::ExternalReference;
@@ -116,7 +114,7 @@ use crate::src::sandbox::trusted_pointer_tag::{
 use crate::src::utils::bit_vector::{BitVectorIterator, GrowableBitVector, IteratorBase};
 use crate::src::utils::utils::is_int8;
 use crate::src::wasm::wasm_linkage::{FP_PARAM_REGISTERS, GP_PARAM_REGISTERS};
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::{ConstructWithGen, Zone, ZoneObject};
 use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
 use rt::offset_of;
 
@@ -189,9 +187,9 @@ pub unsafe fn should_align_for_jcc_erratum(instr: *mut Instruction, first_kind: 
     if !CpuFeatures::is_supported(CpuFeature::INTEL_JCC_ERRATUM_MITIGATION) {
         return false;
     }
-    let mode = BitFieldFlagsMode::decode_flags_mode(Instruction::opcode(instr));
+    let mode = FlagsModeField::decode(Instruction::opcode(instr));
     if matches!(mode, FlagsMode::Flags_branch | FlagsMode::Flags_deoptimize) {
-        let condition = BitFieldFlagsCondition::decode_flags_condition(Instruction::opcode(instr));
+        let condition = FlagsConditionField::decode(Instruction::opcode(instr));
         if is_macro_fused(first_kind, get_second_macro_fusion_inst_kind(condition)) {
             return true;
         }
@@ -255,7 +253,7 @@ impl X64OperandConverter {
 
     #[inline]
     pub unsafe fn to_operand(this: *mut Self, op: *mut InstructionOperand, extra: i32) -> Operand {
-        Self::slot_to_operand(this, (*AllocatedOperand::cast(op)).base.index(), extra)
+        Self::slot_to_operand(this, (*AllocatedOperand::cast_mut(op)).base.index(), extra)
     }
 
     #[inline]
@@ -281,12 +279,12 @@ impl X64OperandConverter {
 
     #[inline]
     pub unsafe fn scale_for(one: AddressingMode, mode: AddressingMode) -> ScaleFactor {
-        const { assert!(0 == ScaleFactor::times_1 as i32) };
-        const { assert!(1 == ScaleFactor::times_2 as i32) };
-        const { assert!(2 == ScaleFactor::times_4 as i32) };
-        const { assert!(3 == ScaleFactor::times_8 as i32) };
+        const { assert!(0 == ScaleFactor::Times1 as i32) };
+        const { assert!(1 == ScaleFactor::Times2 as i32) };
+        const { assert!(2 == ScaleFactor::Times4 as i32) };
+        const { assert!(3 == ScaleFactor::Times8 as i32) };
         let scale = mode as i32 - one as i32;
-        ScaleFactor::scale_factor(scale as i8)
+        ScaleFactor::from_raw(scale as i8)
     }
 
     #[inline]
@@ -400,7 +398,7 @@ impl X64OperandConverter {
                 let base = PTR_COMPR_CAGE_BASE_REGISTER;
                 let a = Self::next_offset(offset);
                 let index = (*this).base.input_register(a);
-                let scale = ScaleFactor::times_1;
+                let scale = ScaleFactor::Times1;
                 let disp: i32 = 0;
                 {
                     rt::local!(v = Operand::construct_with_index(base, index, scale, disp));
@@ -411,7 +409,7 @@ impl X64OperandConverter {
                 let base = PTR_COMPR_CAGE_BASE_REGISTER;
                 let a = Self::next_offset(offset);
                 let index = (*this).base.input_register(a);
-                let scale = ScaleFactor::times_1;
+                let scale = ScaleFactor::Times1;
                 let disp = InstructionOperandConverter::input_int32(
                     this as *mut InstructionOperandConverter,
                     Self::next_offset(offset),
@@ -429,7 +427,7 @@ impl X64OperandConverter {
     pub unsafe fn memory_operand(this: *mut Self, offset: *mut usize) -> Operand {
         Self::memory_operand_addressing_mode(
             this,
-            BitFieldAddressingMode::decode_addressing_mode(Instruction::opcode((*this).base.instr)),
+            AddressingModeField::decode(Instruction::opcode((*this).base.instr)),
             offset,
         )
     }
@@ -518,7 +516,7 @@ impl OutOfLineLoadFloat32NaN {
     #[inline]
     pub unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const OUT_OF_LINE_LOAD_FLOAT32_NAN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_LOAD_FLOAT32_NAN_VTABLE);
         (*this).result = result;
     }
 
@@ -559,16 +557,7 @@ pub static OUT_OF_LINE_LOAD_FLOAT32_NAN_VTABLE: rt::Const<(rt::VTable<OutOfLineL
         },
     },));
 
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister);
-}
-
-impl Construct for OutOfLineLoadFloat32NaN {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) {
-        OutOfLineLoadFloat32NaN::construct(this, gen_, result)
-    }
-}
+rt::forward!(OutOfLineLoadFloat32NaN as ConstructWithGen: construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -584,7 +573,7 @@ impl OutOfLineLoadFloat64NaN {
     #[inline]
     pub unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const OUT_OF_LINE_LOAD_FLOAT64_NAN_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_LOAD_FLOAT64_NAN_VTABLE);
         (*this).result = result;
     }
 
@@ -625,12 +614,7 @@ pub static OUT_OF_LINE_LOAD_FLOAT64_NAN_VTABLE: rt::Const<(rt::VTable<OutOfLineL
         },
     },));
 
-impl Construct for OutOfLineLoadFloat64NaN {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) {
-        OutOfLineLoadFloat64NaN::construct(this, gen_, result)
-    }
-}
+rt::forward!(OutOfLineLoadFloat64NaN as ConstructWithGen: construct(this: *mut Self, gen_: *mut CodeGenerator, result: XMMRegister) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -660,7 +644,7 @@ impl OutOfLineTruncateDoubleToI {
         unwinding_info_writer: *mut UnwindingInfoWriter,
     ) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const OUT_OF_LINE_TRUNCATE_DOUBLE_TO_I_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_TRUNCATE_DOUBLE_TO_I_VTABLE);
         (*this).result = result;
         (*this).input = input;
         (*this).stub_mode = stub_mode;
@@ -788,7 +772,7 @@ impl OutOfLineRecordWrite {
         trusted_pointer_tag: TrustedPointerTag,
     ) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const OUT_OF_LINE_RECORD_WRITE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_RECORD_WRITE_VTABLE);
         (*this).object = object;
         (*this).operand = operand;
         (*this).value = value;
@@ -820,7 +804,7 @@ impl OutOfLineRecordWrite {
                 (*this).value,
                 (*this).scratch0,
                 MemoryChunk::POINTERS_TO_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                Condition::zero,
+                Condition::ZERO,
                 OutOfLineCode::exit(this as *mut OutOfLineCode),
                 LabelDistance::Far,
             );
@@ -933,7 +917,7 @@ impl OutOfLineVerifySkippedWriteBarrier {
         scratch: Register,
     ) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const OUT_OF_LINE_VERIFY_SKIPPED_WRITE_BARRIER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_VERIFY_SKIPPED_WRITE_BARRIER_VTABLE);
         (*this).object = object;
         (*this).value = value;
         (*this).scratch = scratch;
@@ -1014,8 +998,7 @@ impl OutOfLineVerifySkippedTrustedWriteBarrier {
     #[inline]
     pub unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, object: Register, value: Register) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr =
-            &raw const OUT_OF_LINE_VERIFY_SKIPPED_TRUSTED_WRITE_BARRIER_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(OUT_OF_LINE_VERIFY_SKIPPED_TRUSTED_WRITE_BARRIER_VTABLE);
         (*this).object = object;
         (*this).value = value;
         (*this).zone = CodeGenerator::zone(gen_);
@@ -1136,10 +1119,6 @@ pub unsafe fn emit_store<const ORDER: u32>(
     store_instr_offset
 }
 
-pub trait EmitStore<T, const ORDER: u32>: Sized {
-    unsafe fn emit_store(masm: *mut MacroAssembler, operand: Operand, value: T, rep: MachineRepresentation) -> i32;
-}
-
 impl<const ORDER: u32> EmitStore<Register, ORDER> for *mut MacroAssembler {
     #[inline(always)]
     unsafe fn emit_store(masm: Self, operand: Operand, value: Register, rep: MachineRepresentation) -> i32 {
@@ -1177,12 +1156,7 @@ pub unsafe fn emit_store_immediate(
     store_instr_offset
 }
 
-impl EmitStore<Immediate, 0> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn emit_store(masm: Self, operand: Operand, value: Immediate, rep: MachineRepresentation) -> i32 {
-        emit_store_immediate(masm, operand, value, rep)
-    }
-}
+rt::forward!(*mut MacroAssembler as EmitStore<Immediate, { memory_order_::RELAXED }>: emit_store(masm: Self, operand: Operand, value: Immediate, rep: MachineRepresentation) -> i32 = emit_store_immediate);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1199,7 +1173,7 @@ impl WasmOutOfLineTrap {
     #[inline]
     pub unsafe fn construct(this: *mut Self, gen_: *mut CodeGenerator, instr: *mut Instruction) {
         OutOfLineCode::construct(this as *mut OutOfLineCode, gen_);
-        (*this).base.vptr = &raw const WASM_OUT_OF_LINE_TRAP_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(WASM_OUT_OF_LINE_TRAP_VTABLE);
         (*this).gen_ = gen_;
         (*this).instr = instr;
     }
@@ -1269,6 +1243,10 @@ pub unsafe fn record_trap_info_if_needed(
     }
 }
 
+pub trait EmitStore<T, const ORDER: u32>: Sized {
+    unsafe fn emit_store(masm: *mut MacroAssembler, operand: Operand, value: T, rep: MachineRepresentation) -> i32;
+}
+
 pub unsafe fn emit_tsan_aware_store<ValueT: Copy, const ORDER: u32>(
     zone: *mut Zone,
     codegen: *mut CodeGenerator,
@@ -1301,15 +1279,45 @@ pub unsafe fn emit_tsan_aware_store_register(
     mut order: optional<u8>,
 ) {
     if !order.base.base.base.base.base.has_value() {
-        emit_tsan_aware_store::<Register, 0>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
+            zone,
+            codegen,
+            masm,
+            operand,
+            value,
+            i,
+            stub_call_mode,
+            rep,
+            instr,
+        );
         return;
     }
     match *optional::<u8>::value_mut(&raw mut order) {
         atomic_memory_order::ACQ_REL => {
-            emit_tsan_aware_store::<Register, 3>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+            emit_tsan_aware_store::<Register, { memory_order_::RELEASE }>(
+                zone,
+                codegen,
+                masm,
+                operand,
+                value,
+                i,
+                stub_call_mode,
+                rep,
+                instr,
+            );
         }
         atomic_memory_order::SEQ_CST => {
-            emit_tsan_aware_store::<Register, 5>(zone, codegen, masm, operand, value, i, stub_call_mode, rep, instr);
+            emit_tsan_aware_store::<Register, { memory_order_::SEQ_CST }>(
+                zone,
+                codegen,
+                masm,
+                operand,
+                value,
+                i,
+                stub_call_mode,
+                rep,
+                instr,
+            );
         }
         _ => {
             unreachable!();
@@ -1359,8 +1367,18 @@ macro_rules! assemble_atomic_store {
                 &raw mut $i,
                 1,
             );
-        let $order = crate::src::base::bit_field::BitFieldAtomicMemoryOrder::decode_u32_2::<
-            { crate::src::base::bit_field::BitFieldAtomicMemoryOrder::MASK_ATOMIC_MEMORY_ORDER },
+        let $order = <crate::src::base::bit_field::BitField<
+            crate::src::codegen::atomic_memory_order::AtomicMemoryOrder,
+            27,
+            1,
+        >>::decode::<
+            {
+                <crate::src::base::bit_field::BitField<
+                    crate::src::codegen::atomic_memory_order::AtomicMemoryOrder,
+                    27,
+                    1,
+                >>::MASK_ATOMIC_MEMORY_ORDER
+            },
             { crate::src::base::bit_field::BIT_FIELD_SHIFT_27 },
         >(crate::src::compiler::backend::instruction::Instruction::opcode($instr));
         crate::src::compiler::backend::x64::code_generator_x64::emit_tsan_aware_store_register(
@@ -1453,11 +1471,7 @@ pub unsafe fn setup_simd256_immediate_in_register(
     reg: YMMRegister,
     scratch: XMMRegister,
 ) {
-    let is_splat = all_of_u32::<SetupSimd256ImmediateInRegisterClosure>(
-        imms,
-        imms.add(8),
-        SetupSimd256ImmediateInRegisterClosure { imms },
-    );
+    let is_splat = all_of_u32(imms, imms.add(8), move |v: u32| v == *imms.add(0));
     if is_splat {
         MacroAssembler::move_xmm_register_u32(assembler, scratch, *imms.add(0));
         Assembler::vpbroadcastd::<XMMRegister>(assembler as *mut Assembler, reg, scratch);
@@ -1478,22 +1492,6 @@ pub unsafe fn setup_simd256_immediate_in_register(
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SetupSimd256ImmediateInRegisterClosure {
-    pub imms: *mut u32,
-}
-
-impl SetupSimd256ImmediateInRegisterClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: u32) -> bool { v == *(*this).imms.add(0) }
-}
-
-impl Call<u32, bool, 0, (), 0> for SetupSimd256ImmediateInRegisterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, v: u32) -> bool { SetupSimd256ImmediateInRegisterClosure::call(this, v) }
-}
-
 impl CodeGenerator {
     /// Called before a tail call |instr|'s gap moves are assembled and allows
     /// gap-specific pre-processing, e.g. adjustment of the sp for tail calls that
@@ -1503,12 +1501,12 @@ impl CodeGenerator {
         instr: *mut Instruction,
         first_unused_slot_offset: i32,
     ) {
-        let flags = FlagsFooEnum::with_mask(Self::IMMEDIATE_PUSH | Self::SCALAR_PUSH);
+        let flags = Flags::<u32, u32, u32>::with_mask(Self::IMMEDIATE_PUSH | Self::SCALAR_PUSH);
         let mut pushes = ZoneVector::<*mut MoveOperands>::new(Self::zone(this));
         Self::get_push_compatible_moves(instr, flags, &raw mut pushes);
         if !ZoneVector::<*mut MoveOperands>::empty(&raw const pushes)
             && LocationOperand::cast_instruction_operand(MoveOperands::destination_mut(
-                *ZoneVector::<*mut MoveOperands>::back(&raw mut pushes),
+                *ZoneVector::<*mut MoveOperands>::back_mut(&raw mut pushes),
             ))
             .index()
             .wrapping_add(1)
@@ -1516,8 +1514,8 @@ impl CodeGenerator {
         {
             let mut g = X64OperandConverter::new(this, instr);
             for move_ in rt::values(
-                ZoneVector::<*mut MoveOperands>::begin(&raw mut pushes),
-                ZoneVector::<*mut MoveOperands>::end(&raw mut pushes),
+                ZoneVector::<*mut MoveOperands>::begin_mut(&raw mut pushes),
+                ZoneVector::<*mut MoveOperands>::end_mut(&raw mut pushes),
             ) {
                 let destination_location =
                     LocationOperand::cast_instruction_operand(MoveOperands::destination_mut(move_));
@@ -1634,9 +1632,9 @@ impl CodeGenerator {
 
 pub unsafe fn should_clear_output_register_before_instruction(g: *mut CodeGenerator, instr: *mut Instruction) -> bool {
     let i = X64OperandConverter::new(g, instr);
-    let mode = BitFieldFlagsMode::decode_flags_mode(Instruction::opcode(instr));
+    let mode = FlagsModeField::decode(Instruction::opcode(instr));
     if matches!(mode, FlagsMode::Flags_set) {
-        let condition = BitFieldFlagsCondition::decode_flags_condition(Instruction::opcode(instr));
+        let condition = FlagsConditionField::decode(Instruction::opcode(instr));
         if !matches!(condition, FlagsCondition::UnorderedEqual | FlagsCondition::UnorderedNotEqual) {
             let reg = i.base.output_register(Instruction::output_count(instr).wrapping_sub(1));
             // Do not clear output register when it is also input register.
@@ -1667,7 +1665,7 @@ pub unsafe fn make_shared_base_tsan_argument(
     instr: *mut Instruction,
     i: *mut X64OperandConverter,
 ) -> optional<SharedBaseTsanArgument> {
-    if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&Instruction::shared_base(instr)) {
+    if !*SharedFlag::to_bool(&Instruction::shared_base(instr)) {
         return optional::new();
     }
     // For those two modes, the cage base is used as a base for the load, and the
@@ -1692,7 +1690,7 @@ impl CodeGenerator {
     pub unsafe fn assemble_arch_instruction(this: *mut Self, instr: *mut Instruction) -> CodeGenResult {
         let mut i = X64OperandConverter::new(this, instr);
         let opcode = Instruction::opcode(instr);
-        let arch_opcode = BitFieldArchOpcode::decode_arch_opcode(opcode);
+        let arch_opcode = ArchOpcodeField::decode(opcode);
         if !use_apx_setzucc() {
             if should_clear_output_register_before_instruction(this, instr) {
                 // Transform setcc + movzxbl into xorl + setcc to avoid register stall and
@@ -1899,15 +1897,15 @@ impl CodeGenerator {
             ArchOpcode::ArchPrepareCallCFunction => {
                 // Frame alignment requires using FP-relative frame addressing.
                 FrameAccessState::set_frame_access_to_fp(Self::frame_access_state(this));
-                let num_parameters = BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let num_parameters = <BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr));
                 MacroAssembler::prepare_call_c_function(Self::masm(this), num_parameters);
             }
             ArchOpcode::ArchSaveCallerRegisters => {
-                (*this).fp_mode = SaveFPRegsMode::save_fp_regs_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                (*this).fp_mode = SaveFPRegsMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)));
                 // RETURN_REGISTER0 should have been saved before entering the stub.
@@ -1929,12 +1927,14 @@ impl CodeGenerator {
                     &raw mut i.base,
                     Instruction::input_count(instr).wrapping_sub(1),
                 );
-                let num_gp_parameters = BitFieldI32_0_5_2::decode_u32::<
-                    { BitFieldI32_0_5_2::MASK_I32 },
+                let num_gp_parameters = <BitField<i32, 0, 5>>::decode::<
+                    { <BitField<i32, 0, 5>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_0 },
                 >(param_counts);
-                let num_fp_parameters =
-                    BitFieldI32_5_5::decode_u32::<{ BitFieldI32_5_5::MASK_I32 }, { BIT_FIELD_SHIFT_5 }>(param_counts);
+                let num_fp_parameters = <BitField<i32, 5, 5>>::decode::<
+                    { <BitField<i32, 5, 5>>::MASK_I32 },
+                    { BIT_FIELD_SHIFT_5 },
+                >(param_counts);
                 let mut return_location = Label::new();
                 let mut set_isolate_data_slots = SetIsolateDataSlots::Yes;
                 if CallDescriptor::is_wasm_capi_function(Linkage::get_incoming_descriptor(Self::linkage(this))) {
@@ -1983,7 +1983,7 @@ impl CodeGenerator {
                 };
                 Self::record_safepoint(this, Instruction::reference_map(instr), pc_offset);
                 if Instruction::has_call_descriptor_flag(instr, CallDescriptorFlag::HasExceptionHandler) {
-                    ZoneVector::<CodeGeneratorHandlerInfo>::push_back_move(
+                    ZoneVector::<CodeGeneratorHandlerInfo>::push_back(
                         &raw mut (*this).handlers,
                         &mut CodeGeneratorHandlerInfo { handler: std::ptr::null_mut::<Label>(), pc_offset },
                     );
@@ -2025,10 +2025,9 @@ impl CodeGenerator {
             ArchOpcode::ArchComment => {
                 AssemblerBase::record_comment(
                     Self::masm(this) as *mut AssemblerBase,
-                    basic_string_view::<i8, CharTraitsI8>::from_s(InstructionOperandConverter::input_int64(
-                        &raw mut i.base,
-                        0,
-                    ) as usize as *const i8),
+                    string_view::from_s(
+                        InstructionOperandConverter::input_int64(&raw mut i.base, 0) as usize as *const i8
+                    ),
                     SourceLocation::new(),
                 );
             }
@@ -2182,7 +2181,7 @@ impl CodeGenerator {
                 Assembler::cmpq::<Register, Immediate>(Self::masm(this) as *mut Assembler, result, Immediate::new(1));
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::overflow,
+                    Condition::Overflow,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
@@ -2193,7 +2192,7 @@ impl CodeGenerator {
             ArchOpcode::ArchStoreWithWriteBarrier | ArchOpcode::ArchAtomicStoreWithWriteBarrier => {
                 // {emit_tsan_aware_store} calls record_trap_info_if_needed. No need to do it
                 // here.
-                let mode = BitFieldRecordWriteMode::decode_record_write_mode(Instruction::opcode(instr));
+                let mode = RecordWriteModeField::decode(Instruction::opcode(instr));
                 // Indirect pointer writes must use a different opcode.
                 let object = i.base.input_register(0);
                 let mut index: usize = 0;
@@ -2205,7 +2204,7 @@ impl CodeGenerator {
                     // Checking that |value| is not a cleared weakref: our write barrier
                     // does not support that for now.
                     MacroAssembler::cmp(Self::masm(this), value, CLEARED_WEAK_HEAP_OBJECT_LOWER32 as i32);
-                    MacroAssembler::check(Self::masm(this), Condition::not_equal, AbortReason::OperandIsCleared);
+                    MacroAssembler::check(Self::masm(this), Condition::NotEqual, AbortReason::OperandIsCleared);
                 }
                 let ool = Zone::make_out_of_line_record_write(
                     Self::zone(this),
@@ -2233,8 +2232,8 @@ impl CodeGenerator {
                         optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT),
                     );
                 } else {
-                    let order = BitFieldAtomicMemoryOrder::decode_u32_2::<
-                        { BitFieldAtomicMemoryOrder::MASK_ATOMIC_MEMORY_ORDER },
+                    let order = <BitField<AtomicMemoryOrder, 27, 1>>::decode::<
+                        { <BitField<AtomicMemoryOrder, 27, 1>>::MASK_ATOMIC_MEMORY_ORDER },
                         { BIT_FIELD_SHIFT_27 },
                     >(Instruction::opcode(instr));
                     emit_tsan_aware_store_register(
@@ -2263,7 +2262,7 @@ impl CodeGenerator {
                     object,
                     scratch0,
                     MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                    Condition::not_zero,
+                    Condition::NOT_ZERO,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
@@ -2277,7 +2276,8 @@ impl CodeGenerator {
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 let value = i.base.input_register(index);
-                if BitFieldBool29::decode::<{ BitFieldBool29::MASK_BOOL }>(Instruction::opcode(instr)) {
+                if <BitField<bool, 29, 1>>::decode::<{ <BitField<bool, 29, 1>>::MASK_BOOL }>(Instruction::opcode(instr))
+                {
                     let is_smi = MacroAssembler::check_smi(Self::masm(this), value);
                     MacroAssembler::check(Self::masm(this), is_smi, AbortReason::TaggedSignedNotSmi);
                 } else {
@@ -2315,8 +2315,8 @@ impl CodeGenerator {
                         optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT),
                     );
                 } else {
-                    let order = BitFieldAtomicMemoryOrder::decode_u32_2::<
-                        { BitFieldAtomicMemoryOrder::MASK_ATOMIC_MEMORY_ORDER },
+                    let order = <BitField<AtomicMemoryOrder, 27, 1>>::decode::<
+                        { <BitField<AtomicMemoryOrder, 27, 1>>::MASK_ATOMIC_MEMORY_ORDER },
                         { BIT_FIELD_SHIFT_27 },
                     >(Instruction::opcode(instr));
                     emit_tsan_aware_store_register(
@@ -2334,7 +2334,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::ArchStoreTrustedWithWriteBarrier => {
-                let mode = BitFieldRecordWriteMode::decode_record_write_mode(Instruction::opcode(instr));
+                let mode = RecordWriteModeField::decode(Instruction::opcode(instr));
                 let object = i.base.input_register(0);
                 let mut index: usize = 0;
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
@@ -2356,7 +2356,7 @@ impl CodeGenerator {
                     Self::determine_stub_call_mode(this),
                     tag,
                 );
-                emit_tsan_aware_store::<Register, 0>(
+                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2389,7 +2389,7 @@ impl CodeGenerator {
                     LabelDistance::Far,
                 );
                 Assembler::bind(Self::masm(this) as *mut Assembler, OutOfLineCode::exit(ool as *mut OutOfLineCode));
-                emit_tsan_aware_store::<Register, 0>(
+                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -2811,8 +2811,8 @@ impl CodeGenerator {
                 let a_high = i.base.input_register(v);
                 let _cmp = cmp_ne_impl_register(a_high, low_out);
                 rt::check!(_cmp, v8_fatal, c"a_high != low_out");
-                let b_high_mode = AddressingMode::addressing_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let b_high_mode = AddressingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u8);
                 if !matches!(b_high_mode, AddressingMode::Mode_None) {
@@ -2907,8 +2907,8 @@ impl CodeGenerator {
                 let a_high = i.base.input_register(v);
                 let _cmp = cmp_ne_impl_register(a_high, low_out);
                 rt::check!(_cmp, v8_fatal, c"a_high != low_out");
-                let b_high_mode = AddressingMode::addressing_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let b_high_mode = AddressingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u8);
                 if !matches!(b_high_mode, AddressingMode::Mode_None) {
@@ -3867,14 +3867,14 @@ impl CodeGenerator {
             ArchOpcode::X64Imul32 => {
                 if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::imull_register_with_ps_register_with_ps(
+                        Assembler::imull_register_with_2_ps_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::imull_register_with_ps_and_ps(
+                        Assembler::imull_register_with_2_ps(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -3898,14 +3898,14 @@ impl CodeGenerator {
             ArchOpcode::X64Imul => {
                 if has_immediate_input(instr, 1) {
                     if has_register_input(instr, 0) {
-                        Assembler::imulq_register_with_ps_register_with_ps(
+                        Assembler::imulq_register_with_2_ps_register(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             i.base.input_register(0),
                             X64OperandConverter::input_immediate(&raw mut i, 1),
                         );
                     } else {
-                        Assembler::imulq_register_with_ps_and_ps(
+                        Assembler::imulq_register_with_2_ps(
                             Self::masm(this) as *mut Assembler,
                             i.base.output_register(0),
                             X64OperandConverter::input_operand(&raw mut i, 0, 0),
@@ -4666,8 +4666,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::SSEFloat32Round => {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 SharedMacroAssemblerBase::roundss::<XMMRegister>(
@@ -4914,7 +4914,7 @@ impl CodeGenerator {
                 }
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     &raw mut mod_loop,
                     LabelDistance::Far,
                 );
@@ -4966,19 +4966,19 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::above,
+                    Condition::Above,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::below,
+                    Condition::Below,
                     &raw mut compare_swap,
                     LabelDistance::Near,
                 );
@@ -4994,7 +4994,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::zero,
+                    Condition::ZERO,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
@@ -5038,19 +5038,19 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::below,
+                    Condition::Below,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::above,
+                    Condition::Above,
                     &raw mut compare_swap,
                     LabelDistance::Near,
                 );
@@ -5079,7 +5079,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::zero,
+                    Condition::ZERO,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
@@ -5123,19 +5123,19 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::above,
+                    Condition::Above,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::below,
+                    Condition::Below,
                     &raw mut compare_swap,
                     LabelDistance::Near,
                 );
@@ -5151,7 +5151,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::zero,
+                    Condition::ZERO,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
@@ -5195,19 +5195,19 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::below,
+                    Condition::Below,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::above,
+                    Condition::Above,
                     &raw mut compare_swap,
                     LabelDistance::Near,
                 );
@@ -5236,7 +5236,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::zero,
+                    Condition::ZERO,
                     &raw mut done_compare,
                     LabelDistance::Near,
                 );
@@ -5273,8 +5273,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::SSEFloat64Round => {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 SharedMacroAssemblerBase::roundsd::<XMMRegister>(
@@ -5417,14 +5417,14 @@ impl CodeGenerator {
                     // If the input is NaN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         &raw mut fail,
                         LabelDistance::Near,
                     );
                     // If the input is INT32_MIN, then the conversion succeeds.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::equal,
+                        Condition::Equal,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -5437,7 +5437,7 @@ impl CodeGenerator {
                     // INT32_MIN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::no_overflow,
+                        Condition::NoOverflow,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -5565,14 +5565,14 @@ impl CodeGenerator {
                     // If the input is NaN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         &raw mut fail,
                         LabelDistance::Near,
                     );
                     // If the input is INT64_MIN, then the conversion succeeds.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::equal,
+                        Condition::Equal,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -5585,7 +5585,7 @@ impl CodeGenerator {
                     // INT64_MIN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::no_overflow,
+                        Condition::NoOverflow,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -5688,14 +5688,14 @@ impl CodeGenerator {
                     // If the input is NaN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         &raw mut fail,
                         LabelDistance::Near,
                     );
                     // If the input is INT64_MIN, then the conversion succeeds.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::equal,
+                        Condition::Equal,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -5708,7 +5708,7 @@ impl CodeGenerator {
                     // INT64_MIN, then the conversion fails.
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::no_overflow,
+                        Condition::NoOverflow,
                         &raw mut done,
                         LabelDistance::Near,
                     );
@@ -6284,8 +6284,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64FAbs => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -6396,8 +6396,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64FNeg => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -6594,7 +6594,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = Immediate::new(InstructionOperandConverter::input_int8(&raw mut i.base, index) as i32);
-                    emit_tsan_aware_store::<Immediate, 0>(
+                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6607,7 +6607,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, 0>(
+                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6740,7 +6740,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = Immediate::new(InstructionOperandConverter::input_int16(&raw mut i.base, index) as i32);
-                    emit_tsan_aware_store::<Immediate, 0>(
+                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6753,7 +6753,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, 0>(
+                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -6811,7 +6811,7 @@ impl CodeGenerator {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
                         let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                        emit_tsan_aware_store::<Immediate, 0>(
+                        emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -6824,7 +6824,7 @@ impl CodeGenerator {
                         );
                     } else {
                         let value = i.base.input_register(index);
-                        emit_tsan_aware_store::<Register, 0>(
+                        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -6873,7 +6873,7 @@ impl CodeGenerator {
                 let table = i.base.input_register(2);
                 let first = InstructionOperandConverter::input_int32(&raw mut i.base, 3) as TrustedPointerTag;
                 let last = InstructionOperandConverter::input_int32(&raw mut i.base, 4) as TrustedPointerTag;
-                let tag_range = TagRange::with_last(first, last);
+                let tag_range = CppHeapPointerTagRange::with_last(first, last);
                 let destination = i.base.output_register(0);
                 let handle = InstructionOperandConverter::temp_register(&raw mut i.base, 0);
                 record_trap_info_if_needed(
@@ -6892,9 +6892,9 @@ impl CodeGenerator {
                     handle,
                     Immediate::new(TRUSTED_POINTER_HANDLE_SHIFT as i32),
                 );
-                const { assert!(TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2 == ScaleFactor::times_8 as i32) };
+                const { assert!(TRUSTED_POINTER_TABLE_ENTRY_SIZE_LOG2 == ScaleFactor::Times8 as i32) };
                 Assembler::movq::<Register, Operand>(Self::masm(this) as *mut Assembler, destination, {
-                    rt::local!(v = Operand::construct_with_index(table, handle, ScaleFactor::times_8, 0));
+                    rt::local!(v = Operand::construct_with_index(table, handle, ScaleFactor::Times8, 0));
                     *v
                 });
                 if is_fast_trusted_pointer_tag_range(tag_range) {
@@ -6930,7 +6930,7 @@ impl CodeGenerator {
                         );
                         Assembler::cmovq(
                             Self::masm(this) as *mut Assembler,
-                            Condition::not_equal,
+                            Condition::NotEqual,
                             destination,
                             SCRATCH_REGISTER,
                         );
@@ -6947,7 +6947,7 @@ impl CodeGenerator {
                         );
                         Assembler::cmovq(
                             Self::masm(this) as *mut Assembler,
-                            Condition::above,
+                            Condition::Above,
                             destination,
                             SCRATCH_REGISTER,
                         );
@@ -7030,7 +7030,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 if has_immediate_input(instr, index) {
                     let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                    emit_tsan_aware_store::<Immediate, 0>(
+                    emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -7043,7 +7043,7 @@ impl CodeGenerator {
                     );
                 } else {
                     let value = i.base.input_register(index);
-                    emit_tsan_aware_store::<Register, 0>(
+                    emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                         Self::zone(this),
                         this,
                         Self::masm(this),
@@ -7077,7 +7077,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 check!(!has_immediate_input(instr, index), c"!HasImmediateInput(instr, index)");
                 let value = i.base.input_register(index);
-                emit_tsan_aware_store::<Register, 0>(
+                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7112,7 +7112,7 @@ impl CodeGenerator {
                 let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                 check!(!has_immediate_input(instr, index), c"!HasImmediateInput(instr, index)");
                 let value = i.base.input_register(index);
-                emit_tsan_aware_store::<Register, 0>(
+                emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                     Self::zone(this),
                     this,
                     Self::masm(this),
@@ -7154,7 +7154,7 @@ impl CodeGenerator {
                     let operand = X64OperandConverter::memory_operand(&raw mut i, &raw mut index);
                     if has_immediate_input(instr, index) {
                         let value = X64OperandConverter::input_immediate(&raw mut i, index);
-                        emit_tsan_aware_store::<Immediate, 0>(
+                        emit_tsan_aware_store::<Immediate, { memory_order_::RELAXED }>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -7167,7 +7167,7 @@ impl CodeGenerator {
                         );
                     } else {
                         let value = i.base.input_register(index);
-                        emit_tsan_aware_store::<Register, 0>(
+                        emit_tsan_aware_store::<Register, { memory_order_::RELAXED }>(
                             Self::zone(this),
                             this,
                             Self::masm(this),
@@ -7372,7 +7372,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Lea32 => {
-                let mode = BitFieldAddressingMode::decode_addressing_mode(Instruction::opcode(instr));
+                let mode = AddressingModeField::decode(Instruction::opcode(instr));
                 // Shorten "leal" to "addl", "subl" or "shll" if the register allocation
                 // and addressing mode just happens to work out. The "addl"/"subl" forms
                 // in these cases are faster based on measurements.
@@ -7449,7 +7449,7 @@ impl CodeGenerator {
                 MacroAssembler::assert_zero_extended(Self::masm(this), i.base.output_register(0));
             }
             ArchOpcode::X64Lea => {
-                let mode = BitFieldAddressingMode::decode_addressing_mode(Instruction::opcode(instr));
+                let mode = AddressingModeField::decode(Instruction::opcode(instr));
                 // Shorten "leaq" to "addq", "subq" or "shlq" if the register allocation
                 // and addressing mode just happens to work out. The "addq"/"subq" forms
                 // in these cases are faster based on measurements.
@@ -7623,7 +7623,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64Poke => {
-                let slot = BitFieldI32_23_9::decode_u32::<{ BitFieldI32_23_9::MASK_I32 }, { BIT_FIELD_SHIFT_23 }>(
+                let slot = <BitField<i32, 23, 9>>::decode::<{ <BitField<i32, 23, 9>>::MASK_I32 }, { BIT_FIELD_SHIFT_23 }>(
                     Instruction::opcode(instr),
                 );
                 if has_immediate_input(instr, 0) {
@@ -7636,7 +7636,7 @@ impl CodeGenerator {
                         X64OperandConverter::input_immediate(&raw mut i, 0),
                     );
                 } else if InstructionOperand::is_fp_register(Instruction::input_at_mut(instr, 0)) {
-                    let op = LocationOperand::cast(Instruction::input_at_mut(instr, 0));
+                    let op = LocationOperand::cast_mut(Instruction::input_at_mut(instr, 0));
                     if matches!((*op).representation(), MachineRepresentation::Float64) {
                         SharedMacroAssemblerBase::movsd::<Operand, XMMRegister>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -7673,7 +7673,7 @@ impl CodeGenerator {
                     Frame::get_total_frame_slot_count(Self::frame(this)).wrapping_sub(reverse_slot),
                 );
                 if InstructionOperand::is_fp_register(Instruction::output_at_mut(instr, 0)) {
-                    let op = LocationOperand::cast(Instruction::output_at_mut(instr, 0));
+                    let op = LocationOperand::cast_mut(Instruction::output_at_mut(instr, 0));
                     if matches!((*op).representation(), MachineRepresentation::Float64) {
                         SharedMacroAssemblerBase::movsd::<XMMRegister, Operand>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -7714,8 +7714,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FSplat => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -7795,8 +7795,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FExtractLane => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -7845,8 +7845,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FReplaceLane => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -7911,8 +7911,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FSqrt => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
@@ -7976,8 +7976,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FAdd => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8078,8 +8078,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FSub => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8180,8 +8180,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FMul => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8282,8 +8282,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FDiv => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8384,8 +8384,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FMin => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8461,8 +8461,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FMax => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8538,8 +8538,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FEq => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8632,8 +8632,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FNe => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8726,8 +8726,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FLt => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -8820,8 +8820,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64FLe => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -9275,7 +9275,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64Minps => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
                         Assembler::vminps(
@@ -9303,7 +9303,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Maxps => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
                         Assembler::vmaxps(
@@ -9427,8 +9427,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64F32x4Round => {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 SharedMacroAssemblerBase::roundps(
@@ -9439,8 +9439,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64F32x8Round => {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 Assembler::vroundps_ymm_register(
@@ -9451,8 +9451,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64F16x8Round => 'switch: {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 if use_avx10_1() {
@@ -9483,8 +9483,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64F64x2Round => {
-                let mode = RoundingMode::rounding_mode(BitFieldI32_23_9::decode_u32::<
-                    { BitFieldI32_23_9::MASK_I32 },
+                let mode = RoundingMode::from_raw(<BitField<i32, 23, 9>>::decode::<
+                    { <BitField<i32, 23, 9>>::MASK_I32 },
                     { BIT_FIELD_SHIFT_23 },
                 >(Instruction::opcode(instr)) as u32);
                 SharedMacroAssemblerBase::roundpd(
@@ -9495,7 +9495,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64Minpd => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
                         Assembler::vminpd(
@@ -9523,7 +9523,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Maxpd => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
                         Assembler::vmaxpd(
@@ -9551,8 +9551,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64ISplat => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -9695,8 +9695,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IExtractLane => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L32 => {
@@ -9726,8 +9726,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IAbs => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
@@ -9787,8 +9787,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64INeg => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
@@ -9955,8 +9955,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IBitMask => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10004,8 +10004,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IShl => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10277,8 +10277,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IShrS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10505,8 +10505,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IAdd => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10622,8 +10622,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64ISub => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10739,8 +10739,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IMul => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L16 => {
@@ -10842,8 +10842,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IEq => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -10959,8 +10959,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64INe => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11130,8 +11130,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IGtS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11240,8 +11240,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IGeS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11346,8 +11346,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IShrU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11745,8 +11745,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64IMinS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11842,8 +11842,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IMaxS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -11999,8 +11999,8 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64IMinU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12096,8 +12096,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IMaxU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12193,8 +12193,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IGtU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1);
@@ -12335,8 +12335,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IGeU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
                     let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1);
@@ -12523,7 +12523,7 @@ impl CodeGenerator {
                 setup_simd_immediate_in_register(Self::masm(this), &raw mut imm as *mut u32, dst);
             }
             ArchOpcode::X64SZero => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_zero
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
@@ -12537,7 +12537,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SAllOnes => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // S128AllOnes
                     let dst = InstructionOperandConverter::output_simd128_register(&raw mut i.base);
@@ -12552,8 +12552,8 @@ impl CodeGenerator {
             }
             // case kX64I16x8ExtractLaneS: {
             ArchOpcode::X64IExtractLaneS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12624,8 +12624,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IAddSatS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12695,8 +12695,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64ISubSatS => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12804,8 +12804,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IAddSatU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12875,8 +12875,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64ISubSatU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -12946,8 +12946,8 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64IRoundingAverageU => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -13438,7 +13438,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64SAnd => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_and
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -13468,7 +13468,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SOr => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_or
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -13498,7 +13498,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SXor => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_xor
                     if CpuFeatures::is_supported(CpuFeature::AVX) {
@@ -13528,7 +13528,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SNot => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_not
                     MacroAssembler::s128_not(
@@ -13550,7 +13550,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SSelect => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_select
                     MacroAssembler::s128_select(
@@ -13576,7 +13576,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64SAndNot => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     // s128_and_not
                     // The inputs have been inverted by instruction selector, so we can call
@@ -13617,7 +13617,7 @@ impl CodeGenerator {
                     InstructionOperandConverter::input_simd128_register(&raw mut i.base, 1),
                     SCRATCH_DOUBLE_REG,
                     SCRATCH_REGISTER,
-                    BitFieldI32_23_9::decode_u32::<{ BitFieldI32_23_9::MASK_I32 }, { BIT_FIELD_SHIFT_23 }>(
+                    <BitField<i32, 23, 9>>::decode::<{ <BitField<i32, 23, 9>>::MASK_I32 }, { BIT_FIELD_SHIFT_23 }>(
                         Instruction::opcode(instr),
                     ) != 0,
                 );
@@ -14588,11 +14588,11 @@ impl CodeGenerator {
                 let src = InstructionOperandConverter::input_simd128_register(&raw mut i.base, 0);
                 if use_apx_setzucc() {
                     SharedMacroAssemblerBase::ptest(Self::masm(this) as *mut SharedMacroAssemblerBase, src, src);
-                    Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::not_equal, dst);
+                    Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::NotEqual, dst);
                 } else {
                     Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
                     SharedMacroAssemblerBase::ptest(Self::masm(this) as *mut SharedMacroAssemblerBase, src, src);
-                    Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::not_equal, dst);
+                    Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::NotEqual, dst);
                 }
             }
             // Need to split up all the different lane structures because the
@@ -14600,8 +14600,8 @@ impl CodeGenerator {
             // 0x0011, pcmpeqw returns 0x0000, ptest will set ZF to 0 and 1
             // respectively.
             ArchOpcode::X64IAllTrue => {
-                let lane_size = BitFieldLaneSize::decode_lane_size(opcode);
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let lane_size = LaneSizeField::decode(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     match lane_size {
                         LaneSize::L8 => {
@@ -14623,7 +14623,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
                                 Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
@@ -14641,7 +14641,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             }
                         }
                         LaneSize::L16 => {
@@ -14663,7 +14663,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
                                 Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
@@ -14681,7 +14681,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             }
                         }
                         LaneSize::L32 => {
@@ -14703,7 +14703,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
                                 Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
@@ -14721,7 +14721,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             }
                         }
                         LaneSize::L64 => {
@@ -14743,7 +14743,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setzucc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             } else {
                                 Assembler::xorq_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
                                 SharedMacroAssemblerBase::pxor(
@@ -14761,7 +14761,7 @@ impl CodeGenerator {
                                     SCRATCH_DOUBLE_REG,
                                     SCRATCH_DOUBLE_REG,
                                 );
-                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::equal, dst);
+                                Assembler::setcc(Self::masm(this) as *mut Assembler, Condition::Equal, dst);
                             }
                         }
                     }
@@ -14770,7 +14770,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Blendvpd => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     SharedMacroAssemblerBase::blendvpd(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14790,7 +14790,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Blendvps => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     SharedMacroAssemblerBase::blendvps(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14810,7 +14810,7 @@ impl CodeGenerator {
                 }
             }
             ArchOpcode::X64Pblendvb => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     SharedMacroAssemblerBase::pblendvb(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14857,7 +14857,7 @@ impl CodeGenerator {
                 );
             }
             ArchOpcode::X64Cvttps2dq => {
-                let vec_len = BitFieldVectorLength::decode_vector_length(opcode);
+                let vec_len = VectorLengthField::decode(opcode);
                 if matches!(vec_len, VectorLength::V128) {
                     SharedMacroAssemblerBase::cvttps2dq(
                         Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -14923,7 +14923,7 @@ impl CodeGenerator {
                     i.base.input_register(0),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+                match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
                         Assembler::movzxbl::<Register>(
                             Self::masm(this) as *mut Assembler,
@@ -14972,7 +14972,7 @@ impl CodeGenerator {
                     i.base.input_register(0),
                     X64OperandConverter::memory_operand_usize(&raw mut i, 1),
                 );
-                match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+                match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
                         Assembler::movzxwl_register(
                             Self::masm(this) as *mut Assembler,
@@ -15059,7 +15059,7 @@ impl CodeGenerator {
                     object,
                     scratch0,
                     MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                    Condition::not_zero,
+                    Condition::NOT_ZERO,
                     OutOfLineCode::entry(ool as *mut OutOfLineCode),
                     LabelDistance::Far,
                 );
@@ -15095,7 +15095,7 @@ impl CodeGenerator {
                     X64OperandConverter::memory_operand_usize(&raw mut i, 2),
                     i.base.input_register(1),
                 );
-                match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+                match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
                         Assembler::movzxbl::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                     }
@@ -15134,7 +15134,7 @@ impl CodeGenerator {
                     X64OperandConverter::memory_operand_usize(&raw mut i, 2),
                     i.base.input_register(1),
                 );
-                match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+                match AtomicWidthField::decode(opcode) {
                     AtomicWidth::Word32 => {
                         Assembler::movzxwl_register(Self::masm(this) as *mut Assembler, RAX, RAX);
                     }
@@ -15157,7 +15157,7 @@ impl CodeGenerator {
                     X64OperandConverter::memory_operand_usize(&raw mut i, 2),
                     i.base.input_register(1),
                 );
-                if matches!(BitFieldAtomicWidth::decode_atomic_width(opcode), AtomicWidth::Word64) {
+                if matches!(AtomicWidthField::decode(opcode), AtomicWidth::Word64) {
                     // Zero-extend the 32 bit value to 64 bit.
                     Assembler::movl::<Register, Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
@@ -15202,7 +15202,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         OutOfLineCode::exit(ool as *mut OutOfLineCode),
                         LabelDistance::Far,
                     );
@@ -15217,7 +15217,7 @@ impl CodeGenerator {
                         object,
                         scratch0,
                         MemoryChunk::POINTERS_FROM_HERE_ARE_INTERESTING_MASK.to_usize() as i32,
-                        Condition::not_zero,
+                        Condition::NOT_ZERO,
                         OutOfLineCode::entry(ool as *mut OutOfLineCode),
                         LabelDistance::Far,
                     );
@@ -15293,13 +15293,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxbl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicAddUint8 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAddUint8 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15333,7 +15333,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15372,7 +15372,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15412,13 +15412,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxwl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicAddUint16 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAddUint16 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15452,7 +15452,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15491,14 +15491,14 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
                     Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
-            ArchOpcode::AtomicAddWord32 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAddWord32 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15532,7 +15532,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15570,7 +15570,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15609,7 +15609,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
@@ -15647,13 +15647,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxbl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicSubUint8 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicSubUint8 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15687,7 +15687,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15726,7 +15726,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15766,13 +15766,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxwl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicSubUint16 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicSubUint16 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15806,7 +15806,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15845,14 +15845,14 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
                     Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
-            ArchOpcode::AtomicSubWord32 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicSubWord32 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -15886,7 +15886,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15924,7 +15924,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -15963,7 +15963,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
@@ -16001,13 +16001,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxbl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicAndUint8 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAndUint8 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16041,7 +16041,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16080,7 +16080,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16120,13 +16120,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxwl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicAndUint16 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAndUint16 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16160,7 +16160,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16199,14 +16199,14 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
                     Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
-            ArchOpcode::AtomicAndWord32 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicAndWord32 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16240,7 +16240,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16278,7 +16278,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16317,7 +16317,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
@@ -16355,13 +16355,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxbl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicOrUint8 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicOrUint8 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16395,7 +16395,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16434,7 +16434,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16474,13 +16474,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxwl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicOrUint16 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicOrUint16 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16514,7 +16514,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16553,14 +16553,14 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
                     Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
-            ArchOpcode::AtomicOrWord32 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicOrWord32 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16594,7 +16594,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16632,7 +16632,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16671,7 +16671,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
@@ -16709,13 +16709,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxbl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicXorUint8 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicXorUint8 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16749,7 +16749,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16788,7 +16788,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16828,13 +16828,13 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
                 Assembler::movsxwl(Self::masm(this) as *mut Assembler, RAX, RAX);
             }
-            ArchOpcode::AtomicXorUint16 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicXorUint16 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16868,7 +16868,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16907,14 +16907,14 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
                     Assembler::movzxwq::<Register>(Self::masm(this) as *mut Assembler, RAX, RAX);
                 }
             },
-            ArchOpcode::AtomicXorWord32 => match BitFieldAtomicWidth::decode_atomic_width(opcode) {
+            ArchOpcode::AtomicXorWord32 => match AtomicWidthField::decode(opcode) {
                 AtomicWidth::Word32 => {
                     let mut binop = Label::new();
                     Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut binop);
@@ -16948,7 +16948,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -16986,7 +16986,7 @@ impl CodeGenerator {
                     );
                     Assembler::j(
                         Self::masm(this) as *mut Assembler,
-                        Condition::not_equal,
+                        Condition::NotEqual,
                         &raw mut binop,
                         LabelDistance::Far,
                     );
@@ -17025,7 +17025,7 @@ impl CodeGenerator {
                 );
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::not_equal,
+                    Condition::NotEqual,
                     &raw mut binop,
                     LabelDistance::Far,
                 );
@@ -17374,20 +17374,20 @@ impl CodeGenerator {
 #[inline]
 pub unsafe fn flags_condition_to_condition(condition: FlagsCondition) -> Condition {
     match condition {
-        FlagsCondition::UnorderedEqual | FlagsCondition::Equal => return Condition::equal,
-        FlagsCondition::UnorderedNotEqual | FlagsCondition::NotEqual => return Condition::not_equal,
-        FlagsCondition::SignedLessThan => return Condition::less,
-        FlagsCondition::SignedGreaterThanOrEqual => return Condition::greater_equal,
-        FlagsCondition::SignedLessThanOrEqual => return Condition::less_equal,
-        FlagsCondition::SignedGreaterThan => return Condition::greater,
-        FlagsCondition::UnsignedLessThan => return Condition::below,
-        FlagsCondition::UnsignedGreaterThanOrEqual => return Condition::above_equal,
-        FlagsCondition::UnsignedLessThanOrEqual => return Condition::below_equal,
-        FlagsCondition::UnsignedGreaterThan => return Condition::above,
-        FlagsCondition::Overflow => return Condition::overflow,
-        FlagsCondition::NotOverflow => return Condition::no_overflow,
-        FlagsCondition::IsNaN => return Condition::parity_even,
-        FlagsCondition::IsNotNaN => return Condition::parity_odd,
+        FlagsCondition::UnorderedEqual | FlagsCondition::Equal => return Condition::Equal,
+        FlagsCondition::UnorderedNotEqual | FlagsCondition::NotEqual => return Condition::NotEqual,
+        FlagsCondition::SignedLessThan => return Condition::Less,
+        FlagsCondition::SignedGreaterThanOrEqual => return Condition::GreaterEqual,
+        FlagsCondition::SignedLessThanOrEqual => return Condition::LessEqual,
+        FlagsCondition::SignedGreaterThan => return Condition::Greater,
+        FlagsCondition::UnsignedLessThan => return Condition::Below,
+        FlagsCondition::UnsignedGreaterThanOrEqual => return Condition::AboveEqual,
+        FlagsCondition::UnsignedLessThanOrEqual => return Condition::BelowEqual,
+        FlagsCondition::UnsignedGreaterThan => return Condition::Above,
+        FlagsCondition::Overflow => return Condition::Overflow,
+        FlagsCondition::NotOverflow => return Condition::NoOverflow,
+        FlagsCondition::IsNaN => return Condition::ParityEven,
+        FlagsCondition::IsNotNaN => return Condition::ParityOdd,
         _ => {}
     }
     unreachable!()
@@ -17503,7 +17503,7 @@ impl CodeGenerator {
                 LabelDistance::Far,
             );
         }
-        if (*V8_FLAGS.p()).deopt_every_n_times.to_i32() > 0 {
+        if V8_FLAGS.deopt_every_n_times.to_i32() > 0 {
             let counter = ExternalReference::create(IsolateFieldId::StressDeoptCount);
             // pushfq / popfq to avoid modifying flags.
             Assembler::pushfq(Self::masm(this) as *mut Assembler);
@@ -17517,18 +17517,14 @@ impl CodeGenerator {
             );
             Assembler::j(
                 Self::masm(this) as *mut Assembler,
-                Condition::not_zero,
+                Condition::NOT_ZERO,
                 &raw mut nodeopt,
                 LabelDistance::Near,
             );
             AssemblerBase::record_comment(
                 Self::masm(this) as *mut AssemblerBase,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"--deopt-every-n-times hit, jump to eager deopt".as_ptr(),
-                    __size: 46,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_855_VALUE.p() }),
+                string_view::of(c"--deopt-every-n-times hit, jump to eager deopt"),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_856_VALUE.p() }),
             );
             Assembler::popfq(Self::masm(this) as *mut Assembler);
             Assembler::movl::<Operand, Immediate>(
@@ -17538,7 +17534,7 @@ impl CodeGenerator {
                     counter,
                     SCRATCH_REGISTER,
                 ),
-                Immediate::new((*V8_FLAGS.p()).deopt_every_n_times.value()),
+                Immediate::new(V8_FLAGS.deopt_every_n_times.value()),
             );
             Assembler::jmp(Self::masm(this) as *mut Assembler, tlabel, LabelDistance::Far);
             Assembler::bind(Self::masm(this) as *mut Assembler, &raw mut nodeopt);
@@ -17594,21 +17590,11 @@ impl CodeGenerator {
         let mut check = Label::new();
         let reg = i.base.output_register(Instruction::output_count(instr).wrapping_sub(1));
         if matches!(condition, FlagsCondition::UnorderedEqual) {
-            Assembler::j(
-                Self::masm(this) as *mut Assembler,
-                Condition::parity_odd,
-                &raw mut check,
-                LabelDistance::Near,
-            );
+            Assembler::j(Self::masm(this) as *mut Assembler, Condition::ParityOdd, &raw mut check, LabelDistance::Near);
             MacroAssembler::move_(Self::masm(this), reg, 0);
             Assembler::jmp(Self::masm(this) as *mut Assembler, &raw mut done, LabelDistance::Near);
         } else if matches!(condition, FlagsCondition::UnorderedNotEqual) {
-            Assembler::j(
-                Self::masm(this) as *mut Assembler,
-                Condition::parity_odd,
-                &raw mut check,
-                LabelDistance::Near,
-            );
+            Assembler::j(Self::masm(this) as *mut Assembler, Condition::ParityOdd, &raw mut check, LabelDistance::Near);
             MacroAssembler::move_(Self::masm(this), reg, 1);
             Assembler::jmp(Self::masm(this) as *mut Assembler, &raw mut done, LabelDistance::Near);
         }
@@ -17643,7 +17629,7 @@ impl CodeGenerator {
         if rt::ptr_diff(end, begin) < Self::BINARY_SEARCH_SWITCH_MINIMAL_CASES as isize {
             if (*last_cmp_value).to_bool() && *optional::<i32>::deref_mut(last_cmp_value) == (*begin).first {
                 // No need to do another repeat cmp.
-                Assembler::j(Self::masm(this) as *mut Assembler, Condition::equal, (*begin).second, LabelDistance::Far);
+                Assembler::j(Self::masm(this) as *mut Assembler, Condition::Equal, (*begin).second, LabelDistance::Far);
                 begin = begin.add(1);
             }
             while begin != end {
@@ -17665,10 +17651,10 @@ impl CodeGenerator {
     pub unsafe fn assemble_arch_binary_search_switch(this: *mut Self, instr: *mut Instruction) {
         let mut i = X64OperandConverter::new(this, instr);
         let input = i.base.input_register(0);
-        rt::scoped!(VectorI32PairAllocatorLabel, cases = VectorI32PairAllocatorLabel::new());
+        rt::scoped!(VectorI32PairLabel, cases = VectorI32PairLabel::new());
         let mut index: usize = 2;
         while index < Instruction::input_count(instr) {
-            VectorI32PairAllocatorLabel::push_back_move_move(
+            VectorI32PairLabel::push_back_move(
                 &raw mut cases,
                 pair::<i32, *mut Label>::with_u1(
                     InstructionOperandConverter::input_int32(&raw mut i.base, index),
@@ -17682,8 +17668,8 @@ impl CodeGenerator {
             this,
             input,
             InstructionOperandConverter::input_rpo(&raw mut i.base, 1),
-            VectorI32PairAllocatorLabel::data(&raw mut cases),
-            VectorI32PairAllocatorLabel::data(&raw mut cases).add(VectorI32PairAllocatorLabel::size(&raw const cases)),
+            VectorI32PairLabel::data_mut(&raw mut cases),
+            VectorI32PairLabel::data_mut(&raw mut cases).add(VectorI32PairLabel::size(&raw const cases)),
             &raw mut last_cmp_value,
         );
     }
@@ -17703,7 +17689,7 @@ impl CodeGenerator {
         Assembler::cmpl::<Register, Immediate>(Self::masm(this) as *mut Assembler, input, Immediate::new(case_count));
         Assembler::j(
             Self::masm(this) as *mut Assembler,
-            Condition::above_equal,
+            Condition::AboveEqual,
             Self::get_label(this, InstructionOperandConverter::input_rpo(&raw mut i.base, 1)),
             LabelDistance::Far,
         );
@@ -17713,7 +17699,7 @@ impl CodeGenerator {
             // (4 bytes) Load the value in the table with index.
             // value = [table +index*4]
             Assembler::movsxlq_operand(Self::masm(this) as *mut Assembler, input, {
-                rt::local!(v = Operand::construct_with_index(SCRATCH_REGISTER, input, ScaleFactor::times_4, 0));
+                rt::local!(v = Operand::construct_with_index(SCRATCH_REGISTER, input, ScaleFactor::Times4, 0));
                 *v
             });
             // Calculate the absolute address of target:
@@ -17729,7 +17715,7 @@ impl CodeGenerator {
             Assembler::jmp_operand(
                 Self::masm(this) as *mut Assembler,
                 {
-                    rt::local!(v = Operand::construct_with_index(SCRATCH_REGISTER, input, ScaleFactor::times_8, 0));
+                    rt::local!(v = Operand::construct_with_index(SCRATCH_REGISTER, input, ScaleFactor::Times8, 0));
                     *v
                 },
                 /* notrack= */ true,
@@ -17739,7 +17725,7 @@ impl CodeGenerator {
 
     pub unsafe fn assemble_arch_select(this: *mut Self, instr: *mut Instruction, condition: FlagsCondition) {
         let mut i = X64OperandConverter::new(this, instr);
-        let rep = (*LocationOperand::cast(Instruction::output_at_mut(instr, 0))).representation();
+        let rep = (*LocationOperand::cast_mut(Instruction::output_at_mut(instr, 0))).representation();
         let cc = flags_condition_to_condition(condition);
         let use_apx_cmovcc = assembler_x64::use_apx_cmovcc();
         let false_value_index = Instruction::input_count(instr).wrapping_sub(2);
@@ -17761,7 +17747,7 @@ impl CodeGenerator {
                     if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                         Assembler::cfcmovl_register(
                             Self::masm(this) as *mut Assembler,
-                            Condition::parity_even,
+                            Condition::ParityEven,
                             i.base.output_register(0),
                             i.base.output_register(0),
                             i.base.input_register(last_input),
@@ -17777,7 +17763,7 @@ impl CodeGenerator {
                     if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                         Assembler::cmovl(
                             Self::masm(this) as *mut Assembler,
-                            Condition::parity_even,
+                            Condition::ParityEven,
                             i.base.output_register(0),
                             i.base.input_register(last_input),
                         );
@@ -17794,7 +17780,7 @@ impl CodeGenerator {
                 if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                     Assembler::cfcmovl(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         i.base.output_register(0),
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, last_input, 0),
@@ -17810,7 +17796,7 @@ impl CodeGenerator {
                 if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                     Assembler::cmovl_operand(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         i.base.output_register(0),
                         X64OperandConverter::input_operand(&raw mut i, last_input, 0),
                     );
@@ -17828,7 +17814,7 @@ impl CodeGenerator {
                 if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                     Assembler::cfcmovq_register(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         i.base.output_register(0),
                         i.base.input_register(false_value_index),
                         i.base.input_register(last_input),
@@ -17844,7 +17830,7 @@ impl CodeGenerator {
                 if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                     Assembler::cmovq(
                         Self::masm(this) as *mut Assembler,
-                        Condition::parity_even,
+                        Condition::ParityEven,
                         i.base.output_register(0),
                         i.base.input_register(last_input),
                     );
@@ -17861,7 +17847,7 @@ impl CodeGenerator {
             if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                 Assembler::cfcmovq(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     i.base.output_register(0),
                     i.base.input_register(false_value_index),
                     X64OperandConverter::input_operand(&raw mut i, last_input, 0),
@@ -17877,7 +17863,7 @@ impl CodeGenerator {
             if matches!(condition, FlagsCondition::UnorderedNotEqual) {
                 Assembler::cmovq_operand(
                     Self::masm(this) as *mut Assembler,
-                    Condition::parity_even,
+                    Condition::ParityEven,
                     i.base.output_register(0),
                     X64OperandConverter::input_operand(&raw mut i, last_input, 0),
                 );
@@ -17959,12 +17945,8 @@ impl CodeGenerator {
             // remaining stack slots.
             AssemblerBase::record_comment(
                 Self::masm(this) as *mut AssemblerBase,
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"-- OSR entrypoint --".as_ptr(),
-                    __size: 20,
-                    _of: std::marker::PhantomData,
-                },
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_79_VALUE.p() }),
+                string_view::of(c"-- OSR entrypoint --"),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_77_VALUE.p() }),
             );
             (*this).osr_pc_offset = AssemblerBase::pc_offset(Self::masm(this) as *const AssemblerBase);
             let expected_frame_size = (OsrHelper::unoptimized_frame_slots(Self::osr_helper(this)) as u32)
@@ -17975,7 +17957,7 @@ impl CodeGenerator {
                 *v
             });
             Assembler::cmpq::<Register, Register>(Self::masm(this) as *mut Assembler, SCRATCH_REGISTER, RBP);
-            MacroAssembler::sbx_check(Self::masm(this), Condition::equal, AbortReason::OsrUnexpectedStackSize);
+            MacroAssembler::sbx_check(Self::masm(this), Condition::Equal, AbortReason::OsrUnexpectedStackSize);
             required_slots =
                 required_slots.wrapping_sub(OsrHelper::unoptimized_frame_slots(Self::osr_helper(this)) as i32);
         }
@@ -17997,7 +17979,7 @@ impl CodeGenerator {
             // If the frame is bigger than the stack, we throw the stack overflow
             // exception unconditionally. Thereby we can avoid the integer overflow
             // check in the condition code.
-            if stack_space < ((*V8_FLAGS.p()).stack_size.to_i32() as usize).wrapping_mul(KB as usize) {
+            if stack_space < (V8_FLAGS.stack_size.to_i32() as usize).wrapping_mul(KB as usize) {
                 if stack_space == 0 {
                     Assembler::cmpq::<Register, Operand>(
                         Self::masm(this) as *mut Assembler,
@@ -18021,7 +18003,7 @@ impl CodeGenerator {
                 // longer (padding around the calls), so don't rely on a near jump.
                 Assembler::j(
                     Self::masm(this) as *mut Assembler,
-                    Condition::above_equal,
+                    Condition::AboveEqual,
                     &raw mut done,
                     LabelDistance::Near,
                 );
@@ -18039,7 +18021,7 @@ impl CodeGenerator {
                 // record_safepoint_without_tagged_slots is safe here because no tagged spill
                 // slots or parameters have been allocated on the stack frame yet.
                 Self::record_safepoint_without_tagged_slots(this);
-            } else if (*V8_FLAGS.p()).wasm_growable_stacks.to_bool() {
+            } else if V8_FLAGS.wasm_growable_stacks.to_bool() {
                 let mut regs_to_save = RegListBase::<Register>::new();
                 RegListBase::<Register>::set(&raw mut regs_to_save, WasmHandleStackOverflowDescriptor::gap_register());
                 RegListBase::<Register>::set(
@@ -18313,7 +18295,7 @@ impl CodeGenerator {
             );
             Assembler::j(
                 Self::masm(this) as *mut Assembler,
-                Condition::greater,
+                Condition::Greater,
                 &raw mut mismatch_return,
                 LabelDistance::Near,
             );
@@ -18344,7 +18326,7 @@ impl CodeGenerator {
             MacroAssembler::pop_return_address_to(Self::masm(this), scratch_reg);
             Assembler::leaq(Self::masm(this) as *mut Assembler, RSP, {
                 rt::local!(
-                    v = Operand::construct_with_index(RSP, pop_reg, ScaleFactor::times_system_pointer_size, pop_size)
+                    v = Operand::construct_with_index(RSP, pop_reg, ScaleFactor::TIMES_SYSTEM_POINTER_SIZE, pop_size)
                 );
                 *v
             });
@@ -18367,45 +18349,26 @@ impl CodeGenerator {
                 return;
             }
         }
-        let increment_counter = IncrementStackAccessCounterClosure { this_: this };
-        if InstructionOperand::is_any_stack_slot(source) {
-            IncrementStackAccessCounterClosure::call(
-                &raw const increment_counter,
-                ExternalReference::address_of_load_from_stack_count((*this).debug_name),
+        let increment_counter = move |counter: ExternalReference| {
+            Assembler::incl::<Operand>(
+                Self::masm(this) as *mut Assembler,
+                MacroAssembler::external_reference_as_operand_external_reference(
+                    Self::masm(this),
+                    counter,
+                    SCRATCH_REGISTER,
+                ),
             );
+        };
+        if InstructionOperand::is_any_stack_slot(source) {
+            increment_counter(ExternalReference::address_of_load_from_stack_count((*this).debug_name));
         }
         if InstructionOperand::is_any_stack_slot(destination) {
-            IncrementStackAccessCounterClosure::call(
-                &raw const increment_counter,
-                ExternalReference::address_of_store_to_stack_count((*this).debug_name),
-            );
+            increment_counter(ExternalReference::address_of_store_to_stack_count((*this).debug_name));
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IncrementStackAccessCounterClosure {
-    pub this_: *mut CodeGenerator,
-}
-
-impl IncrementStackAccessCounterClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, counter: ExternalReference) {
-        Assembler::incl::<Operand>(
-            CodeGenerator::masm((*this).this_) as *mut Assembler,
-            MacroAssembler::external_reference_as_operand_external_reference(
-                CodeGenerator::masm((*this).this_),
-                counter,
-                SCRATCH_REGISTER,
-            ),
-        );
-    }
-}
-
-impl CodeGenerator {
     pub unsafe fn push(this: *mut Self, source: *mut InstructionOperand) -> AllocatedOperand {
-        let rep = (*LocationOperand::cast(source)).representation();
+        let rep = (*LocationOperand::cast_mut(source)).representation();
         let new_slots = element_size_in_pointers(rep);
         let mut g = X64OperandConverter::new(this, std::ptr::null_mut::<Instruction>());
         let slot_id =
@@ -18560,13 +18523,93 @@ impl CodeGenerator {
         // Helper function to write the given constant to the dst register.
         // If a move type needs the scratch register, this also needs to be recorded
         // in {set_pending_move} to avoid conflicts with the gap resolver.
-        let mut move_constant_to_register = CodeGeneratorAssembleMoveClosure { this_: this };
-        // Helper function to write the given constant to the stack.
-        let move_constant_to_slot = CodeGeneratorAssembleMoveClosure_2 {
-            this_: this,
-            move_constant_to_register: &raw mut move_constant_to_register,
+        let move_constant_to_register = move |dst: Register, src: Constant| {
+            match src.type_() {
+                ConstantType::Int32 => {
+                    let value = src.to_int32();
+                    if value == 0 && RelocInfo::is_no_info(src.rmode()) {
+                        Assembler::xorl_register::<Register>(Self::masm(this) as *mut Assembler, dst, dst);
+                    } else {
+                        Assembler::movl::<Register, Immediate>(
+                            Self::masm(this) as *mut Assembler,
+                            dst,
+                            Immediate::with_rmode(value, src.rmode()),
+                        );
+                    }
+                }
+                ConstantType::Int64 => {
+                    if RelocInfo::is_no_info(src.rmode()) {
+                        MacroAssembler::move_(Self::masm(this), dst, src.to_int64());
+                    } else {
+                        Assembler::movq::<Register, Immediate64>(
+                            Self::masm(this) as *mut Assembler,
+                            dst,
+                            Immediate64::with_rmode(src.to_int64(), src.rmode()),
+                        );
+                    }
+                }
+                ConstantType::Float32 => {
+                    MacroAssembler::move_number(Self::masm(this), dst, src.to_float32() as f64);
+                }
+                ConstantType::Float64 => {
+                    MacroAssembler::move_number(Self::masm(this), dst, Constant::to_float64(&raw const src).value());
+                }
+                ConstantType::ExternalReference => {
+                    MacroAssembler::move_external_reference(Self::masm(this), dst, src.to_external_reference());
+                }
+                ConstantType::HeapObject => {
+                    let src_object = Constant::to_heap_object(&raw const src);
+                    let mut index = RootIndex::UndefinedValue;
+                    if Self::is_materializable_from_root(this, src_object, &raw mut index) {
+                        MacroAssembler::load_root(Self::masm(this), dst, index);
+                    } else {
+                        MacroAssembler::move_heap_object(
+                            Self::masm(this),
+                            dst,
+                            src_object,
+                            RelocInfoMode::FULL_EMBEDDED_OBJECT,
+                        );
+                    }
+                }
+                ConstantType::CompressedHeapObject => {
+                    let src_object = Constant::to_heap_object(&raw const src);
+                    let mut index = RootIndex::UndefinedValue;
+                    if Self::is_materializable_from_root(this, src_object, &raw mut index) {
+                        MacroAssembler::load_tagged_root(Self::masm(this), dst, index);
+                    } else {
+                        MacroAssembler::move_heap_object(
+                            Self::masm(this),
+                            dst,
+                            src_object,
+                            RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT,
+                        );
+                    }
+                }
+                ConstantType::RpoNumber => {
+                    // TODO(dcarney): load of labels on x64.
+                    unreachable!();
+                }
+            }
         };
-        if (*V8_FLAGS.p()).trace_turbo_stack_accesses.to_bool() {
+        // Helper function to write the given constant to the stack.
+        let move_constant_to_slot = move |dst: Operand, src: Constant| {
+            if RelocInfo::is_no_info(src.rmode()) {
+                match src.type_() {
+                    ConstantType::Int32 => {
+                        MacroAssembler::move_operand_isize(Self::masm(this), dst, src.to_int32() as isize);
+                        return;
+                    }
+                    ConstantType::Int64 => {
+                        MacroAssembler::move_operand_isize(Self::masm(this), dst, src.to_int64());
+                        return;
+                    }
+                    _ => {}
+                }
+            }
+            move_constant_to_register(SCRATCH_REGISTER, src);
+            Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
+        };
+        if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
             Self::increment_stack_access_counter(this, source, destination);
         }
         // Dispatch on the source and destination operand kinds.
@@ -18587,7 +18630,7 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    let rep = (*LocationOperand::cast(source)).representation();
+                    let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd256) {
                         // Whether the ymm source should be used as a xmm.
                         if InstructionOperand::is_simd256_register(source)
@@ -18624,8 +18667,8 @@ impl CodeGenerator {
                     );
                 } else {
                     let src = InstructionOperandConverter::to_double_register(&raw mut g.base, source);
-                    let src_rep = (*LocationOperand::cast(source)).representation();
-                    let dst_rep = (*LocationOperand::cast(destination)).representation();
+                    let src_rep = (*LocationOperand::cast_mut(source)).representation();
+                    let dst_rep = (*LocationOperand::cast_mut(destination)).representation();
                     let rep: MachineRepresentation =
                         if element_size_in_bytes(dst_rep) < element_size_in_bytes(src_rep) { dst_rep } else { src_rep };
                     if matches!(rep, MachineRepresentation::Simd128) {
@@ -18667,7 +18710,7 @@ impl CodeGenerator {
                     }
                 } else {
                     let dst = InstructionOperandConverter::to_double_register(&raw mut g.base, destination);
-                    let rep = (*LocationOperand::cast(source)).representation();
+                    let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd128) {
                         SharedMacroAssemblerBase::movups::<XMMRegister, Operand>(
                             Self::masm(this) as *mut SharedMacroAssemblerBase,
@@ -18714,8 +18757,8 @@ impl CodeGenerator {
                     // 32-bit on the stack.
                     Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                 } else {
-                    let src_rep = (*LocationOperand::cast(source)).representation();
-                    let dst_rep = (*LocationOperand::cast(destination)).representation();
+                    let src_rep = (*LocationOperand::cast_mut(source)).representation();
+                    let dst_rep = (*LocationOperand::cast_mut(destination)).representation();
                     let rep: MachineRepresentation =
                         if element_size_in_bytes(dst_rep) < element_size_in_bytes(src_rep) { dst_rep } else { src_rep };
                     if matches!(rep, MachineRepresentation::Simd128) {
@@ -18757,11 +18800,7 @@ impl CodeGenerator {
             MoveTypeType::ConstantToRegister => {
                 let src = g.base.to_constant(source);
                 if InstructionOperand::is_register(destination) {
-                    CodeGeneratorAssembleMoveClosure::call(
-                        &raw const move_constant_to_register,
-                        g.base.to_register(destination),
-                        src,
-                    );
+                    move_constant_to_register(g.base.to_register(destination), src);
                 } else {
                     let dst = InstructionOperandConverter::to_double_register(&raw mut g.base, destination);
                     if matches!(src.type_(), ConstantType::Float32) {
@@ -18784,7 +18823,7 @@ impl CodeGenerator {
                 let src = g.base.to_constant(source);
                 let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
                 if InstructionOperand::is_stack_slot(destination) {
-                    CodeGeneratorAssembleMoveClosure_2::call(&raw const move_constant_to_slot, dst, src);
+                    move_constant_to_slot(dst, src);
                 } else if matches!(src.type_(), ConstantType::Float32) {
                     Assembler::movl::<Operand, Immediate>(
                         Self::masm(this) as *mut Assembler,
@@ -18801,141 +18840,13 @@ impl CodeGenerator {
             }
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeGeneratorAssembleMoveClosure {
-    pub this_: *mut CodeGenerator,
-}
-
-impl CodeGeneratorAssembleMoveClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, dst: Register, src: Constant) {
-        match src.type_() {
-            ConstantType::Int32 => {
-                let value = src.to_int32();
-                if value == 0 && RelocInfo::is_no_info(src.rmode()) {
-                    Assembler::xorl_register::<Register>(
-                        CodeGenerator::masm((*this).this_) as *mut Assembler,
-                        dst,
-                        dst,
-                    );
-                } else {
-                    Assembler::movl::<Register, Immediate>(
-                        CodeGenerator::masm((*this).this_) as *mut Assembler,
-                        dst,
-                        Immediate::with_rmode(value, src.rmode()),
-                    );
-                }
-            }
-            ConstantType::Int64 => {
-                if RelocInfo::is_no_info(src.rmode()) {
-                    MacroAssembler::move_(CodeGenerator::masm((*this).this_), dst, src.to_int64());
-                } else {
-                    Assembler::movq::<Register, Immediate64>(
-                        CodeGenerator::masm((*this).this_) as *mut Assembler,
-                        dst,
-                        Immediate64::with_rmode(src.to_int64(), src.rmode()),
-                    );
-                }
-            }
-            ConstantType::Float32 => {
-                MacroAssembler::move_number(CodeGenerator::masm((*this).this_), dst, src.to_float32() as f64);
-            }
-            ConstantType::Float64 => {
-                MacroAssembler::move_number(
-                    CodeGenerator::masm((*this).this_),
-                    dst,
-                    Constant::to_float64(&raw const src).value(),
-                );
-            }
-            ConstantType::ExternalReference => {
-                MacroAssembler::move_external_reference(
-                    CodeGenerator::masm((*this).this_),
-                    dst,
-                    src.to_external_reference(),
-                );
-            }
-            ConstantType::HeapObject => {
-                let src_object = Constant::to_heap_object(&raw const src);
-                let mut index = RootIndex::UndefinedValue;
-                if CodeGenerator::is_materializable_from_root((*this).this_, src_object, &raw mut index) {
-                    MacroAssembler::load_root(CodeGenerator::masm((*this).this_), dst, index);
-                } else {
-                    MacroAssembler::move_heap_object(
-                        CodeGenerator::masm((*this).this_),
-                        dst,
-                        src_object,
-                        RelocInfoMode::FULL_EMBEDDED_OBJECT,
-                    );
-                }
-            }
-            ConstantType::CompressedHeapObject => {
-                let src_object = Constant::to_heap_object(&raw const src);
-                let mut index = RootIndex::UndefinedValue;
-                if CodeGenerator::is_materializable_from_root((*this).this_, src_object, &raw mut index) {
-                    MacroAssembler::load_tagged_root(CodeGenerator::masm((*this).this_), dst, index);
-                } else {
-                    MacroAssembler::move_heap_object(
-                        CodeGenerator::masm((*this).this_),
-                        dst,
-                        src_object,
-                        RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT,
-                    );
-                }
-            }
-            ConstantType::RpoNumber => {
-                // TODO(dcarney): load of labels on x64.
-                unreachable!();
-            }
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CodeGeneratorAssembleMoveClosure_2 {
-    pub this_: *mut CodeGenerator,
-    pub move_constant_to_register: *mut CodeGeneratorAssembleMoveClosure,
-}
-
-impl CodeGeneratorAssembleMoveClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, dst: Operand, src: Constant) {
-        if RelocInfo::is_no_info(src.rmode()) {
-            match src.type_() {
-                ConstantType::Int32 => {
-                    MacroAssembler::move_operand_isize(
-                        CodeGenerator::masm((*this).this_),
-                        dst,
-                        src.to_int32() as isize,
-                    );
-                    return;
-                }
-                ConstantType::Int64 => {
-                    MacroAssembler::move_operand_isize(CodeGenerator::masm((*this).this_), dst, src.to_int64());
-                    return;
-                }
-                _ => {}
-            }
-        }
-        CodeGeneratorAssembleMoveClosure::call((*this).move_constant_to_register, SCRATCH_REGISTER, src);
-        Assembler::movq::<Operand, Register>(
-            CodeGenerator::masm((*this).this_) as *mut Assembler,
-            dst,
-            SCRATCH_REGISTER,
-        );
-    }
-}
-
-impl CodeGenerator {
     pub unsafe fn assemble_swap(
         this: *mut Self,
         source: *mut InstructionOperand,
         destination: *mut InstructionOperand,
     ) {
-        if (*V8_FLAGS.p()).trace_turbo_stack_accesses.to_bool() {
+        if V8_FLAGS.trace_turbo_stack_accesses.to_bool() {
             Self::increment_stack_access_counter(this, source, destination);
             Self::increment_stack_access_counter(this, destination, source);
         }
@@ -18973,7 +18884,7 @@ impl CodeGenerator {
                         );
                     }
                 } else {
-                    let rep = (*LocationOperand::cast(source)).representation();
+                    let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd256) {
                         let src = InstructionOperandConverter::to_simd256_register(&raw mut g.base, source);
                         let dst = InstructionOperandConverter::to_simd256_register(&raw mut g.base, destination);
@@ -19006,7 +18917,7 @@ impl CodeGenerator {
                     Assembler::movq::<Operand, Register>(Self::masm(this) as *mut Assembler, dst, SCRATCH_REGISTER);
                 } else {
                     let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
-                    let rep = (*LocationOperand::cast(source)).representation();
+                    let rep = (*LocationOperand::cast_mut(source)).representation();
                     if matches!(rep, MachineRepresentation::Simd128) {
                         let src = InstructionOperandConverter::to_double_register(&raw mut g.base, source);
                         SharedMacroAssemblerBase::movups::<XMMRegister, XMMRegister>(
@@ -19056,7 +18967,7 @@ impl CodeGenerator {
             MoveTypeType::StackToStack => {
                 let src = X64OperandConverter::to_operand(&raw mut g, source, 0);
                 let dst = X64OperandConverter::to_operand(&raw mut g, destination, 0);
-                let rep = (*LocationOperand::cast(source)).representation();
+                let rep = (*LocationOperand::cast_mut(source)).representation();
                 if matches!(rep, MachineRepresentation::Simd128) {
                     // Without AVX, misaligned reads and writes will trap. Move using the
                     // stack, in two parts.

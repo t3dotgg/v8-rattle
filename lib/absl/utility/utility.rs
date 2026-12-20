@@ -14,48 +14,51 @@
 //
 // From third_party/abseil-cpp/absl/utility/utility.h
 
-use crate::lib::tuple::{Get, apply_5, tuple, tuple_2, tuple_5};
-use crate::lib::type_traits::Invoke;
-use crate::src::api::api;
-use crate::src::maglev::maglev_graph_builder::Call;
-use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing_mocks;
-use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing_mocks::ImplUniform;
+use crate::lib::tuple;
+use crate::lib::tuple::{apply_5, tuple_0};
+use crate::lib::type_traits::{CallWithMin, CallWithTest};
+use crate::src::compiler::turboshaft::assembler;
+use crate::src::compiler::turboshaft::operations::Get;
+use crate::src::objects::backing_store;
+use crate::src::regexp::regexp_bytecode_generator;
+use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing_mocks::{Call, ImplUniform};
 
 /// Historical note: Abseil once provided implementations of these
 /// abstractions for platforms that had not yet provided them. Those
 /// platforms are no longer supported. New code should simply use the
 /// the ones from std directly.
 #[inline]
-pub unsafe fn apply_ref<T: Copy, U: Copy, V: Copy>(f: *mut T, t: *mut tuple<U>) -> V
+pub unsafe fn apply_ref_2<T: Copy, U: Copy, V: Copy, W: Copy>(f: *mut T, t: *mut U) -> V
 where
-    T: Call<*mut T, U, V, (), (), (), (), (), (), (), (), (), ()>,
+    T: CallWithTest<*mut T, W, V, (), (), (), (), (), (), (), (), (), ()>,
+    *mut U: Get<W>,
 {
-    crate::lib::tuple::apply_ref::<T, U, V>(f, t)
+    tuple::apply_ref_2::<T, U, V, W>(f, t)
 }
 
 #[inline]
-pub unsafe fn apply_ref_2<T: Copy, U: Copy>(f: *mut T, t: *mut tuple_2<U, U>) -> U
+pub unsafe fn apply_ref<T: Copy, U: Copy, V: Copy>(f: *mut T, t: *mut U) -> V
 where
-    *mut T: Invoke<U, U, U, *mut T, *mut U, *mut U, 0, 0, 0, 0, 0, 0>,
+    T: CallWithMin<*mut T, V, V>,
+    *mut U: regexp_bytecode_generator::Get<V, 0, V, V> + regexp_bytecode_generator::Get<V, 1, V, V>,
 {
-    crate::lib::tuple::apply::<*mut T, *mut tuple_2<U, U>, U, *mut T, *mut tuple_2<U, U>, U, *mut U, 0, 0, 0, 0, 0, 0>(
-        f, t,
-    )
+    tuple::apply_ref::<T, U, V>(f, t)
 }
 
 #[inline]
 pub unsafe fn apply<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(f: *mut T, t: *mut U) -> V
 where
-    T: register_absl_fuzzing_mocks::Call<W, X, V>,
-    *mut U: Get<*mut W, 0, W, X, X> + Get<*mut X, 1, W, X, X> + Get<*mut X, 2, W, X, X>,
+    T: Call<W, X, V>,
+    *mut U:
+        assembler::Get<*mut W, 0, W, X, X> + assembler::Get<*mut X, 1, W, X, X> + assembler::Get<*mut X, 2, W, X, X>,
 {
     apply_5::<*mut T, *mut U, V, *mut T, W, X, 0, 0, 0, 0, 0, 0, 0, 0, 0>(f, t)
 }
 
 #[inline]
-pub unsafe fn apply_impl_uniform_ref<T: Copy>(f: *mut ImplUniform<T>, t: tuple_5) -> T
+pub unsafe fn apply_impl_uniform<T: Copy>(f: *mut ImplUniform<T>, t: tuple_0) -> T
 where
-    ImplUniform<T>: api::Call<*mut ImplUniform<T>, T>,
+    ImplUniform<T>: backing_store::Call<*mut ImplUniform<T>, T>,
 {
-    crate::lib::tuple::apply_impl_uniform_ref::<T>(f, t)
+    tuple::apply_impl_uniform::<T>(f, t)
 }

@@ -7,7 +7,8 @@
 //
 // From src/compiler/turbofan-enabled.cc
 
-use crate::lib::memory::UniquePtrTurbofanCompilationJob;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::src::codegen::compiler::TurbofanCompilationJob;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::turbofan::IsScriptAvailable;
 use crate::src::execution::isolate::Isolate;
@@ -21,7 +22,7 @@ pub unsafe fn new_compilation_job(
     function: Handle<JSFunction>,
     has_script: IsScriptAvailable,
     osr_offset: BytecodeOffset,
-) -> UniquePtrTurbofanCompilationJob {
+) -> unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>> {
     Pipeline::new_compilation_job(
         isolate,
         function,

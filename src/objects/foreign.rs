@@ -33,15 +33,15 @@ impl Foreign {
 
     /// [foreign_address]: field containing the address.
     #[inline]
-    pub unsafe fn foreign_address_with_isolate<const N: u16>(this: *const Self, isolate: IsolateForSandbox) -> usize {
-        ExternalPointerMember::load::<N>(&raw const (*this).foreign_address, isolate)
+    pub unsafe fn foreign_address_with_isolate<const TAG: u16>(this: *const Self, isolate: IsolateForSandbox) -> usize {
+        ExternalPointerMember::load::<TAG>(&raw const (*this).foreign_address, isolate)
     }
 
     /// Deprecated. Prefer to use the variant above with an isolate parameter.
     #[inline]
-    pub unsafe fn foreign_address<const N: u16>(this: *const Self) -> usize {
+    pub unsafe fn foreign_address<const TAG: u16>(this: *const Self) -> usize {
         let isolate = get_current_isolate_for_sandbox();
-        Self::foreign_address_with_isolate::<N>(this, isolate)
+        Self::foreign_address_with_isolate::<TAG>(this, isolate)
     }
 
     #[inline]
@@ -50,7 +50,7 @@ impl Foreign {
         isolate: IsolateForSandbox,
         initial_value: usize,
     ) {
-        ExternalPointerMember::init_2::<TAG>(
+        ExternalPointerMember::init_as::<TAG>(
             &raw mut (*this).foreign_address,
             HeapObject::address(this as *const HeapObject),
             isolate,

@@ -7,7 +7,7 @@
 use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_isolate::ResourceConstraints;
 use crate::lib::algorithm::{clamp, max, min};
-use crate::lib::atomic::{AtomicBaseBool, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::optional::optional;
 use crate::src::base::logging::{check_ge_2, check_lt_4};
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
@@ -132,17 +132,17 @@ pub struct HeapLimits {
     /// allocation limit in Heap::recompute_limits. The old generation allocation
     /// limit is then considered to be configured for all subsequent GCs. After the
     /// first full GC this field is only ever reset for top context disposals.
-    pub using_initial_limit: atomic<bool, AtomicBaseBool>,
+    pub using_initial_limit: AtomicBool,
     /// Full garbage collections can be skipped if the old generation size
     /// is below this threshold.
     pub min_old_generation_size: usize,
     /// If the old generation size exceeds this limit, then V8 will
     /// crash with out-of-memory error.
-    pub max_old_generation_size: AtomicUsize,
+    pub max_old_generation_size: atomic<usize, AtomicBaseTrue<usize>>,
     /// TODO(mlippautz): Clarify whether this should take some embedder
     /// configurable limit into account.
     pub min_global_memory_size: usize,
-    pub max_global_memory_size: AtomicUsize,
+    pub max_global_memory_size: atomic<usize, AtomicBaseTrue<usize>>,
     /// The size of objects in old generation after the last mark_compact GC.
     pub old_generation_size_at_last_gc: usize,
     /// The wasted bytes in old generation after the last mark_compact GC.
@@ -154,31 +154,40 @@ pub struct HeapLimits {
     /// relative cost of a Full GC.
     pub total_size_excluding_external_at_last_gc: usize,
     /// Caches the amount of external memory registered at the last MC.
-    pub external_memory_low_since_last_gc: AtomicUsize,
+    pub external_memory_low_since_last_gc: atomic<usize, AtomicBaseTrue<usize>>,
     /// The limit when to trigger memory pressure from the API.
-    pub external_memory_limit_for_interrupt: AtomicUsize,
+    pub external_memory_limit_for_interrupt: atomic<usize, AtomicBaseTrue<usize>>,
     /// Limit that triggers a global GC on the next (normally caused) GC.  This
     /// is checked when we have already decided to do a GC to help determine
     /// which collector to invoke, before expanding a paged space in the old
     /// generation and on every allocation in large object space.
-    pub old_generation_allocation_limit: AtomicUsize,
-    pub global_allocation_limit: AtomicUsize,
+    pub old_generation_allocation_limit: atomic<usize, AtomicBaseTrue<usize>>,
+    pub global_allocation_limit: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl HeapLimits {
     #[inline]
     pub unsafe fn using_initial_limit(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).using_initial_limit.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).using_initial_limit.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn old_generation_allocation_limit(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).old_generation_allocation_limit.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).old_generation_allocation_limit.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn global_allocation_limit(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).global_allocation_limit.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).global_allocation_limit.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     /// This guards against too eager finalization in small heaps.
@@ -224,7 +233,10 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_global_memory_size(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).max_global_memory_size.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).max_global_memory_size.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
@@ -237,22 +249,35 @@ impl HeapLimits {
 
     #[inline]
     pub unsafe fn max_old_generation_size(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).max_old_generation_size.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).max_old_generation_size.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn external_memory_low_since_last_gc(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).external_memory_low_since_last_gc.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).external_memory_low_since_last_gc.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn external_memory_limit_for_interrupt(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).external_memory_limit_for_interrupt.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).external_memory_limit_for_interrupt.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
     pub unsafe fn set_using_initial_limit(this: *mut Self, value: bool) {
-        AtomicBaseBool::store(&raw mut (*this).using_initial_limit.base, value, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &raw mut (*this).using_initial_limit.base,
+            value,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     pub const EXTERNAL_ALLOCATION_LIMIT_FOR_INTERRUPT: usize = (128 * KB) as usize;
@@ -268,16 +293,16 @@ pub unsafe fn maximum_global_memory_size_from_v8_size(v8_limit: usize) -> usize 
         { SATURATE_FAST_OP_IS_SUPPORTED_2 },
         SaturateFastOp<usize, usize>,
         DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned as i32 }>,
-    >(v8_limit.wrapping_mul((*V8_FLAGS.p()).maximum_global_heap_limit_factor.to_i32() as usize))
+    >(v8_limit.wrapping_mul(V8_FLAGS.maximum_global_heap_limit_factor.to_i32() as usize))
 }
 
 pub unsafe fn sqrt_allocation_limit_factor_from_growing_mode(growing_mode: HeapGrowingMode) -> f64 {
     match growing_mode {
         HeapGrowingMode::Conservative | HeapGrowingMode::Minimal => {
-            (*V8_FLAGS.p()).sqrt_allocation_limits_minimal_factor.to_i32() as f64
+            V8_FLAGS.sqrt_allocation_limits_minimal_factor.to_i32() as f64
         }
-        HeapGrowingMode::Slow => (*V8_FLAGS.p()).sqrt_allocation_limits_slow_factor.to_i32() as f64,
-        HeapGrowingMode::Default => (*V8_FLAGS.p()).sqrt_allocation_limits_factor.to_i32() as f64,
+        HeapGrowingMode::Slow => V8_FLAGS.sqrt_allocation_limits_slow_factor.to_i32() as f64,
+        HeapGrowingMode::Default => V8_FLAGS.sqrt_allocation_limits_factor.to_i32() as f64,
     }
 }
 
@@ -301,10 +326,8 @@ impl<Trait: Copy> MemoryController<Trait> {
         // objects and excludes external memory, for both old gen or global limit.
         let computed_limit = heap_size_at_last_gc as f64
             + limit_factor * rt::math::sqrt(allocation_speed * total_size_of_objects as f64);
-        let min_limit =
-            (*V8_FLAGS.p()).sqrt_allocation_limits_min_growing_factor.to_f64() * heap_size_at_last_gc as f64;
-        let max_limit =
-            (*V8_FLAGS.p()).sqrt_allocation_limits_max_growing_factor.to_f64() * heap_size_at_last_gc as f64;
+        let min_limit = V8_FLAGS.sqrt_allocation_limits_min_growing_factor.to_f64() * heap_size_at_last_gc as f64;
+        let max_limit = V8_FLAGS.sqrt_allocation_limits_max_growing_factor.to_f64() * heap_size_at_last_gc as f64;
         rt::f64_to_usize(*clamp::<f64>(&raw const computed_limit, &raw const min_limit, &raw const max_limit))
     }
 
@@ -401,10 +424,10 @@ impl MemoryController<GlobalMemoryTrait> {
             }
             HeapGrowingMode::Default => {}
         }
-        if (*V8_FLAGS.p()).heap_growing_percent.to_i32() > 0 {
-            factor = 1.0 + (*V8_FLAGS.p()).heap_growing_percent.to_i32() as f64 / 100.0;
+        if V8_FLAGS.heap_growing_percent.to_i32() > 0 {
+            factor = 1.0 + V8_FLAGS.heap_growing_percent.to_i32() as f64 / 100.0;
         }
-        if (*V8_FLAGS.p()).trace_gc_verbose.to_bool() {
+        if V8_FLAGS.trace_gc_verbose.to_bool() {
             Isolate::print_with_timestamp(
                 isolate,
                 c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
@@ -442,10 +465,10 @@ impl MemoryController<V8HeapTrait> {
             }
             HeapGrowingMode::Default => {}
         }
-        if (*V8_FLAGS.p()).heap_growing_percent.to_i32() > 0 {
-            factor = 1.0 + (*V8_FLAGS.p()).heap_growing_percent.to_i32() as f64 / 100.0;
+        if V8_FLAGS.heap_growing_percent.to_i32() > 0 {
+            factor = 1.0 + V8_FLAGS.heap_growing_percent.to_i32() as f64 / 100.0;
         }
-        if (*V8_FLAGS.p()).trace_gc_verbose.to_bool() {
+        if V8_FLAGS.trace_gc_verbose.to_bool() {
             Isolate::print_with_timestamp(
                 isolate,
                 c"[%s] factor %.1f based on mu=%.3f, speed_ratio=%.f (gc=%.f, mutator=%.f)\n".as_ptr(),
@@ -544,20 +567,20 @@ impl HeapLimits {
         (*this).heap = heap;
         (*this).initial_max_old_generation_size = 0;
         (*this).initial_old_generation_size = 0;
-        (*this).using_initial_limit = atomic::<bool, AtomicBaseBool>::from_d(true);
+        (*this).using_initial_limit = AtomicBool::from_d(true);
         (*this).min_old_generation_size = 0;
-        (*this).max_old_generation_size = AtomicUsize::from_d(0);
+        (*this).max_old_generation_size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).min_global_memory_size = 0;
-        (*this).max_global_memory_size = AtomicUsize::from_d(0);
+        (*this).max_global_memory_size = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).old_generation_size_at_last_gc = 0;
         (*this).old_generation_wasted_at_last_gc = 0;
         (*this).embedder_size_at_last_gc = 0;
         (*this).total_size_excluding_external_at_last_gc = 0;
-        (*this).external_memory_low_since_last_gc = AtomicUsize::from_d(0);
+        (*this).external_memory_low_since_last_gc = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).external_memory_limit_for_interrupt =
-            AtomicUsize::from_d(Self::EXTERNAL_ALLOCATION_LIMIT_FOR_INTERRUPT);
-        (*this).old_generation_allocation_limit = AtomicUsize::from_d(0);
-        (*this).global_allocation_limit = AtomicUsize::from_d(0);
+            atomic::<usize, AtomicBaseTrue<usize>>::from_d(Self::EXTERNAL_ALLOCATION_LIMIT_FOR_INTERRUPT);
+        (*this).old_generation_allocation_limit = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
+        (*this).global_allocation_limit = atomic::<usize, AtomicBaseTrue<usize>>::from_d(0);
         (*this).initial_old_generation_size = initial_old_generation_size;
         (*this).initial_max_old_generation_size = max_old_generation_size;
         Self::set_maximum_sizes(
@@ -605,11 +628,11 @@ impl HeapLimits {
         let old_gen_consumed_bytes_at_last_gc = Self::old_generation_consumed_bytes_at_last_gc(this);
         let global_growing_factor: f64 = rt::max(v8_growing_factor, embedder_growing_factor);
         let external_growing_factor: f64 =
-            rt::min(global_growing_factor, (*V8_FLAGS.p()).external_memory_max_growing_factor.value());
+            rt::min(global_growing_factor, V8_FLAGS.external_memory_max_growing_factor.value());
         let global_consumed_bytes_at_last_gc = Self::global_consumed_bytes_at_last_gc(this);
         let computed_old_generation_allocation_limit: usize;
         let computed_global_allocation_limit: usize;
-        if (*V8_FLAGS.p()).sqrt_allocation_limits.to_bool() {
+        if V8_FLAGS.sqrt_allocation_limits.to_bool() {
             let limit_factor = sqrt_allocation_limit_factor_from_growing_mode(mode);
             computed_old_generation_allocation_limit = MemoryController::<V8HeapTrait>::compute_sqrt_limit(
                 old_gen_consumed_bytes_at_last_gc,
@@ -720,12 +743,12 @@ impl HeapLimits {
             new_old_generation_allocation_limit,
             c"new_global_allocation_limit >= new_old_generation_allocation_limit"
         );
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).old_generation_allocation_limit.base.base,
             new_old_generation_allocation_limit,
             MEMORY_ORDER_RELAXED,
         );
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).global_allocation_limit.base.base,
             new_global_allocation_limit,
             MEMORY_ORDER_RELAXED,
@@ -743,14 +766,14 @@ impl HeapLimits {
     }
 
     pub unsafe fn set_maximum_sizes(this: *mut Self, max_old_generation_size: usize, physical_memory: usize) {
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).max_old_generation_size.base.base,
             max_old_generation_size,
             MEMORY_ORDER_RELAXED,
         );
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).max_global_memory_size.base.base,
-            if (*V8_FLAGS.p()).enforce_global_heap_limit.to_bool() {
+            if V8_FLAGS.enforce_global_heap_limit.to_bool() {
                 maximum_global_memory_size_from_v8_size(max_old_generation_size)
             } else {
                 Self::global_memory_size_from_v8_size(max_old_generation_size)
@@ -787,7 +810,7 @@ impl HeapLimits {
     }
 
     pub unsafe fn update_external_memory_low_since_last_gc(this: *mut Self, value: usize) {
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).external_memory_low_since_last_gc.base.base,
             value,
             MEMORY_ORDER_RELAXED,
@@ -796,7 +819,7 @@ impl HeapLimits {
     }
 
     pub unsafe fn update_external_memory_limit_for_interrupt(this: *mut Self, amount: usize) {
-        AtomicBaseUsize::store(
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
             &raw mut (*this).external_memory_limit_for_interrupt.base.base,
             amount.wrapping_add(Self::EXTERNAL_ALLOCATION_LIMIT_FOR_INTERRUPT),
             MEMORY_ORDER_RELAXED,

@@ -14,153 +14,228 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, SyntheticModuleKind};
-use crate::experimental::redline::base::json_parser;
-use crate::imports::{construct_with_file_and_failure_msg, str_cat, str_cat_with_c_and_d};
-use crate::include::cppgc::cross_thread_persistent::ToBool;
-use crate::include::v8_local_handle::Size;
-use crate::lib::{functional, list, map};
-use crate::lib::absl::functional::function_ref;
-use crate::lib::absl::functional::function_ref::FunctionRef_4;
-use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
-use crate::lib::absl::log::internal::voidify::Voidify;
-use crate::lib::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::absl::random::distributions::{uniform_bit_gen_ref, zipf};
-use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
-use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate_2;
-use crate::lib::absl::strings::str_cat::AlphaNum;
-use crate::lib::absl::strings::str_format::str_format_3;
-use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
+use crate::include::v8_maybe;
+use crate::lib::functional;
 use crate::lib::absl::types::span::Span;
 use crate::lib::algorithm::max;
-use crate::lib::functional::{Assign, New, NewCopy, NewMove, __policy_func, __policy_storage, eq, equal_to, function};
-use crate::lib::iterator::{Advance, __wrap_iter, eq_wrap_iter, next};
-use crate::lib::json::value;
-use crate::lib::list::{
-    CreateNode, End, End_2, Erase, Insert, ListConstIteratorElementOfImplCorpusTypeTupleVariantTupleVariantTuple,
-    ListCopyableAny, ListElementOfImplCorpusTypeAllocator,
-    ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType, ListElementOfImplCorpusTypeTupleAllocatorU8,
-    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator, ListI32Allocator, ListI8TupleAllocator,
-    ListI8VariantTupleAllocator, ListString, ListU8TupleAllocator, ListU8TupleListTupleAllocator, ListVariant,
-    PushBack, __list_const_iterator, __list_imp, __list_iterator, __list_node, ne, ne_list_const_iterator,
-};
-use crate::lib::map::{MapValueString, __map_const_iterator};
-use crate::lib::memory::{__allocation_guard, allocator};
+use crate::lib::functional::{NewMove, __policy_func, __policy_storage, eq, function};
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::list::{DeleteNode, __list_const_iterator, __list_imp, __list_iterator, list, ne, ne_list_const_iterator};
+use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    AssignFrom, Deref, Deref_2, NULLOPT, OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple, OptionalFn_12,
-    OptionalFn_13, OptionalFn_17, OptionalFn_3, OptionalI32VectorDictionaryEntry, OptionalI8Tuple,
-    OptionalMoveAssignBaseFalse, OptionalMoveBaseCopyableAny, OptionalMoveBaseCopyableAnyList,
-    OptionalMoveBaseElementOfImplCorpusTypeList,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleListElementOfImplCorpusType,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleListU8, OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleList,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariant,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList, OptionalMoveBaseI32List,
-    OptionalMoveBaseI8TupleList, OptionalMoveBaseI8VariantTupleList, OptionalMoveBaseStringTupleCopyableAny,
-    OptionalMoveBaseStringTupleList, OptionalMoveBaseTrue, OptionalMoveBaseTupleVariantTupleListTupleVariantList,
-    OptionalMoveBaseTupleVariantTupleListTupleVariantTuple, OptionalMoveBaseU8TupleList,
-    OptionalMoveBaseU8TupleListTuple, OptionalMoveBaseU8TupleListTupleList,
-    OptionalMoveBaseVariantTupleListTupleVariantTupleList, OptionalStringBasicString, OptionalStringDictionaryEntry,
-    OptionalU16VectorDictionaryEntry, OptionalU8VectorDictionaryEntry, __optional_copy_base, __optional_destruct_base,
-    __optional_move_base, __optional_storage_base, optional, optional_2,
+    NULLOPT, OptionalMoveBaseTrue, __optional_copy_base, __optional_destruct_base, __optional_move_base,
+    __optional_storage_base, optional, optional_2,
 };
-use crate::lib::set::SetI32Allocator;
-use crate::lib::split_buffer::__split_buffer;
-use crate::lib::string::{BasicStringShortI8, CharTraitsI8, basic_string};
-use crate::lib::tree::{
-    TreeConstIteratorI32, TreeConstIteratorStringValueTypeValue, __tree_node, __tree_node_2, ne_tree_const_iterator,
-};
-use crate::lib::tuple::{
-    TupleBoolElementOfImplCorpusType, TupleCopyableAnyStringBasicString,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-    TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2, tuple, tuple_2,
-};
-use crate::lib::utility::PairStringBasicStringConstValue;
-use crate::lib::variant::{VariantElementOfImplCorpusTypeI8, VariantTupleListTupleVariantTupleListTuple};
-use crate::lib::vector::{
-    Insert_2, Insert_4, VectorConstructTransaction, VectorDriverActionSpecAllocator, VectorEdgeSpecAllocator,
-    VectorElementOfImplCorpusTypeAllocator, VectorFieldTypeAllocator, VectorFuzzBinopOpAllocator, VectorI32Allocator,
-    VectorI8Allocator, VectorIRObject, VectorModuleAllocator, VectorRecursionGroupAllocator,
-    VectorSourceModuleSpecAllocator, VectorStmtSpecAllocator, VectorStringAllocator, VectorSubTypeAllocator,
-    VectorSyntheticModuleKindAllocator, VectorU16Allocator, VectorValTypeAllocator, VectorValueAllocator,
-    VectorWasmType, vector,
-};
-use crate::opaque::ValueTypeValue;
-use crate::src::base::small_vector;
-use crate::src::base::small_vector::Begin;
-use crate::src::copies::lib::vector::VectorBoolAllocator;
-use crate::test_::unittests::copies::lib::list::ListTuple;
-use crate::test_::unittests::copies::lib::optional::OptionalMoveBaseList;
-use crate::test_::unittests::copies::lib::variant::{
-    VariantElementOfImplCorpusTypeTupleTuple, VariantElementOfImplCorpusTypeVariantTuple,
-};
-use crate::test_::unittests::copies::lib::vector::VectorTupleVariantTupleListTupleVariantAllocatorList;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOrList;
-use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytesClosure;
-use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzBinopOp;
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, Module, ValType};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{Call, HashElement, HashKey};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    EqualTo, FindOrPrepareInsertSmall_2, Value, raw_hash_set,
-};
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
-use crate::third_party::abseil_cpp::absl::status::statusor;
-use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal;
-use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{OperatorBase, StatusOrData};
-use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status};
-use crate::third_party::abseil_cpp::absl::status::statusor::{Ok, StatusOr, StatusOrI8};
-use crate::third_party::fuzztest::src::fuzztest::domain_core;
-use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::{aggregate_of_impl, domain_type_erasure};
+use crate::lib::string::string;
+use crate::lib::vector::{VectorConstructTransaction, vector};
+use crate::src::heap::memory_pool;
+use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl, AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplEdgeSpec,
-    AggregateOfImplMutateClosure, AggregateOfImplRecursionGroup, AggregateOfImplStringArbitraryImplStringPair,
-    AggregateOfImplU8ArbitraryImpl, AggregateOfImplWrapperKind, Call_5, FromValue_2, RequireCustomCorpusType,
+    AggregateOfImpl, Destroy_4, RequireCustomCorpusType,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::DomainBase;
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    ContainerDictionary, DictionaryEntry,
+};
+use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{ContainerPrinter, StringPrinter};
+#[cfg(feature = "unittests")]
+use crate::experimental::fuzztests::modules_fuzztest::{
+    DriverActionSpec, EdgeSpec, SourceModuleSpec, StmtSpec, SyntheticModuleKind,
+};
+#[cfg(feature = "unittests")]
+use crate::imports::construct_with_file_and_failure_msg;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+#[cfg(feature = "unittests")]
+use crate::lib::absl::log::internal::voidify::Voidify;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::random::distributions::{uniform_bit_gen_ref, zipf};
+#[cfg(feature = "unittests")]
+use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
+#[cfg(feature = "unittests")]
+use crate::lib::absl::strings::str_format::str_format_3;
+#[cfg(feature = "unittests")]
+use crate::lib::json::value;
+#[cfg(feature = "unittests")]
+use crate::lib::map::MapValueString;
+#[cfg(feature = "unittests")]
+use crate::lib::optional::{
+    OptionalCopyableAnyList, OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeVariant,
+    OptionalElementOfImplCorpusTypeVariantList, OptionalI32VectorDictionaryEntry, OptionalI8List, OptionalI8Tuple,
+    OptionalI8TupleList, OptionalMoveBaseStringDictionaryEntry, OptionalStringList, OptionalTupleVariantList,
+    OptionalU16DictionaryEntry, OptionalU8DictionaryEntry, OptionalU8List, OptionalU8ListTuple, OptionalVariantTuple,
+};
+#[cfg(feature = "unittests")]
+use crate::lib::tuple::{TupleElementOfImplCorpusTypeVariantList, TupleI8Variant, TupleU8ListU8};
+#[cfg(feature = "unittests")]
+use crate::lib::variant::VariantVariant;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeVariant, TupleElementOfImplCorpusTypeVariantVariant,
+    TupleI8, TupleStringBasicStringCopyableAny, TupleU8ElementOfImplCorpusType,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::AggregateOfImplU8InRangeImplSourceModuleSpec;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::insert_random_chunk;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    CONTAINER_HAS_MEMORY_DICT, PERMANENT_DICT_MAX_SIZE,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
+    OneOfImplI8, OneOfImplRecursionGroup,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::BUF_SIZE_VALUE_MASK_STRING_2;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytesClosure;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzBinopOp;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, Module, RecursionGroup, SubType, ValType};
+#[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::FindOrPrepareInsertSmallString;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::meta;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{serialization_helpers, value_mutation_helpers};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    AggregateOfImplConstructorOfClosure, AggregateOfImplDriverActionKind, AggregateOfImplMutateClosure,
+    AggregateOfImplOpKind, AggregateOfImplRecursionGroup, AggregateOfImplStringValue, AggregateOfImplU8,
+    InitWithTraversalCtx, InitWithTraversalCtxValue, Mutate, MutateCopyableAny,
+};
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{
     ApplyDictionaryMutationAndSavePermanentCandidateClosure, ApplyDictionaryMutationAndSavePermanentCandidateClosure_2,
-    EraseRandomChunk, InsertRandomChunk, MemoryDictionaryMutationClosure, MemoryDictionaryMutationClosure_2,
-    memory_dictionary_mutation,
+    MemoryDictionaryMutationClosure, erase_random_chunk, memory_dictionary_mutation,
 };
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{
-    CountNumberOfFields, Domain, MutateSelectedField,
+    Domain, UntypedMutate, UntypedSerializeCorpus,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseConstructorOfClosureMapImplTuple, DomainBaseFuzzBinopOpVectorSequenceContainerOfImpl,
-    DomainBaseI32InRangeImpl, DomainBaseI32SetAssociativeContainerOfImpl,
-    DomainBaseStringSequenceContainerOfImplI8ArbitraryImpl, DomainBaseSubType,
-    DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl, HAS_CUSTOM_CORPUS_TYPE, ReportBadSeedAndExit,
-    WithSeeds,
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::DomainModel;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
+    MapImpl, MapImplBoolArbitraryImpl, MapImplGetValueClosure, MapImplI32InRangeImpl, MapImplI8, MapImplI8InRangeImpl,
+    MapImplI8InRangeImpl_2, MapImplI8_2, MapImplNumTypeVariant,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{DomainModel, UntypedMutate};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{ParseCorpus_3, ParseCorpus_4};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
+    InitTraversalContext, TraversalContext,
+};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::Call_2;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::logging::abort_in_test;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::meta::{CallWithI, SwitchClosure};
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
+    TableOfRecentlyComparedBuffers, TablesOfRecentCompares, choose_offset,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::imports::{str_cat, str_cat_with_c_and_d};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::NewWithZone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::functional::function_ref;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::functional::function_ref::FunctionRef;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate2;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::strings::str_cat::AlphaNum;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::algorithm::Advance;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::functional::{New, NewCopy, equal_to};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::{eq_wrap_iter, next};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::list::{
+    CreateNode, ListElementOfImplCorpusType, ListIteratorElementOfImplCorpusType, __list_node, __list_node_base,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{ConstructAt, __allocation_guard};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::optional::{
+    OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, OptionalI32List, OptionalI32Vector,
+    OptionalStringBasicString, OptionalU16, OptionalU8Vector,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::set::SetI32Allocator;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::tuple::{TupleInRangeImpl, TupleOneOfImpl, tuple_2, tuple_4};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{Call, HashElement, HashKey};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    EqualTo, Value, raw_hash_set_2, raw_hash_set_iterator,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
+    OperatorBase, StatusOrData, StatusOrData_2,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::status::status::{Status, ok_status};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::domain_core::ConstructI8;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::{
+    aggregate_of_impl, container_mutation_helpers, domain_base,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
+    BindAggregateI32, Deref, FromValue, FromValueValue, FromValueWithValue, Ok, ValidateCorpusValue,
+    ValidateCorpusValueString,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{CopyPart, Size};
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{NewWithV, ReportBadSeedAndExit};
+#[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImpl, MapImplArbitraryBinopStructureClosure, MapImplGetValueClosure, MapImplI8, MapImplI8InRangeImpl,
-    MapImplI8InRangeImpl_2, MapImplI8_2, MapImplMutateClosure, MapImplNumTypeVariant, MapImplU32,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{OneOfImplI8, OneOfImplRecursionGroup};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
-    FailWithBudgetExceeded, FailWithBudgetExceeded_2, FailWithBudgetExceeded_3, FailWithBudgetExceeded_4,
-    InitTraversalContext, TraversalContext,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{RunOne, RunOne_2};
-use crate::third_party::fuzztest::src::fuzztest::internal::logging::abort_in_test;
-use crate::third_party::fuzztest::src::fuzztest::internal::meta::{ApplyIndex_4, IS_VECTOR_V, IS_VECTOR_V_2, SwitchClosure};
-use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{FromCorpus, IRObject, ToCorpus_2};
-use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
+#[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    AddEntry, ContainerDictionary, DictionaryEntry, GetMatchingContainerDictionaryEntries, GetRandomSide_2,
-    TableOfRecentlyComparedBuffers, TablesOfRecentCompares, choose_offset,
+    Assign, GetMatchingContainerDictionaryEntries, MakeContainer,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{ContainerPrinter, StringPrinter};
 
 /// Used for choose_position();
 #[repr(i32)]
@@ -177,6 +252,7 @@ pub static DEFAULT_CONTAINER_MAX_SIZE_STATIC: rt::Const<usize> = rt::Const::new(
 
 /// For cases where the type is a container, choose one of the elements in the
 /// container.
+#[cfg(feature = "unittests")]
 pub unsafe fn choose_position<Container: Copy, T: Copy>(
     val: *mut Container,
     include_end: IncludeEnd,
@@ -234,90 +310,87 @@ pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V = bool, W = option
     pub _of: std::marker::PhantomData<Derived>,
 }
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseString = ContainerOfImplBase<
-    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
+    AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
     MapValueString,
-    AggregateOfImplStringArbitraryImplStringPair,
-    ListString,
+    AggregateOfImplStringValue,
+    list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
 >;
 
-impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<Derived, T, InnerDomainT, U> {
+impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy>
+    ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
+{
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
-        vector<U, allocator<U>>:
-            json_parser::ConstructCopy<*const vector<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        VectorConstructTransaction<
+            list<U, allocator<U>>,
+            allocator<list<U, allocator<U>>>,
+            vector<list<U, allocator<U>>, allocator<list<U, allocator<U>>>>,
+        >: rt::Destroy,
+        list<U, allocator<U>>:
+            memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        InnerDomainT: json_parser::ConstructCopy<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        InnerDomainT: memory_pool::ConstructMove<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <DomainBase<Derived, T, U>>::construct_copy(
-            this as *mut DomainBase<Derived, T, U>,
-            p1 as *const DomainBase<Derived, T, U>,
-        );
-        <InnerDomainT as json_parser::ConstructCopy<
-            *const InnerDomainT,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = (*p1).temporary_dict;
-        (*this).manual_dict = (*p1).manual_dict;
+        *(this as *mut DomainBase<Derived, T, list<U, allocator<U>>>) =
+            <DomainBase<Derived, T, list<U, allocator<U>>>>::new_copy_domain_base_5(
+                other as *const DomainBase<Derived, T, list<U, allocator<U>>>,
+            );
+        <InnerDomainT as memory_pool::ConstructMove<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = (*other).temporary_dict;
+        (*this).manual_dict = (*other).manual_dict;
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
                 function<*mut vector<T, allocator<T>>>,
                 __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
             >,
-        >::construct_copy_optional(&raw mut (*this).manual_dict_provider, &raw const (*p1).manual_dict_provider);
-        (*this).permanent_dict = (*p1).permanent_dict;
-        (*this).permanent_dict_candidate = (*p1).permanent_dict_candidate;
+        >::construct_copy_optional(
+            &raw mut (*this).manual_dict_provider, &raw const (*other).manual_dict_provider
+        );
+        (*this).permanent_dict = (*other).permanent_dict;
+        (*this).permanent_dict_candidate = (*other).permanent_dict_candidate;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        InnerDomainT: json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        InnerDomainT: memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        *(this as *mut DomainBase<Derived, T, U>) =
-            <DomainBase<Derived, T, U>>::new_move(p1 as *mut DomainBase<Derived, T, U>);
-        <InnerDomainT as json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*this).inner, &raw mut (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = (*p1).temporary_dict;
-        (*this).manual_dict = (*p1).manual_dict;
+        *(this as *mut DomainBase<Derived, T, list<U, allocator<U>>>) =
+            <DomainBase<Derived, T, list<U, allocator<U>>>>::new_move(
+                other as *mut DomainBase<Derived, T, list<U, allocator<U>>>,
+            );
+        <InnerDomainT as memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = (*other).temporary_dict;
+        (*this).manual_dict = (*other).manual_dict;
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
                 function<*mut vector<T, allocator<T>>>,
                 __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
             >,
-        >::construct_move_optional_move_2(
-            &raw mut (*this).manual_dict_provider, &raw mut (*p1).manual_dict_provider
-        );
-        (*this).permanent_dict = (*p1).permanent_dict;
-        (*this).permanent_dict_candidate = (*p1).permanent_dict_candidate;
+        >::construct_move(&raw mut (*this).manual_dict_provider, &raw mut (*other).manual_dict_provider);
+        (*this).permanent_dict = (*other).permanent_dict;
+        (*this).permanent_dict_candidate = (*other).permanent_dict_candidate;
     }
 
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        InnerDomainT: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        InnerDomainT: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        __list_imp<U, allocator<U>>: DeleteNode<U>,
     {
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
@@ -326,19 +399,42 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
                 __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
             >,
         >::destroy(&raw mut (*this).manual_dict_provider);
-        <InnerDomainT as modules_fuzztest::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
-        <DomainBase<Derived, T, U>>::destroy_2(this as *mut DomainBase<Derived, T, U>);
+        <InnerDomainT as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
+        <DomainBase<Derived, T, list<U, allocator<U>>>>::destroy_2(
+            this as *mut DomainBase<Derived, T, list<U, allocator<U>>>,
+        );
     }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+        InnerDomainT: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    {
+        optional_2::<
+            function<*mut vector<T, allocator<T>>>,
+            __optional_move_base<
+                function<*mut vector<T, allocator<T>>>,
+                __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
+            >,
+        >::destroy(&raw mut (*this).manual_dict_provider);
+        <InnerDomainT as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
+        <DomainBase<Derived, T, list<U, allocator<U>>>>::destroy_3(
+            this as *mut DomainBase<Derived, T, list<U, allocator<U>>>,
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
     pub unsafe fn construct_with_inner(this: *mut Self, inner: *mut InnerDomainT)
     where
-        DomainModel<Derived, T>: rt::Destroy + domain_type_erasure::Construct<Derived>,
+        DomainModel<Derived, T>: rt::Destroy + domain_base::Construct<Derived>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
-        InnerDomainT: json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        InnerDomainT: memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        *(this as *mut DomainBase<Derived, T, U>) = <DomainBase<Derived, T, U>>::new();
-        <InnerDomainT as json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*this).inner, inner);
+        *(this as *mut DomainBase<Derived, T, list<U, allocator<U>>>) =
+            <DomainBase<Derived, T, list<U, allocator<U>>>>::new();
+        <InnerDomainT as memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).inner, inner);
         (*this).min_size = 0;
         (*this).max_size = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         (*this).validate_max_size = true;
@@ -355,8 +451,13 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
         (*this).permanent_dict_candidate = optional::<bool>::from_nullopt_t_bool(NULLOPT);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn update_memory_dictionary(this: *mut Self, val: *const U, cmp_tables: *const TablesOfRecentCompares) {
+    pub unsafe fn update_memory_dictionary(
+        this: *mut Self,
+        val: *const list<U, allocator<U>>,
+        cmp_tables: *const TablesOfRecentCompares,
+    ) {
         // TODO(JunyangShao): Implement dictionary propagation to container
         // elements. For now the propagation stops in container domains.
         // Because all elements share an `inner` and will share
@@ -364,96 +465,105 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
         // not efficient.
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn parse_corpus_ir_object<V: Copy, W: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
+    pub unsafe fn parse_corpus_ir_object(
+        ret: *mut optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >,
         this: *const Self,
         obj: *const IRObject,
     ) where
-        U: rt::Destroy
-            + json_parser::Construct
-            + Insert<V>
-            + End<V>
-            + json_parser::ConstructCopy<*mut U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        optional_2<V, W>: rt::Destroy + ToBool + Deref<V>,
-        InnerDomainT: aggregate_of_impl::ParseCorpus<V, W, (), ()>,
+        list<U, allocator<U>>: rt::Destroy,
+        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
+        InnerDomainT: ParseCorpus_2<U, (), (), ()>,
+        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
     {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::subs(obj);
         if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT);
+            *ret = optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::from_nullopt_t(NULLOPT);
             return;
         }
-        rt::object!(U, res = <U as json_parser::Construct>::construct());
+        rt::object!(res = list::<U, allocator<U>>::construct());
         let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
         for elem in rt::each((*range).begin(), (*range).end()) {
             {
-                let mut parsed_elem = rt::room::<optional_2<V, W>>();
-                <InnerDomainT as aggregate_of_impl::ParseCorpus<V, W, (), ()>>::parse_corpus(
+                let mut parsed_elem = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
+                <InnerDomainT as ParseCorpus_2<U, (), (), ()>>::parse_corpus(
                     &raw mut parsed_elem,
                     &raw const (*this).inner,
                     elem,
                 );
                 let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                if <optional_2<V, W> as ToBool>::to_bool(&raw const parsed_elem) {
-                    <U as Insert<V>>::insert(
+                if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(
+                    &raw const parsed_elem,
+                ) {
+                    list::<U, allocator<U>>::insert(
                         res,
-                        __list_const_iterator::<V>::from___list_iterator(<U as End<V>>::end(res)),
-                        <optional_2<V, W> as Deref<V>>::deref(&raw mut parsed_elem),
+                        __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(res)),
+                        optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_mut(
+                            &raw mut parsed_elem,
+                        ),
                     );
                 } else {
-                    *ret =
-                        optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT);
+                    *ret = optional_2::<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >::from_nullopt_t(NULLOPT);
                     return;
                 }
             }
         }
-        optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::construct_from_v(ret, res);
+        optional_2::<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >::construct_from_v(ret, res);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn serialize_corpus<V: Copy>(ret: *mut IRObject, this: *const Self, v: *const U)
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const list<U, allocator<U>>)
     where
-        U: list::Begin<V> + End_2<V>,
-        InnerDomainT: aggregate_of_impl::SerializeCorpus<V, ()>,
+        InnerDomainT: SerializeCorpus<U>,
     {
         *ret = IRObject::new();
         let _obj = rt::guard(ret);
         let subs = IRObject::mutable_subs(ret);
-        let mut begin = <U as list::Begin<V>>::begin(v);
-        let end = <U as End_2<V>>::end(v);
-        while ne_list_const_iterator::<V>(begin, end) {
+        let mut begin = list::<U, allocator<U>>::begin(v);
+        let end = list::<U, allocator<U>>::end(v);
+        while ne_list_const_iterator::<U>(begin, end) {
             let elem = begin.deref();
             {
                 rt::temp!(t, IRObject);
-                <InnerDomainT as aggregate_of_impl::SerializeCorpus<V, ()>>::serialize_corpus(
-                    t.p(),
-                    &raw const (*this).inner,
-                    elem,
-                );
-                VectorIRObject::push_back_move_move_3(subs, t.live());
+                <InnerDomainT as SerializeCorpus<U>>::serialize_corpus(t.p(), &raw const (*this).inner, elem);
+                vector::<IRObject, allocator<IRObject>>::push_back_move_2(subs, t.live());
             }
-            __list_const_iterator::<V>::inc(&raw mut begin);
+            __list_const_iterator::<U>::inc(&raw mut begin);
         }
         core::mem::forget(_obj);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn validate_corpus_value<V: Copy>(ret: *mut Status, this: *const Self, corpus_value: *const U)
+    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const list<U, allocator<U>>)
     where
-        U: Size + list::Begin<V> + End_2<V>,
-        InnerDomainT: aggregate_of_impl::ValidateCorpusValue<V, (), (), (), (), ()>,
+        InnerDomainT: ValidateCorpusValue<U, (), (), (), (), ()>,
     {
         // Check size.
-        if <U as Size>::size(corpus_value) < Self::min_size(this) {
+        if list::<U, allocator<U>>::size(corpus_value) < Self::min_size(this) {
             {
                 rt::local!(t, AlphaNum);
                 rt::local!(t_2, AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -461,7 +571,7 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
                         &raw const t_3
                     },
                     {
-                        AlphaNum::construct_from_usize(t, <U as Size>::size(corpus_value));
+                        AlphaNum::construct_from_usize(t, list::<U, allocator<U>>::size(corpus_value));
                         t
                     },
                     {
@@ -485,13 +595,13 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
             }
             return;
         }
-        if Self::validate_max_size(this) && <U as Size>::size(corpus_value) > Self::max_size(this) {
+        if Self::validate_max_size(this) && list::<U, allocator<U>>::size(corpus_value) > Self::max_size(this) {
             {
                 rt::local!(t, AlphaNum);
                 rt::local!(t_2, AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -499,7 +609,7 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
                         &raw const t_3
                     },
                     {
-                        AlphaNum::construct_from_usize(t, <U as Size>::size(corpus_value));
+                        AlphaNum::construct_from_usize(t, list::<U, allocator<U>>::size(corpus_value));
                         t
                     },
                     {
@@ -525,13 +635,13 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
         }
         // Check elements.
         let mut i: i32 = 0;
-        let mut begin = <U as list::Begin<V>>::begin(corpus_value);
-        let end = <U as End_2<V>>::end(corpus_value);
-        while ne_list_const_iterator::<V>(begin, end) {
+        let mut begin = list::<U, allocator<U>>::begin(corpus_value);
+        let end = list::<U, allocator<U>>::end(corpus_value);
+        while ne_list_const_iterator::<U>(begin, end) {
             {
                 let elem = begin.deref();
                 let mut s = rt::room!(Status);
-                <InnerDomainT as aggregate_of_impl::ValidateCorpusValue<V, (), (), (), (), ()>>::validate_corpus_value(
+                <InnerDomainT as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
                     &raw mut s,
                     &raw const (*this).inner,
                     elem,
@@ -541,7 +651,7 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
                     {
                         rt::local!(t, AlphaNum);
                         let mut t_2 = rt::room!(AlphaNum);
-                        rt::temp!(t_3, basic_string<i8>);
+                        rt::temp!(t_3, string);
                         str_cat(
                             t_3.p(),
                             {
@@ -553,64 +663,135 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<De
                                 t
                             },
                         );
-                        prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_3.live()));
+                        prefix(ret, &raw const s, string::to_string_view(t_3.live()));
                     }
                     return;
                 }
                 i = i.wrapping_add(1);
             }
-            __list_const_iterator::<V>::inc(&raw mut begin);
+            __list_const_iterator::<U>::inc(&raw mut begin);
         }
         ok_status(ret);
     }
 }
 
-pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self);
-}
+#[cfg(feature = "unittests")]
+pub type ContainerOfImplBaseI32Allocator = ContainerOfImplBase<
+    AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+    SetI32Allocator,
+    InRangeImpl<i32>,
+    list<i32, allocator<i32>>,
+>;
 
-pub trait ConstructMove: Sized {
-    unsafe fn construct_move(this: *mut Self, p1: *mut Self);
-}
+#[cfg(feature = "unittests")]
+pub type ContainerOfImplBaseI8CharTraits = ContainerOfImplBase<
+    SequenceContainerOfImplI8ArbitraryImpl,
+    string,
+    ArbitraryImpl<i8>,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+>;
 
-pub type ContainerOfImplBaseI32Allocator =
-    ContainerOfImplBase<AssociativeContainerOfImplI32, SetI32Allocator, InRangeImpl<i32>, ListI32Allocator>;
-
-impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy>
-    ContainerOfImplBase<Derived, T, InnerDomainT, list::list<U, allocator<U>>>
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy>
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            T,
+            ArbitraryImpl<U>,
+            T,
+            ContainerDictionary<T>,
+            optional_2<
+                DictionaryEntry<T>,
+                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            >,
+        >,
+        T,
+        ArbitraryImpl<U>,
+        T,
+        ContainerDictionary<T>,
+        optional_2<
+            DictionaryEntry<T>,
+            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+        >,
+    >
 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        InnerDomainT: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
+        T: NewWithZone<*mut T, (), false, (), (), false>,
     {
+        *(this as *mut DomainBase<
+            SequenceContainerOfImpl<
+                T,
+                ArbitraryImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
+                    DictionaryEntry<T>,
+                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                >,
+            >,
+            T,
+            T,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+        >) = DomainBase::<
+            SequenceContainerOfImpl<
+                T,
+                ArbitraryImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
+                    DictionaryEntry<T>,
+                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                >,
+            >,
+            T,
+            T,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+        >::new_move(
+            other
+                as *mut DomainBase<
+                    SequenceContainerOfImpl<
+                        T,
+                        ArbitraryImpl<U>,
+                        T,
+                        ContainerDictionary<T>,
+                        optional_2<
+                            DictionaryEntry<T>,
+                            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                        >,
+                    >,
+                    T,
+                    T,
+                    vector<T, allocator<T>>,
+                    vector<T, allocator<T>>,
+                >,
+        );
+        (*this).inner = ArbitraryImpl::<U>::new_move(&raw mut (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).temporary_dict);
+        (*this).manual_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).manual_dict);
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
                 function<*mut vector<T, allocator<T>>>,
                 __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
             >,
-        >::destroy(&raw mut (*this).manual_dict_provider);
-        <InnerDomainT as modules_fuzztest::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
-        <DomainBase<Derived, T, list::list<U, allocator<U>>>>::destroy_5(
-            this as *mut DomainBase<Derived, T, list::list<U, allocator<U>>>,
-        );
+        >::construct_move(&raw mut (*this).manual_dict_provider, &raw mut (*other).manual_dict_provider);
+        (*this).permanent_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).permanent_dict);
+        optional_2::<
+            DictionaryEntry<T>,
+            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+        >::construct_move(&raw mut (*this).permanent_dict_candidate, &raw mut (*other).permanent_dict_candidate);
     }
 }
-
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub type ContainerOfImplBaseI8CharTraits = ContainerOfImplBase<
-    SequenceContainerOfImplI8ArbitraryImpl,
-    basic_string<i8>,
-    ArbitraryImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
->;
 
 impl<T: Copy, InnerDomainT: Copy>
     ContainerOfImplBase<
@@ -635,111 +816,11 @@ impl<T: Copy, InnerDomainT: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct_copy_sequence_container_of_impl_container_of_impl_base(this: *mut Self, p1: *const Self)
-    where
-        VectorConstructTransaction<
-            DictionaryEntry<T>,
-            allocator<DictionaryEntry<T>>,
-            vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-        >: rt::Destroy,
-        vector<T, allocator<T>>:
-            json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        InnerDomainT: json_parser::ConstructCopy<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        T: json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        DomainBase::<
-            SequenceContainerOfImpl<
-                T,
-                InnerDomainT,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            T,
-            vector<T, allocator<T>>,
-            vector<T, allocator<T>>,
-        >::construct_copy(
-            this as *mut DomainBase<
-                SequenceContainerOfImpl<
-                    T,
-                    InnerDomainT,
-                    T,
-                    ContainerDictionary<T>,
-                    optional_2<
-                        DictionaryEntry<T>,
-                        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                    >,
-                >,
-                T,
-                T,
-                vector<T, allocator<T>>,
-                vector<T, allocator<T>>,
-            >,
-            p1 as *const DomainBase<
-                SequenceContainerOfImpl<
-                    T,
-                    InnerDomainT,
-                    T,
-                    ContainerDictionary<T>,
-                    optional_2<
-                        DictionaryEntry<T>,
-                        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                    >,
-                >,
-                T,
-                T,
-                vector<T, allocator<T>>,
-                vector<T, allocator<T>>,
-            >,
-        );
-        <InnerDomainT as json_parser::ConstructCopy<
-            *const InnerDomainT,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        ContainerDictionary::<T>::construct_copy(&raw mut (*this).temporary_dict, &raw const (*p1).temporary_dict);
-        ContainerDictionary::<T>::construct_copy(&raw mut (*this).manual_dict, &raw const (*p1).manual_dict);
-        optional_2::<
-            function<*mut vector<T, allocator<T>>>,
-            __optional_move_base<
-                function<*mut vector<T, allocator<T>>>,
-                __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
-            >,
-        >::construct_copy_optional(&raw mut (*this).manual_dict_provider, &raw const (*p1).manual_dict_provider);
-        ContainerDictionary::<T>::construct_copy(&raw mut (*this).permanent_dict, &raw const (*p1).permanent_dict);
-        optional_2::<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >::construct_copy_optional(
-            &raw mut (*this).permanent_dict_candidate,
-            &raw const (*p1).permanent_dict_candidate,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn destroy_3(this: *mut Self)
+    pub unsafe fn destroy(this: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-        InnerDomainT: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        T: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        InnerDomainT: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
     {
         optional_2::<
             DictionaryEntry<T>,
@@ -755,7 +836,7 @@ impl<T: Copy, InnerDomainT: Copy>
         >::destroy(&raw mut (*this).manual_dict_provider);
         ContainerDictionary::<T>::destroy(&raw mut (*this).manual_dict);
         ContainerDictionary::<T>::destroy(&raw mut (*this).temporary_dict);
-        <InnerDomainT as modules_fuzztest::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
+        <InnerDomainT as v8_maybe::Destroy<(), (), (), 0, 0, 0>>::destroy(&raw mut (*this).inner);
         DomainBase::<
             SequenceContainerOfImpl<
                 T,
@@ -791,300 +872,34 @@ impl<T: Copy, InnerDomainT: Copy>
         );
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn mutate_ref<const N: bool, U: Copy, const M: usize>(
-        this: *mut Self,
-        val: *mut T,
-        mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) where
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >: rt::Destroy,
-        vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>: rt::Destroy,
-        DictionaryEntry<T>: rt::Destroy + AssignMove<*const DictionaryEntry<T>, (), ()>,
-        vector<T, allocator<T>>: rt::Destroy,
-        T: rt::Destroy
-            + modules_fuzztest::Destroy<(), (), (), 0, 0, 0>
-            + Size
-            + Begin<*mut T, __wrap_iter<*mut U>>
-            + json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + Begin<*const T, __wrap_iter<*const U>>
-            + small_vector::End<*const T, __wrap_iter<*const U>>
-            + AssignMove<*mut T, (), ()>,
-        *mut T: EraseRandomChunk + InsertRandomChunk<U>,
-        InnerDomainT: aggregate_of_impl::Init<U>
-            + domain_core::Mutate<U, (), (), (), ()>
-            + aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
-        BitGenRef: RunOne<
-                T,
-                ApplyDictionaryMutationAndSavePermanentCandidateClosure<T>,
-                ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<T>,
-            > + RunOne_2<T, MemoryDictionaryMutationClosure<T>, MemoryDictionaryMutationClosure_2<T>>,
-        TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<T> + GetRandomSide_2<T, M>,
-        __optional_storage_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>: AssignFrom<
-                DictionaryEntry<T>,
-                OptionalMoveAssignBaseFalse<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-        ContainerDictionary<T>: AddEntry<T>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    {
-        optional_2::<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
-        if !Self::validate_max_size(this) {
-            {
-                rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= <T as Size>::size(val)) {
-                    construct_with_file_and_failure_msg(
-                        t.p(),
-                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
-                        121,
-                        c"min_size() <= val.size()".as_ptr(),
-                    );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
-                        LogMessage::shl_i8::<27>(
-                            LogMessage::shl_usize(
-                                LogMessage::shl_i8::<6>(
-                                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                    rt::literal(b"Size \0"),
-                                ),
-                                <T as Size>::size(val),
-                            ),
-                            rt::literal(b" is smaller than min size \0"),
-                        ),
-                        Self::min_size(this),
-                    ));
-                }
-            }
-        } else {
-            {
-                rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= <T as Size>::size(val) && <T as Size>::size(val) <= Self::max_size(this)) {
-                    construct_with_file_and_failure_msg(
-                        t.p(),
-                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
-                        125,
-                        c"min_size() <= val.size() && val.size() <= max_size()".as_ptr(),
-                    );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
-                        LogMessage::shl_i8::<6>(
-                            LogMessage::shl_usize(
-                                LogMessage::shl_i8::<17>(
-                                    LogMessage::shl_usize(
-                                        LogMessage::shl_i8::<6>(
-                                            LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                            rt::literal(b"Size \0"),
-                                        ),
-                                        <T as Size>::size(val),
-                                    ),
-                                    rt::literal(b" is not between \0"),
-                                ),
-                                Self::min_size(this),
-                            ),
-                            rt::literal(b" and \0"),
-                        ),
-                        Self::max_size(this),
-                    ));
-                }
-            }
-        }
-        let can_shrink = <T as Size>::size(val) > Self::min_size(this);
-        let can_grow = !only_shrink && <T as Size>::size(val) < Self::max_size(this);
-        let can_change = <T as Size>::size(val) != 0;
-        let can_use_memory_dict = !only_shrink && N && can_change && !(*metadata).cmp_tables.is_null();
-        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
-        if action_count == 0 {
-            return;
-        }
-        let mut action = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, action_count);
-        if can_shrink {
-            let is = action == 0;
-            action = action.wrapping_sub(1);
-            if is {
-                <*mut T as EraseRandomChunk>::erase_random_chunk(val, prng, Self::min_size(this));
-                return;
-            }
-        }
-        if can_grow {
-            let is = action == 0;
-            action = action.wrapping_sub(1);
-            if is {
-                let element_val = <InnerDomainT as aggregate_of_impl::Init<U>>::init(&raw mut (*this).inner, prng);
-                <*mut T as InsertRandomChunk<U>>::insert_random_chunk(val, prng, Self::max_size(this), element_val);
-                return;
-            }
-        }
-        if can_change {
-            let is = action == 0;
-            action = action.wrapping_sub(1);
-            if is {
-                // If possible, mutate a consecutive chunk.
-                let changes: usize = if <T as Size>::size(val) == 1 {
-                    1
-                } else {
-                    1usize.wrapping_add(zipf::<usize>(&raw mut prng, <T as Size>::size(val).wrapping_sub(1), 2.0, 1.0))
-                };
-                let change_offset = choose_offset(<T as Size>::size(val).wrapping_sub(changes).wrapping_add(1), prng);
-                let mut it_start = next::<__wrap_iter<*mut U>>(
-                    <T as Begin<*mut T, __wrap_iter<*mut U>>>::begin(val),
-                    change_offset as isize,
-                );
-                let it_end = next::<__wrap_iter<*mut U>>(it_start, changes as isize);
-                while !eq_wrap_iter::<U>(it_start, it_end) {
-                    SequenceContainerOfImplBase::<
-                        T,
-                        InnerDomainT,
-                        T,
-                        ContainerDictionary<T>,
-                        optional_2<
-                            DictionaryEntry<T>,
-                            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                        >,
-                    >::mutate_element_ref::<U>(
-                        Self::self_(this)
-                            as *mut SequenceContainerOfImplBase<
-                                T,
-                                InnerDomainT,
-                                T,
-                                ContainerDictionary<T>,
-                                optional_2<
-                                    DictionaryEntry<T>,
-                                    __optional_move_base<
-                                        DictionaryEntry<T>,
-                                        __optional_destruct_base<DictionaryEntry<T>>,
-                                    >,
-                                >,
-                            >,
-                        val,
-                        prng,
-                        metadata,
-                        only_shrink,
-                        it_start,
-                    );
-                    it_start = next::<__wrap_iter<*mut U>>(it_start, 1);
-                }
-                return;
-            }
-        }
-        if can_use_memory_dict {
-            let is = action == 0;
-            action = action.wrapping_sub(1);
-            if is {
-                rt::object!(
-                    T,
-                    old_val = <T as json_parser::ConstructCopy<
-                        *const T,
-                        0,
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        (),
-                        0,
-                    >>::construct_copy(val)
-                );
-                let mut mutated = memory_dictionary_mutation::<T, M>(
-                    val,
-                    prng,
-                    (*metadata).cmp_tables,
-                    &raw mut (*this).temporary_dict,
-                    Self::get_manual_dict(this),
-                    &raw mut (*this).permanent_dict,
-                    &raw mut (*this).permanent_dict_candidate,
-                    Self::max_size(this),
-                );
-                // Applying memory dictionary may violate the inner domain - fail the
-                // mutation if so.
-                if {
-                    rt::temp!(t, Status);
-                    mutated
-                        && !Status::ok({
-                            Self::validate_corpus_value_2::<U>(t.p(), this, val);
-                            t.live()
-                        })
-                } {
-                    <T as AssignMove<*mut T, (), ()>>::assign_move(val, old_val);
-                    mutated = false;
-                }
-                // If dict failed, fall back to changing an element.
-                if !mutated {
-                    SequenceContainerOfImplBase::<
-                        T,
-                        InnerDomainT,
-                        T,
-                        ContainerDictionary<T>,
-                        optional_2<
-                            DictionaryEntry<T>,
-                            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                        >,
-                    >::mutate_element_ref::<U>(
-                        Self::self_(this)
-                            as *mut SequenceContainerOfImplBase<
-                                T,
-                                InnerDomainT,
-                                T,
-                                ContainerDictionary<T>,
-                                optional_2<
-                                    DictionaryEntry<T>,
-                                    __optional_move_base<
-                                        DictionaryEntry<T>,
-                                        __optional_destruct_base<DictionaryEntry<T>>,
-                                    >,
-                                >,
-                            >,
-                        val,
-                        prng,
-                        metadata,
-                        only_shrink,
-                        choose_position::<T, __wrap_iter<*mut U>>(val, IncludeEnd::No, prng),
-                    );
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn update_memory_dictionary_2(this: *mut Self, val: *const T, cmp_tables: *const TablesOfRecentCompares)
+    pub unsafe fn update_memory_dictionary(this: *mut Self, val: *const T, cmp_tables: *const TablesOfRecentCompares)
     where
-        VectorConstructTransaction<
-            DictionaryEntry<T>,
-            allocator<DictionaryEntry<T>>,
-            vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-        >: rt::Destroy,
         flat_hash_set<
             DictionaryEntry<T>,
             Hash<DictionaryEntry<T>>,
             equal_to<DictionaryEntry<T>>,
             allocator<DictionaryEntry<T>>,
-            raw_hash_set<FlatHashSetPolicy<DictionaryEntry<T>>>,
+            raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>,
         >: rt::Destroy,
-        vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>:
-            rt::Destroy + Insert_2<T, __wrap_iter<*const DictionaryEntry<T>>>,
+        vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>: rt::Destroy
+            + table_of_recent_compares::New<
+                T,
+                raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
+            > + table_of_recent_compares::Insert<DictionaryEntry<T>, __wrap_iter<*const DictionaryEntry<T>>>,
+        __split_buffer<DictionaryEntry<T>>: rt::Destroy,
         TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<T>,
-        raw_hash_set<FlatHashSetPolicy<DictionaryEntry<T>>>: FindOrPrepareInsertSmall_2<T>
-            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>,
-        T: Size
-            + json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        ContainerDictionary<T>: AddEntry<T>,
+        raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<T>>>: FindOrPrepareInsertSmallString<T>
+            + EqualTo<*const DictionaryEntry<T>, DictionaryEntry<T>, DictionaryEntry<T>, (), ()>
+            + raw_hash_set::Construct<DictionaryEntry<T>, *const DictionaryEntry<T>, *const DictionaryEntry<T>>,
         HashElement<Hash<DictionaryEntry<T>>, true, 0>: Call<*const DictionaryEntry<T>, DictionaryEntry<T>>,
         FlatHashSetPolicy<DictionaryEntry<T>>: Value,
-        FunctionRef_4: function_ref::New<
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
                 *mut HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
                 HashKey<Hash<DictionaryEntry<T>>, DictionaryEntry<T>, true, 0, *const DictionaryEntry<T>>,
             >,
+        T: Size + v8_maybe::Destroy<(), (), (), 0, 0, 0> + NewWithZone<*mut T, (), false, (), (), false>,
     {
         // TODO(JunyangShao): Implement dictionary propagation to container
         // elements. For now the propagation stops in container domains.
@@ -1097,11 +912,11 @@ impl<T: Copy, InnerDomainT: Copy>
                 val,
                 cmp_tables,
             );
-            if __optional_storage_base::<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>::has_value_2(
+            if __optional_storage_base::<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>::has_value(
                 &raw const (*this).permanent_dict_candidate.base.base.base.base.base,
             ) && ContainerDictionary::<T>::size(&raw const (*this).permanent_dict) < PERMANENT_DICT_MAX_SIZE
             {
-                <ContainerDictionary<T> as AddEntry<T>>::add_entry(
+                ContainerDictionary::<T>::add_entry(
                     &raw mut (*this).permanent_dict,
                     optional_2::<
                         DictionaryEntry<T>,
@@ -1116,100 +931,36 @@ impl<T: Copy, InnerDomainT: Copy>
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_dictionary(
-        this: *mut Self,
-        manual_dict: Span<T>,
-    ) -> *mut SequenceContainerOfImpl<
-        T,
-        InnerDomainT,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
-    >
-    where
-        DictionaryEntry<T>: rt::Destroy,
-        T: Size + json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        ContainerDictionary<T>: AddEntry<T>,
-    {
-        for entry in rt::each(manual_dict.begin(), manual_dict.end()) {
-            {
-                rt::temp!(t, LogMessageFatal);
-                if !(<T as Size>::size(entry) <= Self::max_size(this)) {
-                    construct_with_file_and_failure_msg(
-                        t.p(),
-                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
-                        260,
-                        c"entry.size() <= max_size()".as_ptr(),
-                    );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<65>(
-                        LogMessage::internal_stream(t.live() as *mut LogMessage),
-                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
-                    ));
-                }
-            }
-            {
-                rt::temp!(t, DictionaryEntry<T>);
-                let v = t.p();
-                (*v).position_hint = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
-                <T as json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*v).value, entry);
-                <ContainerDictionary<T> as AddEntry<T>>::add_entry(&raw mut (*this).manual_dict, t.live());
-            }
-        }
-        Self::self_(this)
-    }
-
-    #[inline]
-    pub unsafe fn get_value_2(ret: *mut T, this: *const Self, value: *const T)
-    where
-        T: json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        <T as json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
-            ret, value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn from_value_2(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        value: *const T,
-    ) where
-        T: json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        optional_2::<T, __optional_move_base<T, __optional_destruct_base<T>>>::construct_from_v_3(ret, value);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_ir_object_2(
+    pub unsafe fn parse_corpus(
         ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         this: *const Self,
         obj: *const IRObject,
     ) where
-        IRObject: ToCorpus_2<T>,
+        IRObject: ToCorpus<T>,
     {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
-        <IRObject as ToCorpus_2<T>>::to_corpus(ret, obj);
+        <IRObject as ToCorpus<T>>::to_corpus(ret, obj);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn serialize_corpus_2(ret: *mut IRObject, this: *const Self, v: *const T)
+    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const T)
     where
         IRObject: FromCorpus<T>,
     {
         <IRObject as FromCorpus<T>>::from_corpus(ret, v);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn validate_corpus_value_2<U: Copy>(ret: *mut Status, this: *const Self, corpus_value: *const T)
+    pub unsafe fn validate_corpus_value<U: Copy>(ret: *mut Status, this: *const Self, corpus_value: *const T)
     where
-        T: Size + Begin<*const T, __wrap_iter<*const U>> + small_vector::End<*const T, __wrap_iter<*const U>>,
-        InnerDomainT: aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
+        T: Size + Begin<*const T, __wrap_iter<*const U>> + End<*const T, __wrap_iter<*const U>>,
+        InnerDomainT: ValidateCorpusValue<U, (), (), (), (), ()>,
     {
         // Check size.
         if <T as Size>::size(corpus_value) < Self::min_size(this) {
@@ -1218,7 +969,7 @@ impl<T: Copy, InnerDomainT: Copy>
                 rt::local!(t_2, AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -1256,7 +1007,7 @@ impl<T: Copy, InnerDomainT: Copy>
                 rt::local!(t_2, AlphaNum);
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_5, string);
                 str_cat_with_c_and_d(
                     t_5.p(),
                     {
@@ -1292,10 +1043,10 @@ impl<T: Copy, InnerDomainT: Copy>
         let mut i: i32 = 0;
         for elem in rt::each(
             <T as Begin<*const T, __wrap_iter<*const U>>>::begin(corpus_value).__i,
-            <T as small_vector::End<*const T, __wrap_iter<*const U>>>::end(corpus_value).__i,
+            <T as End<*const T, __wrap_iter<*const U>>>::end(corpus_value).__i,
         ) {
             let mut s = rt::room!(Status);
-            <InnerDomainT as aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
+            <InnerDomainT as ValidateCorpusValue<U, (), (), (), (), ()>>::validate_corpus_value(
                 &raw mut s,
                 &raw const (*this).inner,
                 elem,
@@ -1305,7 +1056,7 @@ impl<T: Copy, InnerDomainT: Copy>
                 {
                     rt::local!(t, AlphaNum);
                     let mut t_2 = rt::room!(AlphaNum);
-                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_3, string);
                     str_cat(
                         t_3.p(),
                         {
@@ -1317,7 +1068,7 @@ impl<T: Copy, InnerDomainT: Copy>
                             t
                         },
                     );
-                    prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_3.live()));
+                    prefix(ret, &raw const s, string::to_string_view(t_3.live()));
                 }
                 return;
             }
@@ -1329,16 +1080,14 @@ impl<T: Copy, InnerDomainT: Copy>
     #[inline]
     pub unsafe fn get_manual_dict(this: *mut Self) -> *mut ContainerDictionary<T>
     where
-        DictionaryEntry<T>: rt::Destroy,
         vector<T, allocator<T>>: rt::Destroy,
-        T: Size + json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        ContainerDictionary<T>: AddEntry<T>,
+        Self: WithDictionary<T, InnerDomainT>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
         if __optional_storage_base::<
             function<*mut vector<T, allocator<T>>>,
             __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
-        >::has_value_2(&raw const (*this).manual_dict_provider.base.base.base.base.base)
+        >::has_value(&raw const (*this).manual_dict_provider.base.base.base.base.base)
             && !eq::<function<*mut vector<T, allocator<T>>>>(
                 optional_2::<
                     function<*mut vector<T, allocator<T>>>,
@@ -1351,7 +1100,7 @@ impl<T: Copy, InnerDomainT: Copy>
             )
         {
             let mut manual_dict = rt::room::<vector<T, allocator<T>>>();
-            <function<*mut vector<T, allocator<T>>>>::call_2(
+            <function<*mut vector<T, allocator<T>>>>::call(
                 &raw mut manual_dict,
                 optional_2::<
                     function<*mut vector<T, allocator<T>>>,
@@ -1362,10 +1111,10 @@ impl<T: Copy, InnerDomainT: Copy>
                 >::deref_mut(&raw mut (*this).manual_dict_provider),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
-            Self::with_dictionary(
+            <Self as WithDictionary<T, InnerDomainT>>::with_dictionary(
                 this,
                 <Span<T>>::with_array(
-                    vector::<T, allocator<T>>::data(&raw mut manual_dict),
+                    vector::<T, allocator<T>>::data_mut(&raw mut manual_dict),
                     vector::<T, allocator<T>>::size(&raw const manual_dict),
                 ),
             );
@@ -1381,152 +1130,17 @@ impl<T: Copy, InnerDomainT: Copy>
     }
 }
 
-impl<T: Copy, U: Copy>
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            T,
-            ArbitraryImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >,
-        T,
-        ArbitraryImpl<U>,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn construct_move_sequence_container_of_impl_container_of_impl_base_move(this: *mut Self, p1: *mut Self)
-    where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >: json_parser::ConstructCopy<
-                *mut optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                0,
-            >,
-    {
-        *(this as *mut DomainBase<
-            SequenceContainerOfImpl<
-                T,
-                ArbitraryImpl<U>,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            T,
-            vector<T, allocator<T>>,
-            vector<T, allocator<T>>,
-        >) = DomainBase::<
-            SequenceContainerOfImpl<
-                T,
-                ArbitraryImpl<U>,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            T,
-            vector<T, allocator<T>>,
-            vector<T, allocator<T>>,
-        >::new_move(
-            p1 as *mut DomainBase<
-                SequenceContainerOfImpl<
-                    T,
-                    ArbitraryImpl<U>,
-                    T,
-                    ContainerDictionary<T>,
-                    optional_2<
-                        DictionaryEntry<T>,
-                        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                    >,
-                >,
-                T,
-                T,
-                vector<T, allocator<T>>,
-                vector<T, allocator<T>>,
-            >,
-        );
-        (*this).inner = ArbitraryImpl::<U>::new_move(&raw mut (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).temporary_dict);
-        (*this).manual_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).manual_dict);
-        optional_2::<
-            function<*mut vector<T, allocator<T>>>,
-            __optional_move_base<
-                function<*mut vector<T, allocator<T>>>,
-                __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
-            >,
-        >::construct_move_optional_move_2(
-            &raw mut (*this).manual_dict_provider, &raw mut (*p1).manual_dict_provider
-        );
-        (*this).permanent_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).permanent_dict);
-        <optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        > as json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >>::construct_copy(&raw mut (*this).permanent_dict_candidate, &raw mut (*p1).permanent_dict_candidate);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseI8Allocator = ContainerOfImplBase<
     SequenceContainerOfImplI8InRangeImpl,
-    basic_string<i8>,
+    string,
     InRangeImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
 >;
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<
@@ -1550,33 +1164,126 @@ impl<T: Copy, U: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct_move_sequence_container_of_impl_container_of_impl_base_move_2(
-        this: *mut Self,
-        p1: *mut Self,
-    ) where
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-        optional_2<
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
+    where
+        VectorConstructTransaction<
             DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >: json_parser::ConstructCopy<
-                *mut optional_2<
+            allocator<DictionaryEntry<T>>,
+            vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
+        >: rt::Destroy,
+        DomainBase<
+            SequenceContainerOfImpl<
+                T,
+                InRangeImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
                     DictionaryEntry<T>,
                     __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
                 >,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                0,
             >,
+            T,
+            T,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+        >: aggregate_of_impl::NewCopy,
+        InRangeImpl<U>: memory_pool::ConstructMove<*const InRangeImpl<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+    {
+        *(this as *mut DomainBase<
+            SequenceContainerOfImpl<
+                T,
+                InRangeImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
+                    DictionaryEntry<T>,
+                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                >,
+            >,
+            T,
+            T,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+        >) = <DomainBase<
+            SequenceContainerOfImpl<
+                T,
+                InRangeImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
+                    DictionaryEntry<T>,
+                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                >,
+            >,
+            T,
+            T,
+            vector<T, allocator<T>>,
+            vector<T, allocator<T>>,
+        > as aggregate_of_impl::NewCopy>::new_copy(
+            other
+                as *const DomainBase<
+                    SequenceContainerOfImpl<
+                        T,
+                        InRangeImpl<U>,
+                        T,
+                        ContainerDictionary<T>,
+                        optional_2<
+                            DictionaryEntry<T>,
+                            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                        >,
+                    >,
+                    T,
+                    T,
+                    vector<T, allocator<T>>,
+                    vector<T, allocator<T>>,
+                >,
+        );
+        <InRangeImpl<U> as memory_pool::ConstructMove<
+            *const InRangeImpl<U>,
+            0,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >>::construct_move(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = ContainerDictionary::<T>::new_copy(&raw const (*other).temporary_dict);
+        (*this).manual_dict = ContainerDictionary::<T>::new_copy(&raw const (*other).manual_dict);
+        optional_2::<
+            function<*mut vector<T, allocator<T>>>,
+            __optional_move_base<
+                function<*mut vector<T, allocator<T>>>,
+                __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
+            >,
+        >::construct_copy_optional(
+            &raw mut (*this).manual_dict_provider, &raw const (*other).manual_dict_provider
+        );
+        (*this).permanent_dict = ContainerDictionary::<T>::new_copy(&raw const (*other).permanent_dict);
+        optional_2::<
+            DictionaryEntry<T>,
+            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+        >::construct_copy_optional(
+            &raw mut (*this).permanent_dict_candidate,
+            &raw const (*other).permanent_dict_candidate,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    where
+        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
+        __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
+        T: NewWithZone<*mut T, (), false, (), (), false>,
     {
         *(this as *mut DomainBase<
             SequenceContainerOfImpl<
@@ -1609,64 +1316,46 @@ impl<T: Copy, U: Copy>
             vector<T, allocator<T>>,
             vector<T, allocator<T>>,
         >::new_move(
-            p1 as *mut DomainBase<
-                SequenceContainerOfImpl<
-                    T,
-                    InRangeImpl<U>,
-                    T,
-                    ContainerDictionary<T>,
-                    optional_2<
-                        DictionaryEntry<T>,
-                        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            other
+                as *mut DomainBase<
+                    SequenceContainerOfImpl<
+                        T,
+                        InRangeImpl<U>,
+                        T,
+                        ContainerDictionary<T>,
+                        optional_2<
+                            DictionaryEntry<T>,
+                            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                        >,
                     >,
+                    T,
+                    T,
+                    vector<T, allocator<T>>,
+                    vector<T, allocator<T>>,
                 >,
-                T,
-                T,
-                vector<T, allocator<T>>,
-                vector<T, allocator<T>>,
-            >,
         );
-        InRangeImpl::<U>::construct_move(&raw mut (*this).inner, &raw mut (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).temporary_dict);
-        (*this).manual_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).manual_dict);
+        InRangeImpl::<U>::construct_move(&raw mut (*this).inner, &raw mut (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).temporary_dict);
+        (*this).manual_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).manual_dict);
         optional_2::<
             function<*mut vector<T, allocator<T>>>,
             __optional_move_base<
                 function<*mut vector<T, allocator<T>>>,
                 __optional_destruct_base<function<*mut vector<T, allocator<T>>>>,
             >,
-        >::construct_move_optional_move_2(
-            &raw mut (*this).manual_dict_provider, &raw mut (*p1).manual_dict_provider
-        );
-        (*this).permanent_dict = ContainerDictionary::<T>::new_move(&raw mut (*p1).permanent_dict);
-        <optional_2<
+        >::construct_move(&raw mut (*this).manual_dict_provider, &raw mut (*other).manual_dict_provider);
+        (*this).permanent_dict = ContainerDictionary::<T>::new_move(&raw mut (*other).permanent_dict);
+        optional_2::<
             DictionaryEntry<T>,
             __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        > as json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >>::construct_copy(&raw mut (*this).permanent_dict_candidate, &raw mut (*p1).permanent_dict_candidate);
+        >::construct_move(&raw mut (*this).permanent_dict_candidate, &raw mut (*other).permanent_dict_candidate);
     }
 
     #[inline]
-    pub unsafe fn construct_with_inner_in_range_impl(this: *mut Self, inner: *mut InRangeImpl<U>)
+    pub unsafe fn construct_with_inner(this: *mut Self, inner: *mut InRangeImpl<U>)
     where
         DomainModel<
             SequenceContainerOfImpl<
@@ -1681,7 +1370,7 @@ impl<T: Copy, U: Copy>
             >,
             T,
         >: rt::Destroy
-            + domain_type_erasure::Construct<
+            + domain_base::Construct<
                 SequenceContainerOfImpl<
                     T,
                     InRangeImpl<U>,
@@ -1748,21 +1437,27 @@ impl<T: Copy, U: Copy>
     }
 }
 
-pub type ContainerOfImplBaseValue =
-    ContainerOfImplBase<SequenceContainerOfImplValue, VectorValueAllocator, Domain<value::Value>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type ContainerOfImplBaseValue = ContainerOfImplBase<
+    SequenceContainerOfImplValue,
+    vector<value::Value, allocator<value::Value>>,
+    Domain<value::Value>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
+#[cfg(feature = "unittests")]
 impl<T: Copy>
     ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
         vector<T, allocator<T>>,
         Domain<T>,
-        ListCopyableAny,
+        list<CopyableAny, allocator<CopyableAny>>,
     >
 {
     #[inline]
     pub unsafe fn construct_move_vector_sequence_container_of_impl_container_of_impl_base_move(
         this: *mut Self,
-        p1: *mut Self,
+        other: *mut Self,
     ) where
         __policy_func<
             unsafe fn(
@@ -1770,29 +1465,34 @@ impl<T: Copy>
                 *const __policy_storage,
             ),
         >: NewMove,
-        Domain<T>: json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
-            ListCopyableAny,
+            list<CopyableAny, allocator<CopyableAny>>,
         >) = <DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
-            ListCopyableAny,
+            list<CopyableAny, allocator<CopyableAny>>,
         >>::new_move(
-            p1 as *mut DomainBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-                vector<T, allocator<T>>,
-                ListCopyableAny,
-            >,
+            other
+                as *mut DomainBase<
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        Domain<T>,
+                        list<CopyableAny, allocator<CopyableAny>>,
+                    >,
+                    vector<T, allocator<T>>,
+                    list<CopyableAny, allocator<CopyableAny>>,
+                >,
         );
-        <Domain<T> as json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*this).inner, &raw const (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = (*p1).temporary_dict;
-        (*this).manual_dict = (*p1).manual_dict;
+        <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).inner, &raw const (*other).inner);
+        (*this).min_size = (*other).min_size;
+        (*this).max_size = (*other).max_size;
+        (*this).validate_max_size = (*other).validate_max_size;
+        (*this).temporary_dict = (*other).temporary_dict;
+        (*this).manual_dict = (*other).manual_dict;
         optional_2::<
             function<*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>>,
             __optional_move_base<
@@ -1801,39 +1501,39 @@ impl<T: Copy>
                     function<*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>>,
                 >,
             >,
-        >::construct_move_optional_move_2(
-            &raw mut (*this).manual_dict_provider, &raw mut (*p1).manual_dict_provider
-        );
-        (*this).permanent_dict = (*p1).permanent_dict;
-        (*this).permanent_dict_candidate = (*p1).permanent_dict_candidate;
+        >::construct_move(&raw mut (*this).manual_dict_provider, &raw mut (*other).manual_dict_provider);
+        (*this).permanent_dict = (*other).permanent_dict;
+        (*this).permanent_dict_candidate = (*other).permanent_dict_candidate;
     }
 
     #[inline]
     pub unsafe fn construct_with_inner_domain(this: *mut Self, inner: *mut Domain<T>)
     where
         DomainModel<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
         >: rt::Destroy
-            + domain_type_erasure::Construct<SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>,
+            + domain_base::Construct<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+            >,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
         >: New,
-        Domain<T>: json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
-            ListCopyableAny,
+            list<CopyableAny, allocator<CopyableAny>>,
         >) = <DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
-            ListCopyableAny,
+            list<CopyableAny, allocator<CopyableAny>>,
         >>::new();
-        <Domain<T> as json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(&raw mut (*this).inner, inner);
+        <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(&raw mut (*this).inner, inner);
         (*this).min_size = 0;
         (*this).max_size = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
         (*this).validate_max_size = true;
@@ -1851,84 +1551,118 @@ impl<T: Copy>
         (*this).permanent_dict = false;
         (*this).permanent_dict_candidate = optional::<bool>::from_nullopt_t_bool(NULLOPT);
     }
+
+    #[inline]
+    pub unsafe fn serialize_corpus_copyable_any<U: Copy>(
+        ret: *mut IRObject,
+        this: *const Self,
+        v: *const list<CopyableAny, allocator<CopyableAny>>,
+    ) where
+        DomainModel<U, T>: UntypedSerializeCorpus,
+    {
+        *ret = IRObject::new();
+        let _obj = rt::guard(ret);
+        let subs = IRObject::mutable_subs(ret);
+        let mut begin = list::<CopyableAny, allocator<CopyableAny>>::begin(v);
+        let end = list::<CopyableAny, allocator<CopyableAny>>::end(v);
+        while ne_list_const_iterator::<CopyableAny>(begin, end) {
+            let elem = begin.deref();
+            {
+                rt::temp!(t, IRObject);
+                Domain::<T>::serialize_corpus::<U>(t.p(), &raw const (*this).inner, elem);
+                vector::<IRObject, allocator<IRObject>>::push_back_move_2(subs, t.live());
+            }
+            __list_const_iterator::<CopyableAny>::inc(&raw mut begin);
+        }
+        core::mem::forget(_obj);
+    }
 }
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseI32 = ContainerOfImplBase<
     SequenceContainerOfImplI32,
-    VectorI32Allocator,
+    vector<i32, allocator<i32>>,
     InRangeImpl<i32>,
-    VectorI32Allocator,
-    ContainerDictionary<VectorI32Allocator>,
+    vector<i32, allocator<i32>>,
+    ContainerDictionary<vector<i32, allocator<i32>>>,
     OptionalI32VectorDictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseU8 = ContainerOfImplBase<
     SequenceContainerOfImplU8,
-    VectorWasmType,
+    vector<u8, allocator<u8>>,
     ArbitraryImpl<u8>,
-    VectorWasmType,
-    ContainerDictionary<VectorWasmType>,
-    OptionalU8VectorDictionaryEntry,
+    vector<u8, allocator<u8>>,
+    ContainerDictionary<vector<u8, allocator<u8>>>,
+    OptionalU8DictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseArbitraryBytesClosureU8 = ContainerOfImplBase<
-    SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl,
-    VectorWasmType,
+    SequenceContainerOfImplArbitraryBytesClosureU8,
+    vector<u8, allocator<u8>>,
     MapImplI8,
-    ListI8TupleAllocator,
+    list<TupleI8, allocator<TupleI8>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseArbitraryBytesClosureI8U8 = ContainerOfImplBase<
-    SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl,
-    VectorWasmType,
+    SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl,
+    vector<u8, allocator<u8>>,
     MapImplI8InRangeImpl,
-    ListI8VariantTupleAllocator,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseU16 = ContainerOfImplBase<
     SequenceContainerOfImplU16,
-    VectorU16Allocator,
+    vector<u16, allocator<u16>>,
     ArbitraryImpl<u16>,
-    VectorU16Allocator,
-    ContainerDictionary<VectorU16Allocator>,
-    OptionalU16VectorDictionaryEntry,
+    vector<u16, allocator<u16>>,
+    ContainerDictionary<vector<u16, allocator<u16>>>,
+    OptionalU16DictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseArbitraryBytesClosureU16 = ContainerOfImplBase<
-    SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl,
-    VectorU16Allocator,
+    SequenceContainerOfImplArbitraryBytesClosureU16,
+    vector<u16, allocator<u16>>,
     MapImplI8_2,
-    ListI8TupleAllocator,
+    list<TupleI8, allocator<TupleI8>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseArbitraryBytesClosureI8U16 = ContainerOfImplBase<
-    SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl,
-    VectorU16Allocator,
+    SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl,
+    vector<u16, allocator<u16>>,
     MapImplI8InRangeImpl_2,
-    ListI8VariantTupleAllocator,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseDriverActionSpec = ContainerOfImplBase<
     SequenceContainerOfImplDriverActionSpec,
-    VectorDriverActionSpecAllocator,
+    vector<DriverActionSpec, allocator<DriverActionSpec>>,
     AggregateOfImplDriverActionKind,
-    ListElementOfImplCorpusTypeTupleAllocatorU8,
+    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
             AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+            list<W, allocator<W>>,
         >,
         vector<T, allocator<T>>,
         AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-        list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+        list<W, allocator<W>>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_4(this: *mut Self)
+    pub unsafe fn destroy_3(this: *mut Self)
     where
         __policy_func<
             unsafe fn(
@@ -1936,8 +1670,7 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        V: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        X: Destroy_4,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
         optional_2::<
@@ -1949,544 +1682,157 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
                 >,
             >,
         >::destroy(&raw mut (*this).manual_dict_provider);
-        AggregateOfImpl::<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>::destroy(&raw mut (*this).inner);
+        AggregateOfImpl::<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>::destroy_2(&raw mut (*this).inner);
         <DomainBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                list<W, allocator<W>>,
             >,
             vector<T, allocator<T>>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
-        >>::destroy_5(
+            list<W, allocator<W>>,
+        >>::destroy_3(
             this as *mut DomainBase<
                 SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                    list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                    list<W, allocator<W>>,
                 >,
                 vector<T, allocator<T>>,
-                list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                list<W, allocator<W>>,
             >,
         );
     }
 }
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseEdgeSpec = ContainerOfImplBase<
     SequenceContainerOfImplEdgeSpec,
-    VectorEdgeSpecAllocator,
-    AggregateOfImplU8ArbitraryImpl,
-    ListU8TupleAllocator,
+    vector<EdgeSpec, allocator<EdgeSpec>>,
+    AggregateOfImplU8,
+    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseU8InRangeImpl = ContainerOfImplBase<
     SequenceContainerOfImplSourceModuleSpec,
-    VectorSourceModuleSpecAllocator,
-    AggregateOfImplEdgeSpec,
-    ListU8TupleListTupleAllocator,
+    vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
+    AggregateOfImplU8InRangeImplSourceModuleSpec,
+    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseOpKind = ContainerOfImplBase<
     SequenceContainerOfImplStmtSpec,
-    VectorStmtSpecAllocator,
-    AggregateOfImplWrapperKind,
-    ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
+    vector<StmtSpec, allocator<StmtSpec>>,
+    AggregateOfImplOpKind,
+    ListElementOfImplCorpusType,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseSyntheticModuleKind = ContainerOfImplBase<
     SequenceContainerOfImplSyntheticModuleKind,
-    VectorSyntheticModuleKindAllocator,
+    vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
     ElementOfImpl<SyntheticModuleKind>,
-    ListElementOfImplCorpusTypeAllocator,
+    list<ElementOfImplCorpusType, allocator<usize>>,
 >;
 
-impl ContainerOfImplBaseSyntheticModuleKind {
-    #[inline]
-    pub unsafe fn construct_move_synthetic_module_kind(this: *mut Self, p1: *mut Self) {
-        *(this as *mut DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl) =
-            DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl::new_move(
-                p1 as *mut DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl,
-            );
-        (*this).inner = <ElementOfImpl<SyntheticModuleKind>>::new_move(&raw mut (*p1).inner);
-        (*this).min_size = (*p1).min_size;
-        (*this).max_size = (*p1).max_size;
-        (*this).validate_max_size = (*p1).validate_max_size;
-        (*this).temporary_dict = (*p1).temporary_dict;
-        (*this).manual_dict = (*p1).manual_dict;
-        OptionalFn_12::construct_move_optional_move_2(
-            &raw mut (*this).manual_dict_provider,
-            &raw mut (*p1).manual_dict_provider,
-        );
-        (*this).permanent_dict = (*p1).permanent_dict;
-        (*this).permanent_dict_candidate = (*p1).permanent_dict_candidate;
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_inner_synthetic_module_kind(
-        this: *mut Self,
-        inner: *mut ElementOfImpl<SyntheticModuleKind>,
-    ) {
-        *(this as *mut DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl) =
-            DomainBaseSyntheticModuleKindVectorSequenceContainerOfImpl::new();
-        (*this).inner = <ElementOfImpl<SyntheticModuleKind>>::new_move(inner);
-        (*this).min_size = 0;
-        (*this).max_size = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
-        (*this).validate_max_size = true;
-        (*this).temporary_dict = false;
-        (*this).manual_dict = false;
-        (*this).manual_dict_provider = OptionalFn_12::new();
-        (*this).permanent_dict = false;
-        (*this).permanent_dict_candidate = optional::<bool>::from_nullopt_t_bool(NULLOPT);
-    }
-
-    #[inline]
-    pub unsafe fn get_value_synthetic_module_kind(
-        ret: *mut VectorSyntheticModuleKindAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeAllocator,
-    ) {
-        *ret = VectorSyntheticModuleKindAllocator::new();
-        let _result = rt::guard(ret);
-        let mut begin = ListElementOfImplCorpusTypeAllocator::begin_const(value);
-        let end = ListElementOfImplCorpusTypeAllocator::end_const(value);
-        while ne_list_const_iterator::<ElementOfImplCorpusType>(begin, end) {
-            let v = begin.deref();
-            VectorSyntheticModuleKindAllocator::insert_move_wrap_iter(
-                ret,
-                __wrap_iter::<*const SyntheticModuleKind>::from_ptr(VectorSyntheticModuleKindAllocator::end(ret)),
-                &mut <ElementOfImpl<SyntheticModuleKind>>::get_value(&raw const (*this).inner, *v),
-            );
-            __list_const_iterator::<ElementOfImplCorpusType>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_synthetic_module_kind(
-        ret: *mut optional_2<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>,
-        this: *const Self,
-        value: *const VectorSyntheticModuleKindAllocator,
-    ) {
-        rt::object!(copus_value = ListElementOfImplCorpusTypeAllocator::construct());
-        for elem in rt::each(
-            VectorSyntheticModuleKindAllocator::begin_const(value).__i,
-            VectorSyntheticModuleKindAllocator::end_const(value).__i,
-        ) {
-            let mut inner_value = <ElementOfImpl<SyntheticModuleKind>>::from_value(&raw const (*this).inner, *elem);
-            if !inner_value.to_bool() {
-                *ret = optional_2::<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>::from_nullopt_t(NULLOPT);
-                return;
-            }
-            ListElementOfImplCorpusTypeAllocator::push_back_move_element_of_impl_corpus_type(
-                copus_value,
-                optional::<usize>::deref_mut_3(&raw mut inner_value),
-            );
-        }
-        optional_2::<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>::construct_from_v(ret, copus_value);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_synthetic_module_kind(
-        ret: *mut optional_2<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>::from_nullopt_t(NULLOPT);
-            return;
-        }
-        rt::object!(res = ListElementOfImplCorpusTypeAllocator::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut parsed_elem = <ElementOfImpl<SyntheticModuleKind>>::parse_corpus(&raw const (*this).inner, elem);
-            if parsed_elem.to_bool() {
-                ListElementOfImplCorpusTypeAllocator::insert_element_of_impl_corpus_type(
-                    res,
-                    __list_const_iterator::<ElementOfImplCorpusType>::from___list_iterator(
-                        ListElementOfImplCorpusTypeAllocator::end(res),
-                    ),
-                    optional::<usize>::deref_mut(&raw mut parsed_elem),
-                );
-            } else {
-                *ret = optional_2::<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>::from_nullopt_t(NULLOPT);
-                return;
-            }
-        }
-        optional_2::<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>::construct_from_v(ret, res);
-    }
-
-    #[inline]
-    pub unsafe fn serialize_corpus_synthetic_module_kind(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const ListElementOfImplCorpusTypeAllocator,
-    ) {
-        *ret = IRObject::new();
-        let _obj = rt::guard(ret);
-        let subs = IRObject::mutable_subs(ret);
-        let mut begin = ListElementOfImplCorpusTypeAllocator::begin_const(v);
-        let end = ListElementOfImplCorpusTypeAllocator::end_const(v);
-        while ne_list_const_iterator::<ElementOfImplCorpusType>(begin, end) {
-            let elem = begin.deref();
-            {
-                rt::temp!(t, IRObject);
-                <ElementOfImpl<SyntheticModuleKind>>::serialize_corpus(t.p(), &raw const (*this).inner, *elem);
-                VectorIRObject::push_back_move_move_3(subs, t.live());
-            }
-            __list_const_iterator::<ElementOfImplCorpusType>::inc(&raw mut begin);
-        }
-        core::mem::forget(_obj);
-    }
-
-    #[inline]
-    pub unsafe fn validate_corpus_value_synthetic_module_kind(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const ListElementOfImplCorpusTypeAllocator,
-    ) {
-        // Check size.
-        if ListElementOfImplCorpusTypeAllocator::size(corpus_value) < Self::min_size(this) {
-            {
-                rt::local!(t, AlphaNum);
-                rt::local!(t_2, AlphaNum);
-                let mut t_3 = rt::room!(AlphaNum);
-                let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
-                str_cat_with_c_and_d(
-                    t_5.p(),
-                    {
-                        t_3 = AlphaNum::new(c"Invalid size: ".as_ptr());
-                        &raw const t_3
-                    },
-                    {
-                        AlphaNum::construct_from_usize(t, ListElementOfImplCorpusTypeAllocator::size(corpus_value));
-                        t
-                    },
-                    {
-                        t_4 = AlphaNum::new(c". Min size: ".as_ptr());
-                        &raw const t_4
-                    },
-                    {
-                        AlphaNum::construct_from_usize(t_2, Self::min_size(this));
-                        t_2
-                    },
-                );
-                invalid_argument_error(
-                    ret,
-                    t_5.live(),
-                    SourceLocation::current(
-                        rt::zeroed!(PrivateTag),
-                        345,
-                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
-                    ),
-                );
-            }
-            return;
-        }
-        if Self::validate_max_size(this)
-            && ListElementOfImplCorpusTypeAllocator::size(corpus_value) > Self::max_size(this)
-        {
-            {
-                rt::local!(t, AlphaNum);
-                rt::local!(t_2, AlphaNum);
-                let mut t_3 = rt::room!(AlphaNum);
-                let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_5, basic_string<i8>);
-                str_cat_with_c_and_d(
-                    t_5.p(),
-                    {
-                        t_3 = AlphaNum::new(c"Invalid size: ".as_ptr());
-                        &raw const t_3
-                    },
-                    {
-                        AlphaNum::construct_from_usize(t, ListElementOfImplCorpusTypeAllocator::size(corpus_value));
-                        t
-                    },
-                    {
-                        t_4 = AlphaNum::new(c". Max size: ".as_ptr());
-                        &raw const t_4
-                    },
-                    {
-                        AlphaNum::construct_from_usize(t_2, Self::max_size(this));
-                        t_2
-                    },
-                );
-                invalid_argument_error(
-                    ret,
-                    t_5.live(),
-                    SourceLocation::current(
-                        rt::zeroed!(PrivateTag),
-                        349,
-                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
-                    ),
-                );
-            }
-            return;
-        }
-        // Check elements.
-        let mut i: i32 = 0;
-        let mut begin = ListElementOfImplCorpusTypeAllocator::begin_const(corpus_value);
-        let end = ListElementOfImplCorpusTypeAllocator::end_const(corpus_value);
-        while ne_list_const_iterator::<ElementOfImplCorpusType>(begin, end) {
-            {
-                let elem = begin.deref();
-                let mut s = rt::room!(Status);
-                <ElementOfImpl<SyntheticModuleKind>>::validate_corpus_value(
-                    &raw mut s,
-                    &raw const (*this).inner,
-                    *elem,
-                );
-                let _s = rt::guard(&raw mut s);
-                if !Status::ok(&raw const s) {
-                    {
-                        rt::local!(t, AlphaNum);
-                        let mut t_2 = rt::room!(AlphaNum);
-                        rt::temp!(t_3, basic_string<i8>);
-                        str_cat(
-                            t_3.p(),
-                            {
-                                t_2 = AlphaNum::new(c"Invalid value in container at index ".as_ptr());
-                                &raw const t_2
-                            },
-                            {
-                                AlphaNum::construct(t, i);
-                                t
-                            },
-                        );
-                        prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_3.live()));
-                    }
-                    return;
-                }
-                i = i.wrapping_add(1);
-            }
-            __list_const_iterator::<ElementOfImplCorpusType>::inc(&raw mut begin);
-        }
-        ok_status(ret);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseFuzzBinopOp = ContainerOfImplBase<
     SequenceContainerOfImplFuzzBinopOp,
-    VectorFuzzBinopOpAllocator,
+    vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
     Domain<FuzzBinopOp>,
-    ListCopyableAny,
+    list<CopyableAny, allocator<CopyableAny>>,
 >;
 
-impl ContainerOfImplBaseFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_fuzz_binop_op(this: *mut Self) {
-        OptionalFn_13::destroy(&raw mut (*this).manual_dict_provider);
-        Domain::<FuzzBinopOp>::destroy_2(&raw mut (*this).inner);
-        DomainBaseFuzzBinopOpVectorSequenceContainerOfImpl::destroy_2(
-            this as *mut DomainBaseFuzzBinopOpVectorSequenceContainerOfImpl,
-        );
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseFieldType = ContainerOfImplBase<
     SequenceContainerOfImplFieldType,
-    VectorFieldTypeAllocator,
+    vector<FieldType, allocator<FieldType>>,
     AggregateOfImplConstructorOfClosure,
-    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
 >;
 
-pub type ContainerOfImplBaseModule =
-    ContainerOfImplBase<SequenceContainerOfImplModule, VectorModuleAllocator, Domain<Module>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type ContainerOfImplBaseModule = ContainerOfImplBase<
+    SequenceContainerOfImplModule,
+    vector<Module, allocator<Module>>,
+    Domain<Module>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseRecursionGroup = ContainerOfImplBase<
     SequenceContainerOfImplRecursionGroup,
-    VectorRecursionGroupAllocator,
+    vector<RecursionGroup, allocator<RecursionGroup>>,
     OneOfImplRecursionGroup,
-    ListTuple,
+    list<VariantVariant, allocator<VariantVariant>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseSubType = ContainerOfImplBase<
     SequenceContainerOfImplConstructorOfClosureSubType,
-    VectorSubTypeAllocator,
-    MapImplU32,
-    ListVariant,
+    vector<SubType, allocator<SubType>>,
+    MapImplBoolArbitraryImpl,
+    list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
 >;
 
-impl ContainerOfImplBaseSubType {
-    #[inline]
-    pub unsafe fn destroy_sub_type(this: *mut Self) {
-        OptionalFn_17::destroy(&raw mut (*this).manual_dict_provider);
-        MapImplU32::destroy_constructor_of_closure(&raw mut (*this).inner);
-        DomainBaseSubType::destroy_2(this as *mut DomainBaseSubType);
-    }
-
-    /// These are specific for containers only. They are not part of the common
-    /// Domain API.
-    #[inline]
-    pub unsafe fn with_size(this: *mut Self, s: usize) -> *mut SequenceContainerOfImplConstructorOfClosureSubType {
-        (*this).min_size = s;
-        (*this).max_size = optional::<usize>::from_v_ref((*this).min_size);
-        Self::self_(this)
-    }
-
-    #[inline]
-    pub unsafe fn from_value_sub_type(
-        ret: *mut optional_2<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>,
-        this: *const Self,
-        value: *const VectorSubTypeAllocator,
-    ) {
-        rt::object!(copus_value = ListVariant::construct());
-        for elem in
-            rt::each(VectorSubTypeAllocator::begin_const(value).__i, VectorSubTypeAllocator::end_const(value).__i)
-        {
-            rt::object!(optional_2<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>, inner_value = MapImplU32::from_value_constructor_of_closure(&raw const (*this).inner, elem));
-            if !optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::to_bool_2(inner_value) {
-                *ret = optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::from_nullopt_t(NULLOPT);
-                return;
-            }
-            ListVariant::push_back_move(copus_value, optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::deref_mut_8(inner_value));
-        }
-        optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::construct_from_v(
-            ret,
-            copus_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_sub_type(
-        ret: *mut optional_2<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::from_nullopt_t(
-                NULLOPT,
-            );
-            return;
-        }
-        rt::object!(res = ListVariant::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            {
-                rt::object!(optional_2<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>, parsed_elem = MapImplU32::parse_corpus_constructor_of_closure(&raw const (*this).inner, elem));
-                if optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::to_bool_2(parsed_elem) {
-                    ListVariant::insert(res, __list_const_iterator::<TupleBoolElementOfImplCorpusType>::from___list_iterator(ListVariant::end(res)), optional_2::<TupleBoolElementOfImplCorpusType, OptionalMoveBaseTupleVariantTupleListTupleVariantTuple>::deref_mut_2(parsed_elem));
-                } else {
-                    *ret = optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::from_nullopt_t(NULLOPT);
-                    return;
-                }
-            }
-        }
-        optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::construct_from_v(ret, res);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type ContainerOfImplBaseConstructorOfClosure = ContainerOfImplBase<
     SequenceContainerOfImplConstructorOfClosureValType,
-    VectorValTypeAllocator,
+    vector<ValType, allocator<ValType>>,
     MapImplNumTypeVariant,
-    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
 >;
 
+#[cfg(feature = "unittests")]
 impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ConstructCopy
-    for ContainerOfImplBase<Derived, T, InnerDomainT, U>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
-    vector<U, allocator<U>>:
-        json_parser::ConstructCopy<*const vector<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    VectorConstructTransaction<
+        list<U, allocator<U>>,
+        allocator<list<U, allocator<U>>>,
+        vector<list<U, allocator<U>>, allocator<list<U, allocator<U>>>>,
+    >: rt::Destroy,
+    list<U, allocator<U>>:
+        memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    InnerDomainT: json_parser::ConstructCopy<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomainT: memory_pool::ConstructMove<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        <ContainerOfImplBase<Derived, T, InnerDomainT, U>>::construct_copy(this, p1)
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::construct_copy(this, other)
     }
 }
 
 impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ConstructMove
-    for ContainerOfImplBase<Derived, T, InnerDomainT, U>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    InnerDomainT: json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomainT: memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        <ContainerOfImplBase<Derived, T, InnerDomainT, U>>::construct_move(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::construct_move(this, other)
     }
 }
 
 impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> Destroy
-    for ContainerOfImplBase<Derived, T, InnerDomainT, list::list<U, allocator<U>>>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    InnerDomainT: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    InnerDomainT: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) {
-        <ContainerOfImplBase<Derived, T, InnerDomainT, list::list<U, allocator<U>>>>::destroy(this)
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::destroy(this)
     }
 }
 
-impl<T: Copy, InnerDomainT: Copy> ConstructCopy
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            T,
-            InnerDomainT,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >,
-        T,
-        InnerDomainT,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
-    >
-where
-    VectorConstructTransaction<
-        DictionaryEntry<T>,
-        allocator<DictionaryEntry<T>>,
-        vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-    >: rt::Destroy,
-    vector<T, allocator<T>>:
-        json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    InnerDomainT: json_parser::ConstructCopy<*const InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    T: json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                T,
-                InnerDomainT,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            InnerDomainT,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::construct_copy_sequence_container_of_impl_container_of_impl_base(this, p1)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI8CharTraits as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> ConstructMove
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
@@ -2511,30 +1857,10 @@ impl<T: Copy, U: Copy> ConstructMove
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
     __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-    optional_2<
-        DictionaryEntry<T>,
-        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-    >: json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >,
+    T: NewWithZone<*mut T, (), false, (), (), false>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         ContainerOfImplBase::<
             SequenceContainerOfImpl<
                 T,
@@ -2554,7 +1880,7 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::construct_move_sequence_container_of_impl_container_of_impl_base_move(this, p1)
+        >::construct_move(this, other)
     }
 }
 
@@ -2581,8 +1907,8 @@ impl<T: Copy, InnerDomainT: Copy> Destroy
     >
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
-    InnerDomainT: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-    T: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+    InnerDomainT: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+    T: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) {
@@ -2605,10 +1931,84 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::destroy_3(this)
+        >::destroy(this)
     }
 }
 
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy> ConstructCopy
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            T,
+            InRangeImpl<U>,
+            T,
+            ContainerDictionary<T>,
+            optional_2<
+                DictionaryEntry<T>,
+                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            >,
+        >,
+        T,
+        InRangeImpl<U>,
+        T,
+        ContainerDictionary<T>,
+        optional_2<
+            DictionaryEntry<T>,
+            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+        >,
+    >
+where
+    VectorConstructTransaction<
+        DictionaryEntry<T>,
+        allocator<DictionaryEntry<T>>,
+        vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
+    >: rt::Destroy,
+    DomainBase<
+        SequenceContainerOfImpl<
+            T,
+            InRangeImpl<U>,
+            T,
+            ContainerDictionary<T>,
+            optional_2<
+                DictionaryEntry<T>,
+                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            >,
+        >,
+        T,
+        T,
+        vector<T, allocator<T>>,
+        vector<T, allocator<T>>,
+    >: aggregate_of_impl::NewCopy,
+    InRangeImpl<U>: memory_pool::ConstructMove<*const InRangeImpl<U>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
+{
+    #[inline(always)]
+    unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        ContainerOfImplBase::<
+            SequenceContainerOfImpl<
+                T,
+                InRangeImpl<U>,
+                T,
+                ContainerDictionary<T>,
+                optional_2<
+                    DictionaryEntry<T>,
+                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                >,
+            >,
+            T,
+            InRangeImpl<U>,
+            T,
+            ContainerDictionary<T>,
+            optional_2<
+                DictionaryEntry<T>,
+                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            >,
+        >::construct_copy(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> ConstructMove
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
@@ -2633,30 +2033,10 @@ impl<T: Copy, U: Copy> ConstructMove
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
     __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-    optional_2<
-        DictionaryEntry<T>,
-        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-    >: json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >,
+    T: NewWithZone<*mut T, (), false, (), (), false>,
 {
     #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         ContainerOfImplBase::<
             SequenceContainerOfImpl<
                 T,
@@ -2676,178 +2056,14 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::construct_move_sequence_container_of_impl_container_of_impl_base_move_2(this, p1)
+        >::construct_move(this, other)
     }
 }
 
-impl ContainerOfImplBaseI32Allocator {
-    /// Some container mutation only applies to vector or string types which do
-    /// not have a custom corpus type.
-    pub const IS_VECTOR_OR_STRING: bool =
-        !DomainBaseI32SetAssociativeContainerOfImpl::HAS_CUSTOM_CORPUS_TYPE && IS_VECTOR_V;
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8 as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
 
-    /// The current implementation of container dictionary only supports
-    /// vector or string container value_type, whose InnerDomain is
-    /// an `ArbitraryImpl<T2>` where T2 is an integral type.
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-
-    #[inline]
-    pub unsafe fn get_value_i32(ret: *mut SetI32Allocator, this: *const Self, value: *const ListI32Allocator) {
-        SetI32Allocator::construct(ret);
-        let _result = rt::guard(ret);
-        let mut begin = ListI32Allocator::begin_const(value);
-        let end = ListI32Allocator::end_const(value);
-        while ne_list_const_iterator::<i32>(begin, end) {
-            let v = begin.deref();
-            SetI32Allocator::insert_tree_const_iterator_move::<__tree_node_2<i32>>(
-                ret,
-                SetI32Allocator::end_2(ret),
-                &mut DomainBaseI32InRangeImpl::get_value(
-                    &raw const (*this).inner as *const DomainBaseI32InRangeImpl,
-                    *v,
-                ),
-            );
-            __list_const_iterator::<i32>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_i32(
-        ret: *mut optional_2<ListI32Allocator, OptionalMoveBaseI32List>,
-        this: *const Self,
-        value: *const SetI32Allocator,
-    ) {
-        rt::object!(copus_value = ListI32Allocator::construct());
-        let mut begin = SetI32Allocator::begin_const_2(value);
-        let end = SetI32Allocator::end_const_2(value);
-        while ne_tree_const_iterator::<i32, __tree_node_2<i32>>(begin, end) {
-            let elem = TreeConstIteratorI32::deref::<i32>(&raw const begin);
-            let mut inner_value = DomainBaseI32InRangeImpl::from_value(
-                &raw const (*this).inner as *const DomainBaseI32InRangeImpl,
-                *elem,
-            );
-            if !inner_value.to_bool() {
-                *ret = optional_2::<ListI32Allocator, OptionalMoveBaseI32List>::from_nullopt_t(NULLOPT);
-                return;
-            }
-            ListI32Allocator::push_back_move_i32(copus_value, optional::<i32>::deref_mut_3(&raw mut inner_value));
-            TreeConstIteratorI32::inc(&raw mut begin);
-        }
-        optional_2::<ListI32Allocator, OptionalMoveBaseI32List>::construct_from_v(ret, copus_value);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_i32(
-        ret: *mut optional_2<ListI32Allocator, OptionalMoveBaseI32List>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<ListI32Allocator, OptionalMoveBaseI32List>::from_nullopt_t(NULLOPT);
-            return;
-        }
-        rt::object!(res = ListI32Allocator::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut parsed_elem = DomainBaseI32InRangeImpl::parse_corpus(
-                &raw const (*this).inner as *const DomainBaseI32InRangeImpl,
-                elem,
-            );
-            if parsed_elem.to_bool() {
-                ListI32Allocator::insert_i32(
-                    res,
-                    __list_const_iterator::<i32>::from___list_iterator(ListI32Allocator::end(res)),
-                    optional::<i32>::deref_mut(&raw mut parsed_elem),
-                );
-            } else {
-                *ret = optional_2::<ListI32Allocator, OptionalMoveBaseI32List>::from_nullopt_t(NULLOPT);
-                return;
-            }
-        }
-        optional_2::<ListI32Allocator, OptionalMoveBaseI32List>::construct_from_v(ret, res);
-    }
-
-    #[inline]
-    pub unsafe fn serialize_corpus_i32(ret: *mut IRObject, this: *const Self, v: *const ListI32Allocator) {
-        *ret = IRObject::new();
-        let _obj = rt::guard(ret);
-        let subs = IRObject::mutable_subs(ret);
-        let mut begin = ListI32Allocator::begin_const(v);
-        let end = ListI32Allocator::end_const(v);
-        while ne_list_const_iterator::<i32>(begin, end) {
-            let elem = begin.deref();
-            {
-                rt::temp!(t, IRObject);
-                DomainBaseI32InRangeImpl::serialize_corpus(
-                    t.p(),
-                    &raw const (*this).inner as *const DomainBaseI32InRangeImpl,
-                    *elem,
-                );
-                VectorIRObject::push_back_move_move_3(subs, t.live());
-            }
-            __list_const_iterator::<i32>::inc(&raw mut begin);
-        }
-        core::mem::forget(_obj);
-    }
-}
-
-impl ContainerOfImplBaseI8CharTraits {
-    pub const IS_VECTOR_OR_STRING: bool = !HAS_CUSTOM_CORPUS_TYPE;
-
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut DomainBaseStringSequenceContainerOfImplI8ArbitraryImpl) =
-            DomainBaseStringSequenceContainerOfImplI8ArbitraryImpl::new();
-        (*this).inner = ArbitraryImpl::<i8>::new();
-        (*this).min_size = 0;
-        (*this).max_size = optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
-        (*this).validate_max_size = true;
-        (*this).temporary_dict = ContainerDictionary::<basic_string<i8>>::new();
-        (*this).manual_dict = ContainerDictionary::<basic_string<i8>>::new();
-        (*this).manual_dict_provider = OptionalFn_3::new();
-        (*this).permanent_dict = ContainerDictionary::<basic_string<i8>>::new();
-        (*this).permanent_dict_candidate = OptionalStringDictionaryEntry::from_nullopt_t(NULLOPT);
-    }
-}
-
-impl ContainerOfImplBaseI8Allocator {
-    pub const IS_VECTOR_OR_STRING: bool = !HAS_CUSTOM_CORPUS_TYPE;
-
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-}
-
-impl ContainerOfImplBaseI32 {
-    pub const IS_VECTOR_OR_STRING: bool = !HAS_CUSTOM_CORPUS_TYPE && IS_VECTOR_V_2;
-
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-}
-
-impl ContainerOfImplBaseU8 {
-    pub const IS_VECTOR_OR_STRING: bool = !HAS_CUSTOM_CORPUS_TYPE && IS_VECTOR_V_2;
-
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-
-    #[inline]
-    pub unsafe fn serialize_corpus_u8(ret: *mut IRObject, this: *const Self, v: *const VectorWasmType) {
-        IRObject::from_corpus_u8(ret, v);
-    }
-}
-
-impl ContainerOfImplBaseU16 {
-    pub const IS_VECTOR_OR_STRING: bool = !HAS_CUSTOM_CORPUS_TYPE && IS_VECTOR_V_2;
-
-    pub const CONTAINER_HAS_MEMORY_DICT: bool = Self::IS_VECTOR_OR_STRING;
-}
-
-pub const CONTAINER_HAS_MEMORY_DICT: bool = false;
-
+#[cfg(feature = "unittests")]
 impl<T: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<
@@ -2877,7 +2093,7 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct_with_inner_arbitrary_impl(this: *mut Self, inner: *mut ArbitraryImpl<T>)
+    pub unsafe fn construct_with_inner(this: *mut Self, inner: *mut ArbitraryImpl<T>)
     where
         DomainModel<
             SequenceContainerOfImpl<
@@ -2895,7 +2111,7 @@ impl<T: Copy>
             >,
             vector<T, allocator<T>>,
         >: rt::Destroy
-            + domain_type_erasure::Construct<
+            + domain_base::Construct<
                 SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     ArbitraryImpl<T>,
@@ -2981,25 +2197,26 @@ impl<T: Copy>
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, InnerDomainT: Copy, U: Copy>
-    ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomainT, U>, T, InnerDomainT, list::list<U, allocator<U>>>
+    ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomainT, U>, T, InnerDomainT, list<U, allocator<U>>>
 {
     #[inline]
-    pub unsafe fn mutate_list_ref<const N: bool>(
+    pub unsafe fn mutate<const N: bool>(
         this: *mut Self,
-        val: *mut list::list<U, allocator<U>>,
+        val: *mut list<U, allocator<U>>,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) where
-        list::list<U, allocator<U>>: Erase<U>,
-        AssociativeContainerOfImpl<T, InnerDomainT, U>: Grow<U> + MutateElement_2<U>,
+        list<U, allocator<U>>: Erase<U>,
+        AssociativeContainerOfImpl<T, InnerDomainT, U>: Grow<U> + MutateElementWithVal<U>,
     {
         optional::<bool>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
         if !Self::validate_max_size(this) {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= list::list::<U, allocator<U>>::size(val)) {
+                if !(Self::min_size(this) <= list::<U, allocator<U>>::size(val)) {
                     construct_with_file_and_failure_msg(
                         t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -3013,7 +2230,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                                     rt::literal(b"Size \0"),
                                 ),
-                                list::list::<U, allocator<U>>::size(val),
+                                list::<U, allocator<U>>::size(val),
                             ),
                             rt::literal(b" is smaller than min size \0"),
                         ),
@@ -3024,8 +2241,8 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
         } else {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= list::list::<U, allocator<U>>::size(val)
-                    && list::list::<U, allocator<U>>::size(val) <= Self::max_size(this))
+                if !(Self::min_size(this) <= list::<U, allocator<U>>::size(val)
+                    && list::<U, allocator<U>>::size(val) <= Self::max_size(this))
                 {
                     construct_with_file_and_failure_msg(
                         t.p(),
@@ -3042,7 +2259,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                                             LogMessage::internal_stream(t.live() as *mut LogMessage),
                                             rt::literal(b"Size \0"),
                                         ),
-                                        list::list::<U, allocator<U>>::size(val),
+                                        list::<U, allocator<U>>::size(val),
                                     ),
                                     rt::literal(b" is not between \0"),
                                 ),
@@ -3055,9 +2272,9 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                 }
             }
         }
-        let can_shrink = list::list::<U, allocator<U>>::size(val) > Self::min_size(this);
-        let can_grow = !only_shrink && list::list::<U, allocator<U>>::size(val) < Self::max_size(this);
-        let can_change = list::list::<U, allocator<U>>::size(val) != 0;
+        let can_shrink = list::<U, allocator<U>>::size(val) > Self::min_size(this);
+        let can_grow = !only_shrink && list::<U, allocator<U>>::size(val) < Self::max_size(this);
+        let can_change = list::<U, allocator<U>>::size(val) != 0;
         let can_use_memory_dict = !only_shrink && N && can_change && !(*metadata).cmp_tables.is_null();
         let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
         if action_count == 0 {
@@ -3068,10 +2285,10 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
             let is = action == 0;
             action = action.wrapping_sub(1);
             if is {
-                <list::list<U, allocator<U>> as Erase<U>>::erase(
+                <list<U, allocator<U>> as Erase<U>>::erase(
                     val,
                     __list_const_iterator::<U>::from___list_iterator(choose_position::<
-                        list::list<U, allocator<U>>,
+                        list<U, allocator<U>>,
                         __list_iterator<U>,
                     >(val, IncludeEnd::No, prng)),
                 );
@@ -3091,43 +2308,56 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
             action = action.wrapping_sub(1);
             if is {
                 // If possible, mutate a consecutive chunk.
-                <AssociativeContainerOfImpl<T, InnerDomainT, U> as MutateElement_2<U>>::mutate_element(
+                <AssociativeContainerOfImpl<T, InnerDomainT, U> as MutateElementWithVal<U>>::mutate_element(
                     Self::self_(this),
                     val,
                     prng,
                     metadata,
                     only_shrink,
-                    choose_position::<list::list<U, allocator<U>>, __list_iterator<U>>(val, IncludeEnd::No, prng),
+                    choose_position::<list<U, allocator<U>>, __list_iterator<U>>(val, IncludeEnd::No, prng),
                 );
             }
         }
     }
 }
 
-impl<T: Copy, InnerDomainT: Copy, U: Copy>
+#[cfg(feature = "unittests")]
+impl<InnerDomainT: Copy>
     ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, U>,
-        vector<T, allocator<T>>,
+        SequenceContainerOfImpl<
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
         InnerDomainT,
-        U,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
     >
 {
     #[inline]
-    pub unsafe fn mutate<V: Copy>(
+    pub unsafe fn mutate<const N: bool>(
         this: *mut Self,
-        val: *mut U,
+        val: *mut string,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) where
-        U: Size + Erase<V> + Begin<*mut U, __list_iterator<V>>,
-        SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U>: GrowOne<U> + MutateElement<U, V>,
+        InnerDomainT: aggregate_of_impl::Init<i8>
+            + Mutate<i8, (), (), (), (), false>
+            + ValidateCorpusValue<i8, (), (), (), (), ()>,
     {
-        optional::<bool>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        optional_2::<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>::assign(
+            &raw mut (*this).permanent_dict_candidate,
+            NULLOPT,
+        );
         if !Self::validate_max_size(this) {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= <U as Size>::size(val)) {
+                if !(Self::min_size(this) <= string::size(val)) {
                     construct_with_file_and_failure_msg(
                         t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -3141,7 +2371,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                                     LogMessage::internal_stream(t.live() as *mut LogMessage),
                                     rt::literal(b"Size \0"),
                                 ),
-                                <U as Size>::size(val),
+                                string::size(val),
                             ),
                             rt::literal(b" is smaller than min size \0"),
                         ),
@@ -3152,7 +2382,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
         } else {
             {
                 rt::temp!(t, LogMessageFatal);
-                if !(Self::min_size(this) <= <U as Size>::size(val) && <U as Size>::size(val) <= Self::max_size(this)) {
+                if !(Self::min_size(this) <= string::size(val) && string::size(val) <= Self::max_size(this)) {
                     construct_with_file_and_failure_msg(
                         t.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -3168,7 +2398,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                                             LogMessage::internal_stream(t.live() as *mut LogMessage),
                                             rt::literal(b"Size \0"),
                                         ),
-                                        <U as Size>::size(val),
+                                        string::size(val),
                                     ),
                                     rt::literal(b" is not between \0"),
                                 ),
@@ -3181,9 +2411,263 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                 }
             }
         }
-        let can_shrink = <U as Size>::size(val) > Self::min_size(this);
-        let can_grow = !only_shrink && <U as Size>::size(val) < Self::max_size(this);
-        let can_change = <U as Size>::size(val) != 0;
+        let can_shrink = string::size(val) > Self::min_size(this);
+        let can_grow = !only_shrink && string::size(val) < Self::max_size(this);
+        let can_change = string::size(val) != 0;
+        let can_use_memory_dict = !only_shrink && N && can_change && !(*metadata).cmp_tables.is_null();
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
+        if action_count == 0 {
+            return;
+        }
+        let mut action = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, action_count);
+        if can_shrink {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                erase_random_chunk::<string, i8>(val, prng, Self::min_size(this));
+                return;
+            }
+        }
+        if can_grow {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                let element_val = <InnerDomainT as aggregate_of_impl::Init<i8>>::init(&raw mut (*this).inner, prng);
+                insert_random_chunk(val, prng, Self::max_size(this), element_val);
+                return;
+            }
+        }
+        if can_change {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                // If possible, mutate a consecutive chunk.
+                let changes: usize = if string::size(val) == 1 {
+                    1
+                } else {
+                    1usize.wrapping_add(zipf::<usize>(&raw mut prng, string::size(val).wrapping_sub(1), 2.0, 1.0))
+                };
+                let change_offset = choose_offset(string::size(val).wrapping_sub(changes).wrapping_add(1), prng);
+                let mut it_start = next::<__wrap_iter<*mut i8>>(string::begin_mut(val), change_offset as isize);
+                let it_end = next::<__wrap_iter<*mut i8>>(it_start, changes as isize);
+                while !eq_wrap_iter::<i8>(it_start, it_end) {
+                    SequenceContainerOfImplBase::<
+                        string,
+                        InnerDomainT,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                    >::mutate_element::<i8>(
+                        Self::self_(this)
+                            as *mut SequenceContainerOfImplBase<
+                                string,
+                                InnerDomainT,
+                                string,
+                                ContainerDictionary<string>,
+                                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                            >,
+                        val,
+                        prng,
+                        metadata,
+                        only_shrink,
+                        it_start,
+                    );
+                    it_start = next::<__wrap_iter<*mut i8>>(it_start, 1);
+                }
+                return;
+            }
+        }
+        if can_use_memory_dict {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                rt::scoped!(string, old_val = string::new_copy(val));
+                let mut mutated = memory_dictionary_mutation::<string, { BUF_SIZE_VALUE_MASK_STRING_2 }, i8>(
+                    val,
+                    prng,
+                    (*metadata).cmp_tables,
+                    &raw mut (*this).temporary_dict,
+                    Self::get_manual_dict(this),
+                    &raw mut (*this).permanent_dict,
+                    &raw mut (*this).permanent_dict_candidate,
+                    Self::max_size(this),
+                );
+                // Applying memory dictionary may violate the inner domain - fail the
+                // mutation if so.
+                if {
+                    rt::temp!(t, Status);
+                    mutated
+                        && !Status::ok({
+                            Self::validate_corpus_value::<i8>(t.p(), this, val);
+                            t.live()
+                        })
+                } {
+                    string::assign_move(val, &raw mut old_val);
+                    mutated = false;
+                }
+                // If dict failed, fall back to changing an element.
+                if !mutated {
+                    SequenceContainerOfImplBase::<
+                        string,
+                        InnerDomainT,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                    >::mutate_element::<i8>(
+                        Self::self_(this)
+                            as *mut SequenceContainerOfImplBase<
+                                string,
+                                InnerDomainT,
+                                string,
+                                ContainerDictionary<string>,
+                                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+                            >,
+                        val,
+                        prng,
+                        metadata,
+                        only_shrink,
+                        choose_position::<string, __wrap_iter<*mut i8>>(val, IncludeEnd::No, prng),
+                    );
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_dictionary(
+        this: *mut Self,
+        manual_dict: Span<string>,
+    ) -> *mut SequenceContainerOfImpl<
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    > {
+        for entry in rt::each(manual_dict.begin(), manual_dict.end()) {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(string::size(entry) <= Self::max_size(this)) {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        260,
+                        c"entry.size() <= max_size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<65>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
+                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
+                    ));
+                }
+            }
+            ContainerDictionary::<string>::add_entry(
+                &raw mut (*this).manual_dict,
+                &mut rt::scoped(DictionaryEntry::<string> {
+                    position_hint: optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
+                    value: string::new_copy(entry),
+                })
+                .0,
+            );
+        }
+        Self::self_(this)
+    }
+
+    #[inline]
+    pub unsafe fn get_value(ret: *mut string, this: *const Self, value: *const string) {
+        *ret = string::new_copy(value);
+    }
+
+    #[inline]
+    pub unsafe fn from_value(ret: *mut OptionalStringBasicString, this: *const Self, value: *const string) {
+        *ret = OptionalStringBasicString::from_v_3(value);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, InnerDomainT: Copy, U: Copy>
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>,
+        vector<T, allocator<T>>,
+        InnerDomainT,
+        list<U, allocator<U>>,
+    >
+{
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn mutate<V: Copy, W: Copy>(
+        this: *mut Self,
+        val: *mut list<U, allocator<U>>,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) where
+        list<U, allocator<U>>: Erase<U>,
+        SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>:
+            GrowOne<U> + MutateElement<U, V, W>,
+    {
+        optional::<bool>::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        if !Self::validate_max_size(this) {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(Self::min_size(this) <= list::<U, allocator<U>>::size(val)) {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        121,
+                        c"min_size() <= val.size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
+                        LogMessage::shl_i8::<27>(
+                            LogMessage::shl_usize(
+                                LogMessage::shl_i8::<6>(
+                                    LogMessage::internal_stream(t.live() as *mut LogMessage),
+                                    rt::literal(b"Size \0"),
+                                ),
+                                list::<U, allocator<U>>::size(val),
+                            ),
+                            rt::literal(b" is smaller than min size \0"),
+                        ),
+                        Self::min_size(this),
+                    ));
+                }
+            }
+        } else {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(Self::min_size(this) <= list::<U, allocator<U>>::size(val)
+                    && list::<U, allocator<U>>::size(val) <= Self::max_size(this))
+                {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        125,
+                        c"min_size() <= val.size() && val.size() <= max_size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
+                        LogMessage::shl_i8::<6>(
+                            LogMessage::shl_usize(
+                                LogMessage::shl_i8::<17>(
+                                    LogMessage::shl_usize(
+                                        LogMessage::shl_i8::<6>(
+                                            LogMessage::internal_stream(t.live() as *mut LogMessage),
+                                            rt::literal(b"Size \0"),
+                                        ),
+                                        list::<U, allocator<U>>::size(val),
+                                    ),
+                                    rt::literal(b" is not between \0"),
+                                ),
+                                Self::min_size(this),
+                            ),
+                            rt::literal(b" and \0"),
+                        ),
+                        Self::max_size(this),
+                    ));
+                }
+            }
+        }
+        let can_shrink = list::<U, allocator<U>>::size(val) > Self::min_size(this);
+        let can_grow = !only_shrink && list::<U, allocator<U>>::size(val) < Self::max_size(this);
+        let can_change = list::<U, allocator<U>>::size(val) != 0;
         let can_use_memory_dict =
             !only_shrink && CONTAINER_HAS_MEMORY_DICT && can_change && !(*metadata).cmp_tables.is_null();
         let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
@@ -3195,13 +2679,12 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
             let is = action == 0;
             action = action.wrapping_sub(1);
             if is {
-                <U as Erase<V>>::erase(
+                <list<U, allocator<U>> as Erase<U>>::erase(
                     val,
-                    __list_const_iterator::<V>::from___list_iterator(choose_position::<U, __list_iterator<V>>(
-                        val,
-                        IncludeEnd::No,
-                        prng,
-                    )),
+                    __list_const_iterator::<U>::from___list_iterator(choose_position::<
+                        list<U, allocator<U>>,
+                        __list_iterator<U>,
+                    >(val, IncludeEnd::No, prng)),
                 );
                 return;
             }
@@ -3210,11 +2693,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
             let is = action == 0;
             action = action.wrapping_sub(1);
             if is {
-                <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U> as GrowOne<U>>::grow_one(
-                    Self::self_(this) as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U>,
-                    val,
-                    prng,
-                );
+                <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>> as GrowOne<U>>::grow_one(Self::self_(this) as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>, val, prng);
                 return;
             }
         }
@@ -3223,32 +2702,60 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
             action = action.wrapping_sub(1);
             if is {
                 // If possible, mutate a consecutive chunk.
-                <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U> as MutateElement<U, V>>::mutate_element(Self::self_(this) as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U>, val, prng, metadata, only_shrink, choose_position::<U, __list_iterator<V>>(val, IncludeEnd::No, prng));
+                <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>> as MutateElement<U, V, W>>::mutate_element(Self::self_(this) as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>, val, prng, metadata, only_shrink, choose_position::<list<U, allocator<U>>, __list_iterator<U>>(val, IncludeEnd::No, prng));
             }
         }
     }
 
     #[inline]
-    pub unsafe fn get_value_list<V: Copy>(ret: *mut vector<T, allocator<T>>, this: *const Self, value: *const U)
-    where
-        vector<T, allocator<T>>: rt::Destroy + Insert_4<T>,
-        T: rt::Destroy,
-        U: list::Begin<V> + End_2<V>,
-        InnerDomainT: domain_core::GetValue<T, V, ()>,
+    pub unsafe fn get_value<V: Copy>(
+        ret: *mut vector<T, allocator<T>>,
+        this: *const Self,
+        value: *const list<U, allocator<U>>,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy + InsertWithPosition<T>,
+        InnerDomainT: GetValue<U, T, V>,
     {
         *ret = vector::<T, allocator<T>>::new();
         let _result = rt::guard(ret);
-        let mut begin = <U as list::Begin<V>>::begin(value);
-        let end = <U as End_2<V>>::end(value);
-        while ne_list_const_iterator::<V>(begin, end) {
+        let mut begin = list::<U, allocator<U>>::begin(value);
+        let end = list::<U, allocator<U>>::end(value);
+        while ne_list_const_iterator::<U>(begin, end) {
+            let v = begin.deref();
+            <vector<T, allocator<T>> as InsertWithPosition<T>>::insert(
+                ret,
+                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end_mut(ret)),
+                &mut <InnerDomainT as GetValue<U, T, V>>::get_value(&raw const (*this).inner, v),
+            );
+            __list_const_iterator::<U>::inc(&raw mut begin);
+        }
+        core::mem::forget(_result);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn get_value_list(
+        ret: *mut vector<T, allocator<T>>,
+        this: *const Self,
+        value: *const list<U, allocator<U>>,
+    ) where
+        vector<T, allocator<T>>: rt::Destroy + InsertWithPositionSourceModuleSpec<T>,
+        T: rt::Destroy,
+        InnerDomainT: aggregate_of_impl::GetValue<T, U, ()>,
+    {
+        *ret = vector::<T, allocator<T>>::new();
+        let _result = rt::guard(ret);
+        let mut begin = list::<U, allocator<U>>::begin(value);
+        let end = list::<U, allocator<U>>::end(value);
+        while ne_list_const_iterator::<U>(begin, end) {
             let v = begin.deref();
             {
                 rt::temp!(t, T);
-                <vector<T, allocator<T>> as Insert_4<T>>::insert(
+                <vector<T, allocator<T>> as InsertWithPositionSourceModuleSpec<T>>::insert(
                     ret,
-                    __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end(ret)),
+                    __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end_mut(ret)),
                     {
-                        <InnerDomainT as domain_core::GetValue<T, V, ()>>::get_value(
+                        <InnerDomainT as aggregate_of_impl::GetValue<T, U, ()>>::get_value(
                             t.p(),
                             &raw const (*this).inner,
                             v,
@@ -3257,45 +2764,558 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy>
                     },
                 );
             }
-            __list_const_iterator::<V>::inc(&raw mut begin);
+            __list_const_iterator::<U>::inc(&raw mut begin);
         }
         core::mem::forget(_result);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_value_vector<V: Copy, W: Copy>(
-        ret: *mut optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>,
+    pub unsafe fn from_value_vector_2(
+        ret: *mut optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >,
         this: *const Self,
         value: *const vector<T, allocator<T>>,
     ) where
-        U: rt::Destroy
-            + json_parser::Construct
-            + PushBack<V>
-            + json_parser::ConstructCopy<*mut U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        optional_2<V, W>: rt::Destroy + ToBool + Deref_2<V>,
-        InnerDomainT: aggregate_of_impl::FromValue<V, W, T, (), (), (), (), ()>,
+        list<U, allocator<U>>: rt::Destroy,
+        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
+        InnerDomainT: FromValue<U, T, (), (), (), (), ()>,
+        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
     {
-        rt::object!(U, copus_value = <U as json_parser::Construct>::construct());
-        for elem in
-            rt::each(vector::<T, allocator<T>>::begin_const(value).__i, vector::<T, allocator<T>>::end_const(value).__i)
-        {
-            let mut inner_value = rt::room::<optional_2<V, W>>();
-            <InnerDomainT as aggregate_of_impl::FromValue<V, W, T, (), (), (), (), ()>>::from_value(
+        rt::object!(copus_value = list::<U, allocator<U>>::construct());
+        for elem in rt::each(vector::<T, allocator<T>>::begin(value).__i, vector::<T, allocator<T>>::end(value).__i) {
+            let mut inner_value = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
+            <InnerDomainT as FromValue<U, T, (), (), (), (), ()>>::from_value(
                 &raw mut inner_value,
                 &raw const (*this).inner,
                 elem,
             );
             let _inner_value = rt::guard(&raw mut inner_value);
-            if !<optional_2<V, W> as ToBool>::to_bool(&raw const inner_value) {
-                *ret = optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::from_nullopt_t(NULLOPT);
+            if !optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const inner_value) {
+                *ret = optional_2::<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >::from_nullopt_t(NULLOPT);
                 return;
             }
-            <U as PushBack<V>>::push_back(copus_value, <optional_2<V, W> as Deref_2<V>>::deref(&raw mut inner_value));
+            list::<U, allocator<U>>::push_back(
+                copus_value,
+                optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_move(&raw mut inner_value),
+            );
         }
-        optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::construct_from_v(ret, copus_value);
+        optional_2::<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >::construct_from_v(ret, copus_value);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn from_value(
+        ret: *mut optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >,
+        this: *const Self,
+        value: *const vector<T, allocator<T>>,
+    ) where
+        __allocation_guard<allocator<__list_node<U>>, __list_node<U>>: rt::Destroy,
+        list<U, allocator<U>>: rt::Destroy,
+        InnerDomainT: FromValueValue<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>,
+        *mut __list_node<U>: ConstructAt<
+                *mut __list_node_base<U>,
+                *mut __list_node_base<U>,
+                *mut *mut __list_node_base<U>,
+                *mut *mut __list_node_base<U>,
+            >,
+    {
+        rt::object!(copus_value = list::<U, allocator<U>>::construct());
+        for elem in rt::each(vector::<T, allocator<T>>::begin(value).__i, vector::<T, allocator<T>>::end(value).__i) {
+            let mut inner_value = <InnerDomainT as FromValueValue<
+                T,
+                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
+                (),
+                (),
+            >>::from_value(&raw const (*this).inner, elem);
+            if !optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool(&raw const inner_value) {
+                *ret = optional_2::<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >::from_nullopt_t(NULLOPT);
+                return;
+            }
+            list::<U, allocator<U>>::push_back_2(
+                copus_value,
+                optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_move(&raw mut inner_value),
+            );
+        }
+        optional_2::<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >::construct_from_v(ret, copus_value);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn from_value_vector(
+        ret: *mut optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >,
+        this: *const Self,
+        value: *const vector<T, allocator<T>>,
+    ) where
+        list<U, allocator<U>>: rt::Destroy,
+        InnerDomainT: FromValueValue<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>,
+        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
+    {
+        rt::object!(copus_value = list::<U, allocator<U>>::construct());
+        for elem in rt::each(vector::<T, allocator<T>>::begin(value).__i, vector::<T, allocator<T>>::end(value).__i) {
+            let mut inner_value = <InnerDomainT as FromValueValue<
+                T,
+                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
+                (),
+                (),
+            >>::from_value(&raw const (*this).inner, elem);
+            if !optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool(&raw const inner_value) {
+                *ret = optional_2::<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >::from_nullopt_t(NULLOPT);
+                return;
+            }
+            list::<U, allocator<U>>::push_back(
+                copus_value,
+                optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_move(&raw mut inner_value),
+            );
+        }
+        optional_2::<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >::construct_from_v(ret, copus_value);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn parse_corpus(
+        ret: *mut optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >,
+        this: *const Self,
+        obj: *const IRObject,
+    ) where
+        list<U, allocator<U>>: rt::Destroy + Insert<U>,
+        InnerDomainT: ParseCorpus<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>>,
+    {
+        // Use the generic serializer when no custom corpus type is used, since it
+        // is more efficient. Eg a string value can be serialized as a string
+        // instead of as a sequence of char values.
+        let mut subs = IRObject::subs(obj);
+        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
+            *ret = optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::from_nullopt_t(NULLOPT);
+            return;
+        }
+        rt::object!(res = list::<U, allocator<U>>::construct());
+        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
+        for elem in rt::each((*range).begin(), (*range).end()) {
+            let mut parsed_elem = <InnerDomainT as ParseCorpus<
+                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
+            >>::parse_corpus(&raw const (*this).inner, elem);
+            if optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool(&raw const parsed_elem) {
+                <list<U, allocator<U>> as Insert<U>>::insert(
+                    res,
+                    __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(res)),
+                    optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut_2(
+                        &raw mut parsed_elem,
+                    ),
+                );
+            } else {
+                *ret = optional_2::<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >::from_nullopt_t(NULLOPT);
+                return;
+            }
+        }
+        optional_2::<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >::construct_from_v(ret, res);
     }
 }
 
+impl<T: Copy, InnerDomainT: Copy>
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            InnerDomainT,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
+        vector<T, allocator<T>>,
+        InnerDomainT,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+    >
+{
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn mutate<const N: bool, const M: usize>(
+        this: *mut Self,
+        val: *mut vector<T, allocator<T>>,
+        mut prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >: rt::Destroy
+            + Assign<DictionaryEntry<vector<T, allocator<T>>>, *const DictionaryEntry<vector<T, allocator<T>>>>,
+        vector<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>:
+            rt::Destroy,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy + container_mutation_helpers::Insert<T>,
+        InnerDomainT:
+            aggregate_of_impl::Init<T> + Mutate<T, (), (), (), (), false> + ValidateCorpusValue<T, (), (), (), (), ()>,
+        TableOfRecentlyComparedBuffers:
+            GetMatchingContainerDictionaryEntries<vector<T, allocator<T>>> + MakeContainer<vector<T, allocator<T>>, T>,
+        Self: WithDictionary<vector<T, allocator<T>>, InnerDomainT>,
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure<vector<T, allocator<T>>>: Call_2,
+        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<vector<T, allocator<T>>>:
+            value_mutation_helpers::Call,
+        *const vector<T, allocator<T>>: CopyPart<vector<T, allocator<T>>>,
+        MemoryDictionaryMutationClosure<vector<T, allocator<T>>>: value_mutation_helpers::Call,
+        __policy_func<
+            unsafe fn(
+                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
+                *const __policy_storage,
+            ),
+        >: functional::Destroy,
+    {
+        optional_2::<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >::assign(&raw mut (*this).permanent_dict_candidate, NULLOPT);
+        if !Self::validate_max_size(this) {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(Self::min_size(this) <= vector::<T, allocator<T>>::size(val)) {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        121,
+                        c"min_size() <= val.size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
+                        LogMessage::shl_i8::<27>(
+                            LogMessage::shl_usize(
+                                LogMessage::shl_i8::<6>(
+                                    LogMessage::internal_stream(t.live() as *mut LogMessage),
+                                    rt::literal(b"Size \0"),
+                                ),
+                                vector::<T, allocator<T>>::size(val),
+                            ),
+                            rt::literal(b" is smaller than min size \0"),
+                        ),
+                        Self::min_size(this),
+                    ));
+                }
+            }
+        } else {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(Self::min_size(this) <= vector::<T, allocator<T>>::size(val)
+                    && vector::<T, allocator<T>>::size(val) <= Self::max_size(this))
+                {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        125,
+                        c"min_size() <= val.size() && val.size() <= max_size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_usize(
+                        LogMessage::shl_i8::<6>(
+                            LogMessage::shl_usize(
+                                LogMessage::shl_i8::<17>(
+                                    LogMessage::shl_usize(
+                                        LogMessage::shl_i8::<6>(
+                                            LogMessage::internal_stream(t.live() as *mut LogMessage),
+                                            rt::literal(b"Size \0"),
+                                        ),
+                                        vector::<T, allocator<T>>::size(val),
+                                    ),
+                                    rt::literal(b" is not between \0"),
+                                ),
+                                Self::min_size(this),
+                            ),
+                            rt::literal(b" and \0"),
+                        ),
+                        Self::max_size(this),
+                    ));
+                }
+            }
+        }
+        let can_shrink = vector::<T, allocator<T>>::size(val) > Self::min_size(this);
+        let can_grow = !only_shrink && vector::<T, allocator<T>>::size(val) < Self::max_size(this);
+        let can_change = vector::<T, allocator<T>>::size(val) != 0;
+        let can_use_memory_dict = !only_shrink && N && can_change && !(*metadata).cmp_tables.is_null();
+        let action_count = can_shrink as i32 + can_grow as i32 + can_change as i32 + can_use_memory_dict as i32;
+        if action_count == 0 {
+            return;
+        }
+        let mut action = uniform_bit_gen_ref::<i32, uniform_int_distribution<i32, u32>>(&raw mut prng, 0, action_count);
+        if can_shrink {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                erase_random_chunk::<vector<T, allocator<T>>, T>(val, prng, Self::min_size(this));
+                return;
+            }
+        }
+        if can_grow {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                let element_val = <InnerDomainT as aggregate_of_impl::Init<T>>::init(&raw mut (*this).inner, prng);
+                container_mutation_helpers::insert_random_chunk::<T>(val, prng, Self::max_size(this), element_val);
+                return;
+            }
+        }
+        if can_change {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                // If possible, mutate a consecutive chunk.
+                let changes: usize = if vector::<T, allocator<T>>::size(val) == 1 {
+                    1
+                } else {
+                    1usize.wrapping_add(zipf::<usize>(
+                        &raw mut prng,
+                        vector::<T, allocator<T>>::size(val).wrapping_sub(1),
+                        2.0,
+                        1.0,
+                    ))
+                };
+                let change_offset =
+                    choose_offset(vector::<T, allocator<T>>::size(val).wrapping_sub(changes).wrapping_add(1), prng);
+                let mut it_start =
+                    next::<__wrap_iter<*mut T>>(vector::<T, allocator<T>>::begin_mut(val), change_offset as isize);
+                let it_end = next::<__wrap_iter<*mut T>>(it_start, changes as isize);
+                while !eq_wrap_iter::<T>(it_start, it_end) {
+                    SequenceContainerOfImplBase::<
+                        vector<T, allocator<T>>,
+                        InnerDomainT,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >::mutate_element::<T>(
+                        Self::self_(this)
+                            as *mut SequenceContainerOfImplBase<
+                                vector<T, allocator<T>>,
+                                InnerDomainT,
+                                vector<T, allocator<T>>,
+                                ContainerDictionary<vector<T, allocator<T>>>,
+                                optional_2<
+                                    DictionaryEntry<vector<T, allocator<T>>>,
+                                    __optional_move_base<
+                                        DictionaryEntry<vector<T, allocator<T>>>,
+                                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                                    >,
+                                >,
+                            >,
+                        val,
+                        prng,
+                        metadata,
+                        only_shrink,
+                        it_start,
+                    );
+                    it_start = next::<__wrap_iter<*mut T>>(it_start, 1);
+                }
+                return;
+            }
+        }
+        if can_use_memory_dict {
+            let is = action == 0;
+            action = action.wrapping_sub(1);
+            if is {
+                rt::scoped!(vector<T, allocator<T>>, old_val = vector::<T, allocator<T>>::new_copy(val));
+                let mut mutated = memory_dictionary_mutation::<vector<T, allocator<T>>, M, T>(
+                    val,
+                    prng,
+                    (*metadata).cmp_tables,
+                    &raw mut (*this).temporary_dict,
+                    Self::get_manual_dict(this),
+                    &raw mut (*this).permanent_dict,
+                    &raw mut (*this).permanent_dict_candidate,
+                    Self::max_size(this),
+                );
+                // Applying memory dictionary may violate the inner domain - fail the
+                // mutation if so.
+                if {
+                    rt::temp!(t, Status);
+                    mutated
+                        && !Status::ok({
+                            Self::validate_corpus_value::<T>(t.p(), this, val);
+                            t.live()
+                        })
+                } {
+                    vector::<T, allocator<T>>::assign_move(val, &raw mut old_val);
+                    mutated = false;
+                }
+                // If dict failed, fall back to changing an element.
+                if !mutated {
+                    SequenceContainerOfImplBase::<
+                        vector<T, allocator<T>>,
+                        InnerDomainT,
+                        vector<T, allocator<T>>,
+                        ContainerDictionary<vector<T, allocator<T>>>,
+                        optional_2<
+                            DictionaryEntry<vector<T, allocator<T>>>,
+                            __optional_move_base<
+                                DictionaryEntry<vector<T, allocator<T>>>,
+                                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                            >,
+                        >,
+                    >::mutate_element::<T>(
+                        Self::self_(this)
+                            as *mut SequenceContainerOfImplBase<
+                                vector<T, allocator<T>>,
+                                InnerDomainT,
+                                vector<T, allocator<T>>,
+                                ContainerDictionary<vector<T, allocator<T>>>,
+                                optional_2<
+                                    DictionaryEntry<vector<T, allocator<T>>>,
+                                    __optional_move_base<
+                                        DictionaryEntry<vector<T, allocator<T>>>,
+                                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                                    >,
+                                >,
+                            >,
+                        val,
+                        prng,
+                        metadata,
+                        only_shrink,
+                        choose_position::<vector<T, allocator<T>>, __wrap_iter<*mut T>>(val, IncludeEnd::No, prng),
+                    );
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn with_dictionary(
+        this: *mut Self,
+        manual_dict: Span<vector<T, allocator<T>>>,
+    ) -> *mut SequenceContainerOfImpl<
+        vector<T, allocator<T>>,
+        InnerDomainT,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+    >
+    where
+        __split_buffer<DictionaryEntry<vector<T, allocator<T>>>>: rt::Destroy,
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+    {
+        for entry in rt::each(manual_dict.begin(), manual_dict.end()) {
+            {
+                rt::temp!(t, LogMessageFatal);
+                if !(vector::<T, allocator<T>>::size(entry) <= Self::max_size(this)) {
+                    construct_with_file_and_failure_msg(
+                        t.p(),
+                        c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
+                        260,
+                        c"entry.size() <= max_size()".as_ptr(),
+                    );
+                    rt::zeroed!(Voidify).and(LogMessage::shl_i8::<65>(
+                        LogMessage::internal_stream(t.live() as *mut LogMessage),
+                        rt::literal(b"At least one dictionary entry is larger than max container size.\0"),
+                    ));
+                }
+            }
+            ContainerDictionary::<vector<T, allocator<T>>>::add_entry(
+                &raw mut (*this).manual_dict,
+                &mut rt::scoped(DictionaryEntry::<vector<T, allocator<T>>> {
+                    position_hint: optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
+                    value: vector::<T, allocator<T>>::new_copy(entry),
+                })
+                .0,
+            );
+        }
+        Self::self_(this)
+    }
+
+    #[inline]
+    pub unsafe fn get_value(ret: *mut vector<T, allocator<T>>, this: *const Self, value: *const vector<T, allocator<T>>)
+    where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        *ret = vector::<T, allocator<T>>::new_copy(value);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn from_value(
+        ret: *mut optional_2<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >,
+        this: *const Self,
+        value: *const vector<T, allocator<T>>,
+    ) where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    {
+        *ret = optional_2::<
+            vector<T, allocator<T>>,
+            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        >::from_v_vector(value);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, U, V, W>,
@@ -3306,6 +3326,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
         W,
     >
 {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn with_min_size(
         this: *mut Self,
@@ -3344,6 +3365,7 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
         Self::self_(this)
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn with_max_size(
         this: *mut Self,
@@ -3393,6 +3415,7 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn choose_random_initial_size(this: *mut Self, mut prng: BitGenRef) -> usize {
         // The container size should not be empty (unless max_size = 0) because the
@@ -3440,580 +3463,115 @@ impl<T: Copy, InnerDomainT: Copy, U: Copy, V: Copy, W: Copy>
     }
 }
 
-impl ContainerOfImplBaseString {
-    #[inline]
-    pub unsafe fn get_value_string(ret: *mut MapValueString, this: *const Self, value: *const ListString) {
-        MapValueString::construct(ret);
-        let _result = rt::guard(ret);
-        let mut begin = ListString::begin_const(value);
-        let end = ListString::end_const(value);
-        while ne_list_const_iterator::<TupleCopyableAnyStringBasicString>(begin, end) {
-            let v = begin.deref();
-            {
-                rt::temp!(t, PairStringBasicStringConstValue);
-                MapValueString::insert_string(
-                    ret,
-                    __map_const_iterator::<TreeConstIteratorStringValueTypeValue>::from___value_type_tree_iterator(
-                        MapValueString::end(ret),
-                    ),
-                    {
-                        AggregateOfImplStringArbitraryImplStringPair::get_value(t.p(), &raw const (*this).inner, v);
-                        t.live()
-                    },
-                );
-            }
-            __list_const_iterator::<TupleCopyableAnyStringBasicString>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_string(
-        ret: *mut optional_2<ListString, OptionalMoveBaseStringTupleList>,
-        this: *const Self,
-        value: *const MapValueString,
-    ) {
-        rt::object!(copus_value = ListString::construct());
-        let mut begin = MapValueString::begin_const(value);
-        let end = MapValueString::end_const(value);
-        while map::ne_tree_const_iterator::<
-            basic_string<i8>,
-            value::Value,
-            __tree_node<ValueTypeValue, PairStringBasicStringConstValue>,
-        >(begin, end)
-        {
-            {
-                let elem = __map_const_iterator::<TreeConstIteratorStringValueTypeValue>::deref(&raw const begin);
-                let mut inner_value =
-                    rt::room!(optional_2<TupleCopyableAnyStringBasicString, OptionalMoveBaseStringTupleCopyableAny>);
-                {
-                    rt::temp!(t, PairStringBasicStringConstValue);
-                    PairStringBasicStringConstValue::construct_from_string(t.p(), elem);
-                    AggregateOfImplStringArbitraryImplStringPair::from_value::<(), ()>(
-                        &raw mut inner_value,
-                        &raw const (*this).inner,
-                        t.live(),
-                    );
-                }
-                let _inner_value = rt::guard(&raw mut inner_value);
-                if !optional_2::<TupleCopyableAnyStringBasicString, OptionalMoveBaseStringTupleCopyableAny>::to_bool(
-                    &raw const inner_value,
-                ) {
-                    *ret = optional_2::<ListString, OptionalMoveBaseStringTupleList>::from_nullopt_t(NULLOPT);
-                    return;
-                }
-                ListString::push_back_move(copus_value, optional_2::<TupleCopyableAnyStringBasicString, OptionalMoveBaseStringTupleCopyableAny>::deref_mut_6(&raw mut inner_value));
-            }
-            __map_const_iterator::<TreeConstIteratorStringValueTypeValue>::inc(&raw mut begin);
-        }
-        optional_2::<ListString, OptionalMoveBaseStringTupleList>::construct_from_v(ret, copus_value);
-    }
-}
-
-impl ContainerOfImplBaseValue {
-    #[inline]
-    pub unsafe fn get_value_value(ret: *mut VectorValueAllocator, this: *const Self, value: *const ListCopyableAny) {
-        *ret = VectorValueAllocator::new();
-        let _result = rt::guard(ret);
-        let mut begin = ListCopyableAny::begin_const(value);
-        let end = ListCopyableAny::end_const(value);
-        while ne_list_const_iterator::<CopyableAny>(begin, end) {
-            let v = begin.deref();
-            {
-                rt::temp!(t, value::Value);
-                VectorValueAllocator::insert_move_value(
-                    ret,
-                    __wrap_iter::<*const value::Value>::from_ptr(VectorValueAllocator::end(ret)),
-                    {
-                        Domain::<value::Value>::get_value_copyable_any(t.p(), &raw const (*this).inner, v);
-                        t.live()
-                    },
-                );
-            }
-            __list_const_iterator::<CopyableAny>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-}
-
-impl<T: Copy, InnerDomainT: Copy, U: Copy>
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list::list<U, allocator<U>>>,
-        vector<T, allocator<T>>,
-        InnerDomainT,
-        list::list<U, allocator<U>>,
-    >
-{
-    #[inline]
-    pub unsafe fn get_value<V: Copy>(
-        ret: *mut vector<T, allocator<T>>,
-        this: *const Self,
-        value: *const list::list<U, allocator<U>>,
-    ) where
-        vector<T, allocator<T>>: rt::Destroy + crate::lib::vector::Insert<T>,
-        InnerDomainT: aggregate_of_impl::GetValue<U, T, V>,
-    {
-        *ret = vector::<T, allocator<T>>::new();
-        let _result = rt::guard(ret);
-        let mut begin = list::list::<U, allocator<U>>::begin_const(value);
-        let end = list::list::<U, allocator<U>>::end_const(value);
-        while ne_list_const_iterator::<U>(begin, end) {
-            let v = begin.deref();
-            <vector<T, allocator<T>> as crate::lib::vector::Insert<T>>::insert(
-                ret,
-                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end(ret)),
-                &mut <InnerDomainT as aggregate_of_impl::GetValue<U, T, V>>::get_value(&raw const (*this).inner, v),
-            );
-            __list_const_iterator::<U>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn from_value(
-        ret: *mut optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >,
-        this: *const Self,
-        value: *const vector<T, allocator<T>>,
-    ) where
-        __allocation_guard<allocator<__list_node<U>>, __list_node<U>>: rt::Destroy,
-        list::list<U, allocator<U>>: rt::Destroy,
-        InnerDomainT: FromValue_2<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>,
-    {
-        rt::object!(copus_value = list::list::<U, allocator<U>>::construct());
-        for elem in
-            rt::each(vector::<T, allocator<T>>::begin_const(value).__i, vector::<T, allocator<T>>::end_const(value).__i)
-        {
-            let mut inner_value = <InnerDomainT as FromValue_2<
-                T,
-                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-                (),
-                (),
-            >>::from_value(&raw const (*this).inner, elem);
-            if !optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool_4(&raw const inner_value) {
-                *ret = optional_2::<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
-                >::from_nullopt_t(NULLOPT);
-                return;
-            }
-            list::list::<U, allocator<U>>::push_back_move_move(
-                copus_value,
-                optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut_9(&raw mut inner_value),
-            );
-        }
-        optional_2::<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >::construct_from_v(ret, copus_value);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_vector_3(
-        ret: *mut optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >,
-        this: *const Self,
-        value: *const vector<T, allocator<T>>,
-    ) where
-        list::list<U, allocator<U>>: rt::Destroy,
-        InnerDomainT: FromValue_2<T, optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>, (), ()>,
-        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
-    {
-        rt::object!(copus_value = list::list::<U, allocator<U>>::construct());
-        for elem in
-            rt::each(vector::<T, allocator<T>>::begin_const(value).__i, vector::<T, allocator<T>>::end_const(value).__i)
-        {
-            let mut inner_value = <InnerDomainT as FromValue_2<
-                T,
-                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-                (),
-                (),
-            >>::from_value(&raw const (*this).inner, elem);
-            if !optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool_4(&raw const inner_value) {
-                *ret = optional_2::<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
-                >::from_nullopt_t(NULLOPT);
-                return;
-            }
-            list::list::<U, allocator<U>>::push_back_move(
-                copus_value,
-                optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut_9(&raw mut inner_value),
-            );
-        }
-        optional_2::<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >::construct_from_v(ret, copus_value);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    ) where
-        list::list<U, allocator<U>>: rt::Destroy + Insert<U>,
-        InnerDomainT: aggregate_of_impl::ParseCorpus_2<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>>,
-    {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<
-                list::list<U, allocator<U>>,
-                __optional_move_base<
-                    list::list<U, allocator<U>>,
-                    __optional_destruct_base<list::list<U, allocator<U>>>,
-                >,
-            >::from_nullopt_t(NULLOPT);
-            return;
-        }
-        rt::object!(res = list::list::<U, allocator<U>>::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut parsed_elem = <InnerDomainT as aggregate_of_impl::ParseCorpus_2<
-                optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>,
-            >>::parse_corpus(&raw const (*this).inner, elem);
-            if optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::to_bool_4(&raw const parsed_elem) {
-                <list::list<U, allocator<U>> as Insert<U>>::insert(
-                    res,
-                    __list_const_iterator::<U>::from___list_iterator(list::list::<U, allocator<U>>::end(res)),
-                    optional_2::<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>::deref_mut_4(
-                        &raw mut parsed_elem,
-                    ),
-                );
-            } else {
-                *ret = optional_2::<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
-                >::from_nullopt_t(NULLOPT);
-                return;
-            }
-        }
-        optional_2::<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >::construct_from_v(ret, res);
-    }
-}
-
-impl ContainerOfImplBaseFieldType {
-    #[inline]
-    pub unsafe fn get_value_field_type(
-        ret: *mut VectorFieldTypeAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-    ) {
-        *ret = VectorFieldTypeAllocator::new();
-        let _result = rt::guard(ret);
-        let mut begin = ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::begin_const(value);
-        let end = ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::end_const(value);
-        while ne_list_const_iterator::<tuple_2<VariantElementOfImplCorpusTypeTupleTuple, bool>>(begin, end) {
-            let v = begin.deref();
-            VectorFieldTypeAllocator::insert_move_ptr___wrap_iter::<29>(
-                ret,
-                __wrap_iter::<*const FieldType>::from_ptr(VectorFieldTypeAllocator::end(ret)),
-                &mut AggregateOfImplConstructorOfClosure::get_value_2(&raw const (*this).inner, v),
-            );
-            ListConstIteratorElementOfImplCorpusTypeTupleVariantTupleVariantTuple::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_field_type(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >,
-        this: *const Self,
-        value: *const VectorFieldTypeAllocator,
-    ) {
-        rt::object!(copus_value = ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::construct());
-        for elem in
-            rt::each(VectorFieldTypeAllocator::begin_const(value).__i, VectorFieldTypeAllocator::end_const(value).__i)
-        {
-            let mut inner_value = AggregateOfImplConstructorOfClosure::from_value_2(&raw const (*this).inner, elem);
-            if !OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple::to_bool_5(&raw const inner_value) {
-                *ret = optional_2::<
-                    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-                    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-                >::from_nullopt_t(NULLOPT);
-                return;
-            }
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::push_back_move(
-                copus_value,
-                OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple::deref_mut_10(&raw mut inner_value),
-            );
-        }
-        optional_2::<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >::construct_from_v(ret, copus_value);
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_field_type(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<
-                ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-                OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-            >::from_nullopt_t(NULLOPT);
-            return;
-        }
-        rt::object!(res = ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut parsed_elem = AggregateOfImplConstructorOfClosure::parse_corpus_ir_object_2::<
-                optional_2<
-                    VariantElementOfImplCorpusTypeTupleTuple,
-                    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariant,
-                >,
-                VectorBoolAllocator,
-            >(&raw const (*this).inner, elem);
-            if OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple::to_bool_5(&raw const parsed_elem) {
-                ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::insert(
-                    res,
-                    ListConstIteratorElementOfImplCorpusTypeTupleVariantTupleVariantTuple::from___list_iterator(
-                        ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator::end(res),
-                    ),
-                    OptionalElementOfImplCorpusTypeTupleVariantTupleVariantTuple::deref_mut_5(&raw mut parsed_elem),
-                );
-            } else {
-                *ret = optional_2::<
-                    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-                    OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-                >::from_nullopt_t(NULLOPT);
-                return;
-            }
-        }
-        optional_2::<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >::construct_from_v(ret, res);
-    }
-}
-
-impl ContainerOfImplBaseConstructorOfClosure {
-    #[inline]
-    pub unsafe fn get_value_val_type(
-        ret: *mut VectorValTypeAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-    ) {
-        *ret = VectorValTypeAllocator::new();
-        let _result = rt::guard(ret);
-        let mut begin = ListElementOfImplCorpusTypeTupleVariantTupleAllocator::begin_const(value);
-        let end = ListElementOfImplCorpusTypeTupleVariantTupleAllocator::end_const(value);
-        while ne_list_const_iterator::<tuple<VariantElementOfImplCorpusTypeVariantTuple>>(begin, end) {
-            let v = begin.deref();
-            VectorValTypeAllocator::insert_move_val_type(
-                ret,
-                __wrap_iter::<*const ValType>::from_ptr(VectorValTypeAllocator::end(ret)),
-                &mut MapImplNumTypeVariant::get_value(&raw const (*this).inner, v),
-            );
-            __list_const_iterator::<tuple<VariantElementOfImplCorpusTypeVariantTuple>>::inc(&raw mut begin);
-        }
-        core::mem::forget(_result);
-    }
-}
-
+#[cfg(feature = "unittests")]
 impl<T: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
-            MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-            ListI8TupleAllocator,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
         >,
         vector<T, allocator<T>>,
-        MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-        ListI8TupleAllocator,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8, allocator<TupleI8>>,
     >
 {
     #[inline]
-    pub unsafe fn from_value_vector_2(
-        ret: *mut optional_2<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>,
+    pub unsafe fn from_value_vector_3(
+        ret: *mut OptionalI8List,
         this: *const Self,
         value: *const vector<T, allocator<T>>,
     ) {
-        rt::object!(copus_value = ListI8TupleAllocator::construct());
-        for elem in
-            rt::each(vector::<T, allocator<T>>::begin_const(value).__i, vector::<T, allocator<T>>::end_const(value).__i)
-        {
-            let mut inner_value =
-                MapImpl::<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>::from_value(
-                    &raw const (*this).inner,
-                    elem,
-                );
-            if !inner_value.to_bool_3() {
-                *ret = optional_2::<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>::from_nullopt_t(NULLOPT);
+        rt::object!(copus_value = list::<TupleI8, allocator<TupleI8>>::construct());
+        for elem in rt::each(vector::<T, allocator<T>>::begin(value).__i, vector::<T, allocator<T>>::end(value).__i) {
+            let mut inner_value = MapImpl::<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >::from_value(&raw const (*this).inner, elem);
+            if !inner_value.to_bool_2() {
+                *ret = OptionalI8List::from_nullopt_t(NULLOPT);
                 return;
             }
-            ListI8TupleAllocator::push_back_move_move(copus_value, OptionalI8Tuple::deref_mut_7(&raw mut inner_value));
+            list::<TupleI8, allocator<TupleI8>>::push_back_2(
+                copus_value,
+                OptionalI8Tuple::deref_move_2(&raw mut inner_value),
+            );
         }
-        optional_2::<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>::construct_from_v(ret, copus_value);
+        OptionalI8List::construct_from_v(ret, copus_value);
     }
 
     #[inline]
-    pub unsafe fn parse_corpus_ir_object_3(
-        ret: *mut optional_2<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
+    pub unsafe fn parse_corpus_ir_object_2(ret: *mut OptionalI8List, this: *const Self, obj: *const IRObject) {
         // Use the generic serializer when no custom corpus type is used, since it
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::subs(obj);
         if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>::from_nullopt_t(NULLOPT);
+            *ret = OptionalI8List::from_nullopt_t(NULLOPT);
             return;
         }
-        rt::object!(res = ListI8TupleAllocator::construct());
+        rt::object!(res = list::<TupleI8, allocator<TupleI8>>::construct());
         let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
         for elem in rt::each((*range).begin(), (*range).end()) {
             let mut parsed_elem =
-                MapImpl::<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>::parse_corpus::<
-                    VectorI8Allocator,
-                >(&raw const (*this).inner, elem);
-            if parsed_elem.to_bool_3() {
-                ListI8TupleAllocator::insert_tuple___list_const_iterator(
+                MapImpl::<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >::parse_corpus::<i8, vector<i8, allocator<i8>>>(&raw const (*this).inner, elem);
+            if parsed_elem.to_bool_2() {
+                list::<TupleI8, allocator<TupleI8>>::insert_2(
                     res,
-                    __list_const_iterator::<tuple<i8>>::from___list_iterator(ListI8TupleAllocator::end(res)),
-                    OptionalI8Tuple::deref_mut_3(&raw mut parsed_elem),
+                    __list_const_iterator::<TupleI8>::from___list_iterator(
+                        list::<TupleI8, allocator<TupleI8>>::end_mut(res),
+                    ),
+                    OptionalI8Tuple::deref_mut(&raw mut parsed_elem),
                 );
             } else {
-                *ret = optional_2::<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>::from_nullopt_t(NULLOPT);
+                *ret = OptionalI8List::from_nullopt_t(NULLOPT);
                 return;
             }
         }
-        optional_2::<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>::construct_from_v(ret, res);
+        OptionalI8List::construct_from_v(ret, res);
     }
 }
 
-impl ContainerOfImplBaseU8InRangeImpl {
-    #[inline]
-    pub unsafe fn from_value_source_module_spec(
-        ret: *mut optional_2<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>,
-        this: *const Self,
-        value: *const VectorSourceModuleSpecAllocator,
-    ) {
-        rt::object!(copus_value = ListU8TupleListTupleAllocator::construct());
-        for elem in rt::each(
-            VectorSourceModuleSpecAllocator::begin_const(value).__i,
-            VectorSourceModuleSpecAllocator::end_const(value).__i,
-        ) {
-            let mut inner_value = rt::room!(optional_2<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, OptionalMoveBaseU8TupleListTuple>);
-            AggregateOfImplEdgeSpec::from_value(&raw mut inner_value, &raw const (*this).inner, elem);
-            let _inner_value = rt::guard(&raw mut inner_value);
-            if !optional_2::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, OptionalMoveBaseU8TupleListTuple>::to_bool_2(&raw const inner_value) {
-                *ret = optional_2::<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>::from_nullopt_t(NULLOPT);
-                return;
-            }
-            ListU8TupleListTupleAllocator::push_back_move(
-                copus_value,
-                optional_2::<
-                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-                    OptionalMoveBaseU8TupleListTuple,
-                >::deref_mut_8(&raw mut inner_value),
-            );
-        }
-        optional_2::<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>::construct_from_v(
-            ret,
-            copus_value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn parse_corpus_source_module_spec(
-        ret: *mut optional_2<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        // Use the generic serializer when no custom corpus type is used, since it
-        // is more efficient. Eg a string value can be serialized as a string
-        // instead of as a sequence of char values.
-        let mut subs = IRObject::subs(obj);
-        if !optional::<Span<IRObject>>::to_bool_2(&raw const subs) {
-            *ret = optional_2::<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>::from_nullopt_t(
-                NULLOPT,
-            );
-            return;
-        }
-        rt::object!(res = ListU8TupleListTupleAllocator::construct());
-        let range = optional::<Span<IRObject>>::deref_mut_2(&raw mut subs);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            {
-                let mut parsed_elem = rt::room!(optional_2<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, OptionalMoveBaseU8TupleListTuple>);
-                AggregateOfImplEdgeSpec::parse_corpus(&raw mut parsed_elem, &raw const (*this).inner, elem);
-                let _parsed_elem = rt::guard(&raw mut parsed_elem);
-                if optional_2::<
-                    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-                    OptionalMoveBaseU8TupleListTuple,
-                >::to_bool_2(&raw const parsed_elem)
-                {
-                    ListU8TupleListTupleAllocator::insert(res, __list_const_iterator::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>::from___list_iterator(ListU8TupleListTupleAllocator::end(res)), optional_2::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8, OptionalMoveBaseU8TupleListTuple>::deref_mut_2(&raw mut parsed_elem));
-                } else {
-                    *ret = optional_2::<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>::from_nullopt_t(NULLOPT);
-                    return;
-                }
-            }
-        }
-        optional_2::<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>::construct_from_v(ret, res);
-    }
-}
-
-pub const PERMANENT_DICT_MAX_SIZE: usize = 512;
-
-pub trait Construct<InnerDomainT>: Sized {
-    unsafe fn construct(this: *mut Self, inner: *mut InnerDomainT);
-}
-
-pub trait Construct_2<InnerDomainT>: Sized {
-    unsafe fn construct(this: *mut Self, inner: *mut InnerDomainT);
-}
-
+#[cfg(feature = "unittests")]
 impl<InnerDomainT: Copy, Derived: Copy, T: Copy, U: Copy> Construct<InnerDomainT>
-    for ContainerOfImplBase<Derived, T, InnerDomainT, U>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
-    DomainModel<Derived, T>: rt::Destroy + domain_type_erasure::Construct<Derived>,
+    DomainModel<Derived, T>: rt::Destroy + domain_base::Construct<Derived>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
-    InnerDomainT: json_parser::ConstructCopy<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomainT: memory_pool::ConstructMove<*mut InnerDomainT, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, inner: *mut InnerDomainT) {
-        <ContainerOfImplBase<Derived, T, InnerDomainT, U>>::construct_with_inner(this, inner)
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::construct_with_inner(this, inner)
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<U: Copy, T: Copy> Construct<InRangeImpl<U>>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
@@ -4049,7 +3607,7 @@ where
         >,
         T,
     >: rt::Destroy
-        + domain_type_erasure::Construct<
+        + domain_base::Construct<
             SequenceContainerOfImpl<
                 T,
                 InRangeImpl<U>,
@@ -4085,11 +3643,12 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::construct_with_inner_in_range_impl(this, inner)
+        >::construct_with_inner(this, inner)
     }
 }
 
-impl<T: Copy> Construct_2<ArbitraryImpl<T>>
+#[cfg(feature = "unittests")]
+impl<T: Copy> ConstructU8<ArbitraryImpl<T>>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
@@ -4133,7 +3692,7 @@ where
         >,
         vector<T, allocator<T>>,
     >: rt::Destroy
-        + domain_type_erasure::Construct<
+        + domain_base::Construct<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 ArbitraryImpl<T>,
@@ -4180,527 +3739,560 @@ where
                     __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
             >,
-        >::construct_with_inner_arbitrary_impl(this, inner)
+        >::construct_with_inner(this, inner)
     }
 }
 
-impl Construct_2<ElementOfImpl<SyntheticModuleKind>> for ContainerOfImplBaseSyntheticModuleKind {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, inner: *mut ElementOfImpl<SyntheticModuleKind>) {
-        ContainerOfImplBaseSyntheticModuleKind::construct_with_inner_synthetic_module_kind(this, inner)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseSyntheticModuleKind as ConstructU8<ElementOfImpl<SyntheticModuleKind>>: construct(this: *mut Self, inner: *mut ElementOfImpl<SyntheticModuleKind>) = Self::construct_with_inner_synthetic_module_kind);
 
-pub trait Mutate<T, U, const N: bool, const M: usize>: Sized {
-    unsafe fn mutate(
+#[cfg(feature = "unittests")]
+pub trait MutateElementWithVal<T>: Sized {
+    unsafe fn mutate_element(
         this: *mut Self,
-        val: *mut T,
+        val: *mut list<T, allocator<T>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
+        it: __list_iterator<T>,
     );
 }
 
-impl<U: Copy, T: Copy, InnerDomainT: Copy, const N: bool> Mutate<list::list<U, allocator<U>>, (), N, 0>
-    for ContainerOfImplBase<
-        AssociativeContainerOfImpl<T, InnerDomainT, U>,
-        T,
-        InnerDomainT,
-        list::list<U, allocator<U>>,
-    >
+#[cfg(feature = "unittests")]
+pub trait GrowOne<T>: Sized {
+    unsafe fn grow_one(this: *mut Self, val: *mut list<T, allocator<T>>, prng: BitGenRef);
+}
+
+#[cfg(feature = "unittests")]
+pub trait MutateElement<T, U, V>: Sized {
+    unsafe fn mutate_element(
+        this: *mut Self,
+        p1: *mut list<T, allocator<T>>,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        it: __list_iterator<T>,
+    );
+}
+
+pub trait Erase<_Tp>: Sized {
+    unsafe fn erase(this: *mut Self, __p: __list_const_iterator<_Tp>) -> __list_iterator<_Tp>;
+}
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, T: Copy, InnerDomainT: Copy, const N: bool> MutateCopyableAny<list<U, allocator<U>>, (), (), N, 0>
+    for ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomainT, U>, T, InnerDomainT, list<U, allocator<U>>>
 where
-    list::list<U, allocator<U>>: Erase<U>,
-    AssociativeContainerOfImpl<T, InnerDomainT, U>: Grow<U> + MutateElement_2<U>,
+    list<U, allocator<U>>: Erase<U>,
+    AssociativeContainerOfImpl<T, InnerDomainT, U>: Grow<U> + MutateElementWithVal<U>,
 {
     #[inline(always)]
     unsafe fn mutate(
         this: *mut Self,
-        val: *mut list::list<U, allocator<U>>,
+        val: *mut list<U, allocator<U>>,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomainT, U>, T, InnerDomainT, list<U, allocator<U>>>>::mutate::<N>(this, val, prng, metadata, only_shrink)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<InnerDomainT: Copy, const N: bool> MutateCopyableAny<string, (), (), N, 0>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+where
+    InnerDomainT:
+        aggregate_of_impl::Init<i8> + Mutate<i8, (), (), (), (), false> + ValidateCorpusValue<i8, (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut string,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+    ) {
+        ContainerOfImplBase::<
+            SequenceContainerOfImpl<
+                string,
+                InnerDomainT,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >,
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::mutate::<N>(this, val, prng, metadata, only_shrink)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, T: Copy, InnerDomainT: Copy, V: Copy, W: Copy> MutateCopyableAny<list<U, allocator<U>>, V, W, false, 0>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>,
+        vector<T, allocator<T>>,
+        InnerDomainT,
+        list<U, allocator<U>>,
+    >
+where
+    list<U, allocator<U>>: Erase<U>,
+    SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>:
+        GrowOne<U> + MutateElement<U, V, W>,
+{
+    #[inline(always)]
+    unsafe fn mutate(
+        this: *mut Self,
+        val: *mut list<U, allocator<U>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
         <ContainerOfImplBase<
-            AssociativeContainerOfImpl<T, InnerDomainT, U>,
-            T,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
             InnerDomainT,
-            list::list<U, allocator<U>>,
-        >>::mutate_list_ref::<N>(this, val, prng, metadata, only_shrink)
+            list<U, allocator<U>>,
+        >>::mutate::<V, W>(this, val, prng, metadata, only_shrink)
     }
 }
 
-impl<T: Copy, InnerDomainT: Copy, const N: bool, U: Copy, const M: usize> Mutate<T, U, N, M>
+#[cfg(feature = "unittests")]
+impl<T: Copy, InnerDomainT: Copy, const N: bool, const M: usize>
+    MutateCopyableAny<vector<T, allocator<T>>, (), (), N, M>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
-            T,
+            vector<T, allocator<T>>,
             InnerDomainT,
-            T,
-            ContainerDictionary<T>,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
             >,
         >,
-        T,
+        vector<T, allocator<T>>,
         InnerDomainT,
-        T,
-        ContainerDictionary<T>,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
         optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
         >,
     >
 where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
     optional_2<
-        DictionaryEntry<T>,
-        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-    >: rt::Destroy,
-    vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>: rt::Destroy,
-    DictionaryEntry<T>: rt::Destroy + AssignMove<*const DictionaryEntry<T>, (), ()>,
-    vector<T, allocator<T>>: rt::Destroy,
-    T: rt::Destroy
-        + modules_fuzztest::Destroy<(), (), (), 0, 0, 0>
-        + Size
-        + Begin<*mut T, __wrap_iter<*mut U>>
-        + json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>
-        + Begin<*const T, __wrap_iter<*const U>>
-        + small_vector::End<*const T, __wrap_iter<*const U>>
-        + AssignMove<*mut T, (), ()>,
-    *mut T: EraseRandomChunk + InsertRandomChunk<U>,
-    InnerDomainT: aggregate_of_impl::Init<U>
-        + domain_core::Mutate<U, (), (), (), ()>
-        + aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
-    BitGenRef: RunOne<
-            T,
-            ApplyDictionaryMutationAndSavePermanentCandidateClosure<T>,
-            ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<T>,
-        > + RunOne_2<T, MemoryDictionaryMutationClosure<T>, MemoryDictionaryMutationClosure_2<T>>,
-    TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<T> + GetRandomSide_2<T, M>,
-    __optional_storage_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>: AssignFrom<
-            DictionaryEntry<T>,
-            OptionalMoveAssignBaseFalse<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
+        DictionaryEntry<vector<T, allocator<T>>>,
+        __optional_move_base<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
         >,
-    ContainerDictionary<T>: AddEntry<T>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
+    >: rt::Destroy + Assign<DictionaryEntry<vector<T, allocator<T>>>, *const DictionaryEntry<vector<T, allocator<T>>>>,
+    vector<DictionaryEntry<vector<T, allocator<T>>>, allocator<DictionaryEntry<vector<T, allocator<T>>>>>: rt::Destroy,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    vector<T, allocator<T>>: rt::Destroy + container_mutation_helpers::Insert<T>,
+    InnerDomainT:
+        aggregate_of_impl::Init<T> + Mutate<T, (), (), (), (), false> + ValidateCorpusValue<T, (), (), (), (), ()>,
+    TableOfRecentlyComparedBuffers:
+        GetMatchingContainerDictionaryEntries<vector<T, allocator<T>>> + MakeContainer<vector<T, allocator<T>>, T>,
+    Self: WithDictionary<vector<T, allocator<T>>, InnerDomainT>,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure<vector<T, allocator<T>>>: Call_2,
+    ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<vector<T, allocator<T>>>: value_mutation_helpers::Call,
+    *const vector<T, allocator<T>>: CopyPart<vector<T, allocator<T>>>,
+    MemoryDictionaryMutationClosure<vector<T, allocator<T>>>: value_mutation_helpers::Call,
+    __policy_func<
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::Destroy,
 {
     #[inline(always)]
     unsafe fn mutate(
         this: *mut Self,
-        val: *mut T,
+        val: *mut vector<T, allocator<T>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
         ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                T,
-                InnerDomainT,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            InnerDomainT,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::mutate_ref::<N, U, M>(this, val, prng, metadata, only_shrink)
-    }
-}
-
-impl<U: Copy, T: Copy, InnerDomainT: Copy, V: Copy> Mutate<U, V, false, 0>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, U>,
-        vector<T, allocator<T>>,
-        InnerDomainT,
-        U,
-    >
-where
-    U: Size + Erase<V> + Begin<*mut U, __list_iterator<V>>,
-    SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomainT, U>: GrowOne<U> + MutateElement<U, V>,
-{
-    #[inline(always)]
-    unsafe fn mutate(
-        this: *mut Self,
-        val: *mut U,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-    ) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, U>,
-            vector<T, allocator<T>>,
-            InnerDomainT,
-            U,
-        >>::mutate::<V>(this, val, prng, metadata, only_shrink)
-    }
-}
-
-pub trait GetValue<T, U>: Sized {
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: *const U);
-}
-
-impl GetValue<MapValueString, ListString> for ContainerOfImplBaseString {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut MapValueString, this: *const Self, value: *const ListString) {
-        ContainerOfImplBaseString::get_value_string(ret, this, value)
-    }
-}
-
-impl GetValue<SetI32Allocator, ListI32Allocator> for ContainerOfImplBaseI32Allocator {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut SetI32Allocator, this: *const Self, value: *const ListI32Allocator) {
-        ContainerOfImplBaseI32Allocator::get_value_i32(ret, this, value)
-    }
-}
-
-impl<T: Copy, InnerDomainT: Copy> GetValue<T, T>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            T,
-            InnerDomainT,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >,
-        T,
-        InnerDomainT,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
-    >
-where
-    T: json_parser::ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut T, this: *const Self, value: *const T) {
-        ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                T,
-                InnerDomainT,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            InnerDomainT,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::get_value_2(ret, this, value)
-    }
-}
-
-impl GetValue<VectorValueAllocator, ListCopyableAny> for ContainerOfImplBaseValue {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorValueAllocator, this: *const Self, value: *const ListCopyableAny) {
-        ContainerOfImplBaseValue::get_value_value(ret, this, value)
-    }
-}
-
-impl<T: Copy, U: Copy> GetValue<VectorWasmType, list::list<tuple<T>, allocator<tuple<T>>>>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            VectorWasmType,
-            MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        VectorWasmType,
-        MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MapImplGetValueClosure<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>: Call_5<u8, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorWasmType,
-        this: *const Self,
-        value: *const list::list<tuple<T>, allocator<tuple<T>>>,
-    ) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                VectorWasmType,
-                MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-                list::list<tuple<T>, allocator<tuple<T>>>,
-            >,
-            VectorWasmType,
-            MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, VectorWasmType>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::get_value::<()>(ret, this, value)
-    }
-}
-
-impl<T: Copy, U: Copy> GetValue<VectorU16Allocator, list::list<tuple<T>, allocator<tuple<T>>>>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            VectorU16Allocator,
-            MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        VectorU16Allocator,
-        MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MapImplGetValueClosure<ArbitraryBytesClosure<u16>, U, u16, T>: Call_5<u16, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorU16Allocator,
-        this: *const Self,
-        value: *const list::list<tuple<T>, allocator<tuple<T>>>,
-    ) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                VectorU16Allocator,
-                MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-                list::list<tuple<T>, allocator<tuple<T>>>,
-            >,
-            VectorU16Allocator,
-            MapImpl<ArbitraryBytesClosure<u16>, U, u16, T>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::get_value::<()>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorDriverActionSpecAllocator, ListElementOfImplCorpusTypeTupleAllocatorU8>
-    for ContainerOfImplBaseDriverActionSpec
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorDriverActionSpecAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleAllocatorU8,
-    ) {
-        ContainerOfImplBaseDriverActionSpec::get_value::<()>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorEdgeSpecAllocator, ListU8TupleAllocator> for ContainerOfImplBaseEdgeSpec {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorEdgeSpecAllocator, this: *const Self, value: *const ListU8TupleAllocator) {
-        ContainerOfImplBaseEdgeSpec::get_value::<()>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorStmtSpecAllocator, ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType>
-    for ContainerOfImplBaseOpKind
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorStmtSpecAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-    ) {
-        ContainerOfImplBaseOpKind::get_value::<()>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorFuzzBinopOpAllocator, ListCopyableAny> for ContainerOfImplBaseFuzzBinopOp {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorFuzzBinopOpAllocator, this: *const Self, value: *const ListCopyableAny) {
-        ContainerOfImplBaseFuzzBinopOp::get_value::<MapImplArbitraryBinopStructureClosure>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorSourceModuleSpecAllocator, ListU8TupleListTupleAllocator> for ContainerOfImplBaseU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorSourceModuleSpecAllocator,
-        this: *const Self,
-        value: *const ListU8TupleListTupleAllocator,
-    ) {
-        ContainerOfImplBaseU8InRangeImpl::get_value_list::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>(
-            ret, this, value,
-        )
-    }
-}
-
-impl GetValue<VectorModuleAllocator, ListCopyableAny> for ContainerOfImplBaseModule {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorModuleAllocator, this: *const Self, value: *const ListCopyableAny) {
-        ContainerOfImplBaseModule::get_value_list::<CopyableAny>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorRecursionGroupAllocator, ListTuple> for ContainerOfImplBaseRecursionGroup {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorRecursionGroupAllocator, this: *const Self, value: *const ListTuple) {
-        ContainerOfImplBaseRecursionGroup::get_value_list::<VariantTupleListTupleVariantTupleListTuple>(
-            ret, this, value,
-        )
-    }
-}
-
-impl GetValue<VectorSubTypeAllocator, ListVariant> for ContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorSubTypeAllocator, this: *const Self, value: *const ListVariant) {
-        ContainerOfImplBaseSubType::get_value_list::<TupleBoolElementOfImplCorpusType>(ret, this, value)
-    }
-}
-
-impl GetValue<VectorSyntheticModuleKindAllocator, ListElementOfImplCorpusTypeAllocator>
-    for ContainerOfImplBaseSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorSyntheticModuleKindAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeAllocator,
-    ) {
-        ContainerOfImplBaseSyntheticModuleKind::get_value_synthetic_module_kind(ret, this, value)
-    }
-}
-
-impl GetValue<VectorFieldTypeAllocator, ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator>
-    for ContainerOfImplBaseFieldType
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorFieldTypeAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-    ) {
-        ContainerOfImplBaseFieldType::get_value_field_type(ret, this, value)
-    }
-}
-
-impl GetValue<VectorValTypeAllocator, ListElementOfImplCorpusTypeTupleVariantTupleAllocator>
-    for ContainerOfImplBaseConstructorOfClosure
-{
-    #[inline(always)]
-    unsafe fn get_value(
-        ret: *mut VectorValTypeAllocator,
-        this: *const Self,
-        value: *const ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-    ) {
-        ContainerOfImplBaseConstructorOfClosure::get_value_val_type(ret, this, value)
-    }
-}
-
-pub trait FromValue<T, T_2>: Sized {
-    unsafe fn from_value(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
-        value: *const T_2,
-    );
-}
-
-impl FromValue<ListString, MapValueString> for ContainerOfImplBaseString {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListString, OptionalMoveBaseStringTupleList>,
-        this: *const Self,
-        value: *const MapValueString,
-    ) {
-        ContainerOfImplBaseString::from_value_string(ret, this, value)
-    }
-}
-
-impl FromValue<ListI32Allocator, SetI32Allocator> for ContainerOfImplBaseI32Allocator {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListI32Allocator, OptionalMoveBaseI32List>,
-        this: *const Self,
-        value: *const SetI32Allocator,
-    ) {
-        ContainerOfImplBaseI32Allocator::from_value_i32(ret, this, value)
-    }
-}
-
-impl<T: Copy> FromValue<ListCopyableAny, vector<T, allocator<T>>>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-        vector<T, allocator<T>>,
-        Domain<T>,
-        ListCopyableAny,
-    >
-where
-    Domain<T>: aggregate_of_impl::FromValue<CopyableAny, OptionalMoveBaseCopyableAny, T, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListCopyableAny, OptionalMoveBaseCopyableAnyList>,
-        this: *const Self,
-        value: *const vector<T, allocator<T>>,
-    ) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-            vector<T, allocator<T>>,
-            Domain<T>,
-            ListCopyableAny,
-        >>::from_value_vector::<CopyableAny, OptionalMoveBaseCopyableAny>(ret, this, value)
-    }
-}
-
-impl FromValue<ListTuple, VectorRecursionGroupAllocator> for ContainerOfImplBaseRecursionGroup {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListTuple, OptionalMoveBaseTupleVariantTupleListTupleVariantList>,
-        this: *const Self,
-        value: *const VectorRecursionGroupAllocator,
-    ) {
-        ContainerOfImplBaseRecursionGroup::from_value_vector::<
-            VariantTupleListTupleVariantTupleListTuple,
-            OptionalMoveBaseList,
-        >(ret, this, value)
-    }
-}
-
-impl<T: Copy> FromValue<ListI8TupleAllocator, vector<T, allocator<T>>>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-            ListI8TupleAllocator,
-        >,
-        vector<T, allocator<T>>,
-        MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-        ListI8TupleAllocator,
-    >
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListI8TupleAllocator, OptionalMoveBaseI8TupleList>,
-        this: *const Self,
-        value: *const vector<T, allocator<T>>,
-    ) {
-        <ContainerOfImplBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
-                MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-                ListI8TupleAllocator,
+                InnerDomainT,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
             >,
             vector<T, allocator<T>>,
-            MapImpl<ArbitraryBytesClosure<T>, InRangeImpl<i8>, T, i8, vector<T, allocator<T>>>,
-            ListI8TupleAllocator,
+            InnerDomainT,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >::mutate::<N, M>(this, val, prng, metadata, only_shrink)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<InnerDomainT: Copy> WithDictionary<string, InnerDomainT>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+{
+    #[inline(always)]
+    unsafe fn with_dictionary(
+        this: *mut Self,
+        manual_dict: Span<string>,
+    ) -> *mut SequenceContainerOfImpl<
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    > {
+        ContainerOfImplBase::<
+            SequenceContainerOfImpl<
+                string,
+                InnerDomainT,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >,
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::with_dictionary(this, manual_dict)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32 as WithDictionary<vector<i32, allocator<i32>>, InRangeImpl<i32>>: with_dictionary(this: *mut Self, manual_dict: Span<vector<i32, allocator<i32>>>) -> *mut SequenceContainerOfImplI32 = Self::with_dictionary);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU16 as WithDictionary<vector<u16, allocator<u16>>, ArbitraryImpl<u16>>: with_dictionary(this: *mut Self, manual_dict: Span<vector<u16, allocator<u16>>>) -> *mut SequenceContainerOfImplU16 = Self::with_dictionary);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8 as WithDictionary<vector<u8, allocator<u8>>, ArbitraryImpl<u8>>: with_dictionary(this: *mut Self, manual_dict: Span<vector<u8, allocator<u8>>>) -> *mut SequenceContainerOfImplU8 = Self::with_dictionary_u8);
+
+#[cfg(not(feature = "libv8.so"))]
+pub trait GetValue<T, U, V>: Sized {
+    unsafe fn get_value(this: *const Self, v: *const T) -> U;
+}
+
+pub trait InsertWithPosition<_Tp>: Sized {
+    unsafe fn insert(this: *mut Self, __position: __wrap_iter<*const _Tp>, __x: *mut _Tp) -> __wrap_iter<*mut _Tp>;
+}
+
+pub trait InsertWithPositionSourceModuleSpec<_Tp>: Sized {
+    unsafe fn insert(this: *mut Self, __position: __wrap_iter<*const _Tp>, __x: *mut _Tp) -> __wrap_iter<*mut _Tp>;
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseString as domain_base::GetValue<MapValueString, list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>: get_value(ret: *mut MapValueString, this: *const Self, value: *const list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>) = Self::get_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32Allocator as domain_base::GetValue<SetI32Allocator, list<i32, allocator<i32>>>: get_value(ret: *mut SetI32Allocator, this: *const Self, value: *const list<i32, allocator<i32>>) = Self::get_value);
+
+#[cfg(feature = "unittests")]
+impl<InnerDomainT: Copy> domain_base::GetValue<string, string>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+{
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut string, this: *const Self, value: *const string) {
+        ContainerOfImplBase::<
+            SequenceContainerOfImpl<
+                string,
+                InnerDomainT,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >,
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::get_value(ret, this, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseValue as domain_base::GetValue<vector<value::Value, allocator<value::Value>>, list<CopyableAny, allocator<CopyableAny>>>: get_value(ret: *mut vector<value::Value, allocator<value::Value>>, this: *const Self, value: *const list<CopyableAny, allocator<CopyableAny>>) = Self::get_value_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32 as domain_base::GetValue<vector<i32, allocator<i32>>, vector<i32, allocator<i32>>>: get_value(ret: *mut vector<i32, allocator<i32>>, this: *const Self, value: *const vector<i32, allocator<i32>>) = Self::get_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU16 as domain_base::GetValue<vector<u16, allocator<u16>>, vector<u16, allocator<u16>>>: get_value(ret: *mut vector<u16, allocator<u16>>, this: *const Self, value: *const vector<u16, allocator<u16>>) = Self::get_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8 as domain_base::GetValue<vector<u8, allocator<u8>>, vector<u8, allocator<u8>>>: get_value(ret: *mut vector<u8, allocator<u8>>, this: *const Self, value: *const vector<u8, allocator<u8>>) = Self::get_value_u8);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy> domain_base::GetValue<vector<u8, allocator<u8>>, list<T, allocator<T>>>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<u8, allocator<u8>>,
+            MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, V, vector<u8, allocator<u8>>>,
+            list<T, allocator<T>>,
+        >,
+        vector<u8, allocator<u8>>,
+        MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, V, vector<u8, allocator<u8>>>,
+        list<T, allocator<T>>,
+    >
+where
+    MapImplGetValueClosure<MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, V, vector<u8, allocator<u8>>>, T>:
+        meta::Call<u8, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut vector<u8, allocator<u8>>, this: *const Self, value: *const list<T, allocator<T>>) {
+        <ContainerOfImplBase<
+            SequenceContainerOfImpl<
+                vector<u8, allocator<u8>>,
+                MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, V, vector<u8, allocator<u8>>>,
+                list<T, allocator<T>>,
+            >,
+            vector<u8, allocator<u8>>,
+            MapImpl<ArbitraryBytesClosure<u8>, U, u8, T, V, vector<u8, allocator<u8>>>,
+            list<T, allocator<T>>,
+        >>::get_value::<()>(ret, this, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy> domain_base::GetValue<vector<u16, allocator<u16>>, list<T, allocator<T>>>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<u16, allocator<u16>>,
+            MapImpl<ArbitraryBytesClosure<u16>, U, u16, T, V>,
+            list<T, allocator<T>>,
+        >,
+        vector<u16, allocator<u16>>,
+        MapImpl<ArbitraryBytesClosure<u16>, U, u16, T, V>,
+        list<T, allocator<T>>,
+    >
+where
+    MapImplGetValueClosure<MapImpl<ArbitraryBytesClosure<u16>, U, u16, T, V>, T>: meta::Call<u16, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn get_value(ret: *mut vector<u16, allocator<u16>>, this: *const Self, value: *const list<T, allocator<T>>) {
+        <ContainerOfImplBase<
+            SequenceContainerOfImpl<
+                vector<u16, allocator<u16>>,
+                MapImpl<ArbitraryBytesClosure<u16>, U, u16, T, V>,
+                list<T, allocator<T>>,
+            >,
+            vector<u16, allocator<u16>>,
+            MapImpl<ArbitraryBytesClosure<u16>, U, u16, T, V>,
+            list<T, allocator<T>>,
+        >>::get_value::<()>(ret, this, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseDriverActionSpec as domain_base::GetValue<vector<DriverActionSpec, allocator<DriverActionSpec>>, list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>: get_value(ret: *mut vector<DriverActionSpec, allocator<DriverActionSpec>>, this: *const Self, value: *const list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>) = Self::get_value::<()>);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseEdgeSpec as domain_base::GetValue<vector<EdgeSpec, allocator<EdgeSpec>>, list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>: get_value(ret: *mut vector<EdgeSpec, allocator<EdgeSpec>>, this: *const Self, value: *const list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>) = Self::get_value::<()>);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseOpKind as domain_base::GetValue<vector<StmtSpec, allocator<StmtSpec>>, ListElementOfImplCorpusType>: get_value(ret: *mut vector<StmtSpec, allocator<StmtSpec>>, this: *const Self, value: *const ListElementOfImplCorpusType) = Self::get_value::<()>);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseFuzzBinopOp as domain_base::GetValue<vector<FuzzBinopOp, allocator<FuzzBinopOp>>, list<CopyableAny, allocator<CopyableAny>>>: get_value(ret: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, this: *const Self, value: *const list<CopyableAny, allocator<CopyableAny>>) = Self::get_value::<MapImplI32InRangeImpl>);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8InRangeImpl as domain_base::GetValue<vector<SourceModuleSpec, allocator<SourceModuleSpec>>, list<TupleU8ListU8, allocator<TupleU8ListU8>>>: get_value(ret: *mut vector<SourceModuleSpec, allocator<SourceModuleSpec>>, this: *const Self, value: *const list<TupleU8ListU8, allocator<TupleU8ListU8>>) = Self::get_value_list);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseModule as domain_base::GetValue<vector<Module, allocator<Module>>, list<CopyableAny, allocator<CopyableAny>>>: get_value(ret: *mut vector<Module, allocator<Module>>, this: *const Self, value: *const list<CopyableAny, allocator<CopyableAny>>) = Self::get_value_list);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseRecursionGroup as domain_base::GetValue<vector<RecursionGroup, allocator<RecursionGroup>>, list<VariantVariant, allocator<VariantVariant>>>: get_value(ret: *mut vector<RecursionGroup, allocator<RecursionGroup>>, this: *const Self, value: *const list<VariantVariant, allocator<VariantVariant>>) = Self::get_value_list);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseSubType as domain_base::GetValue<vector<SubType, allocator<SubType>>, list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>: get_value(ret: *mut vector<SubType, allocator<SubType>>, this: *const Self, value: *const list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>) = Self::get_value_list);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseSyntheticModuleKind as domain_base::GetValue<vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>, list<ElementOfImplCorpusType, allocator<usize>>>: get_value(ret: *mut vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>, this: *const Self, value: *const list<ElementOfImplCorpusType, allocator<usize>>) = Self::get_value_synthetic_module_kind);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseFieldType as domain_base::GetValue<vector<FieldType, allocator<FieldType>>, list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>: get_value(ret: *mut vector<FieldType, allocator<FieldType>>, this: *const Self, value: *const list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>) = Self::get_value_field_type);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseConstructorOfClosure as domain_base::GetValue<vector<ValType, allocator<ValType>>, list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>: get_value(ret: *mut vector<ValType, allocator<ValType>>, this: *const Self, value: *const list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>) = Self::get_value_val_type);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseString as FromValueWithValue<TupleStringBasicStringCopyableAny, MapValueString>: from_value(ret: *mut OptionalStringList, this: *const Self, value: *const MapValueString) = Self::from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32Allocator as FromValueWithValue<i32, SetI32Allocator>: from_value(ret: *mut OptionalI32List, this: *const Self, value: *const SetI32Allocator) = Self::from_value);
+
+#[cfg(feature = "unittests")]
+impl<InnerDomainT: Copy> domain_base::FromValueWithValue<string>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        string,
+        InnerDomainT,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+{
+    #[inline(always)]
+    unsafe fn from_value(ret: *mut OptionalStringBasicString, this: *const Self, value: *const string) {
+        ContainerOfImplBase::<
+            SequenceContainerOfImpl<
+                string,
+                InnerDomainT,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+            >,
+            string,
+            InnerDomainT,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::from_value(ret, this, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> FromValueWithValue<CopyableAny, vector<T, allocator<T>>>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+        vector<T, allocator<T>>,
+        Domain<T>,
+        list<CopyableAny, allocator<CopyableAny>>,
+    >
+where
+    Domain<T>: FromValue<CopyableAny, T, (), (), (), (), ()>,
+{
+    #[inline(always)]
+    unsafe fn from_value(ret: *mut OptionalCopyableAnyList, this: *const Self, value: *const vector<T, allocator<T>>) {
+        <ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+            vector<T, allocator<T>>,
+            Domain<T>,
+            list<CopyableAny, allocator<CopyableAny>>,
         >>::from_value_vector_2(ret, this, value)
     }
 }
 
-impl<T: Copy> FromValue<ListI8VariantTupleAllocator, vector<T, allocator<T>>>
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseRecursionGroup as FromValueWithValue<VariantVariant, vector<RecursionGroup, allocator<RecursionGroup>>>: from_value(ret: *mut OptionalTupleVariantList, this: *const Self, value: *const vector<RecursionGroup, allocator<RecursionGroup>>) = Self::from_value_vector_2);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32 as domain_base::FromValueWithValue<vector<i32, allocator<i32>>>: from_value(ret: *mut OptionalI32Vector, this: *const Self, value: *const vector<i32, allocator<i32>>) = Self::from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU16 as domain_base::FromValueWithValue<vector<u16, allocator<u16>>>: from_value(ret: *mut OptionalU16, this: *const Self, value: *const vector<u16, allocator<u16>>) = Self::from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8 as domain_base::FromValueWithValue<vector<u8, allocator<u8>>>: from_value(ret: *mut OptionalU8Vector, this: *const Self, value: *const vector<u8, allocator<u8>>) = Self::from_value_u8);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> FromValueWithValue<TupleI8, vector<T, allocator<T>>>
+    for ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >,
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8, allocator<TupleI8>>,
+    >
+{
+    #[inline(always)]
+    unsafe fn from_value(ret: *mut OptionalI8List, this: *const Self, value: *const vector<T, allocator<T>>) {
+        <ContainerOfImplBase<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
+            >,
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
+        >>::from_value_vector_3(ret, this, value)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> FromValueWithValue<TupleI8Variant, vector<T, allocator<T>>>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
@@ -4708,22 +4300,26 @@ impl<T: Copy> FromValue<ListI8VariantTupleAllocator, vector<T, allocator<T>>>
                 ArbitraryBytesClosure<T>,
                 OneOfImplI8,
                 T,
-                VariantElementOfImplCorpusTypeI8,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
                 vector<T, allocator<T>>,
             >,
-            ListI8VariantTupleAllocator,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
         >,
         vector<T, allocator<T>>,
-        MapImpl<ArbitraryBytesClosure<T>, OneOfImplI8, T, VariantElementOfImplCorpusTypeI8, vector<T, allocator<T>>>,
-        ListI8VariantTupleAllocator,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
     >
 {
     #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListI8VariantTupleAllocator, OptionalMoveBaseI8VariantTupleList>,
-        this: *const Self,
-        value: *const vector<T, allocator<T>>,
-    ) {
+    unsafe fn from_value(ret: *mut OptionalI8TupleList, this: *const Self, value: *const vector<T, allocator<T>>) {
         <ContainerOfImplBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
@@ -4731,146 +4327,43 @@ impl<T: Copy> FromValue<ListI8VariantTupleAllocator, vector<T, allocator<T>>>
                     ArbitraryBytesClosure<T>,
                     OneOfImplI8,
                     T,
-                    VariantElementOfImplCorpusTypeI8,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
                     vector<T, allocator<T>>,
                 >,
-                ListI8VariantTupleAllocator,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
             >,
             vector<T, allocator<T>>,
             MapImpl<
                 ArbitraryBytesClosure<T>,
                 OneOfImplI8,
                 T,
-                VariantElementOfImplCorpusTypeI8,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
                 vector<T, allocator<T>>,
             >,
-            ListI8VariantTupleAllocator,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
         >>::from_value(ret, this, value)
     }
 }
 
-impl FromValue<ListElementOfImplCorpusTypeTupleAllocatorU8, VectorDriverActionSpecAllocator>
-    for ContainerOfImplBaseDriverActionSpec
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleAllocatorU8,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleListU8,
-        >,
-        this: *const Self,
-        value: *const VectorDriverActionSpecAllocator,
-    ) {
-        ContainerOfImplBaseDriverActionSpec::from_value(ret, this, value)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseDriverActionSpec as FromValueWithValue<TupleElementOfImplCorpusTypeU8, vector<DriverActionSpec, allocator<DriverActionSpec>>>: from_value(ret: *mut OptionalElementOfImplCorpusTypeListU8, this: *const Self, value: *const vector<DriverActionSpec, allocator<DriverActionSpec>>) = Self::from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseEdgeSpec as FromValueWithValue<TupleU8ElementOfImplCorpusType, vector<EdgeSpec, allocator<EdgeSpec>>>: from_value(ret: *mut OptionalU8List, this: *const Self, value: *const vector<EdgeSpec, allocator<EdgeSpec>>) = Self::from_value);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseU8InRangeImpl as FromValueWithValue<TupleU8ListU8, vector<SourceModuleSpec, allocator<SourceModuleSpec>>>: from_value(ret: *mut OptionalU8ListTuple, this: *const Self, value: *const vector<SourceModuleSpec, allocator<SourceModuleSpec>>) = Self::from_value_source_module_spec);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseOpKind as FromValueWithValue<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, vector<StmtSpec, allocator<StmtSpec>>>: from_value(ret: *mut OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, this: *const Self, value: *const vector<StmtSpec, allocator<StmtSpec>>) = Self::from_value_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseConstructorOfClosure as FromValueWithValue<TupleElementOfImplCorpusTypeVariant, vector<ValType, allocator<ValType>>>: from_value(ret: *mut OptionalElementOfImplCorpusTypeVariant, this: *const Self, value: *const vector<ValType, allocator<ValType>>) = Self::from_value_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseFieldType as FromValueWithValue<TupleElementOfImplCorpusTypeVariantVariant, vector<FieldType, allocator<FieldType>>>: from_value(ret: *mut OptionalElementOfImplCorpusTypeVariantList, this: *const Self, value: *const vector<FieldType, allocator<FieldType>>) = Self::from_value_field_type);
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseSubType as FromValueWithValue<TupleElementOfImplCorpusTypeVariantList, vector<SubType, allocator<SubType>>>: from_value(ret: *mut OptionalVariantTuple, this: *const Self, value: *const vector<SubType, allocator<SubType>>) = Self::from_value_sub_type);
 
-impl FromValue<ListU8TupleAllocator, VectorEdgeSpecAllocator> for ContainerOfImplBaseEdgeSpec {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListU8TupleAllocator, OptionalMoveBaseU8TupleList>,
-        this: *const Self,
-        value: *const VectorEdgeSpecAllocator,
-    ) {
-        ContainerOfImplBaseEdgeSpec::from_value(ret, this, value)
-    }
-}
-
-impl FromValue<ListU8TupleListTupleAllocator, VectorSourceModuleSpecAllocator> for ContainerOfImplBaseU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListU8TupleListTupleAllocator, OptionalMoveBaseU8TupleListTupleList>,
-        this: *const Self,
-        value: *const VectorSourceModuleSpecAllocator,
-    ) {
-        ContainerOfImplBaseU8InRangeImpl::from_value_source_module_spec(ret, this, value)
-    }
-}
-
-impl FromValue<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType, VectorStmtSpecAllocator>
-    for ContainerOfImplBaseOpKind
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleListElementOfImplCorpusType,
-        >,
-        this: *const Self,
-        value: *const VectorStmtSpecAllocator,
-    ) {
-        ContainerOfImplBaseOpKind::from_value_vector_3(ret, this, value)
-    }
-}
-
-impl FromValue<ListElementOfImplCorpusTypeTupleVariantTupleAllocator, VectorValTypeAllocator>
-    for ContainerOfImplBaseConstructorOfClosure
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleList,
-        >,
-        this: *const Self,
-        value: *const VectorValTypeAllocator,
-    ) {
-        ContainerOfImplBaseConstructorOfClosure::from_value_vector_3(ret, this, value)
-    }
-}
-
-impl FromValue<ListElementOfImplCorpusTypeAllocator, VectorSyntheticModuleKindAllocator>
-    for ContainerOfImplBaseSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListElementOfImplCorpusTypeAllocator, OptionalMoveBaseElementOfImplCorpusTypeList>,
-        this: *const Self,
-        value: *const VectorSyntheticModuleKindAllocator,
-    ) {
-        ContainerOfImplBaseSyntheticModuleKind::from_value_synthetic_module_kind(ret, this, value)
-    }
-}
-
-impl FromValue<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator, VectorFieldTypeAllocator>
-    for ContainerOfImplBaseFieldType
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >,
-        this: *const Self,
-        value: *const VectorFieldTypeAllocator,
-    ) {
-        ContainerOfImplBaseFieldType::from_value_field_type(ret, this, value)
-    }
-}
-
-impl FromValue<ListVariant, VectorSubTypeAllocator> for ContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>,
-        this: *const Self,
-        value: *const VectorSubTypeAllocator,
-    ) {
-        ContainerOfImplBaseSubType::from_value_sub_type(ret, this, value)
-    }
-}
-
-pub trait ParseCorpus_2<T>: Sized {
-    unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            list::list<T, allocator<T>>,
-            __optional_move_base<list::list<T, allocator<T>>, __optional_destruct_base<list::list<T, allocator<T>>>>,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    );
-}
-
-pub trait ParseCorpus<T>: Sized {
+#[cfg(feature = "unittests")]
+pub trait ParseCorpus_2<T, U, V, W>: Sized {
     unsafe fn parse_corpus(
         ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
         this: *const Self,
@@ -4878,18 +4371,28 @@ pub trait ParseCorpus<T>: Sized {
     );
 }
 
-impl ParseCorpus_2<i32> for ContainerOfImplBaseI32Allocator {
-    #[inline(always)]
-    unsafe fn parse_corpus(
-        ret: *mut optional_2<ListI32Allocator, OptionalMoveBaseI32List>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ContainerOfImplBaseI32Allocator::parse_corpus_i32(ret, this, obj)
-    }
+#[cfg(feature = "unittests")]
+pub trait ParseCorpus<T>: Sized {
+    unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> T;
 }
 
-impl<T: Copy, InnerDomainT: Copy> ParseCorpus<T>
+#[cfg(feature = "unittests")]
+pub trait ToCorpus<T>: Sized {
+    unsafe fn to_corpus(
+        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
+        this: *const IRObject,
+    );
+}
+
+pub trait Insert<_Tp>: Sized {
+    unsafe fn insert(this: *mut Self, __p: __list_const_iterator<_Tp>, __x: *mut _Tp) -> __list_iterator<_Tp>;
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseI32Allocator as ParseCorpus_4<i32>: parse_corpus(ret: *mut OptionalI32List, this: *const Self, obj: *const IRObject) = Self::parse_corpus);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, InnerDomainT: Copy> ParseCorpus_3<T>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
             T,
@@ -4911,7 +4414,7 @@ impl<T: Copy, InnerDomainT: Copy> ParseCorpus<T>
         >,
     >
 where
-    IRObject: ToCorpus_2<T>,
+    IRObject: ToCorpus<T>,
 {
     #[inline(always)]
     unsafe fn parse_corpus(
@@ -4938,70 +4441,67 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::parse_corpus_ir_object_2(ret, this, obj)
+        >::parse_corpus(ret, this, obj)
     }
 }
 
-impl<U: Copy, T: Copy, InnerDomainT: Copy> ParseCorpus_2<U>
+#[cfg(feature = "unittests")]
+impl<U: Copy, T: Copy, InnerDomainT: Copy> ParseCorpus_4<U>
     for ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list::list<U, allocator<U>>>,
+        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>,
         vector<T, allocator<T>>,
         InnerDomainT,
-        list::list<U, allocator<U>>,
+        list<U, allocator<U>>,
     >
 where
-    list::list<U, allocator<U>>: rt::Destroy + Insert<U>,
-    InnerDomainT: aggregate_of_impl::ParseCorpus_2<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>>,
+    list<U, allocator<U>>: rt::Destroy + Insert<U>,
+    InnerDomainT: ParseCorpus<optional_2<U, OptionalMoveBaseTrue<U, __optional_copy_base<U>>>>,
 {
     #[inline(always)]
     unsafe fn parse_corpus(
         ret: *mut optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >,
         this: *const Self,
         obj: *const IRObject,
     ) {
         <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list::list<U, allocator<U>>>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomainT, list<U, allocator<U>>>,
             vector<T, allocator<T>>,
             InnerDomainT,
-            list::list<U, allocator<U>>,
+            list<U, allocator<U>>,
         >>::parse_corpus(ret, this, obj)
     }
 }
 
-impl ParseCorpus<ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator> for ContainerOfImplBaseFieldType {
-    #[inline(always)]
-    unsafe fn parse_corpus(
-        ret: *mut optional_2<
-            ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
-            OptionalMoveBaseElementOfImplCorpusTypeTupleVariantTupleVariantTupleList,
-        >,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        ContainerOfImplBaseFieldType::parse_corpus_field_type(ret, this, obj)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ContainerOfImplBaseFieldType as ParseCorpus_3<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>: parse_corpus(ret: *mut OptionalElementOfImplCorpusTypeVariantList, this: *const Self, obj: *const IRObject) = Self::parse_corpus_field_type);
 
-pub trait SerializeCorpus<T, U>: Sized {
+#[cfg(feature = "unittests")]
+pub trait SerializeCorpus<T>: Sized {
     unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const T);
 }
 
-impl<U: Copy, Derived: Copy, T: Copy, InnerDomainT: Copy, V: Copy> SerializeCorpus<U, V>
-    for ContainerOfImplBase<Derived, T, InnerDomainT, U>
+#[cfg(feature = "unittests")]
+pub trait FromCorpus<T>: Sized {
+    unsafe fn from_corpus(ret: *mut IRObject, value: *const T);
+}
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, Derived: Copy, T: Copy, InnerDomainT: Copy> serialization_helpers::SerializeCorpus<list<U, allocator<U>>>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
-    U: list::Begin<V> + End_2<V>,
-    InnerDomainT: aggregate_of_impl::SerializeCorpus<V, ()>,
+    InnerDomainT: SerializeCorpus<U>,
 {
     #[inline(always)]
-    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const U) {
-        <ContainerOfImplBase<Derived, T, InnerDomainT, U>>::serialize_corpus::<V>(ret, this, v)
+    unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const list<U, allocator<U>>) {
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::serialize_corpus(ret, this, v)
     }
 }
 
-impl<T: Copy, InnerDomainT: Copy> SerializeCorpus<T, ()>
+#[cfg(feature = "unittests")]
+impl<T: Copy, InnerDomainT: Copy> serialization_helpers::SerializeCorpus<T>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
             T,
@@ -5046,124 +4546,19 @@ where
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::serialize_corpus_2(ret, this, v)
+        >::serialize_corpus(ret, this, v)
     }
 }
 
-pub trait ValidateCorpusValue<T>: Sized {
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const T);
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, const N: i32, Y: Copy, Z: Copy>
-    ValidateCorpusValue<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>
-    for ContainerOfImplBase<
-        V,
-        W,
-        AggregateOfImpl<X, N, Y, Z, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >
+#[cfg(feature = "unittests")]
+impl<U: Copy, Derived: Copy, T: Copy, InnerDomainT: Copy> ValidateCorpusValueString<list<U, allocator<U>>, ()>
+    for ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>
 where
-    AggregateOfImpl<X, N, Y, Z, T, U>: aggregate_of_impl::ValidateCorpusValue<tuple_2<T, U>, (), (), (), (), ()>,
+    InnerDomainT: ValidateCorpusValue<U, (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    ) {
-        <ContainerOfImplBase<
-            V,
-            W,
-            AggregateOfImpl<X, N, Y, Z, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >>::validate_corpus_value::<tuple_2<T, U>>(ret, this, corpus_value)
-    }
-}
-
-impl ValidateCorpusValue<ListI32Allocator> for ContainerOfImplBaseI32Allocator {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const ListI32Allocator) {
-        ContainerOfImplBaseI32Allocator::validate_corpus_value::<i32>(ret, this, corpus_value)
-    }
-}
-
-impl<T: Copy> ValidateCorpusValue<ListCopyableAny>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-        vector<T, allocator<T>>,
-        Domain<T>,
-        ListCopyableAny,
-    >
-where
-    Domain<T>: aggregate_of_impl::ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const ListCopyableAny) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-            vector<T, allocator<T>>,
-            Domain<T>,
-            ListCopyableAny,
-        >>::validate_corpus_value::<CopyableAny>(ret, this, corpus_value)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy> ValidateCorpusValue<list::list<tuple<T>, allocator<tuple<T>>>>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MapImpl<V, W, U, T, vector<U, allocator<U>>>: aggregate_of_impl::ValidateCorpusValue<tuple<T>, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const list::list<tuple<T>, allocator<tuple<T>>>,
-    ) {
-        <ContainerOfImplBase<
-            SequenceContainerOfImpl<
-                vector<U, allocator<U>>,
-                MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-                list::list<tuple<T>, allocator<tuple<T>>>,
-            >,
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::validate_corpus_value::<tuple<T>>(ret, this, corpus_value)
-    }
-}
-
-impl ValidateCorpusValue<ListU8TupleListTupleAllocator> for ContainerOfImplBaseU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const ListU8TupleListTupleAllocator,
-    ) {
-        ContainerOfImplBaseU8InRangeImpl::validate_corpus_value::<
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
-        >(ret, this, corpus_value)
-    }
-}
-
-impl ValidateCorpusValue<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType>
-    for ContainerOfImplBaseOpKind
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-    ) {
-        ContainerOfImplBaseOpKind::validate_corpus_value::<TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2>(
+    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const list<U, allocator<U>>) {
+        <ContainerOfImplBase<Derived, T, InnerDomainT, list<U, allocator<U>>>>::validate_corpus_value(
             ret,
             this,
             corpus_value,
@@ -5171,29 +4566,12 @@ impl ValidateCorpusValue<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplC
     }
 }
 
-impl ValidateCorpusValue<ListTuple> for ContainerOfImplBaseRecursionGroup {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const ListTuple) {
-        ContainerOfImplBaseRecursionGroup::validate_corpus_value::<VariantTupleListTupleVariantTupleListTuple>(
-            ret,
-            this,
-            corpus_value,
-        )
-    }
-}
-
-impl ValidateCorpusValue<ListVariant> for ContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const ListVariant) {
-        ContainerOfImplBaseSubType::validate_corpus_value::<TupleBoolElementOfImplCorpusType>(ret, this, corpus_value)
-    }
-}
-
-impl<T: Copy, U: Copy> ValidateCorpusValue<T>
+#[cfg(feature = "unittests")]
+impl<T: Copy, InnerDomainT: Copy, U: Copy> ValidateCorpusValueString<T, U>
     for ContainerOfImplBase<
         SequenceContainerOfImpl<
             T,
-            ArbitraryImpl<U>,
+            InnerDomainT,
             T,
             ContainerDictionary<T>,
             optional_2<
@@ -5202,7 +4580,7 @@ impl<T: Copy, U: Copy> ValidateCorpusValue<T>
             >,
         >,
         T,
-        ArbitraryImpl<U>,
+        InnerDomainT,
         T,
         ContainerDictionary<T>,
         optional_2<
@@ -5211,14 +4589,15 @@ impl<T: Copy, U: Copy> ValidateCorpusValue<T>
         >,
     >
 where
-    T: Size + Begin<*const T, __wrap_iter<*const U>> + small_vector::End<*const T, __wrap_iter<*const U>>,
+    T: Size + Begin<*const T, __wrap_iter<*const U>> + End<*const T, __wrap_iter<*const U>>,
+    InnerDomainT: ValidateCorpusValue<U, (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const T) {
         ContainerOfImplBase::<
             SequenceContainerOfImpl<
                 T,
-                ArbitraryImpl<U>,
+                InnerDomainT,
                 T,
                 ContainerDictionary<T>,
                 optional_2<
@@ -5227,191 +4606,118 @@ where
                 >,
             >,
             T,
-            ArbitraryImpl<U>,
+            InnerDomainT,
             T,
             ContainerDictionary<T>,
             optional_2<
                 DictionaryEntry<T>,
                 __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
             >,
-        >::validate_corpus_value_2::<U>(ret, this, corpus_value)
+        >::validate_corpus_value::<U>(ret, this, corpus_value)
     }
 }
 
-impl<T: Copy, U: Copy> ValidateCorpusValue<T>
-    for ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            T,
-            InRangeImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >,
+pub trait WithDictionary<T, InnerDomainT>: Sized {
+    unsafe fn with_dictionary(
+        this: *mut Self,
+        manual_dict: Span<T>,
+    ) -> *mut SequenceContainerOfImpl<
         T,
-        InRangeImpl<U>,
+        InnerDomainT,
         T,
         ContainerDictionary<T>,
         optional_2<
             DictionaryEntry<T>,
             __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
         >,
-    >
-where
-    T: Size + Begin<*const T, __wrap_iter<*const U>> + small_vector::End<*const T, __wrap_iter<*const U>>,
-    InRangeImpl<U>: aggregate_of_impl::ValidateCorpusValue<U, (), (), (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const T) {
-        ContainerOfImplBase::<
-            SequenceContainerOfImpl<
-                T,
-                InRangeImpl<U>,
-                T,
-                ContainerDictionary<T>,
-                optional_2<
-                    DictionaryEntry<T>,
-                    __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-                >,
-            >,
-            T,
-            InRangeImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::validate_corpus_value_2::<U>(ret, this, corpus_value)
-    }
-}
-
-impl ValidateCorpusValue<ListElementOfImplCorpusTypeAllocator> for ContainerOfImplBaseSyntheticModuleKind {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const ListElementOfImplCorpusTypeAllocator,
-    ) {
-        ContainerOfImplBaseSyntheticModuleKind::validate_corpus_value_synthetic_module_kind(ret, this, corpus_value)
-    }
+    >;
 }
 
 /// Base class for associative container domains, such as Domain<std::set> and
 /// Domain<absl::flat_hash_map>; these container have a key_type, used for
 /// element access by key.
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AssociativeContainerOfImpl<
-    T,
-    InnerDomain,
-    U = tuple_2<basic_string<i8, CharTraitsI8, BasicStringShortI8>, CopyableAny>,
-> {
-    pub base:
-        ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list::list<U, allocator<U>>>,
+pub struct AssociativeContainerOfImpl<T, InnerDomain, U = TupleStringBasicStringCopyableAny> {
+    pub base: ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>,
     pub _of: std::marker::PhantomData<U>,
 }
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDomain, U> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         VectorConstructTransaction<
-            list::list<U, allocator<U>>,
-            allocator<list::list<U, allocator<U>>>,
-            vector<list::list<U, allocator<U>>, allocator<list::list<U, allocator<U>>>>,
+            list<U, allocator<U>>,
+            allocator<list<U, allocator<U>>>,
+            vector<list<U, allocator<U>>, allocator<list<U, allocator<U>>>>,
         >: rt::Destroy,
+        list<U, allocator<U>>:
+            memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-        InnerDomain: json_parser::ConstructCopy<*const InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        list::list<U, allocator<U>>: json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        InnerDomain: memory_pool::ConstructMove<*const InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list::list<U, allocator<U>>>>::construct_copy(this as *mut ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>, p1 as *const ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>);
+        <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>>::construct_copy(this as *mut ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>, other as *const ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-        InnerDomain: json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        InnerDomain: memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list::list<U, allocator<U>>>>::construct_move(this as *mut ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>, p1 as *mut ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>);
+        <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>>::construct_move(this as *mut ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>, other as *mut ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, inner: *mut InnerDomain)
     where
-        DomainModel<Self, T>: rt::Destroy + domain_type_erasure::Construct<Self>,
+        DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
         InnerDomain:
-            rt::Destroy + json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+            rt::Destroy + memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
     {
         {
             rt::temp!(t, InnerDomain);
-            <InnerDomain as json_parser::ConstructCopy<
-                *mut InnerDomain,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                0,
-            >>::construct_copy(t.p(), inner);
-            <ContainerOfImplBase<
-                AssociativeContainerOfImpl<T, InnerDomain, U>,
-                T,
-                InnerDomain,
-                list::list<U, allocator<U>>,
-            >>::construct_with_inner(
-                this as *mut ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>,
-                t.live(),
-            );
+            <InnerDomain as memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(t.p(), inner);
+            <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>>::construct_with_inner(this as *mut ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn init(ret: *mut list::list<U, allocator<U>>, this: *mut Self, prng: BitGenRef)
+    pub unsafe fn init(ret: *mut list<U, allocator<U>>, this: *mut Self, prng: BitGenRef)
     where
         optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
         >: rt::Destroy,
-        list::list<U, allocator<U>>: rt::Destroy
-            + json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-        vector<T, allocator<T>>: rt::Destroy,
+        list<U, allocator<U>>: rt::Destroy
+            + memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        DomainBase<Self, T, list<U, allocator<U>>>: MaybeGetRandomSeed<U>,
         Self: Grow<U>,
-        DomainBase<Self, T, list::list<U, allocator<U>>>: WithSeeds<T, Self, (), ()>,
-        __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
     {
         {
             let mut seed = rt::room::<
                 optional_2<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
                 >,
             >();
-            <DomainBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, list::list<U, allocator<U>>>>::maybe_get_random_seed::<(), (), ()>(&raw mut seed, this as *mut DomainBase<Self, T, list::list<U, allocator<U>>>, prng);
+            <DomainBase<Self, T, list<U, allocator<U>>> as MaybeGetRandomSeed<U>>::maybe_get_random_seed(
+                &raw mut seed,
+                this as *mut DomainBase<Self, T, list<U, allocator<U>>>,
+                prng,
+            );
             let _seed = rt::guard(&raw mut seed);
             if optional_2::<
-                list::list<U, allocator<U>>,
-                __optional_move_base<
-                    list::list<U, allocator<U>>,
-                    __optional_destruct_base<list::list<U, allocator<U>>>,
-                >,
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
             >::to_bool(&raw const seed)
             {
-                <list::list<U, allocator<U>> as json_parser::ConstructCopy<
-                    *const list::list<U, allocator<U>>,
+                <list<U, allocator<U>> as memory_pool::ConstructMove<
+                    *const list<U, allocator<U>>,
                     0,
                     (),
                     (),
@@ -5423,15 +4729,11 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDom
                     (),
                     (),
                     (),
-                    0,
-                >>::construct_copy(
+                >>::construct_move(
                     ret,
                     optional_2::<
-                        list::list<U, allocator<U>>,
-                        __optional_move_base<
-                            list::list<U, allocator<U>>,
-                            __optional_destruct_base<list::list<U, allocator<U>>>,
-                        >,
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
                     >::deref_mut(&raw mut seed),
                 );
                 return;
@@ -5441,24 +4743,15 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDom
             AssociativeContainerOfImpl<T, InnerDomain, U>,
             T,
             InnerDomain,
-            list::list<U, allocator<U>>,
+            list<U, allocator<U>>,
         >>::choose_random_initial_size(
-            this as *mut ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>,
+            this as *mut ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>,
             prng,
         );
-        list::list::<U, allocator<U>>::construct(ret);
+        list::<U, allocator<U>>::construct(ret);
         let _val = rt::guard(ret);
         <Self as Grow<U>>::grow(this, ret, prng, size, 10000);
-        if list::list::<U, allocator<U>>::size(ret)
-            < <ContainerOfImplBase<
-                AssociativeContainerOfImpl<T, InnerDomain, U>,
-                T,
-                InnerDomain,
-                list::list<U, allocator<U>>,
-            >>::min_size(
-                this as *const ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>
-            )
-        {
+        if list::<U, allocator<U>>::size(ret) < <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>>::min_size(this as *const ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>) {
             // We tried to make a container with the minimum specified size and we
             // could not after a lot of attempts. This could be caused by an
             // unsatisfiable domain, such as one where the minimum desired size is
@@ -5470,32 +4763,20 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDom
             //
             // Abort the test and inform the user.
             {
-                let mut t = rt::room!(FormatSpecTemplate_2<655355, 655355>);
+                let mut t = rt::room!(FormatSpecTemplate2<655355, 655355>);
                 let mut t_2 = rt::room!(usize);
                 let mut t_3 = rt::room!(usize);
-                rt::temp!(t_4, basic_string<i8>);
-                str_format_3::<655355, 655355, usize, usize>(
-                    t_4.p(),
-                    {
-                        t = FormatSpecTemplate_2::<655355, 655355>::new(c"\n\n[!] Ineffective use of WithSize()/WithMinSize() detected!\n\nThe domain failed trying to find enough values that satisfy the constraints.\nThe minimum size requested is %u and we could only find %u elements.\n\nPlease verify that the inner domain can provide enough values.\n".as_ptr());
-                        &raw const t
-                    },
-                    {
-                        t_2 = <ContainerOfImplBase<
-                            AssociativeContainerOfImpl<T, InnerDomain, U>,
-                            T,
-                            InnerDomain,
-                            list::list<U, allocator<U>>,
-                        >>::min_size(
-                            this as *const ContainerOfImplBase<Self, T, InnerDomain, list::list<U, allocator<U>>>,
-                        );
-                        &raw const t_2
-                    },
-                    {
-                        t_3 = list::list::<U, allocator<U>>::size(ret);
-                        &raw const t_3
-                    },
-                );
+                rt::temp!(t_4, string);
+                str_format_3::<655355, 655355, usize, usize>(t_4.p(), {
+                    t = FormatSpecTemplate2::<655355, 655355>::new(c"\n\n[!] Ineffective use of WithSize()/WithMinSize() detected!\n\nThe domain failed trying to find enough values that satisfy the constraints.\nThe minimum size requested is %u and we could only find %u elements.\n\nPlease verify that the inner domain can provide enough values.\n".as_ptr());
+                    &raw const t
+                }, {
+                    t_2 = <ContainerOfImplBase<AssociativeContainerOfImpl<T, InnerDomain, U>, T, InnerDomain, list<U, allocator<U>>>>::min_size(this as *const ContainerOfImplBase<Self, T, InnerDomain, list<U, allocator<U>>>);
+                    &raw const t_2
+                }, {
+                    t_3 = list::<U, allocator<U>>::size(ret);
+                    &raw const t_3
+                });
                 abort_in_test(t_4.live())
             }
         }
@@ -5503,7 +4784,7 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDom
     }
 
     #[inline]
-    pub unsafe fn grow_one(this: *mut Self, val: *mut list::list<U, allocator<U>>, prng: BitGenRef)
+    pub unsafe fn grow_one(this: *mut Self, val: *mut list<U, allocator<U>>, prng: BitGenRef)
     where
         Self: Grow<U>,
     {
@@ -5512,239 +4793,9 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> AssociativeContainerOfImpl<T, InnerDom
     }
 }
 
-impl AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ContainerOfImplBaseString::destroy_2(this as *mut ContainerOfImplBaseString);
-    }
-
-    /// Try to grow `val` by `n` elements.
-    #[inline]
-    pub unsafe fn grow(this: *mut Self, val: *mut ListString, prng: BitGenRef, n: usize, mut failures_allowed: usize) {
-        // Try a few times to insert a new element (correctly assuming the
-        // initialization yields a random element if possible). We might get
-        // duplicates. But don't try forever because we might be at the limit of the
-        // container. Eg a set<char> with 256 elements can't grow anymore.
-        //
-        // Use the real value to make sure we are not adding invalid elements to the
-        // list. The insertion in `real_value` will do the deduping for us.
-        let mut real_value = rt::room!(MapValueString);
-        ContainerOfImplBaseString::get_value_string(&raw mut real_value, this as *const ContainerOfImplBaseString, val);
-        let _real_value = rt::guard(&raw mut real_value);
-        let final_size = MapValueString::size(&raw const real_value).wrapping_add(n);
-        while MapValueString::size(&raw const real_value) < final_size {
-            let mut new_element = rt::room!(TupleCopyableAnyStringBasicString);
-            AggregateOfImplStringArbitraryImplStringPair::init::<(), ()>(
-                &raw mut new_element,
-                &raw mut (*this).base.inner,
-                prng,
-            );
-            let _new_element = rt::guard(&raw mut new_element);
-            if {
-                rt::temp!(t, PairStringBasicStringConstValue);
-                AggregateOfImplStringArbitraryImplStringPair::get_value(
-                    t.p(),
-                    &raw const (*this).base.inner,
-                    &raw const new_element,
-                );
-                MapValueString::insert(&raw mut real_value, t.live()).second
-            } {
-                ListString::push_back_move(val, &raw mut new_element);
-            } else {
-                // Just stop if we reached the allowed failures.
-                // Let the caller decide what to do.
-                let is = failures_allowed == 0;
-                failures_allowed = failures_allowed.wrapping_sub(1);
-                if is {
-                    return;
-                }
-            }
-        }
-    }
-
-    /// Try to mutate the element in `it`.
-    #[inline]
-    pub unsafe fn mutate_element(
-        this: *mut Self,
-        val: *mut ListString,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<TupleCopyableAnyStringBasicString>,
-    ) {
-        let mut failures_allowed: usize = 100;
-        // Try a few times to mutate the element.
-        // If the mutation reduces the number of elements in the container it means
-        // we made the key collide with an existing element. Don't try forever as
-        // there might not be any other value that we can mutate to.
-        // Eg a set<char> with 256 elements can't mutate any of its elements.
-        //
-        // Use the real value to make sure we are not adding invalid elements to the
-        // list. The insertion in `real_value` will do the deduping for us.
-        rt::object!(original_element_list = ListString::construct());
-        ListString::splice_with_i(
-            original_element_list,
-            __list_const_iterator::<TupleCopyableAnyStringBasicString>::from___list_iterator(ListString::end(
-                original_element_list,
-            )),
-            val,
-            __list_const_iterator::<TupleCopyableAnyStringBasicString>::from___list_iterator(it),
-        );
-        let mut real_value = rt::room!(MapValueString);
-        ContainerOfImplBaseString::get_value_string(&raw mut real_value, this as *const ContainerOfImplBaseString, val);
-        let _real_value = rt::guard(&raw mut real_value);
-        while failures_allowed > 0 {
-            rt::object!(
-                new_element =
-                    TupleCopyableAnyStringBasicString::construct_copy_string(ListString::front(original_element_list))
-            );
-            AggregateOfImplStringArbitraryImplStringPair::mutate(
-                &raw mut (*this).base.inner,
-                new_element,
-                prng,
-                metadata,
-                only_shrink,
-            );
-            if {
-                rt::temp!(t, PairStringBasicStringConstValue);
-                AggregateOfImplStringArbitraryImplStringPair::get_value(
-                    t.p(),
-                    &raw const (*this).base.inner,
-                    new_element,
-                );
-                MapValueString::insert(&raw mut real_value, t.live()).second
-            } {
-                ListString::push_back_move(val, new_element);
-                return;
-            } else {
-                failures_allowed -= 1;
-            }
-        }
-        // Give up and put the element back.
-        ListString::splice(
-            val,
-            __list_const_iterator::<TupleCopyableAnyStringBasicString>::from___list_iterator(ListString::end(val)),
-            original_element_list,
-        );
-    }
-}
-
-pub type AssociativeContainerOfImplI32 = AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>;
-
-impl AssociativeContainerOfImplI32 {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ContainerOfImplBaseI32Allocator::destroy(this as *mut ContainerOfImplBaseI32Allocator);
-    }
-
-    #[inline]
-    pub unsafe fn grow(
-        this: *mut Self,
-        val: *mut ListI32Allocator,
-        prng: BitGenRef,
-        n: usize,
-        mut failures_allowed: usize,
-    ) {
-        // Try a few times to insert a new element (correctly assuming the
-        // initialization yields a random element if possible). We might get
-        // duplicates. But don't try forever because we might be at the limit of the
-        // container. Eg a set<char> with 256 elements can't grow anymore.
-        //
-        // Use the real value to make sure we are not adding invalid elements to the
-        // list. The insertion in `real_value` will do the deduping for us.
-        let mut real_value = rt::room!(SetI32Allocator);
-        ContainerOfImplBaseI32Allocator::get_value_i32(
-            &raw mut real_value,
-            this as *const ContainerOfImplBaseI32Allocator,
-            val,
-        );
-        let _real_value = rt::guard(&raw mut real_value);
-        let final_size = SetI32Allocator::size(&raw const real_value).wrapping_add(n);
-        while SetI32Allocator::size(&raw const real_value) < final_size {
-            let mut new_element = InRangeImpl::<i32>::init(&raw mut (*this).base.inner, prng);
-            if SetI32Allocator::insert_move_move(
-                &raw mut real_value,
-                &mut DomainBaseI32InRangeImpl::get_value(
-                    &raw mut (*this).base.inner as *const DomainBaseI32InRangeImpl,
-                    new_element,
-                ),
-            )
-            .second
-            {
-                ListI32Allocator::push_back_move_i32(val, &raw mut new_element);
-            } else {
-                // Just stop if we reached the allowed failures.
-                // Let the caller decide what to do.
-                let is = failures_allowed == 0;
-                failures_allowed = failures_allowed.wrapping_sub(1);
-                if is {
-                    return;
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn mutate_element(
-        this: *mut Self,
-        val: *mut ListI32Allocator,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<i32>,
-    ) {
-        let mut failures_allowed: usize = 100;
-        // Try a few times to mutate the element.
-        // If the mutation reduces the number of elements in the container it means
-        // we made the key collide with an existing element. Don't try forever as
-        // there might not be any other value that we can mutate to.
-        // Eg a set<char> with 256 elements can't mutate any of its elements.
-        //
-        // Use the real value to make sure we are not adding invalid elements to the
-        // list. The insertion in `real_value` will do the deduping for us.
-        rt::object!(original_element_list = ListI32Allocator::construct());
-        ListI32Allocator::splice_with_i(
-            original_element_list,
-            __list_const_iterator::<i32>::from___list_iterator(ListI32Allocator::end(original_element_list)),
-            val,
-            __list_const_iterator::<i32>::from___list_iterator(it),
-        );
-        let mut real_value = rt::room!(SetI32Allocator);
-        ContainerOfImplBaseI32Allocator::get_value_i32(
-            &raw mut real_value,
-            this as *const ContainerOfImplBaseI32Allocator,
-            val,
-        );
-        let _real_value = rt::guard(&raw mut real_value);
-        while failures_allowed > 0 {
-            let mut new_element = *ListI32Allocator::front(original_element_list);
-            InRangeImpl::<i32>::mutate(&raw mut (*this).base.inner, &raw mut new_element, prng, metadata, only_shrink);
-            if SetI32Allocator::insert_move_move(
-                &raw mut real_value,
-                &mut DomainBaseI32InRangeImpl::get_value(
-                    &raw mut (*this).base.inner as *const DomainBaseI32InRangeImpl,
-                    new_element,
-                ),
-            )
-            .second
-            {
-                ListI32Allocator::push_back_move_i32(val, &raw mut new_element);
-                return;
-            } else {
-                failures_allowed -= 1;
-            }
-        }
-        // Give up and put the element back.
-        ListI32Allocator::splice(
-            val,
-            __list_const_iterator::<i32>::from___list_iterator(ListI32Allocator::end(val)),
-            original_element_list,
-        );
-    }
-}
-
+#[cfg(feature = "unittests")]
 impl<T: Copy, InnerDomain: Copy, U: Copy>
-    json_parser::ConstructCopy<
+    memory_pool::ConstructMove<
         *const AssociativeContainerOfImpl<T, InnerDomain, U>,
         0,
         (),
@@ -5757,27 +4808,27 @@ impl<T: Copy, InnerDomain: Copy, U: Copy>
         (),
         (),
         (),
-        0,
     > for AssociativeContainerOfImpl<T, InnerDomain, U>
 where
     VectorConstructTransaction<
-        list::list<U, allocator<U>>,
-        allocator<list::list<U, allocator<U>>>,
-        vector<list::list<U, allocator<U>>, allocator<list::list<U, allocator<U>>>>,
+        list<U, allocator<U>>,
+        allocator<list<U, allocator<U>>>,
+        vector<list<U, allocator<U>>, allocator<list<U, allocator<U>>>>,
     >: rt::Destroy,
+    list<U, allocator<U>>:
+        memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
-    InnerDomain: json_parser::ConstructCopy<*const InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    list::list<U, allocator<U>>:
-        json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomain: memory_pool::ConstructMove<*const InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        AssociativeContainerOfImpl::<T, InnerDomain, U>::construct_copy(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+        AssociativeContainerOfImpl::<T, InnerDomain, U>::construct_copy(this, other)
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<T: Copy, InnerDomain: Copy, U: Copy>
-    json_parser::ConstructCopy<
+    memory_pool::ConstructMove<
         *mut AssociativeContainerOfImpl<T, InnerDomain, U>,
         0,
         (),
@@ -5790,55 +4841,27 @@ impl<T: Copy, InnerDomain: Copy, U: Copy>
         (),
         (),
         (),
-        0,
     > for AssociativeContainerOfImpl<T, InnerDomain, U>
 where
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    InnerDomain: json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomain: memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        AssociativeContainerOfImpl::<T, InnerDomain, U>::construct_move(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        AssociativeContainerOfImpl::<T, InnerDomain, U>::construct_move(this, other)
     }
 }
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0>
-    for AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) {
-        <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>::destroy(this)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> as v8_maybe::Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = AssociativeContainerOfImpl::<SetI32Allocator, InRangeImpl<i32>, i32>::destroy);
 
-impl modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for AssociativeContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AssociativeContainerOfImplI32::destroy(this) }
-}
-
-impl rt::Destroy for AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>,
-    ) {
-        <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>::destroy(this)
-    }
-}
-
-impl rt::Destroy for AssociativeContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut AssociativeContainerOfImplI32) { AssociativeContainerOfImplI32::destroy(this) }
-}
-
-pub trait Construct_3<InnerDomain>: Sized {
-    unsafe fn construct(this: *mut Self, p1: *mut InnerDomain);
-}
-
-impl<InnerDomain: Copy, T: Copy, U: Copy> Construct_3<InnerDomain> for AssociativeContainerOfImpl<T, InnerDomain, U>
+#[cfg(feature = "unittests")]
+impl<InnerDomain: Copy, T: Copy, U: Copy> ConstructI8<InnerDomain> for AssociativeContainerOfImpl<T, InnerDomain, U>
 where
-    DomainModel<Self, T>: rt::Destroy + domain_type_erasure::Construct<Self>,
-    InnerDomain:
-        rt::Destroy + json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    DomainModel<Self, T>: rt::Destroy + domain_base::Construct<Self>,
+    InnerDomain: rt::Destroy + memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
 {
     #[inline(always)]
@@ -5847,135 +4870,101 @@ where
     }
 }
 
-impl<U: Copy, T: Copy, InnerDomain: Copy> domain_core::Init<list::list<U, allocator<U>>, (), ()>
-    for AssociativeContainerOfImpl<T, InnerDomain, U>
-where
-    optional_2<
-        list::list<U, allocator<U>>,
-        __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-    >: rt::Destroy,
-    list::list<U, allocator<U>>: rt::Destroy
-        + json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    vector<T, allocator<T>>: rt::Destroy,
-    Self: Grow<U>,
-    DomainBase<Self, T, list::list<U, allocator<U>>>: WithSeeds<T, Self, (), ()>,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
-{
-    #[inline(always)]
-    unsafe fn init(ret: *mut list::list<U, allocator<U>>, this: *mut Self, prng: BitGenRef) {
-        AssociativeContainerOfImpl::<T, InnerDomain, U>::init(ret, this, prng)
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub trait Grow<T>: Sized {
     unsafe fn grow(
         this: *mut Self,
-        val: *mut list::list<T, allocator<T>>,
+        val: *mut list<T, allocator<T>>,
         prng: BitGenRef,
         n: usize,
         failures_allowed: usize,
     );
 }
 
-impl Grow<TupleCopyableAnyStringBasicString>
-    for AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>
-{
-    #[inline(always)]
-    unsafe fn grow(this: *mut Self, val: *mut ListString, prng: BitGenRef, n: usize, failures_allowed: usize) {
-        <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>::grow(
-            this,
-            val,
-            prng,
-            n,
-            failures_allowed,
-        )
-    }
-}
-
-impl Grow<i32> for AssociativeContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn grow(this: *mut Self, val: *mut ListI32Allocator, prng: BitGenRef, n: usize, failures_allowed: usize) {
-        AssociativeContainerOfImplI32::grow(this, val, prng, n, failures_allowed)
-    }
-}
-
-pub trait MutateElement_2<T>: Sized {
-    unsafe fn mutate_element(
+#[cfg(feature = "unittests")]
+pub trait MaybeGetRandomSeed<T>: Sized {
+    unsafe fn maybe_get_random_seed(
+        ret: *mut optional_2<
+            list<T, allocator<T>>,
+            __optional_move_base<list<T, allocator<T>>, __optional_destruct_base<list<T, allocator<T>>>>,
+        >,
         this: *mut Self,
-        val: *mut list::list<T, allocator<T>>,
         prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<T>,
     );
 }
 
-impl MutateElement_2<TupleCopyableAnyStringBasicString>
-    for AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>
+#[cfg(feature = "unittests")]
+impl<U: Copy, T: Copy, InnerDomain: Copy> Init<list<U, allocator<U>>, (), ()>
+    for AssociativeContainerOfImpl<T, InnerDomain, U>
+where
+    optional_2<
+        list<U, allocator<U>>,
+        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+    >: rt::Destroy,
+    list<U, allocator<U>>: rt::Destroy
+        + memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    DomainBase<Self, T, list<U, allocator<U>>>: MaybeGetRandomSeed<U>,
+    Self: Grow<U>,
 {
     #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        val: *mut ListString,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<TupleCopyableAnyStringBasicString>,
-    ) {
-        <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringArbitraryImplStringPair>>::mutate_element(
-            this,
-            val,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
+    unsafe fn init(ret: *mut list<U, allocator<U>>, this: *mut Self, prng: BitGenRef) {
+        AssociativeContainerOfImpl::<T, InnerDomain, U>::init(ret, this, prng)
     }
 }
 
-impl MutateElement_2<i32> for AssociativeContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        val: *mut ListI32Allocator,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<i32>,
-    ) {
-        AssociativeContainerOfImplI32::mutate_element(this, val, prng, metadata, only_shrink, it)
-    }
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> as Grow<TupleStringBasicStringCopyableAny>: grow(this: *mut Self, val: *mut list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, prng: BitGenRef, n: usize, failures_allowed: usize) = <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>::grow);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> as Grow<i32>: grow(this: *mut Self, val: *mut list<i32, allocator<i32>>, prng: BitGenRef, n: usize, failures_allowed: usize) = AssociativeContainerOfImpl::<SetI32Allocator, InRangeImpl<i32>, i32>::grow);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> as MutateElementWithVal<TupleStringBasicStringCopyableAny>: mutate_element(this: *mut Self, val: *mut list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<TupleStringBasicStringCopyableAny>) = <AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>::mutate_element);
+#[cfg(feature = "unittests")]
+rt::forward!(AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> as MutateElementWithVal<i32>: mutate_element(this: *mut Self, val: *mut list<i32, allocator<i32>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<i32>) = AssociativeContainerOfImpl::<SetI32Allocator, InRangeImpl<i32>, i32>::mutate_element);
+
+pub trait ConstructCopy: Sized {
+    unsafe fn construct_copy(this: *mut Self, other: *const Self);
 }
 
+pub trait ConstructMove: Sized {
+    unsafe fn construct_move(this: *mut Self, other: *mut Self);
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceContainerOfImplBase<T, InnerDomain, U, V = bool, W = optional<V>> {
     pub base: ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>,
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseI8CharTraits = SequenceContainerOfImplBase<
-    basic_string<i8>,
+    string,
     ArbitraryImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> SequenceContainerOfImplBase<T, InnerDomain, U, V, W> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>: ConstructCopy,
     {
-        <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as ConstructCopy>::construct_copy(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>, p1 as *const ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>);
+        <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as ConstructCopy>::construct_copy(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>, other as *const ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>: ConstructMove,
     {
-        <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as ConstructMove>::construct_move(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>, p1 as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>);
+        <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as ConstructMove>::construct_move(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>, other as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>);
     }
 
     #[inline]
@@ -5986,52 +4975,47 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> SequenceContainerOfI
         <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as Destroy>::destroy(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_with_inner(this: *mut Self, inner: *mut InnerDomain)
     where
         InnerDomain:
-            rt::Destroy + json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+            rt::Destroy + memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
         ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>:
             Construct<InnerDomain>,
     {
         {
             rt::temp!(t, InnerDomain);
-            <InnerDomain as json_parser::ConstructCopy<
-                *mut InnerDomain,
-                0,
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                (),
-                0,
-            >>::construct_copy(t.p(), inner);
+            <InnerDomain as memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(t.p(), inner);
             <ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W> as Construct<InnerDomain>>::construct(this as *mut ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>, t.live());
         }
     }
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseI8Allocator = SequenceContainerOfImplBase<
-    basic_string<i8>,
+    string,
     InRangeImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
 >;
 
-pub type SequenceContainerOfImplBaseValue =
-    SequenceContainerOfImplBase<VectorValueAllocator, Domain<value::Value>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseValue = SequenceContainerOfImplBase<
+    vector<value::Value, allocator<value::Value>>,
+    Domain<value::Value>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny> {
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>
+{
     #[inline]
     pub unsafe fn construct_move_vector_sequence_container_of_impl_sequence_container_of_impl_base_move(
         this: *mut Self,
-        p1: *mut Self,
+        other: *mut Self,
     ) where
         __policy_func<
             unsafe fn(
@@ -6039,26 +5023,31 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
                 *const __policy_storage,
             ),
         >: NewMove,
-        Domain<T>: json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
             Domain<T>,
-            ListCopyableAny,
+            list<CopyableAny, allocator<CopyableAny>>,
         >>::construct_move_vector_sequence_container_of_impl_container_of_impl_base_move(
             this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
                 vector<T, allocator<T>>,
                 Domain<T>,
-                ListCopyableAny,
+                list<CopyableAny, allocator<CopyableAny>>,
             >,
-            p1 as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-                vector<T, allocator<T>>,
-                Domain<T>,
-                ListCopyableAny,
-            >,
+            other
+                as *mut ContainerOfImplBase<
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        Domain<T>,
+                        list<CopyableAny, allocator<CopyableAny>>,
+                    >,
+                    vector<T, allocator<T>>,
+                    Domain<T>,
+                    list<CopyableAny, allocator<CopyableAny>>,
+                >,
         );
     }
 
@@ -6066,12 +5055,14 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     pub unsafe fn construct_with_inner_domain(this: *mut Self, inner: *mut Domain<T>)
     where
         DomainModel<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
             vector<T, allocator<T>>,
         >: rt::Destroy
-            + domain_type_erasure::Construct<SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>,
+            + domain_base::Construct<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+            >,
         Domain<T>:
-            rt::Destroy + json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+            rt::Destroy + memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
@@ -6081,18 +5072,22 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     {
         {
             rt::temp!(t, Domain<T>);
-            <Domain<T> as json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(t.p(), inner);
+            <Domain<T> as memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(t.p(), inner);
             <ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+                SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
                 vector<T, allocator<T>>,
                 Domain<T>,
-                ListCopyableAny,
+                list<CopyableAny, allocator<CopyableAny>>,
             >>::construct_with_inner_domain(
                 this as *mut ContainerOfImplBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
+                    SequenceContainerOfImpl<
+                        vector<T, allocator<T>>,
+                        Domain<T>,
+                        list<CopyableAny, allocator<CopyableAny>>,
+                    >,
                     vector<T, allocator<T>>,
                     Domain<T>,
-                    ListCopyableAny,
+                    list<CopyableAny, allocator<CopyableAny>>,
                 >,
                 t.live(),
             );
@@ -6100,13 +5095,16 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     }
 
     #[inline]
-    pub unsafe fn count_number_of_fields_copyable_any(this: *mut Self, val: *mut ListCopyableAny) -> usize
+    pub unsafe fn count_number_of_fields_copyable_any(
+        this: *mut Self,
+        val: *mut list<CopyableAny, allocator<CopyableAny>>,
+    ) -> usize
     where
         Domain<T>: CountNumberOfFields,
     {
         let mut total_weight: usize = 0;
-        let mut begin = ListCopyableAny::begin(val);
-        let end = ListCopyableAny::end(val);
+        let mut begin = list::<CopyableAny, allocator<CopyableAny>>::begin_mut(val);
+        let end = list::<CopyableAny, allocator<CopyableAny>>::end_mut(val);
         while ne::<CopyableAny>(begin, end) {
             let i = begin.deref();
             total_weight = total_weight.wrapping_add(<Domain<T> as CountNumberOfFields>::count_number_of_fields(
@@ -6121,7 +5119,7 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     #[inline]
     pub unsafe fn mutate_selected_field_copyable_any(
         this: *mut Self,
-        val: *mut ListCopyableAny,
+        val: *mut list<CopyableAny, allocator<CopyableAny>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -6131,8 +5129,8 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
         Domain<T>: MutateSelectedField,
     {
         let mut field_counter: usize = 0;
-        let mut begin = ListCopyableAny::begin(val);
-        let end = ListCopyableAny::end(val);
+        let mut begin = list::<CopyableAny, allocator<CopyableAny>>::begin_mut(val);
+        let end = list::<CopyableAny, allocator<CopyableAny>>::end_mut(val);
         while ne::<CopyableAny>(begin, end) {
             let i = begin.deref();
             field_counter = field_counter.wrapping_add(<Domain<T> as MutateSelectedField>::mutate_selected_field(
@@ -6154,7 +5152,7 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     #[inline]
     pub unsafe fn mutate_element_copyable_any<U: Copy>(
         this: *mut Self,
-        p1: *mut ListCopyableAny,
+        p1: *mut list<CopyableAny, allocator<CopyableAny>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -6166,7 +5164,10 @@ impl<T: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, Li
     }
 }
 
-impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, U> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, InnerDomain: Copy, U: Copy>
+    SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>
+{
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
@@ -6176,84 +5177,112 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImplBase<vector<T, 
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        InnerDomain: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        InnerDomain: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        __list_imp<U, allocator<U>>: DeleteNode<U>,
     {
         <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
             vector<T, allocator<T>>,
             InnerDomain,
-            U,
+            list<U, allocator<U>>,
         >>::destroy_2(
             this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                 vector<T, allocator<T>>,
                 InnerDomain,
-                U,
+                list<U, allocator<U>>,
             >,
         );
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_3<V: Copy>(ret: *mut U, this: *mut Self, prng: BitGenRef)
+    pub unsafe fn init_bit_gen_ref(ret: *mut list<U, allocator<U>>, this: *mut Self, prng: BitGenRef)
     where
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        U: rt::Destroy
-            + json_parser::ConstructCopy<*const U, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + json_parser::Construct
-            + Size
-            + Insert<V>
-            + End<V>,
-        V: rt::Destroy,
+        __split_buffer<list<U, allocator<U>>>: rt::Destroy,
+        optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >: rt::Destroy,
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        InnerDomain: domain_core::Init<V, (), ()>,
-        DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>:
-            WithSeeds<
-                    vector<T, allocator<T>>,
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
-                    (),
-                    (),
-                >,
+        list<U, allocator<U>>: rt::Destroy
+            + memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        U: rt::Destroy,
+        __list_imp<U, allocator<U>>: DeleteNode<U> + CreateNode<U, *const U, *const U> + CreateNode<U, *mut U, U>,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            InnerDomain,
+            list<U, allocator<U>>,
+        >: FromValueWithValue<U, vector<T, allocator<T>>>,
+        InnerDomain: ValidateCorpusValue<U, (), (), (), (), ()> + Init<U, (), ()>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
-        >: Assign,
+        >: functional::Assign,
     {
         {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            <DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>>::maybe_get_random_seed::<(), (), ()>(&raw mut seed, this as *mut DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>, prng);
+            let mut seed = rt::room::<
+                optional_2<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >();
+            <DomainBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                list<U, allocator<U>>,
+            >>::maybe_get_random_seed_bit_gen_ref_4::<InnerDomain>(
+                &raw mut seed,
+                this as *mut DomainBase<
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                    vector<T, allocator<T>>,
+                    list<U, allocator<U>>,
+                >,
+                prng,
+            );
             let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                <U as json_parser::ConstructCopy<*const U, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(ret, optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_mut(&raw mut seed));
+            if optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::to_bool(&raw const seed)
+            {
+                list::<U, allocator<U>>::construct_copy(
+                    ret,
+                    optional_2::<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >::deref_mut(&raw mut seed),
+                );
                 return;
             }
         }
         let size = <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
             vector<T, allocator<T>>,
             InnerDomain,
-            U,
+            list<U, allocator<U>>,
         >>::choose_random_initial_size(
             this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                 vector<T, allocator<T>>,
                 InnerDomain,
-                U,
+                list<U, allocator<U>>,
             >,
             prng,
         );
-        <U as json_parser::Construct>::construct(ret);
+        list::<U, allocator<U>>::construct(ret);
         let _val = rt::guard(ret);
-        while <U as Size>::size(ret) < size {
+        while list::<U, allocator<U>>::size(ret) < size {
             {
-                rt::temp!(t, V);
-                <U as Insert<V>>::insert(
+                rt::temp!(t, U);
+                list::<U, allocator<U>>::insert(
                     ret,
-                    __list_const_iterator::<V>::from___list_iterator(<U as End<V>>::end(ret)),
+                    __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(ret)),
                     {
-                        <InnerDomain as domain_core::Init<V, (), ()>>::init(t.p(), &raw mut (*this).base.inner, prng);
+                        <InnerDomain as Init<U, (), ()>>::init(t.p(), &raw mut (*this).base.inner, prng);
                         t.live()
                     },
                 );
@@ -6262,265 +5291,538 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImplBase<vector<T, 
         core::mem::forget(_val);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context_2<
-        V: Copy,
-        W: Copy,
-        X: Copy,
-    >(
-        ret: *mut StatusOr<U>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>,
-    ) where
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        U: rt::Destroy
-            + json_parser::Construct
-            + json_parser::ConstructCopy<*mut U, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + json_parser::ConstructCopy<*const U, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + Size
-            + Insert<W>
-            + End<W>,
-        optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>: rt::Destroy,
-        InitTraversalContext<InnerDomain>: rt::Destroy,
-        V: rt::Destroy + Ok + statusor::Status,
-        TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>: FailWithBudgetExceeded_2,
-        DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>:
-            WithSeeds<
-                    vector<T, allocator<T>>,
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
-                    (),
-                    (),
-                >,
-        __policy_func<
-            unsafe fn(
-                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-                *const __policy_storage,
-            ),
-        >: Assign,
-        DomainBase<InnerDomain, T, W, X, vector<T, allocator<T>>>:
-            InitWithTraversalCtx<V, InitTraversalContext<InnerDomain>, ()>,
-        OperatorBase<W>: statusor_internal::Deref<W>,
+    pub unsafe fn init(ret: *mut list<U, allocator<U>>, this: *mut Self, prng: BitGenRef)
+    where
+        optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >: rt::Destroy,
+        list<U, allocator<U>>: rt::Destroy
+            + memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>
+            + Insert<U>,
+        DomainBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            list<U, allocator<U>>,
+        >: MaybeGetRandomSeed<U>,
+        InnerDomain: aggregate_of_impl::Init<U>,
     {
         {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<U>>::construct_from_status_status(ret, &raw const status_value);
-                return;
-            }
-        }
-        if TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>::is_resource_exhausted(
-            ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>,
-        ) {
-            if <ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
-                vector<T, allocator<T>>,
-                InnerDomain,
-                U,
-            >>::min_size(
-                this as *const ContainerOfImplBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
-                    vector<T, allocator<T>>,
-                    InnerDomain,
-                    U,
+            let mut seed = rt::room::<
+                optional_2<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
                 >,
-            ) > 0
-            {
-                <TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>> as FailWithBudgetExceeded_2>::fail_with_budget_exceeded(ctx as *mut TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>);
-                {
-                    rt::temp!(t, Status);
-                    TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>>::status(
-                        t.p(),
-                        ctx as *const TraversalContext<
-                            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
-                        >,
-                    );
-                    <StatusOr<U>>::construct_from_status(ret, t.live());
-                }
-                return;
-            }
-            {
-                rt::temp!(t, U);
-                <U as json_parser::Construct>::construct(t.p());
-                <StatusOr<U>>::construct_from_u_3::<*mut U, U>(ret, t.live());
-            }
-            return;
-        }
-        {
-            let mut seed = rt::room::<optional_2<U, __optional_move_base<U, __optional_destruct_base<U>>>>();
-            <DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>>::maybe_get_random_seed::<(), (), ()>(&raw mut seed, this as *mut DomainBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>, vector<T, allocator<T>>, U>, prng);
+            >();
+            <DomainBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                list<U, allocator<U>>,
+            > as MaybeGetRandomSeed<U>>::maybe_get_random_seed(
+                &raw mut seed,
+                this as *mut DomainBase<
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                    vector<T, allocator<T>>,
+                    list<U, allocator<U>>,
+                >,
+                prng,
+            );
             let _seed = rt::guard(&raw mut seed);
-            if optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::to_bool(&raw const seed) {
-                <StatusOr<U>>::construct_from_u_3::<*mut U, U>(
+            if optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::to_bool(&raw const seed)
+            {
+                <list<U, allocator<U>> as memory_pool::ConstructMove<
+                    *const list<U, allocator<U>>,
+                    0,
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                    (),
+                >>::construct_move(
                     ret,
-                    optional_2::<U, __optional_move_base<U, __optional_destruct_base<U>>>::deref_mut_6(&raw mut seed),
+                    optional_2::<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >::deref_mut(&raw mut seed),
                 );
                 return;
             }
         }
         let size = <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
             vector<T, allocator<T>>,
             InnerDomain,
-            U,
+            list<U, allocator<U>>,
         >>::choose_random_initial_size(
             this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                 vector<T, allocator<T>>,
                 InnerDomain,
-                U,
+                list<U, allocator<U>>,
             >,
             prng,
         );
-        rt::object!(U, val = <U as json_parser::Construct>::construct());
-        while <U as Size>::size(val) < size {
-            let mut elem = rt::room::<V>();
-            <DomainBase<InnerDomain, T, W, X, vector<T, allocator<T>>> as InitWithTraversalCtx<
+        list::<U, allocator<U>>::construct(ret);
+        let _val = rt::guard(ret);
+        while list::<U, allocator<U>>::size(ret) < size {
+            <list<U, allocator<U>> as Insert<U>>::insert(
+                ret,
+                __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(ret)),
+                &mut <InnerDomain as aggregate_of_impl::Init<U>>::init(&raw mut (*this).base.inner, prng),
+            );
+        }
+        core::mem::forget(_val);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<list<U, allocator<U>>>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+        >,
+    ) where
+        list<U, allocator<U>>: rt::Destroy + Insert<U>,
+        optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >: rt::Destroy,
+        InitTraversalContext<InnerDomain>: rt::Destroy,
+        StatusOr<U>: rt::Destroy,
+        TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>:
+            FailWithBudgetExceeded_2,
+        DomainBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            list<U, allocator<U>>,
+        >: MaybeGetRandomSeed<U>,
+        InnerDomain: InitWithTraversalCtxValue<U, (), ()>,
+    {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::status(&raw mut status_value, ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                <StatusOr<list<U, allocator<U>>>>::construct_from_status_status(ret, &raw const status_value);
+                return;
+            }
+        }
+        if TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::is_resource_exhausted(ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>) {
+            if <ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::min_size(this as *const ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>) > 0 {
+                <TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>> as FailWithBudgetExceeded_2>::fail_with_budget_exceeded(ctx as *mut TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+                {
+                    rt::temp!(t, Status);
+                    TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::status(t.p(), ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_status(ret, t.live());
+                }
+                return;
+            }
+            {
+                rt::temp!(t, list<U, allocator<U>>);
+                list::<U, allocator<U>>::construct(t.p());
+                <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<*mut list<U, allocator<U>>, list<U, allocator<U>>>(ret, t.live());
+            }
+            return;
+        }
+        {
+            let mut seed = rt::room::<
+                optional_2<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >();
+            <DomainBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                list<U, allocator<U>>,
+            > as MaybeGetRandomSeed<U>>::maybe_get_random_seed(
+                &raw mut seed,
+                this as *mut DomainBase<
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                    vector<T, allocator<T>>,
+                    list<U, allocator<U>>,
+                >,
+                prng,
+            );
+            let _seed = rt::guard(&raw mut seed);
+            if optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::to_bool(&raw const seed)
+            {
+                <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<
+                    *mut list<U, allocator<U>>,
+                    list<U, allocator<U>>,
+                >(
+                    ret,
+                    optional_2::<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >::deref_move(&raw mut seed),
+                );
+                return;
+            }
+        }
+        let size = <ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            InnerDomain,
+            list<U, allocator<U>>,
+        >>::choose_random_initial_size(
+            this as *mut ContainerOfImplBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                InnerDomain,
+                list<U, allocator<U>>,
+            >,
+            prng,
+        );
+        rt::object!(val = list::<U, allocator<U>>::construct());
+        while list::<U, allocator<U>>::size(val) < size {
+            let mut elem = rt::room::<StatusOr<U>>();
+            <InnerDomain as InitWithTraversalCtxValue<U, (), ()>>::init_with_traversal_ctx(
+                &raw mut elem,
+                &raw mut (*this).base.inner,
+                prng,
+                &mut rt::scoped(InitTraversalContext::<InnerDomain>::new::<
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                >(ctx))
+                .0,
+            );
+            let _elem = rt::guard(&raw mut elem);
+            if !<StatusOr<U>>::ok(&raw const elem) {
+                if list::<U, allocator<U>>::size(val)
+                    >= <ContainerOfImplBase<
+                        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                        vector<T, allocator<T>>,
+                        InnerDomain,
+                        list<U, allocator<U>>,
+                    >>::min_size(
+                        this as *const ContainerOfImplBase<
+                            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                            vector<T, allocator<T>>,
+                            InnerDomain,
+                            list<U, allocator<U>>,
+                        >,
+                    )
+                {
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<
+                        *mut list<U, allocator<U>>,
+                        list<U, allocator<U>>,
+                    >(ret, val);
+                    return;
+                }
+                {
+                    rt::temp!(t, Status);
+                    <StatusOr<U>>::status_move(t.p(), &raw mut elem);
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_status(ret, t.live());
+                }
+                return;
+            }
+            <list<U, allocator<U>> as Insert<U>>::insert(
+                val,
+                __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(val)),
+                OperatorBase::<U>::deref_move(&raw mut elem as *mut OperatorBase<U>),
+            );
+        }
+        <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<*mut list<U, allocator<U>>, list<U, allocator<U>>>(
+            ret, val,
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn init_with_traversal_ctx_bit_gen_ref<V: Copy>(
+        ret: *mut StatusOr<list<U, allocator<U>>>,
+        this: *mut Self,
+        prng: BitGenRef,
+        ctx: *mut InitTraversalContext<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+        >,
+    ) where
+        list<U, allocator<U>>: rt::Destroy + Insert<U>,
+        optional_2<
+            list<U, allocator<U>>,
+            __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+        >: rt::Destroy,
+        InitTraversalContext<InnerDomain>: rt::Destroy,
+        StatusOr<U, V>: rt::Destroy + Ok + aggregate_of_impl::Status,
+        TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>:
+            FailWithBudgetExceeded,
+        DomainBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            list<U, allocator<U>>,
+        >: MaybeGetRandomSeed<U>,
+        DomainBase<InnerDomain, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>:
+            InitWithTraversalCtx<U, V, InitTraversalContext<InnerDomain>, ()>,
+        OperatorBase<U>: Deref<U>,
+    {
+        {
+            let mut status_value = rt::room!(Status);
+            TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::status(&raw mut status_value, ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+            let _status_value = rt::guard(&raw mut status_value);
+            if !Status::ok(&raw const status_value) {
+                <StatusOr<list<U, allocator<U>>>>::construct_from_status_status(ret, &raw const status_value);
+                return;
+            }
+        }
+        if TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::is_resource_exhausted(ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>) {
+            if <ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::min_size(this as *const ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>) > 0 {
+                <TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>> as FailWithBudgetExceeded>::fail_with_budget_exceeded(ctx as *mut TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+                {
+                    rt::temp!(t, Status);
+                    TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::status(t.p(), ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>);
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_status(ret, t.live());
+                }
+                return;
+            }
+            {
+                rt::temp!(t, list<U, allocator<U>>);
+                list::<U, allocator<U>>::construct(t.p());
+                <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<*mut list<U, allocator<U>>, list<U, allocator<U>>>(ret, t.live());
+            }
+            return;
+        }
+        {
+            let mut seed = rt::room::<
+                optional_2<
+                    list<U, allocator<U>>,
+                    __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                >,
+            >();
+            <DomainBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                list<U, allocator<U>>,
+            > as MaybeGetRandomSeed<U>>::maybe_get_random_seed(
+                &raw mut seed,
+                this as *mut DomainBase<
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                    vector<T, allocator<T>>,
+                    list<U, allocator<U>>,
+                >,
+                prng,
+            );
+            let _seed = rt::guard(&raw mut seed);
+            if optional_2::<
+                list<U, allocator<U>>,
+                __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+            >::to_bool(&raw const seed)
+            {
+                <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<
+                    *mut list<U, allocator<U>>,
+                    list<U, allocator<U>>,
+                >(
+                    ret,
+                    optional_2::<
+                        list<U, allocator<U>>,
+                        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
+                    >::deref_move(&raw mut seed),
+                );
+                return;
+            }
+        }
+        let size = <ContainerOfImplBase<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+            vector<T, allocator<T>>,
+            InnerDomain,
+            list<U, allocator<U>>,
+        >>::choose_random_initial_size(
+            this as *mut ContainerOfImplBase<
+                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+                vector<T, allocator<T>>,
+                InnerDomain,
+                list<U, allocator<U>>,
+            >,
+            prng,
+        );
+        rt::object!(val = list::<U, allocator<U>>::construct());
+        while list::<U, allocator<U>>::size(val) < size {
+            let mut elem = rt::room::<StatusOr<U, V>>();
+            <DomainBase<InnerDomain, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>> as InitWithTraversalCtx<
+                U,
                 V,
                 InitTraversalContext<InnerDomain>,
                 (),
             >>::init_with_traversal_ctx(
                 &raw mut elem,
-                &raw mut (*this).base.inner as *mut DomainBase<InnerDomain, T, W, X, vector<T, allocator<T>>>,
+                &raw mut (*this).base.inner
+                    as *mut DomainBase<InnerDomain, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
                 prng,
                 &mut rt::scoped(InitTraversalContext::<InnerDomain>::new::<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                 >(ctx))
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !<V as Ok>::ok(&raw const elem) {
-                if <U as Size>::size(val)
+            if !<StatusOr<U, V> as Ok>::ok(&raw const elem) {
+                if list::<U, allocator<U>>::size(val)
                     >= <ContainerOfImplBase<
-                        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                         vector<T, allocator<T>>,
                         InnerDomain,
-                        U,
+                        list<U, allocator<U>>,
                     >>::min_size(
                         this as *const ContainerOfImplBase<
-                            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U>,
+                            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
                             vector<T, allocator<T>>,
                             InnerDomain,
-                            U,
+                            list<U, allocator<U>>,
                         >,
                     )
                 {
-                    <StatusOr<U>>::construct_from_u_3::<*mut U, U>(ret, val);
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<
+                        *mut list<U, allocator<U>>,
+                        list<U, allocator<U>>,
+                    >(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t, Status);
-                    <V as statusor::Status>::status(t.p(), &raw mut elem);
-                    <StatusOr<U>>::construct_from_status(ret, t.live());
+                    <StatusOr<U, V> as aggregate_of_impl::Status>::status(t.p(), &raw mut elem);
+                    <StatusOr<list<U, allocator<U>>>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            <U as Insert<W>>::insert(
+            <list<U, allocator<U>> as Insert<U>>::insert(
                 val,
-                __list_const_iterator::<W>::from___list_iterator(<U as End<W>>::end(val)),
-                <OperatorBase<W> as statusor_internal::Deref<W>>::deref(&raw mut elem as *mut OperatorBase<W>),
+                __list_const_iterator::<U>::from___list_iterator(list::<U, allocator<U>>::end_mut(val)),
+                <OperatorBase<U> as Deref<U>>::deref(&raw mut elem as *mut OperatorBase<U>),
             );
         }
-        <StatusOr<U>>::construct_from_u_3::<*mut U, U>(ret, val);
+        <StatusOr<list<U, allocator<U>>>>::construct_from_u_2::<*mut list<U, allocator<U>>, list<U, allocator<U>>>(
+            ret, val,
+        );
     }
 
     #[inline]
-    pub unsafe fn count_number_of_fields<V: Copy, W: Copy>(this: *mut Self, val: *mut U) -> usize
-    where
-        U: Begin<*mut U, __list_iterator<V>> + End<V>,
-    {
+    pub unsafe fn count_number_of_fields(this: *mut Self, val: *mut list<U, allocator<U>>) -> usize {
         let mut total_weight: usize = 0;
-        let mut begin = <U as Begin<*mut U, __list_iterator<V>>>::begin(val);
-        let end = <U as End<V>>::end(val);
-        while ne::<V>(begin, end) {
+        let mut begin = list::<U, allocator<U>>::begin_mut(val);
+        let end = list::<U, allocator<U>>::end_mut(val);
+        while ne::<U>(begin, end) {
             let i = begin.deref();
-            total_weight = total_weight.wrapping_add(
-                DomainBase::<InnerDomain, T, V, W, vector<T, allocator<T>>>::count_number_of_fields(
-                    &raw mut (*this).base.inner as *mut DomainBase<InnerDomain, T, V, W, vector<T, allocator<T>>>,
-                    i,
-                ),
-            );
-            __list_iterator::<V>::inc(&raw mut begin);
+            total_weight = total_weight.wrapping_add(DomainBase::<
+                InnerDomain,
+                T,
+                U,
+                vector<U, allocator<U>>,
+                vector<T, allocator<T>>,
+            >::count_number_of_fields(
+                &raw mut (*this).base.inner
+                    as *mut DomainBase<InnerDomain, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
+                i,
+            ));
+            __list_iterator::<U>::inc(&raw mut begin);
         }
         total_weight
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn mutate_selected_field<V: Copy, W: Copy>(
+    pub unsafe fn mutate_selected_field(
         this: *mut Self,
-        val: *mut U,
+        val: *mut list<U, allocator<U>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
         selected_field_index: usize,
-    ) -> usize
-    where
-        U: Begin<*mut U, __list_iterator<V>> + End<V>,
-    {
+    ) -> usize {
         let mut field_counter: usize = 0;
-        let mut begin = <U as Begin<*mut U, __list_iterator<V>>>::begin(val);
-        let end = <U as End<V>>::end(val);
-        while ne::<V>(begin, end) {
+        let mut begin = list::<U, allocator<U>>::begin_mut(val);
+        let end = list::<U, allocator<U>>::end_mut(val);
+        while ne::<U>(begin, end) {
             let i = begin.deref();
-            field_counter = field_counter.wrapping_add(
-                DomainBase::<InnerDomain, T, V, W, vector<T, allocator<T>>>::mutate_selected_field(
-                    &raw mut (*this).base.inner as *mut DomainBase<InnerDomain, T, V, W, vector<T, allocator<T>>>,
-                    i,
-                    prng,
-                    metadata,
-                    only_shrink,
-                    selected_field_index.wrapping_sub(field_counter),
-                ),
-            );
+            field_counter = field_counter.wrapping_add(DomainBase::<
+                InnerDomain,
+                T,
+                U,
+                vector<U, allocator<U>>,
+                vector<T, allocator<T>>,
+            >::mutate_selected_field(
+                &raw mut (*this).base.inner
+                    as *mut DomainBase<InnerDomain, T, U, vector<U, allocator<U>>, vector<T, allocator<T>>>,
+                i,
+                prng,
+                metadata,
+                only_shrink,
+                selected_field_index.wrapping_sub(field_counter),
+            ));
             if field_counter >= selected_field_index {
                 break;
             }
-            __list_iterator::<V>::inc(&raw mut begin);
+            __list_iterator::<U>::inc(&raw mut begin);
         }
         field_counter
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn grow_one_2<V: Copy>(this: *mut Self, val: *mut U, prng: BitGenRef)
+    pub unsafe fn grow_one_2(this: *mut Self, val: *mut list<U, allocator<U>>, prng: BitGenRef)
     where
-        V: rt::Destroy,
-        U: Insert<V> + Size + Begin<*mut U, __list_iterator<V>>,
-        InnerDomain: domain_core::Init<V, (), ()>,
+        U: rt::Destroy,
+        __list_imp<U, allocator<U>>: CreateNode<U, *mut U, U>,
+        InnerDomain: Init<U, (), ()>,
     {
         {
-            rt::temp!(t, V);
-            <U as Insert<V>>::insert(
+            rt::temp!(t, U);
+            list::<U, allocator<U>>::insert(
                 val,
-                __list_const_iterator::<V>::from___list_iterator(choose_position::<U, __list_iterator<V>>(
-                    val,
-                    IncludeEnd::Yes,
-                    prng,
-                )),
+                __list_const_iterator::<U>::from___list_iterator(choose_position::<
+                    list<U, allocator<U>>,
+                    __list_iterator<U>,
+                >(val, IncludeEnd::Yes, prng)),
                 {
-                    <InnerDomain as domain_core::Init<V, (), ()>>::init(t.p(), &raw mut (*this).base.inner, prng);
+                    <InnerDomain as Init<U, (), ()>>::init(t.p(), &raw mut (*this).base.inner, prng);
                     t.live()
                 },
             );
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn mutate_element<V: Copy, W: Copy, X: Copy>(
+    pub unsafe fn grow_one(this: *mut Self, val: *mut list<U, allocator<U>>, prng: BitGenRef)
+    where
+        list<U, allocator<U>>: Insert<U>,
+        InnerDomain: aggregate_of_impl::Init<U>,
+    {
+        <list<U, allocator<U>> as Insert<U>>::insert(
+            val,
+            __list_const_iterator::<U>::from___list_iterator(choose_position::<
+                list<U, allocator<U>>,
+                __list_iterator<U>,
+            >(val, IncludeEnd::Yes, prng)),
+            &mut <InnerDomain as aggregate_of_impl::Init<U>>::init(&raw mut (*this).base.inner, prng),
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn mutate_element<V: Copy, W: Copy, X: Copy, Y: Copy>(
         this: *mut Self,
-        p1: *mut U,
+        p1: *mut list<U, allocator<U>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
-        it: __list_iterator<V>,
+        it: __list_iterator<U>,
     ) where
-        InnerDomain: domain_core::Mutate<V, W, W, W, X>,
+        InnerDomain: Mutate<U, V, W, X, Y, false>,
     {
-        <InnerDomain as domain_core::Mutate<V, W, W, W, X>>::mutate(
+        <InnerDomain as Mutate<U, V, W, X, Y, false>>::mutate(
             &raw mut (*this).base.inner,
             it.deref(),
             prng,
@@ -6530,53 +5832,68 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImplBase<vector<T, 
     }
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseI32 = SequenceContainerOfImplBase<
-    VectorI32Allocator,
+    vector<i32, allocator<i32>>,
     InRangeImpl<i32>,
-    VectorI32Allocator,
-    ContainerDictionary<VectorI32Allocator>,
+    vector<i32, allocator<i32>>,
+    ContainerDictionary<vector<i32, allocator<i32>>>,
     OptionalI32VectorDictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseU8 = SequenceContainerOfImplBase<
-    VectorWasmType,
+    vector<u8, allocator<u8>>,
     ArbitraryImpl<u8>,
-    VectorWasmType,
-    ContainerDictionary<VectorWasmType>,
-    OptionalU8VectorDictionaryEntry,
+    vector<u8, allocator<u8>>,
+    ContainerDictionary<vector<u8, allocator<u8>>>,
+    OptionalU8DictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseArbitraryBytesClosureU8 =
-    SequenceContainerOfImplBase<VectorWasmType, MapImplI8, ListI8TupleAllocator>;
+    SequenceContainerOfImplBase<vector<u8, allocator<u8>>, MapImplI8, list<TupleI8, allocator<TupleI8>>>;
 
-pub type SequenceContainerOfImplBaseArbitraryBytesClosureI8U8 =
-    SequenceContainerOfImplBase<VectorWasmType, MapImplI8InRangeImpl, ListI8VariantTupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseArbitraryBytesClosureI8U8 = SequenceContainerOfImplBase<
+    vector<u8, allocator<u8>>,
+    MapImplI8InRangeImpl,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
+>;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseU16 = SequenceContainerOfImplBase<
-    VectorU16Allocator,
+    vector<u16, allocator<u16>>,
     ArbitraryImpl<u16>,
-    VectorU16Allocator,
-    ContainerDictionary<VectorU16Allocator>,
-    OptionalU16VectorDictionaryEntry,
+    vector<u16, allocator<u16>>,
+    ContainerDictionary<vector<u16, allocator<u16>>>,
+    OptionalU16DictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseArbitraryBytesClosureU16 =
-    SequenceContainerOfImplBase<VectorU16Allocator, MapImplI8_2, ListI8TupleAllocator>;
+    SequenceContainerOfImplBase<vector<u16, allocator<u16>>, MapImplI8_2, list<TupleI8, allocator<TupleI8>>>;
 
-pub type SequenceContainerOfImplBaseArbitraryBytesClosureI8U16 =
-    SequenceContainerOfImplBase<VectorU16Allocator, MapImplI8InRangeImpl_2, ListI8VariantTupleAllocator>;
-
-pub type SequenceContainerOfImplBaseDriverActionSpec = SequenceContainerOfImplBase<
-    VectorDriverActionSpecAllocator,
-    AggregateOfImplDriverActionKind,
-    ListElementOfImplCorpusTypeTupleAllocatorU8,
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseArbitraryBytesClosureI8U16 = SequenceContainerOfImplBase<
+    vector<u16, allocator<u16>>,
+    MapImplI8InRangeImpl_2,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
 >;
 
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseDriverActionSpec = SequenceContainerOfImplBase<
+    vector<DriverActionSpec, allocator<DriverActionSpec>>,
+    AggregateOfImplDriverActionKind,
+    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
+>;
+
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     SequenceContainerOfImplBase<
         vector<T, allocator<T>>,
         AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-        list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+        list<W, allocator<W>>,
     >
 {
     #[inline]
@@ -6588,219 +5905,112 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        V: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        X: Destroy_4,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
         <ContainerOfImplBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
                 AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                list<W, allocator<W>>,
             >,
             vector<T, allocator<T>>,
             AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
-        >>::destroy_4(
+            list<W, allocator<W>>,
+        >>::destroy_3(
             this as *mut ContainerOfImplBase<
                 SequenceContainerOfImpl<
                     vector<T, allocator<T>>,
                     AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                    list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                    list<W, allocator<W>>,
                 >,
                 vector<T, allocator<T>>,
                 AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                list<W, allocator<W>>,
             >,
         );
     }
 }
 
-pub type SequenceContainerOfImplBaseEdgeSpec =
-    SequenceContainerOfImplBase<VectorEdgeSpecAllocator, AggregateOfImplU8ArbitraryImpl, ListU8TupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseEdgeSpec = SequenceContainerOfImplBase<
+    vector<EdgeSpec, allocator<EdgeSpec>>,
+    AggregateOfImplU8,
+    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
+>;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseU8InRangeImpl = SequenceContainerOfImplBase<
-    VectorSourceModuleSpecAllocator,
-    AggregateOfImplEdgeSpec,
-    ListU8TupleListTupleAllocator,
+    vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
+    AggregateOfImplU8InRangeImplSourceModuleSpec,
+    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseOpKind = SequenceContainerOfImplBase<
-    VectorStmtSpecAllocator,
-    AggregateOfImplWrapperKind,
-    ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
+    vector<StmtSpec, allocator<StmtSpec>>,
+    AggregateOfImplOpKind,
+    ListElementOfImplCorpusType,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseSyntheticModuleKind = SequenceContainerOfImplBase<
-    VectorSyntheticModuleKindAllocator,
+    vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
     ElementOfImpl<SyntheticModuleKind>,
-    ListElementOfImplCorpusTypeAllocator,
+    list<ElementOfImplCorpusType, allocator<usize>>,
 >;
 
-impl SequenceContainerOfImplBaseSyntheticModuleKind {
-    #[inline]
-    pub unsafe fn construct_move_synthetic_module_kind(this: *mut Self, p1: *mut Self) {
-        ContainerOfImplBaseSyntheticModuleKind::construct_move_synthetic_module_kind(
-            this as *mut ContainerOfImplBaseSyntheticModuleKind,
-            p1 as *mut ContainerOfImplBaseSyntheticModuleKind,
-        );
-    }
-}
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseFuzzBinopOp = SequenceContainerOfImplBase<
+    vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+    Domain<FuzzBinopOp>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-pub type SequenceContainerOfImplBaseFuzzBinopOp =
-    SequenceContainerOfImplBase<VectorFuzzBinopOpAllocator, Domain<FuzzBinopOp>, ListCopyableAny>;
-
-impl SequenceContainerOfImplBaseFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_fuzz_binop_op(this: *mut Self) {
-        ContainerOfImplBaseFuzzBinopOp::destroy_fuzz_binop_op(this as *mut ContainerOfImplBaseFuzzBinopOp);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseFieldType = SequenceContainerOfImplBase<
-    VectorFieldTypeAllocator,
+    vector<FieldType, allocator<FieldType>>,
     AggregateOfImplConstructorOfClosure,
-    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
 >;
 
-pub type SequenceContainerOfImplBaseModule =
-    SequenceContainerOfImplBase<VectorModuleAllocator, Domain<Module>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseModule = SequenceContainerOfImplBase<
+    vector<Module, allocator<Module>>,
+    Domain<Module>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-pub type SequenceContainerOfImplBaseRecursionGroup =
-    SequenceContainerOfImplBase<VectorRecursionGroupAllocator, OneOfImplRecursionGroup, ListTuple>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseRecursionGroup = SequenceContainerOfImplBase<
+    vector<RecursionGroup, allocator<RecursionGroup>>,
+    OneOfImplRecursionGroup,
+    list<VariantVariant, allocator<VariantVariant>>,
+>;
 
-pub type SequenceContainerOfImplBaseSubType =
-    SequenceContainerOfImplBase<VectorSubTypeAllocator, MapImplU32, ListVariant>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplBaseSubType = SequenceContainerOfImplBase<
+    vector<SubType, allocator<SubType>>,
+    MapImplBoolArbitraryImpl,
+    list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
+>;
 
-impl SequenceContainerOfImplBaseSubType {
-    #[inline]
-    pub unsafe fn destroy_sub_type(this: *mut Self) {
-        ContainerOfImplBaseSubType::destroy_sub_type(this as *mut ContainerOfImplBaseSubType);
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx_sub_type(
-        ret: *mut StatusOr<ListVariant>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-    ) {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<ListVariant>>::construct_from_status_status(ret, &raw const status_value);
-                return;
-            }
-        }
-        if TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::is_resource_exhausted(
-            ctx as *const TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-        ) {
-            if ContainerOfImplBaseSubType::min_size(this as *const ContainerOfImplBaseSubType) > 0 {
-                TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::fail_with_budget_exceeded(
-                    ctx as *mut TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-                );
-                {
-                    rt::temp!(t, Status);
-                    TraversalContext::<SequenceContainerOfImplConstructorOfClosureSubType>::status(
-                        t.p(),
-                        ctx as *const TraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-                    );
-                    <StatusOr<ListVariant>>::construct_from_status(ret, t.live());
-                }
-                return;
-            }
-            {
-                rt::temp!(t, ListVariant);
-                ListVariant::construct(t.p());
-                <StatusOr<ListVariant>>::construct_from_u_3::<*mut ListVariant, ListVariant>(ret, t.live());
-            }
-            return;
-        }
-        {
-            let mut seed = rt::room!(optional_2<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>);
-            DomainBaseSubType::maybe_get_random_seed::<(), (), ()>(&raw mut seed, this as *mut DomainBaseSubType, prng);
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::to_bool(
-                &raw const seed,
-            ) {
-                <StatusOr<ListVariant>>::construct_from_u_3::<*mut ListVariant, ListVariant>(
-                    ret,
-                    optional_2::<ListVariant, OptionalMoveBaseVariantTupleListTupleVariantTupleList>::deref_mut_6(
-                        &raw mut seed,
-                    ),
-                );
-                return;
-            }
-        }
-        let size =
-            ContainerOfImplBaseSubType::choose_random_initial_size(this as *mut ContainerOfImplBaseSubType, prng);
-        rt::object!(val = ListVariant::construct());
-        while ListVariant::size(val) < size {
-            rt::object!(
-                StatusOr<TupleBoolElementOfImplCorpusType>,
-                elem = DomainBaseConstructorOfClosureMapImplTuple::init_with_traversal_ctx_3::<
-                    StatusOr<TupleBoolElementOfImplCorpusType>,
-                    (),
-                >(
-                    &raw mut (*this).base.inner as *mut DomainBaseConstructorOfClosureMapImplTuple,
-                    prng,
-                    &mut rt::scoped(InitTraversalContext::<MapImplU32>::new::<
-                        SequenceContainerOfImplConstructorOfClosureSubType,
-                    >(ctx))
-                    .0
-                )
-            );
-            if !<StatusOr<TupleBoolElementOfImplCorpusType>>::ok(elem) {
-                if ListVariant::size(val)
-                    >= ContainerOfImplBaseSubType::min_size(this as *const ContainerOfImplBaseSubType)
-                {
-                    <StatusOr<ListVariant>>::construct_from_u_3::<*mut ListVariant, ListVariant>(ret, val);
-                    return;
-                }
-                {
-                    rt::temp!(t, Status);
-                    <StatusOr<TupleBoolElementOfImplCorpusType>>::status_mut(t.p(), elem);
-                    <StatusOr<ListVariant>>::construct_from_status(ret, t.live());
-                }
-                return;
-            }
-            ListVariant::insert(
-                val,
-                __list_const_iterator::<TupleBoolElementOfImplCorpusType>::from___list_iterator(ListVariant::end(val)),
-                OperatorBase::<TupleBoolElementOfImplCorpusType>::deref_mut_2(
-                    elem as *mut OperatorBase<TupleBoolElementOfImplCorpusType>,
-                ),
-            );
-        }
-        <StatusOr<ListVariant>>::construct_from_u_3::<*mut ListVariant, ListVariant>(ret, val);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplBaseConstructorOfClosure = SequenceContainerOfImplBase<
-    VectorValTypeAllocator,
+    vector<ValType, allocator<ValType>>,
     MapImplNumTypeVariant,
-    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
 >;
 
-impl SequenceContainerOfImplBaseI8CharTraits {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ContainerOfImplBaseI8CharTraits::construct(this as *mut ContainerOfImplBaseI8CharTraits);
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
     SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, U, V, W>
 {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_with_inner_2(this: *mut Self, inner: *mut InnerDomain)
     where
-        InnerDomain: rt::Destroy + modules_fuzztest::New<*mut InnerDomain, false, (), (), (), false>,
+        InnerDomain: rt::Destroy + NewWithZone<*mut InnerDomain, (), false, (), (), false>,
         ContainerOfImplBase<
             SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U, V, W>,
             vector<T, allocator<T>>,
@@ -6808,7 +6018,7 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
             U,
             V,
             W,
-        >: Construct_2<InnerDomain>,
+        >: ConstructU8<InnerDomain>,
     {
         <ContainerOfImplBase<
             SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U, V, W>,
@@ -6817,7 +6027,7 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
             U,
             V,
             W,
-        > as Construct_2<InnerDomain>>::construct(
+        > as ConstructU8<InnerDomain>>::construct(
             this as *mut ContainerOfImplBase<
                 SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U, V, W>,
                 vector<T, allocator<T>>,
@@ -6826,101 +6036,99 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
                 V,
                 W,
             >,
-            &mut rt::scoped(<InnerDomain as modules_fuzztest::New<*mut InnerDomain, false, (), (), (), false>>::new(
-                inner,
-            ))
-            .0,
+            &mut rt::scoped(<InnerDomain as NewWithZone<*mut InnerDomain, (), false, (), (), false>>::new(inner)).0,
         );
     }
 }
 
+#[cfg(feature = "unittests")]
 impl<InnerDomain: Copy>
     SequenceContainerOfImplBase<
-        basic_string<i8>,
+        string,
         InnerDomain,
-        basic_string<i8>,
-        ContainerDictionary<basic_string<i8>>,
-        OptionalStringDictionaryEntry,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
     >
 {
     #[inline]
-    pub unsafe fn init_2(ret: *mut basic_string<i8>, this: *mut Self, prng: BitGenRef)
+    pub unsafe fn init(ret: *mut string, this: *mut Self, prng: BitGenRef)
     where
-        InnerDomain: aggregate_of_impl::Init<i8> + aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()>,
+        InnerDomain: aggregate_of_impl::Init<i8> + ValidateCorpusValue<i8, (), (), (), (), ()>,
     {
         {
             let mut seed = rt::room!(OptionalStringBasicString);
             DomainBase::<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
-                basic_string<i8>,
-                VectorStringAllocator,
-                VectorStringAllocator,
-            >::maybe_get_random_seed::<(), (), ()>(
+                string,
+                string,
+                vector<string, allocator<string>>,
+                vector<string, allocator<string>>,
+            >::maybe_get_random_seed::<i8, ()>(
                 &raw mut seed,
                 this as *mut DomainBase<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
-                    basic_string<i8>,
-                    basic_string<i8>,
-                    VectorStringAllocator,
-                    VectorStringAllocator,
+                    string,
+                    string,
+                    vector<string, allocator<string>>,
+                    vector<string, allocator<string>>,
                 >,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalStringBasicString::to_bool(&raw const seed) {
-                <basic_string<i8>>::construct_copy(ret, OptionalStringBasicString::deref_mut(&raw mut seed));
+                *ret = string::new_copy(OptionalStringBasicString::deref_mut(&raw mut seed));
                 return;
             }
         }
         let size = ContainerOfImplBase::<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
-            basic_string<i8>,
+            string,
             InnerDomain,
-            basic_string<i8>,
-            ContainerDictionary<basic_string<i8>>,
-            OptionalStringDictionaryEntry,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
         >::choose_random_initial_size(
             this as *mut ContainerOfImplBase<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
             prng,
         );
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         let _val = rt::guard(ret);
-        while <basic_string<i8>>::size(ret) < size {
-            <basic_string<i8>>::insert_wrap_iter(
+        while string::size(ret) < size {
+            string::insert_wrap_iter(
                 ret,
-                __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end(ret)),
+                __wrap_iter::<*const i8>::from_ptr(string::end_mut(ret)),
                 <InnerDomain as aggregate_of_impl::Init<i8>>::init(&raw mut (*this).base.inner, prng),
             );
         }
@@ -6928,125 +6136,125 @@ impl<InnerDomain: Copy>
     }
 
     #[inline]
-    pub unsafe fn init_with_traversal_ctx_string(
-        ret: *mut StatusOr<basic_string<i8>>,
+    pub unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<string>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
         >,
     ) where
         InitTraversalContext<InnerDomain>: rt::Destroy,
         TraversalContext<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
-        >: FailWithBudgetExceeded_4,
-        InnerDomain: aggregate_of_impl::Init<i8> + aggregate_of_impl::ValidateCorpusValue<i8, (), (), (), (), ()>,
+        >: FailWithBudgetExceeded_3,
+        InnerDomain: aggregate_of_impl::Init<i8> + ValidateCorpusValue<i8, (), (), (), (), ()>,
     {
         {
             let mut status_value = rt::room!(Status);
             TraversalContext::<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
             >::status(
                 &raw mut status_value,
                 ctx as *const TraversalContext<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
                 >,
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                <StatusOr<basic_string<i8>>>::construct_from_status_status(ret, &raw const status_value);
+                <StatusOr<string>>::construct_from_status_status(ret, &raw const status_value);
                 return;
             }
         }
         if TraversalContext::<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
         >::is_resource_exhausted(
             ctx as *const TraversalContext<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
             >,
         ) {
             if ContainerOfImplBase::<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >::min_size(
                 this as *const ContainerOfImplBase<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
             ) > 0
             {
                 <TraversalContext<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
-                > as FailWithBudgetExceeded_4>::fail_with_budget_exceeded(
+                > as FailWithBudgetExceeded_3>::fail_with_budget_exceeded(
                     ctx as *mut TraversalContext<
                         SequenceContainerOfImpl<
-                            basic_string<i8>,
+                            string,
                             InnerDomain,
-                            basic_string<i8>,
-                            ContainerDictionary<basic_string<i8>>,
-                            OptionalStringDictionaryEntry,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                         >,
                     >,
                 );
@@ -7054,182 +6262,156 @@ impl<InnerDomain: Copy>
                     rt::temp!(t, Status);
                     TraversalContext::<
                         SequenceContainerOfImpl<
-                            basic_string<i8>,
+                            string,
                             InnerDomain,
-                            basic_string<i8>,
-                            ContainerDictionary<basic_string<i8>>,
-                            OptionalStringDictionaryEntry,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                         >,
                     >::status(
                         t.p(),
                         ctx as *const TraversalContext<
                             SequenceContainerOfImpl<
-                                basic_string<i8>,
+                                string,
                                 InnerDomain,
-                                basic_string<i8>,
-                                ContainerDictionary<basic_string<i8>>,
-                                OptionalStringDictionaryEntry,
+                                string,
+                                ContainerDictionary<string>,
+                                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                             >,
                         >,
                     );
-                    <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+                    <StatusOr<string>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct(t.p());
-                <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(
-                    ret,
-                    t.live(),
-                );
-            }
+            <StatusOr<string>>::construct_from_u(ret, &mut rt::scoped(string::new()).0);
             return;
         }
         {
             let mut seed = rt::room!(OptionalStringBasicString);
             DomainBase::<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
-                basic_string<i8>,
-                VectorStringAllocator,
-                VectorStringAllocator,
-            >::maybe_get_random_seed::<(), (), ()>(
+                string,
+                string,
+                vector<string, allocator<string>>,
+                vector<string, allocator<string>>,
+            >::maybe_get_random_seed::<i8, ()>(
                 &raw mut seed,
                 this as *mut DomainBase<
                     SequenceContainerOfImpl<
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >,
-                    basic_string<i8>,
-                    basic_string<i8>,
-                    VectorStringAllocator,
-                    VectorStringAllocator,
+                    string,
+                    string,
+                    vector<string, allocator<string>>,
+                    vector<string, allocator<string>>,
                 >,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
             if OptionalStringBasicString::to_bool(&raw const seed) {
-                <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(
-                    ret,
-                    OptionalStringBasicString::deref_mut_6(&raw mut seed),
-                );
+                <StatusOr<string>>::construct_from_u(ret, OptionalStringBasicString::deref_move(&raw mut seed));
                 return;
             }
         }
         let size = ContainerOfImplBase::<
             SequenceContainerOfImpl<
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
-            basic_string<i8>,
+            string,
             InnerDomain,
-            basic_string<i8>,
-            ContainerDictionary<basic_string<i8>>,
-            OptionalStringDictionaryEntry,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
         >::choose_random_initial_size(
             this as *mut ContainerOfImplBase<
                 SequenceContainerOfImpl<
-                    basic_string<i8>,
+                    string,
                     InnerDomain,
-                    basic_string<i8>,
-                    ContainerDictionary<basic_string<i8>>,
-                    OptionalStringDictionaryEntry,
+                    string,
+                    ContainerDictionary<string>,
+                    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                 >,
-                basic_string<i8>,
+                string,
                 InnerDomain,
-                basic_string<i8>,
-                ContainerDictionary<basic_string<i8>>,
-                OptionalStringDictionaryEntry,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
             prng,
         );
-        rt::object!(basic_string<i8>, val = <basic_string<i8>>::construct());
-        while <basic_string<i8>>::size(val) < size {
-            let mut elem = rt::room!(StatusOrI8);
-            DomainBase::<InnerDomain, i8, i8, VectorI8Allocator, VectorI8Allocator>::init_with_traversal_ctx_2(
-                &raw mut elem,
-                &raw mut (*this).base.inner
-                    as *mut DomainBase<InnerDomain, i8, i8, VectorI8Allocator, VectorI8Allocator>,
-                prng,
-                &mut rt::scoped(InitTraversalContext::<InnerDomain>::new::<
-                    SequenceContainerOfImpl<
-                        basic_string<i8>,
-                        InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
-                    >,
-                >(ctx))
-                .0,
-            );
+        rt::scoped!(string, val = string::new());
+        while string::size(&raw const val) < size {
+            let mut elem = rt::room!(StatusOr<i8, StatusOrData_2<i8>>);
+            DomainBase::<InnerDomain, i8, i8, vector<i8, allocator<i8>>, vector<i8, allocator<i8>>>::init_with_traversal_ctx_3(&raw mut elem, &raw mut (*this).base.inner as *mut DomainBase<InnerDomain, i8, i8, vector<i8, allocator<i8>>, vector<i8, allocator<i8>>>, prng, &mut rt::scoped(InitTraversalContext::<InnerDomain>::new::<SequenceContainerOfImpl<string, InnerDomain, string, ContainerDictionary<string>, optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>>(ctx)).0);
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOrI8::ok_2(&raw const elem) {
-                if <basic_string<i8>>::size(val)
+            if !StatusOr::<i8, StatusOrData_2<i8>>::ok(&raw const elem) {
+                if string::size(&raw const val)
                     >= ContainerOfImplBase::<
                         SequenceContainerOfImpl<
-                            basic_string<i8>,
+                            string,
                             InnerDomain,
-                            basic_string<i8>,
-                            ContainerDictionary<basic_string<i8>>,
-                            OptionalStringDictionaryEntry,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                         >,
-                        basic_string<i8>,
+                        string,
                         InnerDomain,
-                        basic_string<i8>,
-                        ContainerDictionary<basic_string<i8>>,
-                        OptionalStringDictionaryEntry,
+                        string,
+                        ContainerDictionary<string>,
+                        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                     >::min_size(
                         this as *const ContainerOfImplBase<
                             SequenceContainerOfImpl<
-                                basic_string<i8>,
+                                string,
                                 InnerDomain,
-                                basic_string<i8>,
-                                ContainerDictionary<basic_string<i8>>,
-                                OptionalStringDictionaryEntry,
+                                string,
+                                ContainerDictionary<string>,
+                                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                             >,
-                            basic_string<i8>,
+                            string,
                             InnerDomain,
-                            basic_string<i8>,
-                            ContainerDictionary<basic_string<i8>>,
-                            OptionalStringDictionaryEntry,
+                            string,
+                            ContainerDictionary<string>,
+                            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
                         >,
                     )
                 {
-                    <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(
-                        ret, val,
-                    );
+                    <StatusOr<string>>::construct_from_u(ret, &raw mut val);
                     return;
                 }
                 {
                     rt::temp!(t, Status);
-                    StatusOrI8::status_mut_2(t.p(), &raw mut elem);
-                    <StatusOr<basic_string<i8>>>::construct_from_status(ret, t.live());
+                    StatusOr::<i8, StatusOrData_2<i8>>::status_move(t.p(), &raw mut elem);
+                    <StatusOr<string>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            <basic_string<i8>>::insert_wrap_iter(
-                val,
-                __wrap_iter::<*const i8>::from_ptr(<basic_string<i8>>::end(val)),
-                *OperatorBase::<i8>::deref_mut_3(&raw mut elem as *mut OperatorBase<i8>),
+            string::insert_wrap_iter(
+                &raw mut val,
+                __wrap_iter::<*const i8>::from_ptr(string::end_mut(&raw mut val)),
+                *OperatorBase::<i8>::deref_move_2(&raw mut elem as *mut OperatorBase<i8>),
             );
         }
-        <StatusOr<basic_string<i8>>>::construct_from_u_3::<*mut basic_string<i8>, basic_string<i8>>(ret, val);
+        <StatusOr<string>>::construct_from_u(ret, &raw mut val);
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy>
     SequenceContainerOfImplBase<
         vector<T, allocator<T>>,
@@ -7245,19 +6427,47 @@ impl<T: Copy, InnerDomain: Copy>
         >,
     >
 {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_4(ret: *mut vector<T, allocator<T>>, this: *mut Self, prng: BitGenRef)
+    pub unsafe fn init(ret: *mut vector<T, allocator<T>>, this: *mut Self, prng: BitGenRef)
     where
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+        __split_buffer<T>: rt::Destroy,
         optional_2<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy
-            + json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + crate::lib::vector::Insert<T>,
+        >: rt::Destroy + NewWithV<vector<T, allocator<T>>, *mut vector<T, allocator<T>>>,
+        vector<T, allocator<T>>: rt::Destroy,
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
         __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-        InnerDomain: aggregate_of_impl::Init<T> + aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+        InnerDomain: aggregate_of_impl::Init<T> + ValidateCorpusValue<T, (), (), (), (), ()>,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                InnerDomain,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+            vector<T, allocator<T>>,
+            InnerDomain,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >: domain_base::FromValueWithValue<vector<T, allocator<T>>>,
         DomainBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
@@ -7282,7 +6492,7 @@ impl<T: Copy, InnerDomain: Copy>
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
-        >: Assign,
+        >: functional::Assign,
     {
         {
             let mut seed = rt::room::<
@@ -7309,7 +6519,7 @@ impl<T: Copy, InnerDomain: Copy>
                 vector<T, allocator<T>>,
                 vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::maybe_get_random_seed::<(), (), ()>(
+            >::maybe_get_random_seed_bit_gen_ref_5::<T>(
                 &raw mut seed,
                 this as *mut DomainBase<
                     SequenceContainerOfImpl<
@@ -7338,30 +6548,10 @@ impl<T: Copy, InnerDomain: Copy>
                 __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
             >::to_bool(&raw const seed)
             {
-                <vector<T, allocator<T>> as json_parser::ConstructCopy<
-                    *const vector<T, allocator<T>>,
-                    0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    0,
-                >>::construct_copy(
-                    ret,
-                    optional_2::<
-                        vector<T, allocator<T>>,
-                        __optional_move_base<
-                            vector<T, allocator<T>>,
-                            __optional_destruct_base<vector<T, allocator<T>>>,
-                        >,
-                    >::deref_mut(&raw mut seed),
-                );
+                *ret = vector::<T, allocator<T>>::new_copy(optional_2::<
+                    vector<T, allocator<T>>,
+                    __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+                >::deref_mut(&raw mut seed));
                 return;
             }
         }
@@ -7422,17 +6612,18 @@ impl<T: Copy, InnerDomain: Copy>
         *ret = vector::<T, allocator<T>>::new();
         let _val = rt::guard(ret);
         while vector::<T, allocator<T>>::size(ret) < size {
-            <vector<T, allocator<T>> as crate::lib::vector::Insert<T>>::insert(
+            vector::<T, allocator<T>>::insert(
                 ret,
-                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end(ret)),
+                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end_mut(ret)),
                 &mut <InnerDomain as aggregate_of_impl::Init<T>>::init(&raw mut (*this).base.inner, prng),
             );
         }
         core::mem::forget(_val);
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context<U: Copy>(
+    pub unsafe fn init_with_traversal_ctx<U: Copy>(
         ret: *mut StatusOr<vector<T, allocator<T>>>,
         this: *mut Self,
         prng: BitGenRef,
@@ -7452,17 +6643,15 @@ impl<T: Copy, InnerDomain: Copy>
             >,
         >,
     ) where
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy + InsertWithPosition<T>,
         optional_2<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy
-            + json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + crate::lib::vector::Insert<T>,
+        >: rt::Destroy + NewWithV<vector<T, allocator<T>>, *mut vector<T, allocator<T>>>,
         InitTraversalContext<InnerDomain>: rt::Destroy,
-        StatusOr<T, U>: rt::Destroy + Ok + statusor::Status,
+        StatusOr<T, U>: rt::Destroy + Ok + aggregate_of_impl::Status,
+        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
         TraversalContext<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
@@ -7477,7 +6666,36 @@ impl<T: Copy, InnerDomain: Copy>
                     >,
                 >,
             >,
-        >: FailWithBudgetExceeded_3,
+        >: FailWithBudgetExceeded_4,
+        DomainBase<InnerDomain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>:
+            InitWithTraversalCtx<T, U, InitTraversalContext<InnerDomain>, ()>,
+        OperatorBase<T>: Deref<T>,
+        ContainerOfImplBase<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                InnerDomain,
+                vector<T, allocator<T>>,
+                ContainerDictionary<vector<T, allocator<T>>>,
+                optional_2<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_move_base<
+                        DictionaryEntry<vector<T, allocator<T>>>,
+                        __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                    >,
+                >,
+            >,
+            vector<T, allocator<T>>,
+            InnerDomain,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >: domain_base::FromValueWithValue<vector<T, allocator<T>>>,
         DomainBase<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
@@ -7497,16 +6715,13 @@ impl<T: Copy, InnerDomain: Copy>
             vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
             vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
         >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
-        InnerDomain: aggregate_of_impl::ValidateCorpusValue<T, (), (), (), (), ()>,
+        InnerDomain: ValidateCorpusValue<T, (), (), (), (), ()>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 *const __policy_storage,
             ),
-        >: Assign,
-        DomainBase<InnerDomain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>:
-            InitWithTraversalCtx<StatusOr<T, U>, InitTraversalContext<InnerDomain>, ()>,
-        OperatorBase<T>: statusor_internal::Deref<T>,
+        >: functional::Assign,
     {
         {
             let mut status_value = rt::room!(Status);
@@ -7647,7 +6862,7 @@ impl<T: Copy, InnerDomain: Copy>
                             >,
                         >,
                     >,
-                > as FailWithBudgetExceeded_3>::fail_with_budget_exceeded(
+                > as FailWithBudgetExceeded_4>::fail_with_budget_exceeded(
                     ctx as *mut TraversalContext<
                         SequenceContainerOfImpl<
                             vector<T, allocator<T>>,
@@ -7733,7 +6948,7 @@ impl<T: Copy, InnerDomain: Copy>
                 vector<T, allocator<T>>,
                 vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
                 vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::maybe_get_random_seed::<(), (), ()>(
+            >::maybe_get_random_seed_bit_gen_ref_5::<T>(
                 &raw mut seed,
                 this as *mut DomainBase<
                     SequenceContainerOfImpl<
@@ -7770,7 +6985,7 @@ impl<T: Copy, InnerDomain: Copy>
                             vector<T, allocator<T>>,
                             __optional_destruct_base<vector<T, allocator<T>>>,
                         >,
-                    >::deref_mut_6(&raw mut seed),
+                    >::deref_move(&raw mut seed),
                 );
                 return;
             }
@@ -7833,7 +7048,8 @@ impl<T: Copy, InnerDomain: Copy>
         while vector::<T, allocator<T>>::size(&raw const val) < size {
             let mut elem = rt::room::<StatusOr<T, U>>();
             <DomainBase<InnerDomain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>> as InitWithTraversalCtx<
-                StatusOr<T, U>,
+                T,
+                U,
                 InitTraversalContext<InnerDomain>,
                 (),
             >>::init_with_traversal_ctx(
@@ -7920,343 +7136,22 @@ impl<T: Copy, InnerDomain: Copy>
                 }
                 {
                     rt::temp!(t, Status);
-                    <StatusOr<T, U> as statusor::Status>::status(t.p(), &raw mut elem);
+                    <StatusOr<T, U> as aggregate_of_impl::Status>::status(t.p(), &raw mut elem);
                     <StatusOr<vector<T, allocator<T>>>>::construct_from_status(ret, t.live());
                 }
                 return;
             }
-            <vector<T, allocator<T>> as crate::lib::vector::Insert<T>>::insert(
+            <vector<T, allocator<T>> as InsertWithPosition<T>>::insert(
                 &raw mut val,
-                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end(&raw mut val)),
-                <OperatorBase<T> as statusor_internal::Deref<T>>::deref(&raw mut elem as *mut OperatorBase<T>),
+                __wrap_iter::<*const T>::from_ptr(vector::<T, allocator<T>>::end_mut(&raw mut val)),
+                <OperatorBase<T> as Deref<T>>::deref(&raw mut elem as *mut OperatorBase<T>),
             );
         }
         <StatusOr<vector<T, allocator<T>>>>::construct_from_u(ret, &raw mut val);
     }
 }
 
-impl<T: Copy, InnerDomain: Copy, U: Copy>
-    SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>
-{
-    #[inline]
-    pub unsafe fn init(ret: *mut list::list<U, allocator<U>>, this: *mut Self, prng: BitGenRef)
-    where
-        optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >: rt::Destroy,
-        list::list<U, allocator<U>>: rt::Destroy
-            + json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + Insert<U>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        InnerDomain: aggregate_of_impl::Init<U>,
-        DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-            vector<T, allocator<T>>,
-            list::list<U, allocator<U>>,
-        >: WithSeeds<
-                vector<T, allocator<T>>,
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                (),
-                (),
-            >,
-        __policy_func<
-            unsafe fn(
-                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-                *const __policy_storage,
-            ),
-        >: Assign,
-    {
-        {
-            let mut seed = rt::room::<
-                optional_2<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
-                >,
-            >();
-            <DomainBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                vector<T, allocator<T>>,
-                list::list<U, allocator<U>>,
-            >>::maybe_get_random_seed::<(), (), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                    vector<T, allocator<T>>,
-                    list::list<U, allocator<U>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                list::list<U, allocator<U>>,
-                __optional_move_base<
-                    list::list<U, allocator<U>>,
-                    __optional_destruct_base<list::list<U, allocator<U>>>,
-                >,
-            >::to_bool(&raw const seed)
-            {
-                <list::list<U, allocator<U>> as json_parser::ConstructCopy<
-                    *const list::list<U, allocator<U>>,
-                    0,
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    (),
-                    0,
-                >>::construct_copy(
-                    ret,
-                    optional_2::<
-                        list::list<U, allocator<U>>,
-                        __optional_move_base<
-                            list::list<U, allocator<U>>,
-                            __optional_destruct_base<list::list<U, allocator<U>>>,
-                        >,
-                    >::deref_mut(&raw mut seed),
-                );
-                return;
-            }
-        }
-        let size = <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-            vector<T, allocator<T>>,
-            InnerDomain,
-            list::list<U, allocator<U>>,
-        >>::choose_random_initial_size(
-            this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                vector<T, allocator<T>>,
-                InnerDomain,
-                list::list<U, allocator<U>>,
-            >,
-            prng,
-        );
-        list::list::<U, allocator<U>>::construct(ret);
-        let _val = rt::guard(ret);
-        while list::list::<U, allocator<U>>::size(ret) < size {
-            <list::list<U, allocator<U>> as Insert<U>>::insert(
-                ret,
-                __list_const_iterator::<U>::from___list_iterator(list::list::<U, allocator<U>>::end(ret)),
-                &mut <InnerDomain as aggregate_of_impl::Init<U>>::init(&raw mut (*this).base.inner, prng),
-            );
-        }
-        core::mem::forget(_val);
-    }
-
-    #[inline]
-    pub unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<list::list<U, allocator<U>>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-        >,
-    ) where
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-        list::list<U, allocator<U>>: rt::Destroy
-            + json_parser::ConstructCopy<*const list::list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-            + Insert<U>,
-        optional_2<
-            list::list<U, allocator<U>>,
-            __optional_move_base<list::list<U, allocator<U>>, __optional_destruct_base<list::list<U, allocator<U>>>>,
-        >: rt::Destroy,
-        InitTraversalContext<InnerDomain>: rt::Destroy,
-        StatusOr<U>: rt::Destroy,
-        TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>:
-            FailWithBudgetExceeded,
-        DomainBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-            vector<T, allocator<T>>,
-            list::list<U, allocator<U>>,
-        >: WithSeeds<
-                vector<T, allocator<T>>,
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                (),
-                (),
-            >,
-        __policy_func<
-            unsafe fn(
-                *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-                *const __policy_storage,
-            ),
-        >: Assign,
-        InnerDomain: aggregate_of_impl::InitWithTraversalCtx<U, (), ()>,
-    {
-        {
-            let mut status_value = rt::room!(Status);
-            TraversalContext::<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-            >::status(
-                &raw mut status_value,
-                ctx as *const TraversalContext<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                >,
-            );
-            let _status_value = rt::guard(&raw mut status_value);
-            if !Status::ok(&raw const status_value) {
-                <StatusOr<list::list<U, allocator<U>>>>::construct_from_status_status(ret, &raw const status_value);
-                return;
-            }
-        }
-        if TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>::is_resource_exhausted(ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>) {
-            if <ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>::min_size(this as *const ContainerOfImplBase<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>, vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>) > 0 {
-                <TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>> as FailWithBudgetExceeded>::fail_with_budget_exceeded(ctx as *mut TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>);
-                {
-                    rt::temp!(t, Status);
-                    TraversalContext::<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>::status(t.p(), ctx as *const TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>>);
-                    <StatusOr<list::list<U, allocator<U>>>>::construct_from_status(ret, t.live());
-                }
-                return;
-            }
-            {
-                rt::temp!(t, list::list<U, allocator<U>>);
-                list::list::<U, allocator<U>>::construct(t.p());
-                <StatusOr<list::list<U, allocator<U>>>>::construct_from_u_3::<*mut list::list<U, allocator<U>>, list::list<U, allocator<U>>>(ret, t.live());
-            }
-            return;
-        }
-        {
-            let mut seed = rt::room::<
-                optional_2<
-                    list::list<U, allocator<U>>,
-                    __optional_move_base<
-                        list::list<U, allocator<U>>,
-                        __optional_destruct_base<list::list<U, allocator<U>>>,
-                    >,
-                >,
-            >();
-            <DomainBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                vector<T, allocator<T>>,
-                list::list<U, allocator<U>>,
-            >>::maybe_get_random_seed::<(), (), ()>(
-                &raw mut seed,
-                this as *mut DomainBase<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                    vector<T, allocator<T>>,
-                    list::list<U, allocator<U>>,
-                >,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<
-                list::list<U, allocator<U>>,
-                __optional_move_base<
-                    list::list<U, allocator<U>>,
-                    __optional_destruct_base<list::list<U, allocator<U>>>,
-                >,
-            >::to_bool(&raw const seed)
-            {
-                <StatusOr<list::list<U, allocator<U>>>>::construct_from_u_3::<
-                    *mut list::list<U, allocator<U>>,
-                    list::list<U, allocator<U>>,
-                >(
-                    ret,
-                    optional_2::<
-                        list::list<U, allocator<U>>,
-                        __optional_move_base<
-                            list::list<U, allocator<U>>,
-                            __optional_destruct_base<list::list<U, allocator<U>>>,
-                        >,
-                    >::deref_mut_6(&raw mut seed),
-                );
-                return;
-            }
-        }
-        let size = <ContainerOfImplBase<
-            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-            vector<T, allocator<T>>,
-            InnerDomain,
-            list::list<U, allocator<U>>,
-        >>::choose_random_initial_size(
-            this as *mut ContainerOfImplBase<
-                SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                vector<T, allocator<T>>,
-                InnerDomain,
-                list::list<U, allocator<U>>,
-            >,
-            prng,
-        );
-        rt::object!(val = list::list::<U, allocator<U>>::construct());
-        while list::list::<U, allocator<U>>::size(val) < size {
-            let mut elem = rt::room::<StatusOr<U>>();
-            <InnerDomain as aggregate_of_impl::InitWithTraversalCtx<U, (), ()>>::init_with_traversal_ctx(
-                &raw mut elem,
-                &raw mut (*this).base.inner,
-                prng,
-                &mut rt::scoped(InitTraversalContext::<InnerDomain>::new::<
-                    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                >(ctx))
-                .0,
-            );
-            let _elem = rt::guard(&raw mut elem);
-            if !<StatusOr<U>>::ok(&raw const elem) {
-                if list::list::<U, allocator<U>>::size(val)
-                    >= <ContainerOfImplBase<
-                        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                        vector<T, allocator<T>>,
-                        InnerDomain,
-                        list::list<U, allocator<U>>,
-                    >>::min_size(
-                        this as *const ContainerOfImplBase<
-                            SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list::list<U, allocator<U>>>,
-                            vector<T, allocator<T>>,
-                            InnerDomain,
-                            list::list<U, allocator<U>>,
-                        >,
-                    )
-                {
-                    <StatusOr<list::list<U, allocator<U>>>>::construct_from_u_3::<
-                        *mut list::list<U, allocator<U>>,
-                        list::list<U, allocator<U>>,
-                    >(ret, val);
-                    return;
-                }
-                {
-                    rt::temp!(t, Status);
-                    <StatusOr<U>>::status_mut(t.p(), &raw mut elem);
-                    <StatusOr<list::list<U, allocator<U>>>>::construct_from_status(ret, t.live());
-                }
-                return;
-            }
-            <list::list<U, allocator<U>> as Insert<U>>::insert(
-                val,
-                __list_const_iterator::<U>::from___list_iterator(list::list::<U, allocator<U>>::end(val)),
-                OperatorBase::<U>::deref_mut_2(&raw mut elem as *mut OperatorBase<U>),
-            );
-        }
-        <StatusOr<list::list<U, allocator<U>>>>::construct_from_u_3::<
-            *mut list::list<U, allocator<U>>,
-            list::list<U, allocator<U>>,
-        >(ret, val);
-    }
-
-    #[inline]
-    pub unsafe fn grow_one(this: *mut Self, val: *mut list::list<U, allocator<U>>, prng: BitGenRef)
-    where
-        list::list<U, allocator<U>>: Insert<U>,
-        InnerDomain: aggregate_of_impl::Init<U>,
-    {
-        <list::list<U, allocator<U>> as Insert<U>>::insert(
-            val,
-            __list_const_iterator::<U>::from___list_iterator(choose_position::<
-                list::list<U, allocator<U>>,
-                __list_iterator<U>,
-            >(val, IncludeEnd::Yes, prng)),
-            &mut <InnerDomain as aggregate_of_impl::Init<U>>::init(&raw mut (*this).base.inner, prng),
-        );
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy>
     SequenceContainerOfImplBase<
         T,
@@ -8270,14 +7165,14 @@ impl<T: Copy, InnerDomain: Copy>
     >
 {
     #[inline]
-    pub unsafe fn count_number_of_fields_ref<U: Copy>(this: *mut Self, val: *mut T) -> usize
+    pub unsafe fn count_number_of_fields<U: Copy>(this: *mut Self, val: *mut T) -> usize
     where
-        T: Begin<*mut T, __wrap_iter<*mut U>> + small_vector::End<*mut T, __wrap_iter<*mut U>>,
+        T: Begin<*mut T, __wrap_iter<*mut U>> + End<*mut T, __wrap_iter<*mut U>>,
     {
         let mut total_weight: usize = 0;
         for i in rt::each(
             <T as Begin<*mut T, __wrap_iter<*mut U>>>::begin(val).__i,
-            <T as small_vector::End<*mut T, __wrap_iter<*mut U>>>::end(val).__i,
+            <T as End<*mut T, __wrap_iter<*mut U>>>::end(val).__i,
         ) {
             total_weight = total_weight.wrapping_add(DomainBase::<
                 InnerDomain,
@@ -8294,8 +7189,9 @@ impl<T: Copy, InnerDomain: Copy>
         total_weight
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn mutate_selected_field_ref<U: Copy>(
+    pub unsafe fn mutate_selected_field<U: Copy>(
         this: *mut Self,
         val: *mut T,
         prng: BitGenRef,
@@ -8304,12 +7200,12 @@ impl<T: Copy, InnerDomain: Copy>
         selected_field_index: usize,
     ) -> usize
     where
-        T: Begin<*mut T, __wrap_iter<*mut U>> + small_vector::End<*mut T, __wrap_iter<*mut U>>,
+        T: Begin<*mut T, __wrap_iter<*mut U>> + End<*mut T, __wrap_iter<*mut U>>,
     {
         let mut field_counter: usize = 0;
         for i in rt::each(
             <T as Begin<*mut T, __wrap_iter<*mut U>>>::begin(val).__i,
-            <T as small_vector::End<*mut T, __wrap_iter<*mut U>>>::end(val).__i,
+            <T as End<*mut T, __wrap_iter<*mut U>>>::end(val).__i,
         ) {
             field_counter = field_counter.wrapping_add(DomainBase::<
                 InnerDomain,
@@ -8333,8 +7229,9 @@ impl<T: Copy, InnerDomain: Copy>
         field_counter
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn mutate_element_ref<U: Copy>(
+    pub unsafe fn mutate_element<U: Copy>(
         this: *mut Self,
         p1: *mut T,
         prng: BitGenRef,
@@ -8342,9 +7239,9 @@ impl<T: Copy, InnerDomain: Copy>
         only_shrink: bool,
         it: __wrap_iter<*mut U>,
     ) where
-        InnerDomain: domain_core::Mutate<U, (), (), (), ()>,
+        InnerDomain: Mutate<U, (), (), (), (), false>,
     {
-        <InnerDomain as domain_core::Mutate<U, (), (), (), ()>>::mutate(
+        <InnerDomain as Mutate<U, (), (), (), (), false>>::mutate(
             &raw mut (*this).base.inner,
             it.deref(),
             prng,
@@ -8354,510 +7251,209 @@ impl<T: Copy, InnerDomain: Copy>
     }
 }
 
-pub trait Init<T>: Sized {
+pub trait Construct<InnerDomainT>: Sized {
+    unsafe fn construct(this: *mut Self, inner: *mut InnerDomainT);
+}
+
+pub trait ConstructU8<InnerDomainT>: Sized {
+    unsafe fn construct(this: *mut Self, inner: *mut InnerDomainT);
+}
+
+#[cfg(feature = "unittests")]
+pub trait Init<T, U, V>: Sized {
     unsafe fn init(ret: *mut T, this: *mut Self, prng: BitGenRef);
 }
 
-impl Init<basic_string<i8>> for SequenceContainerOfImplBaseI8CharTraits {
-    #[inline(always)]
-    unsafe fn init(ret: *mut basic_string<i8>, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseI8CharTraits::init_2(ret, this, prng)
-    }
-}
-
-impl Init<basic_string<i8>> for SequenceContainerOfImplBaseI8Allocator {
-    #[inline(always)]
-    unsafe fn init(ret: *mut basic_string<i8>, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseI8Allocator::init_2(ret, this, prng)
-    }
-}
-
-impl<T: Copy> Init<ListCopyableAny> for SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>
-where
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    Domain<T>: domain_core::Init<CopyableAny, (), ()>
-        + aggregate_of_impl::FromValue<CopyableAny, OptionalMoveBaseCopyableAny, T, (), (), (), (), ()>
-        + aggregate_of_impl::ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: Assign,
-{
-    #[inline(always)]
-    unsafe fn init(ret: *mut ListCopyableAny, this: *mut Self, prng: BitGenRef) {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::init_3::<CopyableAny>(
-            ret, this, prng,
-        )
-    }
-}
-
-impl Init<ListU8TupleListTupleAllocator> for SequenceContainerOfImplBaseU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn init(ret: *mut ListU8TupleListTupleAllocator, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseU8InRangeImpl::init_3::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>(
-            ret, this, prng,
-        )
-    }
-}
-
-impl Init<ListTuple> for SequenceContainerOfImplBaseRecursionGroup {
-    #[inline(always)]
-    unsafe fn init(ret: *mut ListTuple, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseRecursionGroup::init_3::<VariantTupleListTupleVariantTupleListTuple>(ret, this, prng)
-    }
-}
-
-impl Init<ListVariant> for SequenceContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn init(ret: *mut ListVariant, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseSubType::init_3::<TupleBoolElementOfImplCorpusType>(ret, this, prng)
-    }
-}
-
-impl Init<VectorI32Allocator> for SequenceContainerOfImplBaseI32 {
-    #[inline(always)]
-    unsafe fn init(ret: *mut VectorI32Allocator, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseI32::init_4(ret, this, prng)
-    }
-}
-
-impl<T: Copy> Init<vector<T, allocator<T>>>
+#[cfg(feature = "unittests")]
+impl<InnerDomain: Copy> domain_base::Init<string>
     for SequenceContainerOfImplBase<
-        vector<T, allocator<T>>,
-        ArbitraryImpl<T>,
-        vector<T, allocator<T>>,
-        ContainerDictionary<vector<T, allocator<T>>>,
-        optional_2<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >,
+        string,
+        InnerDomain,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
     >
 where
-    optional_2<
-        vector<T, allocator<T>>,
-        __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-    >: rt::Destroy,
-    vector<T, allocator<T>>: rt::Destroy
-        + json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-        + crate::lib::vector::Insert<T>,
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-    ArbitraryImpl<T>: aggregate_of_impl::Init<T>,
-    DomainBase<
-        SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >,
-        vector<T, allocator<T>>,
-        vector<T, allocator<T>>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-    >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: Assign,
+    InnerDomain: aggregate_of_impl::Init<i8> + ValidateCorpusValue<i8, (), (), (), (), ()>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut vector<T, allocator<T>>, this: *mut Self, prng: BitGenRef) {
+    unsafe fn init(ret: *mut string, this: *mut Self, prng: BitGenRef) {
         SequenceContainerOfImplBase::<
-            vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
-            vector<T, allocator<T>>,
-            ContainerDictionary<vector<T, allocator<T>>>,
-            optional_2<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_move_base<
-                    DictionaryEntry<vector<T, allocator<T>>>,
-                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >::init_4(ret, this, prng)
+            string,
+            InnerDomain,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::init(ret, this, prng)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy> Init<list::list<tuple<T>, allocator<tuple<T>>>>
-    for SequenceContainerOfImplBase<
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseI32 as domain_base::Init<vector<i32, allocator<i32>>>: init(ret: *mut vector<i32, allocator<i32>>, this: *mut Self, prng: BitGenRef) = Self::init);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseU16 as domain_base::Init<vector<u16, allocator<u16>>>: init(ret: *mut vector<u16, allocator<u16>>, this: *mut Self, prng: BitGenRef) = Self::init);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseU8 as domain_base::Init<vector<u8, allocator<u8>>>: init(ret: *mut vector<u8, allocator<u8>>, this: *mut Self, prng: BitGenRef) = Self::init_u8);
+
+#[cfg(feature = "unittests")]
+impl<U: Copy, T: Copy, InnerDomain: Copy> domain_base::Init<list<U, allocator<U>>>
+    for SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>
 where
     optional_2<
-        list::list<tuple<T>, allocator<tuple<T>>>,
-        __optional_move_base<
-            list::list<tuple<T>, allocator<tuple<T>>>,
-            __optional_destruct_base<list::list<tuple<T>, allocator<tuple<T>>>>,
-        >,
+        list<U, allocator<U>>,
+        __optional_move_base<list<U, allocator<U>>, __optional_destruct_base<list<U, allocator<U>>>>,
     >: rt::Destroy,
-    list::list<tuple<T>, allocator<tuple<T>>>: rt::Destroy
-        + json_parser::ConstructCopy<
-            *const list::list<tuple<T>, allocator<tuple<T>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        > + Insert<tuple<T>>,
-    vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
-    __split_buffer<list::list<tuple<T>, allocator<tuple<T>>>>: rt::Destroy,
-    MapImpl<V, W, U, T, vector<U, allocator<U>>>:
-        aggregate_of_impl::Init<tuple<T>> + aggregate_of_impl::ValidateCorpusValue<tuple<T>, (), (), (), (), ()>,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >: FromValue<list::list<tuple<T>, allocator<tuple<T>>>, vector<U, allocator<U>>>,
+    list<U, allocator<U>>: rt::Destroy
+        + memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>
+        + Insert<U>,
     DomainBase<
-        SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        vector<U, allocator<U>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >: ReportBadSeedAndExit<vector<U, allocator<U>>>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>, *const __policy_storage),
-    >: Assign,
+        SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
+        vector<T, allocator<T>>,
+        list<U, allocator<U>>,
+    >: MaybeGetRandomSeed<U>,
+    InnerDomain: aggregate_of_impl::Init<U>,
 {
     #[inline(always)]
-    unsafe fn init(ret: *mut list::list<tuple<T>, allocator<tuple<T>>>, this: *mut Self, prng: BitGenRef) {
-        <SequenceContainerOfImplBase<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::init(ret, this, prng)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Init<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>
-    for SequenceContainerOfImplBase<
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >
-where
-    optional_2<
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        __optional_move_base<
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            __optional_destruct_base<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>,
-        >,
-    >: rt::Destroy,
-    list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>: rt::Destroy
-        + json_parser::ConstructCopy<
-            *const list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        > + Insert<tuple_2<T, U>>,
-    vector<vector<V, allocator<V>>, allocator<vector<V, allocator<V>>>>: rt::Destroy,
-    __split_buffer<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>: rt::Destroy,
-    AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>: aggregate_of_impl::Init<tuple_2<T, U>>
-        + aggregate_of_impl::ValidateCorpusValue<tuple_2<T, U>, (), (), (), (), ()>,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >,
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >: FromValue<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>, vector<V, allocator<V>>>,
-    DomainBase<
-        SequenceContainerOfImpl<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >,
-        vector<V, allocator<V>>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >: ReportBadSeedAndExit<vector<V, allocator<V>>>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<V, allocator<V>>, allocator<vector<V, allocator<V>>>>, *const __policy_storage),
-    >: Assign,
-{
-    #[inline(always)]
-    unsafe fn init(ret: *mut list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>, this: *mut Self, prng: BitGenRef) {
-        <SequenceContainerOfImplBase<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >>::init(ret, this, prng)
-    }
-}
-
-impl Init<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType> for SequenceContainerOfImplBaseOpKind {
-    #[inline(always)]
-    unsafe fn init(
-        ret: *mut ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-        this: *mut Self,
-        prng: BitGenRef,
-    ) {
-        SequenceContainerOfImplBaseOpKind::init(ret, this, prng)
-    }
-}
-
-impl Init<ListElementOfImplCorpusTypeAllocator> for SequenceContainerOfImplBaseSyntheticModuleKind {
-    #[inline(always)]
-    unsafe fn init(ret: *mut ListElementOfImplCorpusTypeAllocator, this: *mut Self, prng: BitGenRef) {
-        SequenceContainerOfImplBaseSyntheticModuleKind::init(ret, this, prng)
-    }
-}
-
-pub trait InitWithTraversalCtx<T, U, V>: Sized {
-    unsafe fn init_with_traversal_ctx(ret: *mut T, this: *mut Self, prng: BitGenRef, ctx: *mut U);
-}
-
-impl InitWithTraversalCtx<StatusOr<basic_string<i8>>, InitTraversalContext<SequenceContainerOfImplI8ArbitraryImpl>, ()>
-    for SequenceContainerOfImplBaseI8CharTraits
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<basic_string<i8>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplI8ArbitraryImpl>,
-    ) {
-        SequenceContainerOfImplBaseI8CharTraits::init_with_traversal_ctx_string(ret, this, prng, ctx)
-    }
-}
-
-impl InitWithTraversalCtx<StatusOr<basic_string<i8>>, InitTraversalContext<SequenceContainerOfImplI8InRangeImpl>, ()>
-    for SequenceContainerOfImplBaseI8Allocator
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<basic_string<i8>>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplI8InRangeImpl>,
-    ) {
-        SequenceContainerOfImplBaseI8Allocator::init_with_traversal_ctx_string(ret, this, prng, ctx)
-    }
-}
-
-impl<T: Copy>
-    InitWithTraversalCtx<
-        StatusOr<ListCopyableAny>,
-        InitTraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>,
-        (),
-    > for SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>
-where
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    InitTraversalContext<Domain<T>>: rt::Destroy,
-    TraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>:
-        FailWithBudgetExceeded,
-    Domain<T>: aggregate_of_impl::FromValue<CopyableAny, OptionalMoveBaseCopyableAny, T, (), (), (), (), ()>
-        + aggregate_of_impl::ValidateCorpusValue<CopyableAny, (), (), (), (), ()>
-        + aggregate_of_impl::InitWithTraversalCtx<CopyableAny, (), ()>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: Assign,
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListCopyableAny>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>,
-    ) {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::init_with_traversal_ctx(
-            ret, this, prng, ctx,
+    unsafe fn init(ret: *mut list<U, allocator<U>>, this: *mut Self, prng: BitGenRef) {
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::init(
+            ret, this, prng,
         )
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+pub trait FailWithBudgetExceeded_3: Sized {
+    unsafe fn fail_with_budget_exceeded(this: *mut Self);
+}
+
+pub trait FailWithBudgetExceeded_2: Sized {
+    unsafe fn fail_with_budget_exceeded(this: *mut Self);
+}
+
+pub trait FailWithBudgetExceeded_4: Sized {
+    unsafe fn fail_with_budget_exceeded(this: *mut Self);
+}
+
+pub trait FailWithBudgetExceeded: Sized {
+    unsafe fn fail_with_budget_exceeded(this: *mut Self);
+}
+
+#[cfg(feature = "unittests")]
+impl<InnerDomain: Copy>
     InitWithTraversalCtx<
-        StatusOr<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>,
+        string,
+        StatusOrData<string>,
         InitTraversalContext<
             SequenceContainerOfImpl<
-                vector<V, allocator<V>>,
-                AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-                list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
+                string,
+                InnerDomain,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
         >,
         (),
     >
     for SequenceContainerOfImplBase<
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
+        string,
+        InnerDomain,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
     >
 where
-    vector<vector<V, allocator<V>>, allocator<vector<V, allocator<V>>>>: rt::Destroy,
-    list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>: rt::Destroy
-        + json_parser::ConstructCopy<
-            *const list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        > + Insert<tuple_2<T, U>>,
-    optional_2<
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        __optional_move_base<
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-            __optional_destruct_base<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>,
-        >,
-    >: rt::Destroy,
-    InitTraversalContext<AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>>: rt::Destroy,
-    StatusOr<tuple_2<T, U>>: rt::Destroy,
-    __split_buffer<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>: rt::Destroy,
+    InitTraversalContext<InnerDomain>: rt::Destroy,
     TraversalContext<
         SequenceContainerOfImpl<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
+            string,
+            InnerDomain,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
         >,
-    >: FailWithBudgetExceeded,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >,
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >: FromValue<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>, vector<V, allocator<V>>>,
-    DomainBase<
-        SequenceContainerOfImpl<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >,
-        vector<V, allocator<V>>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >: ReportBadSeedAndExit<vector<V, allocator<V>>>,
-    AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>: aggregate_of_impl::ValidateCorpusValue<tuple_2<T, U>, (), (), (), (), ()>
-        + aggregate_of_impl::InitWithTraversalCtx<tuple_2<T, U>, (), ()>,
-    __policy_func<
-        unsafe fn(*mut vector<vector<V, allocator<V>>, allocator<vector<V, allocator<V>>>>, *const __policy_storage),
-    >: Assign,
+    >: FailWithBudgetExceeded_3,
+    InnerDomain: aggregate_of_impl::Init<i8> + ValidateCorpusValue<i8, (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>,
+        ret: *mut StatusOr<string>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<
             SequenceContainerOfImpl<
-                vector<V, allocator<V>>,
-                AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-                list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
+                string,
+                InnerDomain,
+                string,
+                ContainerDictionary<string>,
+                optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
             >,
         >,
     ) {
-        <SequenceContainerOfImplBase<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >>::init_with_traversal_ctx(ret, this, prng, ctx)
+        SequenceContainerOfImplBase::<
+            string,
+            InnerDomain,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::init_with_traversal_ctx(ret, this, prng, ctx)
     }
 }
 
-impl
+#[cfg(feature = "unittests")]
+impl<T: Copy>
     InitWithTraversalCtx<
-        StatusOr<ListU8TupleListTupleAllocator>,
-        InitTraversalContext<SequenceContainerOfImplSourceModuleSpec>,
+        list<CopyableAny, allocator<CopyableAny>>,
+        StatusOrData<list<CopyableAny, allocator<CopyableAny>>>,
+        InitTraversalContext<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+        >,
         (),
-    > for SequenceContainerOfImplBaseU8InRangeImpl
+    > for SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>
+where
+    InitTraversalContext<Domain<T>>: rt::Destroy,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    TraversalContext<
+        SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+    >: FailWithBudgetExceeded_2,
+    Domain<T>: InitWithTraversalCtxValue<CopyableAny, (), ()>
+        + FromValue<CopyableAny, T, (), (), (), (), ()>
+        + ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
+    __policy_func<
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::Assign,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListU8TupleListTupleAllocator>,
+        ret: *mut StatusOr<list<CopyableAny, allocator<CopyableAny>>>,
         this: *mut Self,
         prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplSourceModuleSpec>,
+        ctx: *mut InitTraversalContext<
+            SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>,
+        >,
     ) {
-        SequenceContainerOfImplBaseU8InRangeImpl::init_with_traversal_ctx(ret, this, prng, ctx)
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>>::init_with_traversal_ctx(ret, this, prng, ctx)
     }
 }
 
-impl
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseDriverActionSpec as InitWithTraversalCtx<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>, StatusOrData<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>, InitTraversalContext<SequenceContainerOfImplDriverActionSpec>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplDriverActionSpec>) = Self::init_with_traversal_ctx);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseEdgeSpec as InitWithTraversalCtx<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>, StatusOrData<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>, InitTraversalContext<SequenceContainerOfImplEdgeSpec>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplEdgeSpec>) = Self::init_with_traversal_ctx);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseU8InRangeImpl as InitWithTraversalCtx<list<TupleU8ListU8, allocator<TupleU8ListU8>>, StatusOrData<list<TupleU8ListU8, allocator<TupleU8ListU8>>>, InitTraversalContext<SequenceContainerOfImplSourceModuleSpec>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleU8ListU8, allocator<TupleU8ListU8>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplSourceModuleSpec>) = Self::init_with_traversal_ctx);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseOpKind as InitWithTraversalCtx<ListElementOfImplCorpusType, StatusOrData<ListElementOfImplCorpusType>, InitTraversalContext<SequenceContainerOfImplStmtSpec>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<ListElementOfImplCorpusType>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplStmtSpec>) = Self::init_with_traversal_ctx);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseFieldType as InitWithTraversalCtx<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>, StatusOrData<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>, InitTraversalContext<SequenceContainerOfImplFieldType>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplFieldType>) = Self::init_with_traversal_ctx);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, InnerDomain: Copy, U: Copy>
     InitWithTraversalCtx<
-        StatusOr<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType>,
-        InitTraversalContext<SequenceContainerOfImplStmtSpec>,
-        (),
-    > for SequenceContainerOfImplBaseOpKind
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplStmtSpec>,
-    ) {
-        SequenceContainerOfImplBaseOpKind::init_with_traversal_ctx(ret, this, prng, ctx)
-    }
-}
-
-impl InitWithTraversalCtx<StatusOr<VectorI32Allocator>, InitTraversalContext<SequenceContainerOfImplI32>, ()>
-    for SequenceContainerOfImplBaseI32
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<VectorI32Allocator>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplI32>,
-    ) {
-        SequenceContainerOfImplBaseI32::init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context::<
-            StatusOrData<i32>,
-        >(ret, this, prng, ctx)
-    }
-}
-
-impl<T: Copy, U: Copy>
-    InitWithTraversalCtx<
-        StatusOr<vector<T, allocator<T>>>,
+        vector<T, allocator<T>>,
+        StatusOrData<vector<T, allocator<T>>>,
         InitTraversalContext<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
+                InnerDomain,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
                 optional_2<
@@ -8873,7 +7469,7 @@ impl<T: Copy, U: Copy>
     >
     for SequenceContainerOfImplBase<
         vector<T, allocator<T>>,
-        ArbitraryImpl<T>,
+        InnerDomain,
         vector<T, allocator<T>>,
         ContainerDictionary<vector<T, allocator<T>>>,
         optional_2<
@@ -8885,21 +7481,19 @@ impl<T: Copy, U: Copy>
         >,
     >
 where
-    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
-    __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+    vector<T, allocator<T>>: rt::Destroy + InsertWithPosition<T>,
     optional_2<
         vector<T, allocator<T>>,
         __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-    >: rt::Destroy,
-    vector<T, allocator<T>>: rt::Destroy
-        + json_parser::ConstructCopy<*const vector<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-        + crate::lib::vector::Insert<T>,
-    InitTraversalContext<ArbitraryImpl<T>>: rt::Destroy,
-    StatusOr<T, U>: rt::Destroy + Ok + statusor::Status,
+    >: rt::Destroy + NewWithV<vector<T, allocator<T>>, *mut vector<T, allocator<T>>>,
+    InitTraversalContext<InnerDomain>: rt::Destroy,
+    StatusOr<T, U>: rt::Destroy + Ok + aggregate_of_impl::Status,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
     TraversalContext<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
+            InnerDomain,
             vector<T, allocator<T>>,
             ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
@@ -8910,11 +7504,40 @@ where
                 >,
             >,
         >,
-    >: FailWithBudgetExceeded_3,
+    >: FailWithBudgetExceeded_4,
+    DomainBase<InnerDomain, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>:
+        InitWithTraversalCtx<T, U, InitTraversalContext<InnerDomain>, ()>,
+    OperatorBase<T>: Deref<T>,
+    ContainerOfImplBase<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            InnerDomain,
+            vector<T, allocator<T>>,
+            ContainerDictionary<vector<T, allocator<T>>>,
+            optional_2<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
+        vector<T, allocator<T>>,
+        InnerDomain,
+        vector<T, allocator<T>>,
+        ContainerDictionary<vector<T, allocator<T>>>,
+        optional_2<
+            DictionaryEntry<vector<T, allocator<T>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
+        >,
+    >: domain_base::FromValueWithValue<vector<T, allocator<T>>>,
     DomainBase<
         SequenceContainerOfImpl<
             vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
+            InnerDomain,
             vector<T, allocator<T>>,
             ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
@@ -8930,12 +7553,10 @@ where
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
         vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
     >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+    InnerDomain: ValidateCorpusValue<T, (), (), (), (), ()>,
     __policy_func<
         unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: Assign,
-    DomainBase<ArbitraryImpl<T>, T, T, vector<T, allocator<T>>, vector<T, allocator<T>>>:
-        InitWithTraversalCtx<StatusOr<T, U>, InitTraversalContext<ArbitraryImpl<T>>, ()>,
-    OperatorBase<T>: statusor_internal::Deref<T>,
+    >: functional::Assign,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
@@ -8945,7 +7566,7 @@ where
         ctx: *mut InitTraversalContext<
             SequenceContainerOfImpl<
                 vector<T, allocator<T>>,
-                ArbitraryImpl<T>,
+                InnerDomain,
                 vector<T, allocator<T>>,
                 ContainerDictionary<vector<T, allocator<T>>>,
                 optional_2<
@@ -8960,7 +7581,7 @@ where
     ) {
         SequenceContainerOfImplBase::<
             vector<T, allocator<T>>,
-            ArbitraryImpl<T>,
+            InnerDomain,
             vector<T, allocator<T>>,
             ContainerDictionary<vector<T, allocator<T>>>,
             optional_2<
@@ -8970,566 +7591,507 @@ where
                     __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
                 >,
             >,
-        >::init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context::<U>(
-            ret, this, prng, ctx
-        )
+        >::init_with_traversal_ctx::<U>(ret, this, prng, ctx)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
+#[cfg(feature = "unittests")]
+impl<T: Copy>
     InitWithTraversalCtx<
-        StatusOr<list::list<tuple<T>, allocator<tuple<T>>>>,
+        list<TupleI8, allocator<TupleI8>>,
+        StatusOrData<list<TupleI8, allocator<TupleI8>>>,
         InitTraversalContext<
             SequenceContainerOfImpl<
-                vector<U, allocator<U>>,
-                MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-                list::list<tuple<T>, allocator<tuple<T>>>,
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
             >,
         >,
-        X,
+        (),
     >
     for SequenceContainerOfImplBase<
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8, allocator<TupleI8>>,
     >
 where
-    vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>: rt::Destroy,
-    list::list<tuple<T>, allocator<tuple<T>>>: rt::Destroy
-        + json_parser::ConstructCopy<
-            *const list::list<tuple<T>, allocator<tuple<T>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        > + Insert<tuple<T>>,
-    optional_2<
-        list::list<tuple<T>, allocator<tuple<T>>>,
-        __optional_move_base<
-            list::list<tuple<T>, allocator<tuple<T>>>,
-            __optional_destruct_base<list::list<tuple<T>, allocator<tuple<T>>>>,
+    InitTraversalContext<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
         >,
     >: rt::Destroy,
-    InitTraversalContext<MapImpl<V, W, U, T, vector<U, allocator<U>>>>: rt::Destroy,
-    StatusOr<tuple<T>, X>: rt::Destroy + Ok + statusor::Status,
-    __split_buffer<list::list<tuple<T>, allocator<tuple<T>>>>: rt::Destroy,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    vector<T, allocator<T>>: rt::Destroy,
     TraversalContext<
         SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
         >,
-    >: FailWithBudgetExceeded_2,
-    ContainerOfImplBase<
-        SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >,
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >: FromValue<list::list<tuple<T>, allocator<tuple<T>>>, vector<U, allocator<U>>>,
+    >: FailWithBudgetExceeded,
     DomainBase<
         SequenceContainerOfImpl<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8, allocator<TupleI8>>,
         >,
-        vector<U, allocator<U>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >: ReportBadSeedAndExit<vector<U, allocator<U>>>,
-    MapImpl<V, W, U, T, vector<U, allocator<U>>>: aggregate_of_impl::ValidateCorpusValue<tuple<T>, (), (), (), (), ()>,
+        vector<T, allocator<T>>,
+        list<TupleI8, allocator<TupleI8>>,
+    >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+    MapImpl<
+        ArbitraryBytesClosure<T>,
+        InRangeImpl<i8>,
+        T,
+        TupleI8,
+        TupleInRangeImpl<InRangeImpl<i8>>,
+        vector<T, allocator<T>>,
+    >: ValidateCorpusValue<TupleI8, (), (), (), (), ()>,
     __policy_func<
-        unsafe fn(*mut vector<vector<U, allocator<U>>, allocator<vector<U, allocator<U>>>>, *const __policy_storage),
-    >: Assign,
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::Assign,
     DomainBase<
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        U,
-        tuple<T>,
-        vector<tuple<T>, allocator<tuple<T>>>,
-        vector<U, allocator<U>>,
-    >: InitWithTraversalCtx<
-            StatusOr<tuple<T>, X>,
-            InitTraversalContext<MapImpl<V, W, U, T, vector<U, allocator<U>>>>,
-            (),
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            InRangeImpl<i8>,
+            T,
+            TupleI8,
+            TupleInRangeImpl<InRangeImpl<i8>>,
+            vector<T, allocator<T>>,
         >,
-    OperatorBase<tuple<T>>: statusor_internal::Deref<tuple<T>>,
+        T,
+        TupleI8,
+        vector<TupleI8, allocator<TupleI8>>,
+        vector<T, allocator<T>>,
+    >: ReportBadSeedAndExit<T>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Assign,
 {
     #[inline(always)]
     unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<list::list<tuple<T>, allocator<tuple<T>>>>,
+        ret: *mut StatusOr<list<TupleI8, allocator<TupleI8>>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<
             SequenceContainerOfImpl<
-                vector<U, allocator<U>>,
-                MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-                list::list<tuple<T>, allocator<tuple<T>>>,
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    InRangeImpl<i8>,
+                    T,
+                    TupleI8,
+                    TupleInRangeImpl<InRangeImpl<i8>>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8, allocator<TupleI8>>,
             >,
         >,
     ) {
         <SequenceContainerOfImplBase<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context_2::<
-            StatusOr<tuple<T>, X>,
-            tuple<T>,
-            vector<tuple<T>, allocator<tuple<T>>>,
-        >(ret, this, prng, ctx)
-    }
-}
-
-impl
-    InitWithTraversalCtx<
-        StatusOr<ListElementOfImplCorpusTypeAllocator>,
-        InitTraversalContext<SequenceContainerOfImplSyntheticModuleKind>,
-        (),
-    > for SequenceContainerOfImplBaseSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListElementOfImplCorpusTypeAllocator>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplSyntheticModuleKind>,
-    ) {
-        SequenceContainerOfImplBaseSyntheticModuleKind::init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context_2::<StatusOr<usize>, ElementOfImplCorpusType, VectorElementOfImplCorpusTypeAllocator>(ret, this, prng, ctx)
-    }
-}
-
-impl InitWithTraversalCtx<StatusOr<ListTuple>, InitTraversalContext<SequenceContainerOfImplRecursionGroup>, ()>
-    for SequenceContainerOfImplBaseRecursionGroup
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListTuple>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplRecursionGroup>,
-    ) {
-        SequenceContainerOfImplBaseRecursionGroup::init_with_traversal_ctx_vector_sequence_container_of_impl_init_traversal_context_2::<StatusOrList, VariantTupleListTupleVariantTupleListTuple, VectorTupleVariantTupleListTupleVariantAllocatorList>(ret, this, prng, ctx)
-    }
-}
-
-impl
-    InitWithTraversalCtx<
-        StatusOr<ListVariant>,
-        InitTraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-        (),
-    > for SequenceContainerOfImplBaseSubType
-{
-    #[inline(always)]
-    unsafe fn init_with_traversal_ctx(
-        ret: *mut StatusOr<ListVariant>,
-        this: *mut Self,
-        prng: BitGenRef,
-        ctx: *mut InitTraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>,
-    ) {
-        SequenceContainerOfImplBaseSubType::init_with_traversal_ctx_sub_type(ret, this, prng, ctx)
-    }
-}
-
-pub trait GrowOne<T>: Sized {
-    unsafe fn grow_one(this: *mut Self, val: *mut T, prng: BitGenRef);
-}
-
-impl<T: Copy> GrowOne<ListCopyableAny>
-    for SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>
-where
-    Domain<T>: domain_core::Init<CopyableAny, (), ()>,
-{
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut ListCopyableAny, prng: BitGenRef) {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::grow_one_2::<CopyableAny>(
-            this, val, prng,
-        )
-    }
-}
-
-impl GrowOne<ListU8TupleListTupleAllocator> for SequenceContainerOfImplBaseU8InRangeImpl {
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut ListU8TupleListTupleAllocator, prng: BitGenRef) {
-        SequenceContainerOfImplBaseU8InRangeImpl::grow_one_2::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>(
-            this, val, prng,
-        )
-    }
-}
-
-impl GrowOne<ListTuple> for SequenceContainerOfImplBaseRecursionGroup {
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut ListTuple, prng: BitGenRef) {
-        SequenceContainerOfImplBaseRecursionGroup::grow_one_2::<VariantTupleListTupleVariantTupleListTuple>(
-            this, val, prng,
-        )
-    }
-}
-
-impl GrowOne<ListVariant> for SequenceContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut ListVariant, prng: BitGenRef) {
-        SequenceContainerOfImplBaseSubType::grow_one_2::<TupleBoolElementOfImplCorpusType>(this, val, prng)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy> GrowOne<list::list<tuple<T>, allocator<tuple<T>>>>
-    for SequenceContainerOfImplBase<
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    list::list<tuple<T>, allocator<tuple<T>>>: Insert<tuple<T>>,
-    MapImpl<V, W, U, T, vector<U, allocator<U>>>: aggregate_of_impl::Init<tuple<T>>,
-{
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut list::list<tuple<T>, allocator<tuple<T>>>, prng: BitGenRef) {
-        <SequenceContainerOfImplBase<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::grow_one(this, val, prng)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> GrowOne<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>>
-    for SequenceContainerOfImplBase<
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >
-where
-    list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>: Insert<tuple_2<T, U>>,
-    AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>: aggregate_of_impl::Init<tuple_2<T, U>>,
-{
-    #[inline(always)]
-    unsafe fn grow_one(
-        this: *mut Self,
-        val: *mut list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        prng: BitGenRef,
-    ) {
-        <SequenceContainerOfImplBase<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >>::grow_one(this, val, prng)
-    }
-}
-
-impl GrowOne<ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType> for SequenceContainerOfImplBaseOpKind {
-    #[inline(always)]
-    unsafe fn grow_one(
-        this: *mut Self,
-        val: *mut ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-        prng: BitGenRef,
-    ) {
-        SequenceContainerOfImplBaseOpKind::grow_one(this, val, prng)
-    }
-}
-
-impl GrowOne<ListElementOfImplCorpusTypeAllocator> for SequenceContainerOfImplBaseSyntheticModuleKind {
-    #[inline(always)]
-    unsafe fn grow_one(this: *mut Self, val: *mut ListElementOfImplCorpusTypeAllocator, prng: BitGenRef) {
-        SequenceContainerOfImplBaseSyntheticModuleKind::grow_one(this, val, prng)
-    }
-}
-
-pub trait MutateElement<T, U>: Sized {
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut T,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<U>,
-    );
-}
-
-impl MutateElement<ListCopyableAny, CopyableAny> for SequenceContainerOfImplBaseValue {
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListCopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<CopyableAny>,
-    ) {
-        SequenceContainerOfImplBaseValue::mutate_element::<CopyableAny, (), ()>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy> MutateElement<list::list<tuple<T>, allocator<tuple<T>>>, tuple<T>>
-    for SequenceContainerOfImplBase<
-        vector<U, allocator<U>>,
-        MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-        list::list<tuple<T>, allocator<tuple<T>>>,
-    >
-where
-    MapImplMutateClosure<V, W, U, T, vector<U, allocator<U>>>: ApplyIndex_4,
-{
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut list::list<tuple<T>, allocator<tuple<T>>>,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<tuple<T>>,
-    ) {
-        <SequenceContainerOfImplBase<
-            vector<U, allocator<U>>,
-            MapImpl<V, W, U, T, vector<U, allocator<U>>>,
-            list::list<tuple<T>, allocator<tuple<T>>>,
-        >>::mutate_element::<tuple<T>, (), ()>(this, p1, prng, metadata, only_shrink, it)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    MutateElement<list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>, tuple_2<T, U>>
-    for SequenceContainerOfImplBase<
-        vector<V, allocator<V>>,
-        AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-        list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-    >
-where
-    SwitchClosure<2, AggregateOfImplMutateClosure<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>>:
-        aggregate_of_impl::Call<
-                *const Option<
-                    unsafe fn(
-                        *mut AggregateOfImplMutateClosure<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-                    ),
-                >,
-                (),
-                (),
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                InRangeImpl<i8>,
+                T,
+                TupleI8,
+                TupleInRangeImpl<InRangeImpl<i8>>,
+                vector<T, allocator<T>>,
             >,
+            list<TupleI8, allocator<TupleI8>>,
+        >>::init_with_traversal_ctx_bit_gen_ref::<StatusOrData_2<TupleI8>>(ret, this, prng, ctx)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    InitWithTraversalCtx<
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+        StatusOrData<list<TupleI8Variant, allocator<TupleI8Variant>>>,
+        InitTraversalContext<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+        >,
+        (),
+    >
+    for SequenceContainerOfImplBase<
+        vector<T, allocator<T>>,
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+    >
+where
+    InitTraversalContext<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+    >: rt::Destroy,
+    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>: rt::Destroy,
+    vector<T, allocator<T>>: rt::Destroy,
+    TraversalContext<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >,
+    >: FailWithBudgetExceeded,
+    DomainBase<
+        SequenceContainerOfImpl<
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >,
+        vector<T, allocator<T>>,
+        list<TupleI8Variant, allocator<TupleI8Variant>>,
+    >: ReportBadSeedAndExit<vector<T, allocator<T>>>,
+    MapImpl<
+        ArbitraryBytesClosure<T>,
+        OneOfImplI8,
+        T,
+        TupleI8Variant,
+        TupleOneOfImpl<OneOfImplI8>,
+        vector<T, allocator<T>>,
+    >: ValidateCorpusValue<TupleI8Variant, (), (), (), (), ()>,
+    __policy_func<
+        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
+    >: functional::Assign,
+    DomainBase<
+        MapImpl<
+            ArbitraryBytesClosure<T>,
+            OneOfImplI8,
+            T,
+            TupleI8Variant,
+            TupleOneOfImpl<OneOfImplI8>,
+            vector<T, allocator<T>>,
+        >,
+        T,
+        TupleI8Variant,
+        vector<TupleI8Variant, allocator<TupleI8Variant>>,
+        vector<T, allocator<T>>,
+    >: ReportBadSeedAndExit<T>,
+    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Assign,
 {
     #[inline(always)]
-    unsafe fn mutate_element(
+    unsafe fn init_with_traversal_ctx(
+        ret: *mut StatusOr<list<TupleI8Variant, allocator<TupleI8Variant>>>,
         this: *mut Self,
-        p1: *mut list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
         prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<tuple_2<T, U>>,
+        ctx: *mut InitTraversalContext<
+            SequenceContainerOfImpl<
+                vector<T, allocator<T>>,
+                MapImpl<
+                    ArbitraryBytesClosure<T>,
+                    OneOfImplI8,
+                    T,
+                    TupleI8Variant,
+                    TupleOneOfImpl<OneOfImplI8>,
+                    vector<T, allocator<T>>,
+                >,
+                list<TupleI8Variant, allocator<TupleI8Variant>>,
+            >,
+        >,
     ) {
         <SequenceContainerOfImplBase<
-            vector<V, allocator<V>>,
-            AggregateOfImpl<V, { RequireCustomCorpusType::Yes as i32 }, W, X, T, U>,
-            list::list<tuple_2<T, U>, allocator<tuple_2<T, U>>>,
-        >>::mutate_element::<tuple_2<T, U>, (), ()>(this, p1, prng, metadata, only_shrink, it)
+            vector<T, allocator<T>>,
+            MapImpl<
+                ArbitraryBytesClosure<T>,
+                OneOfImplI8,
+                T,
+                TupleI8Variant,
+                TupleOneOfImpl<OneOfImplI8>,
+                vector<T, allocator<T>>,
+            >,
+            list<TupleI8Variant, allocator<TupleI8Variant>>,
+        >>::init_with_traversal_ctx_bit_gen_ref::<StatusOrData<TupleI8Variant>>(ret, this, prng, ctx)
     }
 }
 
-impl MutateElement<ListU8TupleListTupleAllocator, TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>
-    for SequenceContainerOfImplBaseU8InRangeImpl
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSyntheticModuleKind as InitWithTraversalCtx<list<ElementOfImplCorpusType, allocator<usize>>, StatusOrData<list<ElementOfImplCorpusType, allocator<usize>>>, InitTraversalContext<SequenceContainerOfImplSyntheticModuleKind>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<ElementOfImplCorpusType, allocator<usize>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplSyntheticModuleKind>) = Self::init_with_traversal_ctx_bit_gen_ref::<StatusOrData<usize>>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseRecursionGroup as InitWithTraversalCtx<list<VariantVariant, allocator<VariantVariant>>, StatusOrData<list<VariantVariant, allocator<VariantVariant>>>, InitTraversalContext<SequenceContainerOfImplRecursionGroup>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<VariantVariant, allocator<VariantVariant>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplRecursionGroup>) = Self::init_with_traversal_ctx_bit_gen_ref::<StatusOrData<VariantVariant>>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseConstructorOfClosure as InitWithTraversalCtx<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>, StatusOrData<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, InitTraversalContext<SequenceContainerOfImplConstructorOfClosureValType>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplConstructorOfClosureValType>) = Self::init_with_traversal_ctx_bit_gen_ref::<StatusOrData<TupleElementOfImplCorpusTypeVariant>>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSubType as InitWithTraversalCtx<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, StatusOrData<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>, InitTraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>, ()>: init_with_traversal_ctx(ret: *mut StatusOr<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>, this: *mut Self, prng: BitGenRef, ctx: *mut InitTraversalContext<SequenceContainerOfImplConstructorOfClosureSubType>) = Self::init_with_traversal_ctx_sub_type);
+
+#[cfg(feature = "unittests")]
+pub trait CountNumberOfFields: Sized {
+    unsafe fn count_number_of_fields(this: *mut Self, corpus_value: *mut CopyableAny) -> usize;
+}
+
+#[cfg(feature = "unittests")]
+pub trait MutateSelectedField: Sized {
+    unsafe fn mutate_selected_field(
+        this: *mut Self,
+        corpus_value: *mut CopyableAny,
+        prng: BitGenRef,
+        metadata: *const MutationMetadata,
+        only_shrink: bool,
+        selected_field_index: usize,
+    ) -> usize;
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> GrowOne<CopyableAny>
+    for SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>
+where
+    Domain<T>: Init<CopyableAny, (), ()>,
+{
+    #[inline(always)]
+    unsafe fn grow_one(this: *mut Self, val: *mut list<CopyableAny, allocator<CopyableAny>>, prng: BitGenRef) {
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>>::grow_one_2(this, val, prng)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseU8InRangeImpl as GrowOne<TupleU8ListU8>: grow_one(this: *mut Self, val: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, prng: BitGenRef) = Self::grow_one_2);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseRecursionGroup as GrowOne<VariantVariant>: grow_one(this: *mut Self, val: *mut list<VariantVariant, allocator<VariantVariant>>, prng: BitGenRef) = Self::grow_one_2);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSubType as GrowOne<TupleElementOfImplCorpusTypeVariantList>: grow_one(this: *mut Self, val: *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, prng: BitGenRef) = Self::grow_one_2);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> GrowOne<T>
+    for SequenceContainerOfImplBase<
+        vector<U, allocator<U>>,
+        MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+        list<T, allocator<T>>,
+    >
+where
+    list<T, allocator<T>>: Insert<T>,
+    MapImpl<V, W, U, T, X, vector<U, allocator<U>>>: aggregate_of_impl::Init<T>,
+{
+    #[inline(always)]
+    unsafe fn grow_one(this: *mut Self, val: *mut list<T, allocator<T>>, prng: BitGenRef) {
+        <SequenceContainerOfImplBase<
+            vector<U, allocator<U>>,
+            MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+            list<T, allocator<T>>,
+        >>::grow_one(this, val, prng)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> GrowOne<T>
+    for SequenceContainerOfImplBase<
+        vector<U, allocator<U>>,
+        AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+        list<T, allocator<T>>,
+    >
+where
+    list<T, allocator<T>>: Insert<T>,
+    AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>: aggregate_of_impl::Init<T>,
+{
+    #[inline(always)]
+    unsafe fn grow_one(this: *mut Self, val: *mut list<T, allocator<T>>, prng: BitGenRef) {
+        <SequenceContainerOfImplBase<
+            vector<U, allocator<U>>,
+            AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+            list<T, allocator<T>>,
+        >>::grow_one(this, val, prng)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseOpKind as GrowOne<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>: grow_one(this: *mut Self, val: *mut ListElementOfImplCorpusType, prng: BitGenRef) = Self::grow_one);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSyntheticModuleKind as GrowOne<ElementOfImplCorpusType>: grow_one(this: *mut Self, val: *mut list<ElementOfImplCorpusType, allocator<usize>>, prng: BitGenRef) = Self::grow_one);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseValue as MutateElement<CopyableAny, (), ()>: mutate_element(this: *mut Self, p1: *mut list<CopyableAny, allocator<CopyableAny>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<CopyableAny>) = Self::mutate_element::<(), (), (), ()>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> MutateElement<T, (), ()>
+    for SequenceContainerOfImplBase<
+        vector<U, allocator<U>>,
+        MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+        list<T, allocator<T>>,
+    >
+where
+    MapImpl<V, W, U, T, X, vector<U, allocator<U>>>: Mutate<T, (), (), (), (), false>,
 {
     #[inline(always)]
     unsafe fn mutate_element(
         this: *mut Self,
-        p1: *mut ListU8TupleListTupleAllocator,
+        p1: *mut list<T, allocator<T>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
-        it: __list_iterator<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8>,
+        it: __list_iterator<T>,
     ) {
-        SequenceContainerOfImplBaseU8InRangeImpl::mutate_element::<
-            TupleElementOfImplCorpusTypeElementOfImplCorpusTypeTupleU8,
+        <SequenceContainerOfImplBase<
+            vector<U, allocator<U>>,
+            MapImpl<V, W, U, T, X, vector<U, allocator<U>>>,
+            list<T, allocator<T>>,
+        >>::mutate_element::<(), (), (), ()>(this, p1, prng, metadata, only_shrink, it)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy> MutateElement<T, Y, Z>
+    for SequenceContainerOfImplBase<
+        vector<U, allocator<U>>,
+        AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+        list<T, allocator<T>>,
+    >
+where
+    *mut T: BindAggregateI32<Y, Z>,
+    SwitchClosure<
+        2,
+        AggregateOfImplMutateClosure<
+            AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+            tuple_2<*mut Y, *mut Z>,
+        >,
+    >: CallWithI<
+            *const Option<
+                unsafe fn(
+                    *mut AggregateOfImplMutateClosure<
+                        AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+                        tuple_2<*mut Y, *mut Z>,
+                    >,
+                ),
+            >,
             (),
             (),
-        >(this, p1, prng, metadata, only_shrink, it)
-    }
-}
-
-impl
-    MutateElement<
-        ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
-        TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2,
-    > for SequenceContainerOfImplBaseOpKind
+            (),
+            (),
+            (),
+        >,
 {
     #[inline(always)]
     unsafe fn mutate_element(
         this: *mut Self,
-        p1: *mut ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
+        p1: *mut list<T, allocator<T>>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
-        it: __list_iterator<TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2>,
+        it: __list_iterator<T>,
     ) {
-        SequenceContainerOfImplBaseOpKind::mutate_element::<
-            TupleElementOfImplCorpusTypeU8ElementOfImplCorpusType_2,
-            ElementOfImplCorpusType,
-            u8,
-        >(this, p1, prng, metadata, only_shrink, it)
+        <SequenceContainerOfImplBase<
+            vector<U, allocator<U>>,
+            AggregateOfImpl<U, { RequireCustomCorpusType::Yes as i32 }, V, W, T, X>,
+            list<T, allocator<T>>,
+        >>::mutate_element::<Y, Z, (), ()>(this, p1, prng, metadata, only_shrink, it)
     }
 }
 
-impl MutateElement<ListElementOfImplCorpusTypeAllocator, ElementOfImplCorpusType>
-    for SequenceContainerOfImplBaseSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListElementOfImplCorpusTypeAllocator,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<ElementOfImplCorpusType>,
-    ) {
-        SequenceContainerOfImplBaseSyntheticModuleKind::mutate_element::<ElementOfImplCorpusType, (), ()>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseU8InRangeImpl as MutateElement<TupleU8ListU8, (), ()>: mutate_element(this: *mut Self, p1: *mut list<TupleU8ListU8, allocator<TupleU8ListU8>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<TupleU8ListU8>) = Self::mutate_element::<(), (), (), ()>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseOpKind as MutateElement<tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>, (), ()>: mutate_element(this: *mut Self, p1: *mut ListElementOfImplCorpusType, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: ListIteratorElementOfImplCorpusType) = Self::mutate_element::<ElementOfImplCorpusType, ElementOfImplCorpusType, ElementOfImplCorpusType, u8>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSyntheticModuleKind as MutateElement<ElementOfImplCorpusType, (), ()>: mutate_element(this: *mut Self, p1: *mut list<ElementOfImplCorpusType, allocator<usize>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<ElementOfImplCorpusType>) = Self::mutate_element::<(), (), (), ()>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseRecursionGroup as MutateElement<VariantVariant, (), ()>: mutate_element(this: *mut Self, p1: *mut list<VariantVariant, allocator<VariantVariant>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<VariantVariant>) = Self::mutate_element::<(), (), (), ()>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseSubType as MutateElement<TupleElementOfImplCorpusTypeVariantList, (), ()>: mutate_element(this: *mut Self, p1: *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<TupleElementOfImplCorpusTypeVariantList>) = Self::mutate_element::<(), (), (), ()>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseFuzzBinopOp as MutateElement<CopyableAny, (), ()>: mutate_element(this: *mut Self, p1: *mut list<CopyableAny, allocator<CopyableAny>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<CopyableAny>) = Self::mutate_element_copyable_any::<MapImplI32InRangeImpl>);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplBaseModule as MutateElement<CopyableAny, (), ()>: mutate_element(this: *mut Self, p1: *mut list<CopyableAny, allocator<CopyableAny>>, prng: BitGenRef, metadata: *const MutationMetadata, only_shrink: bool, it: __list_iterator<CopyableAny>) = Self::mutate_element_copyable_any::<AggregateOfImplRecursionGroup>);
 
-impl MutateElement<ListTuple, VariantTupleListTupleVariantTupleListTuple>
-    for SequenceContainerOfImplBaseRecursionGroup
-{
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListTuple,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<VariantTupleListTupleVariantTupleListTuple>,
-    ) {
-        SequenceContainerOfImplBaseRecursionGroup::mutate_element::<VariantTupleListTupleVariantTupleListTuple, (), ()>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
-
-impl MutateElement<ListVariant, TupleBoolElementOfImplCorpusType> for SequenceContainerOfImplBaseSubType {
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListVariant,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<TupleBoolElementOfImplCorpusType>,
-    ) {
-        SequenceContainerOfImplBaseSubType::mutate_element::<TupleBoolElementOfImplCorpusType, (), ()>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
-
-impl MutateElement<ListCopyableAny, CopyableAny> for SequenceContainerOfImplBaseFuzzBinopOp {
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListCopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<CopyableAny>,
-    ) {
-        SequenceContainerOfImplBaseFuzzBinopOp::mutate_element_copyable_any::<MapImplArbitraryBinopStructureClosure>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
-
-impl MutateElement<ListCopyableAny, CopyableAny> for SequenceContainerOfImplBaseModule {
-    #[inline(always)]
-    unsafe fn mutate_element(
-        this: *mut Self,
-        p1: *mut ListCopyableAny,
-        prng: BitGenRef,
-        metadata: *const MutationMetadata,
-        only_shrink: bool,
-        it: __list_iterator<CopyableAny>,
-    ) {
-        SequenceContainerOfImplBaseModule::mutate_element_copyable_any::<AggregateOfImplRecursionGroup>(
-            this,
-            p1,
-            prng,
-            metadata,
-            only_shrink,
-            it,
-        )
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SequenceContainerOfImpl<T, InnerDomain, U, V = bool, W = optional<V>> {
     pub base: SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplI8ArbitraryImpl = SequenceContainerOfImpl<
-    basic_string<i8>,
+    string,
     ArbitraryImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
 >;
 
-impl SequenceContainerOfImplI8ArbitraryImpl {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        SequenceContainerOfImplBaseI8CharTraits::construct(this as *mut SequenceContainerOfImplBaseI8CharTraits);
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> SequenceContainerOfImpl<T, InnerDomain, U, V, W> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: ConstructCopy,
     {
         SequenceContainerOfImplBase::<T, InnerDomain, U, V, W>::construct_copy(
             this as *mut SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
-            p1 as *const SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
+            other as *const SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
         );
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: ConstructMove,
     {
         SequenceContainerOfImplBase::<T, InnerDomain, U, V, W>::construct_move(
             this as *mut SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
-            p1 as *mut SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
+            other as *mut SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
         );
     }
 
@@ -9543,11 +8105,12 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> SequenceContainerOfI
         );
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_with_(this: *mut Self, p1: *mut InnerDomain)
     where
         InnerDomain:
-            rt::Destroy + json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+            rt::Destroy + memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
         ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: Construct<InnerDomain>,
     {
         SequenceContainerOfImplBase::<T, InnerDomain, U, V, W>::construct_with_inner(
@@ -9557,20 +8120,26 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> SequenceContainerOfI
     }
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplI8InRangeImpl = SequenceContainerOfImpl<
-    basic_string<i8>,
+    string,
     InRangeImpl<i8>,
-    basic_string<i8>,
-    ContainerDictionary<basic_string<i8>>,
-    OptionalStringDictionaryEntry,
+    string,
+    ContainerDictionary<string>,
+    optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
 >;
 
-pub type SequenceContainerOfImplValue =
-    SequenceContainerOfImpl<VectorValueAllocator, Domain<value::Value>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplValue = SequenceContainerOfImpl<
+    vector<value::Value, allocator<value::Value>>,
+    Domain<value::Value>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-impl<T: Copy> SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny> {
+#[cfg(feature = "unittests")]
+impl<T: Copy> SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>> {
     #[inline]
-    pub unsafe fn construct_move_vector_sequence_container_of_impl_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move_vector_sequence_container_of_impl_move(this: *mut Self, other: *mut Self)
     where
         __policy_func<
             unsafe fn(
@@ -9578,17 +8147,17 @@ impl<T: Copy> SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCo
                 *const __policy_storage,
             ),
         >: NewMove,
-        Domain<T>: json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::construct_move_vector_sequence_container_of_impl_sequence_container_of_impl_base_move(this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>, p1 as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>);
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>>::construct_move_vector_sequence_container_of_impl_sequence_container_of_impl_base_move(this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>, other as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>);
     }
 
     #[inline]
     pub unsafe fn construct_with_domain(this: *mut Self, p1: *mut Domain<T>)
     where
-        DomainModel<Self, vector<T, allocator<T>>>: rt::Destroy + domain_type_erasure::Construct<Self>,
+        DomainModel<Self, vector<T, allocator<T>>>: rt::Destroy + domain_base::Construct<Self>,
         Domain<T>:
-            rt::Destroy + json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+            rt::Destroy + memory_pool::ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
         __policy_func<
             unsafe fn(
                 *mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
@@ -9596,14 +8165,14 @@ impl<T: Copy> SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCo
             ),
         >: New,
     {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::construct_with_inner_domain(
-            this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-            p1,
-        );
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>>::construct_with_inner_domain(this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, Domain<T>, list<CopyableAny, allocator<CopyableAny>>>, p1);
     }
 }
 
-impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U> {
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy, InnerDomain: Copy, U: Copy>
+    SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>
+{
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
@@ -9613,39 +8182,43 @@ impl<T: Copy, InnerDomain: Copy, U: Copy> SequenceContainerOfImpl<vector<T, allo
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        InnerDomain: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        InnerDomain: v8_maybe::Destroy<(), (), (), 0, 0, 0>,
+        __list_imp<U, allocator<U>>: DeleteNode<U>,
     {
-        <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, U>>::destroy_2(
-            this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, U>,
+        <SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>>::destroy_2(
+            this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, list<U, allocator<U>>>,
         );
     }
 }
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplI32 = SequenceContainerOfImpl<
-    VectorI32Allocator,
+    vector<i32, allocator<i32>>,
     InRangeImpl<i32>,
-    VectorI32Allocator,
-    ContainerDictionary<VectorI32Allocator>,
+    vector<i32, allocator<i32>>,
+    ContainerDictionary<vector<i32, allocator<i32>>>,
     OptionalI32VectorDictionaryEntry,
 >;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplU8 = SequenceContainerOfImpl<
-    VectorWasmType,
+    vector<u8, allocator<u8>>,
     ArbitraryImpl<u8>,
-    VectorWasmType,
-    ContainerDictionary<VectorWasmType>,
-    OptionalU8VectorDictionaryEntry,
+    vector<u8, allocator<u8>>,
+    ContainerDictionary<vector<u8, allocator<u8>>>,
+    OptionalU8DictionaryEntry,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
     SequenceContainerOfImpl<vector<T, allocator<T>>, InnerDomain, U, V, W>
 {
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_with__2(this: *mut Self, p1: *mut InnerDomain)
     where
-        InnerDomain: rt::Destroy + modules_fuzztest::New<*mut InnerDomain, false, (), (), (), false>,
-        ContainerOfImplBase<Self, vector<T, allocator<T>>, InnerDomain, U, V, W>: Construct_2<InnerDomain>,
+        InnerDomain: rt::Destroy + NewWithZone<*mut InnerDomain, (), false, (), (), false>,
+        ContainerOfImplBase<Self, vector<T, allocator<T>>, InnerDomain, U, V, W>: ConstructU8<InnerDomain>,
     {
         SequenceContainerOfImplBase::<vector<T, allocator<T>>, InnerDomain, U, V, W>::construct_with_inner_2(
             this as *mut SequenceContainerOfImplBase<vector<T, allocator<T>>, InnerDomain, U, V, W>,
@@ -9654,37 +8227,50 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
     }
 }
 
-pub type SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl =
-    SequenceContainerOfImpl<VectorWasmType, MapImplI8, ListI8TupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplArbitraryBytesClosureU8 =
+    SequenceContainerOfImpl<vector<u8, allocator<u8>>, MapImplI8, list<TupleI8, allocator<TupleI8>>>;
 
-pub type SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl =
-    SequenceContainerOfImpl<VectorWasmType, MapImplI8InRangeImpl, ListI8VariantTupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplArbitraryBytesClosureU8OneOfImpl = SequenceContainerOfImpl<
+    vector<u8, allocator<u8>>,
+    MapImplI8InRangeImpl,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
+>;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplU16 = SequenceContainerOfImpl<
-    VectorU16Allocator,
+    vector<u16, allocator<u16>>,
     ArbitraryImpl<u16>,
-    VectorU16Allocator,
-    ContainerDictionary<VectorU16Allocator>,
-    OptionalU16VectorDictionaryEntry,
+    vector<u16, allocator<u16>>,
+    ContainerDictionary<vector<u16, allocator<u16>>>,
+    OptionalU16DictionaryEntry,
 >;
 
-pub type SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl =
-    SequenceContainerOfImpl<VectorU16Allocator, MapImplI8_2, ListI8TupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplArbitraryBytesClosureU16 =
+    SequenceContainerOfImpl<vector<u16, allocator<u16>>, MapImplI8_2, list<TupleI8, allocator<TupleI8>>>;
 
-pub type SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl =
-    SequenceContainerOfImpl<VectorU16Allocator, MapImplI8InRangeImpl_2, ListI8VariantTupleAllocator>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplArbitraryBytesClosureU16OneOfImpl = SequenceContainerOfImpl<
+    vector<u16, allocator<u16>>,
+    MapImplI8InRangeImpl_2,
+    list<TupleI8Variant, allocator<TupleI8Variant>>,
+>;
 
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplDriverActionSpec = SequenceContainerOfImpl<
-    VectorDriverActionSpecAllocator,
+    vector<DriverActionSpec, allocator<DriverActionSpec>>,
     AggregateOfImplDriverActionKind,
-    ListElementOfImplCorpusTypeTupleAllocatorU8,
+    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
     SequenceContainerOfImpl<
         vector<T, allocator<T>>,
         AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-        list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+        list<W, allocator<W>>,
     >
 {
     #[inline]
@@ -9696,95 +8282,100 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
                 *const __policy_storage,
             ),
         >: functional::Destroy,
-        V: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
-        U: modules_fuzztest::Destroy<(), (), (), 0, 0, 0>,
+        X: Destroy_4,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: functional::Destroy,
     {
         <SequenceContainerOfImplBase<
             vector<T, allocator<T>>,
             AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+            list<W, allocator<W>>,
         >>::destroy_3(
             this as *mut SequenceContainerOfImplBase<
                 vector<T, allocator<T>>,
                 AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-                list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
+                list<W, allocator<W>>,
             >,
         );
     }
 }
 
-pub type SequenceContainerOfImplEdgeSpec =
-    SequenceContainerOfImpl<VectorEdgeSpecAllocator, AggregateOfImplU8ArbitraryImpl, ListU8TupleAllocator>;
-
-pub type SequenceContainerOfImplSourceModuleSpec =
-    SequenceContainerOfImpl<VectorSourceModuleSpecAllocator, AggregateOfImplEdgeSpec, ListU8TupleListTupleAllocator>;
-
-pub type SequenceContainerOfImplStmtSpec = SequenceContainerOfImpl<
-    VectorStmtSpecAllocator,
-    AggregateOfImplWrapperKind,
-    ListElementOfImplCorpusTypeTupleAllocatorElementOfImplCorpusType,
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplEdgeSpec = SequenceContainerOfImpl<
+    vector<EdgeSpec, allocator<EdgeSpec>>,
+    AggregateOfImplU8,
+    list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
 >;
 
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplSourceModuleSpec = SequenceContainerOfImpl<
+    vector<SourceModuleSpec, allocator<SourceModuleSpec>>,
+    AggregateOfImplU8InRangeImplSourceModuleSpec,
+    list<TupleU8ListU8, allocator<TupleU8ListU8>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplStmtSpec =
+    SequenceContainerOfImpl<vector<StmtSpec, allocator<StmtSpec>>, AggregateOfImplOpKind, ListElementOfImplCorpusType>;
+
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplSyntheticModuleKind = SequenceContainerOfImpl<
-    VectorSyntheticModuleKindAllocator,
+    vector<SyntheticModuleKind, allocator<SyntheticModuleKind>>,
     ElementOfImpl<SyntheticModuleKind>,
-    ListElementOfImplCorpusTypeAllocator,
+    list<ElementOfImplCorpusType, allocator<usize>>,
 >;
 
-impl SequenceContainerOfImplSyntheticModuleKind {
-    #[inline]
-    pub unsafe fn construct_move_synthetic_module_kind(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplBaseSyntheticModuleKind::construct_move_synthetic_module_kind(
-            this as *mut SequenceContainerOfImplBaseSyntheticModuleKind,
-            p1 as *mut SequenceContainerOfImplBaseSyntheticModuleKind,
-        );
-    }
-}
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplFuzzBinopOp = SequenceContainerOfImpl<
+    vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+    Domain<FuzzBinopOp>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-pub type SequenceContainerOfImplFuzzBinopOp =
-    SequenceContainerOfImpl<VectorFuzzBinopOpAllocator, Domain<FuzzBinopOp>, ListCopyableAny>;
-
-impl SequenceContainerOfImplFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_fuzz_binop_op(this: *mut Self) {
-        SequenceContainerOfImplBaseFuzzBinopOp::destroy_fuzz_binop_op(
-            this as *mut SequenceContainerOfImplBaseFuzzBinopOp,
-        );
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplFieldType = SequenceContainerOfImpl<
-    VectorFieldTypeAllocator,
+    vector<FieldType, allocator<FieldType>>,
     AggregateOfImplConstructorOfClosure,
-    ListElementOfImplCorpusTypeTupleVariantTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
 >;
 
-pub type SequenceContainerOfImplModule =
-    SequenceContainerOfImpl<VectorModuleAllocator, Domain<Module>, ListCopyableAny>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplModule = SequenceContainerOfImpl<
+    vector<Module, allocator<Module>>,
+    Domain<Module>,
+    list<CopyableAny, allocator<CopyableAny>>,
+>;
 
-pub type SequenceContainerOfImplRecursionGroup =
-    SequenceContainerOfImpl<VectorRecursionGroupAllocator, OneOfImplRecursionGroup, ListTuple>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplRecursionGroup = SequenceContainerOfImpl<
+    vector<RecursionGroup, allocator<RecursionGroup>>,
+    OneOfImplRecursionGroup,
+    list<VariantVariant, allocator<VariantVariant>>,
+>;
 
-pub type SequenceContainerOfImplConstructorOfClosureSubType =
-    SequenceContainerOfImpl<VectorSubTypeAllocator, MapImplU32, ListVariant>;
+#[cfg(feature = "unittests")]
+pub type SequenceContainerOfImplConstructorOfClosureSubType = SequenceContainerOfImpl<
+    vector<SubType, allocator<SubType>>,
+    MapImplBoolArbitraryImpl,
+    list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
+>;
 
-impl SequenceContainerOfImplConstructorOfClosureSubType {
-    #[inline]
-    pub unsafe fn destroy_sub_type(this: *mut Self) {
-        SequenceContainerOfImplBaseSubType::destroy_sub_type(this as *mut SequenceContainerOfImplBaseSubType);
-    }
-}
-
+#[cfg(feature = "unittests")]
 pub type SequenceContainerOfImplConstructorOfClosureValType = SequenceContainerOfImpl<
-    VectorValTypeAllocator,
+    vector<ValType, allocator<ValType>>,
     MapImplNumTypeVariant,
-    ListElementOfImplCorpusTypeTupleVariantTupleAllocator,
+    list<TupleElementOfImplCorpusTypeVariant, allocator<TupleElementOfImplCorpusTypeVariant>>,
 >;
 
-impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
-    json_parser::ConstructCopy<
-        *const SequenceContainerOfImpl<T, InnerDomain, U, V, W>,
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    memory_pool::ConstructMove<
+        *const SequenceContainerOfImpl<
+            string,
+            T,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
         0,
         (),
         (),
@@ -9796,29 +8387,44 @@ impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy>
         (),
         (),
         (),
-        0,
-    > for SequenceContainerOfImpl<T, InnerDomain, U, V, W>
+    >
+    for SequenceContainerOfImpl<
+        string,
+        T,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
 where
-    ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: ConstructCopy,
+    ContainerOfImplBase<
+        Self,
+        string,
+        T,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >: ConstructCopy,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        SequenceContainerOfImpl::<T, InnerDomain, U, V, W>::construct_copy(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+        SequenceContainerOfImpl::<
+            string,
+            T,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::construct_copy(this, other)
     }
 }
 
-impl<T: Copy, U: Copy>
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImpl<
-            T,
-            ArbitraryImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >,
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplValue as memory_pool::ConstructMove<*const SequenceContainerOfImplValue, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplI32 as memory_pool::ConstructMove<*const SequenceContainerOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    memory_pool::ConstructMove<
+        *const SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
         0,
         (),
         (),
@@ -9830,69 +8436,23 @@ impl<T: Copy, U: Copy>
         (),
         (),
         (),
-        0,
-    >
-    for SequenceContainerOfImpl<
-        T,
-        ArbitraryImpl<U>,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
-    >
+    > for SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>
 where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-    optional_2<
-        DictionaryEntry<T>,
-        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-    >: json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >,
+    ContainerOfImplBase<Self, vector<u8, allocator<u8>>, T, U, V, W>: ConstructCopy,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImpl::<
-            T,
-            ArbitraryImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::construct_move(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+        SequenceContainerOfImpl::<vector<u8, allocator<u8>>, T, U, V, W>::construct_copy(this, other)
     }
 }
 
-impl<T: Copy, U: Copy>
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImpl<
-            T,
-            InRangeImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy>
+    memory_pool::ConstructMove<
+        *const SequenceContainerOfImpl<
+            vector<u16, allocator<u16>>,
+            MapImpl<ArbitraryBytesClosure<u16>, T, u16, U, V>,
+            list<U, allocator<U>>,
         >,
         0,
         (),
@@ -9905,29 +8465,22 @@ impl<T: Copy, U: Copy>
         (),
         (),
         (),
-        0,
     >
     for SequenceContainerOfImpl<
-        T,
-        InRangeImpl<U>,
-        T,
-        ContainerDictionary<T>,
-        optional_2<
-            DictionaryEntry<T>,
-            __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-        >,
+        vector<u16, allocator<u16>>,
+        MapImpl<ArbitraryBytesClosure<u16>, T, u16, U, V>,
+        list<U, allocator<U>>,
     >
 where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    __policy_func<unsafe fn(*mut vector<U, allocator<U>>, *const __policy_storage)>: NewMove,
-    optional_2<
-        DictionaryEntry<T>,
-        __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-    >: json_parser::ConstructCopy<
-            *mut optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
+    VectorConstructTransaction<
+        list<U, allocator<U>>,
+        allocator<list<U, allocator<U>>>,
+        vector<list<U, allocator<U>>, allocator<list<U, allocator<U>>>>,
+    >: rt::Destroy,
+    list<U, allocator<U>>:
+        memory_pool::ConstructMove<*const list<U, allocator<U>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+    MapImpl<ArbitraryBytesClosure<u16>, T, u16, U, V>: memory_pool::ConstructMove<
+            *const MapImpl<ArbitraryBytesClosure<u16>, T, u16, U, V>,
             0,
             (),
             (),
@@ -9939,31 +8492,120 @@ where
             (),
             (),
             (),
-            0,
         >,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
+    unsafe fn construct_move(this: *mut Self, other: *const Self) {
+        <SequenceContainerOfImpl<
+            vector<u16, allocator<u16>>,
+            MapImpl<ArbitraryBytesClosure<u16>, T, u16, U, V>,
+            list<U, allocator<U>>,
+        >>::construct_copy(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplDriverActionSpec as memory_pool::ConstructMove<*const SequenceContainerOfImplDriverActionSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplEdgeSpec as memory_pool::ConstructMove<*const SequenceContainerOfImplEdgeSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplSourceModuleSpec as memory_pool::ConstructMove<*const SequenceContainerOfImplSourceModuleSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplStmtSpec as memory_pool::ConstructMove<*const SequenceContainerOfImplStmtSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFuzzBinopOp as memory_pool::ConstructMove<*const SequenceContainerOfImplFuzzBinopOp, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFieldType as memory_pool::ConstructMove<*const SequenceContainerOfImplFieldType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplModule as memory_pool::ConstructMove<*const SequenceContainerOfImplModule, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplRecursionGroup as memory_pool::ConstructMove<*const SequenceContainerOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureSubType as memory_pool::ConstructMove<*const SequenceContainerOfImplConstructorOfClosureSubType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureValType as memory_pool::ConstructMove<*const SequenceContainerOfImplConstructorOfClosureValType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy>
+    memory_pool::ConstructMove<
+        *mut SequenceContainerOfImpl<
+            string,
+            T,
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >
+    for SequenceContainerOfImpl<
+        string,
+        T,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >
+where
+    ContainerOfImplBase<
+        Self,
+        string,
+        T,
+        string,
+        ContainerDictionary<string>,
+        optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+    >: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         SequenceContainerOfImpl::<
+            string,
             T,
-            InRangeImpl<U>,
-            T,
-            ContainerDictionary<T>,
-            optional_2<
-                DictionaryEntry<T>,
-                __optional_move_base<DictionaryEntry<T>, __optional_destruct_base<DictionaryEntry<T>>>,
-            >,
-        >::construct_move(this, p1)
+            string,
+            ContainerDictionary<string>,
+            optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>,
+        >::construct_move(this, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplI32 as memory_pool::ConstructMove<*mut SequenceContainerOfImplI32, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+
+impl<T: Copy, U: Copy, V: Copy, W: Copy>
+    memory_pool::ConstructMove<
+        *mut SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>,
+        0,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    > for SequenceContainerOfImpl<vector<u8, allocator<u8>>, T, U, V, W>
+where
+    ContainerOfImplBase<Self, vector<u8, allocator<u8>>, T, U, V, W>: ConstructMove,
+{
+    #[inline(always)]
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        SequenceContainerOfImpl::<vector<u8, allocator<u8>>, T, U, V, W>::construct_move(this, other)
     }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<U, V, T, W, vector<T, allocator<T>>>,
-            list::list<tuple<W>, allocator<tuple<W>>>,
-        >,
+    memory_pool::ConstructMove<
+        *mut SequenceContainerOfImpl<vector<u16, allocator<u16>>, T, U, V, W>,
         0,
         (),
         (),
@@ -9975,151 +8617,34 @@ impl<T: Copy, U: Copy, V: Copy, W: Copy>
         (),
         (),
         (),
-        0,
-    >
-    for SequenceContainerOfImpl<
-        vector<T, allocator<T>>,
-        MapImpl<U, V, T, W, vector<T, allocator<T>>>,
-        list::list<tuple<W>, allocator<tuple<W>>>,
-    >
+    > for SequenceContainerOfImpl<vector<u16, allocator<u16>>, T, U, V, W>
 where
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: NewMove,
-    MapImpl<U, V, T, W, vector<T, allocator<T>>>: json_parser::ConstructCopy<
-            *mut MapImpl<U, V, T, W, vector<T, allocator<T>>>,
-            0,
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            0,
-        >,
+    ContainerOfImplBase<Self, vector<u16, allocator<u16>>, T, U, V, W>: ConstructMove,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        <SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            MapImpl<U, V, T, W, vector<T, allocator<T>>>,
-            list::list<tuple<W>, allocator<tuple<W>>>,
-        >>::construct_move(this, p1)
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        SequenceContainerOfImpl::<vector<u16, allocator<u16>>, T, U, V, W>::construct_move(this, other)
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
-        >,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    >
-    for SequenceContainerOfImpl<
-        vector<T, allocator<T>>,
-        AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-        list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
-    >
-where
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: NewMove,
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    tuple_2<U, V>: json_parser::ConstructCopy<*mut tuple_2<U, V>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        <SequenceContainerOfImpl<
-            vector<T, allocator<T>>,
-            AggregateOfImpl<T, { RequireCustomCorpusType::Yes as i32 }, U, V, W, X>,
-            list::list<tuple_2<W, X>, allocator<tuple_2<W, X>>>,
-        >>::construct_move(this, p1)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplDriverActionSpec as memory_pool::ConstructMove<*mut SequenceContainerOfImplDriverActionSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplEdgeSpec as memory_pool::ConstructMove<*mut SequenceContainerOfImplEdgeSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplSourceModuleSpec as memory_pool::ConstructMove<*mut SequenceContainerOfImplSourceModuleSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplStmtSpec as memory_pool::ConstructMove<*mut SequenceContainerOfImplStmtSpec, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFieldType as memory_pool::ConstructMove<*mut SequenceContainerOfImplFieldType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplRecursionGroup as memory_pool::ConstructMove<*mut SequenceContainerOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureSubType as memory_pool::ConstructMove<*mut SequenceContainerOfImplConstructorOfClosureSubType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplConstructorOfClosureValType as memory_pool::ConstructMove<*mut SequenceContainerOfImplConstructorOfClosureValType, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move);
 
-impl
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImplSourceModuleSpec,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for SequenceContainerOfImplSourceModuleSpec
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplSourceModuleSpec::construct_move(this, p1)
-    }
-}
-
-impl json_parser::ConstructCopy<*mut SequenceContainerOfImplStmtSpec, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for SequenceContainerOfImplStmtSpec
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplStmtSpec::construct_move(this, p1)
-    }
-}
-
-impl
-    json_parser::ConstructCopy<*mut SequenceContainerOfImplRecursionGroup, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for SequenceContainerOfImplRecursionGroup
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplRecursionGroup::construct_move(this, p1)
-    }
-}
-
-impl
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImplConstructorOfClosureSubType,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for SequenceContainerOfImplConstructorOfClosureSubType
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplConstructorOfClosureSubType::construct_move(this, p1)
-    }
-}
-
-impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> modules_fuzztest::Destroy<(), (), (), 0, 0, 0>
+impl<T: Copy, InnerDomain: Copy, U: Copy, V: Copy, W: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0>
     for SequenceContainerOfImpl<T, InnerDomain, U, V, W>
 where
     ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: Destroy,
@@ -10128,11 +8653,11 @@ where
     unsafe fn destroy(this: *mut Self) { SequenceContainerOfImpl::<T, InnerDomain, U, V, W>::destroy(this) }
 }
 
-impl<InnerDomain: Copy, T: Copy, U: Copy, V: Copy, W: Copy> Construct_3<InnerDomain>
+#[cfg(feature = "unittests")]
+impl<InnerDomain: Copy, T: Copy, U: Copy, V: Copy, W: Copy> ConstructI8<InnerDomain>
     for SequenceContainerOfImpl<T, InnerDomain, U, V, W>
 where
-    InnerDomain:
-        rt::Destroy + json_parser::ConstructCopy<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    InnerDomain: rt::Destroy + memory_pool::ConstructMove<*mut InnerDomain, 0, (), (), (), (), (), (), (), (), (), ()>,
     ContainerOfImplBase<Self, T, InnerDomain, U, V, W>: Construct<InnerDomain>,
 {
     #[inline(always)]
@@ -10141,177 +8666,21 @@ where
     }
 }
 
-impl<T: Copy>
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>
-where
-    __policy_func<
-        unsafe fn(*mut vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>, *const __policy_storage),
-    >: NewMove,
-    Domain<T>: json_parser::ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        <SequenceContainerOfImpl<vector<T, allocator<T>>, Domain<T>, ListCopyableAny>>::construct_move_vector_sequence_container_of_impl_move(this, p1)
-    }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplValue as memory_pool::ConstructMove<*mut SequenceContainerOfImplValue, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_vector_sequence_container_of_impl_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplFuzzBinopOp as memory_pool::ConstructMove<*mut SequenceContainerOfImplFuzzBinopOp, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_vector_sequence_container_of_impl_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplModule as memory_pool::ConstructMove<*mut SequenceContainerOfImplModule, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_vector_sequence_container_of_impl_move);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplU16 as memory_pool::ConstructMove<*const SequenceContainerOfImplU16, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_u16);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplSyntheticModuleKind as memory_pool::ConstructMove<*const SequenceContainerOfImplSyntheticModuleKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *const Self) = Self::construct_copy_synthetic_module_kind);
+#[cfg(feature = "unittests")]
+rt::forward!(SequenceContainerOfImplSyntheticModuleKind as memory_pool::ConstructMove<*mut SequenceContainerOfImplSyntheticModuleKind, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_synthetic_module_kind);
 
-impl
-    json_parser::ConstructCopy<
-        *mut SequenceContainerOfImplSyntheticModuleKind,
-        0,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        0,
-    > for SequenceContainerOfImplSyntheticModuleKind
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) {
-        SequenceContainerOfImplSyntheticModuleKind::construct_move_synthetic_module_kind(this, p1)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplI8InRangeImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplI8InRangeImpl) {
-        SequenceContainerOfImplI8InRangeImpl::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplValue {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplValue) { SequenceContainerOfImplValue::destroy_2(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplI32) { SequenceContainerOfImplI32::destroy(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplU8) { SequenceContainerOfImplU8::destroy(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl) {
-        SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImpl::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl) {
-        SequenceContainerOfImplArbitraryBytesClosureU8I8InRangeImplOneOfImpl::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplU16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplU16) { SequenceContainerOfImplU16::destroy(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl) {
-        SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImpl::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl) {
-        SequenceContainerOfImplArbitraryBytesClosureU16I8InRangeImplOneOfImpl::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplDriverActionSpec {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplDriverActionSpec) {
-        SequenceContainerOfImplDriverActionSpec::destroy_3(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplEdgeSpec {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplEdgeSpec) { SequenceContainerOfImplEdgeSpec::destroy_3(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplSourceModuleSpec {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplSourceModuleSpec) {
-        SequenceContainerOfImplSourceModuleSpec::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplStmtSpec {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplStmtSpec) { SequenceContainerOfImplStmtSpec::destroy(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplSyntheticModuleKind {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplSyntheticModuleKind) {
-        SequenceContainerOfImplSyntheticModuleKind::destroy(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplFuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplFuzzBinopOp) {
-        SequenceContainerOfImplFuzzBinopOp::destroy_fuzz_binop_op(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplFieldType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplFieldType) { SequenceContainerOfImplFieldType::destroy_3(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplModule {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplModule) { SequenceContainerOfImplModule::destroy_2(this) }
-}
-
-impl rt::Destroy for SequenceContainerOfImplRecursionGroup {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplRecursionGroup) {
-        SequenceContainerOfImplRecursionGroup::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplConstructorOfClosureSubType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplConstructorOfClosureSubType) {
-        SequenceContainerOfImplConstructorOfClosureSubType::destroy_sub_type(this)
-    }
-}
-
-impl rt::Destroy for SequenceContainerOfImplConstructorOfClosureValType {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut SequenceContainerOfImplConstructorOfClosureValType) {
-        SequenceContainerOfImplConstructorOfClosureValType::destroy(this)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../../embed/third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

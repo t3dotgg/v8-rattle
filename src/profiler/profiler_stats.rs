@@ -4,14 +4,14 @@
 //
 // From src/profiler/profiler-stats.cc, src/profiler/profiler-stats.h
 
-use crate::lib::atomic::{AtomicBaseI32, AtomicBaseTrue, AtomicI32, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::src::base::platform::platform::OS;
 
 /// Stats are used to diagnose the reasons for dropped or unnattributed frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerStats {
-    pub counts: [AtomicI32; ProfilerStatsReason::NumberOfReasons as usize],
+    pub counts: [atomic<i32, AtomicBaseTrue<i32>>; ProfilerStatsReason::NumberOfReasons as usize],
 }
 
 #[repr(u32)]
@@ -32,8 +32,8 @@ pub enum ProfilerStatsReason {
 impl ProfilerStatsReason {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn reason(number: u32) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NumberOfReasons as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -50,7 +50,8 @@ pub static INSTANCE_STATS: rt::Global<ProfilerStats> = rt::Global::zeroed();
 impl ProfilerStats {
     pub unsafe fn add_reason(this: *mut Self, reason: ProfilerStatsReason) {
         AtomicBaseTrue::<i32>::fetch_add(
-            (&raw mut (*this).counts as *mut AtomicI32).offset(reason as isize) as *mut AtomicBaseTrue<i32>,
+            (&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(reason as isize)
+                as *mut AtomicBaseTrue<i32>,
             1,
             MEMORY_ORDER_RELAXED,
         );
@@ -58,8 +59,10 @@ impl ProfilerStats {
 
     pub unsafe fn clear(this: *mut Self) {
         for i in 0..ProfilerStatsReason::NumberOfReasons as i32 {
-            AtomicBaseI32::store(
-                &raw mut (*(&raw mut (*this).counts as *mut AtomicI32).offset(i as isize)).base.base,
+            __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+                &raw mut (*(&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(i as isize))
+                    .base
+                    .base,
                 0,
                 MEMORY_ORDER_RELAXED,
             );
@@ -72,9 +75,12 @@ impl ProfilerStats {
             OS::print(
                 c"  %-30s\t\t %d\n".as_ptr(),
                 rt::va!(
-                    Self::reason_to_string(ProfilerStatsReason::reason(i as u32)),
-                    AtomicBaseI32::load(
-                        &raw const (*(&raw const (*this).counts as *const AtomicI32).offset(i as isize)).base.base,
+                    Self::reason_to_string(ProfilerStatsReason::from_raw(i as u32)),
+                    __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+                        &raw const (*(&raw const (*this).counts as *const atomic<i32, AtomicBaseTrue<i32>>)
+                            .offset(i as isize))
+                        .base
+                        .base,
                         MEMORY_ORDER_RELAXED
                     )
                 ),

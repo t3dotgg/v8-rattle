@@ -1,3 +1,4 @@
+pub mod absl;
 pub mod algorithm;
 pub mod atomic;
 pub mod compare;
@@ -16,6 +17,7 @@ pub mod string;
 pub mod string_view;
 pub mod tree;
 pub mod tuple;
+pub mod type_traits;
 pub mod unordered_map;
 pub mod unordered_set;
 pub mod utility;

@@ -11,7 +11,7 @@ use crate::lib::memory::{
     UniquePtrInterpreterAssemblerTestCallRuntimeTest, UniquePtrInterpreterAssemblerTestGetContextTest,
     UniquePtrInterpreterAssemblerTestLoadObjectFieldTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize_2;
 use crate::src::builtins::builtins::Builtins;
@@ -46,14 +46,9 @@ use crate::test_::unittests::compiler::node_test_utils::{
     is_word32_or, is_word32_shl, is_word32_xor, is_word64_xor, is_word_shl,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_interpreter_assembler_test;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnythingMatcher, MatcherCastImplNodePtrMatcherContext, MatcherCastImplNodePtrMatcherInt32T,
-    MatcherCastImplNodePtrMatcherNode, MatcherCastImplNodePtrMatcherObject, MatcherCastImplNodePtrMatcherUint32T,
-    MatcherCastImplNodePtrMatcherUintPtrT, PredicateFormatterFromMatcher, __STATIC,
+    AnythingMatcher, MatcherCastImplMatcher, PredicateFormatterFromMatcher, __STATIC,
     make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -61,14 +56,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher, Matcher, MatcherBaseValuePolicyContextTNodeEqMatcher, MatcherBaseValuePolicyHeapObjectTNodeEqMatcher,
-    MatcherBaseValuePolicyIntPtrTTNodeEqMatcher, MatcherBaseValuePolicyObjectTNodeEqMatcher,
-    MatcherBaseValuePolicyUint32TTNodeEqMatcher, MatcherBaseValuePolicyWord32T, eq,
+    EqMatcher, Matcher, MatcherBaseValuePolicy, eq,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
@@ -92,7 +85,7 @@ impl rt::Destroy for InterpreterAssemblerTestState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterAssemblerTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 #[repr(C)]
@@ -126,14 +119,12 @@ impl rt::Destroy for InterpreterAssemblerForTest {
 impl InterpreterAssemblerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const INTERPRETER_ASSEMBLER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -168,14 +159,8 @@ impl InterpreterAssemblerTestState {
     pub unsafe fn construct(this: *mut Self, test: *mut InterpreterAssemblerTest, bytecode: Bytecode) {
         CodeAssemblerState::construct(
             this as *mut CodeAssemblerState,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                test as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
-            WithZoneMixinTestWithIsolate::zone(test as *mut WithZoneMixinTestWithIsolate),
+            InternalTestWithIsolate::isolate(test as *const InternalTestWithIsolate),
+            TestWithIsolateAndZone::zone(test as *mut TestWithIsolateAndZone),
             &InterpreterDispatchDescriptor::new().base.base,
             CodeKind::BYTECODE_HANDLER,
             Bytecodes::to_string(bytecode),
@@ -1358,7 +1343,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                             gtest_trace,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             305,
-                            Message::shl_3::<*const Bytecode>(
+                            Message::shl_2::<*const Bytecode>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<9>(
                                         {
@@ -1387,7 +1372,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc"
                                                 .as_ptr(),
                                             306,
-                                            Message::shl_3::<*const OperandScale>(
+                                            Message::shl_2::<*const OperandScale>(
                                                 Message::shl_i8_array::<4>(
                                                     Message::shl_i8_array::<14>(
                                                         {
@@ -1449,7 +1434,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1496,7 +1484,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1543,7 +1534,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1586,7 +1580,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                     t.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<Uint32T>, *mut Node, 0, MatcherCastImplNodePtrMatcherUint32T>(&raw mut gtest_ar, t_2.live(), c"m.BytecodeOperandEmbeddedFeedback(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_embedded_feedback(m as *mut InterpreterAssembler, i));
+                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<Uint32T>, *mut Node, 0, MatcherCastImplMatcher<*const TNode<Uint32T>, Matcher<*mut Node>>>(&raw mut gtest_ar, t_2.live(), c"m.BytecodeOperandEmbeddedFeedback(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_embedded_feedback(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1619,7 +1613,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                     t_2.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<UintPtrT>, *mut Node, 0, MatcherCastImplNodePtrMatcherUintPtrT>(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandConstantPoolIndex(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_constant_pool_index(m as *mut InterpreterAssembler, i));
+                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<UintPtrT>, *mut Node, 0, MatcherCastImplMatcher<*const TNode<UintPtrT>, Matcher<*mut Node>>>(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandConstantPoolIndex(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_constant_pool_index(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1656,7 +1650,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<UintPtrT>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUintPtrT,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<UintPtrT>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_3.live(),
@@ -1702,7 +1699,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<UintPtrT>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUintPtrT,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<UintPtrT>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_3.live(),
@@ -1748,7 +1748,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<UintPtrT>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUintPtrT,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<UintPtrT>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_3.live(),
@@ -1795,7 +1798,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1837,7 +1843,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                     t_2.live()
                                                                 },
                                                             );
-                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<UintPtrT>, *mut Node, 0, MatcherCastImplNodePtrMatcherUintPtrT>(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandNativeContextIndex(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_native_context_index(m as *mut InterpreterAssembler, i));
+                                                            PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<TNode<UintPtrT>, *mut Node, 0, MatcherCastImplMatcher<*const TNode<UintPtrT>, Matcher<*mut Node>>>(&raw mut gtest_ar, t_3.live(), c"m.BytecodeOperandNativeContextIndex(i)".as_ptr(), &InterpreterAssembler::bytecode_operand_native_context_index(m as *mut InterpreterAssembler, i));
                                                         }
                                                         let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1875,7 +1881,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1922,7 +1931,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Int32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherInt32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Int32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -1969,7 +1981,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -2016,7 +2031,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Uint32T>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherUint32T,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Uint32T>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -2065,7 +2083,10 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
                                                                 TNode<Object>,
                                                                 *mut Node,
                                                                 0,
-                                                                MatcherCastImplNodePtrMatcherObject,
+                                                                MatcherCastImplMatcher<
+                                                                    *const TNode<Object>,
+                                                                    Matcher<*mut Node>,
+                                                                >,
                                                             >(
                                                                 &raw mut gtest_ar,
                                                                 t_2.live(),
@@ -2111,45 +2132,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInterpreterAssemblerTestBytecodeOperandTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BytecodeOperand".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    302,
-                );
-                t_2.live()
-            },
-            get_type_id_interpreter_assembler_test(),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                302,
-            ),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                302,
-            ),
-            UniquePtrInterpreterAssemblerTestBytecodeOperandTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InterpreterAssemblerTestBytecodeOperandTest>>(TestFactoryImplVtable::<InterpreterAssemblerTestBytecodeOperandTest>::new_interpreter_assembler_test_bytecode_operand_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BytecodeOperand".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 302)).0, get_type_id_interpreter_assembler_test(), SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 302), SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 302), UniquePtrInterpreterAssemblerTestBytecodeOperandTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterpreterAssemblerTestBytecodeOperandTest>, UniquePtrInterpreterAssemblerTestBytecodeOperandTest>(TestFactoryImpl::<InterpreterAssemblerTestBytecodeOperandTest>::new_interpreter_assembler_test_bytecode_operand_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2160,8 +2143,7 @@ impl InterpreterAssemblerTestBytecodeOperandTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InterpreterAssemblerTest::construct(this as *mut InterpreterAssemblerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const INTERPRETER_ASSEMBLER_TEST_BYTECODE_OPERAND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_BYTECODE_OPERAND_TEST_VTABLE);
     }
 
     #[inline]
@@ -2216,7 +2198,7 @@ impl InterpreterAssemblerTestGetContextTest {
                             gtest_trace,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             401,
-                            Message::shl_3::<*const Bytecode>(
+                            Message::shl_2::<*const Bytecode>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<9>(
                                         {
@@ -2287,7 +2269,7 @@ impl InterpreterAssemblerTestGetContextTest {
                                         TNode<Context>,
                                         *mut Node,
                                         0,
-                                        MatcherCastImplNodePtrMatcherContext,
+                                        MatcherCastImplMatcher<*const TNode<Context>, Matcher<*mut Node>>,
                                     >(
                                         &raw mut gtest_ar,
                                         t_2.live(),
@@ -2327,45 +2309,7 @@ pub static INTERPRETER_ASSEMBLER_TEST_GET_CONTEXT_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_interpreter_assembler_test_get_context_test_test_info() {
     *INTERPRETER_ASSEMBLER_TEST_GET_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInterpreterAssemblerTestGetContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GetContext".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    400,
-                );
-                t_2.live()
-            },
-            get_type_id_interpreter_assembler_test(),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                400,
-            ),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                400,
-            ),
-            UniquePtrInterpreterAssemblerTestGetContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InterpreterAssemblerTestGetContextTest>>(TestFactoryImplVtable::<InterpreterAssemblerTestGetContextTest>::new_interpreter_assembler_test_get_context_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 400)).0, get_type_id_interpreter_assembler_test(), SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 400), SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 400), UniquePtrInterpreterAssemblerTestGetContextTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterpreterAssemblerTestGetContextTest>, UniquePtrInterpreterAssemblerTestGetContextTest>(TestFactoryImpl::<InterpreterAssemblerTestGetContextTest>::new_interpreter_assembler_test_get_context_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2373,8 +2317,7 @@ impl InterpreterAssemblerTestGetContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InterpreterAssemblerTest::construct(this as *mut InterpreterAssemblerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const INTERPRETER_ASSEMBLER_TEST_GET_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_GET_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]
@@ -2429,7 +2372,7 @@ impl InterpreterAssemblerTestLoadObjectFieldTest {
                             gtest_trace,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             414,
-                            Message::shl_3::<*const Bytecode>(
+                            Message::shl_2::<*const Bytecode>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<9>(
                                         {
@@ -2487,7 +2430,7 @@ impl InterpreterAssemblerTestLoadObjectFieldTest {
                                                 <Matcher<*mut Node>>::construct_from_m::<
                                                     *mut EqMatcher<TNode<HeapObject>>,
                                                     EqMatcher<TNode<HeapObject>>,
-                                                    MatcherBaseValuePolicyHeapObjectTNodeEqMatcher,
+                                                    MatcherBaseValuePolicy<*mut Node, EqMatcher<TNode<HeapObject>>>,
                                                 >(t_5.p(), {
                                                     t_4 = eq::<TNode<HeapObject>>(object);
                                                     &raw mut t_4
@@ -2505,7 +2448,7 @@ impl InterpreterAssemblerTestLoadObjectFieldTest {
                                         TNode<Object>,
                                         *mut Node,
                                         0,
-                                        MatcherCastImplNodePtrMatcherObject,
+                                        MatcherCastImplMatcher<*const TNode<Object>, Matcher<*mut Node>>,
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"load_field".as_ptr(), &raw const load_field
                                     );
@@ -2542,45 +2485,7 @@ pub static INTERPRETER_ASSEMBLER_TEST_LOAD_OBJECT_FIELD_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_interpreter_assembler_test_load_object_field_test_test_info() {
     *INTERPRETER_ASSEMBLER_TEST_LOAD_OBJECT_FIELD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInterpreterAssemblerTestLoadObjectFieldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"LoadObjectField".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    413,
-                );
-                t_2.live()
-            },
-            get_type_id_interpreter_assembler_test(),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                413,
-            ),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                413,
-            ),
-            UniquePtrInterpreterAssemblerTestLoadObjectFieldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InterpreterAssemblerTestLoadObjectFieldTest>>(TestFactoryImplVtable::<InterpreterAssemblerTestLoadObjectFieldTest>::new_interpreter_assembler_test_load_object_field_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadObjectField".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 413)).0, get_type_id_interpreter_assembler_test(), SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 413), SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 413), UniquePtrInterpreterAssemblerTestLoadObjectFieldTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterpreterAssemblerTestLoadObjectFieldTest>, UniquePtrInterpreterAssemblerTestLoadObjectFieldTest>(TestFactoryImpl::<InterpreterAssemblerTestLoadObjectFieldTest>::new_interpreter_assembler_test_load_object_field_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2588,8 +2493,7 @@ impl InterpreterAssemblerTestLoadObjectFieldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InterpreterAssemblerTest::construct(this as *mut InterpreterAssemblerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const INTERPRETER_ASSEMBLER_TEST_LOAD_OBJECT_FIELD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_LOAD_OBJECT_FIELD_TEST_VTABLE);
     }
 
     #[inline]
@@ -2644,7 +2548,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
                             gtest_trace,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             429,
-                            Message::shl_3::<*const Bytecode>(
+                            Message::shl_2::<*const Bytecode>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<9>(
                                         {
@@ -2727,7 +2631,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
                                                 <Matcher<*mut Node>>::construct_from_m::<
                                                     *mut EqMatcher<TNode<Object>>,
                                                     EqMatcher<TNode<Object>>,
-                                                    MatcherBaseValuePolicyObjectTNodeEqMatcher,
+                                                    MatcherBaseValuePolicy<*mut Node, EqMatcher<TNode<Object>>>,
                                                 >(t_6.p(), {
                                                     t_5 = eq::<TNode<Object>>(arg1);
                                                     &raw mut t_5
@@ -2738,7 +2642,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
                                                 <Matcher<*mut Node>>::construct_from_m::<
                                                     *mut EqMatcher<TNode<Object>>,
                                                     EqMatcher<TNode<Object>>,
-                                                    MatcherBaseValuePolicyObjectTNodeEqMatcher,
+                                                    MatcherBaseValuePolicy<*mut Node, EqMatcher<TNode<Object>>>,
                                                 >(t_7.p(), {
                                                     t_14 = eq::<TNode<Object>>(arg2);
                                                     &raw mut t_14
@@ -2764,7 +2668,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
                                                 <Matcher<*mut Node>>::construct_from_m::<
                                                     *mut EqMatcher<TNode<Object>>,
                                                     EqMatcher<TNode<Object>>,
-                                                    MatcherBaseValuePolicyObjectTNodeEqMatcher,
+                                                    MatcherBaseValuePolicy<*mut Node, EqMatcher<TNode<Object>>>,
                                                 >(t_11.p(), {
                                                     t_15 = eq::<TNode<Object>>(context);
                                                     &raw mut t_15
@@ -2798,7 +2702,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
                                         TNode<Object>,
                                         *mut Node,
                                         0,
-                                        MatcherCastImplNodePtrMatcherObject,
+                                        MatcherCastImplMatcher<*const TNode<Object>, Matcher<*mut Node>>,
                                     >(
                                         &raw mut gtest_ar, t_2.live(), c"call_runtime".as_ptr(), &raw const call_runtime
                                     );
@@ -2835,45 +2739,7 @@ pub static INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME2_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_interpreter_assembler_test_call_runtime2_test_test_info() {
     *INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME2_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInterpreterAssemblerTestCallRuntime2Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CallRuntime2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    428,
-                );
-                t_2.live()
-            },
-            get_type_id_interpreter_assembler_test(),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                428,
-            ),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                428,
-            ),
-            UniquePtrInterpreterAssemblerTestCallRuntime2Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InterpreterAssemblerTestCallRuntime2Test>>(TestFactoryImplVtable::<InterpreterAssemblerTestCallRuntime2Test>::new_interpreter_assembler_test_call_runtime2_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CallRuntime2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_interpreter_assembler_test(), SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 428), SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 428), UniquePtrInterpreterAssemblerTestCallRuntime2Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterpreterAssemblerTestCallRuntime2Test>, UniquePtrInterpreterAssemblerTestCallRuntime2Test>(TestFactoryImpl::<InterpreterAssemblerTestCallRuntime2Test>::new_interpreter_assembler_test_call_runtime2_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2881,8 +2747,7 @@ impl InterpreterAssemblerTestCallRuntime2Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InterpreterAssemblerTest::construct(this as *mut InterpreterAssemblerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME2_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME2_TEST_VTABLE);
     }
 
     #[inline]
@@ -2937,7 +2802,7 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                             gtest_trace,
                             c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
                             445,
-                            Message::shl_3::<*const Bytecode>(
+                            Message::shl_2::<*const Bytecode>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<9>(
                                         {
@@ -2997,7 +2862,12 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                     operand_scale::SINGLE
                                                 )
                                             );
-                                            let builtin = Builtins::CallableFor(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::isolate(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), Builtins::InterpreterCEntry(result_size));
+                                            let builtin = Builtins::CallableFor(
+                                                InternalTestWithIsolate::isolate(
+                                                    this as *const InternalTestWithIsolate,
+                                                ),
+                                                Builtins::InterpreterCEntry(result_size),
+                                            );
                                             let function_id =
                                                 CodeAssembler::uint32_constant(m as *mut CodeAssembler, 0);
                                             let registers = RegListNodePair::new(
@@ -3014,7 +2884,14 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                             rt::local!(function_table, Matcher<*mut Node>);
                                             {
                                                 rt::temp!(t, Matcher<ExternalReference>);
-                                                <Matcher<ExternalReference>>::construct_from_value(t.p(), ExternalReference::runtime_function_table_address_for_unittests(WithInternalIsolateMixin::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::isolate(this as *const WithInternalIsolateMixin<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>)));
+                                                <Matcher<ExternalReference>>::construct_from_value(
+                                                    t.p(),
+                                                    ExternalReference::runtime_function_table_address_for_unittests(
+                                                        InternalTestWithIsolate::isolate(
+                                                            this as *const InternalTestWithIsolate,
+                                                        ),
+                                                    ),
+                                                );
                                                 is_external_constant(function_table, t.live());
                                             }
                                             let _function_table = rt::guard(function_table);
@@ -3033,7 +2910,10 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                             <Matcher<*mut Node>>::construct_from_m::<
                                                                 *mut EqMatcher<TNode<Uint32T>>,
                                                                 EqMatcher<TNode<Uint32T>>,
-                                                                MatcherBaseValuePolicyUint32TTNodeEqMatcher,
+                                                                MatcherBaseValuePolicy<
+                                                                    *mut Node,
+                                                                    EqMatcher<TNode<Uint32T>>,
+                                                                >,
                                                             >(
                                                                 t_2.p(),
                                                                 {
@@ -3132,7 +3012,10 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                                     <Matcher<*mut Node>>::construct_from_m::<
                                                                         *mut EqMatcher<TNode<Word32T>>,
                                                                         EqMatcher<TNode<Word32T>>,
-                                                                        MatcherBaseValuePolicyWord32T,
+                                                                        MatcherBaseValuePolicy<
+                                                                            *mut Node,
+                                                                            EqMatcher<TNode<Word32T>>,
+                                                                        >,
                                                                     >(
                                                                         t_4.p(),
                                                                         {
@@ -3148,7 +3031,10 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                                     <Matcher<*mut Node>>::construct_from_m::<
                                                                         *mut EqMatcher<TNode<IntPtrT>>,
                                                                         EqMatcher<TNode<IntPtrT>>,
-                                                                        MatcherBaseValuePolicyIntPtrTTNodeEqMatcher,
+                                                                        MatcherBaseValuePolicy<
+                                                                            *mut Node,
+                                                                            EqMatcher<TNode<IntPtrT>>,
+                                                                        >,
                                                                     >(
                                                                         t_6.p(),
                                                                         {
@@ -3165,7 +3051,10 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                                     <Matcher<*mut Node>>::construct_from_m::<
                                                                         *mut EqMatcher<TNode<Context>>,
                                                                         EqMatcher<TNode<Context>>,
-                                                                        MatcherBaseValuePolicyContextTNodeEqMatcher,
+                                                                        MatcherBaseValuePolicy<
+                                                                            *mut Node,
+                                                                            EqMatcher<TNode<Context>>,
+                                                                        >,
                                                                     >(
                                                                         t_8.p(),
                                                                         {
@@ -3203,7 +3092,7 @@ impl InterpreterAssemblerTestCallRuntimeTest {
                                                         *mut Node,
                                                         *mut Node,
                                                         0,
-                                                        MatcherCastImplNodePtrMatcherNode,
+                                                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                                                     >(
                                                         &raw mut gtest_ar,
                                                         t_12.live(),
@@ -3241,45 +3130,7 @@ pub static INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_interpreter_assembler_test_call_runtime_test_test_info() {
     *INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrInterpreterAssemblerTestCallRuntimeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"CallRuntime".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    443,
-                );
-                t_2.live()
-            },
-            get_type_id_interpreter_assembler_test(),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                443,
-            ),
-            SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(),
-                443,
-            ),
-            UniquePtrInterpreterAssemblerTestCallRuntimeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<InterpreterAssemblerTestCallRuntimeTest>>(TestFactoryImplVtable::<InterpreterAssemblerTestCallRuntimeTest>::new_interpreter_assembler_test_call_runtime_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"InterpreterAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CallRuntime".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_interpreter_assembler_test(), SuiteApiResolver::<InterpreterAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 443), SuiteApiResolver::<InterpreterAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/interpreter-assembler-unittest.cc".as_ptr(), 443), UniquePtrInterpreterAssemblerTestCallRuntimeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<InterpreterAssemblerTestCallRuntimeTest>, UniquePtrInterpreterAssemblerTestCallRuntimeTest>(TestFactoryImpl::<InterpreterAssemblerTestCallRuntimeTest>::new_interpreter_assembler_test_call_runtime_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3289,8 +3140,7 @@ impl InterpreterAssemblerTestCallRuntimeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         InterpreterAssemblerTest::construct(this as *mut InterpreterAssemblerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(INTERPRETER_ASSEMBLER_TEST_CALL_RUNTIME_TEST_VTABLE);
     }
 
     #[inline]

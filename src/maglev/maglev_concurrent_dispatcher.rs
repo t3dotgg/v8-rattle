@@ -4,24 +4,17 @@
 //
 // From src/maglev/maglev-concurrent-dispatcher.cc, src/maglev/maglev-concurrent-dispatcher.h
 
-use crate::include::v8_platform::{
-    JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, TaskPriority, TracingControllerVtable,
-};
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{
-    UniquePtrCanonicalHandlesMap, UniquePtrJobHandle, UniquePtrJobTask, UniquePtrJobTask_4,
-    UniquePtrMaglevCompilationInfo, UniquePtrMaglevCompilationJob, UniquePtrMaglevPipelineStatistics,
-    UniquePtrPersistentHandles, default_delete, eq_unique_ptr, make_unique,
-};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_413_VALUE, SOURCE_LOCATION_IMPL_600_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::PairCodeMaybeHandle;
+use crate::lib::memory::{Delete, default_delete, eq_unique_ptr, make_unique, unique_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_415_VALUE, SOURCE_LOCATION_IMPL_600_VALUE, source_location};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::platform::platform::{OS, PreventNonDefaultParameters, Stack};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
-use crate::src::base::small_vector::SmallVectorMapHandleAllocator;
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::base::vector::vector_of;
 use crate::src::codegen::bailout_reason::BailoutReason;
@@ -32,14 +25,14 @@ use crate::src::common::globals::{BlockingBehavior, CachedTieringDecision, RELAX
 use crate::src::compiler::heap_refs::{NativeContextRef, SharedFunctionInfoRef};
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, UnparkedScopeIfNeeded};
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::Call_2;
 use crate::src::copies::base::logging::cmp_ne_impl_compilation_job_status;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::execution::local_isolate::{Call, LocalIsolate};
 use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeHandle;
+use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::init::v8::V8;
 use crate::src::logging::counters::{Counters, Histogram};
@@ -60,9 +53,11 @@ use crate::src::tracing::trace_event::{
     TraceEventHelper,
 };
 use crate::src::utils::allocation::Malloced;
-use crate::src::utils::identity_map::IdentityMapZoneAllocationPolicy;
+use crate::src::utils::identity_map::CanonicalHandlesMap;
 use crate::src::utils::locked_queue::LockedQueue;
 use crate::src::utils::utils::{BytecodeOffset, print_f};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::TracingController;
 
 /// The job is a single actual compilation task.
 #[repr(C)]
@@ -70,14 +65,17 @@ use crate::src::utils::utils::{BytecodeOffset, print_f};
 pub struct MaglevCompilationJob {
     pub base: OptimizedCompilationJob,
     pub bailout_reason: BailoutReason,
-    pub info: UniquePtrMaglevCompilationInfo,
+    pub info: unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
     /// TODO(pthier): Gather more fine grained stats for maglev compilation.
     /// Currently only totals are collected.
     pub zone_stats: ZoneStats,
-    pub pipeline_statistics: UniquePtrMaglevPipelineStatistics,
+    pub pipeline_statistics: unique_ptr<MaglevPipelineStatistics, default_delete<MaglevPipelineStatistics>>,
 }
 
 impl MaglevCompilationJob {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MaglevCompilationJobVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn info(this: *const Self) -> *mut MaglevCompilationInfo { (*this).info.get() }
 }
@@ -108,16 +106,18 @@ pub static MAGLEV_COMPILATION_JOB_VTABLE: rt::Const<(rt::VTable<MaglevCompilatio
         },
     },));
 
+rt::forward!(MaglevCompilationJob as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// The public API for Maglev concurrent compilation.
 /// Keep this as minimal as possible.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevConcurrentDispatcher {
     pub isolate: *mut Isolate,
-    pub job_handle: UniquePtrJobHandle,
-    pub incoming_queue: LockedQueue<UniquePtrMaglevCompilationJob>,
-    pub outgoing_queue: LockedQueue<UniquePtrMaglevCompilationJob>,
-    pub destruction_queue: LockedQueue<UniquePtrMaglevCompilationJob>,
+    pub job_handle: unique_ptr<JobHandle, default_delete<JobHandle>>,
+    pub incoming_queue: LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>,
+    pub outgoing_queue: LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>,
+    pub destruction_queue: LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>,
 }
 
 impl MaglevConcurrentDispatcher {
@@ -135,16 +135,13 @@ impl JSHeapBroker {
     ) {
         (*this).local_isolate = local_isolate;
         LocalHeap::attach_persistent_handles(
-            LocalIsolate::heap((*this).local_isolate),
+            LocalIsolate::heap_mut((*this).local_isolate),
             MaglevCompilationInfo::detach_persistent_handles(info),
         );
     }
 
     pub unsafe fn detach_local_isolate_for_maglev(this: *mut Self, info: *mut MaglevCompilationInfo) {
-        rt::scoped!(
-            UniquePtrPersistentHandles,
-            ph = LocalHeap::detach_persistent_handles(LocalIsolate::heap((*this).local_isolate))
-        );
+        rt::scoped!(unique_ptr<PersistentHandles, default_delete<PersistentHandles>>, ph = LocalHeap::detach_persistent_handles(LocalIsolate::heap_mut((*this).local_isolate)));
         (*this).local_isolate = std::ptr::null_mut::<LocalIsolate>();
         MaglevCompilationInfo::set_persistent_handles(info, &raw mut ph);
     }
@@ -188,14 +185,15 @@ impl MaglevCompilationJob {
         isolate: *mut Isolate,
         function: Handle<JSFunction>,
         osr_offset: BytecodeOffset,
-    ) -> UniquePtrMaglevCompilationJob {
-        rt::scoped!(UniquePtrMaglevCompilationInfo, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
+    ) -> unique_ptr<Self, default_delete<Self>> {
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(isolate, function, osr_offset));
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, isolate, &raw mut info);
-        UniquePtrMaglevCompilationJob::with_p(p)
+        unique_ptr::with_p(p)
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn create_pipeline_statistics(
     isolate: *mut Isolate,
     compilation_info: *mut MaglevCompilationInfo,
@@ -205,10 +203,9 @@ pub unsafe fn create_pipeline_statistics(
     let mut trace_event_unique_category_group_enabled =
         acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC94.p()) as usize as *const u8;
     if trace_event_unique_category_group_enabled.is_null() {
-        let object = TraceEventHelper::get_tracing_controller();
-        trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-            .get_category_group_enabled)(
-            object, c"disabled-by-default-v8.maglev".as_ptr()
+        trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
+            TraceEventHelper::get_tracing_controller(),
+            c"disabled-by-default-v8.maglev".as_ptr(),
         );
         release_store_isize(
             TRACE_EVENT_UNIQUE_ATOMIC94.p(),
@@ -219,7 +216,7 @@ pub unsafe fn create_pipeline_statistics(
         & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
             | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
         != 0;
-    if tracing_enabled || (*V8_FLAGS.p()).maglev_stats.to_bool() || (*V8_FLAGS.p()).maglev_stats_nvp.to_bool() {
+    if tracing_enabled || V8_FLAGS.maglev_stats.to_bool() || V8_FLAGS.maglev_stats_nvp.to_bool() {
         let p = Malloced::operator_new(size_of::<MaglevPipelineStatistics>()) as *mut MaglevPipelineStatistics;
         MaglevPipelineStatistics::construct(p, compilation_info, Isolate::get_maglev_statistics(isolate), zone_stats);
         pipeline_stats = p;
@@ -230,24 +227,31 @@ pub unsafe fn create_pipeline_statistics(
 pub static TRACE_EVENT_UNIQUE_ATOMIC94: rt::Global<isize> = rt::Global::new(0);
 
 impl MaglevCompilationJob {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, info: *mut UniquePtrMaglevCompilationInfo) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        info: *mut unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
+    ) {
         *(this as *mut OptimizedCompilationJob) =
             OptimizedCompilationJob::new(MAGLEV_COMPILER_NAME.p() as *const i8, CompilationJobState::ReadyToPrepare);
-        (*this).base.base.vptr = &raw const MAGLEV_COMPILATION_JOB_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(MAGLEV_COMPILATION_JOB_VTABLE);
         (*this).bailout_reason = BailoutReason::NoReason;
-        (*this).info = UniquePtrMaglevCompilationInfo::new_move(info);
+        (*this).info = unique_ptr::<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>::new_move(info);
         ZoneStats::construct(&raw mut (*this).zone_stats, Isolate::allocator(isolate));
-        (*this).pipeline_statistics = UniquePtrMaglevPipelineStatistics::with_p(create_pipeline_statistics(
-            isolate,
-            (*this).info.get(),
-            &raw mut (*this).zone_stats,
-        ));
+        (*this).pipeline_statistics =
+            unique_ptr::<MaglevPipelineStatistics, default_delete<MaglevPipelineStatistics>>::with_p(
+                create_pipeline_statistics(isolate, (*this).info.get(), &raw mut (*this).zone_stats),
+            );
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrMaglevPipelineStatistics::destroy_8::<Malloced>(&raw mut (*this).pipeline_statistics);
+        unique_ptr::<MaglevPipelineStatistics, default_delete<MaglevPipelineStatistics>>::destroy_6::<Malloced>(
+            &raw mut (*this).pipeline_statistics,
+        );
         ZoneStats::destroy(&raw mut (*this).zone_stats);
-        UniquePtrMaglevCompilationInfo::destroy_2::<()>(&raw mut (*this).info);
+        unique_ptr::<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>::destroy_2::<()>(
+            &raw mut (*this).info,
+        );
         OptimizedCompilationJob::destroy(this as *mut OptimizedCompilationJob);
     }
 
@@ -276,7 +280,7 @@ impl MaglevCompilationJob {
                 isolate,
             )
             .arrow(),
-        ) > (*V8_FLAGS.p()).max_maglev_optimized_bytecode_size.to_i32()
+        ) > V8_FLAGS.max_maglev_optimized_bytecode_size.to_i32()
         {
             return Self::abort_optimization(this, isolate, BailoutReason::FunctionTooBig);
         }
@@ -298,11 +302,7 @@ impl MaglevCompilationJob {
             // initialized on the background thread.
             Isolate::get_code_tracer(isolate);
         }
-        synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-            __data: c"MaglevPrepareJob".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData
-        });
+        synchronization_point!(string_view::of(c"MaglevPrepareJob"));
         Self::end_phase_kind(this);
         // TODO(v8:7700): Actual return codes.
         CompilationJobStatus::SUCCEEDED
@@ -314,11 +314,7 @@ impl MaglevCompilationJob {
         local_isolate: *mut LocalIsolate,
     ) -> CompilationJobStatus {
         Self::begin_phase_kind(this, c"V8.MaglevExecuteJob".as_ptr());
-        synchronization_point!(basic_string_view::<i8, CharTraitsI8> {
-            __data: c"MaglevExecuteJob".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData
-        });
+        synchronization_point!(string_view::of(c"MaglevExecuteJob"));
         let success: bool;
         {
             let _scope = rt::scoped(LocalIsolateScope::new(Self::info(this), local_isolate));
@@ -333,7 +329,7 @@ impl MaglevCompilationJob {
         }
         Self::end_phase_kind(this);
         if !success {
-            UniquePtrMaglevPipelineStatistics::reset_ptr_6::<Malloced>(
+            unique_ptr::<MaglevPipelineStatistics, default_delete<MaglevPipelineStatistics>>::reset_ptr_3::<Malloced>(
                 &raw mut (*this).pipeline_statistics,
                 std::ptr::null_mut::<MaglevPipelineStatistics>(),
             );
@@ -348,7 +344,7 @@ impl MaglevCompilationJob {
     pub unsafe fn finalize_job_impl(this: *mut Self, isolate: *mut Isolate) -> CompilationJobStatus {
         Self::begin_phase_kind(this, c"V8.MaglevFinalizeJob".as_ptr());
         let mut code = Handle::<Code>::new();
-        let PairCodeMaybeHandle { first: maybe_code, second: bailout_reason } =
+        let pair { first: maybe_code, second: bailout_reason } =
             MaglevCompiler::generate_code(isolate, Self::info(this));
         if !maybe_code.to_handle(&raw mut code) {
             Self::end_phase_kind(this);
@@ -357,7 +353,7 @@ impl MaglevCompilationJob {
         }
         // Functions with many inline candidates are sensitive to correct call
         // frequency feedback and should therefore not be tiered up early.
-        if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+        if V8_FLAGS.profile_guided_optimization.to_bool()
             && MaglevCompilationInfo::could_not_inline_all_candidates(Self::info(this))
             && !matches!(
                 SharedFunctionInfo::cached_tiering_decision(
@@ -373,7 +369,7 @@ impl MaglevCompilationJob {
             );
         }
         MaglevCompilationInfo::set_code(Self::info(this), code);
-        if (*V8_FLAGS.p()).maglev_build_code_on_background.to_bool() {
+        if V8_FLAGS.maglev_build_code_on_background.to_bool() {
             OptimizedCompilationJob::register_weak_objects_in_optimized_code(
                 this as *mut OptimizedCompilationJob,
                 isolate,
@@ -385,7 +381,7 @@ impl MaglevCompilationJob {
             );
         } else {
             rt::object!(
-                SmallVectorMapHandleAllocator,
+                SmallVector<Handle<Map>, 8>,
                 maps = OptimizedCompilationJob::collect_retained_maps(
                     DirectHandle::<Code>::from_handle(code),
                     MaglevCompilationInfo::detach_canonical_handles(Self::info(this))
@@ -398,7 +394,7 @@ impl MaglevCompilationJob {
                     &JSHeapBroker::target_native_context(MaglevCompilationInfo::broker(Self::info(this))),
                 )),
                 DirectHandle::<Code>::from_handle(code),
-                vector_of::<SmallVectorMapHandleAllocator, Handle<Map>>(maps).to_map_handle_vector(),
+                vector_of::<SmallVector<Handle<Map>, 8>, Handle<Map>>(maps).to_map_handle_vector(),
             );
         }
         Self::end_phase_kind(this);
@@ -407,12 +403,9 @@ impl MaglevCompilationJob {
 
     pub unsafe fn dispose_on_main_thread(this: *mut Self, isolate: *mut Isolate) {
         {
-            rt::scoped!(
-                UniquePtrCanonicalHandlesMap,
-                canonical_handles = MaglevCompilationInfo::detach_canonical_handles(Self::info(this))
-            );
+            rt::scoped!(unique_ptr<CanonicalHandlesMap, default_delete<CanonicalHandlesMap>>, canonical_handles = MaglevCompilationInfo::detach_canonical_handles(Self::info(this)));
             if canonical_handles.to_bool() {
-                IdentityMapZoneAllocationPolicy::<*mut usize>::clear(canonical_handles.arrow());
+                CanonicalHandlesMap::clear(canonical_handles.arrow());
             }
         }
     }
@@ -458,7 +451,7 @@ impl MaglevCompilationJob {
                 )) as i32,
             );
         }
-        if (*V8_FLAGS.p()).trace_opt_stats.to_bool() {
+        if V8_FLAGS.trace_opt_stats.to_bool() {
             *COMPILATION_TIME.p() += TimeDelta::in_milliseconds_f(&raw const (*this).base.time_taken_to_prepare)
                 + TimeDelta::in_milliseconds_f(&raw const (*this).base.time_taken_to_execute)
                 + TimeDelta::in_milliseconds_f(&raw const (*this).base.time_taken_to_finalize);
@@ -524,21 +517,35 @@ pub struct MaglevConcurrentDispatcherJobTask {
 }
 
 impl MaglevConcurrentDispatcherJobTask {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
-
-    #[inline]
-    pub unsafe fn new(dispatcher: *mut MaglevConcurrentDispatcher) -> Self {
-        let mut this = Self { base: JobTask::new(), dispatcher };
-        this.base.vptr = &raw const MAGLEV_CONCURRENT_DISPATCHER_JOB_TASK_VTABLE.0.0.slots as *const rt::Table;
-        this
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const MaglevConcurrentDispatcherJobTaskVtable)).delete)(this)
     }
 
     #[inline]
+    pub unsafe fn destroy(this: *mut Self) { JobTask::destroy(this as *mut JobTask); }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(MaglevConcurrentDispatcherJobTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl MaglevConcurrentDispatcherJobTask {
+    #[inline]
+    pub unsafe fn new(dispatcher: *mut MaglevConcurrentDispatcher) -> Self {
+        let mut this = Self { base: JobTask::new(), dispatcher };
+        this.base.vptr = rt::table!(MAGLEV_CONCURRENT_DISPATCHER_JOB_TASK_VTABLE);
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        if LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(Self::incoming_queue(this))
-            && LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(Self::destruction_queue(this))
-        {
+        if LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            Self::incoming_queue(this),
+        ) && LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            Self::destruction_queue(this),
+        ) {
             return;
         }
         rt::object!(
@@ -548,10 +555,14 @@ impl MaglevConcurrentDispatcherJobTask {
                 Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
             )
         );
-        let _job_to_destruct = rt::scoped(UniquePtrMaglevCompilationJob::new());
-        while !((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
-            rt::scoped!(UniquePtrMaglevCompilationJob, job = UniquePtrMaglevCompilationJob::new());
-            if LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(Self::incoming_queue(this), &raw mut job) {
+        let _job_to_destruct =
+            rt::scoped(unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+        while !JobDelegate::should_yield(delegate) {
+            rt::scoped!(unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>, job = unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+            if LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                Self::incoming_queue(this),
+                &raw mut job,
+            ) {
                 let status = OptimizedCompilationJob::execute_job(
                     job.arrow() as *mut OptimizedCompilationJob,
                     LocalIsolate::runtime_call_stats(local_isolate),
@@ -561,20 +572,19 @@ impl MaglevConcurrentDispatcherJobTask {
                 // handle, so it must never reach the outgoing queue.
                 let _cmp = cmp_ne_impl_compilation_job_status(status, CompilationJobStatus::RETRY_ON_MAIN_THREAD);
                 rt::check!(_cmp, v8_fatal, c"status != CompilationJob::RETRY_ON_MAIN_THREAD");
-                LockedQueue::<UniquePtrMaglevCompilationJob>::enqueue_unique_ptr(
-                    Self::outgoing_queue(this),
-                    UniquePtrMaglevCompilationJob::new_move(&raw mut job),
-                );
+                LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::enqueue_unique_ptr(Self::outgoing_queue(this), unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new_move(&raw mut job));
                 // Requests the interrupt that finalizes the job on the main thread,
                 // which happens even in case of failure.
                 // TODO(victorgomes): Consider renaming this to
                 // RequestMaglevJobFinalization.
                 StackGuard::request_install_maglev_code(Isolate::stack_guard(Self::isolate(this)));
-            } else if LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(Self::destruction_queue(this), &raw mut job)
-            {
+            } else if LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                Self::destruction_queue(this),
+                &raw mut job,
+            ) {
                 // Maglev jobs aren't cheap to destruct, so destroy them here in the
                 // background thread rather than on the main thread.
-                UniquePtrMaglevCompilationJob::reset_maglev_compilation_job(
+                unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::reset_ptr::<(), (), ()>(
                     &raw mut job,
                     std::ptr::null_mut::<MaglevCompilationJob>(),
                 );
@@ -586,10 +596,14 @@ impl MaglevConcurrentDispatcherJobTask {
 
     #[inline]
     pub unsafe fn get_max_concurrency(this: *const Self, worker_count: usize) -> usize {
-        let num_tasks = LockedQueue::<UniquePtrMaglevCompilationJob>::size(Self::incoming_queue(this))
-            .wrapping_add(LockedQueue::<UniquePtrMaglevCompilationJob>::size(Self::destruction_queue(this)))
-            .wrapping_add(worker_count);
-        let max_threads = (*V8_FLAGS.p()).concurrent_maglev_max_threads.to_u32() as usize;
+        let num_tasks = LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::size(
+            Self::incoming_queue(this),
+        )
+        .wrapping_add(LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::size(
+            Self::destruction_queue(this),
+        ))
+        .wrapping_add(worker_count);
+        let max_threads = V8_FLAGS.concurrent_maglev_max_threads.to_u32() as usize;
         if max_threads > 0 {
             return max_threads.min(num_tasks);
         }
@@ -600,21 +614,28 @@ impl MaglevConcurrentDispatcherJobTask {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*(*this).dispatcher).isolate }
 
     #[inline]
-    pub unsafe fn incoming_queue(this: *const Self) -> *mut LockedQueue<UniquePtrMaglevCompilationJob> {
+    pub unsafe fn incoming_queue(
+        this: *const Self,
+    ) -> *mut LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>> {
         &raw mut (*(*this).dispatcher).incoming_queue
     }
 
     #[inline]
-    pub unsafe fn outgoing_queue(this: *const Self) -> *mut LockedQueue<UniquePtrMaglevCompilationJob> {
+    pub unsafe fn outgoing_queue(
+        this: *const Self,
+    ) -> *mut LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>> {
         &raw mut (*(*this).dispatcher).outgoing_queue
     }
 
     #[inline]
-    pub unsafe fn destruction_queue(this: *const Self) -> *mut LockedQueue<UniquePtrMaglevCompilationJob> {
+    pub unsafe fn destruction_queue(
+        this: *const Self,
+    ) -> *mut LockedQueue<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>> {
         &raw mut (*(*this).dispatcher).destruction_queue
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevConcurrentDispatcherJobTaskVtable {
@@ -624,6 +645,7 @@ pub struct MaglevConcurrentDispatcherJobTaskVtable {
     pub get_max_concurrency: unsafe fn(*const MaglevConcurrentDispatcherJobTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static MAGLEV_CONCURRENT_DISPATCHER_JOB_TASK_VTABLE: rt::Const<(
     rt::VTable<MaglevConcurrentDispatcherJobTaskVtable>,
 )> = rt::Const::new((rt::VTable {
@@ -640,14 +662,21 @@ pub static MAGLEV_CONCURRENT_DISPATCHER_JOB_TASK_VTABLE: rt::Const<(
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl MaglevConcurrentDispatcher {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
-        (*this).job_handle = UniquePtrJobHandle::new();
-        LockedQueue::<UniquePtrMaglevCompilationJob>::construct(&raw mut (*this).incoming_queue);
-        LockedQueue::<UniquePtrMaglevCompilationJob>::construct(&raw mut (*this).outgoing_queue);
-        LockedQueue::<UniquePtrMaglevCompilationJob>::construct(&raw mut (*this).destruction_queue);
-        let mut enable = (*V8_FLAGS.p()).concurrent_recompilation.to_bool() && is_maglev_enabled();
+        (*this).job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::new();
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::construct(
+            &raw mut (*this).incoming_queue,
+        );
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::construct(
+            &raw mut (*this).outgoing_queue,
+        );
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::construct(
+            &raw mut (*this).destruction_queue,
+        );
+        let mut enable = V8_FLAGS.concurrent_recompilation.to_bool() && is_maglev_enabled();
         if enable {
             if flags_might_enable_maglev_tracing() {
                 OS::print_error(c"Concurrent maglev has been disabled for tracing.\n".as_ptr(), rt::va!());
@@ -655,23 +684,33 @@ impl MaglevConcurrentDispatcher {
             }
         }
         if enable {
-            let priority: TaskPriority = if (*V8_FLAGS.p()).concurrent_maglev_high_priority_threads.to_bool() {
+            let priority: TaskPriority = if V8_FLAGS.concurrent_maglev_high_priority_threads.to_bool() {
                 TaskPriority::UserBlocking
             } else {
                 TaskPriority::UserVisible
             };
-            UniquePtrJobHandle::assign_move::<(), ()>(
+            unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
                 &raw mut (*this).job_handle,
                 &mut rt::scoped(Platform::post_job(
                     V8::get_current_platform(),
                     priority,
-                    UniquePtrJobTask::from_unique_ptr::<UniquePtrJobTask_4, MaglevConcurrentDispatcherJobTask>(
-                        &mut rt::scoped(make_unique::<MaglevConcurrentDispatcherJobTask>(
-                            MaglevConcurrentDispatcherJobTask::new(this),
-                        ))
+                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
+                        unique_ptr<
+                            MaglevConcurrentDispatcherJobTask,
+                            default_delete<MaglevConcurrentDispatcherJobTask>,
+                        >,
+                        MaglevConcurrentDispatcherJobTask,
+                    >(
+                        &mut rt::scoped(make_unique::<
+                            MaglevConcurrentDispatcherJobTask,
+                            unique_ptr<
+                                MaglevConcurrentDispatcherJobTask,
+                                default_delete<MaglevConcurrentDispatcherJobTask>,
+                            >,
+                        >(MaglevConcurrentDispatcherJobTask::new(this)))
                         .0,
                     ),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_413_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_415_VALUE.p() }),
                 ))
                 .0,
             );
@@ -679,50 +718,55 @@ impl MaglevConcurrentDispatcher {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        if Self::is_enabled(this) && {
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).is_valid)(object)
-        } {
+        if Self::is_enabled(this) && JobHandle::is_valid((*this).job_handle.arrow()) {
             // Wait for the job handle to complete, so that we know the queue
             // pointers are safe.
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).cancel)(object);
+            JobHandle::cancel((*this).job_handle.arrow());
         }
-        LockedQueue::<UniquePtrMaglevCompilationJob>::destroy(&raw mut (*this).destruction_queue);
-        LockedQueue::<UniquePtrMaglevCompilationJob>::destroy(&raw mut (*this).outgoing_queue);
-        LockedQueue::<UniquePtrMaglevCompilationJob>::destroy(&raw mut (*this).incoming_queue);
-        UniquePtrJobHandle::destroy::<(), (), ()>(&raw mut (*this).job_handle);
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::destroy(
+            &raw mut (*this).destruction_queue,
+        );
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::destroy(
+            &raw mut (*this).outgoing_queue,
+        );
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::destroy(
+            &raw mut (*this).incoming_queue,
+        );
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::destroy::<(), (), ()>(&raw mut (*this).job_handle);
     }
 
     /// Called from the main thread.
-    pub unsafe fn enqueue_job(this: *mut Self, job: *mut UniquePtrMaglevCompilationJob) {
-        LockedQueue::<UniquePtrMaglevCompilationJob>::enqueue_unique_ptr(
+    pub unsafe fn enqueue_job(
+        this: *mut Self,
+        job: *mut unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>,
+    ) {
+        LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::enqueue_unique_ptr(
             &raw mut (*this).incoming_queue,
-            UniquePtrMaglevCompilationJob::new_move(job),
+            unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new_move(job),
         );
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+        JobHandle::notify_concurrency_increase((*this).job_handle.arrow());
     }
 
     /// Called from the main thread.
     pub unsafe fn finalize_finished_jobs(this: *mut Self) {
         let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-        while !LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(&raw const (*this).outgoing_queue) {
-            rt::scoped!(UniquePtrMaglevCompilationJob, job = UniquePtrMaglevCompilationJob::new());
-            LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(&raw mut (*this).outgoing_queue, &raw mut job);
+        while !LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            &raw const (*this).outgoing_queue,
+        ) {
+            rt::scoped!(unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>, job = unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+            LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                &raw mut (*this).outgoing_queue,
+                &raw mut job,
+            );
             Compiler::finalize_maglev_compilation_job(job.get(), (*this).isolate);
             MaglevCompilationJob::dispose_on_main_thread(job.arrow(), (*this).isolate);
-            if (*V8_FLAGS.p()).maglev_destroy_on_background.to_bool() {
+            if V8_FLAGS.maglev_destroy_on_background.to_bool() {
                 // Maglev jobs aren't cheap to destruct, so re-enqueue them for
                 // destruction on a background thread.
-                LockedQueue::<UniquePtrMaglevCompilationJob>::enqueue_unique_ptr(
-                    &raw mut (*this).destruction_queue,
-                    UniquePtrMaglevCompilationJob::new_move(&raw mut job),
-                );
-                let object = (*this).job_handle.arrow();
-                ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+                LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::enqueue_unique_ptr(&raw mut (*this).destruction_queue, unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new_move(&raw mut job));
+                JobHandle::notify_concurrency_increase((*this).job_handle.arrow());
             } else {
-                UniquePtrMaglevCompilationJob::reset_maglev_compilation_job(
+                unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::reset_ptr::<(), (), ()>(
                     &raw mut job,
                     std::ptr::null_mut::<MaglevCompilationJob>(),
                 );
@@ -737,20 +781,27 @@ impl MaglevConcurrentDispatcher {
             AwaitCompileJobsClosure { this_: this },
         );
         // Join kills the job handle, so drop it and post a new one.
-        let priority: TaskPriority = if (*V8_FLAGS.p()).concurrent_maglev_high_priority_threads.to_bool() {
+        let priority: TaskPriority = if V8_FLAGS.concurrent_maglev_high_priority_threads.to_bool() {
             TaskPriority::UserBlocking
         } else {
             TaskPriority::UserVisible
         };
-        UniquePtrJobHandle::assign_move::<(), ()>(
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::assign_move::<(), (), ()>(
             &raw mut (*this).job_handle,
             &mut rt::scoped(Platform::post_job(
                 V8::get_current_platform(),
                 priority,
-                UniquePtrJobTask::from_unique_ptr::<UniquePtrJobTask_4, MaglevConcurrentDispatcherJobTask>(
-                    &mut rt::scoped(make_unique::<MaglevConcurrentDispatcherJobTask>(
-                        MaglevConcurrentDispatcherJobTask::new(this),
-                    ))
+                unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<
+                    unique_ptr<MaglevConcurrentDispatcherJobTask, default_delete<MaglevConcurrentDispatcherJobTask>>,
+                    MaglevConcurrentDispatcherJobTask,
+                >(
+                    &mut rt::scoped(make_unique::<
+                        MaglevConcurrentDispatcherJobTask,
+                        unique_ptr<
+                            MaglevConcurrentDispatcherJobTask,
+                            default_delete<MaglevConcurrentDispatcherJobTask>,
+                        >,
+                    >(MaglevConcurrentDispatcherJobTask::new(this)))
                     .0,
                 ),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_600_VALUE.p() }),
@@ -766,42 +817,56 @@ pub struct AwaitCompileJobsClosure {
     pub this_: *mut MaglevConcurrentDispatcher,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl AwaitCompileJobsClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        let object = (*(*this).this_).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
-    }
+    pub unsafe fn call(this: *const Self) { JobHandle::join((*(*this).this_).job_handle.arrow()); }
 }
 
-impl Call_2 for AwaitCompileJobsClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { AwaitCompileJobsClosure::call(this) }
-}
+rt::forward!(AwaitCompileJobsClosure as Call: call(this: *const Self) = Self::call);
 
+#[cfg(not(feature = "libv8.so"))]
 impl MaglevConcurrentDispatcher {
     pub unsafe fn flush(this: *mut Self, behavior: BlockingBehavior) {
-        while !LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(&raw const (*this).incoming_queue) {
-            rt::scoped!(UniquePtrMaglevCompilationJob, job = UniquePtrMaglevCompilationJob::new());
-            if LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(&raw mut (*this).incoming_queue, &raw mut job) {
+        while !LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            &raw const (*this).incoming_queue,
+        ) {
+            rt::scoped!(unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>, job = unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+            if LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                &raw mut (*this).incoming_queue,
+                &raw mut job,
+            ) {
                 Compiler::dispose_maglev_compilation_job(job.get(), (*this).isolate);
             }
         }
-        while !LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(&raw const (*this).destruction_queue) {
-            rt::scoped!(UniquePtrMaglevCompilationJob, job = UniquePtrMaglevCompilationJob::new());
-            LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(&raw mut (*this).destruction_queue, &raw mut job);
+        while !LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            &raw const (*this).destruction_queue,
+        ) {
+            rt::scoped!(unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>, job = unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+            LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                &raw mut (*this).destruction_queue,
+                &raw mut job,
+            );
         }
-        if matches!(behavior, BlockingBehavior::Block) && {
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).is_valid)(object)
-        } {
+        if matches!(behavior, BlockingBehavior::Block) && JobHandle::is_valid((*this).job_handle.arrow()) {
             Self::await_compile_jobs(this);
         }
-        while !LockedQueue::<UniquePtrMaglevCompilationJob>::is_empty(&raw const (*this).outgoing_queue) {
-            rt::scoped!(UniquePtrMaglevCompilationJob, job = UniquePtrMaglevCompilationJob::new());
-            if LockedQueue::<UniquePtrMaglevCompilationJob>::dequeue(&raw mut (*this).outgoing_queue, &raw mut job) {
+        while !LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::is_empty(
+            &raw const (*this).outgoing_queue,
+        ) {
+            rt::scoped!(unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>, job = unique_ptr::<MaglevCompilationJob, default_delete<MaglevCompilationJob>>::new());
+            if LockedQueue::<unique_ptr<MaglevCompilationJob, default_delete<MaglevCompilationJob>>>::dequeue(
+                &raw mut (*this).outgoing_queue,
+                &raw mut job,
+            ) {
                 Compiler::dispose_maglev_compilation_job(job.get(), (*this).isolate);
             }
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/maglev/maglev_concurrent_dispatcher.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

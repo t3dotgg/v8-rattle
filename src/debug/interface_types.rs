@@ -11,7 +11,6 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{String, undefined};
 use crate::include::v8_value::Value;
 
-/// *
 /// Defines location inside script.
 /// Lines and columns are 0-based.
 #[repr(C)]
@@ -24,10 +23,10 @@ pub struct Location {
 
 impl Location {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).line_number = (*p1).line_number;
-        (*this).column_number = (*p1).column_number;
-        (*this).is_empty = (*p1).is_empty;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).line_number = (*other).line_number;
+        (*this).column_number = (*other).column_number;
+        (*this).is_empty = (*other).is_empty;
         this
     }
 }
@@ -47,8 +46,8 @@ pub enum DebugAsyncActionType {
 impl DebugAsyncActionType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn debug_async_action_type(number: u32) -> Self {
-        if !matches!(number, 0..=6) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::DebugStackTraceCaptured as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -116,7 +115,6 @@ impl ConsoleCallArguments {
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 { (*this).length }
 
-    /// *
     /// Accessor for the available arguments. Returns `undefined` if the index
     /// is out of bounds.
     #[inline(always)]
@@ -163,7 +161,7 @@ impl ConsoleDelegate {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const CONSOLE_DELEGATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CONSOLE_DELEGATE_VTABLE);
         this
     }
 
@@ -337,6 +335,7 @@ impl ConsoleDelegate {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConsoleDelegateVtable {
@@ -367,6 +366,7 @@ pub struct ConsoleDelegateVtable {
     pub delete: unsafe fn(*mut ConsoleDelegate),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -401,3 +401,9 @@ pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>
         },
     },
 },));
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/debug/interface_types.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -43,10 +43,24 @@ unsafe fn start() -> *mut Ring {
     *own()
 }
 
+/// Hands the batch on. Whether it ended in a function that is left out, so that this event isn't stored.
 #[cold]
 #[inline(never)]
-unsafe fn full(ring: *mut Ring) {
-    rt_trace_full(ring)
+unsafe fn full(ring: *mut Ring, event: u64) -> bool {
+    rt_trace_full(ring);
+    is_skipped(ring, event as u32)
+}
+
+#[inline(always)]
+unsafe fn is_skipped(ring: *mut Ring, id: u32) -> bool {
+    if (*ring).skip != 0 {
+        match id >> 29 {
+            6 => (*ring).skip += 1,
+            0 => (*ring).skip -= 1,
+            _ => {}
+        }
+    }
+    (*ring).skip != 0
 }
 
 #[inline(always)]
@@ -57,8 +71,8 @@ unsafe fn ring() -> *mut Ring {
 
 #[inline(always)]
 unsafe fn push(ring: *mut Ring, event: u64) {
-    if (*ring).at == (*ring).limit {
-        full(ring);
+    if (*ring).at == (*ring).limit && full(ring, event) {
+        return;
     }
     let at = (*ring).at;
     (&raw mut (*ring).slots).cast::<u64>().add(at as usize % 4096).write(event);
@@ -70,17 +84,9 @@ unsafe fn push(ring: *mut Ring, event: u64) {
 #[inline(never)]
 pub unsafe fn trace_line(id: u32) {
     let ring = ring();
-    if (*ring).skip != 0 {
-        match id >> 29 {
-            6 => (*ring).skip += 1,
-            0 => (*ring).skip -= 1,
-            _ => {}
-        }
-        if (*ring).skip != 0 {
-            return;
-        }
+    if !is_skipped(ring, id) {
+        push(ring, id as i32 as i64 as u64);
     }
-    push(ring, id as i32 as i64 as u64);
 }
 
 /// The numbers in a value. One byte of `layout` for each: 0x80, its offset times 8, and how it is read, `u8` to `u64` or `i8` to `i64`.

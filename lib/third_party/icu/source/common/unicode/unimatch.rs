@@ -10,7 +10,6 @@
 //
 // From third_party/icu/source/common/unicode/unimatch.h
 
-/// *
 /// <code>UnicodeMatcher</code> defines a protocol for objects that can
 /// match a range of characters in a Replaceable string.
 /// @stable ICU 2.4

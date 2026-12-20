@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/exp_double_eval.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_and;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::LOG2_E_192;
@@ -24,7 +24,7 @@ use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 
 #[inline(always)]
 pub unsafe fn exp(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_u = xbits.base.uintval();
     let x_abs = xbits.base.abs().base.uintval();
     // Bound constants (with biased exponent and mantissa bits):

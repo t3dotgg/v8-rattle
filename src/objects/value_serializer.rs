@@ -10,34 +10,28 @@ use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::SMI_VALUE_SIZE;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::{
-    Maybe, NULL_MAYBE, just, just_move, nothing, nothing_2, nothing_3, nothing_5, nothing_6, nothing_bool, nothing_f64,
-    nothing_i32, nothing_should_throw,
-};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy, nothing, nothing_2, nothing_6, nothing_7, nothing_8};
 use crate::include::v8_value::Value;
 use crate::include::v8_value_serializer::{
-    SharedImmutableArrayBufferMode, SharedValueConveyor, ValueDeserializerDelegate, ValueDeserializerDelegateVtable,
-    ValueSerializerDelegate, ValueSerializerDelegateVtable,
+    SharedImmutableArrayBufferMode, SharedValueConveyor, ValueDeserializerDelegate, ValueSerializerDelegate,
 };
-use crate::lib::algorithm::find_ptr___wrap_iter;
+use crate::lib::algorithm::find_wrap_iter_3;
 use crate::lib::atomic::MEMORY_ORDER_RELAXED;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{eq_wrap_iter, sub_wrap_iter_ptr_ptr___wrap_iter};
+use crate::lib::iterator::{eq_wrap_iter, sub_wrap_iter_ptr_ptr};
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::shared_ptr;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::utility::{PairStringDirectHandleMap, make_pair, pair};
+use crate::lib::string_view::string_view;
+use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::VectorBackingStore_2;
-use crate::opaque::{HeapObjectSizeTag, InitializedFlagTag, ResizableFlagTag, SharedFlagTag};
 use crate::src::api::api::Utils;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitFieldBool0U32, BitFieldBool1U32};
-use crate::src::base::flags::{Flags, FlagsPropertyHandlerFlags};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BitField};
+use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_eq_4, unreachable, v8_fatal};
 use crate::src::base::platform::memory::{free, realloc};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{InitializedFlag, ResizableFlag, SafeHeapObjectSize, SharedFlag};
 use crate::src::base::vector::{ConstVector, vector_of, vector_of_initializer_list};
-use crate::src::common::assert_scope::{DisallowJavascriptExecution, PerThreadAssertScopeEmpty};
+use crate::src::common::assert_scope::{DisallowGarbageCollection, DisallowJavascriptExecution};
 use crate::src::common::globals::{
     AllocationHint, AllocationType, EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY,
     EXTERNAL_FLOAT32_ARRAY, EXTERNAL_FLOAT64_ARRAY, EXTERNAL_INT16_ARRAY, EXTERNAL_INT32_ARRAY, EXTERNAL_INT8_ARRAY,
@@ -45,16 +39,14 @@ use crate::src::common::globals::{
     NewJSObjectType, ShouldThrow, StoreOrigin,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32;
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_usize;
 use crate::src::copies::base::macros::is_aligned_usize_i32;
+use crate::src::copies::include::v8_maybe::{nothing_bool, nothing_f64, nothing_i32, nothing_should_throw};
 use crate::src::execution::isolate::{Isolate, maybe_return, maybe_return_null, stack_check};
 use crate::src::execution::messages::{ErrorUtils, FrameSkipMode, MessageFormatter, MessageLocation, StackTraceCollection};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleHeapNumber, DirectHandleString, DirectHandleVector, Handle, HandleScope,
-    direct_handle_tagged,
-};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::handles::shared_object_conveyor_handles::SharedObjectConveyorHandles;
 use crate::src::heap::factory::{ArrayStorageAllocationMode, Factory};
@@ -110,7 +102,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{FlatContent, InternalizedString, SeqTwoByteString, String};
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, Number, Union};
 use crate::src::regexp::regexp::RegExp;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -121,7 +113,6 @@ use crate::src::wasm::wasm_module::AddressType;
 use crate::src::wasm::wasm_objects::{WasmMemoryObject, WasmModuleObject};
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
 
-/// *
 /// Writes V8 objects in a binary format that allows the objects to be cloned
 /// according to the HTML structured clone algorithm.
 ///
@@ -445,6 +436,7 @@ impl ValueSerializer {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct_with_delegate(
         this: *mut Self,
         isolate: *mut Isolate,
@@ -461,12 +453,12 @@ impl ValueSerializer {
         (*this).out_of_memory = false;
         Zone::construct(&raw mut (*this).zone, Isolate::allocator(isolate), c"ValueSerializer".as_ptr());
         (*this).id_map = IdentityMapZoneAllocationPolicy::<u32>::new(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             ZoneAllocationPolicy::with_zone(&raw mut (*this).zone),
         );
         (*this).next_id = 0;
         (*this).array_buffer_transfer_map = IdentityMapZoneAllocationPolicy::<u32>::new(
-            Isolate::heap(isolate),
+            Isolate::heap_mut(isolate),
             ZoneAllocationPolicy::with_zone(&raw mut (*this).zone),
         );
         (*this).shared_object_conveyor = std::ptr::null_mut::<SharedObjectConveyorHandles>();
@@ -474,18 +466,16 @@ impl ValueSerializer {
         (*this).shared_immutable_backing_stores = VectorBackingStore_2::new();
         if !(*this).delegate.is_null() {
             let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-            (*this).has_custom_host_objects = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-                .has_custom_host_object)((*this).delegate, v8_isolate);
+            (*this).has_custom_host_objects =
+                ValueSerializerDelegate::dyn_has_custom_host_object((*this).delegate, v8_isolate);
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).buffer.is_null() {
             if !(*this).delegate.is_null() {
-                ((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).free_buffer_memory)(
-                    (*this).delegate,
-                    (*this).buffer as *mut rt::c_void,
-                );
+                ValueSerializerDelegate::dyn_free_buffer_memory((*this).delegate, (*this).buffer as *mut rt::c_void);
             } else {
                 free((*this).buffer as *mut rt::c_void);
             }
@@ -637,21 +627,21 @@ impl ValueSerializer {
         if new_size > (*this).buffer_capacity {
             let mut ok = false;
             if !Maybe::<bool>::to(&Self::expand_buffer(this, new_size), &raw mut ok) {
-                return nothing_3::<u8>();
+                return nothing_8::<u8>();
             }
         }
         (*this).buffer_size = new_size;
-        just_move::<*mut u8>((*this).buffer.add(old_size))
+        just::<*mut u8>((*this).buffer.add(old_size))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Managing allocations of the internal buffer.
     pub unsafe fn expand_buffer(this: *mut Self, required_capacity: usize) -> Maybe<bool> {
         let requested_capacity = required_capacity.max((*this).buffer_capacity.wrapping_mul(2)).wrapping_add(64);
         let mut provided_capacity: usize = 0;
         let new_buffer: *mut rt::c_void;
         if !(*this).delegate.is_null() {
-            new_buffer = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-                .reallocate_buffer_memory)(
+            new_buffer = ValueSerializerDelegate::dyn_reallocate_buffer_memory(
                 (*this).delegate,
                 (*this).buffer as *mut rt::c_void,
                 requested_capacity,
@@ -664,7 +654,7 @@ impl ValueSerializer {
         if !new_buffer.is_null() {
             (*this).buffer = new_buffer as *mut u8;
             (*this).buffer_capacity = provided_capacity;
-            just_move::<bool>(true)
+            just::<bool>(true)
         } else {
             (*this).out_of_memory = true;
             nothing_bool()
@@ -851,7 +841,7 @@ impl ValueSerializer {
 
     pub unsafe fn write_string(this: *mut Self, mut string: DirectHandle<String>) {
         string = String::flatten_isolate_string_direct_handle((*this).isolate, string, AllocationType::Young);
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut flat = rt::room!(FlatContent);
         String::get_flat_content(&raw mut flat, string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const flat) {
@@ -1041,7 +1031,7 @@ impl ValueSerializer {
 
     pub unsafe fn write_js_object(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
         let can_serialize_fast = JSReceiver::has_fast_properties(object.arrow().arrow().arrow() as *const JSReceiver)
-            && *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            && *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 JSObject::elements(object.arrow().arrow().arrow()).arrow(),
             )) == 0;
         if !can_serialize_fast {
@@ -1085,8 +1075,8 @@ impl ValueSerializer {
                 if !map_changed && matches!(details.location(), PropertyLocation::Field) {
                     let field_index = FieldIndex::for_details(map.deref(), details);
                     value = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        UnionHeapNumberBigInt,
+                        TaggedUnion<JSAny, TaggedObject>,
+                        JSAny,
                     >(
                         JSObject::raw_fast_property_at(object.arrow().arrow().arrow(), field_index),
                         (*this).isolate,
@@ -1098,7 +1088,7 @@ impl ValueSerializer {
                     rt::local!(
                         it = LookupIterator::construct(
                             (*this).isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+                            DirectHandle::<JSAny>::from_direct_handle_js_object(object),
                             key,
                             LookupIteratorConfiguration::OWN
                         )
@@ -1243,9 +1233,9 @@ impl ValueSerializer {
                     rt::local!(
                         it = LookupIterator::construct_with_index_and_lookup_start_object(
                             (*this).isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(array),
                             i as usize,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array(array),
+                            DirectHandle::<JSAny>::from_direct_handle_js_array(array),
                             LookupIteratorConfiguration::OWN
                         )
                     );
@@ -1521,9 +1511,9 @@ impl ValueSerializer {
         Self::throw_if_out_of_memory(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn write_js_array_buffer(this: *mut Self, array_buffer: DirectHandle<JSArrayBuffer>) -> Maybe<bool> {
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow()))
-        {
+        if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
             if (*this).delegate.is_null() {
                 return Self::throw_data_clone_error_with_arg0(
                     this,
@@ -1532,11 +1522,10 @@ impl ValueSerializer {
                 );
             }
             let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-            let index: Maybe<u32> = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-                .get_shared_array_buffer_id)(
+            let index = ValueSerializerDelegate::dyn_get_shared_array_buffer_id(
                 (*this).delegate,
                 v8_isolate,
-                rt::same_bytes(Utils::to_local_shared(array_buffer)),
+                Utils::to_local_shared(array_buffer),
             );
             let isolate = (*this).isolate;
             if Isolate::has_exception(isolate) {
@@ -1557,12 +1546,10 @@ impl ValueSerializer {
                 backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
             );
             if backing_store.to_bool() && BackingStore::is_wasm_memory(backing_store.arrow()) {
-                if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(
-                    array_buffer.arrow().arrow().arrow(),
-                )) {
+                if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow())) {
                     let memory = Object::get_property_isolate(
                         (*this).isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array_buffer(array_buffer),
+                        DirectHandle::<JSAny>::from_direct_handle_js_array_buffer(array_buffer),
                         DirectHandle::<Name>::from_handle_symbol(
                             FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(Isolate::factory(
                                 (*this).isolate,
@@ -1614,7 +1601,7 @@ impl ValueSerializer {
             );
         }
         let is_resizable = JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow());
-        if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const is_resizable) {
+        if *ResizableFlag::to_bool(&raw const is_resizable) {
             Self::write_tag(this, serialization_tag::RESIZABLE_ARRAY_BUFFER);
             Self::write_varint_usize(this, byte_length);
             Self::write_varint_usize(this, JSArrayBuffer::max_byte_length(array_buffer.arrow().arrow().arrow()));
@@ -1627,30 +1614,30 @@ impl ValueSerializer {
         }
         if JSArrayBuffer::is_immutable(array_buffer.arrow().arrow().arrow()) {
             if matches!((*this).share_immutable_array_buffer, SharedImmutableArrayBufferMode::Enabled)
-                && (*V8_FLAGS.p()).js_postmessage_share_immutable_arraybuffer.to_bool()
+                && V8_FLAGS.js_postmessage_share_immutable_arraybuffer.to_bool()
             {
                 rt::scoped!(
                     shared_ptr<BackingStore>,
                     backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
                 );
                 if backing_store.to_bool() {
-                    let it = find_ptr___wrap_iter::<*mut shared_ptr<BackingStore>, shared_ptr<BackingStore>>(
-                        VectorBackingStore_2::begin(&raw mut (*this).shared_immutable_backing_stores),
-                        VectorBackingStore_2::end(&raw mut (*this).shared_immutable_backing_stores),
+                    let it = find_wrap_iter_3::<*mut shared_ptr<BackingStore>, shared_ptr<BackingStore>>(
+                        VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
+                        VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
                         &raw const backing_store,
                     );
                     let id: u32;
                     if !eq_wrap_iter::<shared_ptr<BackingStore>>(
                         it,
-                        VectorBackingStore_2::end(&raw mut (*this).shared_immutable_backing_stores),
+                        VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
                     ) {
-                        id = sub_wrap_iter_ptr_ptr___wrap_iter::<shared_ptr<BackingStore>>(
+                        id = sub_wrap_iter_ptr_ptr::<shared_ptr<BackingStore>>(
                             it,
-                            VectorBackingStore_2::begin(&raw mut (*this).shared_immutable_backing_stores),
+                            VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
                         ) as u32;
                     } else {
                         id = VectorBackingStore_2::size(&raw const (*this).shared_immutable_backing_stores) as u32;
-                        VectorBackingStore_2::push_back_7(
+                        VectorBackingStore_2::push_back_copy_8(
                             &raw mut (*this).shared_immutable_backing_stores,
                             &raw const backing_store,
                         );
@@ -1764,11 +1751,11 @@ impl ValueSerializer {
         Self::write_varint_u8(this, tag);
         Self::write_varint_usize(this, JSArrayBufferView::byte_offset(view.arrow()));
         Self::write_varint_usize(this, JSArrayBufferView::byte_length(view.arrow()));
-        let flags =
-            BitFieldBool0U32::encode_bool::<{ BIT_FIELD_SHIFT_0 }>(JSArrayBufferView::is_length_tracking(view.arrow()))
-                | BitFieldBool1U32::encode_bool::<{ BIT_FIELD_SHIFT_1 }>(JSArrayBufferView::is_backed_by_rab(
-                    view.arrow(),
-                ));
+        let flags = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(JSArrayBufferView::is_length_tracking(
+            view.arrow(),
+        )) | <BitField<bool, 1, 1>>::encode::<{ BIT_FIELD_SHIFT_1 }>(JSArrayBufferView::is_backed_by_rab(
+            view.arrow(),
+        ));
         Self::write_varint_u32(this, flags);
         Self::throw_if_out_of_memory(this)
     }
@@ -1809,59 +1796,17 @@ impl ValueSerializer {
         if !Object::to_string_object_direct_handle((*this).isolate, name_object).to_handle(&raw mut name) {
             return nothing_bool();
         }
-        if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"EvalError".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"EvalError")) {
             Self::write_varint_u8(this, error_tag::EVAL_ERROR_PROTOTYPE);
-        } else if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"RangeError".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        } else if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"RangeError")) {
             Self::write_varint_u8(this, error_tag::RANGE_ERROR_PROTOTYPE);
-        } else if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ReferenceError".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        } else if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"ReferenceError")) {
             Self::write_varint_u8(this, error_tag::REFERENCE_ERROR_PROTOTYPE);
-        } else if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"SyntaxError".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        } else if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"SyntaxError")) {
             Self::write_varint_u8(this, error_tag::SYNTAX_ERROR_PROTOTYPE);
-        } else if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"TypeError".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        } else if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"TypeError")) {
             Self::write_varint_u8(this, error_tag::TYPE_ERROR_PROTOTYPE);
-        } else if String::is_one_byte_equal_to(
-            name.arrow().arrow().arrow(),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"URIError".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
-        ) {
+        } else if String::is_one_byte_equal_to(name.arrow().arrow().arrow(), string_view::of(c"URIError")) {
             Self::write_varint_u8(this, error_tag::URI_ERROR_PROTOTYPE);
         } else {
             // The default prototype in the deserialization side is Error.prototype, so
@@ -1881,7 +1826,7 @@ impl ValueSerializer {
         }
         if !Object::get_property_isolate(
             (*this).isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(error),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(error),
             DirectHandle::<Name>::from_handle_internalized_string(FactoryBase::<Factory>::stack_string::<Isolate>(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
             )),
@@ -1909,6 +1854,7 @@ impl ValueSerializer {
         Self::throw_if_out_of_memory(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn write_wasm_module(this: *mut Self, object: DirectHandle<WasmModuleObject>) -> Maybe<bool> {
         if (*this).delegate.is_null() {
             return Self::throw_data_clone_error_with_arg0(
@@ -1917,11 +1863,10 @@ impl ValueSerializer {
                 DirectHandle::<Object>::from_direct_handle_wasm_module_object(object),
             );
         }
-        let transfer_id: Maybe<u32> = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-            .get_wasm_module_transfer_id)(
+        let transfer_id = ValueSerializerDelegate::dyn_get_wasm_module_transfer_id(
             (*this).delegate,
             (*this).isolate as *mut v8_isolate::Isolate,
-            rt::same_bytes(Utils::to_local_wasm_module_object(object)),
+            Utils::to_local_wasm_module_object(object),
         );
         let isolate = (*this).isolate;
         if Isolate::has_exception(isolate) {
@@ -1931,14 +1876,14 @@ impl ValueSerializer {
         if Maybe::<u32>::to(&raw const transfer_id, &raw mut id) {
             Self::write_tag(this, serialization_tag::WASM_MODULE_TRANSFER);
             Self::write_varint_u32(this, id);
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
         Self::throw_if_out_of_memory(this)
     }
 
     pub unsafe fn write_wasm_memory(this: *mut Self, object: DirectHandle<WasmMemoryObject>) -> Maybe<bool> {
         let shared_ab = WasmMemoryObject::get_array_buffer((*this).isolate, object);
-        if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(shared_ab.arrow().arrow().arrow())) {
+        if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(shared_ab.arrow().arrow().arrow())) {
             return Self::throw_data_clone_error_with_arg0(
                 this,
                 MessageTemplate::DataCloneError,
@@ -1954,6 +1899,7 @@ impl ValueSerializer {
         Self::write_js_receiver(this, DirectHandle::<JSReceiver>::from_direct_handle_js_array_buffer(shared_ab))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn write_shared_object(this: *mut Self, object: DirectHandle<HeapObject>) -> Maybe<bool> {
         if (*this).delegate.is_null() || !Isolate::has_shared_space((*this).isolate) {
             return Self::throw_data_clone_error_with_arg0(
@@ -1970,11 +1916,7 @@ impl ValueSerializer {
             let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
             rt::object!(v8_conveyor = SharedValueConveyor::construct(v8_isolate));
             (*this).shared_object_conveyor = (*v8_conveyor).private.get();
-            if !((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).adopt_shared_value_conveyor)(
-                (*this).delegate,
-                v8_isolate,
-                v8_conveyor,
-            ) {
+            if !ValueSerializerDelegate::dyn_adopt_shared_value_conveyor((*this).delegate, v8_isolate, v8_conveyor) {
                 (*this).shared_object_conveyor = std::ptr::null_mut::<SharedObjectConveyorHandles>();
                 let isolate = (*this).isolate;
                 if Isolate::has_exception(isolate) {
@@ -1991,6 +1933,7 @@ impl ValueSerializer {
         Self::throw_if_out_of_memory(this)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn write_host_object(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
         Self::write_tag(this, serialization_tag::HOST_OBJECT);
         if (*this).delegate.is_null() {
@@ -2013,11 +1956,7 @@ impl ValueSerializer {
             return nothing_bool();
         }
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-        ((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).write_host_object)(
-            (*this).delegate,
-            v8_isolate,
-            rt::same_bytes(Utils::to_local_js_object(object)),
-        );
+        ValueSerializerDelegate::dyn_write_host_object((*this).delegate, v8_isolate, Utils::to_local_js_object(object));
         let isolate = (*this).isolate;
         if Isolate::has_exception(isolate) {
             return nothing_bool();
@@ -2034,8 +1973,8 @@ impl ValueSerializer {
         keys: DirectHandle<FixedArray>,
     ) -> Maybe<u32> {
         let mut properties_written: u32 = 0;
-        let length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            keys.arrow().arrow().arrow() as *const FixedArrayBase,
+        let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            keys.arrow().arrow().arrow() as *const FixedArrayBase
         ));
         for i in 0..length {
             let key = DirectHandle::<Object>::with_object_object(
@@ -2049,14 +1988,14 @@ impl ValueSerializer {
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     (*this).isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(object),
                     *lookup_key,
                     LookupIteratorConfiguration::OWN
                 )
             );
             let mut value = DirectHandle::<Object>::new();
             if !Object::get_property(it, false).to_handle_direct_handle(&raw mut value) {
-                return nothing_6();
+                return nothing_2();
             }
             // If the property is no longer found, do not serialize it.
             // This could happen if a getter deleted the property.
@@ -2065,25 +2004,27 @@ impl ValueSerializer {
             }
             if !Self::write_object(this, key).from_maybe(&false) || !Self::write_object(this, value).from_maybe(&false)
             {
-                return nothing_6();
+                return nothing_2();
             }
             properties_written = properties_written.wrapping_add(1);
         }
-        just::<u32>(properties_written)
+        just_copy::<u32>(properties_written)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn is_host_object(this: *mut Self, js_object: DirectHandle<JSObject>) -> Maybe<bool> {
         if !(*this).has_custom_host_objects {
-            return just_move::<bool>(
+            return just::<bool>(
                 JSObject::get_embedder_field_count_with_map(HeapObject::map(
                     js_object.arrow().arrow().arrow() as *const HeapObject
                 )) != 0,
             );
         }
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-        let result: Maybe<bool> = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-            .is_host_object)(
-            (*this).delegate, v8_isolate, rt::same_bytes(Utils::to_local_js_object(js_object))
+        let result = ValueSerializerDelegate::dyn_is_host_object(
+            (*this).delegate,
+            v8_isolate,
+            Utils::to_local_js_object(js_object),
         );
         let isolate = (*this).isolate;
         if Isolate::has_exception(isolate) {
@@ -2099,7 +2040,7 @@ impl ValueSerializer {
         if (*this).out_of_memory {
             return Self::throw_data_clone_error(this, MessageTemplate::DataCloneErrorOutOfMemory);
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     /// Asks the delegate to handle an error that occurred during data cloning, by
@@ -2109,6 +2050,7 @@ impl ValueSerializer {
         Self::throw_data_clone_error_with_arg0(this, template_index, DirectHandle::<Object>::new())
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline(never)]
     pub unsafe fn throw_data_clone_error_with_arg0(
         this: *mut Self,
@@ -2124,18 +2066,14 @@ impl ValueSerializer {
                     ConstVector::<DirectHandle<Object>>::new()
                 } else {
                     t = [arg0];
-                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>> {
-                        __begin: &raw const t as *const DirectHandle<Object>,
-                        __size: 1,
-                    })
+                    vector_of_initializer_list::<DirectHandle<Object>>(initializer_list::<DirectHandle<Object>>::of(
+                        &raw const t,
+                    ))
                 },
             )
         };
         if !(*this).delegate.is_null() {
-            ((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).throw_data_clone_error)(
-                (*this).delegate,
-                rt::same_bytes(Utils::to_local_string(message)),
-            );
+            ValueSerializerDelegate::throw_data_clone_error((*this).delegate, Utils::to_local_string(message));
         } else {
             Isolate::throw(
                 (*this).isolate,
@@ -2233,7 +2171,7 @@ impl ValueDeserializer {
                 return nothing_bool();
             }
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 
     /// Reading the wire format.
@@ -2242,7 +2180,7 @@ impl ValueDeserializer {
         let mut tag: SerializationTag = 0;
         loop {
             if peek_position >= (*this).end {
-                return nothing_5();
+                return nothing_7();
             }
             tag = *peek_position;
             peek_position = peek_position.add(1);
@@ -2250,7 +2188,7 @@ impl ValueDeserializer {
                 break;
             }
         }
-        just::<SerializationTag>(tag)
+        just_copy::<SerializationTag>(tag)
     }
 
     pub unsafe fn consume_tag(this: *mut Self, peeked_tag: SerializationTag) {
@@ -2261,7 +2199,7 @@ impl ValueDeserializer {
         let mut tag: SerializationTag = 0;
         loop {
             if (*this).position >= (*this).end {
-                return nothing_5();
+                return nothing_7();
             }
             tag = *(*this).position;
             (*this).position = (*this).position.add(1);
@@ -2269,7 +2207,7 @@ impl ValueDeserializer {
                 break;
             }
         }
-        just::<SerializationTag>(tag)
+        just_copy::<SerializationTag>(tag)
     }
 
     #[inline(always)]
@@ -2294,7 +2232,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte;
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             } else {
                 value |= byte & 0x7F;
             }
@@ -2304,7 +2242,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte << 7;
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             } else {
                 value |= (byte & 0x7F) << 7;
             }
@@ -2314,7 +2252,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 14) as u8;
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 14) as u8;
             }
@@ -2324,7 +2262,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 21) as u8;
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 21) as u8;
             }
@@ -2334,12 +2272,12 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= ((byte as i32) << 28) as u8;
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             } else {
                 value |= (((byte & 0x7F) as i32) << 28) as u8;
             }
         }
-        just::<u8>(value)
+        just_copy::<u8>(value)
     }
 
     #[inline(always)]
@@ -2364,7 +2302,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte as u32;
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             } else {
                 value |= (byte & 0x7F) as u32;
             }
@@ -2374,7 +2312,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 7;
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 7;
             }
@@ -2384,7 +2322,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 14;
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 14;
             }
@@ -2394,7 +2332,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 21;
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 21;
             }
@@ -2404,12 +2342,12 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as u32) << 28;
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             } else {
                 value |= ((byte & 0x7F) as u32) << 28;
             }
         }
-        just::<u32>(value)
+        just_copy::<u32>(value)
     }
 
     #[inline(always)]
@@ -2434,7 +2372,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= byte as usize;
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             } else {
                 value |= (byte & 0x7F) as usize;
             }
@@ -2444,7 +2382,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 7;
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 7;
             }
@@ -2454,7 +2392,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 14;
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 14;
             }
@@ -2464,7 +2402,7 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 21;
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 21;
             }
@@ -2474,12 +2412,12 @@ impl ValueDeserializer {
             (*this).position = (*this).position.add(1);
             if byte < 0x80 {
                 value |= (byte as usize) << 28;
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             } else {
                 value |= ((byte & 0x7F) as usize) << 28;
             }
         }
-        just::<usize>(value)
+        just_copy::<usize>(value)
     }
 
     #[inline(never)]
@@ -2489,7 +2427,7 @@ impl ValueDeserializer {
         let mut has_another_byte = false;
         loop {
             if (*this).position >= (*this).end {
-                return nothing_5();
+                return nothing_7();
             }
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
@@ -2497,14 +2435,14 @@ impl ValueDeserializer {
                 value |= (((byte & 0x7F) as i32) << shift) as u8;
                 shift += 7;
             } else {
-                return just::<u8>(value);
+                return just_copy::<u8>(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just::<u8>(value)
+        just_copy::<u8>(value)
     }
 
     #[inline(never)]
@@ -2514,7 +2452,7 @@ impl ValueDeserializer {
         let mut has_another_byte = false;
         loop {
             if (*this).position >= (*this).end {
-                return nothing_6();
+                return nothing_2();
             }
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
@@ -2522,14 +2460,14 @@ impl ValueDeserializer {
                 value |= ((byte & 0x7F) as u32) << shift;
                 shift += 7;
             } else {
-                return just::<u32>(value);
+                return just_copy::<u32>(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just::<u32>(value)
+        just_copy::<u32>(value)
     }
 
     #[inline(never)]
@@ -2539,7 +2477,7 @@ impl ValueDeserializer {
         let mut has_another_byte = false;
         loop {
             if (*this).position >= (*this).end {
-                return nothing_2();
+                return nothing_6();
             }
             let byte = *(*this).position;
             has_another_byte = (byte & 0x80) != 0;
@@ -2547,14 +2485,14 @@ impl ValueDeserializer {
                 value |= ((byte & 0x7F) as usize) << shift;
                 shift += 7;
             } else {
-                return just::<usize>(value);
+                return just_copy::<usize>(value);
             }
             (*this).position = (*this).position.add(1);
             if !has_another_byte {
                 break;
             }
         }
-        just::<usize>(value)
+        just_copy::<usize>(value)
     }
 
     pub unsafe fn read_zig_zag(this: *mut Self) -> Maybe<i32> {
@@ -2565,7 +2503,7 @@ impl ValueDeserializer {
         if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut unsigned_value) {
             return nothing_i32();
         }
-        just_move::<i32>((unsigned_value >> 1) as i32 ^ -((unsigned_value & 1) as i32))
+        just::<i32>((unsigned_value >> 1) as i32 ^ -((unsigned_value & 1) as i32))
     }
 
     pub unsafe fn read_double(this: *mut Self) -> Maybe<f64> {
@@ -2578,7 +2516,7 @@ impl ValueDeserializer {
         if isnan_f64(value) {
             value = f64::NAN;
         }
-        just::<f64>(value)
+        just_copy::<f64>(value)
     }
 
     pub unsafe fn read_raw_bytes(this: *mut Self, size: usize) -> Maybe<ConstVector<u8>> {
@@ -2587,7 +2525,7 @@ impl ValueDeserializer {
         }
         let start = (*this).position;
         (*this).position = (*this).position.add(size);
-        just_move::<ConstVector<u8>>(ConstVector::<u8>::with_data(start, size))
+        just::<ConstVector<u8>>(ConstVector::<u8>::with_data(start, size))
     }
 
     pub unsafe fn read_raw_two_bytes(this: *mut Self, size: usize) -> Maybe<ConstVector<u16>> {
@@ -2599,7 +2537,7 @@ impl ValueDeserializer {
         }
         let start = (*this).position as *const u16;
         (*this).position = (*this).position.add(size);
-        just_move::<ConstVector<u16>>(ConstVector::<u16>::with_data(start, size / size_of::<u16>()))
+        just::<ConstVector<u16>>(ConstVector::<u16>::with_data(start, size / size_of::<u16>()))
     }
 
     pub unsafe fn read_byte(this: *mut Self, value: *mut u8) -> bool {
@@ -2788,36 +2726,33 @@ impl ValueDeserializer {
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Union<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::new_number_from_int(
-                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        Maybe::<i32>::from_just(&raw const number),
-                    ),
-                )
+                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_int(
+                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                    Maybe::<i32>::from_just(&raw const number),
+                ))
             }
             serialization_tag::UINT32 => {
                 let number = Self::read_varint_u32(this);
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Union<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
-                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        Maybe::<u32>::from_just(&raw const number),
-                    ),
-                )
+                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_from_uint::<
+                    Isolate,
+                    { AllocationType::Young as u8 },
+                >(
+                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                    Maybe::<u32>::from_just(&raw const number),
+                ))
             }
             serialization_tag::DOUBLE => {
                 let number = Self::read_double(this);
                 if number.is_nothing() {
                     return MaybeDirectHandle::new();
                 }
-                MaybeDirectHandle::<Object>::from_handle::<Union<Smi, HeapNumber>>(
-                    FactoryBase::<Factory>::new_number_young(
-                        Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        Maybe::<f64>::from_just(&raw const number),
-                    ),
-                )
+                MaybeDirectHandle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
+                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+                    Maybe::<f64>::from_just(&raw const number),
+                ))
             }
             serialization_tag::BIGINT => {
                 MaybeDirectHandle::<Object>::from_maybe_direct_handle::<BigInt>(Self::read_bigint(this))
@@ -2869,24 +2804,24 @@ impl ValueDeserializer {
             serialization_tag::ARRAY_BUFFER => {
                 MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
                     this,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
+                    ResizableFlag::new(false),
                     /* is_immutable */ false,
                 ))
             }
             serialization_tag::RESIZABLE_ARRAY_BUFFER => {
                 MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
                     this,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(true),
+                    SharedFlag::new(false),
+                    ResizableFlag::new(true),
                     /* is_immutable */ false,
                 ))
             }
             serialization_tag::IMMUTABLE_ARRAY_BUFFER => {
                 MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
                     this,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
+                    ResizableFlag::new(false),
                     /* is_immutable */ true,
                 ))
             }
@@ -2901,8 +2836,8 @@ impl ValueDeserializer {
             serialization_tag::SHARED_ARRAY_BUFFER => {
                 MaybeDirectHandle::<Object>::from_maybe_direct_handle::<JSArrayBuffer>(Self::read_js_array_buffer(
                     this,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(true),
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(false),
+                    SharedFlag::new(true),
+                    ResizableFlag::new(false),
                     /* is_immutable */ false,
                 ))
             }
@@ -2960,7 +2895,7 @@ impl ValueDeserializer {
         }
         let bytelength = BigInt::digits_byte_length_for_bitfield(bitfield);
         let mut digits_storage = ConstVector::<u8>::new();
-        if !Maybe::<ConstVector<u8>>::to_ptr_2(&Self::read_raw_bytes(this, bytelength), &raw mut digits_storage) {
+        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, bytelength), &raw mut digits_storage) {
             return MaybeDirectHandle::new();
         }
         BigInt::from_serialized_digits((*this).isolate, bitfield, digits_storage)
@@ -2973,7 +2908,7 @@ impl ValueDeserializer {
         }
         // utf8_length is checked in read_raw_bytes.
         let mut utf8_bytes = ConstVector::<u8>::new();
-        if !Maybe::<ConstVector<u8>>::to_ptr_2(&Self::read_raw_bytes(this, utf8_length as usize), &raw mut utf8_bytes) {
+        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, utf8_length as usize), &raw mut utf8_bytes) {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_maybe_handle(Factory::new_string_from_utf8_u8(
@@ -2991,7 +2926,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         // byte_length is checked in read_raw_bytes.
-        if !Maybe::<ConstVector<u8>>::to_ptr_2(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes) {
+        if !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes) {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_maybe_handle(FactoryBase::<Factory>::new_string_from_one_byte(
@@ -3009,7 +2944,7 @@ impl ValueDeserializer {
         }
         // byte_length is checked in read_raw_bytes.
         if byte_length as usize % size_of::<u16>() != 0
-            || !Maybe::<ConstVector<u8>>::to_ptr_2(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes)
+            || !Maybe::<ConstVector<u8>>::to_ptr(&Self::read_raw_bytes(this, byte_length as usize), &raw mut bytes)
         {
             return MaybeDirectHandle::new();
         }
@@ -3033,7 +2968,7 @@ impl ValueDeserializer {
         }
         // Copy the bytes directly into the new string.
         // Warning: this uses host endianness.
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         rt::memcpy(
             SeqTwoByteString::get_chars(string.arrow().arrow().arrow(), no_gc) as *mut rt::c_void,
             bytes.begin() as *const rt::c_void,
@@ -3144,7 +3079,7 @@ impl ValueDeserializer {
             )),
             (*this).isolate,
         );
-        let elements_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let elements_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             elements.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
@@ -3246,7 +3181,7 @@ impl ValueDeserializer {
                 )));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_read_only::<True>(
+                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<True>(
                         ReadOnlyRoots::from_isolate((*this).isolate).true_value(),
                     ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -3266,7 +3201,7 @@ impl ValueDeserializer {
                 )));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_read_only::<False>(
+                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_read_only::<False>(
                         ReadOnlyRoots::from_isolate((*this).isolate).false_value(),
                     ),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -3288,15 +3223,13 @@ impl ValueDeserializer {
                     AllocationType::Young,
                     NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                 )));
-                let number_object = DirectHandleHeapNumber::from_handle(FactoryBase::<Factory>::new_number_young(
+                let number_object = DirectHandle::<Number>::from_handle(FactoryBase::<Factory>::new_number_young(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                     number,
                 ));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged_union_2::<Union<Smi, HeapNumber>>(
-                        number_object.deref_3(),
-                    ),
+                    TaggedUnion::<JSAny, TaggedObject>::from_tagged_union::<Number>(number_object.deref_2()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3318,7 +3251,7 @@ impl ValueDeserializer {
                 )));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<BigInt>(bigint.deref()),
+                    TaggedUnion::<JSAny, TaggedObject>::from_tagged::<BigInt>(bigint.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3340,7 +3273,7 @@ impl ValueDeserializer {
                 )));
                 JSPrimitiveWrapper::set_value(
                     value.arrow().arrow().arrow(),
-                    TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<String>(string.deref()),
+                    TaggedUnion::<JSAny, TaggedObject>::from_tagged::<String>(string.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 );
             }
@@ -3366,11 +3299,11 @@ impl ValueDeserializer {
         // Ensure the deserialized flags are valid.
         let mut bad_flags_mask: u32 = u32::MAX << JSRegExp::FLAG_COUNT;
         // Linear is accepted only with the appropriate flag.
-        if !(*V8_FLAGS.p()).enable_experimental_regexp_engine.to_bool() {
+        if !V8_FLAGS.enable_experimental_regexp_engine.to_bool() {
             bad_flags_mask |= JSRegExpFlag::Linear as u32;
         }
         if (raw_flags & bad_flags_mask) != 0
-            || !RegExp::verify_flags(FlagsPropertyHandlerFlags::with_mask(raw_flags as i32))
+            || !RegExp::verify_flags(Flags::<i32, i32, i32>::with_mask(raw_flags as i32))
             || !JSRegExp::make(
                 (*this).isolate,
                 pattern,
@@ -3514,22 +3447,22 @@ impl ValueDeserializer {
         MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_direct_handle::<JSSet>(&raw mut scope, set))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_js_array_buffer(
         this: *mut Self,
-        is_shared: StrongAlias<SharedFlagTag, bool>,
-        is_resizable: StrongAlias<ResizableFlagTag, bool>,
+        is_shared: SharedFlag,
+        is_resizable: ResizableFlag,
         is_immutable: bool,
     ) -> MaybeDirectHandle<JSArrayBuffer> {
         let id = (*this).next_id;
         (*this).next_id = id.wrapping_add(1);
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const is_shared) {
+        if *SharedFlag::to_bool(&raw const is_shared) {
             let mut clone_id: u32 = 0;
             let mut sab_value = Local::<SharedArrayBuffer>::new();
             if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut clone_id)
                 || (*this).delegate.is_null()
                 || !MaybeLocal::<SharedArrayBuffer>::to_local(
-                    &((**((*this).delegate as *const *const ValueDeserializerDelegateVtable))
-                        .get_shared_array_buffer_from_id)(
+                    &ValueDeserializerDelegate::dyn_get_shared_array_buffer_from_id(
                         (*this).delegate,
                         (*this).isolate as *mut v8_isolate::Isolate,
                         clone_id,
@@ -3569,7 +3502,7 @@ impl ValueDeserializer {
                 if resizable_subtag == wasm_memory_array_buffer_tag::RESIZABLE {
                     JSArrayBuffer::set_is_resizable_by_js(
                         array_buffer.arrow().arrow().arrow(),
-                        StrongAlias::<ResizableFlagTag, bool>::from_move(true),
+                        ResizableFlag::new(true),
                     );
                     // GSABs don't use byte_length getter; avoid DCHECK from firing.
                     JSArrayBuffer::set_byte_length(array_buffer.arrow().arrow().arrow(), 0);
@@ -3594,7 +3527,7 @@ impl ValueDeserializer {
                     );
                     Object::set_property_isolate(
                         (*this).isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_array_buffer(array_buffer),
+                        DirectHandle::<JSAny>::from_direct_handle_js_array_buffer(array_buffer),
                         DirectHandle::<Name>::from_handle_symbol(
                             FactoryBase::<Factory>::array_buffer_wasm_memory_symbol::<Isolate>(Isolate::factory(
                                 (*this).isolate,
@@ -3627,7 +3560,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         let mut max_byte_length = byte_length;
-        if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const is_resizable) {
+        if *ResizableFlag::to_bool(&raw const is_resizable) {
             if !Self::read_size_t(this, &raw mut max_byte_length) {
                 return MaybeDirectHandle::new();
             }
@@ -3643,11 +3576,11 @@ impl ValueDeserializer {
                 Isolate::factory((*this).isolate),
                 byte_length,
                 max_byte_length,
-                StrongAlias::<InitializedFlagTag, bool>::from_move(false),
-                if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&raw const is_resizable) {
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(true)
+                InitializedFlag::new(false),
+                if *ResizableFlag::to_bool(&raw const is_resizable) {
+                    ResizableFlag::new(true)
                 } else {
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(false)
+                    ResizableFlag::new(false)
                 },
                 AllocationType::Young,
             ),
@@ -3731,7 +3664,7 @@ impl ValueDeserializer {
         }
         rt::scoped!(
             shared_ptr<BackingStore>,
-            backing_store = <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore_2::index(
+            backing_store = <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore_2::index_mut(
                 &raw mut (*this).shared_immutable_backing_stores,
                 backing_store_id as usize
             ))
@@ -3740,7 +3673,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         check!(
-            !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&BackingStore::is_resizable_by_js(backing_store.arrow())),
+            !*ResizableFlag::to_bool(&BackingStore::is_resizable_by_js(backing_store.arrow())),
             c"!backing_store->is_resizable_by_js()"
         );
         let array_buffer = DirectHandle::<JSArrayBuffer>::from_handle(Factory::new_js_array_buffer(
@@ -3916,25 +3849,23 @@ impl ValueDeserializer {
         is_length_tracking: *mut bool,
         is_backed_by_rab: *mut bool,
     ) -> bool {
-        *is_length_tracking = BitFieldBool0U32::decode::<{ BitFieldBool0U32::MASK_BOOL }>(serialized_flags);
-        *is_backed_by_rab = BitFieldBool1U32::decode::<{ BitFieldBool1U32::MASK_BOOL }>(serialized_flags);
+        *is_length_tracking = <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(serialized_flags);
+        *is_backed_by_rab = <BitField<bool, 1, 1>>::decode::<{ <BitField<bool, 1, 1>>::MASK_BOOL }>(serialized_flags);
         // TODO(marja): When the version number is bumped the next time, check that
         // serialized_flags doesn't contain spurious 1-bits.
 
         if *is_backed_by_rab || *is_length_tracking {
-            if !*StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
+            if !*ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow())) {
                 return false;
             }
-            if *is_backed_by_rab
-                && *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(buffer.arrow()))
-            {
+            if *is_backed_by_rab && *SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow())) {
                 return false;
             }
         }
         // The RAB-ness of the buffer and the TA's "is_backed_by_rab" need to be in
         // sync.
-        if *StrongAlias::<ResizableFlagTag, bool>::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow()))
-            && !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(buffer.arrow()))
+        if *ResizableFlag::to_bool(&JSArrayBuffer::is_resizable_by_js(buffer.arrow()))
+            && !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow()))
             && !*is_backed_by_rab
         {
             return false;
@@ -3994,15 +3925,15 @@ impl ValueDeserializer {
             read_next_error_tag!(this, tag);
         }
         // Check for stack property.
-        let mut stack = DirectHandleString::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-        ));
+        let mut stack = DirectHandle::<Union<Undefined, String>>::from_handle_undefined(
+            FactoryBase::<Factory>::undefined_value(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>),
+        );
         if tag == error_tag::STACK {
             let mut stack_string = DirectHandle::<String>::new();
             if !Self::read_string(this).to_handle(&raw mut stack_string) {
                 return MaybeDirectHandle::from_maybe_direct_handle::<JSObject>(MaybeDirectHandle::<JSObject>::new());
             }
-            stack = DirectHandleString::from_direct_handle(stack_string);
+            stack = DirectHandle::<Union<Undefined, String>>::from_direct_handle(stack_string);
             read_next_error_tag!(this, tag);
         }
         // Create error object before adding the cause property.
@@ -4028,7 +3959,7 @@ impl ValueDeserializer {
         ErrorUtils::set_formatted_stack(
             (*this).isolate,
             error,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_undefined_union(stack),
+            DirectHandle::<JSAny>::from_direct_handle_undefined_union(stack),
         );
         Self::add_object_with_id(this, id, DirectHandle::<JSReceiver>::from_direct_handle_js_object(error));
         // Add cause property if needed.
@@ -4070,13 +4001,14 @@ macro_rules! read_next_error_tag {
 pub(crate) use read_next_error_tag;
 
 impl ValueDeserializer {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_wasm_module_transfer(this: *mut Self) -> MaybeDirectHandle<JSObject> {
         let mut transfer_id: u32 = 0;
         let mut module_value = Local::<Value>::new();
         if !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut transfer_id)
             || (*this).delegate.is_null()
             || !MaybeLocal::<v8_wasm::WasmModuleObject>::to_local_2::<Value>(
-                &((**((*this).delegate as *const *const ValueDeserializerDelegateVtable)).get_wasm_module_from_id)(
+                &ValueDeserializerDelegate::dyn_get_wasm_module_from_id(
                     (*this).delegate,
                     (*this).isolate as *mut v8_isolate::Isolate,
                     transfer_id,
@@ -4149,7 +4081,7 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         let buffer = cast::<DirectHandle<Object>, DirectHandle<JSArrayBuffer>, JSArrayBuffer, Object>(buffer_object);
-        if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow())) {
+        if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(buffer.arrow().arrow().arrow())) {
             return MaybeDirectHandle::new();
         }
         // If the memory was grown in the meantime, the JSArrayBuffer we just read
@@ -4207,6 +4139,7 @@ pub unsafe fn throw_deserialization_exception_if_none_pending(isolate: *mut Isol
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ValueDeserializer {
     pub unsafe fn read_shared_object(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
         stack_check!((*this).isolate, MaybeDirectHandle::<HeapObject>::new());
@@ -4225,10 +4158,9 @@ impl ValueDeserializer {
             return MaybeDirectHandle::new();
         }
         if (*this).shared_object_conveyor.is_null() {
-            let conveyor: *const SharedValueConveyor = ((**((*this).delegate
-                as *const *const ValueDeserializerDelegateVtable))
-                .get_shared_value_conveyor)(
-                (*this).delegate, (*this).isolate as *mut v8_isolate::Isolate
+            let conveyor = ValueDeserializerDelegate::dyn_get_shared_value_conveyor(
+                (*this).delegate,
+                (*this).isolate as *mut v8_isolate::Isolate,
             );
             if conveyor.is_null() {
                 let isolate = (*this).isolate;
@@ -4261,10 +4193,7 @@ impl ValueDeserializer {
         let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
         let mut object = Local::<v8_object::Object>::new();
         if !MaybeLocal::<v8_object::Object>::to_local(
-            &((**((*this).delegate as *const *const ValueDeserializerDelegateVtable)).read_host_object)(
-                (*this).delegate,
-                v8_isolate,
-            ),
+            &ValueDeserializerDelegate::dyn_read_host_object((*this).delegate, v8_isolate),
             &raw mut object,
         ) {
             let isolate = (*this).isolate;
@@ -4341,7 +4270,7 @@ impl ValueDeserializer {
                 // If there are no more properties, finish.
                 let mut tag: SerializationTag = 0;
                 if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 if tag == end_tag {
                     Self::consume_tag(this, end_tag);
@@ -4352,9 +4281,10 @@ impl ValueDeserializer {
                         vector_of::<DirectHandleVector<Object>, DirectHandle<Object>>(&raw mut properties)
                             .to_object_direct_handle_vector(),
                     );
-                    let _cmp = cmp_lt_impl_lhs_u32(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
+                    let _cmp =
+                        cmp_lt_impl_lhs_u32_usize(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
                     rt::check!(_cmp, v8_fatal, c"properties.size() < std::numeric_limits<uint32_t>::max()");
-                    return just_move::<u32>(DirectHandleVector::<Object>::size(&raw const properties) as u32);
+                    return just::<u32>(DirectHandleVector::<Object>::size(&raw const properties) as u32);
                 }
                 // Determine the key to be used and the target map to transition to, if
                 // possible. Transitioning may abort if the key is not a string, or if no
@@ -4367,28 +4297,28 @@ impl ValueDeserializer {
                 if !Maybe::<u8>::to(&Self::read_tag(this), &raw mut tag)
                     || !Maybe::<u32>::to(&Self::read_varint_u32(this), &raw mut byte_length)
                 {
-                    return nothing_6();
+                    return nothing_2();
                 }
-                let mut expected_transition = PairStringDirectHandleMap::new();
+                let mut expected_transition = pair::<DirectHandle<String>, DirectHandle<Map>>::new();
                 let mut transitions = TransitionsAccessor::new((*this).isolate, map.deref(), false);
                 if tag == serialization_tag::ONE_BYTE_STRING {
                     let mut key_chars = ConstVector::<u8>::new();
-                    if Maybe::<ConstVector<u8>>::to_ptr_2(
+                    if Maybe::<ConstVector<u8>>::to_ptr(
                         &Self::read_raw_bytes(this, byte_length as usize),
                         &raw mut key_chars,
                     ) {
-                        PairStringDirectHandleMap::assign_move_(
+                        pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
                             &mut TransitionsAccessor::expected_transition::<u8>(&raw mut transitions, key_chars),
                         );
                     }
                 } else if tag == serialization_tag::TWO_BYTE_STRING {
                     let mut key_chars = ConstVector::<u16>::new();
-                    if Maybe::<ConstVector<u16>>::to_ptr_2(
+                    if Maybe::<ConstVector<u16>>::to_ptr(
                         &Self::read_raw_two_bytes(this, byte_length as usize),
                         &raw mut key_chars,
                     ) {
-                        PairStringDirectHandleMap::assign_move_(
+                        pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
                             &mut TransitionsAccessor::expected_transition::<u16>(&raw mut transitions, key_chars),
                         );
@@ -4399,13 +4329,13 @@ impl ValueDeserializer {
                     // length, so an ASCII string cannot exceed String::MAX_LENGTH.
                     // Non-ASCII or overly long strings fall back to ReadObject() below.
                     if byte_length <= String::MAX_LENGTH
-                        && Maybe::<ConstVector<u8>>::to_ptr_2(
+                        && Maybe::<ConstVector<u8>>::to_ptr(
                             &Self::read_raw_bytes(this, byte_length as usize),
                             &raw mut key_chars,
                         )
                         && String::is_ascii_2(key_chars.begin(), byte_length)
                     {
-                        PairStringDirectHandleMap::assign_move_(
+                        pair::<DirectHandle<String>, DirectHandle<Map>>::assign_move_(
                             &raw mut expected_transition,
                             &mut TransitionsAccessor::expected_transition::<u8>(&raw mut transitions, key_chars),
                         );
@@ -4421,7 +4351,7 @@ impl ValueDeserializer {
                     if !Self::read_object(this).to_handle(&raw mut key)
                         || !is_valid_object_key(key.deref_object(), (*this).isolate)
                     {
-                        return nothing_6();
+                        return nothing_2();
                     }
                     if heap_object::is_string(key.deref_object()) {
                         key = DirectHandle::<Object>::from_direct_handle(
@@ -4443,7 +4373,7 @@ impl ValueDeserializer {
                 // Read the value that corresponds to it.
                 let mut value = DirectHandle::<Object>::new();
                 if !Self::read_object(this).to_handle(&raw mut value) {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 // If still transitioning and the value fits the field representation
                 // (though generalization may be required), store the property value so
@@ -4492,7 +4422,8 @@ impl ValueDeserializer {
                 }
                 // Fell out of transitioning fast path. Commit the properties gathered so
                 // far, and then start setting properties slowly instead.
-                let _cmp = cmp_lt_impl_lhs_u32(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
+                let _cmp =
+                    cmp_lt_impl_lhs_u32_usize(DirectHandleVector::<Object>::size(&raw const properties), u32::MAX);
                 rt::check!(_cmp, v8_fatal, c"properties.size() < std::numeric_limits<uint32_t>::max()");
                 check!(!Map::is_dictionary_map(map.arrow().arrow().arrow()), c"!map->is_dictionary_map()");
                 commit_properties(
@@ -4508,7 +4439,7 @@ impl ValueDeserializer {
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         (*this).isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+                        DirectHandle::<JSAny>::from_direct_handle_js_object(object),
                         *lookup_key,
                         LookupIteratorConfiguration::OWN
                     )
@@ -4523,7 +4454,7 @@ impl ValueDeserializer {
                     )
                     .is_null()
                 {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 num_properties = num_properties.wrapping_add(1);
             }
@@ -4536,28 +4467,28 @@ impl ValueDeserializer {
             {
                 let mut tag: SerializationTag = 0;
                 if !Maybe::<u8>::to(&Self::peek_tag(this), &raw mut tag) {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 if tag == end_tag {
                     Self::consume_tag(this, end_tag);
-                    return just::<u32>(num_properties);
+                    return just_copy::<u32>(num_properties);
                 }
                 let mut key = DirectHandle::<Object>::new();
                 if !Self::read_object(this).to_handle(&raw mut key)
                     || !is_valid_object_key(key.deref_object(), (*this).isolate)
                 {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 let mut value = DirectHandle::<Object>::new();
                 if !Self::read_object(this).to_handle(&raw mut value) {
-                    return nothing_6();
+                    return nothing_2();
                 }
                 // We checked earlier that is_valid_object_key(key).
                 rt::local!(PropertyKey, lookup_key = PropertyKey::construct::<Object>((*this).isolate, key));
                 rt::local!(
                     it = LookupIterator::construct_with_key(
                         (*this).isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+                        DirectHandle::<JSAny>::from_direct_handle_js_object(object),
                         *lookup_key,
                         LookupIteratorConfiguration::OWN
                     )
@@ -4572,7 +4503,7 @@ impl ValueDeserializer {
                     )
                     .is_null()
                 {
-                    return nothing_6();
+                    return nothing_2();
                 }
             }
             num_properties = num_properties.wrapping_add(1);
@@ -4581,8 +4512,8 @@ impl ValueDeserializer {
 
     /// Manipulating the map from IDs to reified objects.
     pub unsafe fn has_object_with_id(this: *mut Self, id: u32) -> bool {
-        id < *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-            (*this).id_map.arrow().arrow() as *const FixedArrayBase,
+        id < *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+            (*this).id_map.arrow().arrow() as *const FixedArrayBase
         )) && !is_the_hole_object(<TaggedArrayBase<FixedArray, Object>>::get(
             (*this).id_map.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
             id,
@@ -4591,8 +4522,8 @@ impl ValueDeserializer {
 
     pub unsafe fn get_object_with_id(this: *mut Self, id: u32) -> MaybeDirectHandle<JSReceiver> {
         if id
-            >= *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
-                (*this).id_map.arrow().arrow() as *const FixedArrayBase,
+            >= *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
+                (*this).id_map.arrow().arrow() as *const FixedArrayBase
             ))
         {
             return MaybeDirectHandle::new();
@@ -4644,7 +4575,7 @@ pub unsafe fn set_properties_from_key_value_pairs(
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     isolate,
-                    DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+                    DirectHandle::<JSAny>::from_direct_handle_js_object(object),
                     *lookup_key,
                     LookupIteratorConfiguration::OWN
                 )
@@ -4664,7 +4595,7 @@ pub unsafe fn set_properties_from_key_value_pairs(
         }
         i = i.wrapping_add(2);
     }
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 impl ValueDeserializer {
@@ -4719,7 +4650,7 @@ impl ValueDeserializer {
                         && !set_properties_from_key_value_pairs(
                             (*this).isolate,
                             js_object,
-                            DirectHandleVector::<Object>::index(&raw mut stack, begin_properties),
+                            DirectHandleVector::<Object>::index_mut(&raw mut stack, begin_properties),
                             num_properties,
                         )
                         .from_maybe(&false)
@@ -4768,7 +4699,7 @@ impl ValueDeserializer {
                         && !set_properties_from_key_value_pairs(
                             (*this).isolate,
                             DirectHandle::<JSObject>::from_direct_handle_js_array(js_array),
-                            DirectHandleVector::<Object>::index(&raw mut stack, begin_properties),
+                            DirectHandleVector::<Object>::index_mut(&raw mut stack, begin_properties),
                             num_properties,
                         )
                         .from_maybe(&false)
@@ -4825,7 +4756,13 @@ impl ValueDeserializer {
         }
         MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape_object_direct_handle(
             &raw mut scope,
-            *DirectHandleVector::<Object>::index(&raw mut stack, 0),
+            *DirectHandleVector::<Object>::index_mut(&raw mut stack, 0),
         ))
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/objects/value_serializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

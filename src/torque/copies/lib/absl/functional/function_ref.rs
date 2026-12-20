@@ -46,7 +46,7 @@
 //
 // From third_party/abseil-cpp/absl/functional/function_ref.h
 
-use crate::lib::absl::functional::function_ref::FunctionRef_4;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::utility::in_place_t;
 use crate::src::torque::copies::lib::absl::functional::internal::function_ref::{
@@ -54,10 +54,10 @@ use crate::src::torque::copies::lib::absl::functional::internal::function_ref::{
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{HashKeyItem, HashKeyUsizePair};
 
-impl FunctionRef_4 {
+impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_in_place_t_usize_pair_hash_hash_key(p1: in_place_t, f: *mut HashKeyUsizePair) -> Self {
+    pub unsafe fn new_in_place_t_usize_pair(p1: in_place_t, f: *mut HashKeyUsizePair) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_usize) };
         this.ptr.obj = f as *const rt::c_void;
         this

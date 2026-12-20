@@ -28,7 +28,7 @@ impl ReturnValue<Value> {
 }
 
 impl FunctionCallbackInfo<Value> {
-    /// * For construct calls, this returns the "new.target" value.
+    /// For construct calls, this returns the "new.target" value.
     #[inline(always)]
     pub unsafe fn new_target(this: *const Self) -> Local<Value> {
         if Self::is_construct_call(this) {

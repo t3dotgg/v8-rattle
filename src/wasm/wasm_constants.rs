@@ -255,6 +255,17 @@ pub enum NameSectionKindCode {
     TagCode = 11,
 }
 
+impl NameSectionKindCode {
+    // The one with this number, if there is one.
+    #[inline(always)]
+    pub const fn try_from_raw(number: u8) -> Option<Self> {
+        if number > Self::TagCode as u8 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+}
+
 pub type CatchKind = u8;
 pub const CATCH: CatchKind = 0;
 pub const CATCH_REF: CatchKind = 1;

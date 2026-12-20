@@ -11,10 +11,10 @@ use crate::lib::memory::{
     UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest, UniquePtrWasmCapiTestRecursionTest, allocator, make_unique,
     unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::src::base::flags::Flags;
-use crate::src::codegen::signature::Signature;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::flags::GCFlags;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::GarbageCollectionReason;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::{GCFlag, Heap};
@@ -29,9 +29,11 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_REF_FUNC, EXPR_REF_NULL, EXPR_RETURN, EXPR_UNREACHABLE,
 };
 use crate::test_::common::wasm::wasm_macro_gen::to_byte_value_type_code;
+use crate::test_::wasm_api_tests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{get_type_id_wasm_capi_callbacks_test,
+get_type_id_wasm_capi_test};
 use crate::test_::wasm_api_tests::wasm_api_test::WasmCapiTest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4, cmp_helper_ne_mutrtcvoid_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_5, cmp_helper_ne_mutrtcvoid_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -39,15 +41,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, get_type_id_wasm_capi_callbacks_test,
-    get_type_id_wasm_capi_test,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
 };
 use crate::third_party::wasm_api::wasm::{
-    Extern, Foreign, Func, FuncType, Global, GlobalType, Mutability, Ref, Trap, Val, ValKind, ValType, VecValType,
-    destroyer, vec,
+    Extern, Foreign, Func, FuncType, Global, GlobalType, Mutability, Name, Ref, Trap, Val, ValKind, ValType, destroyer,
+    vec,
 };
 
 pub unsafe fn stage2(
@@ -62,10 +63,10 @@ pub unsafe fn stage2(
     let _trap = rt::guard(&raw mut trap);
     if trap.to_bool() {
         {
-            rt::temp!(t, vec<i8>);
+            rt::temp!(t, Name);
             rt::printf(
                 c"Stage2: got exception: %s\n".as_ptr(),
-                rt::va!(vec::<i8>::get_mut({
+                rt::va!(Name::get_mut({
                     Trap::message(t.p(), trap.arrow());
                     t.live()
                 })),
@@ -86,16 +87,16 @@ pub unsafe fn stage4_gc(
     rt::printf(c"Stage4...\n".as_ptr(), rt::va!());
     let isolate = env as *mut Isolate;
     Heap::precise_collect_all_garbage(
-        Isolate::heap(isolate),
-        <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::Forced),
+        Isolate::heap_mut(isolate),
+        GCFlags::from_flag_gc_flag(GCFlag::Forced),
         GarbageCollectionReason::Testing,
         NO_GC_CALLBACK_FLAGS,
     );
     {
         rt::temp!(t, Val);
-        Val::i32_with_x(t.p(), Val::i32(vec::<Val>::index_const(args, 0)).wrapping_add(1));
+        Val::i32_with_x(t.p(), Val::i32(vec::<Val>::index(args, 0)).wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -110,7 +111,7 @@ pub struct WasmCapiCallbacksTest {
 impl WasmCapiCallbacksTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const WASM_CAPI_CALLBACKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_CALLBACKS_TEST_VTABLE);
         unique_ptr::<Func, destroyer>::destroy::<(), (), ()>(&raw mut (*this).stage2);
         WasmCapiTest::destroy(this as *mut WasmCapiTest);
     }
@@ -118,34 +119,26 @@ impl WasmCapiCallbacksTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr = &raw const WASM_CAPI_CALLBACKS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_CALLBACKS_TEST_VTABLE);
         (*this).stage2 = unique_ptr::<Func, destroyer>::new();
         // Build the following function:
         // int32 stage1(int32 arg0) { return stage2(arg0); }
         let stage2_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"stage2".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"stage2"),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
         let mut code: [u8; 4] = [EXPR_LOCAL_GET as u8, 0, EXPR_CALL_FUNCTION as u8, stage2_index as u8];
         Self::add_exported_function(
             this,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"stage1".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"stage1"),
             &raw mut code as *mut u8,
-            size_of::<[u8; 4]>(),
+            rt::len(&raw const code),
         );
-        unique_ptr::<Func, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Func, destroyer>::assign_move::<(), (), ()>(
             &raw mut (*this).stage2,
             &mut rt::scoped(Func::make_with_env(
                 WasmCapiTest::store(this as *mut WasmCapiTest),
@@ -162,12 +155,7 @@ impl WasmCapiCallbacksTest {
     pub unsafe fn stage2(this: *mut Self) -> *mut Func { (*this).stage2.get() }
 
     #[inline]
-    pub unsafe fn add_exported_function(
-        this: *mut Self,
-        name: basic_string_view<i8, CharTraitsI8>,
-        code: *mut u8,
-        code_size: usize,
-    ) {
+    pub unsafe fn add_exported_function(this: *mut Self, name: string_view, code: *mut u8, code_size: usize) {
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
             name,
@@ -219,16 +207,12 @@ impl WasmCapiCallbacksTestTrapTest {
         let mut code: [u8; 1] = [EXPR_UNREACHABLE as u8];
         WasmCapiCallbacksTest::add_exported_function(
             this as *mut WasmCapiCallbacksTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"stage3_trap".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"stage3_trap"),
             &raw mut code as *mut u8,
-            size_of::<[u8; 1]>(),
+            rt::len(&raw const code),
         );
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(
+        vec::<*mut Extern>::make_with_args_func(
             &raw mut imports,
             WasmCapiCallbacksTest::stage2(this as *mut WasmCapiCallbacksTest),
         );
@@ -273,10 +257,10 @@ impl WasmCapiCallbacksTestTrapTest {
             }
         }
         {
-            rt::temp!(t, vec<i8>);
+            rt::temp!(t, Name);
             rt::printf(
                 c"Stage0: Got trap as expected: %s\n".as_ptr(),
-                rt::va!(vec::<i8>::get_mut({
+                rt::va!(Name::get_mut({
                     Trap::message(t.p(), trap.arrow());
                     t.live()
                 })),
@@ -289,31 +273,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiCallbacksTestTrapTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Trap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    63,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                63,
+            ))
+            .0,
             get_type_id_wasm_capi_callbacks_test(),
             SuiteApiResolver::<WasmCapiCallbacksTest>::get_set_up_case_or_suite(
                 c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
@@ -323,12 +296,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                 63,
             ),
-            UniquePtrWasmCapiCallbacksTestTrapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiCallbacksTestTrapTest>>(
-                    TestFactoryImplVtable::<WasmCapiCallbacksTestTrapTest>::new_wasm_capi_callbacks_test_trap_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmCapiCallbacksTestTrapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmCapiCallbacksTestTrapTest>,
+                    UniquePtrWasmCapiCallbacksTestTrapTest,
+                >(
+                    TestFactoryImpl::<WasmCapiCallbacksTestTrapTest>::new_wasm_capi_callbacks_test_trap_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -337,8 +313,7 @@ impl WasmCapiCallbacksTestTrapTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiCallbacksTest::construct(this as *mut WasmCapiCallbacksTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_CAPI_CALLBACKS_TEST_TRAP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_CAPI_CALLBACKS_TEST_TRAP_TEST_VTABLE);
     }
 
     #[inline]
@@ -385,26 +360,18 @@ impl WasmCapiCallbacksTestGCTest {
         // int32 stage3_to4(int32 arg0) { return stage4(arg0); }
         let stage4_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"stage4".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"stage4"),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
         let mut code: [u8; 4] = [EXPR_LOCAL_GET as u8, 0, EXPR_CALL_FUNCTION as u8, stage4_index as u8];
         WasmCapiCallbacksTest::add_exported_function(
             this as *mut WasmCapiCallbacksTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"stage3_to4".as_ptr(),
-                __size: 10,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"stage3_to4"),
             &raw mut code as *mut u8,
-            size_of::<[u8; 4]>(),
+            rt::len(&raw const code),
         );
         let isolate = StoreImpl::i_isolate(WasmCapiTest::store(this as *mut WasmCapiTest) as *const StoreImpl);
         rt::scoped!(unique_ptr<Func, destroyer>, stage4 = Func::make_with_env(WasmCapiTest::store(this as *mut WasmCapiTest), WasmCapiTest::cpp_i_i_sig(this as *mut WasmCapiTest), Some(stage4_gc), isolate as *mut rt::c_void, None));
@@ -414,8 +381,12 @@ impl WasmCapiCallbacksTestGCTest {
                 &raw mut gtest_ar,
                 c"cpp_i_i_sig()->params().size()".as_ptr(),
                 c"stage4->type()->params().size()".as_ptr(),
-                &VecValType::size(FuncType::params(WasmCapiTest::cpp_i_i_sig(this as *mut WasmCapiTest))),
-                &VecValType::size(FuncType::params(rt::scoped(Func::type_(stage4.arrow())).0.arrow())),
+                &vec::<unique_ptr<ValType, destroyer>>::size(FuncType::params(WasmCapiTest::cpp_i_i_sig(
+                    this as *mut WasmCapiTest,
+                ))),
+                &vec::<unique_ptr<ValType, destroyer>>::size(FuncType::params(
+                    rt::scoped(Func::type_(stage4.arrow())).0.arrow(),
+                )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -441,8 +412,12 @@ impl WasmCapiCallbacksTestGCTest {
                 &raw mut gtest_ar,
                 c"cpp_i_i_sig()->results().size()".as_ptr(),
                 c"stage4->type()->results().size()".as_ptr(),
-                &VecValType::size(FuncType::results(WasmCapiTest::cpp_i_i_sig(this as *mut WasmCapiTest))),
-                &VecValType::size(FuncType::results(rt::scoped(Func::type_(stage4.arrow())).0.arrow())),
+                &vec::<unique_ptr<ValType, destroyer>>::size(FuncType::results(WasmCapiTest::cpp_i_i_sig(
+                    this as *mut WasmCapiTest,
+                ))),
+                &vec::<unique_ptr<ValType, destroyer>>::size(FuncType::results(
+                    rt::scoped(Func::type_(stage4.arrow())).0.arrow(),
+                )),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -463,7 +438,7 @@ impl WasmCapiCallbacksTestGCTest {
             }
         }
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_func::<Func>(
+        vec::<*mut Extern>::make_with_args_ptr::<Func>(
             &raw mut imports,
             WasmCapiCallbacksTest::stage2(this as *mut WasmCapiCallbacksTest),
             stage4.get(),
@@ -515,7 +490,7 @@ impl WasmCapiCallbacksTestGCTest {
                 c"43".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &43,
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -542,31 +517,20 @@ pub static WASM_CAPI_CALLBACKS_TEST_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_wasm_capi_callbacks_test_gc_test_test_info() {
     *WASM_CAPI_CALLBACKS_TEST_GC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiCallbacksTestGCTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GC".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                78,
+            ))
+            .0,
             get_type_id_wasm_capi_callbacks_test(),
             SuiteApiResolver::<WasmCapiCallbacksTest>::get_set_up_case_or_suite(
                 c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
@@ -576,12 +540,15 @@ pub unsafe fn start_wasm_capi_callbacks_test_gc_test_test_info() {
                 c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                 78,
             ),
-            UniquePtrWasmCapiCallbacksTestGCTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiCallbacksTestGCTest>>(
-                    TestFactoryImplVtable::<WasmCapiCallbacksTestGCTest>::new_wasm_capi_callbacks_test_gc_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrWasmCapiCallbacksTestGCTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmCapiCallbacksTestGCTest>,
+                    UniquePtrWasmCapiCallbacksTestGCTest,
+                >(
+                    TestFactoryImpl::<WasmCapiCallbacksTestGCTest>::new_wasm_capi_callbacks_test_gc_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -590,8 +557,7 @@ impl WasmCapiCallbacksTestGCTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiCallbacksTest::construct(this as *mut WasmCapiCallbacksTest);
-        *(this as *mut *const rt::Table) =
-            &raw const WASM_CAPI_CALLBACKS_TEST_GC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(WASM_CAPI_CALLBACKS_TEST_GC_TEST_VTABLE);
     }
 
     #[inline]
@@ -631,13 +597,13 @@ pub unsafe fn fibonacci_c(
     args: *const vec<Val>,
     results: *mut vec<Val>,
 ) -> unique_ptr<Trap, destroyer> {
-    let x = Val::i32(vec::<Val>::index_const(args, 0));
+    let x = Val::i32(vec::<Val>::index(args, 0));
     if x == 0 || x == 1 {
         {
             rt::temp!(t, Val);
             Val::i32_with_x(t.p(), x);
             let a = t.live();
-            Val::assign_move(vec::<Val>::index(results, 0), a);
+            Val::assign_move(vec::<Val>::index_mut(results, 0), a);
         }
         return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
     }
@@ -654,23 +620,23 @@ pub unsafe fn fibonacci_c(
     }
     let _recursive_args = rt::guard(&raw mut recursive_args);
     rt::scoped!(unique_ptr<Trap, destroyer>, trap = Func::call(fibo_wasm, &raw const recursive_args, results));
-    let x1 = Val::i32(vec::<Val>::index(results, 0));
+    let x1 = Val::i32(vec::<Val>::index_mut(results, 0));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), x.wrapping_sub(2));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(&raw mut recursive_args, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(&raw mut recursive_args, 0), a);
     }
-    unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
+    unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
         &raw mut trap,
         &mut rt::scoped(Func::call(fibo_wasm, &raw const recursive_args, results)).0,
     );
-    let x2 = Val::i32(vec::<Val>::index(results, 0));
+    let x2 = Val::i32(vec::<Val>::index_mut(results, 0));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), x1.wrapping_add(x2));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -691,13 +657,9 @@ impl WasmCapiTestRecursionTest {
         // }
         let fibo_c_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"fibonacci_c".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"fibonacci_c"),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
@@ -748,18 +710,14 @@ impl WasmCapiTestRecursionTest {
         ];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"fibonacci_wasm".as_ptr(),
-                __size: 14,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"fibonacci_wasm"),
             &raw mut code_fibo as *mut u8,
-            size_of::<[u8; 42]>(),
+            rt::len(&raw const code_fibo),
             WasmCapiTest::wasm_i_i_sig(this as *mut WasmCapiTest),
         );
         rt::scoped!(unique_ptr<Func, destroyer>, fibonacci = Func::make_with_env(WasmCapiTest::store(this as *mut WasmCapiTest), WasmCapiTest::cpp_i_i_sig(this as *mut WasmCapiTest), Some(fibonacci_c), this as *mut rt::c_void, None));
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(&raw mut imports, fibonacci.get());
+        vec::<*mut Extern>::make_with_args_func(&raw mut imports, fibonacci.get());
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
         // Enough iterations to make it interesting, few enough to keep it fast.
@@ -808,7 +766,7 @@ impl WasmCapiTestRecursionTest {
                 c"610".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &610,
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -834,57 +792,48 @@ impl WasmCapiTestRecursionTest {
 pub static WASM_CAPI_TEST_RECURSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_capi_test_recursion_test_test_info() {
-    *WASM_CAPI_TEST_RECURSION_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrWasmCapiTestRecursionTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Recursion".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        126,
-                    );
-                    t_2.live()
-                },
-                get_type_id_wasm_capi_test(),
-                SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
+    *WASM_CAPI_TEST_RECURSION_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Recursion".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                    126,
-                ),
-                SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
-                    c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                    126,
-                ),
-                UniquePtrWasmCapiTestRecursionTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiTestRecursionTest>>(
-                        TestFactoryImplVtable::<WasmCapiTestRecursionTest>::new_wasm_capi_test_recursion_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                126,
+            ))
+            .0,
+            get_type_id_wasm_capi_test(),
+            SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
+                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
+                126,
+            ),
+            SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
+                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
+                126,
+            ),
+            UniquePtrWasmCapiTestRecursionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<WasmCapiTestRecursionTest>,
+                    UniquePtrWasmCapiTestRecursionTest,
+                >(
+                    TestFactoryImpl::<WasmCapiTestRecursionTest>::new_wasm_capi_test_recursion_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl WasmCapiTestRecursionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr = &raw const WASM_CAPI_TEST_RECURSION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_RECURSION_TEST_VTABLE);
     }
 
     #[inline]
@@ -920,148 +869,148 @@ pub static WASM_CAPI_TEST_RECURSION_TEST_VTABLE: rt::Const<(rt::VTable<WasmCapiT
     },));
 
 pub unsafe fn plus_one(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
-    let a0 = Val::i32(vec::<Val>::index_const(args, 0));
+    let a0 = Val::i32(vec::<Val>::index(args, 0));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), a0.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
-    let a1 = Val::i64(vec::<Val>::index_const(args, 1));
+    let a1 = Val::i64(vec::<Val>::index(args, 1));
     {
         rt::temp!(t, Val);
         Val::i64_with_x(t.p(), a1.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 1), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 1), a);
     }
-    let a2 = Val::f32(vec::<Val>::index_const(args, 2));
+    let a2 = Val::f32(vec::<Val>::index(args, 2));
     {
         rt::temp!(t, Val);
         Val::f32_with_x(t.p(), a2 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 2), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 2), a);
     }
-    let a3 = Val::f64(vec::<Val>::index_const(args, 3));
+    let a3 = Val::f64(vec::<Val>::index(args, 3));
     {
         rt::temp!(t, Val);
         Val::f64_with_x(t.p(), a3 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 3), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 3), a);
     }
     {
         rt::temp!(t, unique_ptr<Ref, destroyer>);
         rt::temp!(t_2, Val);
         Val::ref_with_x(t_2.p(), {
-            *t.p() = Ref::copy(Val::ref_(vec::<Val>::index_const(args, 4)));
+            *t.p() = Ref::copy(Val::ref_(vec::<Val>::index(args, 4)));
             t.live()
         });
         let a = t_2.live();
-        Val::assign_move(vec::<Val>::index(results, 4), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 4), a);
     } // No +1 for Refs.
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
 pub unsafe fn plus_one_with_many_args(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
-    let a0 = Val::i32(vec::<Val>::index_const(args, 0));
+    let a0 = Val::i32(vec::<Val>::index(args, 0));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), a0.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
-    let a1 = Val::i64(vec::<Val>::index_const(args, 1));
+    let a1 = Val::i64(vec::<Val>::index(args, 1));
     {
         rt::temp!(t, Val);
         Val::i64_with_x(t.p(), a1.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 1), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 1), a);
     }
-    let a2 = Val::f32(vec::<Val>::index_const(args, 2));
+    let a2 = Val::f32(vec::<Val>::index(args, 2));
     {
         rt::temp!(t, Val);
         Val::f32_with_x(t.p(), a2 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 2), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 2), a);
     }
-    let a3 = Val::f64(vec::<Val>::index_const(args, 3));
+    let a3 = Val::f64(vec::<Val>::index(args, 3));
     {
         rt::temp!(t, Val);
         Val::f64_with_x(t.p(), a3 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 3), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 3), a);
     }
     {
         rt::temp!(t, unique_ptr<Ref, destroyer>);
         rt::temp!(t_2, Val);
         Val::ref_with_x(t_2.p(), {
-            *t.p() = Ref::copy(Val::ref_(vec::<Val>::index_const(args, 4)));
+            *t.p() = Ref::copy(Val::ref_(vec::<Val>::index(args, 4)));
             t.live()
         });
         let a = t_2.live();
-        Val::assign_move(vec::<Val>::index(results, 4), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 4), a);
     } // No +1 for Refs.
-    let a5 = Val::i32(vec::<Val>::index_const(args, 5));
+    let a5 = Val::i32(vec::<Val>::index(args, 5));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), a5.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 5), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 5), a);
     }
-    let a6 = Val::i64(vec::<Val>::index_const(args, 6));
+    let a6 = Val::i64(vec::<Val>::index(args, 6));
     {
         rt::temp!(t, Val);
         Val::i64_with_x(t.p(), a6.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 6), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 6), a);
     }
-    let a7 = Val::f32(vec::<Val>::index_const(args, 7));
+    let a7 = Val::f32(vec::<Val>::index(args, 7));
     {
         rt::temp!(t, Val);
         Val::f32_with_x(t.p(), a7 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 7), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 7), a);
     }
-    let a8 = Val::f64(vec::<Val>::index_const(args, 8));
+    let a8 = Val::f64(vec::<Val>::index(args, 8));
     {
         rt::temp!(t, Val);
         Val::f64_with_x(t.p(), a8 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 8), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 8), a);
     }
-    let a9 = Val::i32(vec::<Val>::index_const(args, 9));
+    let a9 = Val::i32(vec::<Val>::index(args, 9));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), a9.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 9), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 9), a);
     }
-    let a10 = Val::i64(vec::<Val>::index_const(args, 10));
+    let a10 = Val::i64(vec::<Val>::index(args, 10));
     {
         rt::temp!(t, Val);
         Val::i64_with_x(t.p(), a10.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 10), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 10), a);
     }
-    let a11 = Val::f32(vec::<Val>::index_const(args, 11));
+    let a11 = Val::f32(vec::<Val>::index(args, 11));
     {
         rt::temp!(t, Val);
         Val::f32_with_x(t.p(), a11 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 11), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 11), a);
     }
-    let a12 = Val::f64(vec::<Val>::index_const(args, 12));
+    let a12 = Val::f64(vec::<Val>::index(args, 12));
     {
         rt::temp!(t, Val);
         Val::f64_with_x(t.p(), a12 + 1.0);
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 12), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 12), a);
     }
-    let a13 = Val::i32(vec::<Val>::index_const(args, 13));
+    let a13 = Val::i32(vec::<Val>::index(args, 13));
     {
         rt::temp!(t, Val);
         Val::i32_with_x(t.p(), a13.wrapping_add(1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 13), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 13), a);
     }
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -1080,14 +1029,14 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             rt::temp!(t_4, unique_ptr<ValType, destroyer>);
             rt::temp!(t_5, unique_ptr<ValType, destroyer>);
             rt::temp!(t_6, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_7, VecValType);
+            rt::temp!(t_7, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_8, unique_ptr<ValType, destroyer>);
             rt::temp!(t_9, unique_ptr<ValType, destroyer>);
             rt::temp!(t_10, unique_ptr<ValType, destroyer>);
             rt::temp!(t_11, unique_ptr<ValType, destroyer>);
             rt::temp!(t_12, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_2, VecValType);
-            VecValType::make_with_args_3(t_7.p(), {
+            rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
+            vec::<unique_ptr<ValType, destroyer>>::make_with_args_2(t_7.p(), {
                 *t.p() = ValType::make(ValKind::I32);
                 t.live()
             }, {
@@ -1104,7 +1053,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 t_6.live()
             });
             FuncType::make(t_7.live(), {
-                VecValType::make_with_args_3(t_2.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_args_2(t_2.p(), {
                     *t_8.p() = ValType::make(ValKind::I32);
                     t_8.live()
                 }, {
@@ -1125,7 +1074,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
         });
         rt::scoped!(unique_ptr<Func, destroyer>, func = Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), cpp_sig.get(), Some(plus_one)));
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(&raw mut imports, func.get());
+        vec::<*mut Extern>::make_with_args_func(&raw mut imports, func.get());
         let _imports = rt::guard(&raw mut imports);
         let mut wasm_types: [ValueType; 10] = [
             WASM_I32.to_value_type(),
@@ -1139,26 +1088,18 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             WASM_F64.to_value_type(),
             WASM_EXTERN_REF.base.to_value_type(),
         ];
-        let wasm_sig = Signature::<ValueType>::new(5, 5, &raw mut wasm_types as *const ValueType);
+        let wasm_sig = FunctionSig::new(5, 5, &raw mut wasm_types as *const ValueType);
         let func_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"func".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"func"),
             &raw const wasm_sig,
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         ) as i32;
         WasmModuleBuilder::export_imported_function(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"func".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"func"),
             func_index,
         );
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
@@ -1176,7 +1117,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             rt::temp!(t_6, unique_ptr<Ref, destroyer>);
             rt::temp!(t_7, Val);
             Val::i32_with_x(t.p(), a0);
-            vec::<Val>::make_with_args_3(
+            vec::<Val>::make_with_args_2(
                 &raw mut args,
                 t.live(),
                 {
@@ -1194,7 +1135,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 {
                     Val::ref_with_x(t_7.p(), {
                         *t_5.p() = Func::copy(func.arrow());
-                        *t_6.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Func>(t_5.live());
+                        *t_6.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Func>(t_5.live());
                         t_6.live()
                     });
                     t_7.live()
@@ -1241,7 +1182,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1268,7 +1209,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 1)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1295,7 +1236,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a2 + 1".as_ptr(),
                 c"results[2].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 2)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1322,7 +1263,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a3 + 1".as_ptr(),
                 c"results[3].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 3)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 3)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1348,7 +1289,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         func.arrow() as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut results, 4))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut results, 4))
                     )),
                     expected_result: true
                 }
@@ -1356,20 +1297,16 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         240,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1385,7 +1322,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             }
         }
         // Test that {func} can be called after import/export round-tripping.
-        unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(
                 WasmCapiTest::get_exported_function(this as *mut WasmCapiTest, 0),
@@ -1428,7 +1365,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1455,7 +1392,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 1)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1482,7 +1419,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a2 + 1".as_ptr(),
                 c"results[2].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 2)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1509,7 +1446,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 c"a3 + 1".as_ptr(),
                 c"results[3].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 3)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 3)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1535,7 +1472,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         func.arrow() as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut results, 4))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut results, 4))
                     )),
                     expected_result: true
                 }
@@ -1543,20 +1480,16 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         249,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1578,45 +1511,7 @@ pub static WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_wasm_capi_test_direct_call_capi_function_test_test_info() {
     *WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiTestDirectCallCapiFunctionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DirectCallCapiFunction".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    205,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_capi_test(),
-            SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                205,
-            ),
-            SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                205,
-            ),
-            UniquePtrWasmCapiTestDirectCallCapiFunctionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiTestDirectCallCapiFunctionTest>>(TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionTest>::new_wasm_capi_test_direct_call_capi_function_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DirectCallCapiFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_wasm_capi_test(), SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 205), SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 205), UniquePtrWasmCapiTestDirectCallCapiFunctionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionTest>, UniquePtrWasmCapiTestDirectCallCapiFunctionTest>(TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionTest>::new_wasm_capi_test_direct_call_capi_function_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1624,8 +1519,7 @@ impl WasmCapiTestDirectCallCapiFunctionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr =
-            &raw const WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1686,7 +1580,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             rt::temp!(t_13, unique_ptr<ValType, destroyer>);
             rt::temp!(t_14, unique_ptr<ValType, destroyer>);
             rt::temp!(t_15, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_16, VecValType);
+            rt::temp!(t_16, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_17, unique_ptr<ValType, destroyer>);
             rt::temp!(t_18, unique_ptr<ValType, destroyer>);
             rt::temp!(t_19, unique_ptr<ValType, destroyer>);
@@ -1701,8 +1595,8 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             rt::temp!(t_28, unique_ptr<ValType, destroyer>);
             rt::temp!(t_29, unique_ptr<ValType, destroyer>);
             rt::temp!(t_30, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_2, VecValType);
-            VecValType::make_with_args_val_type(t_16.p(), {
+            rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
+            vec::<unique_ptr<ValType, destroyer>>::make_with_args_val_type(t_16.p(), {
                 *t.p() = ValType::make(ValKind::I32);
                 t.live()
             }, {
@@ -1746,7 +1640,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 t_15.live()
             });
             FuncType::make(t_16.live(), {
-                VecValType::make_with_args_val_type(t_2.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_args_val_type(t_2.p(), {
                     *t_17.p() = ValType::make(ValKind::I32);
                     t_17.live()
                 }, {
@@ -1794,7 +1688,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
         });
         rt::scoped!(unique_ptr<Func, destroyer>, func = Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), cpp_sig.get(), Some(plus_one_with_many_args)));
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_extern(&raw mut imports, func.get());
+        vec::<*mut Extern>::make_with_args_func(&raw mut imports, func.get());
         let _imports = rt::guard(&raw mut imports);
         let mut wasm_types: [ValueType; 28] = [
             WASM_I32.to_value_type(),
@@ -1826,26 +1720,18 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             WASM_F64.to_value_type(),
             WASM_I32.to_value_type(),
         ];
-        let wasm_sig = Signature::<ValueType>::new(14, 14, &raw mut wasm_types as *const ValueType);
+        let wasm_sig = FunctionSig::new(14, 14, &raw mut wasm_types as *const ValueType);
         let func_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"func".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"func"),
             &raw const wasm_sig,
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         ) as i32;
         WasmModuleBuilder::export_imported_function(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"func".as_ptr(),
-                __size: 4,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"func"),
             func_index,
         );
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
@@ -1890,7 +1776,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 {
                     Val::ref_with_x(t_7.p(), {
                         *t_5.p() = Func::copy(func.arrow());
-                        *t_6.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Func>(t_5.live());
+                        *t_6.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Func>(t_5.live());
                         t_6.live()
                     });
                     t_7.live()
@@ -1973,7 +1859,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2000,7 +1886,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 1)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2027,7 +1913,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[2].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 2)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2054,7 +1940,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[3].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 3)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 3)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2080,7 +1966,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         func.arrow() as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut results, 4))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut results, 4))
                     )),
                     expected_result: true
                 }
@@ -2088,20 +1974,16 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         313,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2123,7 +2005,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[5].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 5)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 5)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2150,7 +2032,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[6].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 6)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 6)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2177,7 +2059,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[7].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 7)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 7)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2204,7 +2086,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[8].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 8)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 8)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2231,7 +2113,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[9].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 9)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 9)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2258,7 +2140,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[10].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 10)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 10)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2285,7 +2167,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[11].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 11)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 11)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2312,7 +2194,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[12].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 12)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 12)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2339,7 +2221,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[13].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 13)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 13)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2360,7 +2242,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             }
         }
         // Test that {func} can be called after import/export round-tripping.
-        unique_ptr::<Trap, destroyer>::assign_move::<(), ()>(
+        unique_ptr::<Trap, destroyer>::assign_move::<(), (), ()>(
             &raw mut trap,
             &mut rt::scoped(Func::call(
                 WasmCapiTest::get_exported_function(this as *mut WasmCapiTest, 0),
@@ -2403,7 +2285,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2430,7 +2312,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[1].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 1)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2457,7 +2339,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[2].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 2)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 2)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2484,7 +2366,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[3].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 3)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 3)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2510,7 +2392,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         func.arrow() as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut results, 4))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut results, 4))
                     )),
                     expected_result: true
                 }
@@ -2518,20 +2400,16 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         331,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2553,7 +2431,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[5].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 5)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 5)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2580,7 +2458,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[6].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 6)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 6)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2607,7 +2485,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[7].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 7)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 7)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2634,7 +2512,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[8].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 8)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 8)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2661,7 +2539,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[9].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 9)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 9)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2688,7 +2566,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a1 + 1".as_ptr(),
                 c"results[10].i64()".as_ptr(),
                 a1 + 1,
-                Val::i64(vec::<Val>::index(&raw mut results, 10)),
+                Val::i64(vec::<Val>::index_mut(&raw mut results, 10)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2715,7 +2593,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a2 + 1".as_ptr(),
                 c"results[11].f32()".as_ptr(),
                 &(a2 + 1.0),
-                &Val::f32(vec::<Val>::index(&raw mut results, 11)),
+                &Val::f32(vec::<Val>::index_mut(&raw mut results, 11)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2742,7 +2620,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a3 + 1".as_ptr(),
                 c"results[12].f64()".as_ptr(),
                 &(a3 + 1.0),
-                &Val::f64(vec::<Val>::index(&raw mut results, 12)),
+                &Val::f64(vec::<Val>::index_mut(&raw mut results, 12)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2769,7 +2647,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
                 c"a0 + 1".as_ptr(),
                 c"results[13].i32()".as_ptr(),
                 &(a0 + 1),
-                &Val::i32(vec::<Val>::index(&raw mut results, 13)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 13)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2797,45 +2675,7 @@ pub static WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_TEST_INF
 
 pub unsafe fn start_wasm_capi_test_direct_call_capi_function_with_many_args_test_test_info() {
     *WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DirectCallCapiFunctionWithManyArgs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    252,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_capi_test(),
-            SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                252,
-            ),
-            SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                252,
-            ),
-            UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>>(TestFactoryImplVtable::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::new_wasm_capi_test_direct_call_capi_function_with_many_args_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DirectCallCapiFunctionWithManyArgs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_type_id_wasm_capi_test(), SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 252), SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 252), UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>, UniquePtrWasmCapiTestDirectCallCapiFunctionWithManyArgsTest>(TestFactoryImpl::<WasmCapiTestDirectCallCapiFunctionWithManyArgsTest>::new_wasm_capi_test_direct_call_capi_function_with_many_args_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2843,9 +2683,7 @@ impl WasmCapiTestDirectCallCapiFunctionWithManyArgsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr =
-            &raw const WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2884,15 +2722,15 @@ pub static WASM_CAPI_TEST_DIRECT_CALL_CAPI_FUNCTION_WITH_MANY_ARGS_TEST_VTABLE: 
 pub unsafe fn echo_and_check_func_ref(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     {
         rt::temp!(t, Val);
-        Val::i32_with_x(t.p(), if Val::ref_(vec::<Val>::index_const(args, 0)).is_null() { 1 } else { 0 });
+        Val::i32_with_x(t.p(), if Val::ref_(vec::<Val>::index(args, 0)).is_null() { 1 } else { 0 });
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index_const(args, 0));
+        Val::copy(t.p(), vec::<Val>::index(args, 0));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 1), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 1), a);
     }
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -2900,12 +2738,12 @@ pub unsafe fn echo_and_check_func_ref(args: *const vec<Val>, results: *mut vec<V
 pub unsafe fn echo_two_refs(args: *const vec<Val>, results: *mut vec<Val>) -> unique_ptr<Trap, destroyer> {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        cmp_helper_ne_4::<Ref>(
+        cmp_helper_ne_5::<Ref>(
             &raw mut gtest_ar,
             c"nullptr".as_ptr(),
             c"args[0].ref()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &Val::ref_(vec::<Val>::index_const(args, 0)),
+            &Val::ref_(vec::<Val>::index(args, 0)),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2927,15 +2765,15 @@ pub unsafe fn echo_two_refs(args: *const vec<Val>, results: *mut vec<Val>) -> un
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index_const(args, 0));
+        Val::copy(t.p(), vec::<Val>::index(args, 0));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 0), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 0), a);
     }
     {
         rt::temp!(t, Val);
-        Val::copy(t.p(), vec::<Val>::index_const(args, 1));
+        Val::copy(t.p(), vec::<Val>::index(args, 1));
         let a = t.live();
-        Val::assign_move(vec::<Val>::index(results, 1), a);
+        Val::assign_move(vec::<Val>::index_mut(results, 1), a);
     }
     unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
@@ -2950,16 +2788,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
     pub unsafe fn test_body(this: *mut Self) {
         rt::scoped!(unique_ptr<FuncType, destroyer>, cb_cpp_sig = {
             rt::temp!(t, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_3, VecValType);
+            rt::temp!(t_3, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_4, unique_ptr<ValType, destroyer>);
             rt::temp!(t_5, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_2, VecValType);
-            VecValType::make_with_args(t_3.p(), {
+            rt::temp!(t_2, vec<unique_ptr<ValType, destroyer>>);
+            vec::<unique_ptr<ValType, destroyer>>::make_with_args(t_3.p(), {
                 *t.p() = ValType::make(ValKind::FUNCREF);
                 t.live()
             });
             FuncType::make(t_3.live(), {
-                VecValType::make_with_args_2(t_2.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_args_move_2(t_2.p(), {
                     *t_4.p() = ValType::make(ValKind::I32);
                     t_4.live()
                 }, {
@@ -2973,11 +2811,11 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         rt::scoped!(unique_ptr<FuncType, destroyer>, cb_two_refs_cpp_sig = {
             rt::temp!(t, unique_ptr<ValType, destroyer>);
             rt::temp!(t_2, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_3, VecValType);
+            rt::temp!(t_3, vec<unique_ptr<ValType, destroyer>>);
             rt::temp!(t_4, unique_ptr<ValType, destroyer>);
             rt::temp!(t_5, unique_ptr<ValType, destroyer>);
-            rt::temp!(t_6, VecValType);
-            VecValType::make_with_args_2(t_3.p(), {
+            rt::temp!(t_6, vec<unique_ptr<ValType, destroyer>>);
+            vec::<unique_ptr<ValType, destroyer>>::make_with_args_move_2(t_3.p(), {
                 *t.p() = ValType::make(ValKind::FUNCREF);
                 t.live()
             }, {
@@ -2985,7 +2823,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 t_2.live()
             });
             FuncType::make(t_3.live(), {
-                VecValType::make_with_args_2(t_6.p(), {
+                vec::<unique_ptr<ValType, destroyer>>::make_with_args_move_2(t_6.p(), {
                     *t_4.p() = ValType::make(ValKind::FUNCREF);
                     t_4.live()
                 }, {
@@ -2998,12 +2836,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         rt::scoped!(unique_ptr<Func, destroyer>, cb_two_refs = Func::make(WasmCapiTest::store(this as *mut WasmCapiTest), cb_two_refs_cpp_sig.get(), Some(echo_two_refs)));
         let mut cb_wasm_types: [ValueType; 3] =
             [WASM_I32.to_value_type(), WASM_FUNC_REF.base.to_value_type(), WASM_FUNC_REF.base.to_value_type()];
-        let mut cb_wasm_sig = Signature::<ValueType>::new(2, 1, &raw mut cb_wasm_types as *const ValueType);
+        let mut cb_wasm_sig = FunctionSig::new(2, 1, &raw mut cb_wasm_types as *const ValueType);
         let cb_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> { __data: c"cb".as_ptr(), __size: 2, _of: std::marker::PhantomData },
+            string_view::of(c"cb"),
             &raw const cb_wasm_sig,
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
@@ -3013,30 +2851,21 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             WASM_FUNC_REF.base.to_value_type(),
             WASM_EXTERN_REF.base.to_value_type(),
         ];
-        let mut cb_two_refs_wasm_sig =
-            Signature::<ValueType>::new(2, 2, &raw mut cb_two_refs_wasm_types as *const ValueType);
+        let mut cb_two_refs_wasm_sig = FunctionSig::new(2, 2, &raw mut cb_two_refs_wasm_types as *const ValueType);
         let cb_two_refs_index = WasmModuleBuilder::add_import_function_sig(
             WasmCapiTest::builder(this as *mut WasmCapiTest),
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"cb_two_refs".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"cb_two_refs"),
             &raw const cb_two_refs_wasm_sig,
-            basic_string_view::<i8, CharTraitsI8>::new(),
+            string_view::new(),
             false,
             ImportEncoding::Regular,
         );
         let mut roundtrip_code: [u8; 4] = [EXPR_LOCAL_GET as u8, 0, EXPR_CALL_FUNCTION as u8, cb_index as u8];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"roundtrip".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"roundtrip"),
             &raw mut roundtrip_code as *mut u8,
-            size_of::<[u8; 4]>(),
+            rt::len(&raw const roundtrip_code),
             &raw mut cb_wasm_sig,
         );
         let mut call_cb_null_code: [u8; 5] = [
@@ -3047,16 +2876,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             EXPR_DROP as u8,
         ];
         let mut i32_ret: [ValueType; 1] = [WASM_I32.to_value_type()];
-        let mut sig_i_v = Signature::<ValueType>::new(1, 0, &raw mut i32_ret as *const ValueType);
+        let mut sig_i_v = FunctionSig::new(1, 0, &raw mut i32_ret as *const ValueType);
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"call_cb_null".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"call_cb_null"),
             &raw mut call_cb_null_code as *mut u8,
-            size_of::<[u8; 5]>(),
+            rt::len(&raw const call_cb_null_code),
             &raw mut sig_i_v,
         );
         // Declare function 3 (call_cb_null) in a global so WASM_REF_FUNC(3) is valid.
@@ -3070,39 +2895,27 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             [EXPR_REF_FUNC as u8, 3, EXPR_CALL_FUNCTION as u8, cb_index as u8, EXPR_DROP as u8];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"call_cb_nonnull".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"call_cb_nonnull"),
             &raw mut call_cb_nonnull_code as *mut u8,
-            size_of::<[u8; 5]>(),
+            rt::len(&raw const call_cb_nonnull_code),
             &raw mut sig_i_v,
         );
         let mut funcref_ret: [ValueType; 1] = [WASM_FUNC_REF.base.to_value_type()];
-        let mut sig_r_v = Signature::<ValueType>::new(1, 0, &raw mut funcref_ret as *const ValueType);
+        let mut sig_r_v = FunctionSig::new(1, 0, &raw mut funcref_ret as *const ValueType);
         let mut ret_null_code: [u8; 2] = [EXPR_REF_NULL as u8, to_byte_value_type_code(FUNC_REF_CODE)];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ret_null".as_ptr(),
-                __size: 8,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"ret_null"),
             &raw mut ret_null_code as *mut u8,
-            size_of::<[u8; 2]>(),
+            rt::len(&raw const ret_null_code),
             &raw mut sig_r_v,
         );
         let mut ret_nonnull_code: [u8; 2] = [EXPR_REF_FUNC as u8, 3];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ret_nonnull".as_ptr(),
-                __size: 11,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"ret_nonnull"),
             &raw mut ret_nonnull_code as *mut u8,
-            size_of::<[u8; 2]>(),
+            rt::len(&raw const ret_nonnull_code),
             &raw mut sig_r_v,
         );
         // Unexported functions (indices 7 and 8) have no cached external JSFunction
@@ -3111,7 +2924,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         WasmCapiTest::add_function(
             this as *mut WasmCapiTest,
             &raw mut unexported_1_code as *mut u8,
-            size_of::<[u8; 2]>(),
+            rt::len(&raw const unexported_1_code),
             &raw mut sig_i_v,
         );
         WasmModuleBuilder::add_global(
@@ -3124,7 +2937,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         WasmCapiTest::add_function(
             this as *mut WasmCapiTest,
             &raw mut unexported_2_code as *mut u8,
-            size_of::<[u8; 2]>(),
+            rt::len(&raw const unexported_2_code),
             &raw mut sig_i_v,
         );
         WasmModuleBuilder::add_global(
@@ -3136,13 +2949,9 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         let mut ret_two_refs_code: [u8; 4] = [EXPR_REF_FUNC as u8, 7, EXPR_LOCAL_GET as u8, 1];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"ret_two_refs".as_ptr(),
-                __size: 12,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"ret_two_refs"),
             &raw mut ret_two_refs_code as *mut u8,
-            size_of::<[u8; 4]>(),
+            rt::len(&raw const ret_two_refs_code),
             &raw mut cb_two_refs_wasm_sig,
         );
         let mut two_refs_ret_one_param_types: [ValueType; 3] = [
@@ -3150,22 +2959,18 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             WASM_EXTERN_REF.base.to_value_type(),
             WASM_EXTERN_REF.base.to_value_type(),
         ];
-        let mut sig_rr_r = Signature::<ValueType>::new(2, 1, &raw mut two_refs_ret_one_param_types as *const ValueType);
+        let mut sig_rr_r = FunctionSig::new(2, 1, &raw mut two_refs_ret_one_param_types as *const ValueType);
         let mut call_cb_two_refs_code: [u8; 6] =
             [EXPR_REF_FUNC as u8, 8, EXPR_LOCAL_GET as u8, 0, EXPR_CALL_FUNCTION as u8, cb_two_refs_index as u8];
         WasmCapiTest::add_exported_function(
             this as *mut WasmCapiTest,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"call_cb_two_refs".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"call_cb_two_refs"),
             &raw mut call_cb_two_refs_code as *mut u8,
-            size_of::<[u8; 6]>(),
+            rt::len(&raw const call_cb_two_refs_code),
             &raw mut sig_rr_r,
         );
         let mut imports = rt::room!(vec<*mut Extern>);
-        vec::<*mut Extern>::make_with_args_func::<Func>(&raw mut imports, cb.get(), cb_two_refs.get());
+        vec::<*mut Extern>::make_with_args_ptr::<Func>(&raw mut imports, cb.get(), cb_two_refs.get());
         let _imports = rt::guard(&raw mut imports);
         WasmCapiTest::instantiate(this as *mut WasmCapiTest, &raw mut imports);
         let roundtrip = WasmCapiTest::get_exported_function(this as *mut WasmCapiTest, 0);
@@ -3225,7 +3030,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"1".as_ptr(),
                 c"rt_results[0].i32()".as_ptr(),
                 &1,
-                &Val::i32(vec::<Val>::index(&raw mut rt_results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut rt_results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3252,7 +3057,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"nullptr".as_ptr(),
                 c"rt_results[1].ref()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                Val::ref_(vec::<Val>::index(&raw mut rt_results, 1)),
+                Val::ref_(vec::<Val>::index_mut(&raw mut rt_results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3279,7 +3084,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             rt::temp!(t_3, Val);
             Val::ref_with_x(t_3.p(), {
                 *t.p() = Func::copy(call_cb_null);
-                *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Func>(t.live());
+                *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Func>(t.live());
                 t_2.live()
             });
             vec::<Val>::make_with_args(&raw mut rt_func_args, t_3.live());
@@ -3319,7 +3124,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"0".as_ptr(),
                 c"rt_results[0].i32()".as_ptr(),
                 &0,
-                &Val::i32(vec::<Val>::index(&raw mut rt_results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut rt_results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3341,12 +3146,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<Ref>(
+            cmp_helper_ne_5::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"rt_results[1].ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &Val::ref_(vec::<Val>::index(&raw mut rt_results, 1)),
+                &Val::ref_(vec::<Val>::index_mut(&raw mut rt_results, 1)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3373,7 +3178,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         call_cb_null as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut rt_results, 1))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut rt_results, 1))
                     )),
                     expected_result: true
                 }
@@ -3381,20 +3186,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         459,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3449,7 +3250,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"1".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &1,
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3503,7 +3304,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"0".as_ptr(),
                 c"results[0].i32()".as_ptr(),
                 &0,
-                &Val::i32(vec::<Val>::index(&raw mut results, 0)),
+                &Val::i32(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3557,7 +3358,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 c"nullptr".as_ptr(),
                 c"results[0].ref()".as_ptr(),
                 std::ptr::null_mut::<rt::c_void>(),
-                Val::ref_(vec::<Val>::index(&raw mut results, 0)),
+                Val::ref_(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3606,12 +3407,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4::<Ref>(
+            cmp_helper_ne_5::<Ref>(
                 &raw mut gtest_ar,
                 c"nullptr".as_ptr(),
                 c"results[0].ref()".as_ptr(),
                 &std::ptr::null_mut::<rt::c_void>(),
-                &Val::ref_(vec::<Val>::index(&raw mut results, 0)),
+                &Val::ref_(vec::<Val>::index_mut(&raw mut results, 0)),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3638,7 +3439,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(Ref::same(
                         call_cb_null as *const Ref,
-                        Val::ref_(vec::<Val>::index(&raw mut results, 0))
+                        Val::ref_(vec::<Val>::index_mut(&raw mut results, 0))
                     )),
                     expected_result: true
                 }
@@ -3646,20 +3447,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         475,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3690,13 +3487,13 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 rt::temp!(t_6, Val);
                 Val::ref_with_x(t_3.p(), {
                     *t.p() = Func::copy(call_cb_null);
-                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Func>(t.live());
+                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Func>(t.live());
                     t_2.live()
                 });
-                vec::<Val>::make_with_args_2(&raw mut args1, t_3.live(), {
+                vec::<Val>::make_with_args_move_2(&raw mut args1, t_3.live(), {
                     Val::ref_with_x(t_6.p(), {
                         *t_4.p() = Foreign::copy(foreign1.arrow());
-                        *t_5.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Foreign>(t_4.live());
+                        *t_5.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t_4.live());
                         t_5.live()
                     });
                     t_6.live()
@@ -3707,7 +3504,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             vec::<Val>::make_uninitialized(&raw mut two_results, 2);
             let _two_results = rt::guard(&raw mut two_results);
             HeapAllocator::set_allocation_gc_interval(1);
-            Heap::set_allocation_timeout(Isolate::heap(isolate), 1);
+            Heap::set_allocation_timeout(Isolate::heap_mut(isolate), 1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
@@ -3737,12 +3534,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_4::<Ref>(
+                cmp_helper_ne_5::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"two_results[0].ref()".as_ptr(),
                     &std::ptr::null_mut::<rt::c_void>(),
-                    &Val::ref_(vec::<Val>::index(&raw mut two_results, 0)),
+                    &Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 0)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3764,12 +3561,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_4::<Ref>(
+                cmp_helper_ne_5::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"two_results[1].ref()".as_ptr(),
                     &std::ptr::null_mut::<rt::c_void>(),
-                    &Val::ref_(vec::<Val>::index(&raw mut two_results, 1)),
+                    &Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 1)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3796,7 +3593,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Ref::same(
                             foreign1.arrow() as *const Ref,
-                            Val::ref_(vec::<Val>::index(&raw mut two_results, 1))
+                            Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 1))
                         )),
                         expected_result: true
                     }
@@ -3804,20 +3601,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                                __size: 38,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                             496,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3840,13 +3633,13 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 rt::temp!(t_3, Val);
                 Val::ref_with_x(t_3.p(), {
                     *t.p() = Foreign::copy(foreign2.arrow());
-                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Foreign>(t.live());
+                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Foreign>(t.live());
                     t_2.live()
                 });
                 vec::<Val>::make_with_args(&raw mut args2, t_3.live());
             }
             let _args2 = rt::guard(&raw mut args2);
-            Heap::set_allocation_timeout(Isolate::heap(isolate), 1);
+            Heap::set_allocation_timeout(Isolate::heap_mut(isolate), 1);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<*mut rt::c_void, unique_ptr<Trap, destroyer>>(
@@ -3875,15 +3668,15 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 }
             }
             HeapAllocator::set_allocation_gc_interval(-1);
-            Heap::set_allocation_timeout(Isolate::heap(isolate), 0);
+            Heap::set_allocation_timeout(Isolate::heap_mut(isolate), 0);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_4::<Ref>(
+                cmp_helper_ne_5::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"two_results[0].ref()".as_ptr(),
                     &std::ptr::null_mut::<rt::c_void>(),
-                    &Val::ref_(vec::<Val>::index(&raw mut two_results, 0)),
+                    &Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 0)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3905,12 +3698,12 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_4::<Ref>(
+                cmp_helper_ne_5::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"two_results[1].ref()".as_ptr(),
                     &std::ptr::null_mut::<rt::c_void>(),
-                    &Val::ref_(vec::<Val>::index(&raw mut two_results, 1)),
+                    &Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 1)),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3937,7 +3730,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                     gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::from_bool(Ref::same(
                             foreign2.arrow() as *const Ref,
-                            Val::ref_(vec::<Val>::index(&raw mut two_results, 1))
+                            Val::ref_(vec::<Val>::index_mut(&raw mut two_results, 1))
                         )),
                         expected_result: true
                     }
@@ -3945,20 +3738,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                                __size: 38,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                             510,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4027,7 +3816,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             Global::set(global.arrow(), {
                 Val::ref_with_x(t_3.p(), {
                     *t.p() = Func::copy(call_cb_null);
-                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr_destroyer::<Func>(t.live());
+                    *t_2.p() = unique_ptr::<Ref, destroyer>::from_unique_ptr::<Func>(t.live());
                     t_2.live()
                 });
                 t_3.live()
@@ -4037,7 +3826,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, Val);
-                cmp_helper_ne_4::<Ref>(
+                cmp_helper_ne_5::<Ref>(
                     &raw mut gtest_ar,
                     c"nullptr".as_ptr(),
                     c"global->get().ref()".as_ptr(),
@@ -4085,20 +3874,16 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            __size: 38,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/wasm-api-tests/callbacks.cc"),
                         521,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4164,45 +3949,7 @@ pub static WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_wasm_capi_test_func_ref_callback_and_return_test_test_info() {
     *WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FuncRefCallbackAndReturn".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    360,
-                );
-                t_2.live()
-            },
-            get_type_id_wasm_capi_test(),
-            SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                360,
-            ),
-            SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(
-                c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
-                360,
-            ),
-            UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<WasmCapiTestFuncRefCallbackAndReturnTest>>(TestFactoryImplVtable::<WasmCapiTestFuncRefCallbackAndReturnTest>::new_wasm_capi_test_func_ref_callback_and_return_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FuncRefCallbackAndReturn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 360)).0, get_type_id_wasm_capi_test(), SuiteApiResolver::<WasmCapiTest>::get_set_up_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 360), SuiteApiResolver::<WasmCapiTest>::get_tear_down_case_or_suite(c"../../test/wasm-api-tests/callbacks.cc".as_ptr(), 360), UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<WasmCapiTestFuncRefCallbackAndReturnTest>, UniquePtrWasmCapiTestFuncRefCallbackAndReturnTest>(TestFactoryImpl::<WasmCapiTestFuncRefCallbackAndReturnTest>::new_wasm_capi_test_func_ref_callback_and_return_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4210,8 +3957,7 @@ impl WasmCapiTestFuncRefCallbackAndReturnTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         WasmCapiTest::construct(this as *mut WasmCapiTest);
-        (*this).base.base.vptr =
-            &raw const WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(WASM_CAPI_TEST_FUNC_REF_CALLBACK_AND_RETURN_TEST_VTABLE);
     }
 
     #[inline]

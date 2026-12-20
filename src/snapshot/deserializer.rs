@@ -5,33 +5,32 @@
 // From src/snapshot/deserializer.cc, src/snapshot/deserializer.h
 
 use crate::imports::stdout;
-use crate::include::{v8_local_handle, v8_profiler};
 use crate::include::v8_internal::{
-    EXTERNAL_POINTER_NULL_TAG, ExternalPointerTag, NULL_ADDRESS, NULL_EXTERNAL_POINTER_HANDLE, TagRange,
-    WrappedIteratorHeapObject, WrappedIteratorMapDirectHandleUncheckedPtrWrapIter, is_managed_external_pointer_type,
+    CppHeapPointerTagRange, EXTERNAL_POINTER_NULL_TAG, ExternalPointerTag, NULL_ADDRESS, NULL_EXTERNAL_POINTER_HANDLE,
+    WrappedIteratorHeapObject, WrappedIteratorMap, is_managed_external_pointer_type,
 };
 use crate::include::v8_primitive::ExternalStringResourceBase;
-use crate::lib::atomic::{AtomicBasePerThreadSynchState, AtomicU32};
+use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::memory::{UniquePtrBackingStore_2, allocator, default_delete, eq_unique_ptr, shared_ptr};
+use crate::lib::memory::{NewWith3T, allocator, default_delete, eq_unique_ptr, shared_ptr, unique_ptr};
 use crate::lib::span::span;
 use crate::lib::split_buffer::__split_buffer;
-use crate::lib::utility::{exchange_vector_move, pair};
+use crate::lib::utility::{exchange_vector, pair};
 use crate::lib::vector::{
-    VectorBackingStore_2, VectorExternalReferenceKind, VectorHeapObjectHandleAllocator,
-    VectorJSDispatchHandleAllocator, VectorObjectTaggedAllocator, VectorReadOnlyPage,
-    VectorU32PairAllocatorUnresolvedForwardRef, VectorU32PairAllocatorUnresolvedForwardRef_2,
-    VectorUnresolvedForwardRef, VectorUnresolvedForwardRef_2, vector,
+    VectorBackingStore_2, VectorHeapObjectHandle, VectorU32PairUnresolvedForwardRef,
+    VectorU32PairUnresolvedForwardRef_2, VectorUnresolvedForwardRef, VectorUnresolvedForwardRef_2, vector,
 };
-use crate::opaque::{
-    HasGuardRegionsTag, InSharedSpaceTag, InitializedFlagTag, JSDispatchHandleAliasTag, ResizableFlagTag, SharedFlagTag,
-};
+use crate::opaque::JSDispatchHandleAliasTag;
+use crate::src::api::api;
+use crate::src::ast::{ast, modules};
 use crate::src::base::discriminated_union::DiscriminatedUnionExternalReferenceKind;
 use crate::src::base::logging::{
-    check_eq, check_le_2, check_with_msg, cmp_eq_impl_2, cmp_eq_impl_3, cmp_le_impl_usize, cmp_lt_impl_lhs, fatal,
-    unreachable, v8_fatal,
+    check_eq, check_le_2, check_with_msg, cmp_eq_impl_8, cmp_le_impl_usize, cmp_lt_impl_lhs, fatal, unreachable,
+    v8_fatal,
 };
-use crate::src::base::strong_alias::{StrongAlias, eq_2};
+use crate::src::base::strong_alias::{
+    HasGuardRegions, InSharedSpace, InitializedFlag, JSDispatchHandle, ResizableFlag, SharedFlag, eq_2,
+};
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
@@ -40,21 +39,20 @@ use crate::src::common::globals::{
     HeapObjectReferenceType, NULL_JS_DISPATCH_HANDLE, NULL_JS_DISPATCH_HANDLE_STATIC, OBJECT_ALIGNMENT_BITS,
     PtrComprCageBase, SYSTEM_POINTER_SIZE, ScriptEventType, ShouldThrow, TAGGED_SIZE, is_shared_allocation_type,
 };
-use crate::src::common::ptr_compr::New;
-use crate::src::copies::base::logging::{cmp_eq_impl_full_maybe_object_slot, cmp_lt_impl_lhs_u32_2, cmp_lt_impl_lhs_usize};
-use crate::src::execution::isolate;
-use crate::src::execution::isolate::{AsIsolate, GetAndIncNextUniqueSfiId, Isolate, StringTable, V8FileLogger};
+use crate::src::copies::base::logging::{
+    cmp_eq_impl_full_maybe_object_slot, cmp_eq_impl_u8_u8, cmp_lt_impl_lhs_u32_u32, cmp_lt_impl_lhs_usize,
+};
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleVector, DirectHandle_2, Handle, Handle_2, direct_handle_tagged,
-    direct_handle_tagged_local_isolate, handle, handle_local_isolate, indirect_handle_with_isolate,
-    indirect_handle_with_isolate_local_isolate,
+    DirectHandle, DirectHandleVector, Handle, direct_handle_tagged, direct_handle_tagged_local_isolate, handle,
+    handle_local_isolate, indirect_handle_with_isolate, indirect_handle_with_isolate_local_isolate,
 };
 use crate::src::heap::allocation_result::AllocationOrigin;
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory_base::{FactoryBase, GetAndIncNextUniqueSfiId, InitDontPublish, StringTable};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
@@ -62,9 +60,9 @@ use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::read_only_spaces::{ReadOnlyPage, ReadOnlySpace};
 use crate::src::logging::log;
-use crate::src::logging::local_logger::{LocalLogger, MapCreate, MapDetails, ScriptDetails, ScriptEvent};
+use crate::src::logging::local_logger::LocalLogger;
 use crate::src::logging::tracing_flags::GC_STATS;
-use crate::src::objects::string_table;
+use crate::src::objects::{string_table, visitors};
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::backing_store::{BackingStore, WasmMemoryFlag};
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -88,29 +86,29 @@ use crate::src::objects::map::{BitsEx, ExtendedMap, Map};
 use crate::src::objects::maybe_object::cleared_value;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
-    CastTraitsBytecodeArray, Object, VARIABLE_SIZE_SENTINEL, WriteBarrierMode,
+    AsIsolate, CastTraitsBytecodeArray, Object, RehashWithIsolate, VARIABLE_SIZE_SENTINEL, WriteBarrierMode,
     fast_in_read_only_space_or_small_smi_maybe_object,
 };
 use crate::src::objects::oddball::Undefined;
+use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE,
-    SlotBaseCompressedMaybeObjectSlot, SlotBaseFullMaybeObjectSlot, memset_tagged_slot_base,
+    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE, SlotBase,
+    memset_tagged_slot_base,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ExternalString, ExternalStringResourceWrapper, InternalizedString, IsMatch, MakeThin,
-    SharedStringAccessGuardIfNeeded, String,
+    ExternalString, ExternalStringResourceWrapper, InternalizedString, SharedStringAccessGuardIfNeeded, String,
 };
-use crate::src::objects::string_table::StringTableKey;
-use crate::src::objects::swiss_name_dictionary::{Rehash, SwissNameDictionary};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedHeapObjectReference, TaggedMaybeObject, TaggedObject};
-use crate::src::objects::tagged_impl::short_print;
+use crate::src::objects::string_table::{IsMatch, StringTableKey};
+use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_impl::{TaggedImpl, short_print};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::objects::trusted_object::{ExposedTrustedObject, InitDontPublish, TrustedObject};
-use crate::src::objects::union::UnionHeapObjectWeakHeapObject;
-use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
+use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
+use crate::src::objects::union::{HeapObjectReference, MaybeObject};
+use crate::src::objects::visitors::{RootVisitor, SyncTag};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
 use crate::src::sandbox::bytecode_verifier::BytecodeVerifier;
 use crate::src::sandbox::check::sbxcheck;
@@ -122,11 +120,8 @@ use crate::src::sandbox::trusted_pointer_tag::trusted_pointer_tag_from_instance_
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::references::SnapshotSpace;
 use crate::src::snapshot::serializer_deserializer::{
-    EncodedCppHeapPointer, EncodedExternalPointer, EncodedJSDispatchEntry, ExternalReferenceKind,
-    SerializerDeserializer, SerializerDeserializerBytecodeValueEncoderFixedBackref,
-    SerializerDeserializerBytecodeValueEncoderFixedRawData, SerializerDeserializerBytecodeValueEncoderFixedRepeatRoot,
-    SerializerDeserializerBytecodeValueEncoderNewObject, SerializerDeserializerBytecodeValueEncoderRootArrayConstants,
-    VariableRepeatRootCount,
+    BytecodeValueEncoder, EncodedCppHeapPointer, EncodedExternalPointer, EncodedJSDispatchEntry, ExternalReferenceKind,
+    SerializerDeserializer, VariableRepeatRootCount,
 };
 use crate::src::snapshot::snapshot_data::SerializedData;
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSource;
@@ -153,17 +148,18 @@ pub struct Deserializer<IsolateT> {
     pub new_exposed_trusted_objects: DirectHandleVector<ExposedTrustedObject>,
     pub backing_stores: VectorBackingStore_2,
     /// Vector of allocated objects that can be accessed by a backref, by index.
-    pub back_refs: VectorHeapObjectHandleAllocator,
+    pub back_refs: VectorHeapObjectHandle,
     pub fixed_back_refs: [*mut usize; SerializerDeserializer::FIXED_BACKREF_COUNT as usize],
     pub num_fixed_back_refs: u32,
     /// Vector of already allocated JSDispatchTable entries.
-    pub js_dispatch_entries: VectorJSDispatchHandleAllocator,
+    pub js_dispatch_entries: vector<JSDispatchHandle, allocator<JSDispatchHandle>>,
     pub unresolved_forward_refs: vector<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>,
     pub num_unresolved_forward_refs: i32,
     pub trusted_payload: ConstVector<u8>,
-    pub external_references: VectorExternalReferenceKind,
-    pub trusted_dispatch_handles: VectorJSDispatchHandleAllocator,
-    pub untrusted_back_refs: VectorHeapObjectHandleAllocator,
+    pub external_references:
+        vector<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>,
+    pub trusted_dispatch_handles: vector<JSDispatchHandle, allocator<JSDispatchHandle>>,
+    pub untrusted_back_refs: VectorHeapObjectHandle,
     pub trusted_export_refs:
         vector<pair<u32, UnresolvedForwardRef<IsolateT>>, allocator<pair<u32, UnresolvedForwardRef<IsolateT>>>>,
     pub section: u8,
@@ -248,15 +244,19 @@ impl<IsolateT: Copy> DisableGCStats<IsolateT> {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self {
-            original_gc_stats: AtomicBasePerThreadSynchState::to_u32(&raw const (*GC_STATS.p()).base.base),
+            original_gc_stats: __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::to_u32(
+                &raw const (*GC_STATS.p()).base.base,
+            ),
             _of: std::marker::PhantomData,
         };
-        AtomicU32::assign(GC_STATS.p(), 0);
+        atomic::<u32, AtomicBaseTrue<u32>>::assign(GC_STATS.p(), 0);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AtomicU32::assign(GC_STATS.p(), (*this).original_gc_stats); }
+    pub unsafe fn destroy(this: *mut Self) {
+        atomic::<u32, AtomicBaseTrue<u32>>::assign(GC_STATS.p(), (*this).original_gc_stats);
+    }
 }
 
 impl<IsolateT: Copy> Deserializer<IsolateT> {
@@ -289,7 +289,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn new_instruction_stream_objects(this: *const Self) -> ConstVector<DirectHandle<InstructionStream>> {
         ConstVector::<DirectHandle<InstructionStream>>::with_data(
-            DirectHandleVector::<InstructionStream>::data_const(&raw const (*this).new_instruction_stream_objects),
+            DirectHandleVector::<InstructionStream>::data(&raw const (*this).new_instruction_stream_objects),
             DirectHandleVector::<InstructionStream>::size(&raw const (*this).new_instruction_stream_objects),
         )
     }
@@ -297,7 +297,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn new_maps(this: *const Self) -> ConstVector<DirectHandle<Map>> {
         ConstVector::<DirectHandle<Map>>::with_data(
-            DirectHandleVector::<Map>::data_const(&raw const (*this).new_maps),
+            DirectHandleVector::<Map>::data(&raw const (*this).new_maps),
             DirectHandleVector::<Map>::size(&raw const (*this).new_maps),
         )
     }
@@ -305,7 +305,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn accessor_infos(this: *const Self) -> ConstVector<DirectHandle<AccessorInfo>> {
         ConstVector::<DirectHandle<AccessorInfo>>::with_data(
-            DirectHandleVector::<AccessorInfo>::data_const(&raw const (*this).accessor_infos),
+            DirectHandleVector::<AccessorInfo>::data(&raw const (*this).accessor_infos),
             DirectHandleVector::<AccessorInfo>::size(&raw const (*this).accessor_infos),
         )
     }
@@ -313,7 +313,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn interceptor_infos(this: *const Self) -> ConstVector<DirectHandle<InterceptorInfo>> {
         ConstVector::<DirectHandle<InterceptorInfo>>::with_data(
-            DirectHandleVector::<InterceptorInfo>::data_const(&raw const (*this).interceptor_infos),
+            DirectHandleVector::<InterceptorInfo>::data(&raw const (*this).interceptor_infos),
             DirectHandleVector::<InterceptorInfo>::size(&raw const (*this).interceptor_infos),
         )
     }
@@ -321,7 +321,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn function_template_infos(this: *const Self) -> ConstVector<DirectHandle<FunctionTemplateInfo>> {
         ConstVector::<DirectHandle<FunctionTemplateInfo>>::with_data(
-            DirectHandleVector::<FunctionTemplateInfo>::data_const(&raw const (*this).function_template_infos),
+            DirectHandleVector::<FunctionTemplateInfo>::data(&raw const (*this).function_template_infos),
             DirectHandleVector::<FunctionTemplateInfo>::size(&raw const (*this).function_template_infos),
         )
     }
@@ -329,7 +329,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn new_scripts(this: *const Self) -> ConstVector<DirectHandle<Script>> {
         ConstVector::<DirectHandle<Script>>::with_data(
-            DirectHandleVector::<Script>::data_const(&raw const (*this).new_scripts),
+            DirectHandleVector::<Script>::data(&raw const (*this).new_scripts),
             DirectHandleVector::<Script>::size(&raw const (*this).new_scripts),
         )
     }
@@ -337,14 +337,14 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     #[inline]
     pub unsafe fn new_exposed_trusted_objects(this: *const Self) -> ConstVector<DirectHandle<ExposedTrustedObject>> {
         ConstVector::<DirectHandle<ExposedTrustedObject>>::with_data(
-            DirectHandleVector::<ExposedTrustedObject>::data_const(&raw const (*this).new_exposed_trusted_objects),
+            DirectHandleVector::<ExposedTrustedObject>::data(&raw const (*this).new_exposed_trusted_objects),
             DirectHandleVector::<ExposedTrustedObject>::size(&raw const (*this).new_exposed_trusted_objects),
         )
     }
 
     #[inline]
     pub unsafe fn backing_store(this: *mut Self, i: usize) -> shared_ptr<BackingStore> {
-        <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore_2::index(&raw mut (*this).backing_stores, i))
+        <shared_ptr<BackingStore>>::new_copy(*VectorBackingStore_2::index_mut(&raw mut (*this).backing_stores, i))
     }
 
     #[inline]
@@ -374,12 +374,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         mode: WriteBarrierMode,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         if descr.is_trusted_pointer {
             <SlotAccessor as WriteTrustedPointerTo>::write_trusted_pointer_to(&raw mut slot_accessor, heap_object, mode)
         } else {
-            <SlotAccessor as Write>::write(&raw mut slot_accessor, heap_object, descr.type_, 0, mode)
+            <SlotAccessor as WriteHeapObject>::write(&raw mut slot_accessor, heap_object, descr.type_, 0, mode)
         }
     }
 
@@ -391,7 +391,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         mode: WriteBarrierMode,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         if descr.is_trusted_pointer {
             <SlotAccessor as WriteTrustedPointerTo>::write_trusted_pointer_to(
@@ -408,7 +408,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 mode,
             )
         } else {
-            <SlotAccessor as Write_2>::write(&raw mut slot_accessor, heap_object, descr.type_, 0, mode)
+            <SlotAccessor as WriteHeapObjectDirectHandle>::write(
+                &raw mut slot_accessor,
+                heap_object,
+                descr.type_,
+                0,
+                mode,
+            )
         }
     }
 
@@ -426,7 +432,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let mut managed_resource: *mut ManagedResource = std::ptr::null_mut::<ManagedResource>();
         let mut owning_table: *mut ExternalPointerTable = std::ptr::null_mut::<ExternalPointerTable>();
         let mut original_handle = NULL_EXTERNAL_POINTER_HANDLE;
-        if is_managed_external_pointer_type(TagRange::new(tag)) {
+        if is_managed_external_pointer_type(CppHeapPointerTagRange::new(tag)) {
             // This can currently only happen during snapshot stress mode as we cannot
             // normally serialized managed resources. In snapshot stress mode, the new
             // isolate will be destroyed and the old isolate (really, the old isolate's
@@ -463,7 +469,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
 
     pub unsafe fn rehash(this: *mut Self)
     where
-        SwissNameDictionary: Rehash<IsolateT>,
+        SwissNameDictionary: RehashWithIsolate<IsolateT>,
         IsolateT: AsIsolate,
     {
         let mut begin = DirectHandleVector::<HeapObject>::begin(&raw mut (*this).to_rehash);
@@ -475,11 +481,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// This is called on the roots.  It is the driver of the deserialization
     /// process.  It is also called on the body of each function.
     pub unsafe fn visit_root_pointers<T: Copy>(
         this: *mut Self,
-        root: Root,
+        root: visitors::Root,
         description: *const i8,
         start: FullObjectSlot,
         end: FullObjectSlot,
@@ -500,11 +507,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -517,9 +524,9 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     }
 
     pub unsafe fn synchronize(this: *mut Self, tag: SyncTag) {
-        let _cmp = cmp_eq_impl_2(SYNCHRONIZE_EXPECTED, SnapshotByteSource::get(&raw mut (*this).source));
+        let _cmp = cmp_eq_impl_u8_u8(SYNCHRONIZE_EXPECTED, SnapshotByteSource::get(&raw mut (*this).source));
         rt::check!(_cmp, v8_fatal, c"expected == source_.Get()");
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             let name: *const i8 = match tag {
                 SyncTag::Bootstrapper => c"(Bootstrapper)".as_ptr(),
                 SyncTag::Builtins => c"(Builtins)".as_ptr(),
@@ -558,12 +565,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     where
         Self: ReadObject,
     {
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"-- Deferred objects\n".as_ptr(), rt::va!());
         }
         let mut code = SnapshotByteSource::get(&raw mut (*this).source);
         while code != SerializerDeserializer::SYNCHRONIZE {
-            let space = SerializerDeserializerBytecodeValueEncoderNewObject::decode_new_object(code);
+            let space =
+                BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::decode(code);
             <Self as ReadObject>::read_object(this, space);
             code = SnapshotByteSource::get(&raw mut (*this).source);
         }
@@ -581,18 +589,15 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 count as usize,
             );
         ConstVector::<u8>::add_assign(&raw mut (*this).trusted_payload, entries.size_bytes());
-        VectorExternalReferenceKind::assign_first::<
-            __wrap_iter<*const DiscriminatedUnionExternalReferenceKind>,
-            *const DiscriminatedUnionExternalReferenceKind,
-            *const DiscriminatedUnionExternalReferenceKind,
-        >(&raw mut (*this).external_references, entries.begin(), entries.end());
-        VectorJSDispatchHandleAllocator::resize_with_x(
+        vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::assign_first::<__wrap_iter<*const DiscriminatedUnionExternalReferenceKind>, *const DiscriminatedUnionExternalReferenceKind, *const DiscriminatedUnionExternalReferenceKind>(&raw mut (*this).external_references, entries.begin(), entries.end());
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::resize_with_x(
             &raw mut (*this).trusted_dispatch_handles,
             count as usize,
             NULL_JS_DISPATCH_HANDLE_STATIC.p(),
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// For code caches. The untrusted section has the root and is read first.
     pub unsafe fn deserialize_untrusted_section<T: Copy>(this: *mut Self) -> DirectHandle<HeapObject>
     where
@@ -612,11 +617,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: DirectHandle_2<IsolateT, HeapObject> + Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: ast::DirectHandle<IsolateT, HeapObject> + modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -627,6 +632,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         result
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn deserialize_trusted_section<T: Copy, const N: u8>(this: *mut Self)
     where
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
@@ -645,40 +651,39 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: DirectHandle_2<IsolateT, HeapObject> + Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: ast::DirectHandle<IsolateT, HeapObject> + modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
-        DirectHandleVector<HeapObject>: v8_local_handle::New<*mut IsolateT, IsolateT>,
+        DirectHandleVector<HeapObject>: api::New<*mut IsolateT, IsolateT>,
     {
         while SnapshotByteSource::peek(&raw const (*this).source) != SerializerDeserializer::SYNCHRONIZE {
             Self::read_object::<T>(this);
             Self::deserialize_deferred_objects(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"-- Trusted section\n".as_ptr(), rt::va!());
         }
         SnapshotByteSource::reset(&raw mut (*this).source, (*this).trusted_payload);
         (*this).section = N;
         {
-            rt::temp!(t, VectorHeapObjectHandleAllocator);
-            rt::temp!(t_2, VectorHeapObjectHandleAllocator);
-            exchange_vector_move::<Handle<HeapObject>>(t_2.p(), &raw mut (*this).back_refs, {
-                *t.p() = VectorHeapObjectHandleAllocator::new();
+            rt::temp!(t, VectorHeapObjectHandle);
+            rt::temp!(t_2, VectorHeapObjectHandle);
+            exchange_vector::<Handle<HeapObject>>(t_2.p(), &raw mut (*this).back_refs, {
+                *t.p() = VectorHeapObjectHandle::new();
                 t.live()
             });
-            VectorHeapObjectHandleAllocator::assign_move(&raw mut (*this).untrusted_back_refs, t_2.live());
+            VectorHeapObjectHandle::assign_move(&raw mut (*this).untrusted_back_refs, t_2.live());
         }
         (*this).num_fixed_back_refs = 0;
         rt::scoped!(
             DirectHandleVector<HeapObject>,
-            trusted_exports = <DirectHandleVector<HeapObject> as v8_local_handle::New<*mut IsolateT, IsolateT>>::new(
-                Self::isolate(this)
-            )
+            trusted_exports =
+                <DirectHandleVector<HeapObject> as api::New<*mut IsolateT, IsolateT>>::new(Self::isolate(this))
         );
         while SnapshotByteSource::peek(&raw const (*this).source) != SerializerDeserializer::SYNCHRONIZE {
             DirectHandleVector::<HeapObject>::push_back(&raw mut trusted_exports, Self::read_object::<T>(this));
@@ -686,11 +691,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let mut begin = vector::<
             pair<u32, UnresolvedForwardRef<IsolateT>>,
             allocator<pair<u32, UnresolvedForwardRef<IsolateT>>>,
-        >::begin(&raw mut (*this).trusted_export_refs);
+        >::begin_mut(&raw mut (*this).trusted_export_refs);
         let end = vector::<
             pair<u32, UnresolvedForwardRef<IsolateT>>,
             allocator<pair<u32, UnresolvedForwardRef<IsolateT>>>,
-        >::end(&raw mut (*this).trusted_export_refs);
+        >::end_mut(&raw mut (*this).trusted_export_refs);
         while !eq_wrap_iter::<pair<u32, UnresolvedForwardRef<IsolateT>>>(begin, end) {
             let parts = begin.deref() as *const pair<u32, UnresolvedForwardRef<IsolateT>>;
             let index = &raw const (*parts).first;
@@ -698,12 +703,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             Self::write_heap_pointer::<SlotAccessorForHeapObject>(
                 this,
                 SlotAccessorForHeapObject::for_slot_offset((*ref_).object, (*ref_).offset),
-                (*DirectHandleVector::<HeapObject>::index(&raw mut trusted_exports, *index as usize))
+                (*DirectHandleVector::<HeapObject>::index_mut(&raw mut trusted_exports, *index as usize))
                     .deref_heap_object(),
                 (*ref_).descr,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            __wrap_iter::<*mut pair<u32, UnresolvedForwardRef<IsolateT>>>::inc_2(&raw mut begin);
+            __wrap_iter::<*mut pair<u32, UnresolvedForwardRef<IsolateT>>>::inc(&raw mut begin);
         }
     }
 
@@ -712,26 +717,26 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         T: MapCreate + MapDetails,
         IsolateT: V8FileLogger<T>,
     {
-        if !(*V8_FLAGS.p()).log_maps.to_bool() {
+        if !V8_FLAGS.log_maps.to_bool() {
             return;
         }
         let mut begin = DirectHandleVector::<Map>::begin(&raw mut (*this).new_maps);
         let end = DirectHandleVector::<Map>::end(&raw mut (*this).new_maps);
-        while !WrappedIteratorMapDirectHandleUncheckedPtrWrapIter::eq(&raw const begin, &raw const end) {
+        while !WrappedIteratorMap::eq(&raw const begin, &raw const end) {
             let map = *begin.deref();
-            if (*V8_FLAGS.p()).log.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 <T as MapCreate>::map_create(
                     <IsolateT as V8FileLogger<T>>::v8_file_logger(Self::isolate(this)),
                     map.deref(),
                 );
             }
-            if (*V8_FLAGS.p()).log.to_bool() {
+            if V8_FLAGS.log.to_bool() {
                 <T as MapDetails>::map_details(
                     <IsolateT as V8FileLogger<T>>::v8_file_logger(Self::isolate(this)),
                     map.deref(),
                 );
             }
-            WrappedIteratorMapDirectHandleUncheckedPtrWrapIter::inc(&raw mut begin);
+            WrappedIteratorMap::inc(&raw mut begin);
         }
     }
 
@@ -740,14 +745,14 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         T: ScriptEvent + ScriptDetails,
         IsolateT: V8FileLogger<T>,
     {
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             <T as ScriptEvent>::script_event(
                 <IsolateT as V8FileLogger<T>>::v8_file_logger(Self::isolate(this)),
                 ScriptEventType::Deserialize,
                 Script::id(script.arrow()),
             );
         }
-        if (*V8_FLAGS.p()).log.to_bool() {
+        if V8_FLAGS.log.to_bool() {
             <T as ScriptDetails>::script_details(
                 <IsolateT as V8FileLogger<T>>::v8_file_logger(Self::isolate(this)),
                 script,
@@ -764,7 +769,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     ) where
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         IsolateT: StringTable + AsIsolate + GetAndIncNextUniqueSfiId + V8FileLogger<T>,
         String: MakeThin<IsolateT>,
         Self: PostProcessNewJsReceiver,
@@ -882,7 +887,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 <IsolateT as GetAndIncNextUniqueSfiId>::get_and_inc_next_unique_sfi_id(Self::isolate(this)) as i32,
             );
         } else if is_map(instance_type) {
-            if (*V8_FLAGS.p()).log_maps.to_bool() {
+            if V8_FLAGS.log_maps.to_bool() {
                 // Keep track of all seen Maps to log them later since they might be only
                 // partially initialized at this point.
                 DirectHandleVector::<Map>::push_back(
@@ -948,7 +953,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 std::ptr::null_mut::<MicrotaskQueue>(),
             );
             Heap::add_to_weak_native_context_list(
-                Isolate::heap(Self::main_thread_isolate(this)),
+                Isolate::heap_mut(Self::main_thread_isolate(this)),
                 <Tagged<Context>>::from_tagged::<NativeContext>(context),
             );
         } else if is_script(instance_type) {
@@ -981,12 +986,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     }
 
     pub unsafe fn get_back_referenced_object_with_index(this: *mut Self, index: u32) -> Handle<HeapObject> {
-        let obj = *VectorHeapObjectHandleAllocator::index(&raw mut (*this).back_refs, index as usize);
+        let obj = *VectorHeapObjectHandle::index_mut(&raw mut (*this).back_refs, index as usize);
         // We don't allow ThinStrings in backreferences -- if internalization produces
         // a thin string, then it should also update the backref handle.
         obj
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_object<T: Copy>(this: *mut Self) -> DirectHandle<HeapObject>
     where
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
@@ -1005,11 +1011,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: DirectHandle_2<IsolateT, HeapObject> + Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: ast::DirectHandle<IsolateT, HeapObject> + modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -1027,6 +1033,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         ret_
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_meta_map<T: Copy>(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject>
     where
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
@@ -1040,11 +1047,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
-        IsolateT: StringTable + AsIsolate + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
+        IsolateT: StringTable + AsIsolate + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -1066,18 +1073,20 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         );
         memset_tagged_slot_base::<CompressedObjectSlot>(
             HeapObject::raw_field(raw_obj.arrow(), TAGGED_SIZE).base,
-            TaggedMaybeObject::from_tagged_smi(Smi::uninitialized_deserialization_value()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::uninitialized_deserialization_value(),
+            ),
             (size_in_tagged - 1) as usize,
         );
-        let obj = <TaggedHeapObject as Handle_2<IsolateT, HeapObject>>::handle(raw_obj, Self::isolate(this));
-        VectorHeapObjectHandleAllocator::push_back(&raw mut (*this).back_refs, obj);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        let obj = <TaggedHeapObject as modules::Handle<IsolateT, HeapObject>>::handle(raw_obj, Self::isolate(this));
+        VectorHeapObjectHandle::push_back_copy(&raw mut (*this).back_refs, obj);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"   %*s(set obj backref %u)\n".as_ptr(),
                 rt::va!(
                     (*this).depth,
                     rt::EMPTY.as_ptr(),
-                    VectorHeapObjectHandleAllocator::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
+                    VectorHeapObjectHandle::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
                 ),
             );
         }
@@ -1102,20 +1111,21 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         repeat_count: i32,
     ) -> i32
     where
-        IsolateT: isolate::Root,
-        SlotGetter: Write,
+        IsolateT: Root,
+        SlotGetter: WriteHeapObject,
     {
         check_le_2!(2, repeat_count, c"2 <= repeat_count");
         let id = SnapshotByteSource::get(&raw mut (*this).source);
-        let root_index = RootIndex::root_index(id as u16);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        let root_index = RootIndex::from_raw(id as u16);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%s".as_ptr(), rt::va!(RootsTable::name(root_index)));
         }
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-            <IsolateT as isolate::Root>::root(Self::isolate(this), root_index),
-        );
+        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(<IsolateT as Root>::root(
+            Self::isolate(this),
+            root_index,
+        ));
         for i in 0..repeat_count {
-            <SlotGetter as Write>::write(
+            <SlotGetter as WriteHeapObject>::write(
                 &raw mut slot_accessor,
                 heap_object,
                 HeapObjectReferenceType::STRONG,
@@ -1128,6 +1138,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
 
     // clang-format on
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Fills in a heap object's data from start to end (exclusive). Start and end
     /// are slot indices within the object.
     pub unsafe fn read_data_heap_object<T: Copy>(
@@ -1147,11 +1158,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -1168,6 +1179,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         check_eq!(current, end_slot_index, c"current == end_slot_index");
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Fills in a contiguous range of full object slots (e.g. root pointers) from
     /// start to end (exclusive).
     pub unsafe fn read_data<T: Copy>(this: *mut Self, start: FullMaybeObjectSlot, end: FullMaybeObjectSlot)
@@ -1188,11 +1200,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
@@ -1200,7 +1212,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let mut current = start;
         while current.base.lt(end.base) {
             let data = SnapshotByteSource::get(&raw mut (*this).source);
-            SlotBaseFullMaybeObjectSlot::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
+            SlotBase::<FullMaybeObjectSlot, usize, 8>::add_assign::<{ SLOT_DATA_SIZE_USIZE }>(
                 &raw mut current.base,
                 Self::read_single_bytecode_data::<SlotAccessorForRootSlots, T>(
                     this,
@@ -1213,6 +1225,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         rt::check!(_cmp, v8_fatal, c"current == end");
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Helper for read_data which reads the given bytecode and fills in some heap
     /// data into the given slot. May fill in zero or multiple slots, so it returns
     /// the number of slots filled.
@@ -1249,17 +1262,18 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2 + Write + Write_3,
-        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        SlotAccessor:
+            WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle + WriteHeapObject + Write,
+        IsolateT: AsIsolate + StringTable + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
     {
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%02x ".as_ptr(), rt::va!(data as i32));
         }
         match data {
@@ -1417,10 +1431,10 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     pub unsafe fn read_new_object<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
         Self: ReadObject,
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
-        let space = SerializerDeserializerBytecodeValueEncoderNewObject::decode_new_object(data);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        let space = BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::decode(data);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sNewObject [%s]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), snapshot_space_name(space)),
@@ -1430,7 +1444,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // Save the descriptor before recursing down into reading the object.
         let descr = Self::get_and_reset_next_reference_descriptor(this);
         let heap_object = DirectHandle::<HeapObject>::from_handle(<Self as ReadObject>::read_object(this, space));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             (*this).depth = (*this).depth.wrapping_sub(1);
         }
         Self::write_heap_pointer_direct_handle::<SlotAccessor>(
@@ -1444,12 +1458,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
 
     pub unsafe fn read_backref<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let heap_object =
             DirectHandle::<HeapObject>::from_handle(Self::get_back_referenced_object_with_index(this, index));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sBackref [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
             // Don't print the backref object, since it might still be being
             // initialized.
@@ -1471,7 +1485,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let heap_object = Self::get_back_referenced_object_with_index(this, index);
@@ -1480,7 +1494,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         let v = (*this).num_fixed_back_refs;
         (*this).num_fixed_back_refs = v.wrapping_add(1);
         *(&raw mut (*this).fixed_back_refs as *mut *mut usize).offset(v as isize) = heap_object.base.location();
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sRegisterFixedBackref [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         Self::write_heap_pointer_direct_handle::<SlotAccessor>(
@@ -1499,16 +1513,19 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     ) -> i32
     where
         IsolateT: AsIsolate,
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         let cache_index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         // TODO(leszeks): Could we use the address of the startup_object_cache
         // entry as a Handle backing?
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*VectorObjectTaggedAllocator::at(
+        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*vector::<
+            TaggedObject,
+            allocator<TaggedObject>,
+        >::at_mut(
             Isolate::startup_object_cache(Self::main_thread_isolate(this)),
             cache_index as usize,
         ));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sStartupObjectCache [%u] : ".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), cache_index));
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(heap_object.base, *stdout.p());
             print_f(c"\n".as_ptr(), rt::va!());
@@ -1529,12 +1546,15 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     ) -> i32
     where
         IsolateT: AsIsolate,
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         let cache_index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         // TODO(leszeks): Could we use the address of the
         // shared_heap_object_cache entry as a Handle backing?
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*VectorObjectTaggedAllocator::at(
+        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(*vector::<
+            TaggedObject,
+            allocator<TaggedObject>,
+        >::at_mut(
             Isolate::shared_heap_object_cache(Self::main_thread_isolate(this)),
             cache_index as usize,
         ));
@@ -1547,6 +1567,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_new_meta_map<SlotAccessor: Copy, T: Copy>(
         this: *mut Self,
         data: u8,
@@ -1564,14 +1585,14 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             + WriteExternalStringResource<SlotAccessorForHeapObject>
             + ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>
             + ReadTrustedExternalRef<SlotAccessorForHeapObject>,
-        TaggedHeapObject: Handle_2<IsolateT, HeapObject>,
+        TaggedHeapObject: modules::Handle<IsolateT, HeapObject>,
         StringTableInsertionKey: Construct<IsolateT> + IsMatch<IsolateT>,
         PtrComprCageBase: New<IsolateT>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
-        IsolateT: StringTable + AsIsolate + GetAndIncNextUniqueSfiId + V8FileLogger<T> + isolate::Root,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
+        IsolateT: StringTable + AsIsolate + GetAndIncNextUniqueSfiId + V8FileLogger<T> + Root,
         String: MakeThin<IsolateT>,
         T: ScriptEvent + ScriptDetails,
-        SlotAccessor: Write_2,
+        SlotAccessor: WriteHeapObjectDirectHandle,
         ExposedTrustedObject: InitDontPublish<IsolateT>,
     {
         let space: SnapshotSpace = if data == SerializerDeserializer::NEW_CONTEXTLESS_META_MAP {
@@ -1580,13 +1601,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             SnapshotSpace::Old
         };
         let heap_object = DirectHandle::<HeapObject>::from_handle(Self::read_meta_map::<T>(this, space));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sNewMetaMap [%s]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), snapshot_space_name(space)),
             );
         }
-        <SlotAccessor as Write_2>::write(
+        <SlotAccessor as WriteHeapObjectDirectHandle>::write(
             &raw mut slot_accessor,
             heap_object,
             HeapObjectReferenceType::STRONG,
@@ -1610,7 +1631,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1640,7 +1661,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1670,7 +1691,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1705,7 +1726,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_RAW_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRawExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1740,7 +1761,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_RAW_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRawExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1775,7 +1796,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_RAW_EXTERNAL_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRawExternalReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -1796,11 +1817,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let heap_object = *DirectHandleVector::<HeapObject>::index(&raw mut (*this).attached_objects, index as usize);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        let heap_object =
+            *DirectHandleVector::<HeapObject>::index_mut(&raw mut (*this).attached_objects, index as usize);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sAttachedReference [%u] : ".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
             short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
                 heap_object.deref_heap_object().base,
@@ -1826,7 +1848,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
     {
         let descr = Self::get_and_reset_next_reference_descriptor(this);
-        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_21::<
+        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_5::<
             Handle<HeapObject>,
             i32,
             ReferenceDescriptor<IsolateT>,
@@ -1844,7 +1866,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
     {
         let descr = Self::get_and_reset_next_reference_descriptor(this);
-        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_21::<
+        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_5::<
             Handle<HeapObject>,
             i32,
             ReferenceDescriptor<IsolateT>,
@@ -1862,7 +1884,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<UnresolvedForwardRef<IsolateT>>: rt::Destroy,
     {
         let descr = Self::get_and_reset_next_reference_descriptor(this);
-        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_21::<
+        vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::emplace_back_5::<
             Handle<HeapObject>,
             i32,
             ReferenceDescriptor<IsolateT>,
@@ -1881,10 +1903,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let forward_ref = vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index(
-            &raw mut (*this).unresolved_forward_refs,
-            index as usize,
-        );
+        let forward_ref =
+            vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index_mut(
+                &raw mut (*this).unresolved_forward_refs,
+                index as usize,
+            );
         let slot = SlotAccessorForHeapObject::for_slot_offset((*forward_ref).object, (*forward_ref).offset);
         Self::write_heap_pointer_direct_handle::<SlotAccessorForHeapObject>(
             this,
@@ -1917,10 +1940,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let forward_ref = vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index(
-            &raw mut (*this).unresolved_forward_refs,
-            index as usize,
-        );
+        let forward_ref =
+            vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index_mut(
+                &raw mut (*this).unresolved_forward_refs,
+                index as usize,
+            );
         let slot = SlotAccessorForHeapObject::for_slot_offset((*forward_ref).object, (*forward_ref).offset);
         Self::write_heap_pointer_direct_handle::<SlotAccessorForHeapObject>(
             this,
@@ -1953,10 +1977,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // the map field or after the 'self' indirect pointer for trusted objects.
         let obj = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let forward_ref = vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index(
-            &raw mut (*this).unresolved_forward_refs,
-            index as usize,
-        );
+        let forward_ref =
+            vector::<UnresolvedForwardRef<IsolateT>, allocator<UnresolvedForwardRef<IsolateT>>>::index_mut(
+                &raw mut (*this).unresolved_forward_refs,
+                index as usize,
+            );
         let slot = SlotAccessorForHeapObject::for_slot_offset((*forward_ref).object, (*forward_ref).offset);
         Self::write_heap_pointer_direct_handle::<SlotAccessorForHeapObject>(
             this,
@@ -1987,7 +2012,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // This operation is only supported for tagged-size slots, else we might
         // become misaligned.
         let size_in_tagged = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2018,7 +2043,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // This operation is only supported for tagged-size slots, else we might
         // become misaligned.
         let size_in_tagged = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2049,7 +2074,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // This operation is only supported for tagged-size slots, else we might
         // become misaligned.
         let size_in_tagged = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sVariableRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2074,15 +2099,15 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        IsolateT: isolate::Root,
-        SlotAccessor: Write,
+        IsolateT: Root,
+        SlotAccessor: WriteHeapObject,
     {
         let repeats = VariableRepeatRootCount::decode(SnapshotByteSource::get_uint30(&raw mut (*this).source) as i32);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sVariableRepeat [%u] : ".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), repeats));
         }
         let ret_ = Self::read_repeated_root::<SlotAccessor>(this, slot_accessor, repeats);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"\n".as_ptr(), rt::va!());
         }
         ret_
@@ -2097,18 +2122,18 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         IsolateT: AsIsolate,
     {
         let byte_length = SnapshotByteSource::get_uint32(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sOffHeapBackingStore [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), byte_length));
         }
-        rt::scoped!(UniquePtrBackingStore_2, backing_store = UniquePtrBackingStore_2::new());
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = unique_ptr::<BackingStore, default_delete<BackingStore>>::new());
         if data == SerializerDeserializer::OFF_HEAP_BACKING_STORE {
-            UniquePtrBackingStore_2::assign_move_unique_ptr_move(
+            unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::allocate(
                     Self::main_thread_isolate(this),
                     byte_length as usize,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+                    SharedFlag::new(false),
+                    InitializedFlag::new(false),
                 ))
                 .0,
             );
@@ -2126,7 +2151,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                 &raw mut initial_pages,
                 &raw mut max_pages,
             );
-            UniquePtrBackingStore_2::assign_move_unique_ptr_move(
+            unique_ptr::<BackingStore, default_delete<BackingStore>>::assign_move_unique_ptr(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(
                     Self::main_thread_isolate(this),
@@ -2136,8 +2161,8 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
                     initial_pages,
                     max_pages,
                     WasmMemoryFlag::NotWasm,
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                    StrongAlias::<HasGuardRegionsTag, bool>::from_move(false),
+                    SharedFlag::new(false),
+                    HasGuardRegions::new(false),
                 ))
                 .0,
             );
@@ -2160,13 +2185,14 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             BackingStore::buffer_start(backing_store.arrow()),
             byte_length as usize,
         );
-        VectorBackingStore_2::push_back_move(
+        VectorBackingStore_2::push_back(
             &raw mut (*this).backing_stores,
             &mut rt::scoped(<shared_ptr<BackingStore>>::from_unique_ptr(&raw mut backing_store)).0,
         );
         0
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_api_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<IsolateT>) -> i32
     where
         Self: InTrustedSection,
@@ -2178,7 +2204,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_API_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sApiReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -2193,6 +2219,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_api_reference_slot_accessor_for_heap_object(
         this: *mut Self,
         data: u8,
@@ -2208,7 +2235,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_API_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sApiReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -2223,6 +2250,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read_api_reference_slot_accessor_for_root_slots(
         this: *mut Self,
         data: u8,
@@ -2238,7 +2266,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         if data == SerializerDeserializer::SANDBOXED_API_REFERENCE {
             tag = Self::read_external_pointer_tag(this);
         }
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sApiReference [%lx, %i]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), address, tag as i32),
@@ -2263,7 +2291,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     {
         sbxcheck!(<Self as InTrustedSection>::in_trusted_section(this), c"InTrustedSection()");
         let reference_id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExternalStringResource [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), reference_id),
@@ -2282,21 +2310,16 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         mut slot_accessor: SlotAccessor,
     ) -> i32
     where
-        SlotAccessor: Write_3,
+        SlotAccessor: Write,
     {
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sClearedWeakReference\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr()));
         }
-        <SlotAccessor as Write_3>::write(
-            &raw mut slot_accessor,
-            TaggedMaybeObject::from_tagged_cleared_weak_value(cleared_value()),
-            0,
-            WriteBarrierMode::SKIP_WRITE_BARRIER,
-        )
+        <SlotAccessor as Write>::write(&raw mut slot_accessor, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_cleared_weak_value(cleared_value()), 0, WriteBarrierMode::SKIP_WRITE_BARRIER)
     }
 
     pub unsafe fn read_weak_prefix<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32 {
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sWeakPrefix\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr()));
         }
         // We shouldn't have two weak prefixes in a row.
@@ -2310,7 +2333,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         data: u8,
         slot_accessor: SlotAccessor,
     ) -> i32 {
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sTrustedPointerPrefix\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr()));
         }
         // We shouldn't have two indirect pointer prefixes in a row.
@@ -2408,15 +2431,17 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         sbxcheck!(<Self as InTrustedSection>::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let entry_id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sJSDispatchEntry [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), entry_id));
         }
-        let mut handle =
-            *VectorJSDispatchHandleAllocator::index(&raw mut (*this).js_dispatch_entries, entry_id as usize);
+        let mut handle = *vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+            &raw mut (*this).js_dispatch_entries,
+            entry_id as usize,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -2433,15 +2458,17 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         sbxcheck!(<Self as InTrustedSection>::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let entry_id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sJSDispatchEntry [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), entry_id));
         }
-        let mut handle =
-            *VectorJSDispatchHandleAllocator::index(&raw mut (*this).js_dispatch_entries, entry_id as usize);
+        let mut handle = *vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+            &raw mut (*this).js_dispatch_entries,
+            entry_id as usize,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -2458,15 +2485,17 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         sbxcheck!(<Self as InTrustedSection>::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let entry_id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sJSDispatchEntry [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), entry_id));
         }
-        let mut handle =
-            *VectorJSDispatchHandleAllocator::index(&raw mut (*this).js_dispatch_entries, entry_id as usize);
+        let mut handle = *vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+            &raw mut (*this).js_dispatch_entries,
+            entry_id as usize,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -2496,7 +2525,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<pair<u32, UnresolvedForwardRef<IsolateT>>>: rt::Destroy,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sTrustedExportRef [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         let descr = Self::get_and_reset_next_reference_descriptor(this);
@@ -2513,7 +2542,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<pair<u32, UnresolvedForwardRef<IsolateT>>>: rt::Destroy,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sTrustedExportRef [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         let descr = Self::get_and_reset_next_reference_descriptor(this);
@@ -2530,7 +2559,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         __split_buffer<pair<u32, UnresolvedForwardRef<IsolateT>>>: rt::Destroy,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sTrustedExportRef [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         let descr = Self::get_and_reset_next_reference_descriptor(this);
@@ -2540,16 +2569,16 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
 
     pub unsafe fn read_untrusted_ref<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sUntrustedRef [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         Self::write_heap_pointer::<SlotAccessor>(
             this,
             slot_accessor,
-            (*VectorHeapObjectHandleAllocator::index(&raw mut (*this).untrusted_back_refs, index as usize))
+            (*VectorHeapObjectHandle::index_mut(&raw mut (*this).untrusted_back_refs, index as usize))
                 .deref_heap_object(),
             Self::get_and_reset_next_reference_descriptor(this),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2562,17 +2591,18 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         mut slot_accessor: SlotAccessor,
     ) -> i32
     where
-        IsolateT: isolate::Root,
-        SlotAccessor: Write,
+        IsolateT: Root,
+        SlotAccessor: WriteHeapObject,
     {
         // First ROOT_ARRAY_CONSTANTS_COUNT roots are guaranteed to be in
         // the old space.
         let root_index =
-            SerializerDeserializerBytecodeValueEncoderRootArrayConstants::decode_root_array_constants(data);
-        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(
-            <IsolateT as isolate::Root>::root(Self::isolate(this), root_index),
-        );
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+            BytecodeValueEncoder::<{ SerializerDeserializer::ROOT_ARRAY_CONSTANTS }, 0, 31, RootIndex>::decode(data);
+        let heap_object = cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(<IsolateT as Root>::root(
+            Self::isolate(this),
+            root_index,
+        ));
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRootArrayConstants [%u] : %s\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), root_index as i32, RootsTable::name(root_index)),
@@ -2584,7 +2614,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
             HeapObjectReferenceType::STRONG
         };
         (*this).next_reference_is_weak = false;
-        <SlotAccessor as Write>::write(
+        <SlotAccessor as WriteHeapObject>::write(
             &raw mut slot_accessor,
             heap_object,
             ref_type,
@@ -2599,12 +2629,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForHandle<IsolateT>,
     ) -> i32 {
         // Deserialize raw data of fixed length from 1 to 32 times TAGGED_SIZE.
-        let size_in_tagged = SerializerDeserializerBytecodeValueEncoderFixedRawData::decode::<96>(data) as u32;
+        let size_in_tagged =
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::decode(data) as u32;
         let size_in_slots = size_in_tagged;
         // FIXED_RAW_DATA can have TAGGED_SIZE != TSlot::kSlotDataSize when
         // serializing Smi roots in pointer-compressed builds. In this case, the
         // size in bytes is unconditionally the (full) slot size.
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2633,12 +2664,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         // Deserialize raw data of fixed length from 1 to 32 times TAGGED_SIZE.
-        let size_in_tagged = SerializerDeserializerBytecodeValueEncoderFixedRawData::decode::<96>(data) as u32;
+        let size_in_tagged =
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::decode(data) as u32;
         let size_in_slots = size_in_tagged;
         // FIXED_RAW_DATA can have TAGGED_SIZE != TSlot::kSlotDataSize when
         // serializing Smi roots in pointer-compressed builds. In this case, the
         // size in bytes is unconditionally the (full) slot size.
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2667,12 +2699,13 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         // Deserialize raw data of fixed length from 1 to 32 times TAGGED_SIZE.
-        let size_in_tagged = SerializerDeserializerBytecodeValueEncoderFixedRawData::decode::<96>(data) as u32;
+        let size_in_tagged =
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_RAW_DATA }, 1, 32>>::decode(data) as u32;
         let size_in_slots = (size_in_tagged as usize / (SLOT_DATA_SIZE_USIZE / TAGGED_SIZE as usize)) as u32;
         // FIXED_RAW_DATA can have TAGGED_SIZE != TSlot::kSlotDataSize when
         // serializing Smi roots in pointer-compressed builds. In this case, the
         // size in bytes is unconditionally the (full) slot size.
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sFixedRawData [%u] :".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), size_in_tagged));
             for i in 0..size_in_tagged {
                 print_f(
@@ -2697,7 +2730,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForHandle<IsolateT>,
     ) -> i32 {
         let bit_field_ex = SnapshotByteSource::get(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExtendedMapBitfieldEx : 0x%x\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), bit_field_ex as i32),
@@ -2705,10 +2738,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         }
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
-        let extended_map =
-            SlotBaseCompressedMaybeObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_U32 }>(&mut slot_accessor.slot().base, 1)
-                .base
-                .location() as *mut ExtendedMap;
+        let extended_map = SlotBase::<CompressedMaybeObjectSlot, u32, 4>::sub_u32_mut::<{ SLOT_DATA_SIZE_U32 }>(
+            &mut slot_accessor.slot().base,
+            1,
+        )
+        .base
+        .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, BitsEx::from_u8(bit_field_ex));
         0
     }
@@ -2719,7 +2754,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         let bit_field_ex = SnapshotByteSource::get(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExtendedMapBitfieldEx : 0x%x\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), bit_field_ex as i32),
@@ -2727,10 +2762,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         }
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
-        let extended_map =
-            SlotBaseCompressedMaybeObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_U32 }>(&mut slot_accessor.slot().base, 1)
-                .base
-                .location() as *mut ExtendedMap;
+        let extended_map = SlotBase::<CompressedMaybeObjectSlot, u32, 4>::sub_u32_mut::<{ SLOT_DATA_SIZE_U32 }>(
+            &mut slot_accessor.slot().base,
+            1,
+        )
+        .base
+        .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, BitsEx::from_u8(bit_field_ex));
         0
     }
@@ -2741,7 +2778,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         let bit_field_ex = SnapshotByteSource::get(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sExtendedMapBitfieldEx : 0x%x\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), bit_field_ex as i32),
@@ -2749,10 +2786,12 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         }
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
-        let extended_map =
-            SlotBaseFullMaybeObjectSlot::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(&mut slot_accessor.slot().base, 1)
-                .base
-                .location() as *mut ExtendedMap;
+        let extended_map = SlotBase::<FullMaybeObjectSlot, usize, 8>::sub_u32_mut::<{ SLOT_DATA_SIZE_USIZE }>(
+            &mut slot_accessor.slot().base,
+            1,
+        )
+        .base
+        .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, BitsEx::from_u8(bit_field_ex));
         0
     }
@@ -2763,15 +2802,15 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        IsolateT: isolate::Root,
-        SlotAccessor: Write,
+        IsolateT: Root,
+        SlotAccessor: WriteHeapObject,
     {
-        let repeats = SerializerDeserializerBytecodeValueEncoderFixedRepeatRoot::decode::<48>(data);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        let repeats = <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_REPEAT_ROOT }, 2, 17>>::decode(data);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sFixedRepeat [%u] : ".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), repeats));
         }
         let ret_ = Self::read_repeated_root::<SlotAccessor>(this, slot_accessor, repeats);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"\n".as_ptr(), rt::va!());
         }
         ret_
@@ -2779,15 +2818,17 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
 
     pub unsafe fn read_fixed_backref<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
-        let index = SerializerDeserializerBytecodeValueEncoderFixedBackref::decode_fixed_backref(data) as u32;
-        let _cmp = cmp_lt_impl_lhs_u32_2(index, (*this).num_fixed_back_refs);
+        let index =
+            <BytecodeValueEncoder<{ SerializerDeserializer::FIXED_BACKREF }, 0, 127>>::decode_fixed_backref(data)
+                as u32;
+        let _cmp = cmp_lt_impl_lhs_u32_u32(index, (*this).num_fixed_back_refs);
         rt::check!(_cmp, v8_fatal, c"index < num_fixed_back_refs_");
         let heap_object = Handle::<HeapObject>::with_location(
             *(&raw mut (*this).fixed_back_refs as *mut *mut usize).offset(index as isize),
         );
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(c"%*sFixedBackref [%u]\n".as_ptr(), rt::va!((*this).depth, rt::EMPTY.as_ptr(), index));
         }
         Self::write_heap_pointer_direct_handle::<SlotAccessor>(
@@ -2812,6 +2853,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         )
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_api_reference_address(this: *mut Self, reference_id: u32) -> usize
     where
         IsolateT: AsIsolate,
@@ -2849,7 +2891,7 @@ impl Deserializer<Isolate> {
         trust_level: SnapshotTrustLevel,
     ) {
         *(this as *mut SerializerDeserializer) = SerializerDeserializer::new();
-        (*this).base.base.vptr = &raw const DESERIALIZER_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DESERIALIZER_ISOLATE_VTABLE);
         (*this).isolate = isolate;
         (*this).attached_objects = DirectHandleVector::<HeapObject>::new(isolate);
         (*this).source = SnapshotByteSource::new(untrusted_payload);
@@ -2862,16 +2904,18 @@ impl Deserializer<Isolate> {
         (*this).new_scripts = DirectHandleVector::<Script>::new(isolate);
         (*this).new_exposed_trusted_objects = DirectHandleVector::<ExposedTrustedObject>::new(isolate);
         (*this).backing_stores = VectorBackingStore_2::new();
-        (*this).back_refs = VectorHeapObjectHandleAllocator::new();
+        (*this).back_refs = VectorHeapObjectHandle::new();
         (*this).num_fixed_back_refs = 0;
-        (*this).js_dispatch_entries = VectorJSDispatchHandleAllocator::new();
+        (*this).js_dispatch_entries = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::new();
         (*this).unresolved_forward_refs = VectorUnresolvedForwardRef::new();
         (*this).num_unresolved_forward_refs = 0;
         (*this).trusted_payload = trusted_payload;
-        (*this).external_references = VectorExternalReferenceKind::new();
-        (*this).trusted_dispatch_handles = VectorJSDispatchHandleAllocator::new();
-        (*this).untrusted_back_refs = VectorHeapObjectHandleAllocator::new();
-        (*this).trusted_export_refs = VectorU32PairAllocatorUnresolvedForwardRef::new();
+        (*this).external_references =
+            vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::new(
+            );
+        (*this).trusted_dispatch_handles = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::new();
+        (*this).untrusted_back_refs = VectorHeapObjectHandle::new();
+        (*this).trusted_export_refs = VectorU32PairUnresolvedForwardRef::new();
         (*this).section = if Self::has_untrusted_section(trust_level) {
             deserializer_section_isolate::UNTRUSTED
         } else {
@@ -2881,7 +2925,7 @@ impl Deserializer<Isolate> {
         (*this).next_reference_is_weak = false;
         (*this).next_reference_is_trusted_pointer = false;
         (*this).next_reference_is_protected_pointer = false;
-        (*this).should_rehash = ((*V8_FLAGS.p()).rehash_snapshot.to_bool() && can_rehash) || deserializing_user_code;
+        (*this).should_rehash = (V8_FLAGS.rehash_snapshot.to_bool() && can_rehash) || deserializing_user_code;
         (*this).to_rehash = DirectHandleVector::<HeapObject>::new(isolate);
         (*this).no_gc_stats = DisableGCStats::<Isolate>::new();
         (*this).depth = 0;
@@ -2889,28 +2933,30 @@ impl Deserializer<Isolate> {
         // We start the indices here at 1, so that we can distinguish between an
         // actual index and an empty backing store (serialized as
         // EMPTY_BACKING_STORE_REF_SENTINEL) in a deserialized object requiring fix-up.
-        VectorBackingStore_2::push_back_move(
+        VectorBackingStore_2::push_back(
             &raw mut (*this).backing_stores,
             &mut rt::scoped(<shared_ptr<BackingStore>>::new()).0,
         );
-        VectorHeapObjectHandleAllocator::reserve(&raw mut (*this).back_refs, 2048);
-        VectorJSDispatchHandleAllocator::reserve(&raw mut (*this).js_dispatch_entries, 512);
-        let _cmp = cmp_eq_impl_3((*this).magic_number, SerializedData::MAGIC_NUMBER);
+        VectorHeapObjectHandle::reserve(&raw mut (*this).back_refs, 2048);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::reserve(&raw mut (*this).js_dispatch_entries, 512);
+        let _cmp = cmp_eq_impl_8((*this).magic_number, SerializedData::MAGIC_NUMBER);
         rt::check!(_cmp, v8_fatal, c"magic_number_ == SerializedData::kMagicNumber");
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const DESERIALIZER_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DESERIALIZER_ISOLATE_VTABLE);
         Isolate::register_deserializer_finished((*this).isolate);
         DisableGCStats::<Isolate>::destroy(&raw mut (*this).no_gc_stats);
         DirectHandleVector::<HeapObject>::destroy(&raw mut (*this).to_rehash);
-        VectorU32PairAllocatorUnresolvedForwardRef::destroy(&raw mut (*this).trusted_export_refs);
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).untrusted_back_refs);
-        VectorJSDispatchHandleAllocator::destroy(&raw mut (*this).trusted_dispatch_handles);
-        VectorExternalReferenceKind::destroy(&raw mut (*this).external_references);
+        VectorU32PairUnresolvedForwardRef::destroy(&raw mut (*this).trusted_export_refs);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).untrusted_back_refs);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::destroy(&raw mut (*this).trusted_dispatch_handles);
+        vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::destroy(
+            &raw mut (*this).external_references,
+        );
         VectorUnresolvedForwardRef::destroy(&raw mut (*this).unresolved_forward_refs);
-        VectorJSDispatchHandleAllocator::destroy(&raw mut (*this).js_dispatch_entries);
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).back_refs);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::destroy(&raw mut (*this).js_dispatch_entries);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).back_refs);
         VectorBackingStore_2::destroy_2(&raw mut (*this).backing_stores);
         DirectHandleVector::<ExposedTrustedObject>::destroy(&raw mut (*this).new_exposed_trusted_objects);
         DirectHandleVector::<Script>::destroy(&raw mut (*this).new_scripts);
@@ -3030,16 +3076,10 @@ impl Deserializer<Isolate> {
                 );
             } else {
                 rt::scoped!(shared_ptr<BackingStore>, bs = Self::backing_store(this, store_index as usize));
-                let shared: StrongAlias<SharedFlagTag, bool> = if bs.to_bool() {
-                    BackingStore::is_shared(bs.arrow())
-                } else {
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false)
-                };
-                let resizable: StrongAlias<ResizableFlagTag, bool> = if bs.to_bool() {
-                    BackingStore::is_resizable_by_js(bs.arrow())
-                } else {
-                    StrongAlias::<ResizableFlagTag, bool>::from_move(false)
-                };
+                let shared: SharedFlag =
+                    if bs.to_bool() { BackingStore::is_shared(bs.arrow()) } else { SharedFlag::new(false) };
+                let resizable: ResizableFlag =
+                    if bs.to_bool() { BackingStore::is_resizable_by_js(bs.arrow()) } else { ResizableFlag::new(false) };
                 JSArrayBuffer::setup(
                     buffer.arrow(),
                     shared,
@@ -3108,7 +3148,7 @@ impl Deserializer<Isolate> {
         //     - We ensure this is the case by DCHECKing on object allocation that the
         //       previously allocated object has a valid size (see `Allocate`).
 
-        let in_shared_space = StrongAlias::<InSharedSpaceTag, bool>::from_move(is_shared_allocation_type(allocation));
+        let in_shared_space = InSharedSpace::new(is_shared_allocation_type(allocation));
         let raw_obj = Self::allocate(
             this,
             allocation,
@@ -3123,7 +3163,9 @@ impl Deserializer<Isolate> {
         );
         memset_tagged_slot_base::<CompressedObjectSlot>(
             HeapObject::raw_field(raw_obj.arrow(), TAGGED_SIZE).base,
-            TaggedMaybeObject::from_tagged_smi(Smi::uninitialized_deserialization_value()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::uninitialized_deserialization_value(),
+            ),
             size_in_tagged.wrapping_sub(1) as usize,
         );
         // Make sure BytecodeArrays have a valid age, so that the marker doesn't
@@ -3138,27 +3180,17 @@ impl Deserializer<Isolate> {
             // marker does not break when marking EphemeronHashTable, see
             // MarkingVisitorBase::visit_ephemeron_hash_table.
             let table = cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(raw_obj);
-            memset_tagged_slot_base::<CompressedObjectSlot>(
-                HeapObject::raw_field(
-                    cast::<Tagged<EphemeronHashTable>, TaggedHeapObject, HeapObject, EphemeronHashTable>(table).arrow(),
-                    *ELEMENTS_START_OFFSET_STATIC.p(),
-                )
-                .base,
-                TaggedMaybeObject::from_tagged_read_only::<Undefined>(
-                    ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value(),
-                ),
-                (size_in_bytes.wrapping_sub(*ELEMENTS_START_OFFSET_STATIC.p() as u32) / TAGGED_SIZE as u32) as usize,
-            );
+            memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(cast::<Tagged<EphemeronHashTable>, TaggedHeapObject, HeapObject, EphemeronHashTable>(table).arrow(), *ELEMENTS_START_OFFSET_STATIC.p()).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value()), (size_in_bytes.wrapping_sub(*ELEMENTS_START_OFFSET_STATIC.p() as u32) / TAGGED_SIZE as u32) as usize);
         }
         let obj = handle::<TaggedHeapObject, HeapObject>(raw_obj, Self::isolate(this));
-        VectorHeapObjectHandleAllocator::push_back(&raw mut (*this).back_refs, obj);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        VectorHeapObjectHandle::push_back_copy(&raw mut (*this).back_refs, obj);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"   %*s(set obj backref %u)\n".as_ptr(),
                 rt::va!(
                     (*this).depth,
                     rt::EMPTY.as_ptr(),
-                    VectorHeapObjectHandleAllocator::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
+                    VectorHeapObjectHandle::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
                 ),
             );
         }
@@ -3168,7 +3200,7 @@ impl Deserializer<Isolate> {
     }
 
     /// Stores a new cppgc wrapper of the resource (an API reference) in the slot.
-    pub unsafe fn write_external_string_resource_isolate(
+    pub unsafe fn write_external_string_resource(
         this: *mut Self,
         slot_accessor: SlotAccessorForHandle<Isolate>,
         reference_id: u32,
@@ -3260,7 +3292,7 @@ impl Deserializer<Isolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -3275,11 +3307,14 @@ impl Deserializer<Isolate> {
         );
         let mut handle =
             Factory::new_js_dispatch_handle(Isolate::factory(Self::isolate(this)), parameter_count as u16, code, space);
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -3293,7 +3328,7 @@ impl Deserializer<Isolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -3308,11 +3343,14 @@ impl Deserializer<Isolate> {
         );
         let mut handle =
             Factory::new_js_dispatch_handle(Isolate::factory(Self::isolate(this)), parameter_count as u16, code, space);
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -3326,7 +3364,7 @@ impl Deserializer<Isolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -3341,11 +3379,14 @@ impl Deserializer<Isolate> {
         );
         let mut handle =
             Factory::new_js_dispatch_handle(Isolate::factory(Self::isolate(this)), parameter_count as u16, code, space);
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -3357,7 +3398,10 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForHandle<Isolate>,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -3371,7 +3415,7 @@ impl Deserializer<Isolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -3389,13 +3433,13 @@ impl Deserializer<Isolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
                     );
                 }
-                Self::write_external_string_resource_isolate(this, slot_accessor, (*pointer).index().read_unaligned())
+                Self::write_external_string_resource(this, slot_accessor, (*pointer).index().read_unaligned())
             }
             ExternalReferenceKind::JSDispatch => {
                 let dispatch = DiscriminatedUnionExternalReferenceKind::get::<EncodedJSDispatchEntry>(&raw mut entry)
@@ -3403,8 +3447,10 @@ impl Deserializer<Isolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -3420,7 +3466,7 @@ impl Deserializer<Isolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -3435,7 +3481,7 @@ impl Deserializer<Isolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -3453,7 +3499,10 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -3467,7 +3516,7 @@ impl Deserializer<Isolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -3485,7 +3534,7 @@ impl Deserializer<Isolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
@@ -3503,8 +3552,10 @@ impl Deserializer<Isolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -3520,7 +3571,7 @@ impl Deserializer<Isolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -3535,7 +3586,7 @@ impl Deserializer<Isolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -3553,7 +3604,10 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -3567,7 +3621,7 @@ impl Deserializer<Isolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -3585,7 +3639,7 @@ impl Deserializer<Isolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
@@ -3603,8 +3657,10 @@ impl Deserializer<Isolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -3620,7 +3676,7 @@ impl Deserializer<Isolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -3635,7 +3691,7 @@ impl Deserializer<Isolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -3657,7 +3713,7 @@ impl Deserializer<Isolate> {
         // allocated in the shared heap, see ReadObject.
         rt::check!(!Self::in_untrusted_section(this) || matches!(allocation, AllocationType::Old | AllocationType::SharedOld), v8_fatal, c"InUntrustedSection() implies allocation == AllocationType::kOld || allocation == AllocationType::kSharedOld");
         let obj = HeapObject::from_address(Heap::allocate_raw_or_fail(
-            Isolate::heap(Self::isolate(this)),
+            Isolate::heap_mut(Self::isolate(this)),
             size as i32,
             allocation,
             AllocationOrigin::Runtime,
@@ -3684,7 +3740,7 @@ impl Deserializer<LocalIsolate> {
         trust_level: SnapshotTrustLevel,
     ) {
         *(this as *mut SerializerDeserializer) = SerializerDeserializer::new();
-        (*this).base.base.vptr = &raw const DESERIALIZER_LOCAL_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DESERIALIZER_LOCAL_ISOLATE_VTABLE);
         (*this).isolate = isolate;
         (*this).attached_objects = DirectHandleVector::<HeapObject>::from_local_isolate(isolate);
         (*this).source = SnapshotByteSource::new(untrusted_payload);
@@ -3697,16 +3753,18 @@ impl Deserializer<LocalIsolate> {
         (*this).new_scripts = DirectHandleVector::<Script>::from_local_isolate(isolate);
         (*this).new_exposed_trusted_objects = DirectHandleVector::<ExposedTrustedObject>::from_local_isolate(isolate);
         (*this).backing_stores = VectorBackingStore_2::new();
-        (*this).back_refs = VectorHeapObjectHandleAllocator::new();
+        (*this).back_refs = VectorHeapObjectHandle::new();
         (*this).num_fixed_back_refs = 0;
-        (*this).js_dispatch_entries = VectorJSDispatchHandleAllocator::new();
+        (*this).js_dispatch_entries = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::new();
         (*this).unresolved_forward_refs = VectorUnresolvedForwardRef_2::new();
         (*this).num_unresolved_forward_refs = 0;
         (*this).trusted_payload = trusted_payload;
-        (*this).external_references = VectorExternalReferenceKind::new();
-        (*this).trusted_dispatch_handles = VectorJSDispatchHandleAllocator::new();
-        (*this).untrusted_back_refs = VectorHeapObjectHandleAllocator::new();
-        (*this).trusted_export_refs = VectorU32PairAllocatorUnresolvedForwardRef_2::new();
+        (*this).external_references =
+            vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::new(
+            );
+        (*this).trusted_dispatch_handles = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::new();
+        (*this).untrusted_back_refs = VectorHeapObjectHandle::new();
+        (*this).trusted_export_refs = VectorU32PairUnresolvedForwardRef_2::new();
         (*this).section = if Self::has_untrusted_section(trust_level) {
             deserializer_section_local_isolate::UNTRUSTED
         } else {
@@ -3716,7 +3774,7 @@ impl Deserializer<LocalIsolate> {
         (*this).next_reference_is_weak = false;
         (*this).next_reference_is_trusted_pointer = false;
         (*this).next_reference_is_protected_pointer = false;
-        (*this).should_rehash = ((*V8_FLAGS.p()).rehash_snapshot.to_bool() && can_rehash) || deserializing_user_code;
+        (*this).should_rehash = (V8_FLAGS.rehash_snapshot.to_bool() && can_rehash) || deserializing_user_code;
         (*this).to_rehash = DirectHandleVector::<HeapObject>::from_local_isolate(isolate);
         (*this).no_gc_stats = DisableGCStats::<LocalIsolate>::new();
         (*this).depth = 0;
@@ -3724,28 +3782,30 @@ impl Deserializer<LocalIsolate> {
         // We start the indices here at 1, so that we can distinguish between an
         // actual index and an empty backing store (serialized as
         // EMPTY_BACKING_STORE_REF_SENTINEL) in a deserialized object requiring fix-up.
-        VectorBackingStore_2::push_back_move(
+        VectorBackingStore_2::push_back(
             &raw mut (*this).backing_stores,
             &mut rt::scoped(<shared_ptr<BackingStore>>::new()).0,
         );
-        VectorHeapObjectHandleAllocator::reserve(&raw mut (*this).back_refs, 2048);
-        VectorJSDispatchHandleAllocator::reserve(&raw mut (*this).js_dispatch_entries, 512);
-        let _cmp = cmp_eq_impl_3((*this).magic_number, SerializedData::MAGIC_NUMBER);
+        VectorHeapObjectHandle::reserve(&raw mut (*this).back_refs, 2048);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::reserve(&raw mut (*this).js_dispatch_entries, 512);
+        let _cmp = cmp_eq_impl_8((*this).magic_number, SerializedData::MAGIC_NUMBER);
         rt::check!(_cmp, v8_fatal, c"magic_number_ == SerializedData::kMagicNumber");
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const DESERIALIZER_LOCAL_ISOLATE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DESERIALIZER_LOCAL_ISOLATE_VTABLE);
         LocalIsolate::register_deserializer_finished((*this).isolate);
         DisableGCStats::<LocalIsolate>::destroy(&raw mut (*this).no_gc_stats);
         DirectHandleVector::<HeapObject>::destroy(&raw mut (*this).to_rehash);
-        VectorU32PairAllocatorUnresolvedForwardRef_2::destroy(&raw mut (*this).trusted_export_refs);
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).untrusted_back_refs);
-        VectorJSDispatchHandleAllocator::destroy(&raw mut (*this).trusted_dispatch_handles);
-        VectorExternalReferenceKind::destroy(&raw mut (*this).external_references);
+        VectorU32PairUnresolvedForwardRef_2::destroy(&raw mut (*this).trusted_export_refs);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).untrusted_back_refs);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::destroy(&raw mut (*this).trusted_dispatch_handles);
+        vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::destroy(
+            &raw mut (*this).external_references,
+        );
         VectorUnresolvedForwardRef_2::destroy(&raw mut (*this).unresolved_forward_refs);
-        VectorJSDispatchHandleAllocator::destroy(&raw mut (*this).js_dispatch_entries);
-        VectorHeapObjectHandleAllocator::destroy(&raw mut (*this).back_refs);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::destroy(&raw mut (*this).js_dispatch_entries);
+        VectorHeapObjectHandle::destroy(&raw mut (*this).back_refs);
         VectorBackingStore_2::destroy_2(&raw mut (*this).backing_stores);
         DirectHandleVector::<ExposedTrustedObject>::destroy(&raw mut (*this).new_exposed_trusted_objects);
         DirectHandleVector::<Script>::destroy(&raw mut (*this).new_scripts);
@@ -3849,7 +3909,7 @@ impl Deserializer<LocalIsolate> {
         //     - We ensure this is the case by DCHECKing on object allocation that the
         //       previously allocated object has a valid size (see `Allocate`).
 
-        let in_shared_space = StrongAlias::<InSharedSpaceTag, bool>::from_move(is_shared_allocation_type(allocation));
+        let in_shared_space = InSharedSpace::new(is_shared_allocation_type(allocation));
         let raw_obj = Self::allocate(
             this,
             allocation,
@@ -3864,7 +3924,9 @@ impl Deserializer<LocalIsolate> {
         );
         memset_tagged_slot_base::<CompressedObjectSlot>(
             HeapObject::raw_field(raw_obj.arrow(), TAGGED_SIZE).base,
-            TaggedMaybeObject::from_tagged_smi(Smi::uninitialized_deserialization_value()),
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::uninitialized_deserialization_value(),
+            ),
             size_in_tagged.wrapping_sub(1) as usize,
         );
         // Make sure BytecodeArrays have a valid age, so that the marker doesn't
@@ -3879,27 +3941,17 @@ impl Deserializer<LocalIsolate> {
             // marker does not break when marking EphemeronHashTable, see
             // MarkingVisitorBase::visit_ephemeron_hash_table.
             let table = cast::<TaggedHeapObject, Tagged<EphemeronHashTable>, EphemeronHashTable, HeapObject>(raw_obj);
-            memset_tagged_slot_base::<CompressedObjectSlot>(
-                HeapObject::raw_field(
-                    cast::<Tagged<EphemeronHashTable>, TaggedHeapObject, HeapObject, EphemeronHashTable>(table).arrow(),
-                    *ELEMENTS_START_OFFSET_STATIC.p(),
-                )
-                .base,
-                TaggedMaybeObject::from_tagged_read_only::<Undefined>(
-                    ReadOnlyRoots::from_local_isolate(Self::isolate(this)).undefined_value(),
-                ),
-                (size_in_bytes.wrapping_sub(*ELEMENTS_START_OFFSET_STATIC.p() as u32) / TAGGED_SIZE as u32) as usize,
-            );
+            memset_tagged_slot_base::<CompressedObjectSlot>(HeapObject::raw_field(cast::<Tagged<EphemeronHashTable>, TaggedHeapObject, HeapObject, EphemeronHashTable>(table).arrow(), *ELEMENTS_START_OFFSET_STATIC.p()).base, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_read_only::<Undefined>(ReadOnlyRoots::from_local_isolate(Self::isolate(this)).undefined_value()), (size_in_bytes.wrapping_sub(*ELEMENTS_START_OFFSET_STATIC.p() as u32) / TAGGED_SIZE as u32) as usize);
         }
         let obj = handle_local_isolate::<TaggedHeapObject, HeapObject>(raw_obj, Self::isolate(this));
-        VectorHeapObjectHandleAllocator::push_back(&raw mut (*this).back_refs, obj);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        VectorHeapObjectHandle::push_back_copy(&raw mut (*this).back_refs, obj);
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"   %*s(set obj backref %u)\n".as_ptr(),
                 rt::va!(
                     (*this).depth,
                     rt::EMPTY.as_ptr(),
-                    VectorHeapObjectHandleAllocator::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
+                    VectorHeapObjectHandle::size(&raw const (*this).back_refs).wrapping_sub(1) as i32
                 ),
             );
         }
@@ -3916,7 +3968,7 @@ impl Deserializer<LocalIsolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -3935,11 +3987,14 @@ impl Deserializer<LocalIsolate> {
             code,
             space,
         );
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -3953,7 +4008,7 @@ impl Deserializer<LocalIsolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -3972,11 +4027,14 @@ impl Deserializer<LocalIsolate> {
             code,
             space,
         );
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -3990,7 +4048,7 @@ impl Deserializer<LocalIsolate> {
         sbxcheck!(Self::in_trusted_section(this), c"InTrustedSection()");
         let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
         let parameter_count = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sAllocateJSDispatchEntry [%u]\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), parameter_count),
@@ -4009,11 +4067,14 @@ impl Deserializer<LocalIsolate> {
             code,
             space,
         );
-        VectorJSDispatchHandleAllocator::push_back(&raw mut (*this).js_dispatch_entries, handle);
+        vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::push_back_copy(
+            &raw mut (*this).js_dispatch_entries,
+            handle,
+        );
         HeapObject::relaxed_write_field_u32(
             host.arrow().arrow_heap_object().arrow(),
             slot_accessor.offset() as usize,
-            *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(&raw mut handle),
+            *JSDispatchHandle::value_mut(&raw mut handle),
         );
         WriteBarrier::for_js_dispatch_handle(host.deref_heap_object(), handle, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         1
@@ -4025,7 +4086,10 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForHandle<LocalIsolate>,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -4039,7 +4103,7 @@ impl Deserializer<LocalIsolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -4057,7 +4121,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
@@ -4075,8 +4139,10 @@ impl Deserializer<LocalIsolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged_local_isolate::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -4092,7 +4158,7 @@ impl Deserializer<LocalIsolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -4107,7 +4173,7 @@ impl Deserializer<LocalIsolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -4125,7 +4191,10 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForHeapObject,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -4139,7 +4208,7 @@ impl Deserializer<LocalIsolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -4157,7 +4226,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
@@ -4175,8 +4244,10 @@ impl Deserializer<LocalIsolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged_local_isolate::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -4192,7 +4263,7 @@ impl Deserializer<LocalIsolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -4207,7 +4278,7 @@ impl Deserializer<LocalIsolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -4225,7 +4296,10 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessorForRootSlots,
     ) -> i32 {
         let index = SnapshotByteSource::get_uint30(&raw mut (*this).source);
-        let mut entry = *VectorExternalReferenceKind::index(&raw mut (*this).external_references, index as usize);
+        let mut entry = *vector::<
+            DiscriminatedUnionExternalReferenceKind,
+            allocator<DiscriminatedUnionExternalReferenceKind>,
+        >::index_mut(&raw mut (*this).external_references, index as usize);
         match entry.tag() {
             ExternalReferenceKind::ExternalPointer => {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedExternalPointer>(&raw mut entry)
@@ -4239,7 +4313,7 @@ impl Deserializer<LocalIsolate> {
                         (*pointer).index().read_unaligned(),
                     )
                 };
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : %lx, %i\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, address, tag as i32),
@@ -4257,7 +4331,7 @@ impl Deserializer<LocalIsolate> {
                 let pointer = DiscriminatedUnionExternalReferenceKind::get::<EncodedCppHeapPointer>(&raw mut entry)
                     as *const EncodedCppHeapPointer;
                 // External string resources are the only CppHeap pointers allowed.
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : ExternalStringResource [%u]\n".as_ptr(),
                         rt::va!((*this).depth, rt::EMPTY.as_ptr(), index, (*pointer).index().read_unaligned()),
@@ -4275,8 +4349,10 @@ impl Deserializer<LocalIsolate> {
                 let host = DirectHandle::<HeapObject>::from_handle(slot_accessor.object());
                 let builtin = (*dispatch).builtin().read_unaligned() as Builtin;
                 let parameter_count = (*dispatch).parameter_count().read_unaligned();
-                let handle =
-                    VectorJSDispatchHandleAllocator::index(&raw mut (*this).trusted_dispatch_handles, index as usize);
+                let handle = vector::<JSDispatchHandle, allocator<JSDispatchHandle>>::index_mut(
+                    &raw mut (*this).trusted_dispatch_handles,
+                    index as usize,
+                );
                 if eq_2::<JSDispatchHandleAliasTag>(*handle, NULL_JS_DISPATCH_HANDLE) {
                     let code = direct_handle_tagged_local_isolate::<Tagged<Code>, Code>(
                         Builtins::code(Isolate::builtins(Self::main_thread_isolate(this)), builtin),
@@ -4292,7 +4368,7 @@ impl Deserializer<LocalIsolate> {
                         ),
                     );
                 }
-                if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+                if V8_FLAGS.trace_deserialization.to_bool() {
                     print_f(
                         c"%*sTrustedExternalRef [%u] : JSDispatchEntry %s, %u\n".as_ptr(),
                         rt::va!(
@@ -4307,7 +4383,7 @@ impl Deserializer<LocalIsolate> {
                 HeapObject::relaxed_write_field_u32(
                     host.arrow().arrow_heap_object().arrow(),
                     slot_accessor.offset() as usize,
-                    *StrongAlias::<JSDispatchHandleAliasTag, u32>::value(handle),
+                    *JSDispatchHandle::value_mut(handle),
                 );
                 WriteBarrier::for_js_dispatch_handle(
                     host.deref_heap_object(),
@@ -4329,7 +4405,7 @@ impl Deserializer<LocalIsolate> {
         // allocated in the shared heap, see ReadObject.
         rt::check!(!Self::in_untrusted_section(this) || matches!(allocation, AllocationType::Old | AllocationType::SharedOld), v8_fatal, c"InUntrustedSection() implies allocation == AllocationType::kOld || allocation == AllocationType::kSharedOld");
         let obj = HeapObject::from_address(LocalHeap::allocate_raw_or_fail(
-            LocalIsolate::heap(Self::isolate(this)),
+            LocalIsolate::heap_mut(Self::isolate(this)),
             size as i32,
             allocation,
             AllocationOrigin::Runtime,
@@ -4342,7 +4418,7 @@ impl Deserializer<LocalIsolate> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Deserializer_2<IsolateT> {
+pub struct DeserializerVtable<IsolateT> {
     pub destroy: unsafe fn(*mut Deserializer<IsolateT>),
     pub delete: unsafe fn(*mut Deserializer<IsolateT>),
     pub visit_root_pointers: unsafe fn(*mut Deserializer<IsolateT>, i32, *const i8, usize, usize),
@@ -4353,11 +4429,11 @@ pub struct Deserializer_2<IsolateT> {
     pub collector: unsafe fn(*const Deserializer<IsolateT>) -> i32,
 }
 
-pub static DESERIALIZER_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer_2<Isolate>>,)> =
+pub static DESERIALIZER_ISOLATE_VTABLE: rt::Const<(rt::VTable<DeserializerVtable<Isolate>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Deserializer_2::<Isolate> {
+        slots: DeserializerVtable::<Isolate> {
             destroy: Deserializer::<Isolate>::destroy,
             delete: |p0| unsafe {
                 Deserializer::<Isolate>::destroy(p0);
@@ -4366,19 +4442,24 @@ pub static DESERIALIZER_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer_2<Iso
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<Isolate>::visit_root_pointers::<log::V8FileLogger>(
                     p0,
-                    Root::root(p1),
+                    visitors::Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(
+                    p0 as *mut RootVisitor,
+                    visitors::Root::from_raw(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    visitors::Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -4387,16 +4468,16 @@ pub static DESERIALIZER_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer_2<Iso
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { Deserializer::<Isolate>::synchronize(p0, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { Deserializer::<Isolate>::synchronize(p0, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
 
-pub static DESERIALIZER_LOCAL_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer_2<LocalIsolate>>,)> =
+pub static DESERIALIZER_LOCAL_ISOLATE_VTABLE: rt::Const<(rt::VTable<DeserializerVtable<LocalIsolate>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: Deserializer_2::<LocalIsolate> {
+        slots: DeserializerVtable::<LocalIsolate> {
             destroy: Deserializer::<LocalIsolate>::destroy,
             delete: |p0| unsafe {
                 Deserializer::<LocalIsolate>::destroy(p0);
@@ -4405,19 +4486,24 @@ pub static DESERIALIZER_LOCAL_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<LocalIsolate>::visit_root_pointers::<LocalLogger>(
                     p0,
-                    Root::root(p1),
+                    visitors::Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(
+                    p0 as *mut RootVisitor,
+                    visitors::Root::from_raw(p1),
+                    p2,
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    visitors::Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -4426,12 +4512,12 @@ pub static DESERIALIZER_LOCAL_ISOLATE_VTABLE: rt::Const<(rt::VTable<Deserializer
             visit_running_code: |p0, p1, p2| unsafe {
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { Deserializer::<LocalIsolate>::synchronize(p0, SyncTag::sync_tag(p1)) },
+            synchronize: |p0, p1| unsafe { Deserializer::<LocalIsolate>::synchronize(p0, SyncTag::from_raw(p1)) },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
     },));
 
-impl<IsolateT: Copy> v8_profiler::New<Handle<HeapObject>, i32, ReferenceDescriptor<IsolateT>>
+impl<IsolateT: Copy> NewWith3T<Handle<HeapObject>, i32, ReferenceDescriptor<IsolateT>, (), ()>
     for UnresolvedForwardRef<IsolateT>
 {
     #[inline(always)]
@@ -4440,19 +4526,8 @@ impl<IsolateT: Copy> v8_profiler::New<Handle<HeapObject>, i32, ReferenceDescript
     }
 }
 
-pub trait InTrustedSection: Sized {
-    unsafe fn in_trusted_section(this: *const Self) -> bool;
-}
-
-impl InTrustedSection for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn in_trusted_section(this: *const Self) -> bool { Deserializer::<Isolate>::in_trusted_section(this) }
-}
-
-impl InTrustedSection for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn in_trusted_section(this: *const Self) -> bool { Deserializer::<LocalIsolate>::in_trusted_section(this) }
-}
+rt::forward!(Deserializer<Isolate> as InTrustedSection: in_trusted_section(this: *const Self) -> bool = Deserializer::<Isolate>::in_trusted_section);
+rt::forward!(Deserializer<LocalIsolate> as InTrustedSection: in_trusted_section(this: *const Self) -> bool = Deserializer::<LocalIsolate>::in_trusted_section);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -4532,7 +4607,11 @@ impl SlotAccessorForHeapObject {
 
     #[inline]
     pub unsafe fn external_pointer_slot(self, tag: ExternalPointerTag) -> ExternalPointerSlot {
-        HeapObject::raw_external_pointer_field(self.object.arrow_heap_object().arrow(), self.offset, TagRange::new(tag))
+        HeapObject::raw_external_pointer_field(
+            self.object.arrow_heap_object().arrow(),
+            self.offset,
+            CppHeapPointerTagRange::new(tag),
+        )
     }
 
     #[inline]
@@ -4546,7 +4625,7 @@ impl SlotAccessorForHeapObject {
     #[inline]
     pub unsafe fn write(
         this: *mut Self,
-        value: TaggedMaybeObject,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         slot_offset: i32,
         mut mode: WriteBarrierMode,
     ) -> i32 {
@@ -4571,14 +4650,7 @@ impl SlotAccessorForHeapObject {
         slot_offset: i32,
         mode: WriteBarrierMode,
     ) -> i32 {
-        Self::write(
-            this,
-            TaggedMaybeObject::from_tagged_union_3::<UnionHeapObjectWeakHeapObject>(
-                TaggedHeapObjectReference::with_other(value, ref_type),
-            ),
-            slot_offset,
-            mode,
-        )
+        Self::write(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<HeapObjectReference>(TaggedUnion::<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_other(value, ref_type)), slot_offset, mode)
     }
 
     #[inline]
@@ -4600,12 +4672,12 @@ impl SlotAccessorForHeapObject {
         let object =
             trusted_cast::<TaggedHeapObject, Tagged<ExposedTrustedObject>, ExposedTrustedObject, HeapObject>(value);
         let instance_type = Map::instance_type(HeapObject::map(value.arrow()).arrow());
-        let shared = StrongAlias::<SharedFlagTag, bool>::from_move(HeapLayout::in_any_shared_space(value));
+        let shared = SharedFlag::new(HeapLayout::in_any_shared_space(value));
         let tag = trusted_pointer_tag_from_instance_type(instance_type, shared);
         let dest = HeapObject::raw_trusted_pointer_field(
             (*this).object.arrow_heap_object().arrow(),
             (*this).offset,
-            TagRange::new(tag),
+            CppHeapPointerTagRange::new(tag),
         );
         dest.store(object);
         WriteBarrier::for_trusted_pointer((*this).object.deref_heap_object(), dest, value, mode);
@@ -4631,84 +4703,11 @@ impl SlotAccessorForHeapObject {
     pub unsafe fn new(object: Handle<HeapObject>, offset: i32) -> Self { Self { object, offset } }
 }
 
-pub trait Write_3: Sized {
-    unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32;
-}
-
-impl Write_3 for SlotAccessorForHeapObject {
-    #[inline(always)]
-    unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForHeapObject::write(this, value, slot_offset, mode)
-    }
-}
-
-pub trait Write: Sized {
-    unsafe fn write(
-        this: *mut Self,
-        value: TaggedHeapObject,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32;
-}
-
-impl Write for SlotAccessorForHeapObject {
-    #[inline(always)]
-    unsafe fn write(
-        this: *mut Self,
-        value: TaggedHeapObject,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32 {
-        SlotAccessorForHeapObject::write_heap_object(this, value, ref_type, slot_offset, mode)
-    }
-}
-
-pub trait Write_2: Sized {
-    unsafe fn write(
-        this: *mut Self,
-        value: DirectHandle<HeapObject>,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32;
-}
-
-impl Write_2 for SlotAccessorForHeapObject {
-    #[inline(always)]
-    unsafe fn write(
-        this: *mut Self,
-        value: DirectHandle<HeapObject>,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32 {
-        SlotAccessorForHeapObject::write_heap_object_direct_handle(this, value, ref_type, slot_offset, mode)
-    }
-}
-
-pub trait WriteTrustedPointerTo: Sized {
-    unsafe fn write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32;
-}
-
-impl WriteTrustedPointerTo for SlotAccessorForHeapObject {
-    #[inline(always)]
-    unsafe fn write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForHeapObject::write_trusted_pointer_to(this, value, mode)
-    }
-}
-
-pub trait WriteProtectedPointerTo: Sized {
-    unsafe fn write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32;
-}
-
-impl WriteProtectedPointerTo for SlotAccessorForHeapObject {
-    #[inline(always)]
-    unsafe fn write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForHeapObject::write_protected_pointer_to(this, value, mode)
-    }
-}
+rt::forward!(SlotAccessorForHeapObject as Write: write(this: *mut Self, value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write);
+rt::forward!(SlotAccessorForHeapObject as WriteHeapObject: write(this: *mut Self, value: TaggedHeapObject, ref_type: HeapObjectReferenceType, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write_heap_object);
+rt::forward!(SlotAccessorForHeapObject as WriteHeapObjectDirectHandle: write(this: *mut Self, value: DirectHandle<HeapObject>, ref_type: HeapObjectReferenceType, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write_heap_object_direct_handle);
+rt::forward!(SlotAccessorForHeapObject as WriteTrustedPointerTo: write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32 = Self::write_trusted_pointer_to);
+rt::forward!(SlotAccessorForHeapObject as WriteProtectedPointerTo: write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32 = Self::write_protected_pointer_to);
 
 /// A SlotAccessor for absolute full slot addresses.
 #[repr(C)]
@@ -4736,8 +4735,13 @@ impl SlotAccessorForRootSlots {
     /// Writes the given value to this slot, with an offset (e.g. for repeat
     /// writes). Returns the number of slots written (which is one).
     #[inline]
-    pub unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
-        let current_slot = (*this).slot().base.add_u32(slot_offset as u32);
+    pub unsafe fn write(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32 {
+        let current_slot = (*this).slot().base.add(slot_offset as u32);
         current_slot.relaxed_store(value);
         1
     }
@@ -4750,14 +4754,7 @@ impl SlotAccessorForRootSlots {
         slot_offset: i32,
         mode: WriteBarrierMode,
     ) -> i32 {
-        Self::write(
-            this,
-            TaggedMaybeObject::from_tagged_union_3::<UnionHeapObjectWeakHeapObject>(
-                TaggedHeapObjectReference::with_other(value, ref_type),
-            ),
-            slot_offset,
-            mode,
-        )
+        Self::write(this, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_union_3::<HeapObjectReference>(TaggedUnion::<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_other(value, ref_type)), slot_offset, mode)
     }
 
     #[inline]
@@ -4786,52 +4783,11 @@ impl SlotAccessorForRootSlots {
     }
 }
 
-impl Write_3 for SlotAccessorForRootSlots {
-    #[inline(always)]
-    unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForRootSlots::write(this, value, slot_offset, mode)
-    }
-}
-
-impl Write for SlotAccessorForRootSlots {
-    #[inline(always)]
-    unsafe fn write(
-        this: *mut Self,
-        value: TaggedHeapObject,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32 {
-        SlotAccessorForRootSlots::write_heap_object(this, value, ref_type, slot_offset, mode)
-    }
-}
-
-impl Write_2 for SlotAccessorForRootSlots {
-    #[inline(always)]
-    unsafe fn write(
-        this: *mut Self,
-        value: DirectHandle<HeapObject>,
-        ref_type: HeapObjectReferenceType,
-        slot_offset: i32,
-        mode: WriteBarrierMode,
-    ) -> i32 {
-        SlotAccessorForRootSlots::write_heap_object_direct_handle(this, value, ref_type, slot_offset, mode)
-    }
-}
-
-impl WriteTrustedPointerTo for SlotAccessorForRootSlots {
-    #[inline(always)]
-    unsafe fn write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForRootSlots::write_trusted_pointer_to(this, value, mode)
-    }
-}
-
-impl WriteProtectedPointerTo for SlotAccessorForRootSlots {
-    #[inline(always)]
-    unsafe fn write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32 {
-        SlotAccessorForRootSlots::write_protected_pointer_to(this, value, mode)
-    }
-}
+rt::forward!(SlotAccessorForRootSlots as Write: write(this: *mut Self, value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write);
+rt::forward!(SlotAccessorForRootSlots as WriteHeapObject: write(this: *mut Self, value: TaggedHeapObject, ref_type: HeapObjectReferenceType, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write_heap_object);
+rt::forward!(SlotAccessorForRootSlots as WriteHeapObjectDirectHandle: write(this: *mut Self, value: DirectHandle<HeapObject>, ref_type: HeapObjectReferenceType, slot_offset: i32, mode: WriteBarrierMode) -> i32 = Self::write_heap_object_direct_handle);
+rt::forward!(SlotAccessorForRootSlots as WriteTrustedPointerTo: write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32 = Self::write_trusted_pointer_to);
+rt::forward!(SlotAccessorForRootSlots as WriteProtectedPointerTo: write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32 = Self::write_protected_pointer_to);
 
 /// A SlotAccessor for creating a Handle, which saves a Handle allocation when
 /// a Handle already exists.
@@ -4861,7 +4817,12 @@ impl<IsolateT: Copy> SlotAccessorForHandle<IsolateT> {
     pub unsafe fn offset(self) -> i32 { unreachable!() }
 
     #[inline]
-    pub unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
+    pub unsafe fn write(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32 {
         unreachable!()
     }
 
@@ -4874,10 +4835,10 @@ impl<IsolateT: Copy> SlotAccessorForHandle<IsolateT> {
         mode: WriteBarrierMode,
     ) -> i32
     where
-        TaggedHeapObject: DirectHandle_2<IsolateT, HeapObject>,
+        TaggedHeapObject: ast::DirectHandle<IsolateT, HeapObject>,
     {
         *(*this).handle =
-            <TaggedHeapObject as DirectHandle_2<IsolateT, HeapObject>>::direct_handle(value, (*this).isolate);
+            <TaggedHeapObject as ast::DirectHandle<IsolateT, HeapObject>>::direct_handle(value, (*this).isolate);
         1
     }
 
@@ -4908,16 +4869,21 @@ impl<IsolateT: Copy> SlotAccessorForHandle<IsolateT> {
     }
 }
 
-impl<IsolateT: Copy> Write_3 for SlotAccessorForHandle<IsolateT> {
+impl<IsolateT: Copy> Write for SlotAccessorForHandle<IsolateT> {
     #[inline(always)]
-    unsafe fn write(this: *mut Self, value: TaggedMaybeObject, slot_offset: i32, mode: WriteBarrierMode) -> i32 {
+    unsafe fn write(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32 {
         SlotAccessorForHandle::<IsolateT>::write(this, value, slot_offset, mode)
     }
 }
 
-impl<IsolateT: Copy> Write for SlotAccessorForHandle<IsolateT>
+impl<IsolateT: Copy> WriteHeapObject for SlotAccessorForHandle<IsolateT>
 where
-    TaggedHeapObject: DirectHandle_2<IsolateT, HeapObject>,
+    TaggedHeapObject: ast::DirectHandle<IsolateT, HeapObject>,
 {
     #[inline(always)]
     unsafe fn write(
@@ -4931,7 +4897,7 @@ where
     }
 }
 
-impl<IsolateT: Copy> Write_2 for SlotAccessorForHandle<IsolateT> {
+impl<IsolateT: Copy> WriteHeapObjectDirectHandle for SlotAccessorForHandle<IsolateT> {
     #[inline(always)]
     unsafe fn write(
         this: *mut Self,
@@ -4958,7 +4924,59 @@ impl<IsolateT: Copy> WriteProtectedPointerTo for SlotAccessorForHandle<IsolateT>
     }
 }
 
+pub trait WriteHeapObject: Sized {
+    unsafe fn write(
+        this: *mut Self,
+        value: TaggedHeapObject,
+        ref_type: HeapObjectReferenceType,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32;
+}
+
+pub trait WriteTrustedPointerTo: Sized {
+    unsafe fn write_trusted_pointer_to(this: *mut Self, value: TaggedHeapObject, mode: WriteBarrierMode) -> i32;
+}
+
+pub trait WriteHeapObjectDirectHandle: Sized {
+    unsafe fn write(
+        this: *mut Self,
+        value: DirectHandle<HeapObject>,
+        ref_type: HeapObjectReferenceType,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32;
+}
+
+pub trait WriteProtectedPointerTo: Sized {
+    unsafe fn write_protected_pointer_to(this: *mut Self, value: Tagged<TrustedObject>, mode: WriteBarrierMode) -> i32;
+}
+
 pub const SYNCHRONIZE_EXPECTED: u8 = SerializerDeserializer::SYNCHRONIZE;
+
+pub trait ReadObject: Sized {
+    unsafe fn read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject>;
+}
+
+pub trait V8FileLogger<T>: Sized {
+    unsafe fn v8_file_logger(this: *const Self) -> *mut T;
+}
+
+pub trait MapCreate: Sized {
+    unsafe fn map_create(this: *mut Self, map: Tagged<Map>);
+}
+
+pub trait MapDetails: Sized {
+    unsafe fn map_details(this: *mut Self, map: Tagged<Map>);
+}
+
+pub trait ScriptDetails: Sized {
+    unsafe fn script_details(this: *mut Self, script: Tagged<Script>);
+}
+
+pub trait ScriptEvent: Sized {
+    unsafe fn script_event(this: *mut Self, type_: ScriptEventType, script_id: i32);
+}
 
 pub unsafe fn compute_raw_hash_field_isolate(isolate: *mut Isolate, string: Tagged<String>) -> u32 {
     // Make sure raw_hash_field() is computed.
@@ -4981,15 +4999,6 @@ pub unsafe fn compute_raw_hash_field_local_isolate(isolate: *mut LocalIsolate, s
     Name::raw_hash_field(string.arrow() as *const Name)
 }
 
-pub trait Construct<T>: Sized {
-    unsafe fn construct(
-        this: *mut StringTableInsertionKey,
-        isolate: *mut T,
-        string: DirectHandle<InternalizedString>,
-        deserializing_user_code: DeserializingUserCodeOption,
-    );
-}
-
 impl StringTableInsertionKey {
     pub unsafe fn construct(
         this: *mut Self,
@@ -5004,22 +5013,12 @@ impl StringTableInsertionKey {
             ),
             String::length(string.arrow().arrow().arrow() as *const String),
         );
-        (*this).base.vptr = &raw const STRING_TABLE_INSERTION_KEY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STRING_TABLE_INSERTION_KEY_VTABLE);
         (*this).string = string;
     }
 }
 
-impl Construct<Isolate> for StringTableInsertionKey {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        string: DirectHandle<InternalizedString>,
-        deserializing_user_code: DeserializingUserCodeOption,
-    ) {
-        StringTableInsertionKey::construct(this, isolate, string, deserializing_user_code)
-    }
-}
+rt::forward!(StringTableInsertionKey as Construct<Isolate>: construct(this: *mut Self, isolate: *mut Isolate, string: DirectHandle<InternalizedString>, deserializing_user_code: DeserializingUserCodeOption) = Self::construct);
 
 impl StringTableInsertionKey {
     pub unsafe fn construct_local_isolate(
@@ -5035,22 +5034,12 @@ impl StringTableInsertionKey {
             ),
             String::length(string.arrow().arrow().arrow() as *const String),
         );
-        (*this).base.vptr = &raw const STRING_TABLE_INSERTION_KEY_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(STRING_TABLE_INSERTION_KEY_VTABLE);
         (*this).string = string;
     }
 }
 
-impl Construct<LocalIsolate> for StringTableInsertionKey {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        string: DirectHandle<InternalizedString>,
-        deserializing_user_code: DeserializingUserCodeOption,
-    ) {
-        StringTableInsertionKey::construct_local_isolate(this, isolate, string, deserializing_user_code)
-    }
-}
+rt::forward!(StringTableInsertionKey as Construct<LocalIsolate>: construct(this: *mut Self, isolate: *mut LocalIsolate, string: DirectHandle<InternalizedString>, deserializing_user_code: DeserializingUserCodeOption) = Self::construct_local_isolate);
 
 impl StringTableInsertionKey {
     pub unsafe fn is_match_isolate(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool {
@@ -5072,19 +5061,8 @@ impl StringTableInsertionKey {
     }
 }
 
-impl IsMatch<Isolate> for StringTableInsertionKey {
-    #[inline(always)]
-    unsafe fn is_match(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool {
-        StringTableInsertionKey::is_match_isolate(this, isolate, string)
-    }
-}
-
-impl IsMatch<LocalIsolate> for StringTableInsertionKey {
-    #[inline(always)]
-    unsafe fn is_match(this: *mut Self, isolate: *mut LocalIsolate, string: Tagged<String>) -> bool {
-        StringTableInsertionKey::is_match_local_isolate(this, isolate, string)
-    }
-}
+rt::forward!(StringTableInsertionKey as IsMatch<Isolate>: is_match(this: *mut Self, isolate: *mut Isolate, string: Tagged<String>) -> bool = Self::is_match_isolate);
+rt::forward!(StringTableInsertionKey as IsMatch<LocalIsolate>: is_match(this: *mut Self, isolate: *mut LocalIsolate, string: Tagged<String>) -> bool = Self::is_match_local_isolate);
 
 pub unsafe fn no_external_references_callback() {
     // The following check will trigger if a function or object template
@@ -5096,7 +5074,23 @@ pub unsafe fn no_external_references_callback() {
 
 pub unsafe fn post_process_external_string(string: Tagged<ExternalString>, isolate: *mut Isolate) {
     ExternalString::init_resource_data_after_deserialization(string.arrow(), isolate);
-    Heap::register_external_string(Isolate::heap(isolate), <Tagged<String>>::from_tagged::<ExternalString>(string));
+    Heap::register_external_string(Isolate::heap_mut(isolate), <Tagged<String>>::from_tagged::<ExternalString>(string));
+}
+
+rt::forward!(Deserializer<Isolate> as PostProcessNewJsReceiver: post_process_new_js_receiver(this: *mut Self, map: Tagged<Map>, obj: DirectHandle<JSReceiver>, instance_type: InstanceType, space: SnapshotSpace) = Deserializer::<Isolate>::post_process_new_js_receiver);
+rt::forward!(Deserializer<LocalIsolate> as PostProcessNewJsReceiver: post_process_new_js_receiver(this: *mut Self, map: Tagged<Map>, obj: DirectHandle<JSReceiver>, instance_type: InstanceType, space: SnapshotSpace) = Deserializer::<LocalIsolate>::post_process_new_js_receiver);
+
+pub trait MakeThin<IsolateT>: Sized {
+    unsafe fn make_thin(this: *mut String, isolate: *mut IsolateT, internalized: Tagged<InternalizedString>);
+}
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(
+        this: *mut StringTableInsertionKey,
+        isolate: *mut T,
+        string: DirectHandle<InternalizedString>,
+        deserializing_user_code: DeserializingUserCodeOption,
+    );
 }
 
 pub trait PostProcessNewJsReceiver: Sized {
@@ -5109,32 +5103,6 @@ pub trait PostProcessNewJsReceiver: Sized {
     );
 }
 
-impl PostProcessNewJsReceiver for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn post_process_new_js_receiver(
-        this: *mut Self,
-        map: Tagged<Map>,
-        obj: DirectHandle<JSReceiver>,
-        instance_type: InstanceType,
-        space: SnapshotSpace,
-    ) {
-        Deserializer::<Isolate>::post_process_new_js_receiver(this, map, obj, instance_type, space)
-    }
-}
-
-impl PostProcessNewJsReceiver for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn post_process_new_js_receiver(
-        this: *mut Self,
-        map: Tagged<Map>,
-        obj: DirectHandle<JSReceiver>,
-        instance_type: InstanceType,
-        space: SnapshotSpace,
-    ) {
-        Deserializer::<LocalIsolate>::post_process_new_js_receiver(this, map, obj, instance_type, space)
-    }
-}
-
 pub unsafe fn space_to_allocation(space: SnapshotSpace) -> AllocationType {
     match space {
         SnapshotSpace::Code => AllocationType::Code,
@@ -5144,22 +5112,80 @@ pub unsafe fn space_to_allocation(space: SnapshotSpace) -> AllocationType {
     }
 }
 
-pub trait ReadObject: Sized {
-    unsafe fn read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject>;
+rt::forward!(Deserializer<Isolate> as ReadObject: read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> = Deserializer::<Isolate>::read_object_with_space);
+rt::forward!(Deserializer<LocalIsolate> as ReadObject: read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> = Deserializer::<LocalIsolate>::read_object_with_space);
+
+pub trait Allocate: Sized {
+    unsafe fn allocate(
+        this: *mut Self,
+        allocation: AllocationType,
+        size: u32,
+        alignment: AllocationAlignment,
+    ) -> TaggedHeapObject;
 }
 
-impl ReadObject for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> {
-        Deserializer::<Isolate>::read_object_with_space(this, space)
-    }
+pub trait Root: Sized {
+    unsafe fn root(this: *const Self, index: RootIndex) -> TaggedObject;
 }
 
-impl ReadObject for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_object(this: *mut Self, space: SnapshotSpace) -> Handle<HeapObject> {
-        Deserializer::<LocalIsolate>::read_object_with_space(this, space)
-    }
+pub trait ReadReadOnlyHeapRef<SlotAccessor>: Sized {
+    unsafe fn read_read_only_heap_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadRootArray<SlotAccessor>: Sized {
+    unsafe fn read_root_array(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadExternalReference<SlotAccessor>: Sized {
+    unsafe fn read_external_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadRawExternalReference<SlotAccessor>: Sized {
+    unsafe fn read_raw_external_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadRegisterPendingForwardRef<SlotAccessor>: Sized {
+    unsafe fn read_register_pending_forward_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadResolvePendingForwardRef<SlotAccessor>: Sized {
+    unsafe fn read_resolve_pending_forward_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadVariableRawData<SlotAccessor>: Sized {
+    unsafe fn read_variable_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadApiReference<SlotAccessor>: Sized {
+    unsafe fn read_api_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadInitializeSelfTrustedPointer<SlotAccessor>: Sized {
+    unsafe fn read_initialize_self_trusted_pointer(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadAllocateJsDispatchEntry<SlotAccessor>: Sized {
+    unsafe fn read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadJsDispatchEntry<SlotAccessor>: Sized {
+    unsafe fn read_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadTrustedExportRef<SlotAccessor>: Sized {
+    unsafe fn read_trusted_export_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadTrustedExternalRef<SlotAccessor>: Sized {
+    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadFixedRawData<SlotAccessor>: Sized {
+    unsafe fn read_fixed_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+}
+
+pub trait ReadExtendedMapBitfieldEx<SlotAccessor>: Sized {
+    unsafe fn read_extended_map_bitfield_ex(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
 }
 
 pub unsafe fn snapshot_space_name(space: SnapshotSpace) -> *const i8 {
@@ -5178,17 +5204,20 @@ impl Deserializer<Isolate> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         let encoded = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let chunk_index = encoded >> SerializerDeserializer::READ_ONLY_HEAP_REF_OFFSET_BITS;
         let chunk_offset =
             (encoded & ((1 << SerializerDeserializer::READ_ONLY_HEAP_REF_OFFSET_BITS) - 1)) << OBJECT_ALIGNMENT_BITS;
-        let read_only_space = Heap::read_only_space(Isolate::heap(Self::isolate(this)));
-        let page = *VectorReadOnlyPage::index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
+        let read_only_space = Heap::read_only_space(Isolate::heap_mut(Self::isolate(this)));
+        let page = *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::index(
+            ReadOnlySpace::pages(read_only_space),
+            chunk_index as usize,
+        );
         let address = ReadOnlyPage::offset_to_address(page, chunk_offset as usize);
         let heap_object = HeapObject::from_address(address);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sReadOnlyHeapRef [%u, %u] : ".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), chunk_index, chunk_offset),
@@ -5207,17 +5236,17 @@ impl Deserializer<Isolate> {
 
     pub unsafe fn read_root_array<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         let id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let _cmp = cmp_lt_impl_lhs_usize(id, RootsTable::ENTRIES_COUNT);
         rt::check!(_cmp, v8_fatal, c"id < RootsTable::kEntriesCount");
-        let root_index = RootIndex::root_index(id as u16);
+        let root_index = RootIndex::from_raw(id as u16);
         let heap_object =
             DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
                 Isolate::root_handle(Self::isolate(this), root_index),
             ));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRootArray [%u] : %s\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), id, RootsTable::name(root_index)),
@@ -5237,10 +5266,6 @@ impl Deserializer<Isolate> {
     }
 }
 
-pub trait ReadReadOnlyHeapRef<SlotAccessor>: Sized {
-    unsafe fn read_read_only_heap_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
 impl Deserializer<LocalIsolate> {
     pub unsafe fn read_read_only_heap_ref<SlotAccessor: Copy>(
         this: *mut Self,
@@ -5248,17 +5273,20 @@ impl Deserializer<LocalIsolate> {
         slot_accessor: SlotAccessor,
     ) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + Write,
+        SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
     {
         let encoded = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let chunk_index = encoded >> SerializerDeserializer::READ_ONLY_HEAP_REF_OFFSET_BITS;
         let chunk_offset =
             (encoded & ((1 << SerializerDeserializer::READ_ONLY_HEAP_REF_OFFSET_BITS) - 1)) << OBJECT_ALIGNMENT_BITS;
-        let read_only_space = LocalHeap::read_only_space(LocalIsolate::heap(Self::isolate(this)));
-        let page = *VectorReadOnlyPage::index_const(ReadOnlySpace::pages(read_only_space), chunk_index as usize);
+        let read_only_space = LocalHeap::read_only_space(LocalIsolate::heap_mut(Self::isolate(this)));
+        let page = *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::index(
+            ReadOnlySpace::pages(read_only_space),
+            chunk_index as usize,
+        );
         let address = ReadOnlyPage::offset_to_address(page, chunk_offset as usize);
         let heap_object = HeapObject::from_address(address);
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sReadOnlyHeapRef [%u, %u] : ".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), chunk_index, chunk_offset),
@@ -5277,17 +5305,17 @@ impl Deserializer<LocalIsolate> {
 
     pub unsafe fn read_root_array<SlotAccessor: Copy>(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32
     where
-        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+        SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
     {
         let id = SnapshotByteSource::get_uint30(&raw mut (*this).source);
         let _cmp = cmp_lt_impl_lhs_usize(id, RootsTable::ENTRIES_COUNT);
         rt::check!(_cmp, v8_fatal, c"id < RootsTable::kEntriesCount");
-        let root_index = RootIndex::root_index(id as u16);
+        let root_index = RootIndex::from_raw(id as u16);
         let heap_object =
             DirectHandle::<HeapObject>::from_handle(cast::<Handle<Object>, Handle<HeapObject>, HeapObject, Object>(
                 LocalIsolate::root_handle(Self::isolate(this), root_index),
             ));
-        if (*V8_FLAGS.p()).trace_deserialization.to_bool() {
+        if V8_FLAGS.trace_deserialization.to_bool() {
             print_f(
                 c"%*sRootArray [%u] : %s\n".as_ptr(),
                 rt::va!((*this).depth, rt::EMPTY.as_ptr(), id, RootsTable::name(root_index)),
@@ -5319,7 +5347,7 @@ impl Deserializer<LocalIsolate> {
 
 impl<SlotAccessor: Copy> ReadReadOnlyHeapRef<SlotAccessor> for Deserializer<Isolate>
 where
-    SlotAccessor: WriteTrustedPointerTo + Write,
+    SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
 {
     #[inline(always)]
     unsafe fn read_read_only_heap_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32 {
@@ -5329,7 +5357,7 @@ where
 
 impl<SlotAccessor: Copy> ReadReadOnlyHeapRef<SlotAccessor> for Deserializer<LocalIsolate>
 where
-    SlotAccessor: WriteTrustedPointerTo + Write,
+    SlotAccessor: WriteTrustedPointerTo + WriteHeapObject,
 {
     #[inline(always)]
     unsafe fn read_read_only_heap_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32 {
@@ -5337,13 +5365,9 @@ where
     }
 }
 
-pub trait ReadRootArray<SlotAccessor>: Sized {
-    unsafe fn read_root_array(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
 impl<SlotAccessor: Copy> ReadRootArray<SlotAccessor> for Deserializer<Isolate>
 where
-    SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+    SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
 {
     #[inline(always)]
     unsafe fn read_root_array(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32 {
@@ -5353,7 +5377,7 @@ where
 
 impl<SlotAccessor: Copy> ReadRootArray<SlotAccessor> for Deserializer<LocalIsolate>
 where
-    SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + Write_2,
+    SlotAccessor: WriteTrustedPointerTo + WriteProtectedPointerTo + WriteHeapObjectDirectHandle,
 {
     #[inline(always)]
     unsafe fn read_root_array(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32 {
@@ -5361,8 +5385,8 @@ where
     }
 }
 
-pub trait ReadExternalReference<SlotAccessor>: Sized {
-    unsafe fn read_external_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+pub trait InTrustedSection: Sized {
+    unsafe fn in_trusted_section(this: *const Self) -> bool;
 }
 
 impl<IsolateT: Copy> ReadExternalReference<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
@@ -5402,10 +5426,6 @@ where
     }
 }
 
-pub trait ReadRawExternalReference<SlotAccessor>: Sized {
-    unsafe fn read_raw_external_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
 impl<IsolateT: Copy> ReadRawExternalReference<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
 where
     Self: InTrustedSection,
@@ -5441,10 +5461,6 @@ where
     unsafe fn read_raw_external_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 {
         Deserializer::<IsolateT>::read_raw_external_reference_slot_accessor_for_root_slots(this, data, slot_accessor)
     }
-}
-
-pub trait ReadRegisterPendingForwardRef<SlotAccessor>: Sized {
-    unsafe fn read_register_pending_forward_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
 }
 
 impl<IsolateT: Copy> ReadRegisterPendingForwardRef<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
@@ -5497,10 +5513,6 @@ where
     }
 }
 
-pub trait ReadResolvePendingForwardRef<SlotAccessor>: Sized {
-    unsafe fn read_resolve_pending_forward_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
 impl<IsolateT: Copy> ReadResolvePendingForwardRef<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT> {
     #[inline(always)]
     unsafe fn read_resolve_pending_forward_ref(
@@ -5542,10 +5554,6 @@ impl<IsolateT: Copy> ReadResolvePendingForwardRef<SlotAccessorForRootSlots> for 
     }
 }
 
-pub trait ReadVariableRawData<SlotAccessor>: Sized {
-    unsafe fn read_variable_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
 impl<IsolateT: Copy> ReadVariableRawData<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT> {
     #[inline(always)]
     unsafe fn read_variable_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<IsolateT>) -> i32 {
@@ -5567,10 +5575,7 @@ impl<IsolateT: Copy> ReadVariableRawData<SlotAccessorForRootSlots> for Deseriali
     }
 }
 
-pub trait ReadApiReference<SlotAccessor>: Sized {
-    unsafe fn read_api_reference(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl<IsolateT: Copy> ReadApiReference<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
 where
     Self: InTrustedSection,
@@ -5582,6 +5587,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<IsolateT: Copy> ReadApiReference<SlotAccessorForHeapObject> for Deserializer<IsolateT>
 where
     Self: InTrustedSection,
@@ -5593,6 +5599,7 @@ where
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<IsolateT: Copy> ReadApiReference<SlotAccessorForRootSlots> for Deserializer<IsolateT>
 where
     Self: InTrustedSection,
@@ -5608,46 +5615,9 @@ pub trait WriteExternalStringResource<SlotAccessor>: Sized {
     unsafe fn write_external_string_resource(this: *mut Self, slot_accessor: SlotAccessor, reference_id: u32) -> i32;
 }
 
-impl WriteExternalStringResource<SlotAccessorForHandle<Isolate>> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn write_external_string_resource(
-        this: *mut Self,
-        slot_accessor: SlotAccessorForHandle<Isolate>,
-        reference_id: u32,
-    ) -> i32 {
-        Deserializer::<Isolate>::write_external_string_resource_isolate(this, slot_accessor, reference_id)
-    }
-}
-
-impl WriteExternalStringResource<SlotAccessorForHeapObject> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn write_external_string_resource(
-        this: *mut Self,
-        slot_accessor: SlotAccessorForHeapObject,
-        reference_id: u32,
-    ) -> i32 {
-        Deserializer::<Isolate>::write_external_string_resource_slot_accessor_for_heap_object(
-            this,
-            slot_accessor,
-            reference_id,
-        )
-    }
-}
-
-impl WriteExternalStringResource<SlotAccessorForRootSlots> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn write_external_string_resource(
-        this: *mut Self,
-        slot_accessor: SlotAccessorForRootSlots,
-        reference_id: u32,
-    ) -> i32 {
-        Deserializer::<Isolate>::write_external_string_resource_slot_accessor_for_root_slots(
-            this,
-            slot_accessor,
-            reference_id,
-        )
-    }
-}
+rt::forward!(Deserializer<Isolate> as WriteExternalStringResource<SlotAccessorForHandle<Isolate>>: write_external_string_resource(this: *mut Self, slot_accessor: SlotAccessorForHandle<Isolate>, reference_id: u32) -> i32 = Deserializer::<Isolate>::write_external_string_resource);
+rt::forward!(Deserializer<Isolate> as WriteExternalStringResource<SlotAccessorForHeapObject>: write_external_string_resource(this: *mut Self, slot_accessor: SlotAccessorForHeapObject, reference_id: u32) -> i32 = Deserializer::<Isolate>::write_external_string_resource_slot_accessor_for_heap_object);
+rt::forward!(Deserializer<Isolate> as WriteExternalStringResource<SlotAccessorForRootSlots>: write_external_string_resource(this: *mut Self, slot_accessor: SlotAccessorForRootSlots, reference_id: u32) -> i32 = Deserializer::<Isolate>::write_external_string_resource_slot_accessor_for_root_slots);
 
 impl<SlotAccessor: Copy> WriteExternalStringResource<SlotAccessor> for Deserializer<LocalIsolate> {
     #[inline(always)]
@@ -5656,8 +5626,13 @@ impl<SlotAccessor: Copy> WriteExternalStringResource<SlotAccessor> for Deseriali
     }
 }
 
-pub trait ReadInitializeSelfTrustedPointer<SlotAccessor>: Sized {
-    unsafe fn read_initialize_self_trusted_pointer(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
+pub trait Write: Sized {
+    unsafe fn write(
+        this: *mut Self,
+        value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+        slot_offset: i32,
+        mode: WriteBarrierMode,
+    ) -> i32;
 }
 
 impl<IsolateT: Copy> ReadInitializeSelfTrustedPointer<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
@@ -5713,91 +5688,12 @@ where
     }
 }
 
-pub trait ReadAllocateJsDispatchEntry<SlotAccessor>: Sized {
-    unsafe fn read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForHandle<Isolate>> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHandle<Isolate>,
-    ) -> i32 {
-        Deserializer::<Isolate>::read_allocate_js_dispatch_entry_isolate(this, data, slot_accessor)
-    }
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHeapObject,
-    ) -> i32 {
-        Deserializer::<Isolate>::read_allocate_js_dispatch_entry_slot_accessor_for_heap_object(
-            this,
-            data,
-            slot_accessor,
-        )
-    }
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForRootSlots> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForRootSlots,
-    ) -> i32 {
-        Deserializer::<Isolate>::read_allocate_js_dispatch_entry_slot_accessor_for_root_slots(this, data, slot_accessor)
-    }
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForHandle<LocalIsolate>> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHandle<LocalIsolate>,
-    ) -> i32 {
-        Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_local_isolate(this, data, slot_accessor)
-    }
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHeapObject,
-    ) -> i32 {
-        Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_slot_accessor_for_heap_object(
-            this,
-            data,
-            slot_accessor,
-        )
-    }
-}
-
-impl ReadAllocateJsDispatchEntry<SlotAccessorForRootSlots> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_allocate_js_dispatch_entry(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForRootSlots,
-    ) -> i32 {
-        Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_slot_accessor_for_root_slots(
-            this,
-            data,
-            slot_accessor,
-        )
-    }
-}
-
-pub trait ReadJsDispatchEntry<SlotAccessor>: Sized {
-    unsafe fn read_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
+rt::forward!(Deserializer<Isolate> as ReadAllocateJsDispatchEntry<SlotAccessorForHandle<Isolate>>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<Isolate>) -> i32 = Deserializer::<Isolate>::read_allocate_js_dispatch_entry_isolate);
+rt::forward!(Deserializer<Isolate> as ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 = Deserializer::<Isolate>::read_allocate_js_dispatch_entry_slot_accessor_for_heap_object);
+rt::forward!(Deserializer<Isolate> as ReadAllocateJsDispatchEntry<SlotAccessorForRootSlots>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 = Deserializer::<Isolate>::read_allocate_js_dispatch_entry_slot_accessor_for_root_slots);
+rt::forward!(Deserializer<LocalIsolate> as ReadAllocateJsDispatchEntry<SlotAccessorForHandle<LocalIsolate>>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<LocalIsolate>) -> i32 = Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_local_isolate);
+rt::forward!(Deserializer<LocalIsolate> as ReadAllocateJsDispatchEntry<SlotAccessorForHeapObject>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 = Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_slot_accessor_for_heap_object);
+rt::forward!(Deserializer<LocalIsolate> as ReadAllocateJsDispatchEntry<SlotAccessorForRootSlots>: read_allocate_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 = Deserializer::<LocalIsolate>::read_allocate_js_dispatch_entry_slot_accessor_for_root_slots);
 
 impl<IsolateT: Copy> ReadJsDispatchEntry<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
 where
@@ -5827,10 +5723,6 @@ where
     unsafe fn read_js_dispatch_entry(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 {
         Deserializer::<IsolateT>::read_js_dispatch_entry_slot_accessor_for_root_slots(this, data, slot_accessor)
     }
-}
-
-pub trait ReadTrustedExportRef<SlotAccessor>: Sized {
-    unsafe fn read_trusted_export_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
 }
 
 impl<IsolateT: Copy> ReadTrustedExportRef<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT>
@@ -5867,63 +5759,12 @@ where
     }
 }
 
-pub trait ReadTrustedExternalRef<SlotAccessor>: Sized {
-    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForHandle<Isolate>> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHandle<Isolate>,
-    ) -> i32 {
-        Deserializer::<Isolate>::read_trusted_external_ref_isolate(this, data, slot_accessor)
-    }
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForHeapObject> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 {
-        Deserializer::<Isolate>::read_trusted_external_ref_slot_accessor_for_heap_object(this, data, slot_accessor)
-    }
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForRootSlots> for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 {
-        Deserializer::<Isolate>::read_trusted_external_ref_slot_accessor_for_root_slots(this, data, slot_accessor)
-    }
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForHandle<LocalIsolate>> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(
-        this: *mut Self,
-        data: u8,
-        slot_accessor: SlotAccessorForHandle<LocalIsolate>,
-    ) -> i32 {
-        Deserializer::<LocalIsolate>::read_trusted_external_ref_local_isolate(this, data, slot_accessor)
-    }
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForHeapObject> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 {
-        Deserializer::<LocalIsolate>::read_trusted_external_ref_slot_accessor_for_heap_object(this, data, slot_accessor)
-    }
-}
-
-impl ReadTrustedExternalRef<SlotAccessorForRootSlots> for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 {
-        Deserializer::<LocalIsolate>::read_trusted_external_ref_slot_accessor_for_root_slots(this, data, slot_accessor)
-    }
-}
-
-pub trait ReadFixedRawData<SlotAccessor>: Sized {
-    unsafe fn read_fixed_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
-}
+rt::forward!(Deserializer<Isolate> as ReadTrustedExternalRef<SlotAccessorForHandle<Isolate>>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<Isolate>) -> i32 = Deserializer::<Isolate>::read_trusted_external_ref_isolate);
+rt::forward!(Deserializer<Isolate> as ReadTrustedExternalRef<SlotAccessorForHeapObject>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 = Deserializer::<Isolate>::read_trusted_external_ref_slot_accessor_for_heap_object);
+rt::forward!(Deserializer<Isolate> as ReadTrustedExternalRef<SlotAccessorForRootSlots>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 = Deserializer::<Isolate>::read_trusted_external_ref_slot_accessor_for_root_slots);
+rt::forward!(Deserializer<LocalIsolate> as ReadTrustedExternalRef<SlotAccessorForHandle<LocalIsolate>>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHandle<LocalIsolate>) -> i32 = Deserializer::<LocalIsolate>::read_trusted_external_ref_local_isolate);
+rt::forward!(Deserializer<LocalIsolate> as ReadTrustedExternalRef<SlotAccessorForHeapObject>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForHeapObject) -> i32 = Deserializer::<LocalIsolate>::read_trusted_external_ref_slot_accessor_for_heap_object);
+rt::forward!(Deserializer<LocalIsolate> as ReadTrustedExternalRef<SlotAccessorForRootSlots>: read_trusted_external_ref(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 = Deserializer::<LocalIsolate>::read_trusted_external_ref_slot_accessor_for_root_slots);
 
 impl<IsolateT: Copy> ReadFixedRawData<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT> {
     #[inline(always)]
@@ -5944,10 +5785,6 @@ impl<IsolateT: Copy> ReadFixedRawData<SlotAccessorForRootSlots> for Deserializer
     unsafe fn read_fixed_raw_data(this: *mut Self, data: u8, slot_accessor: SlotAccessorForRootSlots) -> i32 {
         Deserializer::<IsolateT>::read_fixed_raw_data_slot_accessor_for_root_slots(this, data, slot_accessor)
     }
-}
-
-pub trait ReadExtendedMapBitfieldEx<SlotAccessor>: Sized {
-    unsafe fn read_extended_map_bitfield_ex(this: *mut Self, data: u8, slot_accessor: SlotAccessor) -> i32;
 }
 
 impl<IsolateT: Copy> ReadExtendedMapBitfieldEx<SlotAccessorForHandle<IsolateT>> for Deserializer<IsolateT> {
@@ -5979,35 +5816,11 @@ impl<IsolateT: Copy> ReadExtendedMapBitfieldEx<SlotAccessorForRootSlots> for Des
     }
 }
 
-pub trait Allocate: Sized {
-    unsafe fn allocate(
-        this: *mut Self,
-        allocation: AllocationType,
-        size: u32,
-        alignment: AllocationAlignment,
-    ) -> TaggedHeapObject;
-}
+rt::forward!(Deserializer<Isolate> as Allocate: allocate(this: *mut Self, allocation: AllocationType, size: u32, alignment: AllocationAlignment) -> TaggedHeapObject = Deserializer::<Isolate>::allocate);
+rt::forward!(Deserializer<LocalIsolate> as Allocate: allocate(this: *mut Self, allocation: AllocationType, size: u32, alignment: AllocationAlignment) -> TaggedHeapObject = Deserializer::<LocalIsolate>::allocate);
 
-impl Allocate for Deserializer<Isolate> {
-    #[inline(always)]
-    unsafe fn allocate(
-        this: *mut Self,
-        allocation: AllocationType,
-        size: u32,
-        alignment: AllocationAlignment,
-    ) -> TaggedHeapObject {
-        Deserializer::<Isolate>::allocate(this, allocation, size, alignment)
-    }
-}
-
-impl Allocate for Deserializer<LocalIsolate> {
-    #[inline(always)]
-    unsafe fn allocate(
-        this: *mut Self,
-        allocation: AllocationType,
-        size: u32,
-        alignment: AllocationAlignment,
-    ) -> TaggedHeapObject {
-        Deserializer::<LocalIsolate>::allocate(this, allocation, size, alignment)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/deserializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,20 +4,21 @@
 //
 // From src/base/virtual-address-space.cc, src/base/virtual-address-space.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::experimental::redline::commands::minimize_command::Call;
 use crate::include::v8_platform;
 use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle};
-use crate::lib::algorithm::all_of_wrap_iter;
+use crate::lib::algorithm::all_of_str_wrap_iter_2;
 use crate::lib::ctype::isalnum;
-use crate::lib::memory::UniquePtrVirtualAddressSpace;
-use crate::lib::optional::{NULLOPT, OptionalStorageBaseAddressSpaceReservation, eq, optional};
-use crate::lib::string::basic_string;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::{
+    NULLOPT, OptionalDestructBaseTrue, PlatformSharedMemoryHandle, __optional_storage_base, eq, optional,
+};
+use crate::lib::string::string;
 use crate::src::base::address_region::AddressRegion;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{OOMType, check, check_eq_3, fatal_oom, unreachable, v8_fatal};
 use crate::src::base::macros::round_down_usize;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{AddressSpaceReservation, MemoryPermission, OS};
 use crate::src::base::region_allocator::{RegionAllocator, RegionState};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -38,7 +39,7 @@ impl VirtualAddressSpaceBase {
     #[inline]
     pub unsafe fn new(p1: usize, p2: usize, p3: usize, p4: usize, p5: PagePermissions) -> Self {
         let mut this = Self { base: v8_platform::VirtualAddressSpace::new(p1, p2, p3, p4, p5) };
-        this.base.vptr = &raw const VIRTUAL_ADDRESS_SPACE_BASE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(VIRTUAL_ADDRESS_SPACE_BASE_VTABLE);
         this
     }
 
@@ -46,8 +47,17 @@ impl VirtualAddressSpaceBase {
     pub unsafe fn destroy(this: *mut Self) {
         v8_platform::VirtualAddressSpace::destroy(this as *mut v8_platform::VirtualAddressSpace);
     }
+
+    /// Called by a subspace during destruction. Responsible for freeing the
+    /// address space reservation and any other data associated with the subspace
+    /// in the parent space.
+    #[inline(always)]
+    pub unsafe fn free_subspace(this: *mut Self, subspace: *mut VirtualAddressSubspace) {
+        ((**(this as *const *const VirtualAddressSpaceBaseVtable)).free_subspace)(this, subspace)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpaceBaseVtable {
@@ -65,14 +75,24 @@ pub struct VirtualAddressSpaceBaseVtable {
     pub active_memory_protection_key: unsafe fn(*mut VirtualAddressSpaceBase) -> optional<i32>,
     pub can_allocate_subspaces: unsafe fn(*mut VirtualAddressSpaceBase) -> bool,
     pub allocate_subspace:
-        unsafe fn(*mut VirtualAddressSpaceBase, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+        unsafe fn(
+            *mut VirtualAddressSpaceBase,
+            usize,
+            usize,
+            usize,
+            i32,
+            usize,
+            usize,
+        )
+            -> unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut VirtualAddressSpaceBase, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut VirtualAddressSpaceBase, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut VirtualAddressSpaceBase, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut VirtualAddressSpaceBase, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut VirtualAddressSpaceBase, *const string) -> bool,
     pub free_subspace: unsafe fn(*mut VirtualAddressSpaceBase, *mut VirtualAddressSubspace),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VIRTUAL_ADDRESS_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceBaseVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -127,9 +147,10 @@ impl VirtualAddressSpace {
 
     /// It's not possible to assign a name to the root virtual address space.
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const basic_string<i8>) -> bool { false }
+    pub unsafe fn set_name(this: *mut Self, name: *const string) -> bool { false }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSpaceVtable {
@@ -147,14 +168,24 @@ pub struct VirtualAddressSpaceVtable {
     pub active_memory_protection_key: unsafe fn(*mut VirtualAddressSpace) -> optional<i32>,
     pub can_allocate_subspaces: unsafe fn(*mut VirtualAddressSpace) -> bool,
     pub allocate_subspace:
-        unsafe fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+        unsafe fn(
+            *mut VirtualAddressSpace,
+            usize,
+            usize,
+            usize,
+            i32,
+            usize,
+            usize,
+        )
+            -> unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut VirtualAddressSpace, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut VirtualAddressSpace, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut VirtualAddressSpace, *const string) -> bool,
     pub free_subspace: unsafe fn(*mut VirtualAddressSpace, *mut VirtualAddressSubspace),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -168,11 +199,11 @@ pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpa
             set_random_seed: VirtualAddressSpace::set_random_seed,
             random_page_address: VirtualAddressSpace::random_page_address,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                VirtualAddressSpace::allocate_pages(p0, p1, p2, p3, PagePermissions::page_permissions(p4))
+                VirtualAddressSpace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
             },
             free_pages: VirtualAddressSpace::free_pages,
             set_page_permissions: |p0, p1, p2, p3| unsafe {
-                VirtualAddressSpace::set_page_permissions(p0, p1, p2, PagePermissions::page_permissions(p3))
+                VirtualAddressSpace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             allocate_guard_region: VirtualAddressSpace::allocate_guard_region,
             free_guard_region: VirtualAddressSpace::free_guard_region,
@@ -181,7 +212,7 @@ pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpa
                     p0,
                     p1,
                     p2,
-                    PagePermissions::page_permissions(p3),
+                    PagePermissions::from_raw(p3),
                     rt::same_bytes(p4),
                     p5,
                 )
@@ -195,13 +226,13 @@ pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpa
                     p1,
                     p2,
                     p3,
-                    PagePermissions::page_permissions(p4),
+                    PagePermissions::from_raw(p4),
                     rt::same_bytes(p5),
                     rt::same_bytes(p6),
                 )
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                VirtualAddressSpace::recommit_pages(p0, p1, p2, PagePermissions::page_permissions(p3))
+                VirtualAddressSpace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             discard_system_pages: VirtualAddressSpace::discard_system_pages,
             decommit_pages: VirtualAddressSpace::decommit_pages,
@@ -240,7 +271,7 @@ pub struct VirtualAddressSubspace {
     /// The name assigned to this virtual address space. Only used if set_name is
     /// called and completes successfully, meaning that the OS supports names for
     /// anonymous memory regions.
-    pub name: basic_string<i8>,
+    pub name: string,
 }
 
 impl VirtualAddressSubspace {
@@ -248,6 +279,7 @@ impl VirtualAddressSubspace {
     pub unsafe fn can_allocate_subspaces(this: *mut Self) -> bool { true }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualAddressSubspaceVtable {
@@ -265,14 +297,24 @@ pub struct VirtualAddressSubspaceVtable {
     pub active_memory_protection_key: unsafe fn(*mut VirtualAddressSubspace) -> optional<i32>,
     pub can_allocate_subspaces: unsafe fn(*mut VirtualAddressSubspace) -> bool,
     pub allocate_subspace:
-        unsafe fn(*mut VirtualAddressSubspace, usize, usize, usize, i32, usize, usize) -> UniquePtrVirtualAddressSpace,
+        unsafe fn(
+            *mut VirtualAddressSubspace,
+            usize,
+            usize,
+            usize,
+            i32,
+            usize,
+            usize,
+        )
+            -> unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>,
     pub recommit_pages: unsafe fn(*mut VirtualAddressSubspace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe fn(*mut VirtualAddressSubspace, usize, usize) -> bool,
     pub decommit_pages: unsafe fn(*mut VirtualAddressSubspace, usize, usize) -> bool,
-    pub set_name: unsafe fn(*mut VirtualAddressSubspace, *const basic_string<i8>) -> bool,
+    pub set_name: unsafe fn(*mut VirtualAddressSubspace, *const string) -> bool,
     pub free_subspace: unsafe fn(*mut VirtualAddressSubspace, *mut VirtualAddressSubspace),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSubspaceVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -286,11 +328,11 @@ pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddress
             set_random_seed: VirtualAddressSubspace::set_random_seed,
             random_page_address: VirtualAddressSubspace::random_page_address,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                VirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::page_permissions(p4))
+                VirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
             },
             free_pages: VirtualAddressSubspace::free_pages,
             set_page_permissions: |p0, p1, p2, p3| unsafe {
-                VirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::page_permissions(p3))
+                VirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             allocate_guard_region: VirtualAddressSubspace::allocate_guard_region,
             free_guard_region: VirtualAddressSubspace::free_guard_region,
@@ -299,7 +341,7 @@ pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddress
                     p0,
                     p1,
                     p2,
-                    PagePermissions::page_permissions(p3),
+                    PagePermissions::from_raw(p3),
                     rt::same_bytes(p4),
                     p5,
                 )
@@ -313,13 +355,13 @@ pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddress
                     p1,
                     p2,
                     p3,
-                    PagePermissions::page_permissions(p4),
+                    PagePermissions::from_raw(p4),
                     rt::same_bytes(p5),
                     rt::same_bytes(p6),
                 )
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                VirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::page_permissions(p3))
+                VirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
             },
             discard_system_pages: VirtualAddressSubspace::discard_system_pages,
             decommit_pages: VirtualAddressSubspace::decommit_pages,
@@ -342,28 +384,10 @@ pub unsafe fn to_memory_permission(permissions: PagePermissions) -> MemoryPermis
     }
 }
 
-pub unsafe fn is_valid_mapping_name(name: *const basic_string<i8>) -> bool {
-    all_of_wrap_iter::<i8, IsValidMappingNameClosure>(
-        <basic_string<i8>>::begin_const(name),
-        <basic_string<i8>>::end_const(name),
-        IsValidMappingNameClosure { _empty: 0 },
-    )
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IsValidMappingNameClosure {
-    pub _empty: u8,
-}
-
-impl IsValidMappingNameClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, c: i8) -> bool { isalnum(c as u8 as i32) != 0 || c as u8 == b'-' }
-}
-
-impl Call<i8, bool, 0, (), 0> for IsValidMappingNameClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, c: i8) -> bool { IsValidMappingNameClosure::call(this, c) }
+pub unsafe fn is_valid_mapping_name(name: *const string) -> bool {
+    all_of_str_wrap_iter_2(string::begin(name), string::end(name), |c: i8| {
+        isalnum(c as u8 as i32) != 0 || c as u8 == b'-'
+    })
 }
 
 impl VirtualAddressSpace {
@@ -380,14 +404,11 @@ impl VirtualAddressSpace {
             &raw const made as *const u8,
             offset_of!(VirtualAddressSpaceBase, base.max_page_permissions) + size_of::<PagePermissions>(),
         );
-        (*this).base.base.vptr = &raw const VIRTUAL_ADDRESS_SPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(VIRTUAL_ADDRESS_SPACE_VTABLE);
     }
 }
 
-impl Construct for VirtualAddressSpace {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { VirtualAddressSpace::construct(this) }
-}
+rt::forward!(VirtualAddressSpace as Construct: construct(this: *mut Self) = Self::construct);
 
 impl VirtualAddressSpace {
     pub unsafe fn set_random_seed(this: *mut Self, seed: isize) { OS::set_random_mmap_seed(seed); }
@@ -406,7 +427,7 @@ impl VirtualAddressSpace {
             size,
             alignment,
             to_memory_permission(permissions),
-            optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT),
+            PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         ) as usize
     }
 
@@ -430,7 +451,7 @@ impl VirtualAddressSpace {
             size,
             v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*this).base.base),
             MemoryPermission::NoAccess,
-            optional::<SharedMemoryHandle>::from_nullopt_t(NULLOPT),
+            PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         );
         if !result.is_null() && result != hint {
             OS::free(result, size);
@@ -467,8 +488,8 @@ impl VirtualAddressSpace {
         alignment: usize,
         max_page_permissions: PagePermissions,
         key: optional<i32>,
-        handle: optional<SharedMemoryHandle>,
-    ) -> UniquePtrVirtualAddressSpace {
+        handle: PlatformSharedMemoryHandle,
+    ) -> unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>> {
         let mut reservation = OS::create_address_space_reservation(
             hint as *mut rt::c_void,
             size,
@@ -476,8 +497,8 @@ impl VirtualAddressSpace {
             to_memory_permission(max_page_permissions),
             handle,
         );
-        if !OptionalStorageBaseAddressSpaceReservation::has_value_3(&raw const reservation.base.base.base.base.base) {
-            return UniquePtrVirtualAddressSpace::new();
+        if !__optional_storage_base::<AddressSpaceReservation, OptionalDestructBaseTrue<AddressSpaceReservation>>::has_value_2(&raw const reservation.base.base.base.base.base) {
+            return unique_ptr::new();
         }
         let p = rt::operator_new(size_of::<VirtualAddressSubspace>()) as *mut VirtualAddressSubspace;
         VirtualAddressSubspace::construct(
@@ -487,7 +508,7 @@ impl VirtualAddressSpace {
             max_page_permissions,
             key,
         );
-        UniquePtrVirtualAddressSpace::with_p(p as *mut v8_platform::VirtualAddressSpace)
+        unique_ptr::with_p(p as *mut v8_platform::VirtualAddressSpace)
     }
 
     pub unsafe fn active_memory_protection_key(this: *mut Self) -> optional<i32> {
@@ -528,7 +549,7 @@ impl VirtualAddressSubspace {
             reservation.size(),
             max_page_permissions,
         );
-        (*this).base.base.vptr = &raw const VIRTUAL_ADDRESS_SUBSPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(VIRTUAL_ADDRESS_SUBSPACE_VTABLE);
         (*this).reservation = reservation;
         Mutex::construct(&raw mut (*this).mutex);
         RegionAllocator::construct(
@@ -542,7 +563,7 @@ impl VirtualAddressSubspace {
         RandomNumberGenerator::construct(&raw mut (*this).rng);
         (*this).parent_space = parent_space;
         (*this).pkey = key;
-        <basic_string<i8>>::construct(&raw mut (*this).name);
+        (*this).name = string::new();
         if (*this).pkey.to_bool() {
             // Here we assume that the initial page permissions are NoAccess, which is
             // currently always the case.
@@ -562,28 +583,25 @@ impl VirtualAddressSubspace {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const VIRTUAL_ADDRESS_SUBSPACE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(VIRTUAL_ADDRESS_SUBSPACE_VTABLE);
         // TODO(chromium:1218005) here or in the RegionAllocator destructor we should
         // assert that all allocations have been freed. Otherwise we may end up
         // leaking memory on Windows because VirtualFree(subspace_base, 0) will then
         // only free the first allocation in the subspace, not the entire subspace.
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceBaseVtable)).free_subspace)(
-            (*this).parent_space,
-            this,
-        );
-        <basic_string<i8>>::destroy(&raw mut (*this).name);
+        VirtualAddressSpaceBase::free_subspace((*this).parent_space, this);
+        string::destroy(&raw mut (*this).name);
         RegionAllocator::destroy(&raw mut (*this).region_allocator);
         Mutex::destroy(&raw mut (*this).mutex);
         VirtualAddressSpaceBase::destroy(this as *mut VirtualAddressSpaceBase);
     }
 
     pub unsafe fn set_random_seed(this: *mut Self, seed: isize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         RandomNumberGenerator::set_seed(&raw mut (*this).rng, seed);
     }
 
     pub unsafe fn random_page_address(this: *mut Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Note: the random numbers generated here aren't uniformly distributed if the
         // size isn't a power of two.
         let addr = v8_platform::VirtualAddressSpace::base(this as *const v8_platform::VirtualAddressSpace)
@@ -605,7 +623,7 @@ impl VirtualAddressSubspace {
         alignment: usize,
         permissions: PagePermissions,
     ) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address = RegionAllocator::allocate_region_usize(&raw mut (*this).region_allocator, hint, size, alignment);
         if address == RegionAllocator::ALLOCATION_FAILURE {
             return NULL_ADDRESS;
@@ -632,7 +650,7 @@ impl VirtualAddressSubspace {
     }
 
     pub unsafe fn free_pages(this: *mut Self, address: usize, size: usize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // The order here is important: on Windows, the allocation first has to be
         // freed to a placeholder before the placeholder can be merged (during the
         // merge_callback) with any surrounding placeholder mappings.
@@ -650,15 +668,11 @@ impl VirtualAddressSubspace {
             ),
             c"size == region_allocator_.FreeRegion(address)"
         );
-        if !<basic_string<i8>>::empty(&raw const (*this).name) {
+        if !string::empty(&raw const (*this).name) {
             // Freeing pages (via MAP_FIXED) resets the name of the mapping.
             // So we need to set it again here.
             check!(
-                OS::set_memory_region_name(
-                    address as *mut rt::c_void,
-                    size,
-                    <basic_string<i8>>::c_str(&raw const (*this).name)
-                ),
+                OS::set_memory_region_name(address as *mut rt::c_void, size, string::c_str(&raw const (*this).name)),
                 c"OS::SetMemoryRegionName(reinterpret_cast<void*>(address), size, name_.c_str())"
             );
         }
@@ -688,14 +702,14 @@ impl VirtualAddressSubspace {
     }
 
     pub unsafe fn allocate_guard_region(this: *mut Self, address: usize, size: usize) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // It is guaranteed that reserved address space is inaccessible, so we just
         // need to mark the region as in-use in the region allocator.
         RegionAllocator::allocate_region_at(&raw mut (*this).region_allocator, address, size, RegionState::Allocated)
     }
 
     pub unsafe fn free_guard_region(this: *mut Self, address: usize, size: usize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check_eq_3!(
             size,
             RegionAllocator::free_region(
@@ -715,7 +729,7 @@ impl VirtualAddressSubspace {
         handle: SharedMemoryHandle,
         offset: usize,
     ) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address = RegionAllocator::allocate_region_usize(
             &raw mut (*this).region_allocator,
             hint,
@@ -748,7 +762,7 @@ impl VirtualAddressSubspace {
     }
 
     pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // The order here is important: on Windows, the allocation first has to be
         // freed to a placeholder before the placeholder can be merged (during the
         // merge_callback) with any surrounding placeholder mappings.
@@ -765,15 +779,11 @@ impl VirtualAddressSubspace {
             ),
             c"size == region_allocator_.FreeRegion(address)"
         );
-        if !<basic_string<i8>>::empty(&raw const (*this).name) {
+        if !string::empty(&raw const (*this).name) {
             // Freeing pages (via MAP_FIXED) resets the name of the mapping.
             // So we need to set it again here.
             check!(
-                OS::set_memory_region_name(
-                    address as *mut rt::c_void,
-                    size,
-                    <basic_string<i8>>::c_str(&raw const (*this).name)
-                ),
+                OS::set_memory_region_name(address as *mut rt::c_void, size, string::c_str(&raw const (*this).name)),
                 c"OS::SetMemoryRegionName(reinterpret_cast<void*>(address), size, name_.c_str())"
             );
         }
@@ -786,8 +796,8 @@ impl VirtualAddressSubspace {
         alignment: usize,
         max_page_permissions: PagePermissions,
         key: optional<i32>,
-        handle: optional<SharedMemoryHandle>,
-    ) -> UniquePtrVirtualAddressSpace {
+        handle: PlatformSharedMemoryHandle,
+    ) -> unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>> {
         // File backed mapping isn't supported for subspaces.
         // We don't allow subspaces with different keys as that could be unexpected.
         // If we ever want to support this, we should probably require specifying
@@ -798,10 +808,10 @@ impl VirtualAddressSubspace {
             v8_fatal,
             c"pkey_ implies pkey_ == key"
         );
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address = RegionAllocator::allocate_region_usize(&raw mut (*this).region_allocator, hint, size, alignment);
         if address == RegionAllocator::ALLOCATION_FAILURE {
-            return UniquePtrVirtualAddressSpace::new();
+            return unique_ptr::new();
         }
         let mut reservation = AddressSpaceReservation::create_sub_reservation(
             &raw mut (*this).reservation,
@@ -809,17 +819,9 @@ impl VirtualAddressSubspace {
             size,
             to_memory_permission(max_page_permissions),
         );
-        if !OptionalStorageBaseAddressSpaceReservation::has_value_3(&raw const reservation.base.base.base.base.base) {
-            check_eq_3!(
-                size,
-                RegionAllocator::free_region(
-                    &raw mut (*this).region_allocator,
-                    address,
-                    std::ptr::null_mut::<AddressRegion>()
-                ),
-                c"size == region_allocator_.FreeRegion(address)"
-            );
-            return UniquePtrVirtualAddressSpace::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+        if !__optional_storage_base::<AddressSpaceReservation, OptionalDestructBaseTrue<AddressSpaceReservation>>::has_value_2(&raw const reservation.base.base.base.base.base) {
+            check_eq_3!(size, RegionAllocator::free_region(&raw mut (*this).region_allocator, address, std::ptr::null_mut::<AddressRegion>()), c"size == region_allocator_.FreeRegion(address)");
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(
@@ -829,7 +831,7 @@ impl VirtualAddressSubspace {
             max_page_permissions,
             key,
         );
-        UniquePtrVirtualAddressSpace::with_p(p as *mut v8_platform::VirtualAddressSpace)
+        unique_ptr::with_p(p as *mut v8_platform::VirtualAddressSpace)
     }
 
     pub unsafe fn active_memory_protection_key(this: *mut Self) -> optional<i32> { (*this).pkey }
@@ -850,15 +852,11 @@ impl VirtualAddressSubspace {
     pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
         let success =
             AddressSpaceReservation::decommit_pages(&raw mut (*this).reservation, address as *mut rt::c_void, size);
-        if success && !<basic_string<i8>>::empty(&raw const (*this).name) {
+        if success && !string::empty(&raw const (*this).name) {
             // Decommitting pages (via MAP_FIXED) resets the name of the mapping.
             // So we need to set it again here.
             check!(
-                OS::set_memory_region_name(
-                    address as *mut rt::c_void,
-                    size,
-                    <basic_string<i8>>::c_str(&raw const (*this).name)
-                ),
+                OS::set_memory_region_name(address as *mut rt::c_void, size, string::c_str(&raw const (*this).name)),
                 c"OS::SetMemoryRegionName(reinterpret_cast<void*>(address), size, name_.c_str())"
             );
         }
@@ -876,7 +874,7 @@ impl VirtualAddressSubspace {
     }
 
     pub unsafe fn free_subspace(this: *mut Self, subspace: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let reservation = (*subspace).reservation;
         let base = reservation.base() as usize;
         check_eq_3!(
@@ -894,12 +892,18 @@ impl VirtualAddressSubspace {
         );
     }
 
-    pub unsafe fn set_name(this: *mut Self, name: *const basic_string<i8>) -> bool {
+    pub unsafe fn set_name(this: *mut Self, name: *const string) -> bool {
         check!(is_valid_mapping_name(name), c"IsValidMappingName(name)");
-        if AddressSpaceReservation::set_name(&raw mut (*this).reservation, <basic_string<i8>>::c_str(name)) {
-            <basic_string<i8>>::assign_str_str_2(&raw mut (*this).name, name);
+        if AddressSpaceReservation::set_name(&raw mut (*this).reservation, string::c_str(name)) {
+            string::assign_str_str_2(&raw mut (*this).name, name);
             return true;
         }
         false
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/virtual_address_space.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -5,11 +5,11 @@
 // From src/objects/metagen.cc
 
 use crate::imports::cerr;
-use crate::lib::fstream::basic_ofstream;
+use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{print_str, shl_2};
-use crate::lib::string::{CharTraitsI8, add_str_string, basic_string};
+use crate::lib::ostream::{print_str, shl_4};
+use crate::lib::string::{CharTraitsI8, add_copy_copy_str, string};
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
 use crate::src::objects::abstract_code::AbstractCode;
@@ -395,48 +395,45 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output folder>\n".as_ptr());
         return 1;
     }
-    rt::object!(
-        basic_string<i8>,
-        folder = <basic_string<i8>>::construct_with_s(*argv.add(1), rt::zeroed!(allocator<i8>))
-    );
+    rt::scoped!(string, folder = string::with_s(*argv.add(1), rt::zeroed!(allocator<i8>)));
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_ofstream);
-        basic_ofstream::construct_with_s_string(
+        rt::temp!(t, string);
+        rt::temp!(t_2, ofstream);
+        ofstream::construct_with_s_string(
             t_2.p(),
             {
-                add_str_string(t.p(), folder, c"/layouts.json".as_ptr());
+                add_copy_copy_str(t.p(), &raw const folder, c"/layouts.json".as_ptr());
                 t.live()
             },
             ios_base::OUT,
         );
-        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_layouts());
+        shl_4::<ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_layouts());
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_ofstream);
-        basic_ofstream::construct_with_s_string(
+        rt::temp!(t, string);
+        rt::temp!(t_2, ofstream);
+        ofstream::construct_with_s_string(
             t_2.p(),
             {
-                add_str_string(t.p(), folder, c"/instance-types.h".as_ptr());
+                add_copy_copy_str(t.p(), &raw const folder, c"/instance-types.h".as_ptr());
                 t.live()
             },
             ios_base::OUT,
         );
-        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types());
+        shl_4::<ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types());
     }
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_ofstream);
-        basic_ofstream::construct_with_s_string(
+        rt::temp!(t, string);
+        rt::temp!(t_2, ofstream);
+        ofstream::construct_with_s_string(
             t_2.p(),
             {
-                add_str_string(t.p(), folder, c"/instance_types_of_classes.rs".as_ptr());
+                add_copy_copy_str(t.p(), &raw const folder, c"/instance_types_of_classes.rs".as_ptr());
                 t.live()
             },
             ios_base::OUT,
         );
-        shl_2::<basic_ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types_in_rust());
+        shl_4::<ofstream, *const i8, CharTraitsI8>(t_2.live(), heap_object_instance_types_in_rust());
     }
     0
 }

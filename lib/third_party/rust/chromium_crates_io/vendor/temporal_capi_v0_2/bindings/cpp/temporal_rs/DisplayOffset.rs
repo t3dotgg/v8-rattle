@@ -1,7 +1,7 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayOffset.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/DisplayOffset.hpp
 
-use crate::experimental::redline::fast::scope::New;
-use crate::src::handles::maybe_handles;
+use crate::include::v8_maybe::New;
+use crate::lib::optional::NewWithNullMaybeType;
 
 pub type CapiDisplayOffset = u32;
 pub const DISPLAY_OFFSET_AUTO: CapiDisplayOffset = 0;
@@ -26,15 +26,8 @@ impl DisplayOffset {
     pub unsafe fn from_display_offset_value(v: DisplayOffsetValue) -> Self { Self { value: v } }
 }
 
-impl New for DisplayOffset {
-    #[inline(always)]
-    unsafe fn new() -> Self { DisplayOffset::new() }
-}
-
-impl maybe_handles::New<DisplayOffsetValue> for DisplayOffset {
-    #[inline(always)]
-    unsafe fn new(v: DisplayOffsetValue) -> Self { DisplayOffset::from_display_offset_value(v) }
-}
+rt::forward!(DisplayOffset as New: new() -> Self = Self::new);
+rt::forward!(DisplayOffset as NewWithNullMaybeType<DisplayOffsetValue>: new(v: DisplayOffsetValue) -> Self = Self::from_display_offset_value);
 
 impl DisplayOffset {
     #[inline]

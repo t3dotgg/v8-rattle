@@ -4,7 +4,9 @@
 //
 // From src/heap/marking-progress-tracker.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBaseUsize, AtomicUsize, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{
+    AtomicBaseTrue, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
+};
 use crate::src::common::globals::MAX_REGULAR_HEAP_OBJECT_SIZE;
 
 /// The MarkingProgressTracker allows for keeping track of the bytes processed of
@@ -24,19 +26,21 @@ use crate::src::common::globals::MAX_REGULAR_HEAP_OBJECT_SIZE;
 #[derive(Clone, Copy)]
 pub struct MarkingProgressTracker {
     pub overall_chunks: usize,
-    pub current_chunk: AtomicUsize,
+    pub current_chunk: atomic<usize, AtomicBaseTrue<usize>>,
 }
 
 impl MarkingProgressTracker {
     #[inline]
-    pub unsafe fn new() -> Self { Self { overall_chunks: 0, current_chunk: AtomicUsize::new() } }
+    pub unsafe fn new() -> Self {
+        Self { overall_chunks: 0, current_chunk: atomic::<usize, AtomicBaseTrue<usize>>::new() }
+    }
 
     pub const CHUNK_SIZE: usize = MAX_REGULAR_HEAP_OBJECT_SIZE as usize;
 
     #[inline]
     pub unsafe fn enable(this: *mut Self, size: usize) {
         (*this).overall_chunks = size.wrapping_add(Self::CHUNK_SIZE).wrapping_sub(1) / Self::CHUNK_SIZE;
-        AtomicUsize::assign(&raw mut (*this).current_chunk, 0);
+        atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).current_chunk, 0);
     }
 
     #[inline]
@@ -55,12 +59,15 @@ impl MarkingProgressTracker {
     #[inline]
     pub unsafe fn reset_if_enabled(this: *mut Self) {
         if Self::is_enabled(this) {
-            AtomicUsize::assign(&raw mut (*this).current_chunk, 0);
+            atomic::<usize, AtomicBaseTrue<usize>>::assign(&raw mut (*this).current_chunk, 0);
         }
     }
 
     #[inline]
     pub unsafe fn get_current_chunk_for_testing(this: *const Self) -> usize {
-        AtomicBaseUsize::load(&raw const (*this).current_chunk.base.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load(
+            &raw const (*this).current_chunk.base.base,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 }

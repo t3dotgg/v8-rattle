@@ -15,7 +15,7 @@ impl List<TestChunk> {
             if it == element {
                 return true;
             }
-            it = (*TestChunk::list_node_const(it)).next_const();
+            it = (*TestChunk::list_node(it)).next();
         }
         false
     }

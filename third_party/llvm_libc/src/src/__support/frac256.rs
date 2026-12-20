@@ -44,8 +44,8 @@ impl Frac256 {
         {
             rt::local!(v, Frac128);
             t = [
-                *array::<4>::index_const(&raw const (*this).base.val, 2),
-                *array::<4>::index_const(&raw const (*this).base.val, 3),
+                *array::<4>::index(&raw const (*this).base.val, 2),
+                *array::<4>::index(&raw const (*this).base.val, 3),
             ];
             Frac128::construct_from_usize(v, &raw const t);
             *v
@@ -55,7 +55,7 @@ impl Frac256 {
     /// Convert Frac256 number to Frac64 with truncation.
     #[inline]
     pub unsafe fn to_frac64(this: *const Self) -> Frac64 {
-        rt::local!(v = Frac64::construct(*array::<4>::index_const(&raw const (*this).base.val, 3)));
+        rt::local!(v = Frac64::construct(*array::<4>::index(&raw const (*this).base.val, 3)));
         *v
     }
 
@@ -67,7 +67,7 @@ impl Frac256 {
 
     #[inline]
     pub unsafe fn sub(this: *const Self, other: *const Self) -> Self {
-        let r = BigInt::<256, 4>::sub_move(&{ (*this).base }, &mut { (*other).base });
+        let r = BigInt::<256, 4>::sub(&{ (*this).base }, &mut { (*other).base });
         Self::new(&raw const r.val)
     }
 

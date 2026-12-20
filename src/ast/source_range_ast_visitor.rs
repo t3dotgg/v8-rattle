@@ -10,9 +10,7 @@ use crate::src::ast::ast::{
     AstNode, Block, CaseClause, Expression, FunctionLiteral, ReturnStatement, Statement, SwitchStatement,
     TryCatchStatement, TryFinallyStatement,
 };
-use crate::src::ast::ast_source_ranges::{
-    AstNodeSourceRanges, AstNodeSourceRangesVtable, SourceRange, SourceRangeKind, SourceRangeMap,
-};
+use crate::src::ast::ast_source_ranges::{AstNodeSourceRanges, SourceRangeKind, SourceRangeMap};
 use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor;
 use crate::src::base::logging::check;
 use crate::src::zone::zone::ZoneObject;
@@ -67,10 +65,7 @@ impl SourceRangeAstVisitor {
         let enclosing_source_ranges = SourceRangeMap::find((*this).source_range_map, stmt as *mut ZoneObject);
         if !enclosing_source_ranges.is_null() {
             check!(
-                ((**(enclosing_source_ranges as *const *const AstNodeSourceRangesVtable)).has_range)(
-                    enclosing_source_ranges,
-                    SourceRangeKind::Continuation as i32
-                ),
+                AstNodeSourceRanges::has_range(enclosing_source_ranges, SourceRangeKind::Continuation),
                 c"enclosingSourceRanges->HasRange(SourceRangeKind::kContinuation)"
             );
             Self::maybe_remove_last_continuation_range(this, stmts);
@@ -80,7 +75,8 @@ impl SourceRangeAstVisitor {
     pub unsafe fn visit_switch_statement(this: *mut Self, stmt: *mut SwitchStatement) {
         AstTraversalVisitor::<Self>::visit_switch_statement(this as *mut AstTraversalVisitor<Self>, stmt);
         let clauses = SwitchStatement::cases(stmt);
-        for clause in rt::values(ZoneList::<*mut CaseClause>::begin(clauses), ZoneList::<*mut CaseClause>::end(clauses))
+        for clause in
+            rt::values(ZoneList::<*mut CaseClause>::begin_mut(clauses), ZoneList::<*mut CaseClause>::end_mut(clauses))
         {
             Self::maybe_remove_last_continuation_range(this, CaseClause::statements(clause));
         }
@@ -108,26 +104,20 @@ impl SourceRangeAstVisitor {
         if range.is_null() {
             return true;
         }
-        if !((**(range as *const *const AstNodeSourceRangesVtable)).has_range)(
-            range,
-            SourceRangeKind::Continuation as i32,
-        ) {
+        if !AstNodeSourceRanges::has_range(range, SourceRangeKind::Continuation) {
             return true;
         }
         // Called in pre-order. In case of conflicting continuation ranges, only the
         // outermost range may survive.
 
-        let mut continuation: SourceRange = ((**(range as *const *const AstNodeSourceRangesVtable)).get_range)(
-            range,
-            SourceRangeKind::Continuation as i32,
-        );
+        let mut continuation = AstNodeSourceRanges::get_range(range, SourceRangeKind::Continuation);
         if ne_hash_const_iterator::<i32, i32>(
-            UnorderedSetI32EqualTo::find(&raw mut (*this).continuation_positions, &raw const continuation.start),
-            UnorderedSetI32EqualTo::end(&raw mut (*this).continuation_positions),
+            UnorderedSetI32EqualTo::find_mut(&raw mut (*this).continuation_positions, &raw const continuation.start),
+            UnorderedSetI32EqualTo::end_mut(&raw mut (*this).continuation_positions),
         ) {
-            ((**(range as *const *const AstNodeSourceRangesVtable)).remove_continuation_range)(range);
+            AstNodeSourceRanges::dyn_remove_continuation_range(range);
         } else {
-            UnorderedSetI32EqualTo::emplace::<*mut i32>(
+            UnorderedSetI32EqualTo::emplace::<*mut i32, i32>(
                 &raw mut (*this).continuation_positions,
                 &raw mut continuation.start,
             );
@@ -151,11 +141,8 @@ impl SourceRangeAstVisitor {
         if last_range.is_null() {
             return;
         }
-        if ((**(last_range as *const *const AstNodeSourceRangesVtable)).has_range)(
-            last_range,
-            SourceRangeKind::Continuation as i32,
-        ) {
-            ((**(last_range as *const *const AstNodeSourceRangesVtable)).remove_continuation_range)(last_range);
+        if AstNodeSourceRanges::has_range(last_range, SourceRangeKind::Continuation) {
+            AstNodeSourceRanges::dyn_remove_continuation_range(last_range);
         }
     }
 

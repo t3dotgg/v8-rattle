@@ -4,31 +4,29 @@
 //
 // From src/common/globals.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_internal::{
     API_TAGGED_SIZE, GARBAGE_COLLECTION_REASON_MAX_VALUE, GB, HEAP_OBJECT_TAG, Internals, KB, MB,
     PTR_COMPR_CAGE_BASE_ALIGNMENT, SMI_SHIFT_SIZE, SMI_TAG_SIZE, SMI_VALUE_SIZE,
     WASM_CODE_POINTER_TABLE_RESERVATION_SIZE,
 };
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::opaque::{AdaptArgumentsTag, GCEpochTag, JSDispatchHandleAliasTag, SharedFlagTag};
+use crate::include::v8_maybe::New;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::flags;
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::Flags;
-use crate::src::base::hashing::HashValue;
+use crate::src::base::flags::IsolateMarkingFlags;
+use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::double::uint64_to_double;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::MixingHashState;
+use crate::src::compiler::operator::PrintOpcode;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValue, MixingHashState};
 #[cfg(feature = "v8")]
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_32, BIT_FIELD_SHIFT_52, BitFieldU32_0_32, BitFieldU32_32, BitFieldU32_52,
-};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_32, BIT_FIELD_SHIFT_52, BitField};
 #[cfg(feature = "v8")]
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 #[cfg(feature = "v8")]
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::enum_set::EnumSet;
+#[cfg(feature = "v8")]
+use crate::src::base::strong_alias::{AdaptArguments, GCEpoch, JSDispatchHandle, SharedFlag};
 #[cfg(feature = "v8")]
 use crate::src::copies::common::globals::absl_hash_value;
 
@@ -199,12 +197,10 @@ pub const TAGGED_SIZE_LOG2: i32 = 2;
 pub static POINTER_TABLE_ADDRESS_SPACE_NAME: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
 
 #[cfg(feature = "v8")]
-pub const NULL_JS_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
-    StrongAlias::<JSDispatchHandleAliasTag, u32> { value: 0, _of: std::marker::PhantomData };
+pub const NULL_JS_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static NULL_JS_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
-    rt::Const::new(NULL_JS_DISPATCH_HANDLE);
+pub static NULL_JS_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> = rt::Const::new(NULL_JS_DISPATCH_HANDLE);
 
 pub const JS_DISPATCH_TABLE_ENTRY_SIZE: i32 = 32;
 
@@ -257,7 +253,7 @@ pub const TRUSTED_POINTER_SIZE: i32 = size_of::<u32>() as i32;
 pub const PROTECTED_POINTER_SIZE: i32 = TAGGED_SIZE;
 
 #[cfg(feature = "v8")]
-pub const JS_DISPATCH_HANDLE_SIZE: i32 = size_of::<StrongAlias<JSDispatchHandleAliasTag, u32>>() as i32;
+pub const JS_DISPATCH_HANDLE_SIZE: i32 = size_of::<JSDispatchHandle>() as i32;
 
 /// Dispatch handle constant used as a placeholder. This is currently used by
 /// compilers when generating JS calls. In that case, the actual dispatch handle
@@ -268,26 +264,21 @@ pub const JS_DISPATCH_HANDLE_SIZE: i32 = size_of::<StrongAlias<JSDispatchHandleA
 /// dispatch handle directly. We just need to be sure that no GC can happen
 /// between the load of the dispatch handle and the use.
 #[cfg(feature = "v8")]
-pub const PLACEHOLDER_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
-    StrongAlias::<JSDispatchHandleAliasTag, u32> { value: 0, _of: std::marker::PhantomData };
+pub const PLACEHOLDER_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static PLACEHOLDER_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
+pub static PLACEHOLDER_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> =
     rt::Const::new(PLACEHOLDER_DISPATCH_HANDLE);
 
 /// Dispatch handle constant that can be used for direct calls when it is known
 /// that the callee doesn't use the dispatch handle. This is for example the
 /// case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
-pub const INVALID_DISPATCH_HANDLE: StrongAlias<JSDispatchHandleAliasTag, u32> =
-    StrongAlias::<JSDispatchHandleAliasTag, u32> {
-        value: 0xffffffff << JS_DISPATCH_HANDLE_SHIFT,
-        _of: std::marker::PhantomData,
-    };
+pub const INVALID_DISPATCH_HANDLE: JSDispatchHandle =
+    JSDispatchHandle { value: 0xffffffff << JS_DISPATCH_HANDLE_SHIFT, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub static INVALID_DISPATCH_HANDLE_STATIC: rt::Const<StrongAlias<JSDispatchHandleAliasTag, u32>> =
-    rt::Const::new(INVALID_DISPATCH_HANDLE);
+pub static INVALID_DISPATCH_HANDLE_STATIC: rt::Const<JSDispatchHandle> = rt::Const::new(INVALID_DISPATCH_HANDLE);
 
 pub const EMBEDDER_DATA_SLOT_SIZE: i32 = 2 * TAGGED_SIZE;
 
@@ -343,6 +334,18 @@ pub const CONTIGUOUS_READ_ONLY_RESERVATION_SIZE: usize = (16 * MB) as usize;
 
 const _: () = assert!(!PLATFORM_REQUIRES_CODE_RANGE || MINIMUM_CODE_RANGE_SIZE >= (64 * MB) as usize);
 
+// In this configuration we only allocate RO objects in the first
+// `CONTIGUOUS_READ_ONLY_RESERVATION_SIZE` of the shared data cage. We also create
+// red zones in all cages and reservations that can be used to allocate
+// `HeapObject`s. within this range, i.e., trusted cage and code range.
+//
+// We want the reservation size to be a power-of-2 to allow cheap containment
+// checks.
+const _: () = assert!(
+    CONTIGUOUS_READ_ONLY_RESERVATION_SIZE > 0
+        && (CONTIGUOUS_READ_ONLY_RESERVATION_SIZE & (CONTIGUOUS_READ_ONLY_RESERVATION_SIZE - 1)) == 0
+);
+
 /// The mask here can be used to check whether any Tagged<T> (cage doesn't matter
 /// here) is contained in RO space as follows:
 ///   ((address & CONTIGUOUS_READ_ONLY_SPACE_MASK) == 0) => "object in RO space"
@@ -360,8 +363,8 @@ pub const CONTIGUOUS_READ_ONLY_SPACE_MASK: usize =
 impl LanguageMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn language_mode(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Strict as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -380,10 +383,7 @@ pub const LANGUAGE_MODE_SIZE: usize = 2;
 #[inline]
 pub unsafe fn hash_value(mode: LanguageMode) -> usize { mode as usize }
 
-impl HashValue for LanguageMode {
-    #[inline(always)]
-    unsafe fn hash_value(mode: Self) -> usize { hash_value(mode) }
-}
+rt::forward!(LanguageMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value);
 
 #[inline]
 pub unsafe fn language_mode2_string(mode: LanguageMode) -> *const i8 {
@@ -394,14 +394,11 @@ pub unsafe fn language_mode2_string(mode: LanguageMode) -> *const i8 {
 }
 
 #[inline]
-pub unsafe fn print_language_mode(os: *mut basic_ostream, mode: LanguageMode) -> *mut basic_ostream {
+pub unsafe fn print_language_mode(os: *mut ostream, mode: LanguageMode) -> *mut ostream {
     print_str(os, language_mode2_string(mode))
 }
 
-impl PrintOpcode<LanguageMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, mode: LanguageMode) -> Self { print_language_mode(os, mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<LanguageMode>: print_opcode(os: Self, mode: LanguageMode) -> Self = print_language_mode);
 
 #[inline]
 pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { matches!(language_mode, LanguageMode::Sloppy) }
@@ -410,16 +407,14 @@ pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { matches!(language
 pub unsafe fn is_strict(language_mode: LanguageMode) -> bool { !matches!(language_mode, LanguageMode::Sloppy) }
 
 #[inline]
-pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode {
-    LanguageMode::language_mode(strict_bit as u8)
-}
+pub unsafe fn construct_language_mode(strict_bit: bool) -> LanguageMode { LanguageMode::from_raw(strict_bit as u8) }
 
 /// Return Strict if either of the language modes is Strict, or Sloppy
 /// otherwise.
 #[inline]
 pub unsafe fn stricter_language_mode(mode1: LanguageMode, mode2: LanguageMode) -> LanguageMode {
     const { assert!(LANGUAGE_MODE_SIZE == 2) };
-    LanguageMode::language_mode(((mode1 as i32 | mode2 as i32) != 0) as u8)
+    LanguageMode::from_raw(((mode1 as i32 | mode2 as i32) != 0) as u8)
 }
 
 /// A non-keyed store is of the form a.x = foo or a["x"] = foo whereas
@@ -434,8 +429,8 @@ pub enum StoreOrigin {
 impl TypeofMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn typeof_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Inside as i32 || number > Self::NotInside as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -452,8 +447,8 @@ pub enum TypeofMode {
 impl ContextMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn context_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::NoContextCells as i32 || number > Self::HasContextCells as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -470,8 +465,8 @@ pub enum ContextMode {
 impl SaveFPRegsMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn save_fp_regs_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Ignore as i32 || number > Self::Save as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -502,8 +497,8 @@ pub enum TrustedPointerMode {
 impl TrustedPointerMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn trusted_pointer_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Strong as i32 || number > Self::Custom as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -570,8 +565,8 @@ pub enum ExtendedMapKind {
 impl ExtendedMapKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn extended_map_kind(number: u8) -> Self {
-        if !matches!(number, 0) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::JSInterceptorMap as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -586,14 +581,11 @@ pub unsafe fn extended_map_kind_to_string(kind: ExtendedMapKind) -> *const i8 {
 }
 
 #[inline]
-pub unsafe fn print_extended_map_kind(os: *mut basic_ostream, kind: ExtendedMapKind) -> *mut basic_ostream {
+pub unsafe fn print_extended_map_kind(os: *mut ostream, kind: ExtendedMapKind) -> *mut ostream {
     print_str(os, extended_map_kind_to_string(kind))
 }
 
-impl PrintOpcode<ExtendedMapKind> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, kind: ExtendedMapKind) -> Self { print_extended_map_kind(os, kind) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ExtendedMapKind>: print_opcode(os: Self, kind: ExtendedMapKind) -> Self = print_extended_map_kind);
 
 /// This constant is used as an undefined value when passing source positions.
 pub const NO_SOURCE_POSITION: i32 = -1;
@@ -626,8 +618,8 @@ pub enum DeoptimizeKind {
 impl DeoptimizeKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn deoptimize_kind(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Lazy as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -641,8 +633,8 @@ pub const DEOPTIMIZE_KIND_COUNT: i32 = LAST_DEOPTIMIZE_KIND as i32 + 1;
 impl LookupHoistingMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn lookup_hoisting_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Normal as i32 || number > Self::LegacySloppy as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -661,6 +653,8 @@ const _: () = assert!(SMI_VALUE_SIZE <= 32, "Unsupported Smi tagging scheme");
 // Smi sign bit position must be 32-bit aligned so we can use sign extension
 // instructions on 64-bit architectures without additional shifts.
 const _: () = assert!((SMI_VALUE_SIZE + SMI_SHIFT_SIZE + SMI_TAG_SIZE) % 32 == 0, "Unsupported Smi tagging scheme");
+
+const _: () = assert!((SMI_VALUE_SIZE != 32) as i32 == (SMI_VALUE_SIZE == 31) as i32, "Unsupported Smi tagging scheme");
 
 /// Mask for the sign bit in a smi.
 pub const SMI_SIGN_MASK: isize = (1usize << (SMI_VALUE_SIZE + SMI_SHIFT_SIZE + SMI_TAG_SIZE - 1)) as isize;
@@ -751,8 +745,8 @@ pub enum ArgumentsType {
 impl ArgumentsType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn arguments_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Runtime as i32 || number > Self::JS as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -819,8 +813,8 @@ impl AllocationSpace {
 impl AllocationSpace {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_space(number: u32) -> Self {
-        if !matches!(number, 0..=12) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LAST_MUTABLE_SPACE as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -893,14 +887,11 @@ pub unsafe fn to_string(space: AllocationSpace) -> *const i8 {
 }
 
 #[inline]
-pub unsafe fn print_allocation_space(os: *mut basic_ostream, space: AllocationSpace) -> *mut basic_ostream {
+pub unsafe fn print_allocation_space(os: *mut ostream, space: AllocationSpace) -> *mut ostream {
     print_str(os, to_string(space))
 }
 
-impl PrintOpcode<AllocationSpace> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, space: AllocationSpace) -> Self { print_allocation_space(os, space) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AllocationSpace>: print_opcode(os: Self, space: AllocationSpace) -> Self = print_allocation_space);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -928,8 +919,8 @@ pub enum AllocationType {
 impl AllocationType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_type(number: u8) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Trusted as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -952,14 +943,11 @@ pub unsafe fn to_string_allocation_type(kind: AllocationType) -> *const i8 {
 }
 
 #[inline]
-pub unsafe fn print_allocation_type(os: *mut basic_ostream, type_: AllocationType) -> *mut basic_ostream {
+pub unsafe fn print_allocation_type(os: *mut ostream, type_: AllocationType) -> *mut ostream {
     print_str(os, to_string_allocation_type(type_))
 }
 
-impl PrintOpcode<AllocationType> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: AllocationType) -> Self { print_allocation_type(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AllocationType>: print_opcode(os: Self, type_: AllocationType) -> Self = print_allocation_type);
 
 pub type RequestedGCKind = u8;
 pub mod requested_gc_kind {
@@ -1098,8 +1086,8 @@ pub enum RecordYoungSlot {
 impl RecordYoungSlot {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn record_young_slot(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Yes as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1121,8 +1109,8 @@ pub enum AllocationAlignment {
 impl AllocationAlignment {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_alignment(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::DoubleUnaligned as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1130,14 +1118,13 @@ impl AllocationAlignment {
 }
 
 #[cfg(feature = "v8")]
-pub const INITIAL_GC_EPOCH: StrongAlias<GCEpochTag, u32> =
-    StrongAlias::<GCEpochTag, u32> { value: 0, _of: std::marker::PhantomData };
+pub const INITIAL_GC_EPOCH: GCEpoch = GCEpoch { value: 0, _of: std::marker::PhantomData };
 
 impl AccessMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn access_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::ATOMIC as i32 || number > Self::NON_ATOMIC as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1154,8 +1141,8 @@ pub enum AccessMode {
 impl TypedArrayAccessMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn typed_array_access_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Read as i32 || number > Self::Write as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1170,17 +1157,14 @@ pub enum TypedArrayAccessMode {
 }
 
 #[inline]
-pub unsafe fn print_typed_array_access_mode(os: *mut basic_ostream, mode: TypedArrayAccessMode) -> *mut basic_ostream {
+pub unsafe fn print_typed_array_access_mode(os: *mut ostream, mode: TypedArrayAccessMode) -> *mut ostream {
     match mode {
         TypedArrayAccessMode::Read => print_str(os, c"kRead".as_ptr()),
         TypedArrayAccessMode::Write => print_str(os, c"kWrite".as_ptr()),
     }
 }
 
-impl PrintOpcode<TypedArrayAccessMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, mode: TypedArrayAccessMode) -> Self { print_typed_array_access_mode(os, mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<TypedArrayAccessMode>: print_opcode(os: Self, mode: TypedArrayAccessMode) -> Self = print_typed_array_access_mode);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1192,8 +1176,8 @@ pub enum MinimumCapacity {
 impl GarbageCollector {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn garbage_collector(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::SCAVENGER as i32 || number > Self::MINOR_MARK_SWEEPER as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1255,24 +1239,24 @@ pub enum NewJSObjectType {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn is_baseline_code_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
-    mode.contains_2(CodeFlushMode::FlushBaselineCode)
+    mode.contains(CodeFlushMode::FlushBaselineCode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn is_byte_code_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
-    mode.contains_2(CodeFlushMode::FlushBytecode)
+    mode.contains(CodeFlushMode::FlushBytecode)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn is_force_flushing_enabled(mode: EnumSet<CodeFlushMode>) -> bool {
-    mode.contains_2(CodeFlushMode::ForceFlush)
+    mode.contains(CodeFlushMode::ForceFlush)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn is_flushing_disabled(mode: EnumSet<CodeFlushMode>) -> bool { mode.empty_2() }
+pub unsafe fn is_flushing_disabled(mode: EnumSet<CodeFlushMode>) -> bool { mode.empty() }
 
 /// Indicates whether a script should be parsed and compiled in REPL mode.
 #[repr(i32)]
@@ -1318,8 +1302,8 @@ pub enum ParseRestriction {
 impl ParseRestriction {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn parse_restriction(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::ONLY_SINGLE_FUNCTION_LITERAL as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1421,19 +1405,25 @@ impl IeeeDoubleLittleEndianArchType {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn man_low(mut self) -> u32 {
-        BitFieldU32_0_32::decode_usize_4::<{ BitFieldU32_0_32::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(*self.bits())
+        BitField::<u32, 0, 32, usize>::decode::<{ BitField::<u32, 0, 32, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+            *self.bits(),
+        )
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn man_high(mut self) -> u32 {
-        BitFieldU32_32::decode_usize_4::<{ BitFieldU32_32::MASK_U32 }, { BIT_FIELD_SHIFT_32 }>(*self.bits())
+        BitField::<u32, 32, 20, usize>::decode::<{ BitField::<u32, 32, 20, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_32 }>(
+            *self.bits(),
+        )
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn exp(mut self) -> u32 {
-        BitFieldU32_52::decode_usize_4::<{ BitFieldU32_52::MASK_U32 }, { BIT_FIELD_SHIFT_52 }>(*self.bits())
+        BitField::<u32, 52, 11, usize>::decode::<{ BitField::<u32, 52, 11, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_52 }>(
+            *self.bits(),
+        )
     }
 }
 
@@ -1490,14 +1480,14 @@ pub enum ConvertReceiverMode {
 }
 
 impl ConvertReceiverMode {
-    pub const Last: Self = Self::Any;
+    pub const LAST: Self = Self::Any;
 }
 
 impl ConvertReceiverMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn convert_receiver_mode(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LAST as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1511,13 +1501,10 @@ pub unsafe fn hash_value_convert_receiver_mode(mode: ConvertReceiverMode) -> usi
 }
 
 #[cfg(feature = "v8")]
-impl HashValue for ConvertReceiverMode {
-    #[inline(always)]
-    unsafe fn hash_value(mode: Self) -> usize { hash_value_convert_receiver_mode(mode) }
-}
+rt::forward!(ConvertReceiverMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value_convert_receiver_mode);
 
 #[inline]
-pub unsafe fn print_convert_receiver_mode(os: *mut basic_ostream, mode: ConvertReceiverMode) -> *mut basic_ostream {
+pub unsafe fn print_convert_receiver_mode(os: *mut ostream, mode: ConvertReceiverMode) -> *mut ostream {
     match mode {
         ConvertReceiverMode::NullOrUndefined => print_str(os, c"NULL_OR_UNDEFINED".as_ptr()),
         ConvertReceiverMode::NotNullOrUndefined => print_str(os, c"NOT_NULL_OR_UNDEFINED".as_ptr()),
@@ -1525,10 +1512,7 @@ pub unsafe fn print_convert_receiver_mode(os: *mut basic_ostream, mode: ConvertR
     }
 }
 
-impl PrintOpcode<ConvertReceiverMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, mode: ConvertReceiverMode) -> Self { print_convert_receiver_mode(os, mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ConvertReceiverMode>: print_opcode(os: Self, mode: ConvertReceiverMode) -> Self = print_convert_receiver_mode);
 
 /// Valid hints for the abstract operation ordinary_to_primitive,
 /// implemented according to ES6, section 7.1.1.
@@ -1561,8 +1545,8 @@ pub enum CreateArgumentsType {
 impl CreateArgumentsType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn create_arguments_type(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::RestParameter as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1576,13 +1560,10 @@ pub unsafe fn hash_value_create_arguments_type(type_: CreateArgumentsType) -> us
 }
 
 #[cfg(feature = "v8")]
-impl HashValue for CreateArgumentsType {
-    #[inline(always)]
-    unsafe fn hash_value(type_: Self) -> usize { hash_value_create_arguments_type(type_) }
-}
+rt::forward!(CreateArgumentsType as HashValueWithId: hash_value(type_: Self) -> usize = hash_value_create_arguments_type);
 
 #[inline]
-pub unsafe fn print_create_arguments_type(os: *mut basic_ostream, type_: CreateArgumentsType) -> *mut basic_ostream {
+pub unsafe fn print_create_arguments_type(os: *mut ostream, type_: CreateArgumentsType) -> *mut ostream {
     match type_ {
         CreateArgumentsType::MappedArguments => print_str(os, c"MAPPED_ARGUMENTS".as_ptr()),
         CreateArgumentsType::UnmappedArguments => print_str(os, c"UNMAPPED_ARGUMENTS".as_ptr()),
@@ -1590,10 +1571,7 @@ pub unsafe fn print_create_arguments_type(os: *mut basic_ostream, type_: CreateA
     }
 }
 
-impl PrintOpcode<CreateArgumentsType> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, type_: CreateArgumentsType) -> Self { print_create_arguments_type(os, type_) }
-}
+rt::forward!(*mut ostream as PrintOpcode<CreateArgumentsType>: print_opcode(os: Self, type_: CreateArgumentsType) -> Self = print_create_arguments_type);
 
 /// Threshold calculated using a microbenckmark.
 /// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
@@ -1630,8 +1608,8 @@ pub enum ScopeType {
 impl ScopeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn scope_type(number: u8) -> Self {
-        if !matches!(number, 0..=9) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::SHADOW_REALM_SCOPE as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1654,8 +1632,8 @@ impl AllocationSiteMode {
 impl AllocationSiteMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_site_mode(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::LAST_ALLOCATION_SITE_MODE as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1665,8 +1643,8 @@ impl AllocationSiteMode {
 impl AllocationSiteUpdateMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn allocation_site_update_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Update as i32 || number > Self::CheckOnly as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1780,16 +1758,16 @@ pub enum VariableMode {
 }
 
 impl VariableMode {
-    pub const FirstImmutableLexicalVariableMode: Self = Self::Const;
+    pub const FIRST_IMMUTABLE_LEXICAL_VARIABLE_MODE: Self = Self::Const;
 
-    pub const LastLexicalVariableMode: Self = Self::AwaitUsing;
+    pub const LAST_LEXICAL_VARIABLE_MODE: Self = Self::AwaitUsing;
 }
 
 impl VariableMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn variable_mode(number: u8) -> Self {
-        if !matches!(number, 0..=12) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::PrivateGetterAndSetter as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1819,8 +1797,8 @@ pub enum VariableKind {
 impl VariableKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn variable_kind(number: u8) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::SLOPPY_FUNCTION_NAME_VARIABLE as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1845,7 +1823,7 @@ pub unsafe fn is_private_accessor_variable_mode(mode: VariableMode) -> bool {
 }
 
 pub unsafe fn is_private_accessor_variable_mode_plain(p0: u8) -> bool {
-    is_private_accessor_variable_mode(VariableMode::variable_mode(p0))
+    is_private_accessor_variable_mode(VariableMode::from_raw(p0))
 }
 
 #[inline]
@@ -1854,7 +1832,7 @@ pub unsafe fn is_private_method_variable_mode(mode: VariableMode) -> bool {
 }
 
 pub unsafe fn is_private_method_variable_mode_plain(p0: u8) -> bool {
-    is_private_method_variable_mode(VariableMode::variable_mode(p0))
+    is_private_method_variable_mode(VariableMode::from_raw(p0))
 }
 
 #[inline]
@@ -1863,7 +1841,7 @@ pub unsafe fn is_private_method_or_accessor_variable_mode(mode: VariableMode) ->
 }
 
 pub unsafe fn is_private_method_or_accessor_variable_mode_plain(p0: u8) -> bool {
-    is_private_method_or_accessor_variable_mode(VariableMode::variable_mode(p0))
+    is_private_method_or_accessor_variable_mode(VariableMode::from_raw(p0))
 }
 
 #[inline]
@@ -1873,8 +1851,8 @@ pub unsafe fn is_serializable_variable_mode(mode: VariableMode) -> bool {
 
 #[inline]
 pub unsafe fn is_immutable_lexical_variable_mode(mode: VariableMode) -> bool {
-    mode as u8 >= VariableMode::FirstImmutableLexicalVariableMode as u8
-        && mode as u8 <= VariableMode::LastLexicalVariableMode as u8
+    mode as u8 >= VariableMode::FIRST_IMMUTABLE_LEXICAL_VARIABLE_MODE as u8
+        && mode as u8 <= VariableMode::LAST_LEXICAL_VARIABLE_MODE as u8
 }
 
 #[inline]
@@ -1886,7 +1864,7 @@ pub unsafe fn is_immutable_lexical_or_private_variable_mode(mode: VariableMode) 
 pub unsafe fn is_lexical_variable_mode(mode: VariableMode) -> bool {
     // Implies that mode >= VariableMode::Let.
     const { assert!(VariableMode::Let as i32 == 0) };
-    mode as u8 <= VariableMode::LastLexicalVariableMode as u8
+    mode as u8 <= VariableMode::LAST_LEXICAL_VARIABLE_MODE as u8
 }
 
 #[repr(u8)]
@@ -1926,14 +1904,14 @@ pub enum VariableLocation {
 }
 
 impl VariableLocation {
-    pub const LastVariableLocation: Self = Self::REPL_GLOBAL;
+    pub const LAST_VARIABLE_LOCATION: Self = Self::REPL_GLOBAL;
 }
 
 impl VariableLocation {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn variable_location(number: u8) -> Self {
-        if !matches!(number, 0..=6) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_VARIABLE_LOCATION as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1943,8 +1921,8 @@ impl VariableLocation {
 impl InitializationFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn initialization_flag(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::CreatedInitialized as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1961,8 +1939,8 @@ pub enum InitializationFlag {
 impl IsStaticFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn is_static_flag(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Static as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -1979,8 +1957,8 @@ pub enum IsStaticFlag {
 impl MaybeAssignedFlag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn maybe_assigned_flag(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::MaybeAssigned as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2044,9 +2022,9 @@ pub enum BinaryOperationFeedbackTypeIndex {
 }
 
 impl BinaryOperationFeedbackTypeIndex {
-    pub const FirstTypeIndex: Self = Self::None;
+    pub const FIRST_TYPE_INDEX: Self = Self::None;
 
-    pub const LastTypeIndex: Self = Self::Any;
+    pub const LAST_TYPE_INDEX: Self = Self::Any;
 }
 
 #[repr(C)]
@@ -2062,11 +2040,22 @@ pub struct BinaryOperationFeedbackFeedbackEncodeTable {
     pub lut: [u8; (BinaryOperationFeedbackType::Any as u32 + 1) as usize],
 }
 
+impl BinaryOperationFeedbackType {
+    // The one with this number, if there is one.
+    #[inline(always)]
+    pub const fn try_from_raw(number: u32) -> Option<Self> {
+        if !matches!(number, 0..=1 | 3 | 7 | 15 | 31..=32 | 96 | 128 | 256 | 384 | 511) {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+}
+
 impl BinaryOperationFeedbackTypeIndex {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_index(number: u8) -> Self {
-        if !matches!(number, 0..=11) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_TYPE_INDEX as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2074,7 +2063,7 @@ impl BinaryOperationFeedbackTypeIndex {
 }
 
 impl BinaryOperationFeedback {
-    pub const NUM_TYPE_INDICES: u32 = BinaryOperationFeedbackTypeIndex::LastTypeIndex as u32 + 1;
+    pub const NUM_TYPE_INDICES: u32 = BinaryOperationFeedbackTypeIndex::LAST_TYPE_INDEX as u32 + 1;
 
     /// round up to 2^x for better memory access
     pub const TRANSITION_MAP_STRIDE: u32 = 16;
@@ -2237,9 +2226,9 @@ pub enum CompareOperationFeedbackTypeIndex {
 }
 
 impl CompareOperationFeedbackTypeIndex {
-    pub const FirstTypeIndex: Self = Self::None;
+    pub const FIRST_TYPE_INDEX: Self = Self::None;
 
-    pub const LastTypeIndex: Self = Self::Any;
+    pub const LAST_TYPE_INDEX: Self = Self::Any;
 }
 
 #[repr(C)]
@@ -2258,8 +2247,8 @@ pub struct CompareOperationFeedbackFeedbackEncodeTable {
 impl CompareOperationFeedbackTypeIndex {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_index(number: u8) -> Self {
-        if !matches!(number, 0..=16) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LAST_TYPE_INDEX as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2315,7 +2304,7 @@ impl CompareOperationFeedback {
         }
     }
 
-    pub const NUM_TYPE_INDICES: u32 = CompareOperationFeedbackTypeIndex::LastTypeIndex as u32 + 1;
+    pub const NUM_TYPE_INDICES: u32 = CompareOperationFeedbackTypeIndex::LAST_TYPE_INDEX as u32 + 1;
 
     /// round up to 2^x for better memory access
     pub const TRANSITION_MAP_STRIDE: u32 = 32;
@@ -2423,7 +2412,7 @@ pub enum ForInFeedback {
 impl ForInFeedback {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn for_in_feedback(number: u8) -> Self {
+    pub const fn from_raw(number: u8) -> Self {
         if !matches!(number, 0..=1 | 3 | 6..=7) {
             rt::no_enumerator();
         }
@@ -2472,8 +2461,8 @@ pub enum UnicodeEncoding {
 impl UnicodeEncoding {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn unicode_encoding(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::UTF32 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2483,8 +2472,8 @@ impl UnicodeEncoding {
 impl IterationKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn iteration_kind(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Keys as i32 || number > Self::Entries as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2500,7 +2489,7 @@ pub enum IterationKind {
 }
 
 #[inline]
-pub unsafe fn print_iteration_kind(os: *mut basic_ostream, kind: IterationKind) -> *mut basic_ostream {
+pub unsafe fn print_iteration_kind(os: *mut ostream, kind: IterationKind) -> *mut ostream {
     match kind {
         IterationKind::Keys => print_str(os, c"IterationKind::kKeys".as_ptr()),
         IterationKind::Values => print_str(os, c"IterationKind::kValues".as_ptr()),
@@ -2516,7 +2505,7 @@ pub enum CollectionKind {
 }
 
 #[inline]
-pub unsafe fn print_collection_kind(os: *mut basic_ostream, kind: CollectionKind) -> *mut basic_ostream {
+pub unsafe fn print_collection_kind(os: *mut ostream, kind: CollectionKind) -> *mut ostream {
     match kind {
         CollectionKind::Map => print_str(os, c"CollectionKind::kMap".as_ptr()),
         CollectionKind::Set => print_str(os, c"CollectionKind::kSet".as_ptr()),
@@ -2547,8 +2536,8 @@ pub enum IsolateMarkingFlag {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn bitor(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> Flags<IsolateMarkingFlag, u8> {
-    flags::bitor::<IsolateMarkingFlag, u8>(<Flags<IsolateMarkingFlag, u8>>::from_flag_isolate_marking_flag(lhs), rhs)
+pub unsafe fn bitor(lhs: IsolateMarkingFlag, rhs: IsolateMarkingFlag) -> IsolateMarkingFlags {
+    flags::bitor::<IsolateMarkingFlag, u8>(IsolateMarkingFlags::from_flag_isolate_marking_flag(lhs), rhs)
 }
 
 /// Flags for the runtime function DefineKeyedOwnPropertyInLiteral.
@@ -2617,8 +2606,8 @@ pub enum CachedTieringDecision {
 impl CachedTieringDecision {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn cached_tiering_decision(number: i32) -> Self {
-        if !matches!(number, 0..=5) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Pending as i32 || number > Self::Normal as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2636,7 +2625,7 @@ pub enum SpeculationMode {
 impl SpeculationMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn speculation_mode(number: i32) -> Self {
+    pub const fn from_raw(number: i32) -> Self {
         if !matches!(number, 0..=1 | 3) {
             rt::no_enumerator();
         }
@@ -2647,8 +2636,8 @@ impl SpeculationMode {
 impl CallFeedbackContent {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn call_feedback_content(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Target as i32 || number > Self::Receiver as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2663,7 +2652,7 @@ pub enum CallFeedbackContent {
 }
 
 #[inline]
-pub unsafe fn print_speculation_mode(os: *mut basic_ostream, speculation_mode: SpeculationMode) -> *mut basic_ostream {
+pub unsafe fn print_speculation_mode(os: *mut ostream, speculation_mode: SpeculationMode) -> *mut ostream {
     match speculation_mode {
         SpeculationMode::AllowSpeculation => print_str(os, c"SpeculationMode::kAllowSpeculation".as_ptr()),
         SpeculationMode::DisallowBoundsCheckSpeculation => {
@@ -2703,25 +2692,12 @@ pub unsafe fn to_string_concurrency_mode(mode: ConcurrencyMode) -> *const i8 {
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn print_shared_flag(
-    os: *mut basic_ostream,
-    shared: StrongAlias<SharedFlagTag, bool>,
-) -> *mut basic_ostream {
-    print_str(
-        os,
-        if *StrongAlias::<SharedFlagTag, bool>::to_bool(&raw const shared) {
-            c"shared".as_ptr()
-        } else {
-            c"non-shared".as_ptr()
-        },
-    )
+pub unsafe fn print_shared_flag(os: *mut ostream, shared: SharedFlag) -> *mut ostream {
+    print_str(os, if *SharedFlag::to_bool(&raw const shared) { c"shared".as_ptr() } else { c"non-shared".as_ptr() })
 }
 
 #[cfg(feature = "v8")]
-impl PrintOpcode<StrongAlias<SharedFlagTag, bool>> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, shared: StrongAlias<SharedFlagTag, bool>) -> Self { print_shared_flag(os, shared) }
-}
+rt::forward!(*mut ostream as PrintOpcode<SharedFlag>: print_opcode(os: Self, shared: SharedFlag) -> Self = print_shared_flag);
 
 /// An architecture independent representation of the sets of registers available
 /// for instruction creation.
@@ -2748,8 +2724,8 @@ pub enum KeyedAccessLoadMode {
 impl KeyedAccessLoadMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn keyed_access_load_mode(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::HandleOOBAndHoles as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2758,7 +2734,7 @@ impl KeyedAccessLoadMode {
 
 #[inline]
 pub unsafe fn create_keyed_access_load_mode(handle_oob: bool, handle_holes: bool) -> KeyedAccessLoadMode {
-    KeyedAccessLoadMode::keyed_access_load_mode((handle_oob as i32 | ((handle_holes as i32) << 1)) as u8)
+    KeyedAccessLoadMode::from_raw((handle_oob as i32 | ((handle_holes as i32) << 1)) as u8)
 }
 
 #[inline]
@@ -2766,7 +2742,7 @@ pub unsafe fn generalize_keyed_access_load_mode(
     mode1: KeyedAccessLoadMode,
     mode2: KeyedAccessLoadMode,
 ) -> KeyedAccessLoadMode {
-    KeyedAccessLoadMode::keyed_access_load_mode((mode1 as i32 | mode2 as i32) as u8)
+    KeyedAccessLoadMode::from_raw((mode1 as i32 | mode2 as i32) as u8)
 }
 
 #[inline]
@@ -2791,8 +2767,8 @@ pub enum KeyedAccessStoreMode {
 impl KeyedAccessStoreMode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn keyed_access_store_mode(number: u8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::HandleCOW as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2800,7 +2776,7 @@ impl KeyedAccessStoreMode {
 }
 
 #[inline]
-pub unsafe fn print_keyed_access_store_mode(os: *mut basic_ostream, mode: KeyedAccessStoreMode) -> *mut basic_ostream {
+pub unsafe fn print_keyed_access_store_mode(os: *mut ostream, mode: KeyedAccessStoreMode) -> *mut ostream {
     match mode {
         KeyedAccessStoreMode::InBounds => print_str(os, c"kInBounds".as_ptr()),
         KeyedAccessStoreMode::GrowAndHandleCOW => print_str(os, c"kGrowAndHandleCOW".as_ptr()),
@@ -2844,8 +2820,8 @@ pub unsafe fn store_mode_can_grow(store_mode: KeyedAccessStoreMode) -> bool {
 impl IcCheckType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn ic_check_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Element as i32 || number > Self::Property as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2886,12 +2862,10 @@ pub const SMALL_ORDERED_HASH_SET_MIN_CAPACITY: i32 = 4;
 pub const SMALL_ORDERED_HASH_MAP_MIN_CAPACITY: i32 = 4;
 
 #[cfg(feature = "v8")]
-pub const ADAPT: StrongAlias<AdaptArgumentsTag, bool> =
-    StrongAlias::<AdaptArgumentsTag, bool> { value: true, _of: std::marker::PhantomData };
+pub const ADAPT: AdaptArguments = AdaptArguments { value: true, _of: std::marker::PhantomData };
 
 #[cfg(feature = "v8")]
-pub const DONT_ADAPT: StrongAlias<AdaptArgumentsTag, bool> =
-    StrongAlias::<AdaptArgumentsTag, bool> { value: false, _of: std::marker::PhantomData };
+pub const DONT_ADAPT: AdaptArguments = AdaptArguments { value: false, _of: std::marker::PhantomData };
 
 pub const kJSArgcReceiverSlots: i32 = 1;
 
@@ -2922,8 +2896,8 @@ pub const NO_ID: StackFrameId = 0;
 impl ExceptionStatus {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn exception_status(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Success as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2943,8 +2917,8 @@ pub unsafe fn not(status: ExceptionStatus) -> bool { matches!(status, ExceptionS
 impl VariableAllocationInfo {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn variable_allocation_info(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::NONE as i32 || number > Self::UNUSED as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -3053,20 +3027,9 @@ impl WasmCodePointer {
     pub unsafe fn ne(self, other: Self) -> bool { self.value != other.value }
 }
 
-impl New for WasmCodePointer {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmCodePointer::new() }
-}
-
-pub trait AbslHashValue<T>: Sized {
-    unsafe fn absl_hash_value(h: MixingHashState, code_pointer: T) -> MixingHashState;
-}
-
+rt::forward!(WasmCodePointer as New: new() -> Self = Self::new);
 #[cfg(feature = "v8")]
-impl AbslHashValue<WasmCodePointer> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(h: Self, code_pointer: WasmCodePointer) -> Self { absl_hash_value(h, code_pointer) }
-}
+rt::forward!(MixingHashState as AbslHashValue<WasmCodePointer>: absl_hash_value(h: Self, code_pointer: WasmCodePointer) -> Self = absl_hash_value);
 
 pub const INVALID_WASM_SIGNATURE_HASH: usize = !0;
 
@@ -3082,8 +3045,8 @@ pub const PREALLOCATED_NUMBER_STRING_TABLE_SIZE: u32 = 100;
 impl PrimitiveType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn primitive_type(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Boolean as i32 || number > Self::Symbol as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -3107,17 +3070,14 @@ pub enum SilenceNanMode {
 }
 
 #[inline]
-pub unsafe fn print_silence_nan_mode(os: *mut basic_ostream, mode: SilenceNanMode) -> *mut basic_ostream {
+pub unsafe fn print_silence_nan_mode(os: *mut ostream, mode: SilenceNanMode) -> *mut ostream {
     match mode {
         SilenceNanMode::SilenceUndefined => print_str(os, c"SilenceUndefined".as_ptr()),
         SilenceNanMode::PreserveUndefined => print_str(os, c"PreserveUndefined".as_ptr()),
     }
 }
 
-impl PrintOpcode<SilenceNanMode> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, mode: SilenceNanMode) -> Self { print_silence_nan_mode(os, mode) }
-}
+rt::forward!(*mut ostream as PrintOpcode<SilenceNanMode>: print_opcode(os: Self, mode: SilenceNanMode) -> Self = print_silence_nan_mode);
 
 /// Tag dispatching support for atomic loads and stores.
 #[repr(C)]
@@ -3164,8 +3124,8 @@ pub enum AddStringConstantAndInternalizeVariant {
 impl AddStringConstantAndInternalizeVariant {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn add_string_constant_and_internalize_variant(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::RhsIsStringConstant as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

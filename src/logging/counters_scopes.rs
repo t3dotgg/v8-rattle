@@ -4,9 +4,9 @@
 //
 // From src/logging/counters-scopes.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_callbacks::LogEventStatus;
-use crate::include::v8_profiler::New;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::NewWith3T;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::execution::isolate::Isolate;
@@ -116,10 +116,7 @@ impl rt::Destroy for TimedHistogramScope {
     unsafe fn destroy(this: *mut TimedHistogramScope) { TimedHistogramScope::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for TimedHistogramScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TimedHistogramScope::destroy(this) }
-}
+rt::forward!(TimedHistogramScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -164,21 +161,8 @@ impl OptionalTimedHistogramScope {
     }
 }
 
-impl New<*mut TimedHistogram, *mut Isolate, OptionalTimedHistogramScopeMode> for OptionalTimedHistogramScope {
-    #[inline(always)]
-    unsafe fn new(
-        histogram: *mut TimedHistogram,
-        isolate: *mut Isolate,
-        mode: OptionalTimedHistogramScopeMode,
-    ) -> Self {
-        OptionalTimedHistogramScope::new(histogram, isolate, mode)
-    }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for OptionalTimedHistogramScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { OptionalTimedHistogramScope::destroy(this) }
-}
+rt::forward!(OptionalTimedHistogramScope as NewWith3T<*mut TimedHistogram, *mut Isolate, OptionalTimedHistogramScopeMode, (), ()>: new(histogram: *mut TimedHistogram, isolate: *mut Isolate, mode: OptionalTimedHistogramScopeMode) -> Self = Self::new);
+rt::forward!(OptionalTimedHistogramScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// Helper class for scoping a TimedHistogram, where the histogram is selected at
 /// stop time rather than start time.

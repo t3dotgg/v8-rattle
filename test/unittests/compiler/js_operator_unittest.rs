@@ -5,18 +5,17 @@
 // From test/unittests/compiler/js-operator-unittest.cc
 
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{make_tuple_param_generator_move, tuple};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple_move};
 use crate::src::base::flags::Flags;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::compiler::operator::{Operator, OperatorProperty, PrintOpcode};
 use crate::src::compiler::operator_properties::OperatorProperties;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterface_2,
+    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -26,8 +25,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoVtable, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, default_param_name,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, default_param_name,
 };
 use rt::offset_of;
 
@@ -137,40 +136,33 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
 ]);
 
-pub unsafe fn print_shared_operator(os: *mut basic_ostream, sop: *const SharedOperator) -> *mut basic_ostream {
+pub unsafe fn print_shared_operator(os: *mut ostream, sop: *const SharedOperator) -> *mut ostream {
     print_str(os, IrOpcode::mnemonic((*sop).opcode))
 }
 
-impl PrintOpcode<*const SharedOperator> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, sop: *const SharedOperator) -> Self { print_shared_operator(os, sop) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const SharedOperator>: print_opcode(os: Self, sop: *const SharedOperator) -> Self = print_shared_operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSSharedOperatorTest {
-    pub base_with_zone_mixin: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-    pub base_with_param_interface: WithParamInterface_2<SharedOperator>,
+    pub base_with_zone_mixin: TestWithZone,
+    pub base_with_param_interface: WithParamInterface<SharedOperator>,
 }
 
 impl JSSharedOperatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        (*this).base_with_param_interface = WithParamInterface_2::<SharedOperator>::new();
-        *(this as *mut *const rt::Table) = &raw const JS_SHARED_OPERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr =
-            &raw const JS_SHARED_OPERATOR_TEST_VTABLE.0.1.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *rt::base_after::<TestWithZone, _, WithParamInterface<SharedOperator>>(this) =
+            WithParamInterface::<SharedOperator>::new();
+        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<SharedOperator>::destroy(&raw mut (*this).base_with_param_interface);
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WithParamInterface::<SharedOperator>::destroy(rt::base_after::<TestWithZone, _, _>(this));
+        TestWithZone::destroy(this as *mut TestWithZone);
     }
 }
 
@@ -187,7 +179,7 @@ pub struct JSSharedOperatorTestVtable {
 
 pub static JS_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -207,7 +199,7 @@ pub static JS_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(JSSharedOperatorTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 JSSharedOperatorTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
@@ -236,17 +228,9 @@ pub struct JSSharedOperatorTestInstancesAreGloballySharedTest {
 
 impl JSSharedOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
-        rt::local!(
-            javascript1 = JSOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        rt::local!(
-            javascript2 = JSOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
+        let sop = WithParamInterface::<SharedOperator>::get_param();
+        rt::local!(javascript1 = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        rt::local!(javascript2 = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*const Operator, *const Operator>(
@@ -293,63 +277,37 @@ impl JSSharedOperatorTestInstancesAreGloballySharedTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"JSSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            62,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"JSSharedOperatorTest".as_ptr(),
-                c"InstancesAreGloballyShared".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        62,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    62,
+                ))
+                .0,
+            ),
+            c"JSSharedOperatorTest".as_ptr(),
+            c"InstancesAreGloballyShared".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                62,
+            ))
+            .0,
+        );
         0
     }
 
@@ -357,9 +315,9 @@ impl JSSharedOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn construct(this: *mut Self) {
         JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
     }
 }
 
@@ -376,7 +334,7 @@ pub struct JSSharedOperatorTestInstancesAreGloballySharedTestVtable {
 
 pub static JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestInstancesAreGloballySharedTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> =
     rt::Const::new((
         rt::VTable {
@@ -400,7 +358,7 @@ pub static JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE: rt
                 base.base_with_param_interface
             ) as isize),
             type_info: std::ptr::null(),
-            slots: WithParamInterface::<SharedOperator> {
+            slots: WithParamInterfaceVtable::<SharedOperator> {
                 destroy: |p0| unsafe {
                     JSSharedOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
                         JSSharedOperatorTestInstancesAreGloballySharedTest,
@@ -432,12 +390,8 @@ pub struct JSSharedOperatorTestNumberOfInputsAndOutputsTest {
 
 impl JSSharedOperatorTestNumberOfInputsAndOutputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            javascript = JSOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
                 (*sop).constructor.adjust(javascript),
@@ -697,73 +651,46 @@ impl JSSharedOperatorTestNumberOfInputsAndOutputsTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"JSSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            70,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"JSSharedOperatorTest".as_ptr(),
-                c"NumberOfInputsAndOutputs".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        70,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    70,
+                ))
+                .0,
+            ),
+            c"JSSharedOperatorTest".as_ptr(),
+            c"NumberOfInputsAndOutputs".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                70,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
     }
 }
 
@@ -780,7 +707,7 @@ pub struct JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
 
 pub static JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> =
     rt::Const::new((
         rt::VTable {
@@ -804,7 +731,7 @@ pub static JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: rt:
                 base.base_with_param_interface
             ) as isize),
             type_info: std::ptr::null(),
-            slots: WithParamInterface::<SharedOperator> {
+            slots: WithParamInterfaceVtable::<SharedOperator> {
                 destroy: |p0| unsafe {
                     JSSharedOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
                         JSSharedOperatorTestNumberOfInputsAndOutputsTest,
@@ -836,12 +763,8 @@ pub struct JSSharedOperatorTestOpcodeIsCorrectTest {
 
 impl JSSharedOperatorTestOpcodeIsCorrectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            javascript = JSOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
                 (*sop).constructor.adjust(javascript),
@@ -890,73 +813,46 @@ impl JSSharedOperatorTestOpcodeIsCorrectTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"JSSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            93,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"JSSharedOperatorTest".as_ptr(),
-                c"OpcodeIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        93,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    93,
+                ))
+                .0,
+            ),
+            c"JSSharedOperatorTest".as_ptr(),
+            c"OpcodeIsCorrect".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                93,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
     }
 }
 
@@ -973,7 +869,7 @@ pub struct JSSharedOperatorTestOpcodeIsCorrectTestVtable {
 
 pub static JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestOpcodeIsCorrectTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -993,7 +889,7 @@ pub static JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 JSSharedOperatorTestOpcodeIsCorrectTest::destroy(
                     (p0 as *mut u8)
@@ -1026,12 +922,8 @@ pub struct JSSharedOperatorTestPropertiesTest {
 
 impl JSSharedOperatorTestPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            javascript = JSOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-            ))
-        );
-        let sop = WithParamInterface_2::<SharedOperator>::get_param();
+        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let sop = WithParamInterface::<SharedOperator>::get_param();
         let op: *const Operator =
             (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
                 (*sop).constructor.adjust(javascript),
@@ -1079,73 +971,45 @@ impl JSSharedOperatorTestPropertiesTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"JSSharedOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            101,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"JSSharedOperatorTest".as_ptr(),
-                c"Properties".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, SharedOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, SharedOperator>,
-                    TestMetaFactoryVtable::<Self, SharedOperator>::new(),
-                ) as *mut TestMetaFactoryBase<SharedOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        101,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<JSSharedOperatorTest, SharedOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    101,
+                ))
+                .0,
+            ),
+            c"JSSharedOperatorTest".as_ptr(),
+            c"Properties".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                    as *mut TestMetaFactory<Self, SharedOperator>,
+                TestMetaFactory::<Self, SharedOperator>::new(),
+            ) as *mut TestMetaFactoryBase<SharedOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                101,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_with_param_interface.vptr =
-            &raw const JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.1.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE);
+        (*this).base.base_with_param_interface.vptr = rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE, 1);
     }
 }
 
@@ -1162,7 +1026,7 @@ pub struct JSSharedOperatorTestPropertiesTestVtable {
 
 pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestPropertiesTestVtable>,
-    rt::VTable<WithParamInterface<SharedOperator>>,
+    rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1182,7 +1046,7 @@ pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<SharedOperator> {
+        slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
                 JSSharedOperatorTestPropertiesTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
@@ -1205,15 +1069,18 @@ pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
 ));
 
 pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<SharedOperator>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<SharedOperator>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>);
         {
             rt::temp!(t_2, ParamGenerator<SharedOperator>);
             values_in::<SharedOperator, 5>(t_2.p(), SHARED_OPERATORS.p());
-            make_tuple_param_generator_move::<SharedOperator>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>,
+                ParamGenerator<SharedOperator>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -1228,41 +1095,21 @@ pub static GTEST_JS_OPERATOR_TEST_JS_SHARED_OPERATOR_TEST_DUMMY: rt::Global<i32>
 
 pub unsafe fn start_gtest_js_operator_test_js_shared_operator_test_dummy() {
     *GTEST_JS_OPERATOR_TEST_JS_SHARED_OPERATOR_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<JSSharedOperatorTest, SharedOperator>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<JSSharedOperatorTest, SharedOperator>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"JSSharedOperatorTest".as_ptr(),
+                &mut rt::scoped(string::with_s(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        109,
-                    );
-                    t_2.live()
-                },
+                    ))
+                    .0,
+                    109,
+                ))
+                .0,
             ),
-            {
-                <basic_string<i8>>::construct_with_s(t_4.p(), c"JSOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_4.live()
-            },
+            &mut rt::scoped(string::with_s(c"JSOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_js_operator_test_js_shared_operator_test_eval_generator_),
             Some(gtest_js_operator_test_js_shared_operator_test_eval_generate_name_),
             c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),

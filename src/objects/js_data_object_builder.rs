@@ -6,11 +6,10 @@
 
 use crate::lib::optional::optional;
 use crate::lib::utility::exchange_2;
-use crate::opaque::ClearFreedMemoryModeTag;
 use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::ClearFreedMemoryMode;
 use crate::src::base::vector::ConstVector;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationAlignment, AllocationType, NewJSObjectType, TAGGED_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, handle};
@@ -19,7 +18,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::json::json_parser::{
-    GetNext, JsonParser, MAY_HAVE_DUPLICATE_KEYS, MakeString, NamedPropertyIterator, NamedPropertyValueIterator,
+    JsonParser, MAY_HAVE_DUPLICATE_KEYS, MakeString, NamedPropertyIterator, NamedPropertyValueIterator,
 };
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
@@ -42,14 +41,13 @@ use crate::src::objects::object_predicates::{is_number, is_smi_object};
 use crate::src::objects::objects::{EnforceDefineSemantics, Object, TransitionFlag, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::is_uninitialized_hole_object;
 use crate::src::objects::property_details::{NONE, PropertyConstness, Representation};
-use crate::src::objects::string::{InternalizedString, String};
+use crate::src::objects::string::{CompareCharsEqual, InternalizedString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime_literals::{ObjectBoilerplateDescriptionIterator, RevisitValueIterator};
 use crate::src::utils::boxed_float::Float64;
-use crate::src::utils::utils::CompareCharsEqual;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -120,7 +118,7 @@ impl FoldedMutableHeapNumberAllocator {
     pub unsafe fn new(
         isolate: *mut Isolate,
         allocation: *mut FoldedMutableHeapNumberAllocation,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) -> Self {
         let mut this = Self {
             isolate,
@@ -152,10 +150,10 @@ impl FoldedMutableHeapNumberAllocator {
         ) as usize;
         if (*this).mutable_double_address < raw_bytes_end {
             Heap::create_filler_object_at(
-                Isolate::heap((*this).isolate),
+                Isolate::heap_mut((*this).isolate),
                 (*this).mutable_double_address,
                 checked_cast_i32_usize(raw_bytes_end.wrapping_sub((*this).mutable_double_address)),
-                StrongAlias::<ClearFreedMemoryModeTag, bool>::from_move(false),
+                ClearFreedMemoryMode::new(false),
                 optional::<AllocationType>::new_allocation_type(),
             );
         }
@@ -163,7 +161,7 @@ impl FoldedMutableHeapNumberAllocator {
         // must ensure that the sweeper is not running or has already swept the
         // object's page. Otherwise the GC can add the contents of
         // mutable_double_buffer to the free list.
-        Heap::ensure_sweeping_completed_for_object(Isolate::heap((*this).isolate), (*this).raw_bytes.deref().base);
+        Heap::ensure_sweeping_completed_for_object(Isolate::heap_mut((*this).isolate), (*this).raw_bytes.deref().base);
         FixedArrayBase::set_length((*this).raw_bytes.arrow().arrow() as *mut FixedArrayBase, 0);
     }
 
@@ -220,8 +218,13 @@ impl JSDataObjectBuilder {
             if !Self::try_add_fast_property_for_value_vector::<T>(
                 this,
                 NamedPropertyIterator::<T>::get_key_chars(it),
-                &mut JSDataObjectBuilderBuildFromIteratorClosure::<*mut NamedPropertyIterator<T>> { it },
-                &mut JSDataObjectBuilderBuildFromIteratorClosure_2::<*mut NamedPropertyIterator<T>> { it },
+                move |expected_key: Handle<InternalizedString>| {
+                    NamedPropertyIterator::<T>::get_key(
+                        it,
+                        Handle::<String>::from_handle::<InternalizedString>(expected_key),
+                    )
+                },
+                move || NamedPropertyIterator::<T>::get_value(it, true),
                 &raw mut property_key,
             ) {
                 failed_property_add_key = property_key;
@@ -270,14 +273,13 @@ impl JSDataObjectBuilder {
     pub unsafe fn try_add_fast_property_for_value_vector<Char: Copy>(
         this: *mut Self,
         key_chars: ConstVector<Char>,
-        get_key: *mut JSDataObjectBuilderBuildFromIteratorClosure<*mut NamedPropertyIterator<Char>>,
-        get_value: *mut JSDataObjectBuilderBuildFromIteratorClosure_2<*mut NamedPropertyIterator<Char>>,
+        get_key: impl Fn(Handle<InternalizedString>) -> Handle<InternalizedString> + Copy,
+        get_value: impl Fn() -> Handle<Object> + Copy,
         out_key: *mut DirectHandle<InternalizedString>,
     ) -> bool
     where
         *const u8: CompareCharsEqual<Char>,
         *const u16: CompareCharsEqual<Char>,
-        JsonParser<Char>: MakeString,
     {
         // The fast path is only valid as long as we haven't allocated an object
         // yet.
@@ -285,9 +287,7 @@ impl JSDataObjectBuilder {
         let existing_map_found =
             Self::try_fast_transition_to_property_key_vector::<Char>(this, key_chars, get_key, out_key);
         // Unconditionally get the value after getting the transition result.
-        let value = DirectHandle::<Object>::from_handle(JSDataObjectBuilderBuildFromIteratorClosure_2::<
-            *mut NamedPropertyIterator<Char>,
-        >::call(get_value));
+        let value = DirectHandle::<Object>::from_handle(get_value());
         if existing_map_found {
             // We found a map with a field for our value -- now make sure that field
             // is compatible with our value.
@@ -384,7 +384,7 @@ impl JSDataObjectBuilder {
             NewJSObjectType::NoEmbedderFieldsAndNoApiWrapper,
         );
         {
-            let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+            let no_gc = DisallowGarbageCollection::new();
             let raw_object = object.deref();
             JSObject::set_elements(raw_object.arrow(), elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
             let descriptors =
@@ -455,13 +455,12 @@ impl JSDataObjectBuilder {
     pub unsafe fn try_fast_transition_to_property_key_vector<Char: Copy>(
         this: *mut Self,
         key_chars: ConstVector<Char>,
-        get_key: *mut JSDataObjectBuilderBuildFromIteratorClosure<*mut NamedPropertyIterator<Char>>,
+        get_key: impl Fn(Handle<InternalizedString>) -> Handle<InternalizedString> + Copy,
         out_key: *mut DirectHandle<InternalizedString>,
     ) -> bool
     where
         *const u8: CompareCharsEqual<Char>,
         *const u16: CompareCharsEqual<Char>,
-        JsonParser<Char>: MakeString,
     {
         let mut expected_key = Handle::<InternalizedString>::new();
         let mut target_map = DirectHandle::<Map>::new();
@@ -498,9 +497,7 @@ impl JSDataObjectBuilder {
                 return true;
             }
         }
-        *out_key = DirectHandle::<InternalizedString>::from_handle(JSDataObjectBuilderBuildFromIteratorClosure::<
-            *mut NamedPropertyIterator<Char>,
-        >::call(get_key, expected_key));
+        *out_key = DirectHandle::<InternalizedString>::from_handle(get_key(expected_key));
         let key = DirectHandle::<String>::from_direct_handle_internalized_string(*out_key);
         if key.is_identical_to::<InternalizedString>(expected_key) {
             // We were successful and we are done.
@@ -524,39 +521,7 @@ impl JSDataObjectBuilder {
         (*this).map = target_map;
         true
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSDataObjectBuilderBuildFromIteratorClosure<PropertyIterator> {
-    pub it: PropertyIterator,
-}
-
-impl<T: Copy> JSDataObjectBuilderBuildFromIteratorClosure<*mut NamedPropertyIterator<T>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, expected_key: Handle<InternalizedString>) -> Handle<InternalizedString>
-    where
-        JsonParser<T>: MakeString,
-    {
-        NamedPropertyIterator::<T>::get_key(
-            (*this).it,
-            Handle::<String>::from_handle::<InternalizedString>(expected_key),
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSDataObjectBuilderBuildFromIteratorClosure_2<PropertyIterator> {
-    pub it: PropertyIterator,
-}
-
-impl<T: Copy> JSDataObjectBuilderBuildFromIteratorClosure_2<*mut NamedPropertyIterator<T>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> Handle<Object> { NamedPropertyIterator::<T>::get_value((*this).it, true) }
-}
-
-impl JSDataObjectBuilder {
     #[inline(always)]
     pub unsafe fn build_from_iterator_object_boilerplate_description_iterator(
         this: *mut Self,
@@ -647,7 +612,13 @@ impl JSDataObjectBuilder {
         }
         Self::try_add_fast_property_transition_for_value(this, key, value)
     }
+}
 
+pub trait GetNext: Sized {
+    unsafe fn get_next(this: *mut Self) -> TaggedObject;
+}
+
+impl JSDataObjectBuilder {
     #[inline(always)]
     pub unsafe fn try_fast_transition_to_property_key(this: *mut Self, key: DirectHandle<InternalizedString>) -> bool {
         let mut expected_key = <Tagged<InternalizedString>>::new();
@@ -907,9 +878,9 @@ impl JSDataObjectBuilder {
         rt::local!(
             it = LookupIterator::construct_with_lookup_start_object(
                 (*this).isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object((*this).object),
+                DirectHandle::<JSAny>::from_handle_js_object((*this).object),
                 DirectHandle::<Name>::from_direct_handle_internalized_string(key),
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object((*this).object),
+                DirectHandle::<JSAny>::from_handle_js_object((*this).object),
                 LookupIteratorConfiguration::OWN
             )
         );

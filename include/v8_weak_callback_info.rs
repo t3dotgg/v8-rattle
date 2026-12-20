@@ -10,6 +10,7 @@ pub const INTERNAL_FIELDS_IN_WEAK_CALLBACK: i32 = 2;
 
 pub const EMBEDDER_FIELDS_IN_WEAK_CALLBACK: i32 = 2;
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakCallbackInfo<T, U = T> {
@@ -20,6 +21,7 @@ pub struct WeakCallbackInfo<T, U = T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl WeakCallbackInfo<(), rt::c_void> {
     #[inline]
     pub unsafe fn new(
@@ -44,6 +46,7 @@ impl WeakCallbackInfo<(), rt::c_void> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy, U: Copy> WeakCallbackInfo<T, U> {
     #[inline(always)]
     pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
@@ -51,7 +54,6 @@ impl<T: Copy, U: Copy> WeakCallbackInfo<T, U> {
     #[inline(always)]
     pub unsafe fn get_parameter(this: *const Self) -> *mut U { (*this).parameter }
 
-    /// *
     /// When a weak callback is first invoked the embedders _must_ Reset() the
     /// handle which triggered the callback. The handle itself is unusable for
     /// anything else. No other V8 API calls may be called in the first callback.
@@ -67,15 +69,12 @@ impl<T: Copy, U: Copy> WeakCallbackInfo<T, U> {
     }
 }
 
-/// *
 /// Weakness type for weak handles.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WeakCallbackType {
-    /// *
     /// Passes a user-defined void* parameter back to the callback.
     Parameter,
-    /// *
     /// Passes the first two internal fields of the object back to the callback.
     InternalFields,
 }
@@ -86,3 +85,9 @@ impl<T: Copy> WeakCallbackInfo<T> {
         *(&raw const (*this).embedder_fields as *const *mut rt::c_void).offset(index as isize)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_weak_callback_info.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

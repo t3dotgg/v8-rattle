@@ -8,11 +8,11 @@ use crate::builtin::__va_list_tag;
 use crate::experimental::redline::copies::lib::mutex::scoped_lock;
 use crate::imports::{abort, fflush, gettimeofday, localtime_r, stderr, strftime};
 use crate::lib::atomic::{
-    AtomicBaseI32, AtomicBaseTrue, AtomicI32, CxxAtomicImplI32, MEMORY_ORDER_RELAXED, __cxx_atomic_base_impl,
+    AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
 use crate::lib::memory::allocator;
 use crate::lib::mutex::mutex;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
@@ -20,8 +20,8 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 impl LogLevel {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn log_level(number: i32) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Verbose as i32 || number > Self::Error as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -61,18 +61,19 @@ macro_rules! redline_error {
 }
 pub(crate) use redline_error;
 
-pub static G_LOG_LEVEL: rt::Global<AtomicI32> = rt::Global::new(AtomicI32 {
-    base: AtomicBaseTrue::<i32> {
-        base: AtomicBaseI32 {
-            __a: CxxAtomicImplI32 {
-                base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+pub static G_LOG_LEVEL: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
+    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
+        base: AtomicBaseTrue::<i32> {
+            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
+                __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
+                    base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
+                    _of: std::marker::PhantomData,
+                },
                 _of: std::marker::PhantomData,
             },
-            _of: std::marker::PhantomData,
         },
-    },
-    _of: std::marker::PhantomData,
-});
+        _of: std::marker::PhantomData,
+    });
 
 pub unsafe fn log_mutex() -> *mut mutex {
     if LOG_MUTEX_MUTEX_GUARD.begin() {
@@ -106,25 +107,37 @@ pub unsafe fn format_timestamp(buffer: *mut i8, size: usize) {
 
 /// Minimum level that is printed. Defaults to kInfo.
 pub unsafe fn set_log_level(level_: LogLevel) {
-    AtomicBaseI32::store(&raw mut (*G_LOG_LEVEL.p()).base.base, level_ as i32, MEMORY_ORDER_RELAXED);
+    __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::store(
+        &raw mut (*G_LOG_LEVEL.p()).base.base,
+        level_ as i32,
+        MEMORY_ORDER_RELAXED,
+    );
 }
 
 pub unsafe fn get_log_level() -> LogLevel {
-    LogLevel::log_level(AtomicBaseI32::load(&raw const (*G_LOG_LEVEL.p()).base.base, MEMORY_ORDER_RELAXED))
+    LogLevel::from_raw(__atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+        &raw const (*G_LOG_LEVEL.p()).base.base,
+        MEMORY_ORDER_RELAXED,
+    ))
 }
 
 pub unsafe fn log_v(level_: LogLevel, component: *const i8, format: *const i8, args: *mut __va_list_tag) {
-    if (level_ as i32) < AtomicBaseI32::load(&raw const (*G_LOG_LEVEL.p()).base.base, MEMORY_ORDER_RELAXED) {
+    if (level_ as i32)
+        < __atomic_base::<i32, __cxx_atomic_base_impl<i32>>::load(
+            &raw const (*G_LOG_LEVEL.p()).base.base,
+            MEMORY_ORDER_RELAXED,
+        )
+    {
         return;
     }
-    rt::object!(basic_string<i8>, message = string_printf_v(format, args));
+    rt::object!(string, message = string_printf_v(format, args));
     rt::local!(timestamp, [i8; 32]);
-    format_timestamp(timestamp as *mut i8, size_of::<[i8; 32]>());
+    format_timestamp(timestamp as *mut i8, rt::len(timestamp));
     rt::object!(guard = scoped_lock::construct(log_mutex()));
     rt::fprintf(
         *stderr.p(),
         c"[%s %s] [%s] %s\n".as_ptr(),
-        rt::va!(timestamp as *mut i8, level_tag(level_), component, <basic_string<i8>>::c_str(message)),
+        rt::va!(timestamp as *mut i8, level_tag(level_), component, string::c_str(message)),
     );
     fflush(*stderr.p());
 }
@@ -140,43 +153,37 @@ pub unsafe fn log(level_: LogLevel, component: *const i8, format: *const i8, va_
 pub unsafe fn fatal(format: *const i8, va_: rt::Varargs) -> ! {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    rt::object!(basic_string<i8>, message = string_printf_v(format, &raw mut args as *mut __va_list_tag));
+    rt::object!(string, message = string_printf_v(format, &raw mut args as *mut __va_list_tag));
     {
         rt::object!(guard = scoped_lock::construct(log_mutex()));
-        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(<basic_string<i8>>::c_str(message)));
+        rt::fprintf(*stderr.p(), c"[FATAL] %s\n".as_ptr(), rt::va!(string::c_str(message)));
         fflush(*stderr.p());
     }
     abort()
 }
 
-pub unsafe fn string_printf_v(ret: *mut basic_string<i8>, format: *const i8, args: *mut __va_list_tag) {
+pub unsafe fn string_printf_v(ret: *mut string, format: *const i8, args: *mut __va_list_tag) {
     let mut copy = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut copy as *mut rt::VaList, args as *mut rt::VaList);
     rt::local!(stack_buffer, [i8; 512]);
-    let needed =
-        vsnprintf(stack_buffer as *mut i8, size_of::<[i8; 512]>(), format, &raw mut copy as *mut __va_list_tag);
+    let needed = vsnprintf(stack_buffer as *mut i8, rt::len(stack_buffer), format, &raw mut copy as *mut __va_list_tag);
     if needed < 0 {
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         return;
     }
-    if (needed as usize) < size_of::<[i8; 512]>() {
-        <basic_string<i8>>::construct_with_s_and_n(
-            ret,
-            stack_buffer as *const i8,
-            needed as usize,
-            rt::zeroed!(allocator<i8>),
-        );
+    if (needed as usize) < rt::len(stack_buffer) {
+        *ret = string::with_s_and_n(stack_buffer as *const i8, needed as usize, rt::zeroed!(allocator<i8>));
         return;
     }
-    <basic_string<i8>>::construct_with_n(ret, needed as usize + 1, 0, rt::zeroed!(allocator<i8>));
+    *ret = string::with_n(needed as usize + 1, 0, rt::zeroed!(allocator<i8>));
     let _result = rt::guard(ret);
-    vsnprintf(<basic_string<i8>>::data_mut(ret), <basic_string<i8>>::size(ret), format, args);
-    <basic_string<i8>>::resize(ret, needed as usize);
+    vsnprintf(string::data_mut(ret), string::size(ret), format, args);
+    string::resize(ret, needed as usize);
     core::mem::forget(_result);
 }
 
 /// printf into a std::string.
-pub unsafe fn string_printf(ret: *mut basic_string<i8>, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn string_printf(ret: *mut string, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     string_printf_v(ret, format, &raw mut args as *mut __va_list_tag);

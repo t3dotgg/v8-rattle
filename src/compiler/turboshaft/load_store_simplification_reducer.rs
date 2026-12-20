@@ -6,38 +6,45 @@
 
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::lib::optional::optional;
+use crate::src::base::template_meta_programming::list::{
+    List1, List1GraphVisitor, List1ReducerBase, List1WasmJSLoweringReducer,
+};
+use crate::src::compiler::turboshaft::{assembler, copying_phase};
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerBlockInstrumentationReducer, AssemblerData, AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
     AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, AssemblerMaglevAssertTypesReducer,
-    AssemblerOpInterface, Construct, Destroy, EmitProjectionReducer,
-    EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-    GraphEmitterBlockInstrumentationReducer, GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
-    GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-    GraphEmitterMaglevAssertTypesReducer, OutputGraph, ReducerBase,
+    AssemblerOpInterface, AssemblerOpInterfaceBlockInstrumentationReducer,
+    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    AssemblerOpInterfaceMaglevAssertTypesReducer, BitcastHeapObjectToWordPtr, EmitProjectionReducer, GraphEmitter,
+    OutputGraph, ReduceIfReachableWordBinop, ReducerBase, Resolve, StackBottom,
 };
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::{
-    DuplicationOptimizationReducerDeadCodeEliminationReducer, DuplicationOptimizationReducerMaglevAssertTypesReducer,
-};
-use crate::src::compiler::turboshaft::index::{
-    Any, ConstOrVWord32, ConstOrVWord64, OpIndex, OptionalOpIndex, OptionalV, V, WordWithBits,
-};
+use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer;
+use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+use crate::src::compiler::turboshaft::fast_api_call_lowering_reducer::IntPtrConstant;
+use crate::src::compiler::turboshaft::index::{Any, ConstOrV, OpIndex, OptionalOpIndex, OptionalV, V, Word32, Word64};
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
-    AtomicWord32PairOp, AtomicWord32PairOpKind, ConstantOp, ConstantOpKind, LoadOp, LoadOpKind, OPERATION_T_OPCODE,
-    Operation, OperationT,
+    AtomicWord32PairOpKind, ConstantOp, ConstantOpKind, LoadOpKind, OPERATION_T_OPCODE, Operation,
 };
 use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation};
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::{
-    UniformReducerAdapter, UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    ReduceAtomicWord32Pair, ReduceLoad, ReduceStore, UniformReducerAdapter,
 };
-use crate::src::compiler::turboshaft::value_numbering_reducer::{
-    ValueNumberingReducerBlockInstrumentationReducer, ValueNumberingReducerDeadCodeEliminationReducer,
-    ValueNumberingReducerMaglevAssertTypesReducer,
-};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor,
+};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::assembler::{ReduceIfReachableShift, ReduceStoreWithBase};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,14 +74,24 @@ pub struct LoadStoreSimplificationReducer<Next> {
     pub matcher: OperationMatcher,
 }
 
+pub type LoadStoreSimplificationReducerDeadCodeEliminationReducer = LoadStoreSimplificationReducer<
+    DuplicationOptimizationReducer<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
+        >,
+    >,
+>;
+
 impl<Next: Copy> LoadStoreSimplificationReducer<Next> {
     #[inline]
     pub unsafe fn construct<T: Copy, U: Copy, V: Copy>(this: *mut Self)
     where
-        Next: Construct<V, (), (), (), (), ()>,
+        Next: Construct<V, (), (), (), (), (), (), (), (), ()>,
         T: OutputGraph,
     {
-        <Next as Construct<V, (), (), (), (), ()>>::construct(this as *mut Next);
+        <Next as Construct<V, (), (), (), (), (), (), (), (), ()>>::construct(this as *mut Next);
         (*this).matcher = OperationMatcher::new(<T as OutputGraph>::output_graph(Self::asm::<T>(this)));
     }
 
@@ -98,11 +115,92 @@ impl<Next: Copy> LoadStoreSimplificationReducer<Next> {
         let min = LoadStoreSimplificationConfiguration::MIN_OFFSET + if tagged_base { HEAP_OBJECT_TAG } else { 0 };
         min <= offset && offset <= LoadStoreSimplificationConfiguration::MAX_OFFSET
     }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn simplify_load_store<T: Copy, U: Copy>(
+        this: *mut Self,
+        base: *mut OpIndex,
+        index: *mut OptionalOpIndex,
+        kind: *mut LoadOpKind,
+        offset: *mut i32,
+        element_size_log2: *mut u8,
+        allow_base_index_hoisting: bool,
+    ) where
+        AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>: ReduceIfReachableShift<Word64, V<Word64>>
+            + Resolve<Word64, usize>
+            + Resolve<Word32, u32>
+            + BitcastHeapObjectToWordPtr
+            + IntPtrConstant
+            + ReduceIfReachableWordBinop<Word64, V<Word64>>,
+    {
+        if *element_size_log2 as i32 > LoadStoreSimplificationConfiguration::MAX_ELEMENT_SIZE_LOG2 {
+            *index = OptionalOpIndex::from_op_index(
+                AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word_ptr_shift_left(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                    ConstOrV::<Word64, usize>::from_op_index((*index).value()),
+                    ConstOrV::<Word32, u32>::new(*element_size_log2 as u32),
+                )
+                .base,
+            );
+            *element_size_log2 = 0;
+        }
+        if !Self::can_encode_offset(this, *offset, (*kind).tagged_base_bit()) {
+            let mut displacement = *offset as isize;
+            if (*kind).tagged_base_bit() {
+                (*kind).set_tagged_base(false);
+                displacement = displacement.wrapping_sub(HEAP_OBJECT_TAG as isize);
+                *base = <AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as BitcastHeapObjectToWordPtr>::bitcast_heap_object_to_word_ptr(rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)), V::<HeapObject>::from_op_index(*base)).base;
+            }
+            *offset = 0;
+            // If an index is present, the element_size_log2 is changed to zero.
+            // So any load follows the form *(base + offset). To simplify
+            // instruction selection, both static and dynamic offsets are stored in
+            // the index input.
+            // As tagged loads result in modifying the offset by -1, those loads are
+            // converted into raw loads (above).
+            if !(*index).has_value() || (*this).matcher.match_integral_zero(V::<Any>::from_op_index((*index).value())) {
+                *index = OptionalOpIndex::from_op_index(<AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>> as IntPtrConstant>::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)), displacement).base);
+                *element_size_log2 = 0;
+            } else {
+                if *element_size_log2 != 0 {
+                    *index = OptionalOpIndex::from_op_index(
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word_ptr_shift_left(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                            ConstOrV::<Word64, usize>::from_op_index((*index).value()),
+                            ConstOrV::<Word32, u32>::new(*element_size_log2 as u32),
+                        )
+                        .base,
+                    );
+                    *element_size_log2 = 0;
+                }
+                if displacement != 0 {
+                    *index = OptionalOpIndex::from_op_index(
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter<StackBottom<T, U>>>>::word_ptr_add(
+                            rt::base_after::<AssemblerData, _, _>(Self::asm::<T>(this)),
+                            ConstOrV::<Word64, usize>::from_op_index((*index).value()),
+                            ConstOrV::<Word64, usize>::new(displacement as usize),
+                        )
+                        .base,
+                    );
+                }
+            }
+        }
+    }
 }
 
-impl<Next: Copy, T: Copy, U: Copy, V: Copy> Construct<T, U, V, (), (), ()> for LoadStoreSimplificationReducer<Next>
+pub type LoadStoreSimplificationReducerMaglevAssertTypesReducer = LoadStoreSimplificationReducer<
+    DuplicationOptimizationReducer<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
+        >,
+    >,
+>;
+
+impl<Next: Copy, T: Copy, U: Copy, V: Copy> Construct<T, U, V, (), (), (), (), (), (), ()>
+    for LoadStoreSimplificationReducer<Next>
 where
-    Next: Construct<V, (), (), (), (), ()>,
+    Next: Construct<V, (), (), (), (), (), (), (), (), ()>,
     T: OutputGraph,
 {
     #[inline(always)]
@@ -117,7 +215,8 @@ where
     unsafe fn destroy(this: *mut Self) { LoadStoreSimplificationReducer::<Next>::destroy(this) }
 }
 
-impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeEliminationReducer> {
+impl LoadStoreSimplificationReducerDeadCodeEliminationReducer {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load(
         this: *mut Self,
@@ -129,7 +228,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
         mut offset: i32,
         mut element_size_log2: u8,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>(
             this,
             &raw mut base,
             &raw mut index,
@@ -138,20 +237,32 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
             &raw mut element_size_log2,
             !kind.tagged_base_bit(),
         );
-        UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_load::<
-            EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+        UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+        >::reduce_load::<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            0,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            { OperationT::<LoadOp>::OPCODE as u8 },
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
             (),
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
             (),
-            (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             base,
             index,
             kind,
@@ -177,7 +288,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
         maybe_initializing_or_transitioning: bool,
         maybe_trusted_pointer_tag: TrustedPointerTag,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>(
             this,
             &raw mut base,
             &raw mut index,
@@ -196,7 +307,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
             )
         {
             let const_base =
-                Operation::cast_const::<ConstantOp>(AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::get(
+                Operation::cast::<ConstantOp>(AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer::get(
                     Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this),
                     base,
                 ));
@@ -206,21 +317,35 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
                 // The instruction selector / register allocator don't handle this very
                 // well, so it's easier to emit an Unreachable rather than emitting a
                 // weird store that will never be executed.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::unreachable(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>);
+                AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::unreachable_dead_code_elimination_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)));
                 return OpIndex::invalid();
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_store::<
-            EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+        UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+        >::reduce_store::<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            (),
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
             (),
             (),
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             base,
             index,
             value,
@@ -238,59 +363,70 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
     #[inline]
     pub unsafe fn reduce_atomic_word32_pair(
         this: *mut Self,
-        base: V<WordWithBits<64>>,
-        mut index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
+        base: V<Word64>,
+        mut index: OptionalV<Word64>,
+        value_low: OptionalV<Word32>,
+        value_high: OptionalV<Word32>,
+        expected_low: OptionalV<Word32>,
+        expected_high: OptionalV<Word32>,
         kind: AtomicWord32PairOpKind,
         mut offset: i32,
     ) -> OpIndex {
         if matches!(kind, AtomicWord32PairOpKind::Store | AtomicWord32PairOpKind::Load) {
             if !index.base.base.valid() {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                >::int_ptr_constant_dead_code_elimination_reducer(
-                    &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                        .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >,
-                    offset as isize,
-                ));
+                index = OptionalV::<Word64>::from_v(
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::int_ptr_constant(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                        >(this)),
+                        offset as isize,
+                    ),
+                );
                 offset = 0;
             } else if offset != 0 {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                >::word_ptr_add_dead_code_elimination_reducer(
-                    &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                        .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >,
-                    ConstOrVWord64::from_v(index.value()),
-                    ConstOrVWord64::new(offset as usize),
-                ));
+                index = OptionalV::<Word64>::from_v(
+                    AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer::word_ptr_add(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+                        >(this)),
+                        ConstOrV::<Word64, usize>::from_v(index.value()),
+                        ConstOrV::<Word64, usize>::new(offset as usize),
+                    ),
+                );
                 offset = 0;
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerDeadCodeEliminationReducer>::reduce_atomic_word32_pair::<
-            V<WordWithBits<64>>,
-            OptionalV<WordWithBits<64>>,
-            OptionalV<WordWithBits<32>>,
-            EmitProjectionReducer<ValueNumberingReducerDeadCodeEliminationReducer>,
+        UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+        >::reduce_atomic_word32_pair::<
+            V<Word64>,
+            OptionalV<Word64>,
+            OptionalV<Word32>,
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
-            GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
             (),
             (),
+            AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer,
+            GraphEmitter<StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>>,
+            ReducerBase<
+                GraphEmitter<
+                    StackBottom<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer, List1GraphVisitor>,
+                >,
+            >,
             (),
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
+            (),
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerDeadCodeEliminationReducer>,
+            this as *mut UniformReducerAdapter<
+                ValueNumberingReducer<AssemblerOpInterfaceDeadCodeEliminationReducerStackCheckLoweringReducer>,
+            >,
             base,
             index,
             value_low,
@@ -301,101 +437,10 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeElimin
             offset,
         )
     }
-
-    #[inline]
-    pub unsafe fn simplify_load_store(
-        this: *mut Self,
-        base: *mut OpIndex,
-        index: *mut OptionalOpIndex,
-        kind: *mut LoadOpKind,
-        offset: *mut i32,
-        element_size_log2: *mut u8,
-        allow_base_index_hoisting: bool,
-    ) {
-        if *element_size_log2 as i32 > LoadStoreSimplificationConfiguration::MAX_ELEMENT_SIZE_LOG2 {
-            *index = OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>::word_ptr_shift_left_assembler(&raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>>, ConstOrVWord64::from_op_index((*index).value()), ConstOrVWord32::new(*element_size_log2 as u32)).base);
-            *element_size_log2 = 0;
-        }
-        if !Self::can_encode_offset(this, *offset, (*kind).tagged_base_bit()) {
-            let mut displacement = *offset as isize;
-            if (*kind).tagged_base_bit() {
-                (*kind).set_tagged_base(false);
-                displacement = displacement.wrapping_sub(HEAP_OBJECT_TAG as isize);
-                *base = AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                >::bitcast_heap_object_to_word_ptr(
-                    &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                        .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >,
-                    V::<HeapObject>::from_op_index(*base),
-                )
-                .base;
-            }
-            *offset = 0;
-            // If an index is present, the element_size_log2 is changed to zero.
-            // So any load follows the form *(base + offset). To simplify
-            // instruction selection, both static and dynamic offsets are stored in
-            // the index input.
-            // As tagged loads result in modifying the offset by -1, those loads are
-            // converted into raw loads (above).
-            if !(*index).has_value() || (*this).matcher.match_integral_zero(V::<Any>::from_op_index((*index).value())) {
-                *index =
-                    OptionalOpIndex::from_op_index(
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >::int_ptr_constant_dead_code_elimination_reducer(
-                            &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                                .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                                >,
-                            displacement,
-                        )
-                        .base,
-                    );
-                *element_size_log2 = 0;
-            } else {
-                if *element_size_log2 != 0 {
-                    *index = OptionalOpIndex::from_op_index(
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >::word_ptr_shift_left_assembler(
-                            &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                                .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                                >,
-                            ConstOrVWord64::from_op_index((*index).value()),
-                            ConstOrVWord32::new(*element_size_log2 as u32),
-                        )
-                        .base,
-                    );
-                    *element_size_log2 = 0;
-                }
-                if displacement != 0 {
-                    *index = OptionalOpIndex::from_op_index(
-                        AssemblerOpInterface::<
-                            ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                        >::word_ptr_add_dead_code_elimination_reducer(
-                            &raw mut (*Self::asm::<AssemblerDeadCodeEliminationReducerStackCheckLoweringReducer>(this))
-                                .base_reducer_stack
-                                as *mut AssemblerOpInterface<
-                                    ReducerBase<GraphEmitterDeadCodeEliminationReducerStackCheckLoweringReducer>,
-                                >,
-                            ConstOrVWord64::from_op_index((*index).value()),
-                            ConstOrVWord64::new(displacement as usize),
-                        )
-                        .base,
-                    );
-                }
-            }
-        }
-    }
 }
 
-impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer> {
+impl LoadStoreSimplificationReducerMaglevAssertTypesReducer {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load(
         this: *mut Self,
@@ -407,7 +452,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
         mut offset: i32,
         mut element_size_log2: u8,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(
             this,
             &raw mut base,
             &raw mut index,
@@ -416,20 +461,18 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
             &raw mut element_size_log2,
             !kind.tagged_base_bit(),
         );
-        UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_load::<
-            EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_load::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
             AssemblerMaglevAssertTypesReducer,
-            GraphEmitterMaglevAssertTypesReducer,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            0,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            { OperationT::<LoadOp>::OPCODE as u8 },
+            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
+            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
             (),
+            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
             (),
-            (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
             base,
             index,
             kind,
@@ -455,7 +498,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
         maybe_initializing_or_transitioning: bool,
         maybe_trusted_pointer_tag: TrustedPointerTag,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(
             this,
             &raw mut base,
             &raw mut index,
@@ -471,7 +514,7 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
                 base,
             ))
         {
-            let const_base = Operation::cast_const::<ConstantOp>(AssemblerMaglevAssertTypesReducer::get(
+            let const_base = Operation::cast::<ConstantOp>(AssemblerMaglevAssertTypesReducer::get(
                 Self::asm::<AssemblerMaglevAssertTypesReducer>(this),
                 base,
             ));
@@ -481,24 +524,23 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
                 // The instruction selector / register allocator don't handle this very
                 // well, so it's easier to emit an Unreachable rather than emitting a
                 // weird store that will never be executed.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::unreachable(
-                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                AssemblerOpInterfaceMaglevAssertTypesReducer::unreachable_maglev_assert_types_reducer(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
                 );
                 return OpIndex::invalid();
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_store::<
-            EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_store::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
             AssemblerMaglevAssertTypesReducer,
-            GraphEmitterMaglevAssertTypesReducer,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            (),
+            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>,
+            GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>,
             (),
             (),
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>,
             base,
             index,
             value,
@@ -516,132 +558,41 @@ impl LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTy
     #[inline]
     pub unsafe fn reduce_atomic_word32_pair(
         this: *mut Self,
-        base: V<WordWithBits<64>>,
-        mut index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
+        base: V<Word64>,
+        mut index: OptionalV<Word64>,
+        value_low: OptionalV<Word32>,
+        value_high: OptionalV<Word32>,
+        expected_low: OptionalV<Word32>,
+        expected_high: OptionalV<Word32>,
         kind: AtomicWord32PairOpKind,
         mut offset: i32,
     ) -> OpIndex {
         if matches!(kind, AtomicWord32PairOpKind::Store | AtomicWord32PairOpKind::Load) {
             if !index.base.base.valid() {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-                >::int_ptr_constant(
-                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
+                index = OptionalV::<Word64>::from_v(AssemblerOpInterfaceMaglevAssertTypesReducer::int_ptr_constant(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
                     offset as isize,
                 ));
                 offset = 0;
             } else if offset != 0 {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-                >::word_ptr_add_maglev_assert_types_reducer(
-                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
-                    ConstOrVWord64::from_v(index.value()),
-                    ConstOrVWord64::new(offset as usize),
+                index = OptionalV::<Word64>::from_v(AssemblerOpInterfaceMaglevAssertTypesReducer::word_ptr_add(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
+                    ConstOrV::<Word64, usize>::from_v(index.value()),
+                    ConstOrV::<Word64, usize>::new(offset as usize),
                 ));
                 offset = 0;
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerMaglevAssertTypesReducer>::reduce_atomic_word32_pair::<
-            V<WordWithBits<64>>,
-            OptionalV<WordWithBits<64>>,
-            OptionalV<WordWithBits<32>>,
-            EmitProjectionReducer<ValueNumberingReducerMaglevAssertTypesReducer>,
-            AssemblerMaglevAssertTypesReducer,
-            GraphEmitterMaglevAssertTypesReducer,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            ReducerBase<GraphEmitterMaglevAssertTypesReducer>,
-            (),
-            (),
-            (),
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerMaglevAssertTypesReducer>,
-            base,
-            index,
-            value_low,
-            value_high,
-            expected_low,
-            expected_high,
-            kind,
-            offset,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn simplify_load_store(
-        this: *mut Self,
-        base: *mut OpIndex,
-        index: *mut OptionalOpIndex,
-        kind: *mut LoadOpKind,
-        offset: *mut i32,
-        element_size_log2: *mut u8,
-        allow_base_index_hoisting: bool,
-    ) {
-        if *element_size_log2 as i32 > LoadStoreSimplificationConfiguration::MAX_ELEMENT_SIZE_LOG2 {
-            *index = OptionalOpIndex::from_op_index(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::word_ptr_shift_left(
-                    &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
-                    ConstOrVWord64::from_op_index((*index).value()),
-                    ConstOrVWord32::new(*element_size_log2 as u32),
-                )
-                .base,
-            );
-            *element_size_log2 = 0;
-        }
-        if !Self::can_encode_offset(this, *offset, (*kind).tagged_base_bit()) {
-            let mut displacement = *offset as isize;
-            if (*kind).tagged_base_bit() {
-                (*kind).set_tagged_base(false);
-                displacement = displacement.wrapping_sub(HEAP_OBJECT_TAG as isize);
-                *base = AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::bitcast_heap_object_to_word_ptr(&raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>, V::<HeapObject>::from_op_index(*base)).base;
-            }
-            *offset = 0;
-            // If an index is present, the element_size_log2 is changed to zero.
-            // So any load follows the form *(base + offset). To simplify
-            // instruction selection, both static and dynamic offsets are stored in
-            // the index input.
-            // As tagged loads result in modifying the offset by -1, those loads are
-            // converted into raw loads (above).
-            if !(*index).has_value() || (*this).matcher.match_integral_zero(V::<Any>::from_op_index((*index).value())) {
-                *index = OptionalOpIndex::from_op_index(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::int_ptr_constant(
-                        &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
-                        displacement,
-                    )
-                    .base,
-                );
-                *element_size_log2 = 0;
-            } else {
-                if *element_size_log2 != 0 {
-                    *index = OptionalOpIndex::from_op_index(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::word_ptr_shift_left(
-                            &raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>,
-                            ConstOrVWord64::from_op_index((*index).value()),
-                            ConstOrVWord32::new(*element_size_log2 as u32),
-                        )
-                        .base,
-                    );
-                    *element_size_log2 = 0;
-                }
-                if displacement != 0 {
-                    *index = OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>::word_ptr_add_maglev_assert_types_reducer(&raw mut (*Self::asm::<AssemblerMaglevAssertTypesReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterMaglevAssertTypesReducer>>, ConstOrVWord64::from_op_index((*index).value()), ConstOrVWord64::new(displacement as usize)).base);
-                }
-            }
-        }
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_atomic_word32_pair::<V<Word64>, OptionalV<Word64>, OptionalV<Word32>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, AssemblerMaglevAssertTypesReducer, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>, (), (), AssemblerMaglevAssertTypesReducer, GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>, ReducerBase<GraphEmitter<StackBottom<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>>>, (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, base, index, value_low, value_high, expected_low, expected_high, kind, offset)
     }
 }
 
-impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>> {
+impl
+    LoadStoreSimplificationReducer<
+        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
+    >
+{
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load(
         this: *mut Self,
@@ -653,7 +604,7 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
         mut offset: i32,
         mut element_size_log2: u8,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerBlockInstrumentationReducer, List1>(
             this,
             &raw mut base,
             &raw mut index,
@@ -662,20 +613,18 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
             &raw mut element_size_log2,
             !kind.tagged_base_bit(),
         );
-        UniformReducerAdapter::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_load::<
-            EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>::reduce_load::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
             AssemblerBlockInstrumentationReducer,
-            GraphEmitterBlockInstrumentationReducer,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            0,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            { OperationT::<LoadOp>::OPCODE as u8 },
+            GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>,
+            GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>,
             (),
+            GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>,
             (),
-            (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>,
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
             base,
             index,
             kind,
@@ -701,7 +650,7 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
         maybe_initializing_or_transitioning: bool,
         maybe_trusted_pointer_tag: TrustedPointerTag,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<AssemblerBlockInstrumentationReducer, List1>(
             this,
             &raw mut base,
             &raw mut index,
@@ -717,7 +666,7 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
                 base,
             ))
         {
-            let const_base = Operation::cast_const::<ConstantOp>(AssemblerBlockInstrumentationReducer::get(
+            let const_base = Operation::cast::<ConstantOp>(AssemblerBlockInstrumentationReducer::get(
                 Self::asm::<AssemblerBlockInstrumentationReducer>(this),
                 base,
             ));
@@ -727,24 +676,31 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
                 // The instruction selector / register allocator don't handle this very
                 // well, so it's easier to emit an Unreachable rather than emitting a
                 // weird store that will never be executed.
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::unreachable(
-                    &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                );
+                AssemblerOpInterfaceBlockInstrumentationReducer::unreachable::<
+                    LoadStoreSimplificationReducer<
+                        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
+                    >,
+                    BlockInstrumentationReducer,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerBlockInstrumentationReducer,
+                >(this)));
                 return OpIndex::invalid();
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_store::<
-            EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>::reduce_store::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
             AssemblerBlockInstrumentationReducer,
-            GraphEmitterBlockInstrumentationReducer,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            (),
+            GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>,
+            ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>,
+            GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>,
             (),
             (),
         >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>,
+            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>,
             base,
             index,
             value,
@@ -762,138 +718,47 @@ impl LoadStoreSimplificationReducer<EmitProjectionReducer<ValueNumberingReducerB
     #[inline]
     pub unsafe fn reduce_atomic_word32_pair(
         this: *mut Self,
-        base: V<WordWithBits<64>>,
-        mut index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
+        base: V<Word64>,
+        mut index: OptionalV<Word64>,
+        value_low: OptionalV<Word32>,
+        value_high: OptionalV<Word32>,
+        expected_low: OptionalV<Word32>,
+        expected_high: OptionalV<Word32>,
         kind: AtomicWord32PairOpKind,
         mut offset: i32,
     ) -> OpIndex {
         if matches!(kind, AtomicWord32PairOpKind::Store | AtomicWord32PairOpKind::Load) {
             if !index.base.base.valid() {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-                >::int_ptr_constant(
-                    &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                    offset as isize,
-                ));
+                index = OptionalV::<Word64>::from_v(
+                    AssemblerOpInterfaceBlockInstrumentationReducer::int_ptr_constant_graph_visitor(
+                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBlockInstrumentationReducer>(this)),
+                        offset as isize,
+                    ),
+                );
                 offset = 0;
             } else if offset != 0 {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-                >::word_ptr_add(
-                    &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                    ConstOrVWord64::from_v(index.value()),
-                    ConstOrVWord64::new(offset as usize),
+                index = OptionalV::<Word64>::from_v(AssemblerOpInterfaceBlockInstrumentationReducer::word_ptr_add(
+                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerBlockInstrumentationReducer>(this)),
+                    ConstOrV::<Word64, usize>::from_v(index.value()),
+                    ConstOrV::<Word64, usize>::new(offset as usize),
                 ));
                 offset = 0;
             }
         }
-        UniformReducerAdapter::<ValueNumberingReducerBlockInstrumentationReducer>::reduce_atomic_word32_pair::<
-            V<WordWithBits<64>>,
-            OptionalV<WordWithBits<64>>,
-            OptionalV<WordWithBits<32>>,
-            EmitProjectionReducer<ValueNumberingReducerBlockInstrumentationReducer>,
-            AssemblerBlockInstrumentationReducer,
-            GraphEmitterBlockInstrumentationReducer,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            ReducerBase<GraphEmitterBlockInstrumentationReducer>,
-            (),
-            (),
-            (),
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-            { OperationT::<AtomicWord32PairOp>::OPCODE as u8 },
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducerBlockInstrumentationReducer>,
-            base,
-            index,
-            value_low,
-            value_high,
-            expected_low,
-            expected_high,
-            kind,
-            offset,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn simplify_load_store(
-        this: *mut Self,
-        base: *mut OpIndex,
-        index: *mut OptionalOpIndex,
-        kind: *mut LoadOpKind,
-        offset: *mut i32,
-        element_size_log2: *mut u8,
-        allow_base_index_hoisting: bool,
-    ) {
-        if *element_size_log2 as i32 > LoadStoreSimplificationConfiguration::MAX_ELEMENT_SIZE_LOG2 {
-            *index = OptionalOpIndex::from_op_index(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word_ptr_shift_left(
-                    &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                    ConstOrVWord64::from_op_index((*index).value()),
-                    ConstOrVWord32::new(*element_size_log2 as u32),
-                )
-                .base,
-            );
-            *element_size_log2 = 0;
-        }
-        if !Self::can_encode_offset(this, *offset, (*kind).tagged_base_bit()) {
-            let mut displacement = *offset as isize;
-            if (*kind).tagged_base_bit() {
-                (*kind).set_tagged_base(false);
-                displacement = displacement.wrapping_sub(HEAP_OBJECT_TAG as isize);
-                *base = AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::bitcast_heap_object_to_word_ptr(&raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>, V::<HeapObject>::from_op_index(*base)).base;
-            }
-            *offset = 0;
-            // If an index is present, the element_size_log2 is changed to zero.
-            // So any load follows the form *(base + offset). To simplify
-            // instruction selection, both static and dynamic offsets are stored in
-            // the index input.
-            // As tagged loads result in modifying the offset by -1, those loads are
-            // converted into raw loads (above).
-            if !(*index).has_value() || (*this).matcher.match_integral_zero(V::<Any>::from_op_index((*index).value())) {
-                *index = OptionalOpIndex::from_op_index(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::int_ptr_constant(
-                        &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                        displacement,
-                    )
-                    .base,
-                );
-                *element_size_log2 = 0;
-            } else {
-                if *element_size_log2 != 0 {
-                    *index = OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word_ptr_shift_left(&raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>, ConstOrVWord64::from_op_index((*index).value()), ConstOrVWord32::new(*element_size_log2 as u32)).base);
-                    *element_size_log2 = 0;
-                }
-                if displacement != 0 {
-                    *index = OptionalOpIndex::from_op_index(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterBlockInstrumentationReducer>>::word_ptr_add(
-                            &raw mut (*Self::asm::<AssemblerBlockInstrumentationReducer>(this)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterBlockInstrumentationReducer>>,
-                            ConstOrVWord64::from_op_index((*index).value()),
-                            ConstOrVWord64::new(displacement as usize),
-                        )
-                        .base,
-                    );
-                }
-            }
-        }
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>::reduce_atomic_word32_pair::<V<Word64>, OptionalV<Word64>, OptionalV<Word32>, EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>, AssemblerBlockInstrumentationReducer, GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>, (), (), AssemblerBlockInstrumentationReducer, GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>, ReducerBase<GraphEmitter<StackBottom<AssemblerBlockInstrumentationReducer, List1>>>, (), ()>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceBlockInstrumentationReducer>>, base, index, value_low, value_high, expected_low, expected_high, kind, offset)
     }
 }
 
 impl
     LoadStoreSimplificationReducer<
         InstructionSelectionNormalizationReducer<
-            EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            EmitProjectionReducer<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
         >,
     >
 {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn reduce_load(
         this: *mut Self,
@@ -905,7 +770,10 @@ impl
         mut offset: i32,
         mut element_size_log2: u8,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<
+            AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            List1ReducerBase,
+        >(
             this,
             &raw mut base,
             &raw mut index,
@@ -914,20 +782,24 @@ impl
             &raw mut element_size_log2,
             !kind.tagged_base_bit(),
         );
-        UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_load::<
-            EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        UniformReducerAdapter::<
+            AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        >::reduce_load::<
+            EmitProjectionReducer<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
             (),
             (),
             (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
-            (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
             (),
             (),
             (),
-            { OperationT::<LoadOp>::OPCODE as u8 },
+            (),
+            (),
         >(
-            this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
             base,
             index,
             kind,
@@ -953,7 +825,10 @@ impl
         maybe_initializing_or_transitioning: bool,
         maybe_trusted_pointer_tag: TrustedPointerTag,
     ) -> OpIndex {
-        Self::simplify_load_store(
+        Self::simplify_load_store::<
+            AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            List1ReducerBase,
+        >(
             this,
             &raw mut base,
             &raw mut index,
@@ -971,7 +846,7 @@ impl
                 ),
             )
         {
-            let const_base = Operation::cast_const::<ConstantOp>(
+            let const_base = Operation::cast::<ConstantOp>(
                 AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::get(
                     Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(this),
                     base,
@@ -983,24 +858,26 @@ impl
                 // The instruction selector / register allocator don't handle this very
                 // well, so it's easier to emit an Unreachable rather than emitting a
                 // weird store that will never be executed.
-                AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                >::unreachable(
-                    &raw mut (*Self::asm::<
-                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                    >(this))
-                    .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<
-                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                            >,
-                        >,
-                );
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::unreachable::<
+                    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                    EmitProjectionReducer<
+                        AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                    >,
+                    (),
+                    (),
+                    (),
+                >(rt::base_after::<AssemblerData, _, _>(Self::asm::<
+                    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >(this)));
                 return OpIndex::invalid();
             }
         }
-        UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_store::<
-            EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        UniformReducerAdapter::<
+            AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        >::reduce_store::<
+            EmitProjectionReducer<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
             (),
             (),
             (),
@@ -1009,7 +886,9 @@ impl
             (),
             (),
         >(
-            this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
             base,
             index,
             value,
@@ -1027,337 +906,86 @@ impl
     #[inline]
     pub unsafe fn reduce_atomic_word32_pair(
         this: *mut Self,
-        base: V<WordWithBits<64>>,
-        mut index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
+        base: V<Word64>,
+        mut index: OptionalV<Word64>,
+        value_low: OptionalV<Word32>,
+        value_high: OptionalV<Word32>,
+        expected_low: OptionalV<Word32>,
+        expected_high: OptionalV<Word32>,
         kind: AtomicWord32PairOpKind,
         mut offset: i32,
     ) -> OpIndex {
         if matches!(kind, AtomicWord32PairOpKind::Store | AtomicWord32PairOpKind::Load) {
             if !index.base.base.valid() {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                >::int_ptr_constant(
-                    &raw mut (*Self::asm::<
-                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                    >(this))
-                    .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<
-                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                            >,
-                        >,
-                    offset as isize,
-                ));
+                index = OptionalV::<Word64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::int_ptr_constant(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(this)), offset as isize));
                 offset = 0;
             } else if offset != 0 {
-                index = OptionalV::<WordWithBits<64>>::from_v(AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                >::word_ptr_add(
-                    &raw mut (*Self::asm::<
-                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                    >(this))
-                    .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<
-                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                            >,
-                        >,
-                    ConstOrVWord64::from_v(index.value()),
-                    ConstOrVWord64::new(offset as usize),
-                ));
+                index = OptionalV::<Word64>::from_v(AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::word_ptr_add(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(this)), ConstOrV::<Word64, usize>::from_v(index.value()), ConstOrV::<Word64, usize>::new(offset as usize)));
                 offset = 0;
             }
         }
-        UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer::reduce_atomic_word32_pair::<V<WordWithBits<64>>, OptionalV<WordWithBits<64>>, OptionalV<WordWithBits<32>>, EmitProjectionReducerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, (), (), (), (), (), (), (), 0, 0>(this as *mut UniformReducerAdapterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, base, index, value_low, value_high, expected_low, expected_high, kind, offset)
-    }
-
-    #[inline]
-    pub unsafe fn simplify_load_store(
-        this: *mut Self,
-        base: *mut OpIndex,
-        index: *mut OptionalOpIndex,
-        kind: *mut LoadOpKind,
-        offset: *mut i32,
-        element_size_log2: *mut u8,
-        allow_base_index_hoisting: bool,
-    ) {
-        if *element_size_log2 as i32 > LoadStoreSimplificationConfiguration::MAX_ELEMENT_SIZE_LOG2 {
-            *index = OptionalOpIndex::from_op_index(
-                AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                >::word_ptr_shift_left(
-                    &raw mut (*Self::asm::<
-                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                    >(this))
-                    .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<
-                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                            >,
-                        >,
-                    ConstOrVWord64::from_op_index((*index).value()),
-                    ConstOrVWord32::new(*element_size_log2 as u32),
-                )
-                .base,
-            );
-            *element_size_log2 = 0;
-        }
-        if !Self::can_encode_offset(this, *offset, (*kind).tagged_base_bit()) {
-            let mut displacement = *offset as isize;
-            if (*kind).tagged_base_bit() {
-                (*kind).set_tagged_base(false);
-                displacement = displacement.wrapping_sub(HEAP_OBJECT_TAG as isize);
-                *base = AssemblerOpInterface::<
-                    ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                >::bitcast_heap_object_to_word_ptr(
-                    &raw mut (*Self::asm::<
-                        AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                    >(this))
-                    .base_reducer_stack
-                        as *mut AssemblerOpInterface<
-                            ReducerBase<
-                                GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                            >,
-                        >,
-                    V::<HeapObject>::from_op_index(*base),
-                )
-                .base;
-            }
-            *offset = 0;
-            // If an index is present, the element_size_log2 is changed to zero.
-            // So any load follows the form *(base + offset). To simplify
-            // instruction selection, both static and dynamic offsets are stored in
-            // the index input.
-            // As tagged loads result in modifying the offset by -1, those loads are
-            // converted into raw loads (above).
-            if !(*index).has_value() || (*this).matcher.match_integral_zero(V::<Any>::from_op_index((*index).value())) {
-                *index = OptionalOpIndex::from_op_index(
-                    AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>,
-                    >::int_ptr_constant(
-                        &raw mut (*Self::asm::<
-                            AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                        >(this))
-                        .base_reducer_stack
-                            as *mut AssemblerOpInterface<
-                                ReducerBase<
-                                    GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
-                                >,
-                            >,
-                        displacement,
-                    )
-                    .base,
-                );
-                *element_size_log2 = 0;
-            } else {
-                if *element_size_log2 != 0 {
-                    *index = OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>::word_ptr_shift_left(&raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>, ConstOrVWord64::from_op_index((*index).value()), ConstOrVWord32::new(*element_size_log2 as u32)).base);
-                    *element_size_log2 = 0;
-                }
-                if displacement != 0 {
-                    *index = OptionalOpIndex::from_op_index(AssemblerOpInterface::<ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>::word_ptr_add(&raw mut (*Self::asm::<AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>(this)).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>, ConstOrVWord64::from_op_index((*index).value()), ConstOrVWord64::new(displacement as usize)).base);
-                }
-            }
-        }
-    }
-}
-
-pub trait ReduceLoad: Sized {
-    unsafe fn reduce_load(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        kind: LoadOpKind,
-        loaded_rep: MemoryRepresentation,
-        result_rep: RegisterRepresentation,
-        offset: i32,
-        element_size_log2: u8,
-    ) -> OpIndex;
-}
-
-impl ReduceLoad for LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeEliminationReducer> {
-    #[inline(always)]
-    unsafe fn reduce_load(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        kind: LoadOpKind,
-        loaded_rep: MemoryRepresentation,
-        result_rep: RegisterRepresentation,
-        offset: i32,
-        element_size_log2: u8,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerDeadCodeEliminationReducer>::reduce_load(
-            this,
+        UniformReducerAdapter::<
+            AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+        >::reduce_atomic_word32_pair::<
+            V<Word64>,
+            OptionalV<Word64>,
+            OptionalV<Word32>,
+            EmitProjectionReducer<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+            (),
+        >(
+            this as *mut UniformReducerAdapter<
+                AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            >,
             base,
             index,
+            value_low,
+            value_high,
+            expected_low,
+            expected_high,
             kind,
-            loaded_rep,
-            result_rep,
             offset,
-            element_size_log2,
         )
     }
 }
 
-impl ReduceLoad for LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer> {
-    #[inline(always)]
-    unsafe fn reduce_load(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        kind: LoadOpKind,
-        loaded_rep: MemoryRepresentation,
-        result_rep: RegisterRepresentation,
-        offset: i32,
-        element_size_log2: u8,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerMaglevAssertTypesReducer>::reduce_load(
-            this,
-            base,
-            index,
-            kind,
-            loaded_rep,
-            result_rep,
-            offset,
-            element_size_log2,
-        )
-    }
-}
+rt::forward!(LoadStoreSimplificationReducerDeadCodeEliminationReducer as ReduceLoad: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = Self::reduce_load);
+rt::forward!(LoadStoreSimplificationReducerMaglevAssertTypesReducer as ReduceLoad: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = Self::reduce_load);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>> as assembler::ReduceLoad<(), ()>: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = LoadStoreSimplificationReducer::<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>>::reduce_load);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>> as assembler::ReduceLoad<(), ()>: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = LoadStoreSimplificationReducer::<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>>::reduce_load);
+rt::forward!(LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>> as assembler::ReduceLoad<(), ()>: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>>::reduce_load);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>> as assembler::ReduceLoad<(), ()>: reduce_load(this: *mut Self, base: OpIndex, index: OptionalOpIndex, kind: LoadOpKind, loaded_rep: MemoryRepresentation, result_rep: RegisterRepresentation, offset: i32, element_size_log2: u8) -> OpIndex = LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>::reduce_load);
+rt::forward!(LoadStoreSimplificationReducerDeadCodeEliminationReducer as ReduceStore: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = Self::reduce_store);
+rt::forward!(LoadStoreSimplificationReducerMaglevAssertTypesReducer as ReduceStore: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = Self::reduce_store);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>> as assembler::ReduceStore<OpIndex, (), ()>: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = LoadStoreSimplificationReducer::<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>>::reduce_store);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>> as ReduceStoreWithBase: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = LoadStoreSimplificationReducer::<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerEmitProjectionReducer>>::reduce_store);
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>> as assembler::ReduceStore<OpIndex, (), ()>: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>>::reduce_store);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>> as ReduceStoreWithBase: reduce_store(this: *mut Self, base: OpIndex, index: OptionalOpIndex, value: OpIndex, kind: LoadOpKind, stored_rep: MemoryRepresentation, write_barrier: WriteBarrierKind, memory_order: optional<u8>, offset: i32, element_size_log2: u8, maybe_initializing_or_transitioning: bool, maybe_trusted_pointer_tag: TrustedPointerTag) -> OpIndex = LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>>>::reduce_store);
+rt::forward!(LoadStoreSimplificationReducerDeadCodeEliminationReducer as ReduceAtomicWord32Pair: reduce_atomic_word32_pair(this: *mut Self, base: V<Word64>, index: OptionalV<Word64>, value_low: OptionalV<Word32>, value_high: OptionalV<Word32>, expected_low: OptionalV<Word32>, expected_high: OptionalV<Word32>, kind: AtomicWord32PairOpKind, offset: i32) -> OpIndex = Self::reduce_atomic_word32_pair);
+rt::forward!(LoadStoreSimplificationReducerMaglevAssertTypesReducer as ReduceAtomicWord32Pair: reduce_atomic_word32_pair(this: *mut Self, base: V<Word64>, index: OptionalV<Word64>, value_low: OptionalV<Word32>, value_high: OptionalV<Word32>, expected_low: OptionalV<Word32>, expected_high: OptionalV<Word32>, kind: AtomicWord32PairOpKind, offset: i32) -> OpIndex = Self::reduce_atomic_word32_pair);
+#[cfg(feature = "unittests")]
+rt::forward!(LoadStoreSimplificationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>> as copying_phase::ReduceAtomicWord32Pair: reduce_atomic_word32_pair(this: *mut Self, base: V<Word64>, index: OptionalV<Word64>, value_low: OptionalV<Word32>, value_high: OptionalV<Word32>, expected_low: OptionalV<Word32>, expected_high: OptionalV<Word32>, kind: AtomicWord32PairOpKind, offset: i32) -> OpIndex = LoadStoreSimplificationReducer::<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>>::reduce_atomic_word32_pair);
+rt::forward!(LoadStoreSimplificationReducer<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>> as copying_phase::ReduceAtomicWord32Pair: reduce_atomic_word32_pair(this: *mut Self, base: V<Word64>, index: OptionalV<Word64>, value_low: OptionalV<Word32>, value_high: OptionalV<Word32>, expected_low: OptionalV<Word32>, expected_high: OptionalV<Word32>, kind: AtomicWord32PairOpKind, offset: i32) -> OpIndex = LoadStoreSimplificationReducer::<InstructionSelectionNormalizationReducer<EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer>>>::reduce_atomic_word32_pair);
 
-pub trait ReduceStore: Sized {
-    unsafe fn reduce_store(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        value: OpIndex,
-        kind: LoadOpKind,
-        stored_rep: MemoryRepresentation,
-        write_barrier: WriteBarrierKind,
-        memory_order: optional<u8>,
-        offset: i32,
-        element_size_log2: u8,
-        maybe_initializing_or_transitioning: bool,
-        maybe_trusted_pointer_tag: TrustedPointerTag,
-    ) -> OpIndex;
-}
-
-impl ReduceStore for LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeEliminationReducer> {
-    #[inline(always)]
-    unsafe fn reduce_store(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        value: OpIndex,
-        kind: LoadOpKind,
-        stored_rep: MemoryRepresentation,
-        write_barrier: WriteBarrierKind,
-        memory_order: optional<u8>,
-        offset: i32,
-        element_size_log2: u8,
-        maybe_initializing_or_transitioning: bool,
-        maybe_trusted_pointer_tag: TrustedPointerTag,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerDeadCodeEliminationReducer>::reduce_store(
-            this,
-            base,
-            index,
-            value,
-            kind,
-            stored_rep,
-            write_barrier,
-            memory_order,
-            offset,
-            element_size_log2,
-            maybe_initializing_or_transitioning,
-            maybe_trusted_pointer_tag,
-        )
-    }
-}
-
-impl ReduceStore for LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer> {
-    #[inline(always)]
-    unsafe fn reduce_store(
-        this: *mut Self,
-        base: OpIndex,
-        index: OptionalOpIndex,
-        value: OpIndex,
-        kind: LoadOpKind,
-        stored_rep: MemoryRepresentation,
-        write_barrier: WriteBarrierKind,
-        memory_order: optional<u8>,
-        offset: i32,
-        element_size_log2: u8,
-        maybe_initializing_or_transitioning: bool,
-        maybe_trusted_pointer_tag: TrustedPointerTag,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerMaglevAssertTypesReducer>::reduce_store(
-            this,
-            base,
-            index,
-            value,
-            kind,
-            stored_rep,
-            write_barrier,
-            memory_order,
-            offset,
-            element_size_log2,
-            maybe_initializing_or_transitioning,
-            maybe_trusted_pointer_tag,
-        )
-    }
-}
-
-pub trait ReduceAtomicWord32Pair: Sized {
-    unsafe fn reduce_atomic_word32_pair(
-        this: *mut Self,
-        base: V<WordWithBits<64>>,
-        index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
-        kind: AtomicWord32PairOpKind,
-        offset: i32,
-    ) -> OpIndex;
-}
-
-impl ReduceAtomicWord32Pair
-    for LoadStoreSimplificationReducer<DuplicationOptimizationReducerDeadCodeEliminationReducer>
-{
-    #[inline(always)]
-    unsafe fn reduce_atomic_word32_pair(
-        this: *mut Self,
-        base: V<WordWithBits<64>>,
-        index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
-        kind: AtomicWord32PairOpKind,
-        offset: i32,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerDeadCodeEliminationReducer>::reduce_atomic_word32_pair(this, base, index, value_low, value_high, expected_low, expected_high, kind, offset)
-    }
-}
-
-impl ReduceAtomicWord32Pair for LoadStoreSimplificationReducer<DuplicationOptimizationReducerMaglevAssertTypesReducer> {
-    #[inline(always)]
-    unsafe fn reduce_atomic_word32_pair(
-        this: *mut Self,
-        base: V<WordWithBits<64>>,
-        index: OptionalV<WordWithBits<64>>,
-        value_low: OptionalV<WordWithBits<32>>,
-        value_high: OptionalV<WordWithBits<32>>,
-        expected_low: OptionalV<WordWithBits<32>>,
-        expected_high: OptionalV<WordWithBits<32>>,
-        kind: AtomicWord32PairOpKind,
-        offset: i32,
-    ) -> OpIndex {
-        LoadStoreSimplificationReducer::<DuplicationOptimizationReducerMaglevAssertTypesReducer>::reduce_atomic_word32_pair(this, base, index, value_low, value_high, expected_low, expected_high, kind, offset)
-    }
-}
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/compiler/turboshaft/load_store_simplification_reducer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

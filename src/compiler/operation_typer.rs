@@ -5,7 +5,7 @@
 // From src/compiler/operation-typer.cc, src/compiler/operation-typer.h
 
 use crate::lib::math::{abs_f64, isnan_f64};
-use crate::src::base::flags::{FlagsFooEnum, bitand_4};
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::check;
 use crate::src::common::globals::{MAX_INT, MAX_UINT32, MIN_INT};
 use crate::src::compiler::common_operator::type_guard_type_of;
@@ -1473,21 +1473,24 @@ impl OperationTyper {
         type_
     }
 
-    pub unsafe fn invert_comparison_outcome_flags(this: *mut Self, outcome: FlagsFooEnum) -> FlagsFooEnum {
-        let mut result = FlagsFooEnum::with_mask(0);
+    pub unsafe fn invert_comparison_outcome_flags(
+        this: *mut Self,
+        outcome: Flags<u32, u32, u32>,
+    ) -> Flags<u32, u32, u32> {
+        let mut result = Flags::<u32, u32, u32>::with_mask(0);
         if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_UNDEFINED).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
         }
         if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_TRUE).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
         }
         if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_FALSE).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
         }
         result
     }
 
-    pub unsafe fn falsify_undefined(this: *mut Self, outcome: FlagsFooEnum) -> Type {
+    pub unsafe fn falsify_undefined(this: *mut Self, outcome: Flags<u32, u32, u32>) -> Type {
         if bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_FALSE).to_u32() != 0
             || bitand_4::<OperationTyperComparisonOutcomeFlags, u32>(outcome, Self::COMPARISON_UNDEFINED).to_u32() != 0
         {

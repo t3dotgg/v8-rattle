@@ -21,7 +21,6 @@ impl ValueHelper {
 }
 
 impl HandleHelper {
-    /// *
     /// Checks whether two handles are equal.
     /// They are equal iff they are both empty or they are both non-empty and the
     /// objects to which they refer are physically equal.

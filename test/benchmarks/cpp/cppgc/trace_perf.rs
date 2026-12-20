@@ -4,26 +4,22 @@
 //
 // From test/benchmarks/cpp/cppgc/trace_perf.cc
 
-use crate::experimental::redline::base::json_parser;
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-    make_garbage_collected_4,
+    AllocationDispatcher, CanContainMixins, ConstructWithObject, New, make_garbage_collected, make_garbage_collected_2,
 };
 use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::heap::Heap;
-use crate::include::cppgc::internal::pointer_policies::StrongPersistentPolicy;
-use crate::include::cppgc::member::{BasicMemberGCedWithMixin, BasicMemberMixinStrongMemberTag};
+use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
+use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{
-    UniquePtrBenchmark, UniquePtrTraceDynamicBenchmark, UniquePtrTraceStaticBenchmark, allocator, make_unique_2,
-};
+use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
-use crate::src::d8::d8_console::Construct;
+use crate::lib::string::string;
+use crate::opaque::StrongMemberTag;
+use crate::src::base::lazy_instance::Construct;
 use crate::src::heap::cppgc_internal::visitor::VisitorBase;
-use crate::src::objects::string::New;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_2_VALUE, SOURCE_LOCATION_IMPL_VALUE,
@@ -41,7 +37,7 @@ pub struct GCed {
 
 impl GCed {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const G_CED_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(G_CED_VTABLE) } }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
@@ -67,7 +63,7 @@ pub struct OtherPayload {
 
 impl OtherPayload {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const OTHER_PAYLOAD_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(OTHER_PAYLOAD_VTABLE) } }
 
     #[inline]
     pub unsafe fn dummy_getter(this: *mut Self) -> *mut rt::c_void { std::ptr::null_mut::<rt::c_void>() }
@@ -95,7 +91,7 @@ impl Mixin {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: GarbageCollectedMixin::new() };
-        this.base.vptr = &raw const MIXIN_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(MIXIN_VTABLE);
         this
     }
 
@@ -128,17 +124,14 @@ impl GCedWithMixin {
     pub unsafe fn new() -> Self {
         let mut this =
             Self { base_g_ced: GCed::new(), base_other_payload: OtherPayload::new(), base_mixin: Mixin::new() };
-        this.base_g_ced.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.0.slots as *const rt::Table;
-        this.base_other_payload.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.1.slots as *const rt::Table;
-        this.base_mixin.base.vptr = &raw const G_CED_WITH_MIXIN_VTABLE.0.2.slots as *const rt::Table;
+        this.base_g_ced.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE);
+        this.base_other_payload.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE, 1);
+        this.base_mixin.base.vptr = rt::table!(G_CED_WITH_MIXIN_VTABLE, 2);
         this
     }
 }
 
-impl New for GCedWithMixin {
-    #[inline(always)]
-    unsafe fn new() -> Self { GCedWithMixin::new() }
-}
+rt::forward!(GCedWithMixin as New: new() -> Self = Self::new);
 
 impl GCedWithMixin {
     #[inline]
@@ -184,16 +177,19 @@ pub static G_CED_WITH_MIXIN_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct Holder {
     pub vptr: *const rt::Table,
-    pub base_ref: BasicMemberGCedWithMixin,
-    pub mixin_ref: BasicMemberMixinStrongMemberTag,
+    pub base_ref: BasicMember<GCedWithMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+    pub mixin_ref: BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl Holder {
     #[inline]
     pub unsafe fn construct(this: *mut Self, object: *mut GCedWithMixin) {
-        (*this).vptr = &raw const HOLDER_VTABLE.0.0.slots as *const rt::Table;
-        BasicMemberGCedWithMixin::construct(&raw mut (*this).base_ref, object);
-        BasicMemberMixinStrongMemberTag::construct(
+        (*this).vptr = rt::table!(HOLDER_VTABLE);
+        <BasicMember<GCedWithMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
+            &raw mut (*this).base_ref,
+            object,
+        );
+        <BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>>::construct(
             &raw mut (*this).mixin_ref,
             if object.is_null() { std::ptr::null_mut::<Mixin>() } else { &raw mut (*object).base_mixin },
         );
@@ -218,18 +214,21 @@ pub static HOLDER_VTABLE: rt::Const<(rt::VTable<HolderVtable>,)> = rt::Const::ne
     slots: HolderVtable { trace: Holder::trace },
 },));
 
-impl Construct<*mut GCedWithMixin> for Holder {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, object: *mut GCedWithMixin) { Holder::construct(this, object) }
-}
+rt::forward!(Holder as ConstructWithObject<*mut GCedWithMixin>: construct(this: *mut Self, object: *mut GCedWithMixin) = Self::construct);
 
 #[inline(never)]
-pub unsafe fn dispatch_trace_g_ced_with_mixin(visitor: *mut Visitor, ref_: *mut BasicMemberGCedWithMixin) {
+pub unsafe fn dispatch_trace_g_ced_with_mixin(
+    visitor: *mut Visitor,
+    ref_: *mut BasicMember<GCedWithMixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+) {
     Visitor::trace::<GCedWithMixin>(visitor, ref_);
 }
 
 #[inline(never)]
-pub unsafe fn dispatch_trace_mixin(visitor: *mut Visitor, ref_: *mut BasicMemberMixinStrongMemberTag) {
+pub unsafe fn dispatch_trace_mixin(
+    visitor: *mut Visitor,
+    ref_: *mut BasicMember<Mixin, StrongMemberTag, DijkstraWriteBarrierPolicy>,
+) {
     Visitor::trace_2::<Mixin>(visitor, ref_);
 }
 
@@ -243,14 +242,11 @@ impl TraceStaticBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         rt::object!(
             holder = BasicPersistent::<Holder, StrongPersistentPolicy>::construct_holder(
-                make_garbage_collected_4::<*mut GCedWithMixin, Holder, { CanContainMixins::No as i32 }>(
+                make_garbage_collected_2::<*mut GCedWithMixin, Holder, { CanContainMixins::No as i32 }>(
                     Heap::get_allocation_handle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
                     &mut make_garbage_collected::<
                         GCedWithMixin,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                            GCedWithMixin,
-                            { CanContainMixins::Yes as i32 },
-                        >,
+                        AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
                         0,
                     >(Heap::get_allocation_handle(BenchmarkWithHeap::heap(
                         this as *const BenchmarkWithHeap
@@ -271,6 +267,9 @@ impl TraceStaticBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TraceStaticBenchmarkVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { BenchmarkWithHeap::destroy(this as *mut BenchmarkWithHeap); }
 }
@@ -279,28 +278,25 @@ pub static BENCHMARK_UNIQ_2_TRACE_STATIC_BENCHMARK: rt::Late<*const Benchmark> =
 
 pub unsafe fn start_benchmark_uniq_2_trace_static_benchmark() {
     *BENCHMARK_UNIQ_2_TRACE_STATIC_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrTraceStaticBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<TraceStaticBenchmark, default_delete<TraceStaticBenchmark>>,
             TraceStaticBenchmark,
         >(&mut rt::scoped(make_unique_2::<TraceStaticBenchmark>()).0))
     };
 }
 
-impl json_parser::Construct for TraceStaticBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { TraceStaticBenchmark::construct(this) }
-}
+rt::forward!(TraceStaticBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(TraceStaticBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl TraceStaticBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = &raw const TRACE_STATIC_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Trace/Static".as_ptr(), rt::zeroed!(allocator<i8>));
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+        *(this as *mut *const rt::Table) = rt::table!(TRACE_STATIC_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(c"Trace/Static".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
 
@@ -346,14 +342,11 @@ impl TraceDynamicBenchmark {
     pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
         rt::object!(
             holder = BasicPersistent::<Holder, StrongPersistentPolicy>::construct_holder(
-                make_garbage_collected_4::<*mut GCedWithMixin, Holder, { CanContainMixins::No as i32 }>(
+                make_garbage_collected_2::<*mut GCedWithMixin, Holder, { CanContainMixins::No as i32 }>(
                     Heap::get_allocation_handle(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap)),
                     &mut make_garbage_collected::<
                         GCedWithMixin,
-                        MakeGarbageCollectedTraitInternalAllocationDispatcher<
-                            GCedWithMixin,
-                            { CanContainMixins::Yes as i32 },
-                        >,
+                        AllocationDispatcher<GCedWithMixin, { CanContainMixins::Yes as i32 }>,
                         0,
                     >(Heap::get_allocation_handle(BenchmarkWithHeap::heap(
                         this as *const BenchmarkWithHeap
@@ -374,6 +367,9 @@ impl TraceDynamicBenchmark {
         }
     }
 
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TraceDynamicBenchmarkVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { BenchmarkWithHeap::destroy(this as *mut BenchmarkWithHeap); }
 }
@@ -382,28 +378,25 @@ pub static BENCHMARK_UNIQ_3_TRACE_DYNAMIC_BENCHMARK: rt::Late<*const Benchmark> 
 
 pub unsafe fn start_benchmark_uniq_3_trace_dynamic_benchmark() {
     *BENCHMARK_UNIQ_3_TRACE_DYNAMIC_BENCHMARK.start() = {
-        register_benchmark_internal(UniquePtrBenchmark::from_unique_ptr::<
-            UniquePtrTraceDynamicBenchmark,
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr::<
+            unique_ptr<TraceDynamicBenchmark, default_delete<TraceDynamicBenchmark>>,
             TraceDynamicBenchmark,
         >(&mut rt::scoped(make_unique_2::<TraceDynamicBenchmark>()).0))
     };
 }
 
-impl json_parser::Construct for TraceDynamicBenchmark {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { TraceDynamicBenchmark::construct(this) }
-}
+rt::forward!(TraceDynamicBenchmark as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(TraceDynamicBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 impl TraceDynamicBenchmark {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = &raw const TRACE_DYNAMIC_BENCHMARK_VTABLE.0.0.slots as *const rt::Table;
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator<i8>));
-            Benchmark::set_name(this as *mut Benchmark, t.live());
-        }
+        *(this as *mut *const rt::Table) = rt::table!(TRACE_DYNAMIC_BENCHMARK_VTABLE);
+        Benchmark::set_name(
+            this as *mut Benchmark,
+            &rt::scoped(string::with_s(c"Trace/Dynamic".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
     }
 }
 

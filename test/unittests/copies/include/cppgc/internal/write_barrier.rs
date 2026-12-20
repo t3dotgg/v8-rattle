@@ -10,8 +10,8 @@ use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::write_barrier::{
-    ValueModeDispatchValuePresent, WriteBarrier, WriteBarrierGetWriteBarrierTypeClosure_2, WriteBarrierParams,
-    WriteBarrierType, WriteBarrierTypeForCagedHeapPolicy, set_and_return_type,
+    ValueModeDispatchValuePresent, WriteBarrier, WriteBarrierParams, WriteBarrierType,
+    WriteBarrierTypeForCagedHeapPolicy, set_and_return_type,
 };
 
 impl WriteBarrierTypeForCagedHeapPolicy {
@@ -20,7 +20,7 @@ impl WriteBarrierTypeForCagedHeapPolicy {
         slot: *const rt::c_void,
         value: CompressedPointer,
         params: *mut WriteBarrierParams,
-        callback: WriteBarrierGetWriteBarrierTypeClosureCompressedPointer,
+        callback: impl Fn() + Copy,
     ) -> WriteBarrierType {
         ValueModeDispatchValuePresent::get(slot, value, params, callback)
     }
@@ -29,7 +29,7 @@ impl WriteBarrierTypeForCagedHeapPolicy {
     pub unsafe fn get(
         value: *const rt::c_void,
         params: *mut WriteBarrierParams,
-        callback: WriteBarrierGetWriteBarrierTypeClosure_2,
+        callback: impl Fn() + Copy,
     ) -> WriteBarrierType {
         Self::get_no_slot(value, params, callback)
     }
@@ -38,7 +38,7 @@ impl WriteBarrierTypeForCagedHeapPolicy {
     pub unsafe fn get_no_slot(
         value: *const rt::c_void,
         params: *mut WriteBarrierParams,
-        p3: WriteBarrierGetWriteBarrierTypeClosure_2,
+        p3: impl Fn() + Copy,
     ) -> WriteBarrierType {
         let within_cage = CagedHeapBase::is_within_cage(value);
         if !within_cage {
@@ -46,8 +46,8 @@ impl WriteBarrierTypeForCagedHeapPolicy {
         }
         // We know that |value| points either within the normal page or to the
         // beginning of large-page, so extract the page header by bitmasking.
-        let page = BasePageHandle::from_payload(value as *mut rt::c_void);
-        let heap_handle = BasePageHandle::heap_handle(page);
+        let page = BasePageHandle::from_payload_mut(value as *mut rt::c_void);
+        let heap_handle = BasePageHandle::heap_handle_mut(page);
         if HeapHandle::is_incremental_marking_in_progress(heap_handle) {
             return set_and_return_type::<{ WriteBarrierType::Marking as u8 }>(params);
         }
@@ -61,7 +61,7 @@ impl ValueModeDispatchValuePresent {
         slot: *const rt::c_void,
         storage: CompressedPointer,
         params: *mut WriteBarrierParams,
-        p4: WriteBarrierGetWriteBarrierTypeClosureCompressedPointer,
+        p4: impl Fn() + Copy,
     ) -> WriteBarrierType {
         if !WriteBarrier::is_enabled() {
             return set_and_return_type::<{ WriteBarrierType::None as u8 }>(params);
@@ -78,22 +78,9 @@ impl WriteBarrier {
         value: CompressedPointer,
         params: *mut WriteBarrierParams,
     ) -> WriteBarrierType {
-        WriteBarrierTypeForCagedHeapPolicy::get_value_value_present(
-            slot,
-            value,
-            params,
-            WriteBarrierGetWriteBarrierTypeClosureCompressedPointer { _empty: 0 },
-        )
+        WriteBarrierTypeForCagedHeapPolicy::get_value_value_present(slot, value, params, || {})
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct WriteBarrierGetWriteBarrierTypeClosureCompressedPointer {
-    pub _empty: u8,
-}
-
-impl WriteBarrier {
     #[inline(always)]
     pub unsafe fn generational_barrier_imprecise_slot(params: *const WriteBarrierParams, slot: *const rt::c_void) {
         let local_data = CagedHeapLocalData::get() as *const CagedHeapLocalData;

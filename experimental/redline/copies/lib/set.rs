@@ -9,25 +9,24 @@
 //
 // From third_party/libc++/src/include/set
 
+use crate::lib::functional::LessVoid;
+use crate::lib::memory::allocator;
 use crate::lib::set::SetStringVoid;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeConstIteratorStringBasicString, TreeI8CharTraitsVoid, TreeIteratorI8CharTraits};
-use crate::lib::utility::pair;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{__tree, __tree_iterator, __tree_node};
+use crate::lib::utility::PairStringTreeConstIterator;
 
 impl SetStringVoid {
     // modifiers:
 
     #[inline]
-    pub unsafe fn emplace(
-        this: *mut Self,
-        __args: *mut basic_string_view<i8, CharTraitsI8>,
-    ) -> pair<TreeConstIteratorStringBasicString, bool> {
-        pair::<TreeConstIteratorStringBasicString, bool>::from_pair_move::<TreeIteratorI8CharTraits>(
-            TreeI8CharTraitsVoid::__emplace_unique_9::<
-                basic_string_view<i8, CharTraitsI8>,
-                *mut basic_string_view<i8, CharTraitsI8>,
-            >(&raw mut (*this).__tree, __args),
+    pub unsafe fn emplace(this: *mut Self, __args: *mut string_view) -> PairStringTreeConstIterator {
+        PairStringTreeConstIterator::from_pair::<__tree_iterator<string, *mut __tree_node<string, string>>>(
+            __tree::<string, LessVoid, allocator<string>>::__emplace_unique_string_basic_string_void(
+                &raw mut (*this).__tree,
+                __args,
+            ),
         )
     }
 }

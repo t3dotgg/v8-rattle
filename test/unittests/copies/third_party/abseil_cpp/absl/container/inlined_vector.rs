@@ -36,24 +36,28 @@
 
 use crate::imports::throw_std_length_error;
 use crate::lib::absl::base::internal::hardening::{hardening_assert_ge, hardening_assert_le};
-use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::inlined_vector::CopyValueAdapter;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVectorU8;
-use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageU8;
+use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
+    CopyValueAdapter, StorageDataU8,
+};
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
+use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::Storage;
 
-impl InlinedVectorU8 {
+impl InlinedVector<u8, 2048, StorageDataU8> {
     // ---------------------------------------------------------------------------
     // InlinedVector Constructors and Destructor
     // ---------------------------------------------------------------------------
 
     /// Creates an empty inlined vector with a value-initialized allocator.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { StorageU8::construct(&raw mut (*this).storage); }
+    pub unsafe fn construct(this: *mut Self) {
+        Storage::<u8, 2048, StorageDataU8>::construct(&raw mut (*this).storage);
+    }
 
     /// `InlinedVector::end()`
     ///
     /// Returns an `iterator` to the end of the inlined vector.
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut u8 { Self::data(this).add(Self::size(this)) }
+    pub unsafe fn end_mut(this: *mut Self) -> *mut u8 { Self::data_mut(this).add(Self::size(this)) }
 
     /// Overload of `InlinedVector::insert(...)` that inserts `n` contiguous copies
     /// of `v` starting at `pos`, returning an `iterator` pointing to the first of
@@ -73,7 +77,12 @@ impl InlinedVectorU8 {
             // issued. But `pos` is actually only used to compute an array index to
             // write to.
 
-            StorageU8::insert(&raw mut (*this).storage, pos, CopyValueAdapter::new(&raw const dealias), n)
+            Storage::<u8, 2048, StorageDataU8>::insert(
+                &raw mut (*this).storage,
+                pos,
+                CopyValueAdapter::new(&raw const dealias),
+                n,
+            )
         } else {
             pos as *mut u8
         }
@@ -90,7 +99,9 @@ impl InlinedVectorU8 {
 /// capacity, it will trigger an initial allocation on the heap, and will behave
 /// as a `std::vector`. The API of the `absl::InlinedVector` within this file is
 /// designed to cover the same API footprint as covered by `std::vector`.
-impl rt::Destroy for InlinedVectorU8 {
+impl rt::Destroy for InlinedVector<u8, 2048, StorageDataU8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InlinedVectorU8) { InlinedVectorU8::destroy(this) }
+    unsafe fn destroy(this: *mut InlinedVector<u8, 2048, StorageDataU8>) {
+        InlinedVector::<u8, 2048, StorageDataU8>::destroy(this)
+    }
 }

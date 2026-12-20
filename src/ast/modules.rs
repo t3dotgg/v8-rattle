@@ -5,35 +5,30 @@
 // From src/ast/modules.cc, src/ast/modules.h
 
 use crate::include::v8_callbacks::ModuleImportPhase;
+use crate::lib::functional::less;
 use crate::lib::map::{
-    MapAstRawString, MapSourceTextModuleDescriptorEntryAstRawString,
-    MapSourceTextModuleDescriptorEntryAstRawStringComparer, MapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
-    MultimapSourceTextModuleDescriptorEntry, __map_const_iterator, __map_iterator, ne, ne_tree_const_iterator,
+    MapAstRawString, MapConstIteratorSourceTextModuleDescriptorEntry_2, MapIteratorSourceTextModuleDescriptorEntry,
+    MapIteratorSourceTextModuleDescriptorEntry_2, MapPairZoneAllocator, MapSourceTextModuleDescriptorEntry,
+    MultimapSourceTextModuleDescriptorEntry, __map_const_iterator, ne, ne_tree_const_iterator,
 };
 use crate::lib::set::SetAstModuleRequest;
 use crate::lib::tree::{
-    TreeConstIteratorAstModuleRequest, TreeConstIteratorAstRawStringAstRawString,
-    TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2, TreeIteratorSourceTextModuleDescriptorEntry,
-    TreeIteratorSourceTextModuleDescriptorEntry_2, TreeNodeSourceTextModuleDescriptorEntry,
-    TreeNodeSourceTextModuleDescriptorEntry_2, __tree_node,
+    TreeConstIteratorAstRawString, TreeNodeAstRawString, TreeNodeSourceTextModuleDescriptorEntry,
+    TreeNodeSourceTextModuleDescriptorEntry_2, __tree_const_iterator, __tree_node,
 };
-use crate::lib::utility::{PairAstRawStringPtr, make_pair, pair};
-use crate::opaque::ValueTypeAstRawString;
-use crate::src::ast::ast_source_ranges::Construct;
-use crate::src::ast::ast_value_factory::AstRawString;
+use crate::lib::utility::{CallWithLhsAndLhs, make_pair, pair};
+use crate::src::ast::ast::UndefinedValue;
+use crate::src::ast::ast_value_factory::{AstRawString, Factory};
 use crate::src::ast::scopes::{ModuleScope, Scope};
 use crate::src::ast::variables::Variable;
 use crate::src::base::logging::v8_fatal;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::zone::zone_containers::ZoneMultimap;
-use crate::src::execution::isolate::Factory;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleUndefinedString, DirectHandle_3, Handle, HandleUndefinedString, Handle_2, IndirectHandle,
-};
-use crate::src::heap::factory::AllocateRaw;
-use crate::src::heap::factory_base::{FactoryBase, Isolate, NewFixedArray, ReadOnlyRoots, UndefinedValue};
+use crate::src::handles::handles;
+use crate::src::handles::handles::DirectHandle;
+use crate::src::heap::factory_base;
+use crate::src::heap::factory_base::{AllocateRaw, FactoryBase, IndirectHandle, Isolate, ReadOnlyRoots};
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
@@ -41,23 +36,21 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{ModuleRequest, SourceTextModuleInfo, SourceTextModuleInfoEntry};
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
+use crate::src::objects::union::Union;
 use crate::src::parsing::import_attributes::ImportAttributes;
 use crate::src::parsing::pending_compilation_error_handler::PendingCompilationErrorHandler;
 use crate::src::parsing::scanner::ScannerLocation;
-use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneMapSourceTextModuleDescriptorEntryAstRawString, ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer,
-    ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer_2, ZoneSetAstModuleRequest, ZoneVector,
-};
+use crate::src::zone::zone::{ConstructWithZone, Zone};
+use crate::src::zone::zone_containers::{ZoneMap, ZoneMultimap, ZoneSetAstModuleRequest, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceTextModuleDescriptor {
     pub module_requests: ZoneSetAstModuleRequest,
     pub special_exports: ZoneVector<*const SourceTextModuleDescriptorEntry>,
-    pub namespace_imports: ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer,
+    pub namespace_imports: ZoneMap<*const AstRawString, *const SourceTextModuleDescriptorEntry, AstRawStringComparer>,
     pub regular_exports: ZoneMultimap,
-    pub regular_imports: ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer_2,
+    pub regular_imports: ZoneMap<*const AstRawString, *mut SourceTextModuleDescriptorEntry, AstRawStringComparer>,
 }
 
 #[repr(C)]
@@ -165,9 +158,15 @@ impl SourceTextModuleDescriptor {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
         ZoneSetAstModuleRequest::construct(&raw mut (*this).module_requests, zone);
         (*this).special_exports = ZoneVector::<*const SourceTextModuleDescriptorEntry>::new(zone);
-        ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer::construct(&raw mut (*this).namespace_imports, zone);
+        ZoneMap::<*const AstRawString, *const SourceTextModuleDescriptorEntry, AstRawStringComparer>::construct(
+            &raw mut (*this).namespace_imports,
+            zone,
+        );
         ZoneMultimap::construct(&raw mut (*this).regular_exports, zone);
-        ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer_2::construct(&raw mut (*this).regular_imports, zone);
+        ZoneMap::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, AstRawStringComparer>::construct(
+            &raw mut (*this).regular_imports,
+            zone,
+        );
     }
 
     /// Module requests.
@@ -180,7 +179,7 @@ impl SourceTextModuleDescriptor {
     #[inline]
     pub unsafe fn namespace_imports(
         this: *const Self,
-    ) -> *const ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer {
+    ) -> *const ZoneMap<*const AstRawString, *const SourceTextModuleDescriptorEntry, AstRawStringComparer> {
         &raw const (*this).namespace_imports
     }
 
@@ -188,7 +187,7 @@ impl SourceTextModuleDescriptor {
     #[inline]
     pub unsafe fn regular_imports(
         this: *const Self,
-    ) -> *const ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer_2 {
+    ) -> *const ZoneMap<*const AstRawString, *mut SourceTextModuleDescriptorEntry, AstRawStringComparer> {
         &raw const (*this).regular_imports
     }
 
@@ -214,7 +213,7 @@ impl SourceTextModuleDescriptor {
 
     #[inline]
     pub unsafe fn add_special_export(this: *mut Self, entry: *const SourceTextModuleDescriptorEntry, zone: *mut Zone) {
-        ZoneVector::<*const SourceTextModuleDescriptorEntry>::push_back(
+        ZoneVector::<*const SourceTextModuleDescriptorEntry>::push_back_copy(
             &raw mut (*this).special_exports,
             &raw const entry,
         );
@@ -222,13 +221,16 @@ impl SourceTextModuleDescriptor {
 
     #[inline]
     pub unsafe fn add_regular_import(this: *mut Self, mut entry: *mut SourceTextModuleDescriptorEntry) -> bool {
-        MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::emplace::<
+        MapPairZoneAllocator::<
+            *const AstRawString,
+            *mut SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry_2,
+        >::emplace::<
             *mut *const AstRawString,
             *mut *mut SourceTextModuleDescriptorEntry,
             *mut *const AstRawString,
             *mut *mut SourceTextModuleDescriptorEntry,
-            (),
-            (),
         >(&raw mut (*this).regular_imports.base, &raw mut (*entry).local_name, &raw mut entry)
         .second
     }
@@ -239,13 +241,16 @@ impl SourceTextModuleDescriptor {
         mut entry: *const SourceTextModuleDescriptorEntry,
         zone: *mut Zone,
     ) -> bool {
-        MapSourceTextModuleDescriptorEntryAstRawStringComparer::emplace::<
+        MapPairZoneAllocator::<
+            *const AstRawString,
+            *const SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry,
+        >::emplace::<
             *const *const AstRawString,
             *mut *const SourceTextModuleDescriptorEntry,
             *const *const AstRawString,
             *mut *const SourceTextModuleDescriptorEntry,
-            (),
-            (),
         >(&raw mut (*this).namespace_imports.base, &raw const (*entry).local_name, &raw mut entry)
         .second
     }
@@ -260,12 +265,7 @@ impl SourceTextModuleDescriptor {
         zone: *mut Zone,
     ) -> i32 {
         let module_requests_count = SetAstModuleRequest::size(&raw const (*this).module_requests.base) as i32;
-        let it = SetAstModuleRequest::insert_move_move_2::<
-            __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
-            (),
-            (),
-            (),
-        >(
+        let it = SetAstModuleRequest::insert(
             &raw mut (*this).module_requests.base,
             &mut (Zone::make::<AstModuleRequest>(
                 zone,
@@ -279,18 +279,14 @@ impl SourceTextModuleDescriptor {
             ) as *const AstModuleRequest),
         )
         .first;
-        AstModuleRequest::index(*TreeConstIteratorAstModuleRequest::deref::<*const AstModuleRequest>(&raw const it))
+        AstModuleRequest::index(*__tree_const_iterator::<
+            *const AstModuleRequest,
+            *mut __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
+        >::deref::<*const AstModuleRequest>(&raw const it))
     }
 }
 
-impl Construct for SourceTextModuleDescriptor {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { SourceTextModuleDescriptor::construct(this, zone) }
-}
-
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *const Self, lhs: *const T, rhs: *const T) -> bool;
-}
+rt::forward!(SourceTextModuleDescriptor as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 impl AstRawStringComparer {
     pub unsafe fn call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool {
@@ -298,12 +294,7 @@ impl AstRawStringComparer {
     }
 }
 
-impl Call<AstRawString> for AstRawStringComparer {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool {
-        AstRawStringComparer::call(this, lhs, rhs)
-    }
-}
+rt::forward!(AstRawStringComparer as CallWithLhsAndLhs<AstRawString>: call(this: *const Self, lhs: *const AstRawString, rhs: *const AstRawString) -> bool = Self::call);
 
 impl ModuleRequestComparer {
     pub unsafe fn call(this: *const Self, lhs: *const AstModuleRequest, rhs: *const AstModuleRequest) -> bool {
@@ -317,36 +308,32 @@ impl ModuleRequestComparer {
         while ne_tree_const_iterator::<
             *const AstRawString,
             pair<*const AstRawString, ScannerLocation>,
-            __tree_node<ValueTypeAstRawString, PairAstRawStringPtr>,
+            TreeNodeAstRawString,
         >(lhs_it, MapAstRawString::cend(&raw const (*AstModuleRequest::import_attributes(lhs)).base.base))
             && ne_tree_const_iterator::<
                 *const AstRawString,
                 pair<*const AstRawString, ScannerLocation>,
-                __tree_node<ValueTypeAstRawString, PairAstRawStringPtr>,
+                TreeNodeAstRawString,
             >(
                 rhs_it, MapAstRawString::cend(&raw const (*AstModuleRequest::import_attributes(rhs)).base.base)
             )
         {
             let assertion_key_comparison = AstRawString::compare(
-                (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const lhs_it)).first,
-                (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const rhs_it)).first,
+                (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const lhs_it)).first,
+                (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const rhs_it)).first,
             );
             if assertion_key_comparison != 0 {
                 return assertion_key_comparison < 0;
             }
             let assertion_value_comparison = AstRawString::compare(
-                (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const lhs_it))
-                    .second
-                    .first,
-                (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const rhs_it))
-                    .second
-                    .first,
+                (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const lhs_it)).second.first,
+                (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const rhs_it)).second.first,
             );
             if assertion_value_comparison != 0 {
                 return assertion_value_comparison < 0;
             }
-            __map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::inc(&raw mut lhs_it);
-            __map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::inc(&raw mut rhs_it);
+            __map_const_iterator::<TreeConstIteratorAstRawString>::inc(&raw mut lhs_it);
+            __map_const_iterator::<TreeConstIteratorAstRawString>::inc(&raw mut rhs_it);
         }
         if MapAstRawString::size(&raw const (*AstModuleRequest::import_attributes(lhs)).base.base)
             != MapAstRawString::size(&raw const (*AstModuleRequest::import_attributes(rhs)).base.base)
@@ -361,12 +348,7 @@ impl ModuleRequestComparer {
     }
 }
 
-impl Call<AstModuleRequest> for ModuleRequestComparer {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, lhs: *const AstModuleRequest, rhs: *const AstModuleRequest) -> bool {
-        ModuleRequestComparer::call(this, lhs, rhs)
-    }
-}
+rt::forward!(ModuleRequestComparer as CallWithLhsAndLhs<AstModuleRequest>: call(this: *const Self, lhs: *const AstModuleRequest, rhs: *const AstModuleRequest) -> bool = Self::call);
 
 impl SourceTextModuleDescriptor {
     // The following Add* methods are high-level convenience functions for use by
@@ -501,17 +483,17 @@ impl SourceTextModuleDescriptor {
 pub unsafe fn to_string_or_undefined<IsolateT: Copy, T: Copy>(
     isolate: *mut IsolateT,
     s: *const AstRawString,
-) -> HandleUndefinedString
+) -> handles::Handle<Union<String, Undefined>>
 where
     FactoryBase<T>: UndefinedValue,
     IsolateT: Factory<T>,
 {
     if s.is_null() {
-        return HandleUndefinedString::from_handle::<Undefined>(<FactoryBase<T> as UndefinedValue>::undefined_value(
+        return handles::Handle::from_handle::<Undefined>(<FactoryBase<T> as UndefinedValue>::undefined_value(
             <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
         ));
     }
-    HandleUndefinedString::from_handle::<InternalizedString>(AstRawString::string(s))
+    handles::Handle::from_handle::<InternalizedString>(AstRawString::string(s))
 }
 
 impl AstModuleRequest {
@@ -524,7 +506,7 @@ impl AstModuleRequest {
         IsolateT: Factory<T>,
         DirectHandle<ModuleRequest>: IndirectHandle<IsolateT, ModuleRequest>,
         T: AllocateRaw,
-        *const ModuleRequest: DirectHandle_3<IsolateT, ModuleRequest>,
+        *const ModuleRequest: factory_base::DirectHandle<IsolateT, ModuleRequest>,
     {
         // The import attributes will be stored in this array in the form:
         // [key1, value1, location1, key2, value2, location2, ...]
@@ -542,7 +524,7 @@ impl AstModuleRequest {
         while ne_tree_const_iterator::<
             *const AstRawString,
             pair<*const AstRawString, ScannerLocation>,
-            __tree_node<ValueTypeAstRawString, PairAstRawStringPtr>,
+            TreeNodeAstRawString,
         >(iter, MapAstRawString::cend(&raw const (*Self::import_attributes(this)).base.base))
         {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
@@ -550,8 +532,7 @@ impl AstModuleRequest {
                 i as u32,
                 TaggedObject::from_tagged_impl(
                     AstRawString::string(
-                        (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const iter))
-                            .first,
+                        (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const iter)).first,
                     )
                     .deref()
                     .base
@@ -564,9 +545,7 @@ impl AstModuleRequest {
                 i.wrapping_add(1) as u32,
                 TaggedObject::from_tagged_impl(
                     AstRawString::string(
-                        (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const iter))
-                            .second
-                            .first,
+                        (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const iter)).second.first,
                     )
                     .deref()
                     .base
@@ -578,13 +557,13 @@ impl AstModuleRequest {
                 raw_import_attributes.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(2) as u32,
                 Smi::from_int(
-                    (*__map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::arrow(&raw const iter))
+                    (*__map_const_iterator::<TreeConstIteratorAstRawString>::arrow(&raw const iter))
                         .second
                         .second
                         .beg_pos,
                 ),
             );
-            __map_const_iterator::<TreeConstIteratorAstRawStringAstRawString>::inc(&raw mut iter);
+            __map_const_iterator::<TreeConstIteratorAstRawString>::inc(&raw mut iter);
             i = i.wrapping_add(ModuleRequest::ATTRIBUTE_ENTRY_SIZE as i32);
         }
         DirectHandle::from_handle(ModuleRequest::make::<IsolateT, T>(
@@ -597,6 +576,15 @@ impl AstModuleRequest {
     }
 }
 
+pub trait NewFixedArray: Sized {
+    unsafe fn new_fixed_array(
+        this: *mut Self,
+        length: u32,
+        allocation: AllocationType,
+        hint: AllocationHint,
+    ) -> handles::Handle<FixedArray>;
+}
+
 impl SourceTextModuleDescriptorEntry {
     pub unsafe fn serialize<IsolateT: Copy, T: Copy>(
         this: *const Self,
@@ -606,22 +594,22 @@ impl SourceTextModuleDescriptorEntry {
         DirectHandle<SourceTextModuleInfoEntry>: IndirectHandle<IsolateT, SourceTextModuleInfoEntry>,
         T: AllocateRaw,
         FactoryBase<T>: ReadOnlyRoots + Isolate<IsolateT> + UndefinedValue,
-        *const SourceTextModuleInfoEntry: DirectHandle_3<IsolateT, SourceTextModuleInfoEntry>,
+        *const SourceTextModuleInfoEntry: factory_base::DirectHandle<IsolateT, SourceTextModuleInfoEntry>,
         IsolateT: Factory<T>,
     {
         // TODO(neis): Check earlier?
         rt::check!(Smi::is_valid::<i32>((*this).module_request), v8_fatal, c"Smi::IsValid(module_request)");
         DirectHandle::from_handle(SourceTextModuleInfoEntry::make::<IsolateT, T>(
             isolate,
-            DirectHandleUndefinedString::from_handle(to_string_or_undefined::<IsolateT, T>(
+            DirectHandle::<Union<String, Undefined>>::from_handle(to_string_or_undefined::<IsolateT, T>(
                 isolate,
                 (*this).export_name,
             )),
-            DirectHandleUndefinedString::from_handle(to_string_or_undefined::<IsolateT, T>(
+            DirectHandle::<Union<String, Undefined>>::from_handle(to_string_or_undefined::<IsolateT, T>(
                 isolate,
                 (*this).local_name,
             )),
-            DirectHandleUndefinedString::from_handle(to_string_or_undefined::<IsolateT, T>(
+            DirectHandle::<Union<String, Undefined>>::from_handle(to_string_or_undefined::<IsolateT, T>(
                 isolate,
                 (*this).import_name,
             )),
@@ -642,34 +630,40 @@ impl SourceTextModuleDescriptor {
     where
         FactoryBase<T>: NewFixedArray,
         IsolateT: Factory<T>,
-        TaggedSmi: Handle_2<IsolateT, Smi>,
+        TaggedSmi: Handle<IsolateT, Smi>,
     {
         // We serialize regular exports in a way that lets us later iterate over their
         // local names and for each local name immediately access all its export
         // names.  (Regular exports have neither import name nor module request.)
 
-        let mut data = ZoneVector::<Handle<Object>>::with_size(
+        let mut data = ZoneVector::<handles::Handle<Object>>::with_size(
             (SourceTextModuleInfo::REGULAR_EXPORT_LENGTH as usize)
                 .wrapping_mul(MultimapSourceTextModuleDescriptorEntry::size(&raw const (*this).regular_exports.base)),
             zone,
         );
         let mut index: i32 = 0;
-        let mut it = MultimapSourceTextModuleDescriptorEntry::begin_const(&raw const (*this).regular_exports.base);
+        let mut it = MultimapSourceTextModuleDescriptorEntry::begin(&raw const (*this).regular_exports.base);
         while ne_tree_const_iterator::<
             *const AstRawString,
             *mut SourceTextModuleDescriptorEntry,
             TreeNodeSourceTextModuleDescriptorEntry_2,
-        >(it, MultimapSourceTextModuleDescriptorEntry::end_const(&raw const (*this).regular_exports.base))
+        >(it, MultimapSourceTextModuleDescriptorEntry::end(&raw const (*this).regular_exports.base))
         {
             // Find out how many export names this local name has.
             let mut next = it;
             let mut count: i32 = 0;
             loop {
-                __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::inc(
-                    &raw mut next,
-                );
+                MapConstIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut next);
                 count = count.wrapping_add(1);
-                if !(ne_tree_const_iterator::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(next, MultimapSourceTextModuleDescriptorEntry::end_const(&raw const (*this).regular_exports.base)) && (*__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::arrow(&raw const next)).first == (*__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::arrow(&raw const it)).first) {
+                if !(ne_tree_const_iterator::<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >(
+                    next, MultimapSourceTextModuleDescriptorEntry::end(&raw const (*this).regular_exports.base)
+                ) && (*MapConstIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const next)).first
+                    == (*MapConstIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).first)
+                {
                     break;
                 }
             }
@@ -679,33 +673,25 @@ impl SourceTextModuleDescriptor {
                 AllocationType::Old,
                 AllocationHint::new(),
             );
-            *ZoneVector::<Handle<Object>>::index(
+            *ZoneVector::<handles::Handle<Object>>::index_mut(
                 &raw mut data,
                 (index as u32 + SourceTextModuleInfo::REGULAR_EXPORT_LOCAL_NAME_OFFSET) as usize,
-            ) = Handle::<Object>::from_handle::<InternalizedString>(AstRawString::string(
-                (*(*__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::arrow(
-                    &raw const it,
-                ))
-                .second)
-                    .local_name,
+            ) = handles::Handle::<Object>::from_handle::<InternalizedString>(AstRawString::string(
+                (*(*MapConstIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).second).local_name,
             ));
-            *ZoneVector::<Handle<Object>>::index(
+            *ZoneVector::<handles::Handle<Object>>::index_mut(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::REGULAR_EXPORT_CELL_INDEX_OFFSET) as usize,
-            ) = Handle::<Object>::from_handle::<Smi>(<TaggedSmi as Handle_2<IsolateT, Smi>>::handle(
+            ) = handles::Handle::<Object>::from_handle::<Smi>(<TaggedSmi as Handle<IsolateT, Smi>>::handle(
                 Smi::from_int(
-                    (*(*__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::arrow(
-                        &raw const it,
-                    ))
-                    .second)
-                        .cell_index,
+                    (*(*MapConstIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).second).cell_index,
                 ),
                 isolate,
             ));
-            *ZoneVector::<Handle<Object>>::index(
+            *ZoneVector::<handles::Handle<Object>>::index_mut(
                 &raw mut data,
                 (index as u32).wrapping_add(SourceTextModuleInfo::REGULAR_EXPORT_EXPORT_NAMES_OFFSET) as usize,
-            ) = Handle::<Object>::from_handle::<FixedArray>(export_names);
+            ) = handles::Handle::<Object>::from_handle::<FixedArray>(export_names);
             index = index.wrapping_add(SourceTextModuleInfo::REGULAR_EXPORT_LENGTH as i32);
             // Collect the export names.
             let mut i: i32 = 0;
@@ -715,15 +701,26 @@ impl SourceTextModuleDescriptor {
                 TreeNodeSourceTextModuleDescriptorEntry_2,
             >(it, next)
             {
-                <TaggedArrayBase<FixedArray, Object>>::set_value(export_names.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>, i as u32, TaggedObject::from_tagged_impl(AstRawString::string((*(*__map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::arrow(&raw const it)).second).export_name).deref().base.base), DEFAULT_MODE);
-                i = i.wrapping_add(1);
-                __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::inc(
-                    &raw mut it,
+                <TaggedArrayBase<FixedArray, Object>>::set_value(
+                    export_names.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                    TaggedObject::from_tagged_impl(
+                        AstRawString::string(
+                            (*(*MapConstIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).second)
+                                .export_name,
+                        )
+                        .deref()
+                        .base
+                        .base,
+                    ),
+                    DEFAULT_MODE,
                 );
+                i = i.wrapping_add(1);
+                MapConstIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut it);
             }
             // Continue with the next distinct key.
         }
-        ZoneVector::<Handle<Object>>::resize_usize_3(&raw mut data, index as usize);
+        ZoneVector::<handles::Handle<Object>>::resize_2(&raw mut data, index as usize);
         // We cannot create the FixedArray earlier because we only now know the
         // precise size.
         let result = DirectHandle::<FixedArray>::from_handle(<FactoryBase<T> as NewFixedArray>::new_fixed_array(
@@ -736,13 +733,19 @@ impl SourceTextModuleDescriptor {
             <TaggedArrayBase<FixedArray, Object>>::set_value(
                 result.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                (*ZoneVector::<Handle<Object>>::index(&raw mut data, i as usize)).deref_object(),
+                (*ZoneVector::<handles::Handle<Object>>::index_mut(&raw mut data, i as usize)).deref_object(),
                 DEFAULT_MODE,
             );
         }
         result
     }
+}
 
+pub trait Handle<T, T_2>: Sized {
+    unsafe fn handle(object: Self, isolate: *mut T) -> handles::Handle<T_2>;
+}
+
+impl SourceTextModuleDescriptor {
     /// Find any implicitly indirect exports and make them explicit.
     ///
     /// An explicitly indirect export is an export entry arising from an export
@@ -759,96 +762,85 @@ impl SourceTextModuleDescriptor {
     /// into:
     ///   import {a as b} from "X"; export {a as c} from "X";
     /// (The import entry is never deleted.)
-    pub unsafe fn make_indirect_exports_explicit(this: *mut Self, mut zone: *mut Zone) {
-        let mut it = MultimapSourceTextModuleDescriptorEntry::begin(&raw mut (*this).regular_exports.base);
+    pub unsafe fn make_indirect_exports_explicit(this: *mut Self, zone: *mut Zone) {
+        let mut it = MultimapSourceTextModuleDescriptorEntry::begin_mut(&raw mut (*this).regular_exports.base);
         while ne::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(
             it,
-            MultimapSourceTextModuleDescriptorEntry::end(&raw mut (*this).regular_exports.base),
+            MultimapSourceTextModuleDescriptorEntry::end_mut(&raw mut (*this).regular_exports.base),
         ) {
-            let mut entry =
-                (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::arrow(&raw const it)).second;
-            let re_export = MakeIndirectExportsExplicitClosure {
-                entry: &raw mut entry,
-                this_: this,
-                zone: &raw mut zone,
-                it: &raw mut it,
+            let entry = (*MapIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).second;
+            let re_export = {
+                let it = &raw mut it;
+                move |import_entry: *const SourceTextModuleDescriptorEntry| {
+                    // Found an indirect export.  Patch export entry and move it from regular
+                    // to special.
+                    (*entry).import_name = (*import_entry).import_name;
+                    (*entry).module_request = (*import_entry).module_request;
+                    // Hack: When the indirect export cannot be resolved, we want the error
+                    // message to point at the import statement, not at the export statement.
+                    // Therefore we overwrite [entry]'s location here.  Note that Validate()
+                    // has already checked for duplicate exports, so it's guaranteed that we
+                    // won't need to report any error pointing at the (now lost) export
+                    // location.
+                    (*entry).location = (*import_entry).location;
+                    (*entry).local_name = std::ptr::null::<AstRawString>();
+                    Self::add_special_export(this, entry, zone);
+                    *it = MultimapSourceTextModuleDescriptorEntry::erase::<()>(
+                        &raw mut (*this).regular_exports.base,
+                        *it,
+                    );
+                }
             };
-            let import = MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::find(
-                &raw mut (*this).regular_imports.base,
-                &raw const (*entry).local_name,
-            );
+            let import =
+                MapPairZoneAllocator::<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >::find_mut_2(&raw mut (*this).regular_imports.base, &raw const (*entry).local_name);
             if ne::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(
                 import,
-                MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::end(&raw mut (*this).regular_imports.base),
+                MapPairZoneAllocator::<
+                    *const AstRawString,
+                    *mut SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry_2,
+                >::end_mut(&raw mut (*this).regular_imports.base),
             ) {
-                MakeIndirectExportsExplicitClosure::call(
-                    &raw const re_export,
-                    (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::arrow(&raw const import)).second,
-                );
+                re_export((*MapIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const import)).second);
             } else {
-                let ns_import = MapSourceTextModuleDescriptorEntryAstRawStringComparer::find(
-                    &raw mut (*this).namespace_imports.base,
-                    &raw const (*entry).local_name,
+                let ns_import = MapPairZoneAllocator::<
+                    *const AstRawString,
+                    *const SourceTextModuleDescriptorEntry,
+                    AstRawStringComparer,
+                    TreeNodeSourceTextModuleDescriptorEntry,
+                >::find_mut_2(
+                    &raw mut (*this).namespace_imports.base, &raw const (*entry).local_name
                 );
-                if (*V8_FLAGS.p()).js_esm_ns_reexport.to_bool()
+                if V8_FLAGS.js_esm_ns_reexport.to_bool()
                     && ne::<
                         *const AstRawString,
                         *const SourceTextModuleDescriptorEntry,
                         TreeNodeSourceTextModuleDescriptorEntry,
                     >(
                         ns_import,
-                        MapSourceTextModuleDescriptorEntryAstRawStringComparer::end(
-                            &raw mut (*this).namespace_imports.base,
-                        ),
+                        MapPairZoneAllocator::<
+                            *const AstRawString,
+                            *const SourceTextModuleDescriptorEntry,
+                            AstRawStringComparer,
+                            TreeNodeSourceTextModuleDescriptorEntry,
+                        >::end_mut(&raw mut (*this).namespace_imports.base),
                     )
                 {
                     // Found a namespace re-export.
-                    MakeIndirectExportsExplicitClosure::call(
-                        &raw const re_export,
-                        (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry>::arrow(&raw const ns_import))
-                            .second,
-                    );
+                    re_export((*MapIteratorSourceTextModuleDescriptorEntry::arrow(&raw const ns_import)).second);
                 } else {
-                    __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::post_inc(&raw mut it, 0);
+                    MapIteratorSourceTextModuleDescriptorEntry_2::post_inc(&raw mut it, 0);
                 }
             }
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MakeIndirectExportsExplicitClosure {
-    pub entry: *mut *mut SourceTextModuleDescriptorEntry,
-    pub this_: *mut SourceTextModuleDescriptor,
-    pub zone: *mut *mut Zone,
-    pub it: *mut __map_iterator<TreeIteratorSourceTextModuleDescriptorEntry_2>,
-}
-
-impl MakeIndirectExportsExplicitClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, import_entry: *const SourceTextModuleDescriptorEntry) {
-        // Found an indirect export.  Patch export entry and move it from regular
-        // to special.
-        (**(*this).entry).import_name = (*import_entry).import_name;
-        (**(*this).entry).module_request = (*import_entry).module_request;
-        // Hack: When the indirect export cannot be resolved, we want the error
-        // message to point at the import statement, not at the export statement.
-        // Therefore we overwrite [entry]'s location here.  Note that Validate()
-        // has already checked for duplicate exports, so it's guaranteed that we
-        // won't need to report any error pointing at the (now lost) export
-        // location.
-        (**(*this).entry).location = (*import_entry).location;
-        (**(*this).entry).local_name = std::ptr::null::<AstRawString>();
-        SourceTextModuleDescriptor::add_special_export((*this).this_, *(*this).entry, *(*this).zone);
-        *(*this).it = MultimapSourceTextModuleDescriptorEntry::erase::<()>(
-            &raw mut (*(*this).this_).regular_exports.base,
-            *(*this).it,
-        );
-    }
-}
-
-impl SourceTextModuleDescriptor {
     pub unsafe fn get_cell_index_kind(cell_index: i32) -> CellIndexKind {
         if cell_index > 0 {
             return CellIndexKind::Export;
@@ -864,29 +856,25 @@ impl SourceTextModuleDescriptor {
     /// Assign a cell_index of 0 to anything else.
     pub unsafe fn assign_cell_indices(this: *mut Self) {
         let mut export_index: i32 = 1;
-        let mut it = MultimapSourceTextModuleDescriptorEntry::begin(&raw mut (*this).regular_exports.base);
+        let mut it = MultimapSourceTextModuleDescriptorEntry::begin_mut(&raw mut (*this).regular_exports.base);
         while ne::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(
             it,
-            MultimapSourceTextModuleDescriptorEntry::end(&raw mut (*this).regular_exports.base),
+            MultimapSourceTextModuleDescriptorEntry::end_mut(&raw mut (*this).regular_exports.base),
         ) {
-            let current_key =
-                (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::arrow(&raw const it)).first;
+            let current_key = (*MapIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).first;
             // This local name may be exported under multiple export names.  Assign the
             // same index to each such entry.
             loop {
-                let entry =
-                    (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::arrow(&raw const it)).second;
+                let entry = (*MapIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).second;
                 (*entry).cell_index = export_index;
-                __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::post_inc(&raw mut it, 0);
+                MapIteratorSourceTextModuleDescriptorEntry_2::post_inc(&raw mut it, 0);
                 if !(ne::<
                     *const AstRawString,
                     *mut SourceTextModuleDescriptorEntry,
                     TreeNodeSourceTextModuleDescriptorEntry_2,
                 >(
-                    it, MultimapSourceTextModuleDescriptorEntry::end(&raw mut (*this).regular_exports.base)
-                ) && (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::arrow(&raw const it))
-                    .first
-                    == current_key)
+                    it, MultimapSourceTextModuleDescriptorEntry::end_mut(&raw mut (*this).regular_exports.base)
+                ) && (*MapIteratorSourceTextModuleDescriptorEntry_2::arrow(&raw const it)).first == current_key)
                 {
                     break;
                 }
@@ -894,29 +882,41 @@ impl SourceTextModuleDescriptor {
             export_index = export_index.wrapping_add(1);
         }
         let mut import_index: i32 = -1;
-        let mut begin =
-            MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::begin(&raw mut (*this).regular_imports.base);
-        let end = MapSourceTextModuleDescriptorEntryAstRawStringComparer_2::end(&raw mut (*this).regular_imports.base);
+        let mut begin = MapPairZoneAllocator::<
+            *const AstRawString,
+            *mut SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry_2,
+        >::begin_mut(&raw mut (*this).regular_imports.base);
+        let end = MapPairZoneAllocator::<
+            *const AstRawString,
+            *mut SourceTextModuleDescriptorEntry,
+            AstRawStringComparer,
+            TreeNodeSourceTextModuleDescriptorEntry_2,
+        >::end_mut(&raw mut (*this).regular_imports.base);
         while ne::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(
             begin, end,
         ) {
-            let elem = __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::deref(&raw const begin)
+            let elem = MapIteratorSourceTextModuleDescriptorEntry_2::deref(&raw const begin)
                 as *const pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>;
             let entry = (*elem).second;
             (*entry).cell_index = import_index;
             import_index = import_index.wrapping_sub(1);
-            __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::inc(&raw mut begin);
+            MapIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut begin);
         }
     }
 }
 
 pub unsafe fn better_duplicate(
     candidate: *const SourceTextModuleDescriptorEntry,
-    export_names: *mut ZoneMapSourceTextModuleDescriptorEntryAstRawString,
+    export_names: *mut ZoneMap<*const AstRawString, *const SourceTextModuleDescriptorEntry, less<*const AstRawString>>,
     mut current_duplicate: *const SourceTextModuleDescriptorEntry,
 ) -> *const SourceTextModuleDescriptorEntry {
-    let insert_result = MapSourceTextModuleDescriptorEntryAstRawString::insert_pair::<(), ()>(
-        export_names as *mut MapSourceTextModuleDescriptorEntryAstRawString,
+    let insert_result = MapSourceTextModuleDescriptorEntry::insert::<
+        *const SourceTextModuleDescriptorEntry,
+        pair<*const AstRawString, *const SourceTextModuleDescriptorEntry>,
+    >(
+        export_names as *mut MapSourceTextModuleDescriptorEntry,
         &mut make_pair::<*const AstRawString, *const SourceTextModuleDescriptorEntry>(
             (*candidate).export_name,
             candidate,
@@ -926,9 +926,7 @@ pub unsafe fn better_duplicate(
         return current_duplicate;
     }
     if current_duplicate.is_null() {
-        current_duplicate =
-            (*__map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry>::arrow(&raw const insert_result.first))
-                .second;
+        current_duplicate = (*MapIteratorSourceTextModuleDescriptorEntry::arrow(&raw const insert_result.first)).second;
     }
     if (*candidate).location.beg_pos > (*current_duplicate).location.beg_pos { candidate } else { current_duplicate }
 }
@@ -938,24 +936,28 @@ impl SourceTextModuleDescriptor {
     /// last of them (in source order).  Otherwise return nullptr.
     pub unsafe fn find_duplicate_export(this: *const Self, zone: *mut Zone) -> *const SourceTextModuleDescriptorEntry {
         let mut duplicate: *const SourceTextModuleDescriptorEntry = std::ptr::null::<SourceTextModuleDescriptorEntry>();
-        rt::object!(export_names = ZoneMapSourceTextModuleDescriptorEntryAstRawString::construct(zone));
-        let mut begin = MultimapSourceTextModuleDescriptorEntry::begin_const(&raw const (*this).regular_exports.base);
-        let end = MultimapSourceTextModuleDescriptorEntry::end_const(&raw const (*this).regular_exports.base);
+        rt::object!(
+            export_names = ZoneMap::<
+                *const AstRawString,
+                *const SourceTextModuleDescriptorEntry,
+                less<*const AstRawString>,
+            >::construct(zone)
+        );
+        let mut begin = MultimapSourceTextModuleDescriptorEntry::begin(&raw const (*this).regular_exports.base);
+        let end = MultimapSourceTextModuleDescriptorEntry::end(&raw const (*this).regular_exports.base);
         while ne_tree_const_iterator::<
             *const AstRawString,
             *mut SourceTextModuleDescriptorEntry,
             TreeNodeSourceTextModuleDescriptorEntry_2,
         >(begin, end)
         {
-            let elem = __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::deref(
-                &raw const begin,
-            );
+            let elem = MapConstIteratorSourceTextModuleDescriptorEntry_2::deref(&raw const begin);
             duplicate = better_duplicate((*elem).second, export_names, duplicate);
-            __map_const_iterator::<TreeConstIteratorAstRawStringSourceTextModuleDescriptorEntry_2>::inc(&raw mut begin);
+            MapConstIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut begin);
         }
         for entry in rt::values(
-            ZoneVector::<*const SourceTextModuleDescriptorEntry>::begin_const(&raw const (*this).special_exports),
-            ZoneVector::<*const SourceTextModuleDescriptorEntry>::end_const(&raw const (*this).special_exports),
+            ZoneVector::<*const SourceTextModuleDescriptorEntry>::begin(&raw const (*this).special_exports),
+            ZoneVector::<*const SourceTextModuleDescriptorEntry>::end(&raw const (*this).special_exports),
         ) {
             if (*entry).export_name.is_null() {
                 // Star export.
@@ -987,12 +989,12 @@ impl SourceTextModuleDescriptor {
             return false;
         }
         // Report error iff there are exports of non-existent local names.
-        let mut begin = MultimapSourceTextModuleDescriptorEntry::begin(&raw mut (*this).regular_exports.base);
-        let end = MultimapSourceTextModuleDescriptorEntry::end(&raw mut (*this).regular_exports.base);
+        let mut begin = MultimapSourceTextModuleDescriptorEntry::begin_mut(&raw mut (*this).regular_exports.base);
+        let end = MultimapSourceTextModuleDescriptorEntry::end_mut(&raw mut (*this).regular_exports.base);
         while ne::<*const AstRawString, *mut SourceTextModuleDescriptorEntry, TreeNodeSourceTextModuleDescriptorEntry_2>(
             begin, end,
         ) {
-            let elem = __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::deref(&raw const begin)
+            let elem = MapIteratorSourceTextModuleDescriptorEntry_2::deref(&raw const begin)
                 as *const pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>;
             let entry = (*elem).second as *const SourceTextModuleDescriptorEntry;
             let var = Scope::lookup_local(module_scope as *mut Scope, (*entry).local_name);
@@ -1007,7 +1009,7 @@ impl SourceTextModuleDescriptor {
                 return false;
             }
             Variable::set_is_used(var);
-            __map_iterator::<TreeIteratorSourceTextModuleDescriptorEntry_2>::inc(&raw mut begin);
+            MapIteratorSourceTextModuleDescriptorEntry_2::inc(&raw mut begin);
         }
         Self::make_indirect_exports_explicit(this, zone);
         Self::assign_cell_indices(this);

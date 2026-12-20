@@ -41,8 +41,8 @@ pub enum IntrinsicId {
 impl IntrinsicId {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn intrinsic_id(number: i32) -> Self {
-        if !matches!(number, 0..=17) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::AsyncFunctionAwait as i32 || number > Self::IdCount as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

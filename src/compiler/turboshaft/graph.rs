@@ -4,81 +4,67 @@
 //
 // From src/compiler/turboshaft/graph.cc, src/compiler/turboshaft/graph.h
 
-use crate::experimental::redline::core_::tunable::Call;
-use crate::include::v8_internal::{ExternalPointerTag, TagRange};
-use crate::lib::algorithm::{copy, reverse, upper_bound_with_comp};
+use crate::lib::algorithm::{copy, reverse, upper_bound_with_comp_block};
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iomanip::{print___iom_t6, setw};
-use crate::lib::iterator::prev;
+use crate::lib::iterator::{Deref_2, prev};
+use crate::lib::memory::allocator;
 use crate::lib::new::launder;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::utility::{swap_ref, swap_ref_6};
-use crate::lib::vector::VectorStrAllocator;
-use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
-use crate::src::base::flags::Flags;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::utility::{swap_mut, swap_mut_2};
+use crate::lib::vector::vector;
+use crate::src::base::flags::CheckMapsFlags;
 use crate::src::base::iterator::{Dec, DerefPtrIterator, iterator_range};
 use crate::src::base::logging::check_lt_3;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
 use crate::src::base::vector::{ConstVector, Vector, vector_of_initializer_list};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::source_position::SourcePosition;
-use crate::src::common::globals::{AllocationAlignment, AllocationType, BranchHint, CreateArgumentsType, ExternalArrayType};
-use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
+use crate::src::common::globals::{AllocationAlignment, AllocationType, BranchHint, CreateArgumentsType};
+use crate::src::compiler::common_operator::TrapId;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind, StackCheckKind};
-use crate::src::compiler::heap_refs::{MapRef, NameRef, WeakHomomorphicFixedArrayRef};
-use crate::src::compiler::simplified_operator::{CheckMapsFlag, ElementsTransition, GrowFastElementsMode};
+use crate::src::compiler::globals::{CheckForMinusZeroMode, MemoryAccessKind};
+use crate::src::compiler::heap_refs::{MapRef, NameRef};
+use crate::src::compiler::turboshaft::{index, operations};
+use crate::src::compiler::turboshaft::assembler::{
+    Add, AddWith2Args, AddWith3Args, AddWith4Args, AddWith5Args, AddWith6Args, AddWith7Args, AddWith8Args, AddWith9Args,
+};
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::index::{
     Any, BlockIndex, EagerFrameState, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, SLOTS_PER_ID,
-    ShadowyOpIndex, ShadowyOpIndexVectorWrapper, WordWithBits,
+    ShadowyOpIndex, ShadowyOpIndexVectorWrapper, Word32, Word64,
 };
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::LoopUnrollingAnalyzer;
 use crate::src::compiler::turboshaft::operations::{
-    AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArgumentsLengthOpKind, ArrayAtomicRMWOp,
-    ArrayGetOp, ArrayLengthOp, ArraySetOp, ArraySetOpKind, AssertNotNullOp, AssumeMapOp, AtomicRMWOp, AtomicRMWOpBinOp,
-    AtomicWord32PairOp, AtomicWord32PairOpKind, BigIntComparisonOp, BigIntComparisonOpKind, BigIntUnaryOp,
-    BigIntUnaryOpKind, CallOp, ChangeOp, ChangeOpAssumption, ChangeOpKind, CheckHomomorphicOp, CheckMapsOp,
-    CheckTurboshaftTypeOfOp, CheckedClosureOp, CompareMapsOp, ComparisonOp, ComparisonOpKind, ConstantOp,
-    ConstantOpKind, ConstantOpStorage, Construct, Construct_10, Construct_16, Construct_20, Construct_21, Construct_4,
-    Construct_5, Construct_6, Construct_9, ConvertJSPrimitiveToUntaggedOp,
+    AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArrayAtomicRMWOp, ArrayGetOp, ArrayLengthOp, ArraySetOp,
+    ArraySetOpKind, AssertNotNullOp, AtomicRMWOp, AtomicRMWOpBinOp, AtomicWord32PairOp, AtomicWord32PairOpKind, CallOp,
+    ChangeOp, ChangeOpAssumption, ChangeOpKind, CheckMapsOp, CompareMapsOp, Construct, ConstructWithIncomingValue,
+    ConstructWithThrowingOperation, ConstructWithValue, ConvertJSPrimitiveToUntaggedOp,
     ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOpUntaggedKind,
     ConvertJSPrimitiveToUntaggedOrDeoptOp, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
     ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, ConvertOp, ConvertOpKind, ConvertUntaggedToJSPrimitiveOp,
     ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, DeadOp,
-    DebugPrintOp, DeoptimizeIfOp, DidntThrowOp, DoubleArrayMinMaxOp, DoubleArrayMinMaxOpKind, ExternConvertAnyOp,
-    FastApiCallOp, FastApiCallParameters, FindOrderedHashEntryOp, FindOrderedHashEntryOpKind, FixedArityOperationT,
-    FloatBinopOp, FloatBinopOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GenericBinopOp,
-    GenericBinopOpKind, GotoOp, InputCount, InputCount_2, InputCount_3, InputCount_4, InputCount_5, InputCount_6,
-    IsRootConstantOp, JSStackCheckOp, JSStackCheckOpKind, LaneKind, LoadDictionaryFieldOp, LoadExternalPointerOp,
-    LoadMessageOp, LoadOp, LoadOpKind, Make, MakeTupleOp, Make_2, Make_3, Make_4, Make_5, Make_7, Make_8, Make_9,
-    MaybeGrowFastElementsOp, MemoryBarrierOp, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind, NullOp, ObjectIsOp,
-    ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, Operation, OperationT, OsrValueOp, OverflowCheckedBinopOp,
-    OverflowCheckedBinopOpKind, ParameterOp, PendingLoopPhiOp, PhiOp, PrepareForLoopOp, ProjectionOp, RetainOp,
-    ReturnOp, RootConstantOp, RttCanonOp, RuntimeAbortOp, SameValueOp, SameValueOpMode, SaturatedUint8, SelectOp,
-    SelectOpImplementation, SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, ShiftOp, ShiftOpKind,
-    Simd128BinopOp, Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind,
-    Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp, Simd128LoadPairDeinterleaveOpKind,
-    Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReduceOpKind, Simd128ReplaceLaneOp, Simd128ReplaceLaneOpKind,
-    Simd128ShiftOp, Simd128ShiftOpKind, Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp, Simd128SplatOpKind,
-    Simd128TestOp, Simd128TestOpKind, Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind,
-    Simd256ConstantOp, Simd256ShiftOp, Simd256ShiftOpKind, Simd256ShufpsOp, Simd256SplatOp, Simd256SplatOpKind,
-    Simd256UnaryOp, Simd256UnaryOpKind, Simd256UnpackOp, Simd256UnpackOpKind, StackPointerGreaterThanOp, StackSlotOp,
-    StoreOp, StringAsWtf16Op, StringAtOp, StringAtOpKind, StringComparisonOp, StringComparisonOpKind, StringLengthOp,
-    StringLocaleCompareIntlOp, StringPrepareForGetCodeUnitOp, StructAtomicRMWOp, StructGetOp, StructSetOp,
-    StructSetOpKind, TSCallDescriptor, TaggedBitcastOp, TaggedBitcastOpKind, TailCallOp,
-    TransitionAndStoreArrayElementOp, TransitionAndStoreArrayElementOpKind, TransitionElementsKindOp, TrapIfOp,
-    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOpKind,
-    TypedArrayLengthOp, WasmAllocateStructOp, WasmIncCoverageCounterOp, WasmStackCheckOp, WasmTrapOp, WasmTypeCastOp,
-    WasmTypeCheckOp, Word32PairBinopOp, Word32PairBinopOpKind, Word64AddSub128BinopOp, Word64AddSub128BinopOpKind,
-    Word64MulWideOp, Word64MulWideOpKind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOpKind, WordBinopOp,
-    WordBinopOpKind, print_block_index, print_operation,
+    DebugPrintOp, DidntThrowOp, FastApiCallOp, FastApiCallParameters, FixedArityOperationT, FloatUnaryOp,
+    FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GotoOp, InputCount, JSStackCheckOp,
+    JSStackCheckOpKind, LaneKind, LoadDictionaryFieldOp, LoadMessageOp, LoadOp, LoadOpKind, MakeHeapObject,
+    MakeShadowyOpIndex, MakeShadowyOpIndexChangeOpKind, MakeShadowyOpIndexShadowyOpIndex,
+    MakeShadowyOpIndexShadowyOpIndexNameRef, MakeShadowyOpIndexShadowyOpIndexValueType,
+    MakeShadowyOpIndexVectorWrapper, MakeTupleOp, MemoryBarrierOp, NewArgumentsElementsOp, NewArrayOp, NewArrayOpKind,
+    NullOp, NumericKind, ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpEffects, Operation, OperationT,
+    OsrValueOp, OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind, ParameterOp, PendingLoopPhiOp, PhiOp, ProjectionOp,
+    RetainOp, ReturnOp, RootConstantOp, RuntimeAbortOp, SaturatedUint8, SelectOp, SelectOpImplementation,
+    SetContinuationPreservedEmbedderDataOp, SetStackPointerOp, Simd128ConstantOp, Simd128ExtractLaneOp,
+    Simd128ExtractLaneOpKind, Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd256ConstantOp, StackSlotOp, StoreOp,
+    StringAsWtf16Op, StringLengthOp, StringPrepareForGetCodeUnitOp, StructAtomicRMWOp, StructGetOp, StructSetOp,
+    StructSetOpKind, SwitchOp, SwitchOpCase, TSCallDescriptor, TailCallOp, TransitionAndStoreArrayElementOp,
+    TransitionAndStoreArrayElementOpKind, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
+    TruncateJSPrimitiveToUntaggedOpInputAssumptions, TruncateJSPrimitiveToUntaggedOpUntaggedKind, TryChangeOp,
+    TryChangeOpKind, WasmAllocateStructOp, WasmIncCoverageCounterOp, WasmStackCheckOp, WasmTrapOp, WasmTypeCastOp,
+    WasmTypeCheckOp, WordUnaryOp, WordUnaryOpKind, print_block_index, print_operation,
 };
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
@@ -87,25 +73,20 @@ use crate::src::compiler::turboshaft::sidetable::{GrowingOpIndexSidetable, Growi
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig};
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::handles::handles::Handle;
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::handles::maybe_handles::MaybeHandle;
-use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::TaggedSmi;
 use crate::src::roots::roots::RootIndex;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
-use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::print_f;
 use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashSetU32, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32ZoneAllocator;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetU32U32FlatHashSetPolicy;
 
 /// `OperationBuffer` is a growable, Zone-allocated buffer to store Turboshaft
 /// operations. It is part of a `Graph`.
@@ -145,7 +126,7 @@ impl ReplaceScope {
             old_end: (*buffer).end,
             old_slot_count: OperationBuffer::slot_count(buffer, replaced),
         };
-        (*this.buffer).end = OperationBuffer::get(this.buffer, replaced);
+        (*this.buffer).end = OperationBuffer::get_mut(this.buffer, replaced);
         this
     }
 
@@ -226,7 +207,7 @@ impl OperationBuffer {
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self, idx: OpIndex) -> *mut usize {
+    pub unsafe fn get_mut(this: *mut Self, idx: OpIndex) -> *mut usize {
         ((*this).begin as usize).wrapping_add(idx.offset() as usize) as *mut usize
     }
 
@@ -236,7 +217,7 @@ impl OperationBuffer {
     }
 
     #[inline]
-    pub unsafe fn get_const(this: *const Self, idx: OpIndex) -> *const usize {
+    pub unsafe fn get(this: *const Self, idx: OpIndex) -> *const usize {
         ((*this).begin as usize).wrapping_add(idx.offset() as usize) as *const usize
     }
 
@@ -335,14 +316,17 @@ impl DominatorForwardTreeNode {
 
     #[inline]
     pub unsafe fn children(ret: *mut SmallVector<*mut Block, 8>, this: Self) {
-        <SmallVector<*mut Block, 8>>::construct_3(ret);
+        <SmallVector<*mut Block, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         let mut child = this.last_child;
         while !child.is_null() {
             <SmallVector<*mut Block, 8>>::push_back(ret, child);
             child = (*(child as *mut Self)).neighboring_child;
         }
-        reverse::<*mut *mut Block, 0>(<SmallVector<*mut Block, 8>>::begin(ret), <SmallVector<*mut Block, 8>>::end(ret));
+        reverse::<*mut *mut Block, 0>(
+            <SmallVector<*mut Block, 8>>::begin_mut(ret),
+            <SmallVector<*mut Block, 8>>::end_mut(ret),
+        );
         core::mem::forget(_result);
     }
 }
@@ -418,7 +402,7 @@ impl RandomAccessStackDominatorNode {
         let mut b = other as *const Self;
         if (*b).len > (*a).len {
             // Swapping |a| and |b| so that |a| always has a greater length.
-            swap_ref::<*const Self>(&raw mut a, &raw mut b);
+            swap_mut::<*const Self>(&raw mut a, &raw mut b);
         }
         // Going up the dominators of |a| in order to reach the level of |b|.
         while (*a).len != (*b).len {
@@ -570,14 +554,17 @@ impl Block {
 
     #[inline]
     pub unsafe fn predecessors(ret: *mut SmallVector<*mut Self, 8>, this: *const Self) {
-        <SmallVector<*mut Self, 8>>::construct_3(ret);
+        <SmallVector<*mut Self, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         let mut pred = (*this).last_predecessor;
         while !pred.is_null() {
             <SmallVector<*mut Self, 8>>::push_back(ret, pred);
             pred = (*pred).neighboring_predecessor;
         }
-        reverse::<*mut *mut Self, 0>(<SmallVector<*mut Self, 8>>::begin(ret), <SmallVector<*mut Self, 8>>::end(ret));
+        reverse::<*mut *mut Self, 0>(
+            <SmallVector<*mut Self, 8>>::begin_mut(ret),
+            <SmallVector<*mut Self, 8>>::end_mut(ret),
+        );
         core::mem::forget(_result);
     }
 
@@ -902,9 +889,8 @@ impl Graph {
     pub unsafe fn get(this: *const Self, i: OpIndex) -> *const Operation {
         // `Operation` contains const fields and can be overwritten with placement
         // new. Therefore, std::launder is necessary to avoid undefined behavior.
-        let ptr = launder::<*const Operation>(
-            OperationBuffer::get_const(&raw const (*this).operations, i) as *const Operation
-        );
+        let ptr =
+            launder::<*const Operation>(OperationBuffer::get(&raw const (*this).operations, i) as *const Operation);
         // Detect invalid memory by checking if opcode is valid.
         ptr
     }
@@ -913,7 +899,7 @@ impl Graph {
     pub unsafe fn get_mut(this: *mut Self, i: OpIndex) -> *mut Operation {
         // `Operation` contains const fields and can be overwritten with placement
         // new. Therefore, std::launder is necessary to avoid undefined behavior.
-        let ptr = launder::<*mut Operation>(OperationBuffer::get(&raw mut (*this).operations, i) as *mut Operation);
+        let ptr = launder::<*mut Operation>(OperationBuffer::get_mut(&raw mut (*this).operations, i) as *mut Operation);
         // Detect invalid memory by checking if opcode is valid.
         ptr
     }
@@ -922,21 +908,21 @@ impl Graph {
     pub unsafe fn kill_operation(this: *mut Self, i: OpIndex) { Self::replace_dead_op(this, i); }
 
     #[inline]
-    pub unsafe fn start_block(this: *mut Self) -> *mut Block { Self::get_block_index(this, BlockIndex::with_id(0)) }
-
-    #[inline]
-    pub unsafe fn start_block_const(this: *const Self) -> *const Block {
-        Self::get_block_index_const(this, BlockIndex::with_id(0))
+    pub unsafe fn start_block_mut(this: *mut Self) -> *mut Block {
+        Self::get_block_index_mut(this, BlockIndex::with_id(0))
     }
 
     #[inline]
-    pub unsafe fn get_block_index(this: *mut Self, i: BlockIndex) -> *mut Block {
-        *ZoneVector::<*mut Block>::index(&raw mut (*this).bound_blocks, i.id() as usize)
+    pub unsafe fn start_block(this: *const Self) -> *const Block { Self::get_block_index(this, BlockIndex::with_id(0)) }
+
+    #[inline]
+    pub unsafe fn get_block_index_mut(this: *mut Self, i: BlockIndex) -> *mut Block {
+        *ZoneVector::<*mut Block>::index_mut(&raw mut (*this).bound_blocks, i.id() as usize)
     }
 
     #[inline]
-    pub unsafe fn get_block_index_const(this: *const Self, i: BlockIndex) -> *const Block {
-        *ZoneVector::<*mut Block>::index_const(&raw const (*this).bound_blocks, i.id() as usize)
+    pub unsafe fn get_block_index(this: *const Self, i: BlockIndex) -> *const Block {
+        *ZoneVector::<*mut Block>::index(&raw const (*this).bound_blocks, i.id() as usize)
     }
 
     #[inline]
@@ -948,61 +934,37 @@ impl Graph {
     #[inline]
     pub unsafe fn block_of(this: *const Self, index: OpIndex) -> BlockIndex {
         let mut it: *const *mut Block = if ZoneVector::<*mut Block>::empty(&raw const (*this).block_permutation) {
-            upper_bound_with_comp::<*const *mut Block, OpIndex, GraphBlockOfClosure>(
-                ZoneVector::<*mut Block>::begin_const(&raw const (*this).bound_blocks),
-                ZoneVector::<*mut Block>::end_const(&raw const (*this).bound_blocks),
+            upper_bound_with_comp_block(
+                ZoneVector::<*mut Block>::begin(&raw const (*this).bound_blocks),
+                ZoneVector::<*mut Block>::end(&raw const (*this).bound_blocks),
                 &raw const index,
-                GraphBlockOfClosure { _empty: 0 },
+                |value: OpIndex, b: *const Block| value.lt((*b).begin),
             )
         } else {
-            upper_bound_with_comp::<*const *mut Block, OpIndex, GraphBlockOfClosure_2>(
-                ZoneVector::<*mut Block>::begin_const(&raw const (*this).block_permutation),
-                ZoneVector::<*mut Block>::end_const(&raw const (*this).block_permutation),
+            upper_bound_with_comp_block(
+                ZoneVector::<*mut Block>::begin(&raw const (*this).block_permutation),
+                ZoneVector::<*mut Block>::end(&raw const (*this).block_permutation),
                 &raw const index,
-                GraphBlockOfClosure_2 { _empty: 0 },
+                |value: OpIndex, b: *const Block| value.lt((*b).begin),
             )
         };
         it = prev::<*const *mut Block>(it);
         Block::index(*it)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphBlockOfClosure {
-    pub _empty: u8,
-}
-
-impl GraphBlockOfClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: OpIndex, b: *const Block) -> bool { value.lt((*b).begin) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GraphBlockOfClosure_2 {
-    pub _empty: u8,
-}
-
-impl GraphBlockOfClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: OpIndex, b: *const Block) -> bool { value.lt((*b).begin) }
-}
-
-impl Graph {
     #[inline]
     pub unsafe fn set_block_of(this: *mut Self, block: BlockIndex, op: OpIndex) {
-        *GrowingOpIndexSidetable::<BlockIndex>::index(&raw mut (*this).op_to_block, op) = block;
+        *GrowingOpIndexSidetable::<BlockIndex>::index_mut(&raw mut (*this).op_to_block, op) = block;
     }
 
     #[inline]
     pub unsafe fn block_index_of(this: *const Self, op: OpIndex) -> BlockIndex {
-        *GrowingOpIndexSidetable::<BlockIndex>::index_const(&raw const (*this).op_to_block, op)
+        *GrowingOpIndexSidetable::<BlockIndex>::index(&raw const (*this).op_to_block, op)
     }
 
     #[inline]
     pub unsafe fn block_index_of_operation(this: *const Self, op: *const Operation) -> BlockIndex {
-        *GrowingOpIndexSidetable::<BlockIndex>::index_const(&raw const (*this).op_to_block, Self::index(this, op))
+        *GrowingOpIndexSidetable::<BlockIndex>::index(&raw const (*this).op_to_block, Self::index(this, op))
     }
 
     #[inline]
@@ -1031,52 +993,55 @@ impl Graph {
     pub unsafe fn remove_last(this: *mut Self) {
         Self::decrement_input_uses(
             this,
-            iterator_range::<OperationIterator<*mut Self>>::rbegin(&Self::all_operations(this))
-                .deref_7::<*mut Operation>(),
+            iterator_range::<OperationIterator<*mut Self>>::rbegin(&Self::all_operations_mut(this))
+                .deref::<*mut Operation>(),
         );
         OperationBuffer::remove_last(&raw mut (*this).operations);
     }
 
     #[inline(always)]
-    pub unsafe fn add_shadowy_op_index<Op: Copy>(this: *mut Self, args: ShadowyOpIndex) -> *mut Op
+    pub unsafe fn add_5<Args0: Copy, Op: Copy, const N: usize>(this: *mut Self, args: Args0) -> *mut Op
     where
-        Op: Construct_5<String>,
-        FixedArityOperationT<1, Op>: InputCount_2,
+        FixedArityOperationT<N, Op>: Make<Args0, Op> + InputCount,
     {
-        let op = FixedArityOperationT::<1, Op>::make_shadowy_op_index_2(this, args);
-        Self::increment_input_uses_2::<Op>(this, op);
+        let op = <FixedArityOperationT<N, Op> as Make<Args0, Op>>::make(this, args);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_9<Args1: Copy, Args2: Copy, Op: Copy>(
+    pub unsafe fn add<Args0: Copy, Args1: Copy, Args2: Copy, Op: Copy, const N: usize>(
         this: *mut Self,
-        args: ShadowyOpIndex,
+        args: Args0,
         args_2: Args1,
         args_3: Args2,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_2<ShadowyOpIndex, Args1, Args2, Op>,
-        FixedArityOperationT<1, Op>: InputCount_2,
+        OperationT<Op>: MakeHeapObject<Args0, Args1, Args2, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<1, Op>::make_4::<ShadowyOpIndex, Args1, Args2>(this, args, args_2, args_3);
-        Self::increment_input_uses_2::<Op>(this, op);
+        let op = FixedArityOperationT::<N, Op>::make_4::<Args0, Args1, Args2>(this, args, args_2, args_3);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_2<Args0: Copy, Args1: Copy, Op: Copy>(this: *mut Self, args: Args0, args_2: Args1) -> *mut Op
+    pub unsafe fn add_3<Args0: Copy, Args1: Copy, Op: Copy, const N: usize>(
+        this: *mut Self,
+        args: Args0,
+        args_2: Args1,
+    ) -> *mut Op
     where
-        OperationT<Op>: Make<Args0, Args1, Op>,
-        FixedArityOperationT<0, Op>: InputCount,
+        OperationT<Op>: operations::Make<Args0, Args1, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<0, Op>::make::<Args0, Args1>(this, args, args_2);
-        Self::increment_input_uses_3::<Op>(this, op);
+        let op = FixedArityOperationT::<N, Op>::make::<Args0, Args1>(this, args, args_2);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_5<Args2: Copy, Args3: Copy, Args4: Copy, Args5: Copy, Op: Copy>(
+    pub unsafe fn add_shadowy_op_index_3<Args2: Copy, Args3: Copy, Args4: Copy, Args5: Copy, Op: Copy, const N: usize>(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: ShadowyOpIndex,
@@ -1086,18 +1051,25 @@ impl Graph {
         args_6: Args5,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_5<Args2, Args3, Args4, Args5, Op>,
-        FixedArityOperationT<2, Op>: InputCount_3,
+        OperationT<Op>: MakeShadowyOpIndexShadowyOpIndex<Args2, Args3, Args4, Args5, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<2, Op>::make_graph::<Args2, Args3, Args4, Args5>(
+        let op = FixedArityOperationT::<N, Op>::make_graph::<Args2, Args3, Args4, Args5>(
             this, args, args_2, args_3, args_4, args_5, args_6,
         );
-        Self::increment_input_uses_4::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_4<Args3: Copy, Args4: Copy, Args5: Copy, Args6: Copy, Args7: Copy, Op: Copy>(
+    pub unsafe fn add_shadowy_op_index_shadowy_op_index<
+        Args3: Copy,
+        Args4: Copy,
+        Args5: Copy,
+        Args6: Copy,
+        Args7: Copy,
+        Op: Copy,
+    >(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: ShadowyOpIndex,
@@ -1109,13 +1081,13 @@ impl Graph {
         args_8: Args7,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_7<Args3, Args4, Args5, Args6, Args7, Op>,
-        FixedArityOperationT<3, Op>: InputCount_4,
+        OperationT<Op>: MakeShadowyOpIndexShadowyOpIndexValueType<Args3, Args4, Args5, Args6, Args7, Op>,
+        FixedArityOperationT<3, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<3, Op>::make_shadowy_op_index_4::<Args3, Args4, Args5, Args6, Args7>(
+        let op = FixedArityOperationT::<3, Op>::make_shadowy_op_index_2::<Args3, Args4, Args5, Args6, Args7>(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
         );
-        Self::increment_input_uses_5::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, 3>(this, op);
         op
     }
 
@@ -1128,77 +1100,15 @@ impl Graph {
         args_4: Args3,
     ) -> *mut Op
     where
-        Op: Make_9<T, Args2, Args3>,
+        Op: MakeWithObject<T, Args2, Args3>,
     {
-        let op = <Op as Make_9<T, Args2, Args3>>::make(this, args.to_object_v(), args_2, args_3, args_4);
+        let op = <Op as MakeWithObject<T, Args2, Args3>>::make(this, args.to_object_v(), args_2, args_3, args_4);
         Self::increment_input_uses::<Op>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_3<Args1: Copy, Op: Copy>(this: *mut Self, args: ShadowyOpIndex, args_2: Args1) -> *mut Op
-    where
-        OperationT<Op>: Make<ShadowyOpIndex, Args1, Op>,
-        FixedArityOperationT<1, Op>: InputCount_2,
-    {
-        let op = FixedArityOperationT::<1, Op>::make::<ShadowyOpIndex, Args1>(this, args, args_2);
-        Self::increment_input_uses_2::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_shadowy_op_index<Args3: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: Args3,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_3<ShadowyOpIndex, ShadowyOpIndex, Args3, Op>,
-        FixedArityOperationT<3, Op>: InputCount_4,
-    {
-        let op = FixedArityOperationT::<3, Op>::make_shadowy_op_index::<ShadowyOpIndex, ShadowyOpIndex, Args3>(
-            this, args, args_2, args_3, args_4,
-        );
-        Self::increment_input_uses_5::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_10<Args2: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Args2,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_2<ShadowyOpIndex, ShadowyOpIndex, Args2, Op>,
-        FixedArityOperationT<2, Op>: InputCount_3,
-    {
-        let op =
-            FixedArityOperationT::<2, Op>::make_4::<ShadowyOpIndex, ShadowyOpIndex, Args2>(this, args, args_2, args_3);
-        Self::increment_input_uses_4::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_2<Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make<ShadowyOpIndex, ShadowyOpIndex, Op>,
-        FixedArityOperationT<2, Op>: InputCount_3,
-    {
-        let op = FixedArityOperationT::<2, Op>::make::<ShadowyOpIndex, ShadowyOpIndex>(this, args, args_2);
-        Self::increment_input_uses_4::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_6<Args1: Copy, Args2: Copy, Args3: Copy, Op: Copy>(
+    pub unsafe fn add_shadowy_op_index<Args1: Copy, Args2: Copy, Args3: Copy, Op: Copy, const N: usize>(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: Args1,
@@ -1206,29 +1116,29 @@ impl Graph {
         args_4: Args3,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_3<Args1, Args2, Args3, Op>,
-        FixedArityOperationT<1, Op>: InputCount_2,
+        OperationT<Op>: MakeShadowyOpIndex<Args1, Args2, Args3, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<1, Op>::make_shadowy_op_index::<Args1, Args2, Args3>(
+        let op = FixedArityOperationT::<N, Op>::make_shadowy_op_index::<Args1, Args2, Args3>(
             this, args, args_2, args_3, args_4,
         );
-        Self::increment_input_uses_2::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add<Op: Copy>(this: *mut Self) -> *mut Op
+    pub unsafe fn add_2<Op: Copy>(this: *mut Self) -> *mut Op
     where
         Op: Construct,
         FixedArityOperationT<0, Op>: InputCount,
     {
         let op = FixedArityOperationT::<0, Op>::make_2(this);
-        Self::increment_input_uses_3::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, 0>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_6<Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy, Op: Copy>(
+    pub unsafe fn add_4<Args1: Copy, Args2: Copy, Args3: Copy, Args4: Copy, Op: Copy, const N: usize>(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: Args1,
@@ -1237,203 +1147,61 @@ impl Graph {
         args_5: Args4,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_4<Args1, Args2, Args3, Args4, Op>,
-        FixedArityOperationT<1, Op>: InputCount_2,
+        OperationT<Op>: MakeShadowyOpIndexChangeOpKind<Args1, Args2, Args3, Args4, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<1, Op>::make_graph_2::<Args1, Args2, Args3, Args4>(
+        let op = FixedArityOperationT::<N, Op>::make_graph_2::<Args1, Args2, Args3, Args4>(
             this, args, args_2, args_3, args_4, args_5,
         );
-        Self::increment_input_uses_2::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_7<Args2: Copy, Args3: Copy, Args4: Copy, Op: Copy>(
+    pub unsafe fn add_shadowy_op_index_4<
+        Args2: Copy,
+        Args3: Copy,
+        Args4: Copy,
+        Args5: Copy,
+        Args6: Copy,
+        Op: Copy,
+        const N: usize,
+    >(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: ShadowyOpIndex,
         args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_4<ShadowyOpIndex, Args2, Args3, Args4, Op>,
-        FixedArityOperationT<2, Op>: InputCount_3,
-    {
-        let op = FixedArityOperationT::<2, Op>::make_graph_2::<ShadowyOpIndex, Args2, Args3, Args4>(
-            this, args, args_2, args_3, args_4, args_5,
-        );
-        Self::increment_input_uses_4::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_shadowy_op_index_2<Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_2<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Op>,
-        FixedArityOperationT<3, Op>: InputCount_4,
-    {
-        let op = FixedArityOperationT::<3, Op>::make_4::<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex>(
-            this, args, args_2, args_3,
-        );
-        Self::increment_input_uses_5::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_4<Args0: Copy, Op: Copy>(this: *mut Self, args: Args0) -> *mut Op
-    where
-        Op: Construct_4<Args0>,
-        FixedArityOperationT<0, Op>: InputCount,
-    {
-        let op = FixedArityOperationT::<0, Op>::make_5::<Args0>(this, args);
-        Self::increment_input_uses_3::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_shadowy_op_index_3<Args2: Copy, Args3: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Args2,
-        args_4: Args3,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_3<ShadowyOpIndex, Args2, Args3, Op>,
-        FixedArityOperationT<2, Op>: InputCount_3,
-    {
-        let op = FixedArityOperationT::<2, Op>::make_shadowy_op_index::<ShadowyOpIndex, Args2, Args3>(
-            this, args, args_2, args_3, args_4,
-        );
-        Self::increment_input_uses_4::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_lazy_deopt_on_throw<Args3: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: Args3,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_4<ShadowyOpIndex, ShadowyOpIndex, Args3, StrongAlias<LazyDeoptOnThrowTag, bool>, Op>,
-        FixedArityOperationT<3, Op>: InputCount_4,
-    {
-        let op = FixedArityOperationT::<3, Op>::make_graph_2::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            Args3,
-            StrongAlias<LazyDeoptOnThrowTag, bool>,
-        >(this, args, args_2, args_3, args_4, args_5);
-        Self::increment_input_uses_5::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_8<Args4: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: Args4,
-    ) -> *mut Op
-    where
-        OperationT<Op>: Make_4<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Args4, Op>,
-        FixedArityOperationT<4, Op>: InputCount_5,
-    {
-        let op = FixedArityOperationT::<4, Op>::make_graph_2::<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Args4>(
-            this, args, args_2, args_3, args_4, args_5,
-        );
-        Self::increment_input_uses_6::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_i32<Args1: Copy, Args2: Copy, Op: Copy>(
-        this: *mut Self,
-        args: i32,
-        args_2: Args1,
-        args_3: Args2,
-    ) -> *mut Op
-    where
-        Op: Construct_6<i32, Args1, Args2>,
-        FixedArityOperationT<0, Op>: InputCount,
-    {
-        let op = FixedArityOperationT::<0, Op>::make_4::<i32, Args1, Args2>(this, args, args_2, args_3);
-        Self::increment_input_uses_3::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_3<Op: Copy>(this: *mut Self, args: ShadowyOpIndex) -> *mut Op
-    where
-        Op: Construct_5<Object>,
-        FixedArityOperationT<1, Op>: InputCount_2,
-    {
-        let op = FixedArityOperationT::<1, Op>::make_shadowy_op_index_3(this, args);
-        Self::increment_input_uses_2::<Op>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_shadowy_op_index_5<Args3: Copy, Args4: Copy, Args5: Copy, Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
         args_4: Args3,
         args_5: Args4,
         args_6: Args5,
+        args_7: Args6,
     ) -> *mut Op
     where
-        OperationT<Op>: Make_5<ShadowyOpIndex, Args3, Args4, Args5, Op>,
-        FixedArityOperationT<3, Op>: InputCount_4,
+        OperationT<Op>: MakeShadowyOpIndexShadowyOpIndexNameRef<Args2, Args3, Args4, Args5, Args6, Op>,
+        FixedArityOperationT<N, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<3, Op>::make_graph::<ShadowyOpIndex, Args3, Args4, Args5>(
-            this, args, args_2, args_3, args_4, args_5, args_6,
+        let op = FixedArityOperationT::<N, Op>::make_3::<Args2, Args3, Args4, Args5, Args6>(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
         );
-        Self::increment_input_uses_5::<Op>(this, op);
+        Self::increment_input_uses_2::<Op, N>(this, op);
         op
     }
 
     #[inline(always)]
-    pub unsafe fn add_external_array_type<Op: Copy>(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: ExternalArrayType,
-    ) -> *mut Op
+    pub unsafe fn add_shadowy_op_index_2<Op: Copy>(this: *mut Self, args: ShadowyOpIndex) -> *mut Op
     where
-        Op: Construct_16,
-        FixedArityOperationT<5, Op>: InputCount_6,
+        Op: ConstructWithValue<Object>,
+        FixedArityOperationT<1, Op>: InputCount,
     {
-        let op = FixedArityOperationT::<5, Op>::make_graph::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            ExternalArrayType,
-        >(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::increment_input_uses_7::<Op>(this, op);
+        let op = FixedArityOperationT::<1, Op>::make_shadowy_op_index_3(this, args);
+        Self::increment_input_uses_2::<Op, 1>(this, op);
         op
     }
 
     #[inline]
-    pub unsafe fn replace<Args1: Copy>(this: *mut Self, replaced: OpIndex, args: ConstVector<OpIndex>, args_3: Args1)
+    pub unsafe fn replace<Args1: Copy>(this: *mut Self, replaced: OpIndex, args: ConstVector<OpIndex>, args_2: Args1)
     where
-        OperationT<PhiOp>: Make_8<Args1>,
+        OperationT<PhiOp>: MakeShadowyOpIndexVectorWrapper<Args1>,
     {
         let old_op = Self::get_mut(this, replaced) as *const Operation;
         Self::decrement_input_uses(this, old_op);
@@ -1443,7 +1211,7 @@ impl Graph {
             OperationT::<PhiOp>::make_shadowy_op_index_vector_wrapper::<Args1>(
                 this,
                 ShadowyOpIndexVectorWrapper::from_op_index(args),
-                args_3,
+                args_2,
             )
         };
         (*(new_op as *mut Operation)).saturated_use_count = old_uses;
@@ -1451,30 +1219,14 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn increment_input_uses_2<Op: Copy>(this: *mut Self, op: *const Op)
+    pub unsafe fn increment_input_uses_2<Op: Copy, const N: usize>(this: *mut Self, op: *const Op)
     where
-        FixedArityOperationT<1, Op>: InputCount_2,
+        FixedArityOperationT<N, Op>: InputCount,
     {
         // MakeTupleOp is a synthetic meta-operation used only to bundle
         // multi-output projections during graph building; it does not represent a
         // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_2(op as *const OperationT<Op>);
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_3<Op: Copy>(this: *mut Self, op: *const Op)
-    where
-        FixedArityOperationT<0, Op>: InputCount,
-    {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_3(op as *const OperationT<Op>);
+        let range = OperationT::<Op>::inputs::<N>(op as *const OperationT<Op>);
         for input in rt::values(range.begin(), range.end()) {
             // Tuples should never be used as input (except inside other tuples, which
             // returned early above).
@@ -1487,71 +1239,7 @@ impl Graph {
         // MakeTupleOp is a synthetic meta-operation used only to bundle
         // multi-output projections during graph building; it does not represent a
         // real dataflow use.
-        let range = OperationT::<Op>::inputs_const(op as *const OperationT<Op>);
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_4<Op: Copy>(this: *mut Self, op: *const Op)
-    where
-        FixedArityOperationT<2, Op>: InputCount_3,
-    {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_4(op as *const OperationT<Op>);
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_5<Op: Copy>(this: *mut Self, op: *const Op)
-    where
-        FixedArityOperationT<3, Op>: InputCount_4,
-    {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_5(op as *const OperationT<Op>);
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_6<Op: Copy>(this: *mut Self, op: *const Op)
-    where
-        FixedArityOperationT<4, Op>: InputCount_5,
-    {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_6(op as *const OperationT<Op>);
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_7<Op: Copy>(this: *mut Self, op: *const Op)
-    where
-        FixedArityOperationT<5, Op>: InputCount_6,
-    {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<Op>::inputs_const_7(op as *const OperationT<Op>);
+        let range = OperationT::<Op>::inputs_2(op as *const OperationT<Op>);
         for input in rt::values(range.begin(), range.end()) {
             // Tuples should never be used as input (except inside other tuples, which
             // returned early above).
@@ -1568,7 +1256,7 @@ impl Graph {
         args_4: OptionalOpIndex,
         args_5: AtomicRMWOpBinOp,
         args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
+        args_7: SharedFlag,
         args_8: AtomicMemoryOrder,
     ) -> *mut ArrayAtomicRMWOp {
         let op = ArrayAtomicRMWOp::make(
@@ -1595,7 +1283,7 @@ impl Graph {
         args_4: OptionalV<Any>,
         args_5: AtomicRMWOpBinOp,
         args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
+        args_7: SharedFlag,
         args_8: AtomicMemoryOrder,
     ) -> *mut ArrayAtomicRMWOp {
         let op = ArrayAtomicRMWOp::make(
@@ -1619,7 +1307,7 @@ impl Graph {
         args: ShadowyOpIndex,
         args_2: OptionalOpIndex,
         args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
+        args_4: SharedFlag,
     ) -> *mut ArrayLengthOp {
         let op = ArrayLengthOp::make(
             this,
@@ -1638,7 +1326,7 @@ impl Graph {
         args: ShadowyOpIndex,
         args_2: OptionalV<EagerFrameState>,
         args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
+        args_4: SharedFlag,
     ) -> *mut ArrayLengthOp {
         let op = ArrayLengthOp::make(this, args.to_wasm_array_union_v(), args_2, args_3, args_4);
         Self::increment_input_uses::<ArrayLengthOp>(this, op);
@@ -1737,11 +1425,11 @@ impl Graph {
         let op = AtomicWord32PairOp::make(
             this,
             args.to_word64_v(),
-            OptionalV::<WordWithBits<64>>::from_index(args_2),
-            OptionalV::<WordWithBits<32>>::from_index(args_3),
-            OptionalV::<WordWithBits<32>>::from_index(args_4),
-            OptionalV::<WordWithBits<32>>::from_index(args_5),
-            OptionalV::<WordWithBits<32>>::from_index(args_6),
+            OptionalV::<Word64>::from_index(args_2),
+            OptionalV::<Word32>::from_index(args_3),
+            OptionalV::<Word32>::from_index(args_4),
+            OptionalV::<Word32>::from_index(args_5),
+            OptionalV::<Word32>::from_index(args_6),
             args_7,
             args_8,
         );
@@ -1753,11 +1441,11 @@ impl Graph {
     pub unsafe fn add_atomic_word32_pair_op_word64(
         this: *mut Self,
         args: ShadowyOpIndex,
-        args_2: OptionalV<WordWithBits<64>>,
-        args_3: OptionalV<WordWithBits<32>>,
-        args_4: OptionalV<WordWithBits<32>>,
-        args_5: OptionalV<WordWithBits<32>>,
-        args_6: OptionalV<WordWithBits<32>>,
+        args_2: OptionalV<Word64>,
+        args_3: OptionalV<Word32>,
+        args_4: OptionalV<Word32>,
+        args_5: OptionalV<Word32>,
+        args_6: OptionalV<Word32>,
         args_7: AtomicWord32PairOpKind,
         args_8: i32,
     ) -> *mut AtomicWord32PairOp {
@@ -1782,35 +1470,13 @@ impl Graph {
     }
 
     #[inline(always)]
-    pub unsafe fn add_check_homomorphic_op(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: NameRef,
-        args_4: WeakHomomorphicFixedArrayRef,
-        args_5: i32,
-        args_6: bool,
-        args_7: FeedbackSource,
-    ) -> *mut CheckHomomorphicOp {
-        let op = FixedArityOperationT::<2, CheckHomomorphicOp>::make_3::<
-            NameRef,
-            WeakHomomorphicFixedArrayRef,
-            i32,
-            bool,
-            FeedbackSource,
-        >(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
-        Self::increment_input_uses_4::<CheckHomomorphicOp>(this, op);
-        op
-    }
-
-    #[inline(always)]
     pub unsafe fn add_check_maps_op_optional_op_index(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
+        args_5: CheckMapsFlags,
         args_6: FeedbackSource,
     ) -> *mut CheckMapsOp {
         let op = CheckMapsOp::make(
@@ -1833,7 +1499,7 @@ impl Graph {
         args_2: ShadowyOpIndex,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
+        args_5: CheckMapsFlags,
         args_6: FeedbackSource,
     ) -> *mut CheckMapsOp {
         let op = CheckMapsOp::make(
@@ -1938,26 +1604,6 @@ impl Graph {
     }
 
     #[inline(always)]
-    pub unsafe fn add_generic_binop_op(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut GenericBinopOp {
-        let op = FixedArityOperationT::<4, GenericBinopOp>::make_graph::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            GenericBinopOpKind,
-            StrongAlias<LazyDeoptOnThrowTag, bool>,
-        >(this, args, args_2, args_3, args_4, args_5, args_6);
-        Self::increment_input_uses_6::<GenericBinopOp>(this, op);
-        op
-    }
-
-    #[inline(always)]
     pub unsafe fn add_js_stack_check_op_optional_op_index(
         this: *mut Self,
         args: ShadowyOpIndex,
@@ -1993,19 +1639,19 @@ impl Graph {
         args_6: NameRef,
         args_7: FeedbackSource,
         args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_9: LazyDeoptOnThrow,
     ) -> *mut LoadDictionaryFieldOp {
         let op = FixedArityOperationT::<4, LoadDictionaryFieldOp>::make_shadowy_op_index_shadowy_op_index(
             this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
         );
-        Self::increment_input_uses_6::<LoadDictionaryFieldOp>(this, op);
+        Self::increment_input_uses_2::<LoadDictionaryFieldOp, 4>(this, op);
         op
     }
 
     #[inline(always)]
     pub unsafe fn add_load_message_op(this: *mut Self, args: ShadowyOpIndex) -> *mut LoadMessageOp {
         let op = FixedArityOperationT::<1, LoadMessageOp>::make_load_message_op(this, args);
-        Self::increment_input_uses_2::<LoadMessageOp>(this, op);
+        Self::increment_input_uses_2::<LoadMessageOp, 1>(this, op);
         op
     }
 
@@ -2046,28 +1692,6 @@ impl Graph {
     }
 
     #[inline(always)]
-    pub unsafe fn add_maybe_grow_fast_elements_op(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: GrowFastElementsMode,
-        args_7: FeedbackSource,
-    ) -> *mut MaybeGrowFastElementsOp {
-        let op = FixedArityOperationT::<5, MaybeGrowFastElementsOp>::make_3::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            GrowFastElementsMode,
-            FeedbackSource,
-        >(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
-        Self::increment_input_uses_7::<MaybeGrowFastElementsOp>(this, op);
-        op
-    }
-
-    #[inline(always)]
     pub unsafe fn add_phi_op(
         this: *mut Self,
         args: ShadowyOpIndexVectorWrapper,
@@ -2104,14 +1728,14 @@ impl Graph {
     #[inline(always)]
     pub unsafe fn add_set_stack_pointer_op(this: *mut Self, args: ShadowyOpIndex) -> *mut SetStackPointerOp {
         let op = FixedArityOperationT::<1, SetStackPointerOp>::make_set_stack_pointer_op(this, args);
-        Self::increment_input_uses_2::<SetStackPointerOp>(this, op);
+        Self::increment_input_uses_2::<SetStackPointerOp, 1>(this, op);
         op
     }
 
     #[inline(always)]
     pub unsafe fn add_simd256_constant_op(this: *mut Self, args: array<u8, 32>) -> *mut Simd256ConstantOp {
         let op = FixedArityOperationT::<0, Simd256ConstantOp>::make_simd256_constant_op(this, args);
-        Self::increment_input_uses_3::<Simd256ConstantOp>(this, op);
+        Self::increment_input_uses_2::<Simd256ConstantOp, 0>(this, op);
         op
     }
 
@@ -2145,28 +1769,6 @@ impl Graph {
             args_11,
         );
         Self::increment_input_uses::<StoreOp>(this, op);
-        op
-    }
-
-    #[inline(always)]
-    pub unsafe fn add_string_locale_compare_intl_op(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: ShadowyOpIndex,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut StringLocaleCompareIntlOp {
-        let op = FixedArityOperationT::<6, StringLocaleCompareIntlOp>::make_3::<
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            ShadowyOpIndex,
-            StrongAlias<LazyDeoptOnThrowTag, bool>,
-        >(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
-        Self::increment_input_uses_string_locale_compare_intl_op(this, op);
         op
     }
 
@@ -2460,28 +2062,6 @@ impl Graph {
         op
     }
 
-    #[inline(always)]
-    pub unsafe fn add_word_binop_deopt_on_overflow_op(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: WordBinopDeoptOnOverflowOpKind,
-        args_5: WordRepresentation,
-        args_6: FeedbackSource,
-        args_7: CheckForMinusZeroMode,
-    ) -> *mut WordBinopDeoptOnOverflowOp {
-        let op = FixedArityOperationT::<3, WordBinopDeoptOnOverflowOp>::make_3::<
-            ShadowyOpIndex,
-            WordBinopDeoptOnOverflowOpKind,
-            WordRepresentation,
-            FeedbackSource,
-            CheckForMinusZeroMode,
-        >(this, args, args_2, args_3, args_4, args_5, args_6, args_7);
-        Self::increment_input_uses_5::<WordBinopDeoptOnOverflowOp>(this, op);
-        op
-    }
-
     #[inline]
     pub unsafe fn replace_dead_op(this: *mut Self, replaced: OpIndex) {
         let old_op = Self::get_mut(this, replaced) as *const Operation;
@@ -2490,20 +2070,20 @@ impl Graph {
             let _replace_scope = rt::scoped(ReplaceScope::new(&raw mut (*this).operations, replaced));
             FixedArityOperationT::<0, DeadOp>::make_2(this)
         };
-        Self::increment_input_uses_3::<DeadOp>(this, new_op);
+        Self::increment_input_uses_2::<DeadOp, 0>(this, new_op);
     }
 
     #[inline]
-    pub unsafe fn replace_goto_op(this: *mut Self, replaced: OpIndex, args: *mut Block, args_3: bool) {
+    pub unsafe fn replace_goto_op(this: *mut Self, replaced: OpIndex, args: *mut Block, args_2: bool) {
         let old_op = Self::get_mut(this, replaced) as *const Operation;
         Self::decrement_input_uses(this, old_op);
         let old_uses = (*old_op).saturated_use_count;
         let new_op: *mut GotoOp = {
             let _replace_scope = rt::scoped(ReplaceScope::new(&raw mut (*this).operations, replaced));
-            FixedArityOperationT::<0, GotoOp>::make::<*mut Block, bool>(this, args, args_3)
+            FixedArityOperationT::<0, GotoOp>::make::<*mut Block, bool>(this, args, args_2)
         };
         (*(new_op as *mut Operation)).saturated_use_count = old_uses;
-        Self::increment_input_uses_3::<GotoOp>(this, new_op);
+        Self::increment_input_uses_2::<GotoOp, 0>(this, new_op);
     }
 
     #[inline(always)]
@@ -2544,7 +2124,7 @@ impl Graph {
         }
         (*block).begin = Self::next_operation_index(this);
         (*block).index = Self::next_block_index(this);
-        ZoneVector::<*mut Block>::push_back(&raw mut (*this).bound_blocks, &raw const block);
+        ZoneVector::<*mut Block>::push_back_copy(&raw mut (*this).bound_blocks, &raw const block);
         let depth = Block::compute_dominator(block);
         (*this).dominator_tree_depth = (*this).dominator_tree_depth.max(depth);
         (*this).max_merge_pred_count = (*this).max_merge_pred_count.max(Block::predecessor_count(block) as u32);
@@ -2555,7 +2135,7 @@ impl Graph {
     pub unsafe fn finalize(this: *mut Self, block: *mut Block) {
         (*block).end = Self::next_operation_index(this);
         // Upading mapping from Operations to Blocks for the Operations in {block}.
-        let range = Self::operations(this, block);
+        let range = Self::operations_mut(this, block);
         let mut begin = iterator_range::<OperationIterator<*mut Self>>::begin_2(&raw const range);
         let end = iterator_range::<OperationIterator<*mut Self>>::end_2(&raw const range);
         while begin.ne(end) {
@@ -2568,7 +2148,7 @@ impl Graph {
     #[inline]
     pub unsafe fn turn_loop_into_merge(this: *mut Self, loop_: *mut Block) {
         (*loop_).kind = BlockKind::Merge;
-        let range = Self::operations(this, loop_);
+        let range = Self::operations_mut(this, loop_);
         let mut begin = iterator_range::<OperationIterator<*mut Self>>::begin_2(&raw const range);
         let end = iterator_range::<OperationIterator<*mut Self>>::end_2(&raw const range);
         while begin.ne(end) {
@@ -2579,10 +2159,9 @@ impl Graph {
                 Self::replace::<RegisterRepresentation>(
                     this,
                     Self::index(this, &raw const (*pending_phi).base.base.base),
-                    vector_of_initializer_list::<OpIndex>(initializer_list::<OpIndex> {
-                        __begin: &[PendingLoopPhiOp::first(pending_phi)] as *const [OpIndex; 1] as *const OpIndex,
-                        __size: 1,
-                    }),
+                    vector_of_initializer_list::<OpIndex>(initializer_list::of(&[PendingLoopPhiOp::first(
+                        pending_phi,
+                    )])),
                     (*pending_phi).rep,
                 );
             }
@@ -2614,7 +2193,7 @@ impl Graph {
     #[inline]
     pub unsafe fn number_of_operations_for_debugging(this: *const Self) -> u32 {
         let mut number_of_operations: u32 = 0;
-        let range = Self::all_operations_const(this);
+        let range = Self::all_operations(this);
         let mut begin = iterator_range::<OperationIterator<*const Self>>::begin_2(&raw const range);
         let end = iterator_range::<OperationIterator<*const Self>>::end_2(&raw const range);
         while begin.ne(end) {
@@ -2642,12 +2221,12 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn all_operations(this: *mut Self) -> iterator_range<OperationIterator<*mut Self>> {
+    pub unsafe fn all_operations_mut(this: *mut Self) -> iterator_range<OperationIterator<*mut Self>> {
         Self::operations_op_index_mut(this, Self::begin_index(this), Self::end_index(this))
     }
 
     #[inline]
-    pub unsafe fn all_operations_const(this: *const Self) -> iterator_range<OperationIterator<*const Self>> {
+    pub unsafe fn all_operations(this: *const Self) -> iterator_range<OperationIterator<*const Self>> {
         Self::operations_op_index(this, Self::begin_index(this), Self::end_index(this))
     }
 
@@ -2657,15 +2236,12 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn operations(this: *mut Self, block: *const Block) -> iterator_range<OperationIterator<*mut Self>> {
+    pub unsafe fn operations_mut(this: *mut Self, block: *const Block) -> iterator_range<OperationIterator<*mut Self>> {
         Self::operations_op_index_mut(this, (*block).begin, (*block).end)
     }
 
     #[inline]
-    pub unsafe fn operations_const(
-        this: *const Self,
-        block: *const Block,
-    ) -> iterator_range<OperationIterator<*const Self>> {
+    pub unsafe fn operations(this: *const Self, block: *const Block) -> iterator_range<OperationIterator<*const Self>> {
         Self::operations_op_index(this, (*block).begin, (*block).end)
     }
 
@@ -2711,24 +2287,24 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn blocks(this: *mut Self) -> iterator_range<DerefPtrIterator<*mut Block>> {
+    pub unsafe fn blocks_mut(this: *mut Self) -> iterator_range<DerefPtrIterator<*mut Block>> {
         iterator_range::<DerefPtrIterator<*mut Block>>::with_begin(
-            DerefPtrIterator::<*mut Block>::new(ZoneVector::<*mut Block>::data(&raw mut (*this).bound_blocks)),
+            DerefPtrIterator::<*mut Block>::new(ZoneVector::<*mut Block>::data_mut(&raw mut (*this).bound_blocks)),
             DerefPtrIterator::<*mut Block>::new(
-                ZoneVector::<*mut Block>::data(&raw mut (*this).bound_blocks)
+                ZoneVector::<*mut Block>::data_mut(&raw mut (*this).bound_blocks)
                     .add(ZoneVector::<*mut Block>::size(&raw const (*this).bound_blocks)),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn blocks_const(this: *const Self) -> iterator_range<DerefPtrIterator<*const Block>> {
+    pub unsafe fn blocks(this: *const Self) -> iterator_range<DerefPtrIterator<*const Block>> {
         iterator_range::<DerefPtrIterator<*const Block>>::with_begin(
             DerefPtrIterator::<*const Block>::new(
-                ZoneVector::<*mut Block>::data_const(&raw const (*this).bound_blocks) as *const *const Block,
+                ZoneVector::<*mut Block>::data(&raw const (*this).bound_blocks) as *const *const Block
             ),
             DerefPtrIterator::<*const Block>::new(
-                ZoneVector::<*mut Block>::data_const(&raw const (*this).bound_blocks)
+                ZoneVector::<*mut Block>::data(&raw const (*this).bound_blocks)
                     .add(ZoneVector::<*mut Block>::size(&raw const (*this).bound_blocks))
                     as *const *const Block,
             ),
@@ -2780,11 +2356,15 @@ impl Graph {
             &raw mut (*this).block_permutation,
             ZoneVector::<*mut Block>::size(&raw const (*this).bound_blocks),
         );
-        swap_ref_6::<ZoneVector<*mut Block>>(&raw mut (*this).block_permutation, &raw mut (*this).bound_blocks);
+        swap_mut_2::<ZoneVector<*mut Block>>(&raw mut (*this).block_permutation, &raw mut (*this).bound_blocks);
         for i in 0..permutation.size() {
-            *ZoneVector::<*mut Block>::index(&raw mut (*this).bound_blocks, i) =
-                *ZoneVector::<*mut Block>::index(&raw mut (*this).block_permutation, *permutation.index(i) as usize);
-            (**ZoneVector::<*mut Block>::index(&raw mut (*this).bound_blocks, i)).index = BlockIndex::with_id(i as u32);
+            *ZoneVector::<*mut Block>::index_mut(&raw mut (*this).bound_blocks, i) =
+                *ZoneVector::<*mut Block>::index_mut(
+                    &raw mut (*this).block_permutation,
+                    *permutation.index(i) as usize,
+                );
+            (**ZoneVector::<*mut Block>::index_mut(&raw mut (*this).bound_blocks, i)).index =
+                BlockIndex::with_id(i as u32);
         }
     }
 
@@ -2806,16 +2386,16 @@ impl Graph {
     #[inline]
     pub unsafe fn swap_with_companion(this: *mut Self) {
         let companion = Self::get_or_create_companion(this);
-        swap_ref::<OperationBuffer>(&raw mut (*this).operations, &raw mut (*companion).operations);
-        swap_ref_6::<ZoneVector<*mut Block>>(&raw mut (*this).bound_blocks, &raw mut (*companion).bound_blocks);
-        swap_ref::<Vector<*mut Block>>(&raw mut (*this).all_blocks, &raw mut (*companion).all_blocks);
-        swap_ref::<usize>(&raw mut (*this).next_block, &raw mut (*companion).next_block);
-        swap_ref_6::<ZoneVector<*mut Block>>(
+        swap_mut::<OperationBuffer>(&raw mut (*this).operations, &raw mut (*companion).operations);
+        swap_mut_2::<ZoneVector<*mut Block>>(&raw mut (*this).bound_blocks, &raw mut (*companion).bound_blocks);
+        swap_mut::<Vector<*mut Block>>(&raw mut (*this).all_blocks, &raw mut (*companion).all_blocks);
+        swap_mut::<usize>(&raw mut (*this).next_block, &raw mut (*companion).next_block);
+        swap_mut_2::<ZoneVector<*mut Block>>(
             &raw mut (*this).block_permutation,
             &raw mut (*companion).block_permutation,
         );
-        swap_ref::<*mut Zone>(&raw mut (*this).graph_zone, &raw mut (*companion).graph_zone);
-        swap_ref::<u32>(&raw mut (*this).max_merge_pred_count, &raw mut (*companion).max_merge_pred_count);
+        swap_mut::<*mut Zone>(&raw mut (*this).graph_zone, &raw mut (*companion).graph_zone);
+        swap_mut::<u32>(&raw mut (*this).max_merge_pred_count, &raw mut (*companion).max_merge_pred_count);
         GrowingOpIndexSidetable::<BlockIndex>::swap_data(
             &raw mut (*this).op_to_block,
             &raw mut (*companion).op_to_block,
@@ -2834,7 +2414,7 @@ impl Graph {
         );
         // Reseting phase-specific fields.
         (*this).loop_unrolling_analyzer = std::ptr::null_mut::<LoopUnrollingAnalyzer>();
-        RawHashSetU32ZoneAllocator::clear::<true>(&raw mut (*this).stack_checks_to_remove.base.base);
+        RawHashSetU32U32FlatHashSetPolicy::clear::<true>(&raw mut (*this).stack_checks_to_remove.base.base);
     }
 
     #[inline]
@@ -2848,12 +2428,12 @@ impl Graph {
     }
 
     #[inline]
-    pub unsafe fn stack_checks_to_remove(this: *mut Self) -> *mut ZoneAbslFlatHashSetU32 {
+    pub unsafe fn stack_checks_to_remove_mut(this: *mut Self) -> *mut ZoneAbslFlatHashSetU32 {
         &raw mut (*this).stack_checks_to_remove
     }
 
     #[inline]
-    pub unsafe fn stack_checks_to_remove_const(this: *const Self) -> *const ZoneAbslFlatHashSetU32 {
+    pub unsafe fn stack_checks_to_remove(this: *const Self) -> *const ZoneAbslFlatHashSetU32 {
         &raw const (*this).stack_checks_to_remove
     }
 
@@ -2868,24 +2448,6 @@ impl Graph {
         // MakeTupleOp is a synthetic meta-operation used only to bundle
         // multi-output projections during graph building; it does not represent a
         // real dataflow use.
-    }
-
-    #[inline]
-    pub unsafe fn increment_input_uses_string_locale_compare_intl_op(
-        this: *mut Self,
-        op: *const StringLocaleCompareIntlOp,
-    ) {
-        // MakeTupleOp is a synthetic meta-operation used only to bundle
-        // multi-output projections during graph building; it does not represent a
-        // real dataflow use.
-        let range = OperationT::<StringLocaleCompareIntlOp>::inputs_const_string_locale_compare_intl_op(
-            op as *const OperationT<StringLocaleCompareIntlOp>,
-        );
-        for input in rt::values(range.begin(), range.end()) {
-            // Tuples should never be used as input (except inside other tuples, which
-            // returned early above).
-            SaturatedUint8::incr(&raw mut (*Self::get_mut(this, input)).saturated_use_count);
-        }
     }
 
     #[inline]
@@ -2935,836 +2497,91 @@ impl Graph {
     }
 }
 
-impl Call<OpIndex, *const Block, bool> for GraphBlockOfClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, value: OpIndex, b: *const Block) -> bool {
-        GraphBlockOfClosure::call(this, value, b)
-    }
+pub trait Make<Args0, Derived>: Sized {
+    unsafe fn make(graph: *mut Graph, args: Args0) -> *mut Derived;
 }
 
-impl Call<OpIndex, *const Block, bool> for GraphBlockOfClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, value: OpIndex, b: *const Block) -> bool {
-        GraphBlockOfClosure_2::call(this, value, b)
-    }
+pub trait MakeWithObject<T, U, V>: Sized {
+    unsafe fn make(
+        graph: *mut Graph,
+        object: index::V<Object>,
+        rtt: OptionalV<T>,
+        frame_state: U,
+        config: V,
+    ) -> *mut Self;
 }
 
-pub trait Add_5<Args0, Op>: Sized {
-    unsafe fn add(this: *mut Graph, args: Args0) -> *mut Op;
-}
+rt::forward!(Graph as Add<ShadowyOpIndex, AbortCSADcheckOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut AbortCSADcheckOp = Self::add_5::<ShadowyOpIndex, AbortCSADcheckOp, 1>);
 
-pub trait Add_2<Args0, Args1, Args2, Op>: Sized {
-    unsafe fn add(this: *mut Graph, args: Args0, args_2: Args1, args_3: Args2) -> *mut Op;
-}
-
-pub trait Add<Args0, Args1, Op>: Sized {
-    unsafe fn add(this: *mut Graph, args: Args0, args_2: Args1) -> *mut Op;
-}
-
-pub trait Add_7<Args1, Args2, Args3, Args4, Args5, Args6, Args7, Op>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-        args_6: Args5,
-        args_7: Args6,
-        args_8: Args7,
-    ) -> *mut Op;
-}
-
-pub trait Add_6<Args2, Args3, Args4, Args5, Op>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-        args_6: Args5,
-    ) -> *mut Op;
-}
-
-pub trait Add_4<Args1, Args2, Args3, Op>: Sized {
-    unsafe fn add(this: *mut Graph, args: ShadowyOpIndex, args_2: Args1, args_3: Args2, args_4: Args3) -> *mut Op;
-}
-
-pub trait Add_8<Args2, Args3, Args4, Args5, Args6, Args7, Args8, Op>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-        args_6: Args5,
-        args_7: Args6,
-        args_8: Args7,
-        args_9: Args8,
-    ) -> *mut Op;
-}
-
-pub trait Add_3<Args1, Args2, Args3, Args4, Op>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-    ) -> *mut Op;
-}
-
-pub trait Add_9<Args1, Args2, Args3, Args4, Args5, Args6, Op>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: Args1,
-        args_3: Args2,
-        args_4: Args3,
-        args_5: Args4,
-        args_6: Args5,
-        args_7: Args6,
-    ) -> *mut Op;
-}
-
-pub trait Add_10<Args2>: Sized {
-    unsafe fn add(
-        this: *mut Graph,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Args2,
-        args_4: *const StructType,
-        args_5: ModuleTypeIndex,
-        args_6: i32,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-        args_9: WriteBarrierKind,
-        args_10: StructSetOpKind,
-    ) -> *mut StructSetOp;
-}
-
-impl Add_5<ShadowyOpIndex, AbortCSADcheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut AbortCSADcheckOp {
-        Graph::add_shadowy_op_index::<AbortCSADcheckOp>(this, args)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, StringAsWtf16Op> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringAsWtf16Op {
-        Graph::add_shadowy_op_index::<StringAsWtf16Op>(this, args)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, StringLengthOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringLengthOp {
-        Graph::add_shadowy_op_index::<StringLengthOp>(this, args)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, AllocationType, AllocationAlignment, AllocateOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: AllocationType,
-        args_3: AllocationAlignment,
-    ) -> *mut AllocateOp {
-        Graph::add_shadowy_op_index_9::<AllocationType, AllocationAlignment, AllocateOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, StrongAlias<SharedFlagTag, bool>, bool, AnyConvertExternOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: StrongAlias<SharedFlagTag, bool>,
-        args_3: bool,
-    ) -> *mut AnyConvertExternOp {
-        Graph::add_shadowy_op_index_9::<StrongAlias<SharedFlagTag, bool>, bool, AnyConvertExternOp>(
-            this, args, args_2, args_3,
-        )
-    }
-}
-
-impl
-    Add_2<
-        ShadowyOpIndex,
-        ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-        ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-        ConvertJSPrimitiveToUntaggedOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-        args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> *mut ConvertJSPrimitiveToUntaggedOp {
-        Graph::add_shadowy_op_index_9::<
-            ConvertJSPrimitiveToUntaggedOpUntaggedKind,
-            ConvertJSPrimitiveToUntaggedOpInputAssumptions,
-            ConvertJSPrimitiveToUntaggedOp,
-        >(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ConvertOpKind, ConvertOpKind, ConvertOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ConvertOpKind,
-        args_3: ConvertOpKind,
-    ) -> *mut ConvertOp {
-        Graph::add_shadowy_op_index_9::<ConvertOpKind, ConvertOpKind, ConvertOp>(this, args, args_2, args_3)
-    }
-}
-
-impl<T: Copy, U: Copy> Add_2<ShadowyOpIndex, T, FloatRepresentation, U> for Graph
+impl<T: Copy, U: Copy> Add<*const T, U> for Graph
 where
-    OperationT<U>: Make_2<ShadowyOpIndex, T, FloatRepresentation, U>,
-    FixedArityOperationT<1, U>: InputCount_2,
+    U: ConstructWithIncomingValue<*const T>,
+    FixedArityOperationT<0, U>: InputCount,
 {
     #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: T, args_3: FloatRepresentation) -> *mut U {
-        Graph::add_shadowy_op_index_9::<T, FloatRepresentation, U>(this, args, args_2, args_3)
-    }
+    unsafe fn add(this: *mut Self, args: *const T) -> *mut U { Graph::add_5::<*const T, U, 0>(this, args) }
 }
 
-impl Add_2<ShadowyOpIndex, CreateArgumentsType, i32, NewArgumentsElementsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: CreateArgumentsType,
-        args_3: i32,
-    ) -> *mut NewArgumentsElementsOp {
-        Graph::add_shadowy_op_index_9::<CreateArgumentsType, i32, NewArgumentsElementsOp>(this, args, args_2, args_3)
-    }
-}
+rt::forward!(Graph as Add<FrameConstantOpKind, FrameConstantOp>: add(this: *mut Self, args: FrameConstantOpKind) -> *mut FrameConstantOp = Self::add_5::<FrameConstantOpKind, FrameConstantOp, 0>);
+rt::forward!(Graph as Add<AtomicMemoryOrder, MemoryBarrierOp>: add(this: *mut Self, args: AtomicMemoryOrder) -> *mut MemoryBarrierOp = Self::add_5::<AtomicMemoryOrder, MemoryBarrierOp, 0>);
+rt::forward!(Graph as Add<ValueType, NullOp>: add(this: *mut Self, args: ValueType) -> *mut NullOp = Self::add_5::<ValueType, NullOp, 0>);
+rt::forward!(Graph as Add<i32, OsrValueOp>: add(this: *mut Self, args: i32) -> *mut OsrValueOp = Self::add_5::<i32, OsrValueOp, 0>);
+rt::forward!(Graph as Add<RootIndex, RootConstantOp>: add(this: *mut Self, args: RootIndex) -> *mut RootConstantOp = Self::add_5::<RootIndex, RootConstantOp, 0>);
+rt::forward!(Graph as Add<AbortReason, RuntimeAbortOp>: add(this: *mut Self, args: AbortReason) -> *mut RuntimeAbortOp = Self::add_5::<AbortReason, RuntimeAbortOp, 0>);
+rt::forward!(Graph as Add<array<u8, 16>, Simd128ConstantOp>: add(this: *mut Self, args: array<u8, 16>) -> *mut Simd128ConstantOp = Self::add_5::<array<u8, 16>, Simd128ConstantOp, 0>);
+rt::forward!(Graph as Add<ShadowyOpIndex, StringAsWtf16Op>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringAsWtf16Op = Self::add_5::<ShadowyOpIndex, StringAsWtf16Op, 1>);
+rt::forward!(Graph as Add<ShadowyOpIndex, StringLengthOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringLengthOp = Self::add_5::<ShadowyOpIndex, StringLengthOp, 1>);
+rt::forward!(Graph as Add<usize, WasmIncCoverageCounterOp>: add(this: *mut Self, args: usize) -> *mut WasmIncCoverageCounterOp = Self::add_5::<usize, WasmIncCoverageCounterOp, 0>);
+rt::forward!(Graph as Add<JSStackCheckOpKind, WasmStackCheckOp>: add(this: *mut Self, args: JSStackCheckOpKind) -> *mut WasmStackCheckOp = Self::add_5::<JSStackCheckOpKind, WasmStackCheckOp, 0>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, AllocationType, AllocationAlignment, AllocateOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: AllocationType, args_3: AllocationAlignment) -> *mut AllocateOp = Self::add::<ShadowyOpIndex, AllocationType, AllocationAlignment, AllocateOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, SharedFlag, bool, AnyConvertExternOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: SharedFlag, args_3: bool) -> *mut AnyConvertExternOp = Self::add::<ShadowyOpIndex, SharedFlag, bool, AnyConvertExternOp, 1>);
 
-impl Add_2<ShadowyOpIndex, NewArrayOpKind, AllocationType, NewArrayOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: NewArrayOpKind,
-        args_3: AllocationType,
-    ) -> *mut NewArrayOp {
-        Graph::add_shadowy_op_index_9::<NewArrayOpKind, AllocationType, NewArrayOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ObjectIsOpKind, ObjectIsOpInputAssumptions, ObjectIsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ObjectIsOpKind,
-        args_3: ObjectIsOpInputAssumptions,
-    ) -> *mut ObjectIsOp {
-        Graph::add_shadowy_op_index_9::<ObjectIsOpKind, ObjectIsOpInputAssumptions, ObjectIsOp>(
-            this, args, args_2, args_3,
-        )
-    }
-}
-
-impl<T: Copy, U: Copy> Add_2<ShadowyOpIndex, T, WordRepresentation, U> for Graph
+impl<T: Copy, U: Copy, const N: usize> AddWith2Args<ShadowyOpIndex, ShadowyOpIndex, T, U, N> for Graph
 where
-    U: Construct_10<T>,
-    FixedArityOperationT<1, U>: InputCount_2,
+    OperationT<U>: MakeHeapObject<ShadowyOpIndex, ShadowyOpIndex, T, U>,
+    FixedArityOperationT<N, U>: InputCount,
 {
     #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: T, args_3: WordRepresentation) -> *mut U {
-        Graph::add_shadowy_op_index_9::<T, WordRepresentation, U>(this, args, args_2, args_3)
+    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: T) -> *mut U {
+        Graph::add::<ShadowyOpIndex, ShadowyOpIndex, T, U, N>(this, args, args_2, args_3)
     }
 }
 
-impl Add_2<ShadowyOpIndex, u16, RegisterRepresentation, ProjectionOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: u16,
-        args_3: RegisterRepresentation,
-    ) -> *mut ProjectionOp {
-        Graph::add_shadowy_op_index_9::<u16, RegisterRepresentation, ProjectionOp>(this, args, args_2, args_3)
-    }
-}
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ConvertJSPrimitiveToUntaggedOpUntaggedKind, args_3: ConvertJSPrimitiveToUntaggedOpInputAssumptions) -> *mut ConvertJSPrimitiveToUntaggedOp = Self::add::<ShadowyOpIndex, ConvertJSPrimitiveToUntaggedOpUntaggedKind, ConvertJSPrimitiveToUntaggedOpInputAssumptions, ConvertJSPrimitiveToUntaggedOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, ConvertOpKind, ConvertOpKind, ConvertOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ConvertOpKind, args_3: ConvertOpKind) -> *mut ConvertOp = Self::add::<ShadowyOpIndex, ConvertOpKind, ConvertOpKind, ConvertOp, 1>);
 
-impl Add_2<ShadowyOpIndex, Simd128ExtractLaneOpKind, u8, Simd128ExtractLaneOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: Simd128ExtractLaneOpKind,
-        args_3: u8,
-    ) -> *mut Simd128ExtractLaneOp {
-        Graph::add_shadowy_op_index_9::<Simd128ExtractLaneOpKind, u8, Simd128ExtractLaneOp>(this, args, args_2, args_3)
-    }
-}
-
-impl
-    Add_2<
-        ShadowyOpIndex,
-        TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-        TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-        TruncateJSPrimitiveToUntaggedOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-        args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> *mut TruncateJSPrimitiveToUntaggedOp {
-        Graph::add_shadowy_op_index_9::<
-            TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-            TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-            TruncateJSPrimitiveToUntaggedOp,
-        >(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, *const StructType, ModuleTypeIndex, WasmAllocateStructOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: *const StructType,
-        args_3: ModuleTypeIndex,
-    ) -> *mut WasmAllocateStructOp {
-        Graph::add_shadowy_op_index_9::<*const StructType, ModuleTypeIndex, WasmAllocateStructOp>(
-            this, args, args_2, args_3,
-        )
-    }
-}
-
-impl Add<ArgumentsLengthOpKind, i32, ArgumentsLengthOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ArgumentsLengthOpKind, args_2: i32) -> *mut ArgumentsLengthOp {
-        Graph::add_2::<ArgumentsLengthOpKind, i32, ArgumentsLengthOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, u32, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: u32) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, u32, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, usize, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: usize) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, usize, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, ExternalReference, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: ExternalReference) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, ExternalReference, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, Float32, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: Float32) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, Float32, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, Float64, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: Float64) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, Float64, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, Handle<HeapObject>, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: Handle<HeapObject>) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, Handle<HeapObject>, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, TaggedSmi, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: TaggedSmi) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, TaggedSmi, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ConstantOpKind, ConstantOpStorage, ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ConstantOpKind, args_2: ConstantOpStorage) -> *mut ConstantOp {
-        Graph::add_2::<ConstantOpKind, ConstantOpStorage, ConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<*mut Block, bool, GotoOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: *mut Block, args_2: bool) -> *mut GotoOp {
-        Graph::add_2::<*mut Block, bool, GotoOp>(this, args, args_2)
-    }
-}
-
-impl
-    Add_7<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        OptionalOpIndex,
-        AtomicRMWOpBinOp,
-        ValueType,
-        StrongAlias<SharedFlagTag, bool>,
-        AtomicMemoryOrder,
-        ArrayAtomicRMWOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: OptionalOpIndex,
-        args_5: AtomicRMWOpBinOp,
-        args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
-        args_8: AtomicMemoryOrder,
-    ) -> *mut ArrayAtomicRMWOp {
-        Graph::add_array_atomic_rmw_op_optional_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
-        )
-    }
-}
-
-impl
-    Add_7<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        OptionalV<Any>,
-        AtomicRMWOpBinOp,
-        ValueType,
-        StrongAlias<SharedFlagTag, bool>,
-        AtomicMemoryOrder,
-        ArrayAtomicRMWOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: OptionalV<Any>,
-        args_5: AtomicRMWOpBinOp,
-        args_6: ValueType,
-        args_7: StrongAlias<SharedFlagTag, bool>,
-        args_8: AtomicMemoryOrder,
-    ) -> *mut ArrayAtomicRMWOp {
-        Graph::add_array_atomic_rmw_op_any(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl Add_6<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>, ArrayGetOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: *const ArrayType,
-        args_4: bool,
-        args_5: optional<u8>,
-        args_6: StrongAlias<SharedFlagTag, bool>,
-    ) -> *mut ArrayGetOp {
-        Graph::add_5::<*const ArrayType, bool, optional<u8>, StrongAlias<SharedFlagTag, bool>, ArrayGetOp>(
-            this, args, args_2, args_3, args_4, args_5, args_6,
-        )
-    }
-}
-
-impl
-    Add_6<
-        ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
-        CheckForMinusZeroMode,
-        FeedbackSource,
-        ConvertJSPrimitiveToUntaggedOrDeoptOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        args_4: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
-        args_5: CheckForMinusZeroMode,
-        args_6: FeedbackSource,
-    ) -> *mut ConvertJSPrimitiveToUntaggedOrDeoptOp {
-        Graph::add_5::<
-            ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-            ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind,
-            CheckForMinusZeroMode,
-            FeedbackSource,
-            ConvertJSPrimitiveToUntaggedOrDeoptOp,
-        >(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl Add_4<OptionalOpIndex, CheckForNull, StrongAlias<SharedFlagTag, bool>, ArrayLengthOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
-    ) -> *mut ArrayLengthOp {
-        Graph::add_array_length_op_optional_op_index(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<OptionalV<EagerFrameState>, CheckForNull, StrongAlias<SharedFlagTag, bool>, ArrayLengthOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: CheckForNull,
-        args_4: StrongAlias<SharedFlagTag, bool>,
-    ) -> *mut ArrayLengthOp {
-        Graph::add_array_length_op_eager_frame_state(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl
-    Add_7<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ValueType,
-        StrongAlias<SharedFlagTag, bool>,
-        optional<u8>,
-        WriteBarrierKind,
-        ArraySetOpKind,
-        ArraySetOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ValueType,
-        args_5: StrongAlias<SharedFlagTag, bool>,
-        args_6: optional<u8>,
-        args_7: WriteBarrierKind,
-        args_8: ArraySetOpKind,
-    ) -> *mut ArraySetOp {
-        Graph::add_shadowy_op_index_4::<
-            ValueType,
-            StrongAlias<SharedFlagTag, bool>,
-            optional<u8>,
-            WriteBarrierKind,
-            ArraySetOpKind,
-            ArraySetOp,
-        >(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl Add_7<ShadowyOpIndex, ShadowyOpIndex, Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32, Simd128LaneMemoryOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: Simd128LaneMemoryOpMode,
-        args_5: LoadOpKind,
-        args_6: LaneKind,
-        args_7: u8,
-        args_8: i32,
-    ) -> *mut Simd128LaneMemoryOp {
-        Graph::add_shadowy_op_index_4::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32, Simd128LaneMemoryOp>(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
-        )
-    }
-}
-
-impl Add_4<OptionalOpIndex, ValueType, TrapId, AssertNotNullOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: ValueType,
-        args_4: TrapId,
-    ) -> *mut AssertNotNullOp {
-        Graph::add_assert_not_null_op(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<OptionalV<EagerFrameState>, ValueType, TrapId, AssertNotNullOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: ValueType,
-        args_4: TrapId,
-    ) -> *mut AssertNotNullOp {
-        Graph::add_optional_v::<EagerFrameState, ValueType, TrapId, AssertNotNullOp>(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<OptionalV<Map>, OptionalV<EagerFrameState>, WasmTypeCheckConfig, WasmTypeCastOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<Map>,
-        args_3: OptionalV<EagerFrameState>,
-        args_4: WasmTypeCheckConfig,
-    ) -> *mut WasmTypeCastOp {
-        Graph::add_optional_v::<Map, OptionalV<EagerFrameState>, WasmTypeCheckConfig, WasmTypeCastOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add<ShadowyOpIndex, ZoneCompactSet<MapRef>, AssumeMapOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ZoneCompactSet<MapRef>) -> *mut AssumeMapOp {
-        Graph::add_3::<ZoneCompactSet<MapRef>, AssumeMapOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, BigIntUnaryOpKind, BigIntUnaryOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: BigIntUnaryOpKind) -> *mut BigIntUnaryOp {
-        Graph::add_3::<BigIntUnaryOpKind, BigIntUnaryOp>(this, args, args_2)
-    }
-}
-
-impl<T: Copy> Add<ShadowyOpIndex, u32, T> for Graph
+impl<T: Copy> AddWith2Args<ShadowyOpIndex, NumericKind, FloatRepresentation, T, 0> for Graph
 where
-    OperationT<T>: Make<ShadowyOpIndex, u32, T>,
-    FixedArityOperationT<1, T>: InputCount_2,
+    OperationT<T>: MakeHeapObject<ShadowyOpIndex, NumericKind, FloatRepresentation, T>,
+    FixedArityOperationT<1, T>: InputCount,
 {
     #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: u32) -> *mut T {
-        Graph::add_3::<u32, T>(this, args, args_2)
+    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: NumericKind, args_3: FloatRepresentation) -> *mut T {
+        Graph::add::<ShadowyOpIndex, NumericKind, FloatRepresentation, T, 1>(this, args, args_2, args_3)
     }
 }
 
-impl<T: Copy, U: Copy> Add<ShadowyOpIndex, *const T, U> for Graph
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, FloatUnaryOpKind, FloatRepresentation, FloatUnaryOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: FloatUnaryOpKind, args_3: FloatRepresentation) -> *mut FloatUnaryOp = Self::add::<ShadowyOpIndex, FloatUnaryOpKind, FloatRepresentation, FloatUnaryOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, CreateArgumentsType, i32, NewArgumentsElementsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: CreateArgumentsType, args_3: i32) -> *mut NewArgumentsElementsOp = Self::add::<ShadowyOpIndex, CreateArgumentsType, i32, NewArgumentsElementsOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, NewArrayOpKind, AllocationType, NewArrayOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: NewArrayOpKind, args_3: AllocationType) -> *mut NewArrayOp = Self::add::<ShadowyOpIndex, NewArrayOpKind, AllocationType, NewArrayOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, ObjectIsOpKind, ObjectIsOpInputAssumptions, ObjectIsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ObjectIsOpKind, args_3: ObjectIsOpInputAssumptions) -> *mut ObjectIsOp = Self::add::<ShadowyOpIndex, ObjectIsOpKind, ObjectIsOpInputAssumptions, ObjectIsOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OverflowCheckedUnaryOpKind, WordRepresentation, OverflowCheckedUnaryOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OverflowCheckedUnaryOpKind, args_3: WordRepresentation) -> *mut OverflowCheckedUnaryOp = Self::add::<ShadowyOpIndex, OverflowCheckedUnaryOpKind, WordRepresentation, OverflowCheckedUnaryOp, 1>);
+rt::forward!(Graph as AddWith2Args<i32, RegisterRepresentation, *const i8, ParameterOp, 0>: add(this: *mut Self, args: i32, args_2: RegisterRepresentation, args_3: *const i8) -> *mut ParameterOp = Self::add::<i32, RegisterRepresentation, *const i8, ParameterOp, 0>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, u16, RegisterRepresentation, ProjectionOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: u16, args_3: RegisterRepresentation) -> *mut ProjectionOp = Self::add::<ShadowyOpIndex, u16, RegisterRepresentation, ProjectionOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, Simd128ExtractLaneOpKind, u8, Simd128ExtractLaneOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd128ExtractLaneOpKind, args_3: u8) -> *mut Simd128ExtractLaneOp = Self::add::<ShadowyOpIndex, Simd128ExtractLaneOpKind, u8, Simd128ExtractLaneOp, 1>);
+rt::forward!(Graph as AddWith2Args<i32, i32, bool, StackSlotOp, 0>: add(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> *mut StackSlotOp = Self::add::<i32, i32, bool, StackSlotOp, 0>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions, TruncateJSPrimitiveToUntaggedOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: TruncateJSPrimitiveToUntaggedOpUntaggedKind, args_3: TruncateJSPrimitiveToUntaggedOpInputAssumptions) -> *mut TruncateJSPrimitiveToUntaggedOp = Self::add::<ShadowyOpIndex, TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToUntaggedOpInputAssumptions, TruncateJSPrimitiveToUntaggedOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, *const StructType, ModuleTypeIndex, WasmAllocateStructOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: *const StructType, args_3: ModuleTypeIndex) -> *mut WasmAllocateStructOp = Self::add::<ShadowyOpIndex, *const StructType, ModuleTypeIndex, WasmAllocateStructOp, 1>);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, WordUnaryOpKind, WordRepresentation, WordUnaryOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: WordUnaryOpKind, args_3: WordRepresentation) -> *mut WordUnaryOp = Self::add::<ShadowyOpIndex, WordUnaryOpKind, WordRepresentation, WordUnaryOp, 1>);
+rt::forward!(Graph as AddWith7Args<ShadowyOpIndex, ShadowyOpIndex, OptionalOpIndex, AtomicRMWOpBinOp, ValueType, SharedFlag, AtomicMemoryOrder, ArrayAtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: OptionalOpIndex, args_5: AtomicRMWOpBinOp, args_6: ValueType, args_7: SharedFlag, args_8: AtomicMemoryOrder) -> *mut ArrayAtomicRMWOp = Self::add_array_atomic_rmw_op_optional_op_index);
+rt::forward!(Graph as AddWith7Args<ShadowyOpIndex, ShadowyOpIndex, OptionalV<Any>, AtomicRMWOpBinOp, ValueType, SharedFlag, AtomicMemoryOrder, ArrayAtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: OptionalV<Any>, args_5: AtomicRMWOpBinOp, args_6: ValueType, args_7: SharedFlag, args_8: AtomicMemoryOrder) -> *mut ArrayAtomicRMWOp = Self::add_array_atomic_rmw_op_any);
+rt::forward!(Graph as AddWith5Args<*const ArrayType, bool, optional<u8>, SharedFlag, ArrayGetOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: *const ArrayType, args_4: bool, args_5: optional<u8>, args_6: SharedFlag) -> *mut ArrayGetOp = Self::add_shadowy_op_index_3::<*const ArrayType, bool, optional<u8>, SharedFlag, ArrayGetOp, 2>);
+rt::forward!(Graph as AddWith5Args<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, CheckForMinusZeroMode, FeedbackSource, ConvertJSPrimitiveToUntaggedOrDeoptOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, args_4: ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, args_5: CheckForMinusZeroMode, args_6: FeedbackSource) -> *mut ConvertJSPrimitiveToUntaggedOrDeoptOp = Self::add_shadowy_op_index_3::<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertJSPrimitiveToUntaggedOrDeoptOpUntaggedKind, CheckForMinusZeroMode, FeedbackSource, ConvertJSPrimitiveToUntaggedOrDeoptOp, 2>);
+
+impl<T: Copy, U: Copy, V: Copy, const N: usize> AddWith5Args<ShadowyOpIndex, ShadowyOpIndex, T, U, V, N> for Graph
 where
-    OperationT<U>: Make<ShadowyOpIndex, *const T, U>,
-    FixedArityOperationT<1, U>: InputCount_2,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: *const T) -> *mut U {
-        Graph::add_3::<*const T, U>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, DoubleArrayMinMaxOpKind, DoubleArrayMinMaxOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: DoubleArrayMinMaxOpKind) -> *mut DoubleArrayMinMaxOp {
-        Graph::add_3::<DoubleArrayMinMaxOpKind, DoubleArrayMinMaxOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, bool, ExternConvertAnyOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: bool) -> *mut ExternConvertAnyOp {
-        Graph::add_3::<bool, ExternConvertAnyOp>(this, args, args_2)
-    }
-}
-
-impl<T: Copy> Add<ShadowyOpIndex, ValueType, T> for Graph
-where
-    T: Construct_9<ValueType>,
-    FixedArityOperationT<1, T>: InputCount_2,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ValueType) -> *mut T {
-        Graph::add_3::<ValueType, T>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, RootIndex, IsRootConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: RootIndex) -> *mut IsRootConstantOp {
-        Graph::add_3::<RootIndex, IsRootConstantOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, ExternalPointerTag, LoadExternalPointerOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ExternalPointerTag) -> *mut LoadExternalPointerOp {
-        Graph::add_3::<ExternalPointerTag, LoadExternalPointerOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, TagRange, LoadExternalPointerOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: TagRange) -> *mut LoadExternalPointerOp {
-        Graph::add_3::<TagRange, LoadExternalPointerOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, RegisterRepresentation, PendingLoopPhiOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: RegisterRepresentation) -> *mut PendingLoopPhiOp {
-        Graph::add_3::<RegisterRepresentation, PendingLoopPhiOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, FeedbackSource, PrepareForLoopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: FeedbackSource) -> *mut PrepareForLoopOp {
-        Graph::add_3::<FeedbackSource, PrepareForLoopOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, ModuleTypeIndex, RttCanonOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ModuleTypeIndex) -> *mut RttCanonOp {
-        Graph::add_3::<ModuleTypeIndex, RttCanonOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd128ReduceOpKind, Simd128ReduceOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd128ReduceOpKind) -> *mut Simd128ReduceOp {
-        Graph::add_3::<Simd128ReduceOpKind, Simd128ReduceOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd128SplatOpKind, Simd128SplatOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd128SplatOpKind) -> *mut Simd128SplatOp {
-        Graph::add_3::<Simd128SplatOpKind, Simd128SplatOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd128TestOpKind, Simd128TestOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd128TestOpKind) -> *mut Simd128TestOp {
-        Graph::add_3::<Simd128TestOpKind, Simd128TestOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd128UnaryOpKind, Simd128UnaryOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd128UnaryOpKind) -> *mut Simd128UnaryOp {
-        Graph::add_3::<Simd128UnaryOpKind, Simd128UnaryOp>(this, args, args_2)
-    }
-}
-
-impl<T: Copy> Add<ShadowyOpIndex, u8, T> for Graph
-where
-    T: Construct_21,
-    FixedArityOperationT<1, T>: InputCount_2,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: u8) -> *mut T {
-        Graph::add_3::<u8, T>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd256SplatOpKind, Simd256SplatOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd256SplatOpKind) -> *mut Simd256SplatOp {
-        Graph::add_3::<Simd256SplatOpKind, Simd256SplatOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, Simd256UnaryOpKind, Simd256UnaryOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Simd256UnaryOpKind) -> *mut Simd256UnaryOp {
-        Graph::add_3::<Simd256UnaryOpKind, Simd256UnaryOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, StackCheckKind, StackPointerGreaterThanOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: StackCheckKind) -> *mut StackPointerGreaterThanOp {
-        Graph::add_3::<StackCheckKind, StackPointerGreaterThanOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, ElementsTransition, TransitionElementsKindOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ElementsTransition) -> *mut TransitionElementsKindOp {
-        Graph::add_3::<ElementsTransition, TransitionElementsKindOp>(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, ElementsKind, TypedArrayLengthOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ElementsKind) -> *mut TypedArrayLengthOp {
-        Graph::add_3::<ElementsKind, TypedArrayLengthOp>(this, args, args_2)
-    }
-}
-
-impl
-    Add_8<
-        ShadowyOpIndex,
-        OptionalOpIndex,
-        AtomicRMWOpBinOp,
-        RegisterRepresentation,
-        MemoryRepresentation,
-        MemoryAccessKind,
-        RegisterRepresentation,
-        AtomicRMWOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: OptionalOpIndex,
-        args_5: AtomicRMWOpBinOp,
-        args_6: RegisterRepresentation,
-        args_7: MemoryRepresentation,
-        args_8: MemoryAccessKind,
-        args_9: RegisterRepresentation,
-    ) -> *mut AtomicRMWOp {
-        Graph::add_atomic_rmw_op_optional_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
-        )
-    }
-}
-
-impl
-    Add_8<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        AtomicRMWOpBinOp,
-        RegisterRepresentation,
-        MemoryRepresentation,
-        MemoryAccessKind,
-        RegisterRepresentation,
-        AtomicRMWOp,
-    > for Graph
+    OperationT<V>: MakeShadowyOpIndexShadowyOpIndex<ShadowyOpIndex, ShadowyOpIndex, T, U, V>,
+    FixedArityOperationT<N, V>: InputCount,
 {
     #[inline(always)]
     unsafe fn add(
@@ -3773,354 +2590,91 @@ impl
         args_2: ShadowyOpIndex,
         args_3: ShadowyOpIndex,
         args_4: ShadowyOpIndex,
-        args_5: AtomicRMWOpBinOp,
-        args_6: RegisterRepresentation,
-        args_7: MemoryRepresentation,
-        args_8: MemoryAccessKind,
-        args_9: RegisterRepresentation,
-    ) -> *mut AtomicRMWOp {
-        Graph::add_atomic_rmw_op_shadowy_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
+        args_5: T,
+        args_6: U,
+    ) -> *mut V {
+        Graph::add_shadowy_op_index_3::<ShadowyOpIndex, ShadowyOpIndex, T, U, V, N>(
+            this, args, args_2, args_3, args_4, args_5, args_6,
         )
     }
 }
 
-impl
-    Add_7<
-        OptionalOpIndex,
-        OptionalOpIndex,
-        OptionalOpIndex,
-        OptionalOpIndex,
-        OptionalOpIndex,
-        AtomicWord32PairOpKind,
-        i32,
-        AtomicWord32PairOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: OptionalOpIndex,
-        args_5: OptionalOpIndex,
-        args_6: OptionalOpIndex,
-        args_7: AtomicWord32PairOpKind,
-        args_8: i32,
-    ) -> *mut AtomicWord32PairOp {
-        Graph::add_atomic_word32_pair_op_optional_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8,
-        )
-    }
-}
+rt::forward!(Graph as AddWith5Args<ShadowyOpIndex, RegisterRepresentation, BranchHint, SelectOpImplementation, SelectOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: RegisterRepresentation, args_5: BranchHint, args_6: SelectOpImplementation) -> *mut SelectOp = Self::add_shadowy_op_index_3::<ShadowyOpIndex, RegisterRepresentation, BranchHint, SelectOpImplementation, SelectOp, 3>);
+rt::forward!(Graph as AddWith5Args<ShadowyOpIndex, TransitionAndStoreArrayElementOpKind, MaybeHandle<Map>, MaybeHandle<Map>, TransitionAndStoreArrayElementOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: TransitionAndStoreArrayElementOpKind, args_5: MaybeHandle<Map>, args_6: MaybeHandle<Map>) -> *mut TransitionAndStoreArrayElementOp = Self::add_shadowy_op_index_3::<ShadowyOpIndex, TransitionAndStoreArrayElementOpKind, MaybeHandle<Map>, MaybeHandle<Map>, TransitionAndStoreArrayElementOp, 3>);
+rt::forward!(Graph as AddWith3Args<OptionalOpIndex, CheckForNull, SharedFlag, ArrayLengthOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: CheckForNull, args_4: SharedFlag) -> *mut ArrayLengthOp = Self::add_array_length_op_optional_op_index);
+rt::forward!(Graph as AddWith3Args<OptionalV<EagerFrameState>, CheckForNull, SharedFlag, ArrayLengthOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<EagerFrameState>, args_3: CheckForNull, args_4: SharedFlag) -> *mut ArrayLengthOp = Self::add_array_length_op_eager_frame_state);
+rt::forward!(Graph as AddWith7Args<ShadowyOpIndex, ShadowyOpIndex, ValueType, SharedFlag, optional<u8>, WriteBarrierKind, ArraySetOpKind, ArraySetOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: ValueType, args_5: SharedFlag, args_6: optional<u8>, args_7: WriteBarrierKind, args_8: ArraySetOpKind) -> *mut ArraySetOp = Self::add_shadowy_op_index_shadowy_op_index::<ValueType, SharedFlag, optional<u8>, WriteBarrierKind, ArraySetOpKind, ArraySetOp>);
+rt::forward!(Graph as AddWith7Args<ShadowyOpIndex, ShadowyOpIndex, Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32, Simd128LaneMemoryOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: Simd128LaneMemoryOpMode, args_5: LoadOpKind, args_6: LaneKind, args_7: u8, args_8: i32) -> *mut Simd128LaneMemoryOp = Self::add_shadowy_op_index_shadowy_op_index::<Simd128LaneMemoryOpMode, LoadOpKind, LaneKind, u8, i32, Simd128LaneMemoryOp>);
+rt::forward!(Graph as AddWith3Args<OptionalOpIndex, ValueType, TrapId, AssertNotNullOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: ValueType, args_4: TrapId) -> *mut AssertNotNullOp = Self::add_assert_not_null_op);
+rt::forward!(Graph as AddWith3Args<OptionalV<EagerFrameState>, ValueType, TrapId, AssertNotNullOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<EagerFrameState>, args_3: ValueType, args_4: TrapId) -> *mut AssertNotNullOp = Self::add_optional_v::<EagerFrameState, ValueType, TrapId, AssertNotNullOp>);
+rt::forward!(Graph as AddWith3Args<OptionalV<Map>, OptionalV<EagerFrameState>, WasmTypeCheckConfig, WasmTypeCastOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<Map>, args_3: OptionalV<EagerFrameState>, args_4: WasmTypeCheckConfig) -> *mut WasmTypeCastOp = Self::add_optional_v::<Map, OptionalV<EagerFrameState>, WasmTypeCheckConfig, WasmTypeCastOp>);
+rt::forward!(Graph as AddWith8Args<ShadowyOpIndex, OptionalOpIndex, AtomicRMWOpBinOp, RegisterRepresentation, MemoryRepresentation, MemoryAccessKind, RegisterRepresentation, AtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: OptionalOpIndex, args_5: AtomicRMWOpBinOp, args_6: RegisterRepresentation, args_7: MemoryRepresentation, args_8: MemoryAccessKind, args_9: RegisterRepresentation) -> *mut AtomicRMWOp = Self::add_atomic_rmw_op_optional_op_index);
+rt::forward!(Graph as AddWith8Args<ShadowyOpIndex, ShadowyOpIndex, AtomicRMWOpBinOp, RegisterRepresentation, MemoryRepresentation, MemoryAccessKind, RegisterRepresentation, AtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: ShadowyOpIndex, args_5: AtomicRMWOpBinOp, args_6: RegisterRepresentation, args_7: MemoryRepresentation, args_8: MemoryAccessKind, args_9: RegisterRepresentation) -> *mut AtomicRMWOp = Self::add_atomic_rmw_op_shadowy_op_index);
+rt::forward!(Graph as AddWith7Args<OptionalOpIndex, OptionalOpIndex, OptionalOpIndex, OptionalOpIndex, OptionalOpIndex, AtomicWord32PairOpKind, i32, AtomicWord32PairOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: OptionalOpIndex, args_4: OptionalOpIndex, args_5: OptionalOpIndex, args_6: OptionalOpIndex, args_7: AtomicWord32PairOpKind, args_8: i32) -> *mut AtomicWord32PairOp = Self::add_atomic_word32_pair_op_optional_op_index);
+rt::forward!(Graph as AddWith7Args<OptionalV<Word64>, OptionalV<Word32>, OptionalV<Word32>, OptionalV<Word32>, OptionalV<Word32>, AtomicWord32PairOpKind, i32, AtomicWord32PairOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<Word64>, args_3: OptionalV<Word32>, args_4: OptionalV<Word32>, args_5: OptionalV<Word32>, args_6: OptionalV<Word32>, args_7: AtomicWord32PairOpKind, args_8: i32) -> *mut AtomicWord32PairOp = Self::add_atomic_word32_pair_op_word64);
 
-impl
-    Add_7<
-        OptionalV<WordWithBits<64>>,
-        OptionalV<WordWithBits<32>>,
-        OptionalV<WordWithBits<32>>,
-        OptionalV<WordWithBits<32>>,
-        OptionalV<WordWithBits<32>>,
-        AtomicWord32PairOpKind,
-        i32,
-        AtomicWord32PairOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<WordWithBits<64>>,
-        args_3: OptionalV<WordWithBits<32>>,
-        args_4: OptionalV<WordWithBits<32>>,
-        args_5: OptionalV<WordWithBits<32>>,
-        args_6: OptionalV<WordWithBits<32>>,
-        args_7: AtomicWord32PairOpKind,
-        args_8: i32,
-    ) -> *mut AtomicWord32PairOp {
-        Graph::add_atomic_word32_pair_op_word64(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl<Args3: Copy, Op: Copy> Add_4<ShadowyOpIndex, ShadowyOpIndex, Args3, Op> for Graph
+impl<T: Copy, U: Copy, V: Copy, const N: usize> AddWith3Args<ShadowyOpIndex, T, U, V, N> for Graph
 where
-    OperationT<Op>: Make_3<ShadowyOpIndex, ShadowyOpIndex, Args3, Op>,
-    FixedArityOperationT<3, Op>: InputCount_4,
+    OperationT<V>: MakeShadowyOpIndex<ShadowyOpIndex, T, U, V>,
+    FixedArityOperationT<N, V>: InputCount,
 {
     #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: Args3,
-    ) -> *mut Op {
-        Graph::add_shadowy_op_index_shadowy_op_index::<Args3, Op>(this, args, args_2, args_3, args_4)
+    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: T, args_4: U) -> *mut V {
+        Graph::add_shadowy_op_index::<ShadowyOpIndex, T, U, V, N>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, BigIntComparisonOpKind, BigIntComparisonOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: BigIntComparisonOpKind,
-    ) -> *mut BigIntComparisonOp {
-        Graph::add_shadowy_op_index_10::<BigIntComparisonOpKind, BigIntComparisonOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Handle<FeedbackCell>, CheckedClosureOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Handle<FeedbackCell>,
-    ) -> *mut CheckedClosureOp {
-        Graph::add_shadowy_op_index_10::<Handle<FeedbackCell>, CheckedClosureOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, FindOrderedHashEntryOpKind, FindOrderedHashEntryOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: FindOrderedHashEntryOpKind,
-    ) -> *mut FindOrderedHashEntryOp {
-        Graph::add_shadowy_op_index_10::<FindOrderedHashEntryOpKind, FindOrderedHashEntryOp>(this, args, args_2, args_3)
-    }
-}
-
-impl<T: Copy, U: Copy> Add_2<ShadowyOpIndex, ShadowyOpIndex, *const T, U> for Graph
+impl<T: Copy, U: Copy> AddWith3Args<*mut Block, *mut Block, T, U, 0> for Graph
 where
-    OperationT<U>: Make_2<ShadowyOpIndex, ShadowyOpIndex, *const T, U>,
-    FixedArityOperationT<2, U>: InputCount_3,
+    OperationT<U>: MakeShadowyOpIndex<*mut Block, *mut Block, T, U>,
+    FixedArityOperationT<1, U>: InputCount,
 {
     #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: *const T) -> *mut U {
-        Graph::add_shadowy_op_index_10::<*const T, U>(this, args, args_2, args_3)
+    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: *mut Block, args_3: *mut Block, args_4: T) -> *mut U {
+        Graph::add_shadowy_op_index::<*mut Block, *mut Block, T, U, 1>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, SameValueOpMode, SameValueOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: SameValueOpMode,
-    ) -> *mut SameValueOp {
-        Graph::add_shadowy_op_index_10::<SameValueOpMode, SameValueOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Simd128BinopOpKind, Simd128BinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd128BinopOpKind,
-    ) -> *mut Simd128BinopOp {
-        Graph::add_shadowy_op_index_10::<Simd128BinopOpKind, Simd128BinopOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Simd128ShiftOpKind, Simd128ShiftOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd128ShiftOpKind,
-    ) -> *mut Simd128ShiftOp {
-        Graph::add_shadowy_op_index_10::<Simd128ShiftOpKind, Simd128ShiftOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Simd256BinopOpKind, Simd256BinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd256BinopOpKind,
-    ) -> *mut Simd256BinopOp {
-        Graph::add_shadowy_op_index_10::<Simd256BinopOpKind, Simd256BinopOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Simd256ShiftOpKind, Simd256ShiftOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd256ShiftOpKind,
-    ) -> *mut Simd256ShiftOp {
-        Graph::add_shadowy_op_index_10::<Simd256ShiftOpKind, Simd256ShiftOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, u8, Simd256ShufpsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: u8) -> *mut Simd256ShufpsOp {
-        Graph::add_shadowy_op_index_10::<u8, Simd256ShufpsOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Simd256UnpackOpKind, Simd256UnpackOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd256UnpackOpKind,
-    ) -> *mut Simd256UnpackOp {
-        Graph::add_shadowy_op_index_10::<Simd256UnpackOpKind, Simd256UnpackOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, StringAtOpKind, StringAtOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: StringAtOpKind,
-    ) -> *mut StringAtOp {
-        Graph::add_shadowy_op_index_10::<StringAtOpKind, StringAtOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, StringComparisonOpKind, StringComparisonOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: StringComparisonOpKind,
-    ) -> *mut StringComparisonOp {
-        Graph::add_shadowy_op_index_10::<StringComparisonOpKind, StringComparisonOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndex, Word64MulWideOpKind, Word64MulWideOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Word64MulWideOpKind,
-    ) -> *mut Word64MulWideOp {
-        Graph::add_shadowy_op_index_10::<Word64MulWideOpKind, Word64MulWideOp>(this, args, args_2, args_3)
-    }
-}
-
-impl<Op: Copy> Add<ShadowyOpIndex, ShadowyOpIndex, Op> for Graph
+impl<T: Copy, U: Copy, V: Copy> AddWith3Args<RegisterRepresentation, T, U, V, 0> for Graph
 where
-    OperationT<Op>: Make<ShadowyOpIndex, ShadowyOpIndex, Op>,
-    FixedArityOperationT<2, Op>: InputCount_3,
+    V: ConstructWithThrowingOperation<RegisterRepresentation, T, U>,
+    FixedArityOperationT<1, V>: InputCount,
 {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex) -> *mut Op {
-        Graph::add_shadowy_op_index_2::<Op>(this, args, args_2)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy> Add_4<T, *mut U, V, W> for Graph
-where
-    OperationT<W>: Make_3<T, *mut U, V, W>,
-    FixedArityOperationT<1, W>: InputCount_2,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: T, args_3: *mut U, args_4: V) -> *mut W {
-        Graph::add_6::<T, *mut U, V, W>(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<RegisterRepresentation, Type, bool, CheckTurboshaftTypeOfOp> for Graph {
     #[inline(always)]
     unsafe fn add(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: RegisterRepresentation,
-        args_3: Type,
-        args_4: bool,
-    ) -> *mut CheckTurboshaftTypeOfOp {
-        Graph::add_6::<RegisterRepresentation, Type, bool, CheckTurboshaftTypeOfOp>(this, args, args_2, args_3, args_4)
+        args_3: T,
+        args_4: U,
+    ) -> *mut V {
+        Graph::add_shadowy_op_index::<RegisterRepresentation, T, U, V, 1>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl Add_4<bool, *const ConstVector<RegisterRepresentation>, OpEffects, DidntThrowOp> for Graph {
+impl<T: Copy> AddWith3Args<bool, T, OpEffects, DidntThrowOp, 0> for Graph
+where
+    OperationT<DidntThrowOp>: MakeShadowyOpIndex<bool, T, OpEffects, DidntThrowOp>,
+{
     #[inline(always)]
     unsafe fn add(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: bool,
-        args_3: *const ConstVector<RegisterRepresentation>,
+        args_3: T,
         args_4: OpEffects,
     ) -> *mut DidntThrowOp {
-        Graph::add_6::<bool, *const ConstVector<RegisterRepresentation>, OpEffects, DidntThrowOp>(
-            this, args, args_2, args_3, args_4,
-        )
+        Graph::add_shadowy_op_index::<bool, T, OpEffects, DidntThrowOp, 1>(this, args, args_2, args_3, args_4)
     }
 }
 
-impl Add_4<RegisterRepresentation, RegisterRepresentation, TaggedBitcastOpKind, TaggedBitcastOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: RegisterRepresentation,
-        args_3: RegisterRepresentation,
-        args_4: TaggedBitcastOpKind,
-    ) -> *mut TaggedBitcastOp {
-        Graph::add_6::<RegisterRepresentation, RegisterRepresentation, TaggedBitcastOpKind, TaggedBitcastOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
+rt::forward!(Graph as AddWith3Args<Vector<SwitchOpCase>, *mut Block, BranchHint, SwitchOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: Vector<SwitchOpCase>, args_3: *mut Block, args_4: BranchHint) -> *mut SwitchOp = Self::add_shadowy_op_index::<Vector<SwitchOpCase>, *mut Block, BranchHint, SwitchOp, 1>);
+rt::forward!(Graph as AddWith3Args<TryChangeOpKind, FloatRepresentation, WordRepresentation, TryChangeOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: TryChangeOpKind, args_3: FloatRepresentation, args_4: WordRepresentation) -> *mut TryChangeOp = Self::add_shadowy_op_index::<TryChangeOpKind, FloatRepresentation, WordRepresentation, TryChangeOp, 1>);
+rt::forward!(Graph as AddWith4Args<OptionalV<LazyFrameState>, ShadowyOpIndexVectorWrapper, *const TSCallDescriptor, OpEffects, CallOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<LazyFrameState>, args_3: ShadowyOpIndexVectorWrapper, args_4: *const TSCallDescriptor, args_5: OpEffects) -> *mut CallOp = Self::add_call_op);
 
-impl Add_4<TryChangeOpKind, FloatRepresentation, WordRepresentation, TryChangeOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: TryChangeOpKind,
-        args_3: FloatRepresentation,
-        args_4: WordRepresentation,
-    ) -> *mut TryChangeOp {
-        Graph::add_6::<TryChangeOpKind, FloatRepresentation, WordRepresentation, TryChangeOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_3<OptionalV<LazyFrameState>, ShadowyOpIndexVectorWrapper, *const TSCallDescriptor, OpEffects, CallOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: ShadowyOpIndexVectorWrapper,
-        args_4: *const TSCallDescriptor,
-        args_5: OpEffects,
-    ) -> *mut CallOp {
-        Graph::add_call_op(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl<T: Copy> Add_3<ChangeOpKind, ChangeOpAssumption, T, FloatRepresentation, ChangeOp> for Graph
+impl<T: Copy, U: Copy> AddWith4Args<ChangeOpKind, ChangeOpAssumption, T, U, ChangeOp, 0> for Graph
 where
-    OperationT<ChangeOp>: Make_4<ChangeOpKind, ChangeOpAssumption, T, FloatRepresentation, ChangeOp>,
+    OperationT<ChangeOp>: MakeShadowyOpIndexChangeOpKind<ChangeOpKind, ChangeOpAssumption, T, U, ChangeOp>,
 {
     #[inline(always)]
     unsafe fn add(
@@ -4129,85 +2683,16 @@ where
         args_2: ChangeOpKind,
         args_3: ChangeOpAssumption,
         args_4: T,
-        args_5: FloatRepresentation,
+        args_5: U,
     ) -> *mut ChangeOp {
-        Graph::add_shadowy_op_index_6::<ChangeOpKind, ChangeOpAssumption, T, FloatRepresentation, ChangeOp>(
-            this, args, args_2, args_3, args_4, args_5,
-        )
+        Graph::add_4::<ChangeOpKind, ChangeOpAssumption, T, U, ChangeOp, 1>(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl<T: Copy> Add_3<ChangeOpKind, ChangeOpAssumption, T, WordRepresentation, ChangeOp> for Graph
+impl<T: Copy, U: Copy, V: Copy, W: Copy, const N: usize> AddWith4Args<ShadowyOpIndex, T, U, V, W, N> for Graph
 where
-    OperationT<ChangeOp>: Make_4<ChangeOpKind, ChangeOpAssumption, T, WordRepresentation, ChangeOp>,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ChangeOpKind,
-        args_3: ChangeOpAssumption,
-        args_4: T,
-        args_5: WordRepresentation,
-    ) -> *mut ChangeOp {
-        Graph::add_shadowy_op_index_6::<ChangeOpKind, ChangeOpAssumption, T, WordRepresentation, ChangeOp>(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl Add_3<ChangeOpKind, ChangeOpAssumption, RegisterRepresentation, RegisterRepresentation, ChangeOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ChangeOpKind,
-        args_3: ChangeOpAssumption,
-        args_4: RegisterRepresentation,
-        args_5: RegisterRepresentation,
-    ) -> *mut ChangeOp {
-        Graph::add_shadowy_op_index_6::<
-            ChangeOpKind,
-            ChangeOpAssumption,
-            RegisterRepresentation,
-            RegisterRepresentation,
-            ChangeOp,
-        >(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl
-    Add_3<
-        ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-        RegisterRepresentation,
-        ConvertUntaggedToJSPrimitiveOpInputInterpretation,
-        CheckForMinusZeroMode,
-        ConvertUntaggedToJSPrimitiveOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-        args_3: RegisterRepresentation,
-        args_4: ConvertUntaggedToJSPrimitiveOpInputInterpretation,
-        args_5: CheckForMinusZeroMode,
-    ) -> *mut ConvertUntaggedToJSPrimitiveOp {
-        Graph::add_shadowy_op_index_6::<
-            ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-            RegisterRepresentation,
-            ConvertUntaggedToJSPrimitiveOpInputInterpretation,
-            CheckForMinusZeroMode,
-            ConvertUntaggedToJSPrimitiveOp,
-        >(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy> Add_3<ShadowyOpIndex, T, U, FeedbackSource, V> for Graph
-where
-    OperationT<V>: Make_4<ShadowyOpIndex, T, U, FeedbackSource, V>,
-    FixedArityOperationT<2, V>: InputCount_3,
+    OperationT<W>: MakeShadowyOpIndexChangeOpKind<ShadowyOpIndex, T, U, V, W>,
+    FixedArityOperationT<N, W>: InputCount,
 {
     #[inline(always)]
     unsafe fn add(
@@ -4216,1093 +2701,73 @@ where
         args_2: ShadowyOpIndex,
         args_3: T,
         args_4: U,
-        args_5: FeedbackSource,
-    ) -> *mut V {
-        Graph::add_shadowy_op_index_7::<T, U, FeedbackSource, V>(this, args, args_2, args_3, args_4, args_5)
+        args_5: V,
+    ) -> *mut W {
+        Graph::add_4::<ShadowyOpIndex, T, U, V, W, N>(this, args, args_2, args_3, args_4, args_5)
     }
 }
 
-impl<T: Copy, U: Copy> Add_3<ShadowyOpIndex, LoadOpKind, T, i32, U> for Graph
+rt::forward!(Graph as AddWith4Args<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, RegisterRepresentation, ConvertUntaggedToJSPrimitiveOpInputInterpretation, CheckForMinusZeroMode, ConvertUntaggedToJSPrimitiveOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, args_3: RegisterRepresentation, args_4: ConvertUntaggedToJSPrimitiveOpInputInterpretation, args_5: CheckForMinusZeroMode) -> *mut ConvertUntaggedToJSPrimitiveOp = Self::add_4::<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, RegisterRepresentation, ConvertUntaggedToJSPrimitiveOpInputInterpretation, CheckForMinusZeroMode, ConvertUntaggedToJSPrimitiveOp, 1>);
+
+impl<Args2: Copy, Args3: Copy, Args4: Copy, Args5: Copy, Args6: Copy, Op: Copy, const N: usize>
+    AddWith6Args<ShadowyOpIndex, Args2, Args3, Args4, Args5, Args6, Op, N> for Graph
 where
-    OperationT<U>: Make_4<ShadowyOpIndex, LoadOpKind, T, i32, U>,
-    FixedArityOperationT<2, U>: InputCount_3,
+    OperationT<Op>: MakeShadowyOpIndexShadowyOpIndexNameRef<Args2, Args3, Args4, Args5, Args6, Op>,
+    FixedArityOperationT<N, Op>: InputCount,
 {
     #[inline(always)]
     unsafe fn add(
         this: *mut Self,
         args: ShadowyOpIndex,
         args_2: ShadowyOpIndex,
-        args_3: LoadOpKind,
-        args_4: T,
-        args_5: i32,
-    ) -> *mut U {
-        Graph::add_shadowy_op_index_7::<LoadOpKind, T, i32, U>(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl Add_3<ShadowyOpIndex, Simd128ReplaceLaneOpKind, u8, u8, Simd128MoveLaneOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd128ReplaceLaneOpKind,
-        args_4: u8,
-        args_5: u8,
-    ) -> *mut Simd128MoveLaneOp {
-        Graph::add_shadowy_op_index_7::<Simd128ReplaceLaneOpKind, u8, u8, Simd128MoveLaneOp>(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl<Op: Copy> Add_2<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Op> for Graph
-where
-    OperationT<Op>: Make_2<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Op>,
-    FixedArityOperationT<3, Op>: InputCount_4,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex) -> *mut Op {
-        Graph::add_shadowy_op_index_shadowy_op_index_2::<Op>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_9<ShadowyOpIndex, NameRef, WeakHomomorphicFixedArrayRef, i32, bool, FeedbackSource, CheckHomomorphicOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: NameRef,
-        args_4: WeakHomomorphicFixedArrayRef,
-        args_5: i32,
-        args_6: bool,
-        args_7: FeedbackSource,
-    ) -> *mut CheckHomomorphicOp {
-        Graph::add_check_homomorphic_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Add_6<OptionalOpIndex, ZoneCompactSet<MapRef>, Flags<CheckMapsFlag, u8>, FeedbackSource, CheckMapsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
-        args_6: FeedbackSource,
-    ) -> *mut CheckMapsOp {
-        Graph::add_check_maps_op_optional_op_index(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl Add_6<OptionalV<Map>, ZoneCompactSet<MapRef>, Flags<CheckMapsFlag, u8>, FeedbackSource, CheckMapsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalV<Map>,
-        args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<CheckMapsFlag, u8>,
-        args_6: FeedbackSource,
-    ) -> *mut CheckMapsOp {
-        Graph::add_check_maps_op_map(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl<T: Copy, U: Copy> Add_5<*const T, U> for Graph
-where
-    U: Construct_4<*const T>,
-    FixedArityOperationT<0, U>: InputCount,
-{
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: *const T) -> *mut U { Graph::add_4::<*const T, U>(this, args) }
-}
-
-impl Add_5<FrameConstantOpKind, FrameConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: FrameConstantOpKind) -> *mut FrameConstantOp {
-        Graph::add_4::<FrameConstantOpKind, FrameConstantOp>(this, args)
-    }
-}
-
-impl Add_5<AtomicMemoryOrder, MemoryBarrierOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: AtomicMemoryOrder) -> *mut MemoryBarrierOp {
-        Graph::add_4::<AtomicMemoryOrder, MemoryBarrierOp>(this, args)
-    }
-}
-
-impl Add_5<ValueType, NullOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ValueType) -> *mut NullOp { Graph::add_4::<ValueType, NullOp>(this, args) }
-}
-
-impl Add_5<i32, OsrValueOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: i32) -> *mut OsrValueOp { Graph::add_4::<i32, OsrValueOp>(this, args) }
-}
-
-impl Add_5<RootIndex, RootConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: RootIndex) -> *mut RootConstantOp {
-        Graph::add_4::<RootIndex, RootConstantOp>(this, args)
-    }
-}
-
-impl Add_5<AbortReason, RuntimeAbortOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: AbortReason) -> *mut RuntimeAbortOp {
-        Graph::add_4::<AbortReason, RuntimeAbortOp>(this, args)
-    }
-}
-
-impl Add_5<array<u8, 16>, Simd128ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: array<u8, 16>) -> *mut Simd128ConstantOp {
-        Graph::add_4::<array<u8, 16>, Simd128ConstantOp>(this, args)
-    }
-}
-
-impl Add_5<usize, WasmIncCoverageCounterOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: usize) -> *mut WasmIncCoverageCounterOp {
-        Graph::add_4::<usize, WasmIncCoverageCounterOp>(this, args)
-    }
-}
-
-impl Add_5<JSStackCheckOpKind, WasmStackCheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: JSStackCheckOpKind) -> *mut WasmStackCheckOp {
-        Graph::add_4::<JSStackCheckOpKind, WasmStackCheckOp>(this, args)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalOpIndex, ZoneCompactSet<MapRef>, CompareMapsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: ZoneCompactSet<MapRef>,
-    ) -> *mut CompareMapsOp {
-        Graph::add_compare_maps_op_optional_op_index(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalV<Map>, ZoneCompactSet<MapRef>, CompareMapsOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<Map>,
-        args_3: ZoneCompactSet<MapRef>,
-    ) -> *mut CompareMapsOp {
-        Graph::add_compare_maps_op_map(this, args, args_2, args_3)
-    }
-}
-
-impl<T: Copy> Add_4<ShadowyOpIndex, ComparisonOpKind, T, ComparisonOp> for Graph
-where
-    OperationT<ComparisonOp>: Make_3<ShadowyOpIndex, ComparisonOpKind, T, ComparisonOp>,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ComparisonOpKind,
-        args_4: T,
-    ) -> *mut ComparisonOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<ComparisonOpKind, T, ComparisonOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_4<ShadowyOpIndex, bool, *const DeoptimizeParameters, DeoptimizeIfOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: bool,
-        args_4: *const DeoptimizeParameters,
-    ) -> *mut DeoptimizeIfOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<bool, *const DeoptimizeParameters, DeoptimizeIfOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_4<ShadowyOpIndex, FloatBinopOpKind, FloatRepresentation, FloatBinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: FloatBinopOpKind,
-        args_4: FloatRepresentation,
-    ) -> *mut FloatBinopOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<FloatBinopOpKind, FloatRepresentation, FloatBinopOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_4<ShadowyOpIndex, OverflowCheckedBinopOpKind, WordRepresentation, OverflowCheckedBinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OverflowCheckedBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> *mut OverflowCheckedBinopOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<
-            OverflowCheckedBinopOpKind,
-            WordRepresentation,
-            OverflowCheckedBinopOp,
-        >(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<ShadowyOpIndex, ShiftOpKind, WordRepresentation, ShiftOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShiftOpKind,
-        args_4: WordRepresentation,
-    ) -> *mut ShiftOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<ShiftOpKind, WordRepresentation, ShiftOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_4<ShadowyOpIndex, LoadOpKind, Simd128LoadPairDeinterleaveOpKind, Simd128LoadPairDeinterleaveOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: LoadOpKind,
-        args_4: Simd128LoadPairDeinterleaveOpKind,
-    ) -> *mut Simd128LoadPairDeinterleaveOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<
-            LoadOpKind,
-            Simd128LoadPairDeinterleaveOpKind,
-            Simd128LoadPairDeinterleaveOp,
-        >(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<ShadowyOpIndex, Simd128ReplaceLaneOpKind, u8, Simd128ReplaceLaneOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd128ReplaceLaneOpKind,
-        args_4: u8,
-    ) -> *mut Simd128ReplaceLaneOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<Simd128ReplaceLaneOpKind, u8, Simd128ReplaceLaneOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl<T: Copy> Add_4<ShadowyOpIndex, Simd128ShuffleOpKind, T, Simd128ShuffleOp> for Graph
-where
-    OperationT<Simd128ShuffleOp>: Make_3<ShadowyOpIndex, Simd128ShuffleOpKind, T, Simd128ShuffleOp>,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: Simd128ShuffleOpKind,
-        args_4: T,
-    ) -> *mut Simd128ShuffleOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<Simd128ShuffleOpKind, T, Simd128ShuffleOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl
-    Add_4<
-        ShadowyOpIndex,
-        ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        FeedbackSource,
-        TruncateJSPrimitiveToWord32OrDeoptOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        args_4: FeedbackSource,
-    ) -> *mut TruncateJSPrimitiveToWord32OrDeoptOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<
-            ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-            FeedbackSource,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-        >(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<ShadowyOpIndex, WordBinopOpKind, WordRepresentation, WordBinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: WordBinopOpKind,
-        args_4: WordRepresentation,
-    ) -> *mut WordBinopOp {
-        Graph::add_shadowy_op_index_shadowy_op_index_3::<WordBinopOpKind, WordRepresentation, WordBinopOp>(
-            this, args, args_2, args_3, args_4,
-        )
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalOpIndex, RegisterRepresentation, DebugPrintOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: RegisterRepresentation,
-    ) -> *mut DebugPrintOp {
-        Graph::add_debug_print_op(this, args, args_2, args_3)
-    }
-}
-
-impl
-    Add_6<
-        ShadowyOpIndex,
-        ShadowyOpIndexVectorWrapper,
-        *const FastApiCallParameters,
-        ConstVector<RegisterRepresentation>,
-        FastApiCallOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndexVectorWrapper,
-        args_5: *const FastApiCallParameters,
-        args_6: ConstVector<RegisterRepresentation>,
-    ) -> *mut FastApiCallOp {
-        Graph::add_fast_api_call_op(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl Add_2<Vector<OpIndex>, bool, *const FrameStateData, FrameStateOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: Vector<OpIndex>,
-        args_2: bool,
-        args_3: *const FrameStateData,
-    ) -> *mut FrameStateOp {
-        Graph::add_frame_state_op_op_index(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndexVectorWrapper, bool, *const FrameStateData, FrameStateOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndexVectorWrapper,
-        args_2: bool,
-        args_3: *const FrameStateData,
-    ) -> *mut FrameStateOp {
-        Graph::add_frame_state_op_shadowy_op_index_vector_wrapper(this, args, args_2, args_3)
-    }
-}
-
-impl Add_6<ShadowyOpIndex, ShadowyOpIndex, GenericBinopOpKind, StrongAlias<LazyDeoptOnThrowTag, bool>, GenericBinopOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: GenericBinopOpKind,
-        args_6: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut GenericBinopOp {
-        Graph::add_generic_binop_op(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl<Args3: Copy, Op: Copy> Add_3<ShadowyOpIndex, ShadowyOpIndex, Args3, StrongAlias<LazyDeoptOnThrowTag, bool>, Op>
-    for Graph
-where
-    OperationT<Op>: Make_4<ShadowyOpIndex, ShadowyOpIndex, Args3, StrongAlias<LazyDeoptOnThrowTag, bool>, Op>,
-    FixedArityOperationT<3, Op>: InputCount_4,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
+        args_3: Args2,
         args_4: Args3,
-        args_5: StrongAlias<LazyDeoptOnThrowTag, bool>,
+        args_5: Args4,
+        args_6: Args5,
+        args_7: Args6,
     ) -> *mut Op {
-        Graph::add_shadowy_op_index_lazy_deopt_on_throw::<Args3, Op>(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalOpIndex, JSStackCheckOpKind, JSStackCheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: JSStackCheckOpKind,
-    ) -> *mut JSStackCheckOp {
-        Graph::add_js_stack_check_op_optional_op_index(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalV<LazyFrameState>, JSStackCheckOpKind, JSStackCheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<LazyFrameState>,
-        args_3: JSStackCheckOpKind,
-    ) -> *mut JSStackCheckOp {
-        Graph::add_js_stack_check_op_lazy_frame_state(this, args, args_2, args_3)
-    }
-}
-
-impl<T: Copy> Add_3<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, ExternalArrayType, T> for Graph
-where
-    T: Construct_20,
-    FixedArityOperationT<4, T>: InputCount_5,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ExternalArrayType,
-    ) -> *mut T {
-        Graph::add_shadowy_op_index_8::<ExternalArrayType, T>(this, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl Add_3<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Word32PairBinopOpKind, Word32PairBinopOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: Word32PairBinopOpKind,
-    ) -> *mut Word32PairBinopOp {
-        Graph::add_shadowy_op_index_8::<Word32PairBinopOpKind, Word32PairBinopOp>(
-            this, args, args_2, args_3, args_4, args_5,
+        Graph::add_shadowy_op_index_4::<Args2, Args3, Args4, Args5, Args6, Op, N>(
+            this, args, args_2, args_3, args_4, args_5, args_6, args_7,
         )
     }
 }
 
-impl Add_3<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, Word64AddSub128BinopOpKind, Word64AddSub128BinopOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: Word64AddSub128BinopOpKind,
-    ) -> *mut Word64AddSub128BinopOp {
-        Graph::add_shadowy_op_index_8::<Word64AddSub128BinopOpKind, Word64AddSub128BinopOp>(
-            this, args, args_2, args_3, args_4, args_5,
-        )
-    }
-}
-
-impl
-    Add_8<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        usize,
-        NameRef,
-        FeedbackSource,
-        bool,
-        StrongAlias<LazyDeoptOnThrowTag, bool>,
-        LoadDictionaryFieldOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: usize,
-        args_6: NameRef,
-        args_7: FeedbackSource,
-        args_8: bool,
-        args_9: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut LoadDictionaryFieldOp {
-        Graph::add_load_dictionary_field_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, LoadMessageOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut LoadMessageOp {
-        Graph::add_load_message_op(this, args)
-    }
-}
-
-impl Add_9<OptionalOpIndex, LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8, LoadOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: LoadOpKind,
-        args_4: MemoryRepresentation,
-        args_5: RegisterRepresentation,
-        args_6: i32,
-        args_7: u8,
-    ) -> *mut LoadOp {
-        Graph::add_load_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Add_5<Vector<OpIndex>, MakeTupleOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: Vector<OpIndex>) -> *mut MakeTupleOp {
-        Graph::add_make_tuple_op_op_index(this, args)
-    }
-}
-
-impl Add_5<ShadowyOpIndexVectorWrapper, MakeTupleOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndexVectorWrapper) -> *mut MakeTupleOp {
-        Graph::add_make_tuple_op_shadowy_op_index_vector_wrapper(this, args)
-    }
-}
-
-impl
-    Add_9<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        GrowFastElementsMode,
-        FeedbackSource,
-        MaybeGrowFastElementsOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: GrowFastElementsMode,
-        args_7: FeedbackSource,
-    ) -> *mut MaybeGrowFastElementsOp {
-        Graph::add_maybe_grow_fast_elements_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Add_2<i32, RegisterRepresentation, *const i8, ParameterOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: i32, args_2: RegisterRepresentation, args_3: *const i8) -> *mut ParameterOp {
-        Graph::add_i32::<RegisterRepresentation, *const i8, ParameterOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<i32, i32, bool, StackSlotOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: i32, args_2: i32, args_3: bool) -> *mut StackSlotOp {
-        Graph::add_i32::<i32, bool, StackSlotOp>(this, args, args_2, args_3)
-    }
-}
-
-impl Add<ShadowyOpIndexVectorWrapper, RegisterRepresentation, PhiOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndexVectorWrapper, args_2: RegisterRepresentation) -> *mut PhiOp {
-        Graph::add_phi_op(this, args, args_2)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, RetainOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut RetainOp {
-        Graph::add_shadowy_op_index_3::<RetainOp>(this, args)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, SetContinuationPreservedEmbedderDataOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut SetContinuationPreservedEmbedderDataOp {
-        Graph::add_shadowy_op_index_3::<SetContinuationPreservedEmbedderDataOp>(this, args)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, StringPrepareForGetCodeUnitOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringPrepareForGetCodeUnitOp {
-        Graph::add_shadowy_op_index_3::<StringPrepareForGetCodeUnitOp>(this, args)
-    }
-}
-
-impl Add<ShadowyOpIndex, Vector<OpIndex>, ReturnOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: Vector<OpIndex>) -> *mut ReturnOp {
-        Graph::add_return_op_op_index(this, args, args_2)
-    }
-}
-
-impl Add<ShadowyOpIndex, ShadowyOpIndexVectorWrapper, ReturnOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndexVectorWrapper) -> *mut ReturnOp {
-        Graph::add_return_op_shadowy_op_index_vector_wrapper(this, args, args_2)
-    }
-}
-
-impl Add_6<ShadowyOpIndex, RegisterRepresentation, BranchHint, SelectOpImplementation, SelectOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: RegisterRepresentation,
-        args_5: BranchHint,
-        args_6: SelectOpImplementation,
-    ) -> *mut SelectOp {
-        Graph::add_shadowy_op_index_5::<RegisterRepresentation, BranchHint, SelectOpImplementation, SelectOp>(
-            this, args, args_2, args_3, args_4, args_5, args_6,
-        )
-    }
-}
-
-impl
-    Add_6<
-        ShadowyOpIndex,
-        TransitionAndStoreArrayElementOpKind,
-        MaybeHandle<Map>,
-        MaybeHandle<Map>,
-        TransitionAndStoreArrayElementOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: TransitionAndStoreArrayElementOpKind,
-        args_5: MaybeHandle<Map>,
-        args_6: MaybeHandle<Map>,
-    ) -> *mut TransitionAndStoreArrayElementOp {
-        Graph::add_shadowy_op_index_5::<
-            TransitionAndStoreArrayElementOpKind,
-            MaybeHandle<Map>,
-            MaybeHandle<Map>,
-            TransitionAndStoreArrayElementOp,
-        >(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl Add_5<ShadowyOpIndex, SetStackPointerOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: ShadowyOpIndex) -> *mut SetStackPointerOp {
-        Graph::add_set_stack_pointer_op(this, args)
-    }
-}
-
-impl Add_5<array<u8, 32>, Simd256ConstantOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: array<u8, 32>) -> *mut Simd256ConstantOp {
-        Graph::add_simd256_constant_op(this, args)
-    }
-}
-
-impl<Op: Copy> Add_6<ShadowyOpIndex, ShadowyOpIndex, ShadowyOpIndex, ExternalArrayType, Op> for Graph
-where
-    Op: Construct_16,
-    FixedArityOperationT<5, Op>: InputCount_6,
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: ExternalArrayType,
-    ) -> *mut Op {
-        Graph::add_external_array_type::<Op>(this, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-impl
-    Add_9<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        StrongAlias<LazyDeoptOnThrowTag, bool>,
-        StringLocaleCompareIntlOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: ShadowyOpIndex,
-        args_5: ShadowyOpIndex,
-        args_6: ShadowyOpIndex,
-        args_7: StrongAlias<LazyDeoptOnThrowTag, bool>,
-    ) -> *mut StringLocaleCompareIntlOp {
-        Graph::add_string_locale_compare_intl_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl
-    Add_8<
-        OptionalOpIndex,
-        AtomicRMWOpBinOp,
-        *const StructType,
-        ModuleTypeIndex,
-        i32,
-        CheckForNull,
-        AtomicMemoryOrder,
-        StructAtomicRMWOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: AtomicRMWOpBinOp,
-        args_5: *const StructType,
-        args_6: ModuleTypeIndex,
-        args_7: i32,
-        args_8: CheckForNull,
-        args_9: AtomicMemoryOrder,
-    ) -> *mut StructAtomicRMWOp {
-        Graph::add_struct_atomic_rmw_op_optional_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
-        )
-    }
-}
-
-impl
-    Add_8<
-        OptionalV<Any>,
-        AtomicRMWOpBinOp,
-        *const StructType,
-        ModuleTypeIndex,
-        i32,
-        CheckForNull,
-        AtomicMemoryOrder,
-        StructAtomicRMWOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalV<Any>,
-        args_4: AtomicRMWOpBinOp,
-        args_5: *const StructType,
-        args_6: ModuleTypeIndex,
-        args_7: i32,
-        args_8: CheckForNull,
-        args_9: AtomicMemoryOrder,
-    ) -> *mut StructAtomicRMWOp {
-        Graph::add_struct_atomic_rmw_op_any(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9)
-    }
-}
-
-impl Add_7<OptionalOpIndex, *const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>, StructGetOp>
-    for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: *const StructType,
-        args_4: ModuleTypeIndex,
-        args_5: i32,
-        args_6: bool,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-    ) -> *mut StructGetOp {
-        Graph::add_struct_get_op_optional_op_index(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl
-    Add_7<
-        OptionalV<EagerFrameState>,
-        *const StructType,
-        ModuleTypeIndex,
-        i32,
-        bool,
-        CheckForNull,
-        optional<u8>,
-        StructGetOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: *const StructType,
-        args_4: ModuleTypeIndex,
-        args_5: i32,
-        args_6: bool,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-    ) -> *mut StructGetOp {
-        Graph::add_struct_get_op_eager_frame_state(this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8)
-    }
-}
-
-impl Add_10<OptionalOpIndex> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: *const StructType,
-        args_5: ModuleTypeIndex,
-        args_6: i32,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-        args_9: WriteBarrierKind,
-        args_10: StructSetOpKind,
-    ) -> *mut StructSetOp {
-        Graph::add_struct_set_op_optional_op_index(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-impl Add_10<OptionalV<EagerFrameState>> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: OptionalV<EagerFrameState>,
-        args_4: *const StructType,
-        args_5: ModuleTypeIndex,
-        args_6: i32,
-        args_7: CheckForNull,
-        args_8: optional<u8>,
-        args_9: WriteBarrierKind,
-        args_10: StructSetOpKind,
-    ) -> *mut StructSetOp {
-        Graph::add_struct_set_op_eager_frame_state(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10,
-        )
-    }
-}
-
-impl Add_2<ShadowyOpIndex, Vector<OpIndex>, *const TSCallDescriptor, TailCallOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: Vector<OpIndex>,
-        args_3: *const TSCallDescriptor,
-    ) -> *mut TailCallOp {
-        Graph::add_tail_call_op_op_index(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, ShadowyOpIndexVectorWrapper, *const TSCallDescriptor, TailCallOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndexVectorWrapper,
-        args_3: *const TSCallDescriptor,
-    ) -> *mut TailCallOp {
-        Graph::add_tail_call_op_shadowy_op_index_vector_wrapper(this, args, args_2, args_3)
-    }
-}
-
-impl Add_4<OptionalOpIndex, bool, TrapId, TrapIfOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: bool,
-        args_4: TrapId,
-    ) -> *mut TrapIfOp {
-        Graph::add_trap_if_op_optional_op_index(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_4<OptionalV<EagerFrameState>, bool, TrapId, TrapIfOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<EagerFrameState>,
-        args_3: bool,
-        args_4: TrapId,
-    ) -> *mut TrapIfOp {
-        Graph::add_trap_if_op_eager_frame_state(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add<OptionalOpIndex, TrapId, WasmTrapOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: OptionalOpIndex, args_2: TrapId) -> *mut WasmTrapOp {
-        Graph::add_wasm_trap_op_optional_op_index(this, args, args_2)
-    }
-}
-
-impl Add<OptionalV<EagerFrameState>, TrapId, WasmTrapOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(this: *mut Self, args: OptionalV<EagerFrameState>, args_2: TrapId) -> *mut WasmTrapOp {
-        Graph::add_wasm_trap_op_eager_frame_state(this, args, args_2)
-    }
-}
-
-impl Add_4<OptionalOpIndex, OptionalOpIndex, WasmTypeCheckConfig, WasmTypeCastOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: OptionalOpIndex,
-        args_4: WasmTypeCheckConfig,
-    ) -> *mut WasmTypeCastOp {
-        Graph::add_wasm_type_cast_op(this, args, args_2, args_3, args_4)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalOpIndex, WasmTypeCheckConfig, WasmTypeCheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalOpIndex,
-        args_3: WasmTypeCheckConfig,
-    ) -> *mut WasmTypeCheckOp {
-        Graph::add_wasm_type_check_op_optional_op_index(this, args, args_2, args_3)
-    }
-}
-
-impl Add_2<ShadowyOpIndex, OptionalV<Map>, WasmTypeCheckConfig, WasmTypeCheckOp> for Graph {
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: OptionalV<Map>,
-        args_3: WasmTypeCheckConfig,
-    ) -> *mut WasmTypeCheckOp {
-        Graph::add_wasm_type_check_op_map(this, args, args_2, args_3)
-    }
-}
-
-impl
-    Add_9<
-        ShadowyOpIndex,
-        ShadowyOpIndex,
-        WordBinopDeoptOnOverflowOpKind,
-        WordRepresentation,
-        FeedbackSource,
-        CheckForMinusZeroMode,
-        WordBinopDeoptOnOverflowOp,
-    > for Graph
-{
-    #[inline(always)]
-    unsafe fn add(
-        this: *mut Self,
-        args: ShadowyOpIndex,
-        args_2: ShadowyOpIndex,
-        args_3: ShadowyOpIndex,
-        args_4: WordBinopDeoptOnOverflowOpKind,
-        args_5: WordRepresentation,
-        args_6: FeedbackSource,
-        args_7: CheckForMinusZeroMode,
-    ) -> *mut WordBinopDeoptOnOverflowOp {
-        Graph::add_word_binop_deopt_on_overflow_op(this, args, args_2, args_3, args_4, args_5, args_6, args_7)
-    }
-}
-
-impl Dec for OpIndexIterator {
-    #[inline(always)]
-    unsafe fn dec(this: *mut Self) -> *mut Self { OpIndexIterator::dec(this) }
-}
-
-pub trait Deref<T>: Sized {
-    unsafe fn deref(this: *mut Self) -> T;
-}
-
-impl Deref<*const Operation> for OperationIterator<*const Graph> {
-    #[inline(always)]
-    unsafe fn deref(this: *mut Self) -> *const Operation { OperationIterator::<*const Graph>::deref(this) }
-}
-
-impl Deref<*mut Operation> for OperationIterator<*mut Graph> {
-    #[inline(always)]
-    unsafe fn deref(this: *mut Self) -> *mut Operation { OperationIterator::<*mut Graph>::deref(this) }
-}
-
-impl Dec for OperationIterator<*const Graph> {
-    #[inline(always)]
-    unsafe fn dec(this: *mut Self) -> *mut Self { OperationIterator::<*const Graph>::dec(this) }
-}
-
-impl Dec for OperationIterator<*mut Graph> {
-    #[inline(always)]
-    unsafe fn dec(this: *mut Self) -> *mut Self { OperationIterator::<*mut Graph>::dec(this) }
-}
+rt::forward!(Graph as AddWith5Args<OptionalOpIndex, ZoneCompactSet<MapRef>, CheckMapsFlags, FeedbackSource, CheckMapsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalOpIndex, args_4: ZoneCompactSet<MapRef>, args_5: CheckMapsFlags, args_6: FeedbackSource) -> *mut CheckMapsOp = Self::add_check_maps_op_optional_op_index);
+rt::forward!(Graph as AddWith5Args<OptionalV<Map>, ZoneCompactSet<MapRef>, CheckMapsFlags, FeedbackSource, CheckMapsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalV<Map>, args_4: ZoneCompactSet<MapRef>, args_5: CheckMapsFlags, args_6: FeedbackSource) -> *mut CheckMapsOp = Self::add_check_maps_op_map);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalOpIndex, ZoneCompactSet<MapRef>, CompareMapsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: ZoneCompactSet<MapRef>) -> *mut CompareMapsOp = Self::add_compare_maps_op_optional_op_index);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalV<Map>, ZoneCompactSet<MapRef>, CompareMapsOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<Map>, args_3: ZoneCompactSet<MapRef>) -> *mut CompareMapsOp = Self::add_compare_maps_op_map);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalOpIndex, RegisterRepresentation, DebugPrintOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: RegisterRepresentation) -> *mut DebugPrintOp = Self::add_debug_print_op);
+rt::forward!(Graph as AddWith5Args<ShadowyOpIndex, ShadowyOpIndexVectorWrapper, *const FastApiCallParameters, ConstVector<RegisterRepresentation>, FastApiCallOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: ShadowyOpIndexVectorWrapper, args_5: *const FastApiCallParameters, args_6: ConstVector<RegisterRepresentation>) -> *mut FastApiCallOp = Self::add_fast_api_call_op);
+rt::forward!(Graph as AddWith2Args<Vector<OpIndex>, bool, *const FrameStateData, FrameStateOp, 0>: add(this: *mut Self, args: Vector<OpIndex>, args_2: bool, args_3: *const FrameStateData) -> *mut FrameStateOp = Self::add_frame_state_op_op_index);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndexVectorWrapper, bool, *const FrameStateData, FrameStateOp, 0>: add(this: *mut Self, args: ShadowyOpIndexVectorWrapper, args_2: bool, args_3: *const FrameStateData) -> *mut FrameStateOp = Self::add_frame_state_op_shadowy_op_index_vector_wrapper);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalOpIndex, JSStackCheckOpKind, JSStackCheckOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: JSStackCheckOpKind) -> *mut JSStackCheckOp = Self::add_js_stack_check_op_optional_op_index);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalV<LazyFrameState>, JSStackCheckOpKind, JSStackCheckOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<LazyFrameState>, args_3: JSStackCheckOpKind) -> *mut JSStackCheckOp = Self::add_js_stack_check_op_lazy_frame_state);
+rt::forward!(Graph as AddWith8Args<ShadowyOpIndex, ShadowyOpIndex, usize, NameRef, FeedbackSource, bool, LazyDeoptOnThrow, LoadDictionaryFieldOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: ShadowyOpIndex, args_4: ShadowyOpIndex, args_5: usize, args_6: NameRef, args_7: FeedbackSource, args_8: bool, args_9: LazyDeoptOnThrow) -> *mut LoadDictionaryFieldOp = Self::add_load_dictionary_field_op);
+rt::forward!(Graph as Add<ShadowyOpIndex, LoadMessageOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut LoadMessageOp = Self::add_load_message_op);
+rt::forward!(Graph as AddWith6Args<OptionalOpIndex, LoadOpKind, MemoryRepresentation, RegisterRepresentation, i32, u8, LoadOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: LoadOpKind, args_4: MemoryRepresentation, args_5: RegisterRepresentation, args_6: i32, args_7: u8) -> *mut LoadOp = Self::add_load_op);
+rt::forward!(Graph as Add<ShadowyOpIndex, RetainOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut RetainOp = Self::add_shadowy_op_index_2::<RetainOp>);
+rt::forward!(Graph as Add<ShadowyOpIndex, SetContinuationPreservedEmbedderDataOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut SetContinuationPreservedEmbedderDataOp = Self::add_shadowy_op_index_2::<SetContinuationPreservedEmbedderDataOp>);
+rt::forward!(Graph as Add<ShadowyOpIndex, StringPrepareForGetCodeUnitOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut StringPrepareForGetCodeUnitOp = Self::add_shadowy_op_index_2::<StringPrepareForGetCodeUnitOp>);
+rt::forward!(Graph as Add<ShadowyOpIndex, SetStackPointerOp>: add(this: *mut Self, args: ShadowyOpIndex) -> *mut SetStackPointerOp = Self::add_set_stack_pointer_op);
+rt::forward!(Graph as Add<array<u8, 32>, Simd256ConstantOp>: add(this: *mut Self, args: array<u8, 32>) -> *mut Simd256ConstantOp = Self::add_simd256_constant_op);
+rt::forward!(Graph as AddWith8Args<OptionalOpIndex, AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder, StructAtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalOpIndex, args_4: AtomicRMWOpBinOp, args_5: *const StructType, args_6: ModuleTypeIndex, args_7: i32, args_8: CheckForNull, args_9: AtomicMemoryOrder) -> *mut StructAtomicRMWOp = Self::add_struct_atomic_rmw_op_optional_op_index);
+rt::forward!(Graph as AddWith8Args<OptionalV<Any>, AtomicRMWOpBinOp, *const StructType, ModuleTypeIndex, i32, CheckForNull, AtomicMemoryOrder, StructAtomicRMWOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalV<Any>, args_4: AtomicRMWOpBinOp, args_5: *const StructType, args_6: ModuleTypeIndex, args_7: i32, args_8: CheckForNull, args_9: AtomicMemoryOrder) -> *mut StructAtomicRMWOp = Self::add_struct_atomic_rmw_op_any);
+rt::forward!(Graph as AddWith7Args<OptionalOpIndex, *const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>, StructGetOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: *const StructType, args_4: ModuleTypeIndex, args_5: i32, args_6: bool, args_7: CheckForNull, args_8: optional<u8>) -> *mut StructGetOp = Self::add_struct_get_op_optional_op_index);
+rt::forward!(Graph as AddWith7Args<OptionalV<EagerFrameState>, *const StructType, ModuleTypeIndex, i32, bool, CheckForNull, optional<u8>, StructGetOp>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<EagerFrameState>, args_3: *const StructType, args_4: ModuleTypeIndex, args_5: i32, args_6: bool, args_7: CheckForNull, args_8: optional<u8>) -> *mut StructGetOp = Self::add_struct_get_op_eager_frame_state);
+rt::forward!(Graph as AddWith9Args<OptionalOpIndex>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalOpIndex, args_4: *const StructType, args_5: ModuleTypeIndex, args_6: i32, args_7: CheckForNull, args_8: optional<u8>, args_9: WriteBarrierKind, args_10: StructSetOpKind) -> *mut StructSetOp = Self::add_struct_set_op_optional_op_index);
+rt::forward!(Graph as AddWith9Args<OptionalV<EagerFrameState>>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndex, args_3: OptionalV<EagerFrameState>, args_4: *const StructType, args_5: ModuleTypeIndex, args_6: i32, args_7: CheckForNull, args_8: optional<u8>, args_9: WriteBarrierKind, args_10: StructSetOpKind) -> *mut StructSetOp = Self::add_struct_set_op_eager_frame_state);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, Vector<OpIndex>, *const TSCallDescriptor, TailCallOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: Vector<OpIndex>, args_3: *const TSCallDescriptor) -> *mut TailCallOp = Self::add_tail_call_op_op_index);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, ShadowyOpIndexVectorWrapper, *const TSCallDescriptor, TailCallOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: ShadowyOpIndexVectorWrapper, args_3: *const TSCallDescriptor) -> *mut TailCallOp = Self::add_tail_call_op_shadowy_op_index_vector_wrapper);
+rt::forward!(Graph as AddWith3Args<OptionalOpIndex, bool, TrapId, TrapIfOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: bool, args_4: TrapId) -> *mut TrapIfOp = Self::add_trap_if_op_optional_op_index);
+rt::forward!(Graph as AddWith3Args<OptionalV<EagerFrameState>, bool, TrapId, TrapIfOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<EagerFrameState>, args_3: bool, args_4: TrapId) -> *mut TrapIfOp = Self::add_trap_if_op_eager_frame_state);
+rt::forward!(Graph as AddWith3Args<OptionalOpIndex, OptionalOpIndex, WasmTypeCheckConfig, WasmTypeCastOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: OptionalOpIndex, args_4: WasmTypeCheckConfig) -> *mut WasmTypeCastOp = Self::add_wasm_type_cast_op);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalOpIndex, WasmTypeCheckConfig, WasmTypeCheckOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalOpIndex, args_3: WasmTypeCheckConfig) -> *mut WasmTypeCheckOp = Self::add_wasm_type_check_op_optional_op_index);
+rt::forward!(Graph as AddWith2Args<ShadowyOpIndex, OptionalV<Map>, WasmTypeCheckConfig, WasmTypeCheckOp, 0>: add(this: *mut Self, args: ShadowyOpIndex, args_2: OptionalV<Map>, args_3: WasmTypeCheckConfig) -> *mut WasmTypeCheckOp = Self::add_wasm_type_check_op_map);
+rt::forward!(OpIndexIterator as Dec: dec(this: *mut Self) -> *mut Self = Self::dec);
+rt::forward!(OperationIterator<*const Graph> as Deref_2<*const Operation>: deref(this: *mut Self) -> *const Operation = OperationIterator::<*const Graph>::deref);
+rt::forward!(OperationIterator<*mut Graph> as Deref_2<*mut Operation>: deref(this: *mut Self) -> *mut Operation = OperationIterator::<*mut Graph>::deref);
+rt::forward!(OperationIterator<*const Graph> as Dec: dec(this: *mut Self) -> *mut Self = OperationIterator::<*const Graph>::dec);
+rt::forward!(OperationIterator<*mut Graph> as Dec: dec(this: *mut Self) -> *mut Self = OperationIterator::<*mut Graph>::dec);
 
 #[inline(always)]
 pub unsafe fn allocate_op_storage(graph: *mut Graph, slot_count: usize) -> *mut usize {
@@ -5321,7 +2786,7 @@ impl Block {
     }
 
     #[inline(always)]
-    pub unsafe fn last_operation_ref(this: *const Self, graph: *mut Graph) -> *mut Operation {
+    pub unsafe fn last_operation_mut(this: *const Self, graph: *mut Graph) -> *mut Operation {
         Graph::get_mut(graph, Graph::previous_index(graph, Self::end(this)))
     }
 
@@ -5331,7 +2796,7 @@ impl Block {
         // always at the begining of a block to speed up such functions. Currently,
         // in practice, Phis do not appear after the first non-FrameState non-Constant
         // operation, but this is not enforced.
-        let range = Graph::operations_const(graph, this);
+        let range = Graph::operations(graph, this);
         let mut begin = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range);
         let end = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range);
         while begin.ne(end) {
@@ -5417,17 +2882,23 @@ impl Block {
     /// children; otherwise (current node is the last of its siblings), we add a
     /// blank space " " in front of its children". We maintain this information
     /// using a stack (implemented with a std::vector).
-    pub unsafe fn print_dominator_tree(this: *const Self, tree_symbols: *mut VectorStrAllocator, has_next: bool) {
+    pub unsafe fn print_dominator_tree(
+        this: *const Self,
+        tree_symbols: *mut vector<*const i8, allocator<*const i8>>,
+        has_next: bool,
+    ) {
         // Printing the current node.
-        if VectorStrAllocator::empty(tree_symbols) {
+        if vector::<*const i8, allocator<*const i8>>::empty(tree_symbols) {
             // This node is the root of the tree.
             print_f(c"B%d\n".as_ptr(), rt::va!(Self::index(this).id()));
-            VectorStrAllocator::push_back_move_move(tree_symbols, rt::EMPTY.as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back_move(tree_symbols, rt::EMPTY.as_ptr());
         } else {
             // This node is not the root of the tree; we start by printing the
             // connectors of the previous levels.
-            for s in rt::values(VectorStrAllocator::begin(tree_symbols).__i, VectorStrAllocator::end(tree_symbols).__i)
-            {
+            for s in rt::values(
+                vector::<*const i8, allocator<*const i8>>::begin_mut(tree_symbols).__i,
+                vector::<*const i8, allocator<*const i8>>::end_mut(tree_symbols).__i,
+            ) {
                 print_f(c"%s".as_ptr(), rt::va!(s));
             }
             // Then, we print the node id, preceeded by a ╠ or ╚ connector.
@@ -5437,39 +2908,32 @@ impl Block {
             // And we add to the stack a connector to continue this path (if needed)
             // while printing the current node's children.
             let tree_cont_symbol: *const i8 = if has_next { c"║ ".as_ptr() } else { c"  ".as_ptr() };
-            VectorStrAllocator::push_back(tree_symbols, tree_cont_symbol);
+            vector::<*const i8, allocator<*const i8>>::push_back_copy(tree_symbols, tree_cont_symbol);
         }
         // Recursively printing the children of this node.
         let mut children = rt::room!(SmallVector<*mut Self, 8>);
         DominatorForwardTreeNode::children(&raw mut children, (*this).base.base);
         let _children = rt::guard(&raw mut children);
         for child in rt::values(
-            <SmallVector<*mut Self, 8>>::begin(&raw mut children),
-            <SmallVector<*mut Self, 8>>::end(&raw mut children),
+            <SmallVector<*mut Self, 8>>::begin_mut(&raw mut children),
+            <SmallVector<*mut Self, 8>>::end_mut(&raw mut children),
         ) {
-            {
-                rt::temp!(t, VectorStrAllocator);
-                VectorStrAllocator::construct_copy(t.p(), tree_symbols);
-                Self::print_dominator_tree(
-                    child,
-                    t.live(),
-                    child != *<SmallVector<*mut Self, 8>>::back(&raw mut children),
-                );
-            }
+            Self::print_dominator_tree(
+                child,
+                &mut rt::scoped(vector::<*const i8, allocator<*const i8>>::new_copy(tree_symbols)).0,
+                child != *<SmallVector<*mut Self, 8>>::back_mut(&raw mut children),
+            );
         }
         // Removing from the stack the "║" or " " corresponding to this node.
-        VectorStrAllocator::pop_back(tree_symbols);
+        vector::<*const i8, allocator<*const i8>>::pop_back(tree_symbols);
     }
 }
 
-pub unsafe fn print_print_as_block_header(
-    os: *mut basic_ostream,
-    block_header: PrintAsBlockHeader,
-) -> *mut basic_ostream {
+pub unsafe fn print_print_as_block_header(os: *mut ostream, block_header: PrintAsBlockHeader) -> *mut ostream {
     let block = block_header.block;
     print_block_index(print_str(print_block_kind(os, &Block::kind(block)), c" ".as_ptr()), block_header.block_id);
     if block_header.has_profile {
-        basic_ostream::shl_usize(print_str(os, c" PGO Execution Count:".as_ptr()), Block::pgo_execution_count(block));
+        ostream::shl_usize(print_str(os, c" PGO Execution Count:".as_ptr()), Block::pgo_execution_count(block));
     }
     if {
         rt::temp!(t, SmallVector<*mut Block, 8>);
@@ -5483,8 +2947,8 @@ pub unsafe fn print_print_as_block_header(
             Block::predecessors(&raw mut range, block);
             let _range = rt::guard(&raw mut range);
             for at_1 in rt::each(
-                <SmallVector<*mut Block, 8>>::begin(&raw mut range),
-                <SmallVector<*mut Block, 8>>::end(&raw mut range),
+                <SmallVector<*mut Block, 8>>::begin_mut(&raw mut range),
+                <SmallVector<*mut Block, 8>>::end_mut(&raw mut range),
             ) {
                 let pred = *at_1 as *const Block;
                 if !first {
@@ -5498,8 +2962,8 @@ pub unsafe fn print_print_as_block_header(
     os
 }
 
-pub unsafe fn print_graph(os: *mut basic_ostream, graph: *const Graph) -> *mut basic_ostream {
-    let range = Graph::blocks_const(graph);
+pub unsafe fn print_graph(os: *mut ostream, graph: *const Graph) -> *mut ostream {
+    let range = Graph::blocks(graph);
     let mut begin = range.begin();
     let end = range.end();
     while !begin.eq(end) {
@@ -5511,7 +2975,7 @@ pub unsafe fn print_graph(os: *mut basic_ostream, graph: *const Graph) -> *mut b
             ),
             c"\n".as_ptr(),
         );
-        let range_2 = Graph::operations_const(graph, block);
+        let range_2 = Graph::operations(graph, block);
         let mut begin_2 = iterator_range::<OperationIterator<*const Graph>>::begin_2(&raw const range_2);
         let end_2 = iterator_range::<OperationIterator<*const Graph>>::end_2(&raw const range_2);
         while begin_2.ne(end_2) {
@@ -5519,7 +2983,7 @@ pub unsafe fn print_graph(os: *mut basic_ostream, graph: *const Graph) -> *mut b
             print_str(
                 print_operation(
                     print_str(
-                        basic_ostream::shl_u32(print___iom_t6(os, setw(5)), Graph::index(graph, op).id()),
+                        ostream::shl_u32(print___iom_t6(os, setw(5)), Graph::index(graph, op).id()),
                         c": ".as_ptr(),
                     ),
                     op,
@@ -5533,7 +2997,7 @@ pub unsafe fn print_graph(os: *mut basic_ostream, graph: *const Graph) -> *mut b
     os
 }
 
-pub unsafe fn print_block_kind(os: *mut basic_ostream, kind: *const BlockKind) -> *mut basic_ostream {
+pub unsafe fn print_block_kind(os: *mut ostream, kind: *const BlockKind) -> *mut ostream {
     match *kind {
         BlockKind::LoopHeader => print_str(os, c"LOOP".as_ptr()),
         BlockKind::Merge => print_str(os, c"MERGE".as_ptr()),

@@ -29,7 +29,7 @@
 
 use crate::imports::{exit, fclose, ferror, fflush, fopen, fseek, ftell, rewind, stderr, stdin, stdout, strcmp, strncmp};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
-use crate::include::v8_array_buffer::{ArrayBufferAllocator, ArrayBufferAllocatorVtable};
+use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
@@ -43,7 +43,7 @@ use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_microtask_queue::MicrotaskQueue;
 use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_platform::Platform;
+use crate::include::v8_platform::{Platform, TracingController};
 use crate::include::v8_primitive::{NewStringType, String, Utf8Value};
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
@@ -51,7 +51,7 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Signature, Template};
 use crate::include::v8_value::Value;
-use crate::lib::memory::{UniquePtrPlatform, UniquePtrTracingController};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::src::libplatform::default_platform::{new_default_platform, pump_message_loop};
 
@@ -63,16 +63,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
-    rt::scoped!(
-        UniquePtrPlatform,
-        platform = new_default_platform(
-            0,
-            IdleTaskSupport::Disabled,
-            InProcessStackDumping::Disabled,
-            UniquePtrTracingController::new(),
-            PriorityMode::DontApply
-        )
-    );
+    rt::scoped!(unique_ptr<Platform, default_delete<Platform>>, platform = new_default_platform(0, IdleTaskSupport::Disabled, InProcessStackDumping::Disabled, unique_ptr::<TracingController, default_delete<TracingController>>::new(), PriorityMode::DontApply));
     V8::initialize_platform(platform.get());
     V8::set_flags_from_command_line(&raw mut argc, argv, true);
     V8::initialize();
@@ -97,23 +88,16 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     V8::dispose();
     V8::dispose_platform();
     if !(*create_params).array_buffer_allocator.is_null() {
-        ((**((*create_params).array_buffer_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-            (*create_params).array_buffer_allocator,
-        );
+        ArrayBufferAllocator::delete((*create_params).array_buffer_allocator);
     }
     result
 }
 
 /// Extracts a C string from a V8 Utf8Value.
 pub unsafe fn to_c_string(value: *const Utf8Value) -> *const i8 {
-    if !Utf8Value::deref_const(value).is_null() {
-        Utf8Value::deref_const(value)
-    } else {
-        c"<string conversion failed>".as_ptr()
-    }
+    if !Utf8Value::deref(value).is_null() { Utf8Value::deref(value) } else { c"<string conversion failed>".as_ptr() }
 }
 
-// *
 // This sample program shows how to implement a simple javascript shell
 // based on V8.  This includes initializing V8 with command line options,
 // creating global functions, compiling and executing strings.
@@ -286,7 +270,7 @@ pub unsafe fn read(info: *const FunctionCallbackInfo<Value>) {
             FunctionCallbackInfo::<Value>::index(info, 0)
         )
     );
-    if Utf8Value::deref(file).is_null() {
+    if Utf8Value::deref_mut(file).is_null() {
         Isolate::throw_error::<19, 19>(
             FunctionCallbackInfo::<Value>::get_isolate(info),
             rt::literal(b"Error loading file\0"),
@@ -295,7 +279,7 @@ pub unsafe fn read(info: *const FunctionCallbackInfo<Value>) {
     }
     let mut source = Local::<String>::new();
     if !MaybeLocal::<String>::to_local(
-        &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref(file)),
+        &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref_mut(file)),
         &raw mut source,
     ) {
         Isolate::throw_error::<19, 19>(
@@ -321,7 +305,7 @@ pub unsafe fn load(info: *const FunctionCallbackInfo<Value>) {
                     FunctionCallbackInfo::<Value>::index(info, i)
                 )
             );
-            if Utf8Value::deref(file).is_null() {
+            if Utf8Value::deref_mut(file).is_null() {
                 Isolate::throw_error::<19, 19>(
                     FunctionCallbackInfo::<Value>::get_isolate(info),
                     rt::literal(b"Error loading file\0"),
@@ -330,7 +314,7 @@ pub unsafe fn load(info: *const FunctionCallbackInfo<Value>) {
             }
             let mut source = Local::<String>::new();
             if !MaybeLocal::<String>::to_local(
-                &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref(file)),
+                &read_file(FunctionCallbackInfo::<Value>::get_isolate(info), Utf8Value::deref_mut(file)),
                 &raw mut source,
             ) {
                 Isolate::throw_error::<19, 19>(
@@ -395,7 +379,7 @@ pub unsafe fn read_file(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<St
     fseek(file, 0, 2);
     let size = ftell(file) as usize;
     rewind(file);
-    let chars = rt::operator_new(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
+    let chars = rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(1), 0)) as *mut i8;
     *chars.add(size) = 0;
     let mut i: usize = 0;
     while i < size {
@@ -408,7 +392,7 @@ pub unsafe fn read_file(isolate: *mut Isolate, name: *const i8) -> MaybeLocal<St
     fclose(file);
     let result = String::new_from_utf8(isolate, chars, NewStringType::Normal, size as i32);
     if !chars.is_null() {
-        rt::operator_delete(chars as *mut rt::c_void);
+        rt::operator_delete_array(chars as *mut rt::c_void);
     }
     result
 }
@@ -627,7 +611,7 @@ pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) 
         );
         let context = Isolate::get_current_context(isolate);
         let filename_string = to_c_string(filename);
-        let linenum = Maybe::<i32>::from_just_mut(&mut Message::get_line_number(
+        let linenum = Maybe::<i32>::from_just_move(&mut Message::get_line_number(
             Local::<Message>::arrow(&raw const message),
             context,
         ));
@@ -645,14 +629,14 @@ pub unsafe fn report_exception(isolate: *mut Isolate, try_catch: *mut TryCatch) 
         let sourceline_string = to_c_string(sourceline);
         rt::fprintf(*stderr.p(), c"%s\n".as_ptr(), rt::va!(sourceline_string));
         // Print wavy underline (GetUnderline is deprecated).
-        let start = Maybe::<i32>::from_just_mut(&mut Message::get_start_column_with_context(
+        let start = Maybe::<i32>::from_just_move(&mut Message::get_start_column_with_context(
             Local::<Message>::arrow(&raw const message),
             context,
         ));
         for _ in 0..start {
             rt::fprintf(*stderr.p(), c" ".as_ptr(), rt::va!());
         }
-        let end = Maybe::<i32>::from_just_mut(&mut Message::get_end_column_with_context(
+        let end = Maybe::<i32>::from_just_move(&mut Message::get_end_column_with_context(
             Local::<Message>::arrow(&raw const message),
             context,
         ));

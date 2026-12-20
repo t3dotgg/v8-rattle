@@ -59,8 +59,8 @@ pub enum TranslationOpcode {
 impl TranslationOpcode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn translation_opcode(number: i32) -> Self {
-        if !matches!(number, 0..=46) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::INTERPRETED_FRAME_WITH_RETURN as i32 || number > Self::MATCH_PREVIOUS_TRANSLATION as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

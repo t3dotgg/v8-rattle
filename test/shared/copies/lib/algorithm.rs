@@ -18,7 +18,7 @@
 // From third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/rotate.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/upper_bound.h
 
 use crate::lib::algorithm::{
-    IterOpsClassicAlgPolicy, LessVoid, __copy_n_ptr_2, __copy_n_str, __half_positive, __move_backward_ptr_2, __move_ptr,
+    IterOpsClassicAlgPolicy, LessVoid, __copy_n_ptr_2, __copy_n_str, __half_positive, __move_3, __move_backward_2,
 };
 use crate::lib::functional::__identity;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
@@ -52,7 +52,7 @@ pub unsafe fn __find(__first: *mut i8, __last: *mut i8, __value: i8, p4: __ident
 #[inline]
 pub unsafe fn __rotate_left(__first: *mut i8, __last: *mut i8) -> *mut i8 {
     let tmp = *IterOpsClassicAlgPolicy::__iter_move::<i8>(__first);
-    let lm1 = __move_ptr::<i8>(IterOpsClassicAlgPolicy::next_ref::<*mut i8>(__first, 1), __last, __first).__out;
+    let lm1 = __move_3::<i8>(IterOpsClassicAlgPolicy::next_mut::<*mut i8>(__first, 1), __last, __first).__out;
     *lm1 = tmp;
     lm1
 }
@@ -61,13 +61,13 @@ pub unsafe fn __rotate_left(__first: *mut i8, __last: *mut i8) -> *mut i8 {
 pub unsafe fn __rotate_right(__first: *mut i8, __last: *mut i8) -> *mut i8 {
     let lm1 = IterOpsClassicAlgPolicy::prev::<*mut i8>(__last, 1);
     let tmp = *IterOpsClassicAlgPolicy::__iter_move::<i8>(lm1);
-    let fp1 = __move_backward_ptr_2::<i8>(__first, lm1, __last).__out;
+    let fp1 = __move_backward_2::<i8>(__first, lm1, __last).__out;
     *__first = tmp;
     fp1
 }
 
 #[inline]
-pub unsafe fn transform_i8_ptr(
+pub unsafe fn transform(
     mut __first: *mut i8,
     __last: *mut i8,
     mut __result: *mut i8,
@@ -82,7 +82,7 @@ pub unsafe fn transform_i8_ptr(
 }
 
 #[inline]
-pub unsafe fn transform_i8_ptr___wrap_iter(
+pub unsafe fn transform_wrap_iter(
     mut __first: __wrap_iter<*mut i8>,
     __last: __wrap_iter<*mut i8>,
     mut __result: *mut i8,
@@ -90,7 +90,7 @@ pub unsafe fn transform_i8_ptr___wrap_iter(
 ) -> *mut i8 {
     while !eq_wrap_iter::<i8>(__first, __last) {
         *__result = rt::known(__op)(*__first.deref());
-        __wrap_iter::<*mut i8>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut i8>::inc(&raw mut __first);
         __result = __result.add(1);
     }
     __result
@@ -107,7 +107,7 @@ pub unsafe fn __upper_bound(
     let mut len = IterOpsClassicAlgPolicy::distance::<*const u32>(__first, __last);
     while len != 0 {
         let half_len = __half_positive(len);
-        let mut mid = IterOpsClassicAlgPolicy::next_ref::<*const u32>(__first, half_len);
+        let mut mid = IterOpsClassicAlgPolicy::next_mut::<*const u32>(__first, half_len);
         if __invoke_u32(*__comp, *__value, *__invoke_identity::<*const u32>(*__proj, mid)) {
             len = half_len;
         } else {

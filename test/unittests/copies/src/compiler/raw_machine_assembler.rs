@@ -4,7 +4,7 @@
 //
 // From src/compiler/raw-machine-assembler.h
 
-use crate::lib::initializer_list::InitializerListMachineType;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::optional;
 use crate::lib::utility::pair;
 use crate::src::codegen::machine_type::MachineType;
@@ -21,7 +21,12 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, InitializerListMachineType::new())
+        Self::call_c_function_with_args(
+            this,
+            function,
+            return_type,
+            initializer_list::<pair<MachineType, *mut Node>>::new(),
+        )
     }
 
     #[inline]
@@ -30,6 +35,8 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
         cargs_4: pair<MachineType, *mut Node>,
         cargs_5: pair<MachineType, *mut Node>,
         cargs_6: pair<MachineType, *mut Node>,
@@ -47,21 +54,15 @@ impl RawMachineAssembler {
         cargs_18: pair<MachineType, *mut Node>,
         cargs_19: pair<MachineType, *mut Node>,
         cargs_20: pair<MachineType, *mut Node>,
-        cargs_21: pair<MachineType, *mut Node>,
-        cargs_22: pair<MachineType, *mut Node>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    cargs, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11, cargs_12,
-                    cargs_13, cargs_14, cargs_15, cargs_16, cargs_17, cargs_18, cargs_19, cargs_20, cargs_21, cargs_22,
-                ] as *const [pair<MachineType, *mut Node>; 20]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 20,
-            },
+            initializer_list::of(&[
+                cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11,
+                cargs_12, cargs_13, cargs_14, cargs_15, cargs_16, cargs_17, cargs_18, cargs_19, cargs_20,
+            ]),
         )
     }
 
@@ -71,6 +72,8 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
         cargs_4: pair<MachineType, *mut Node>,
         cargs_5: pair<MachineType, *mut Node>,
         cargs_6: pair<MachineType, *mut Node>,
@@ -79,20 +82,14 @@ impl RawMachineAssembler {
         cargs_9: pair<MachineType, *mut Node>,
         cargs_10: pair<MachineType, *mut Node>,
         cargs_11: pair<MachineType, *mut Node>,
-        cargs_12: pair<MachineType, *mut Node>,
-        cargs_13: pair<MachineType, *mut Node>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    cargs, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11, cargs_12, cargs_13,
-                ] as *const [pair<MachineType, *mut Node>; 11]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 11,
-            },
+            initializer_list::of(&[
+                cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11,
+            ]),
         )
     }
 
@@ -102,6 +99,8 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
         cargs_4: pair<MachineType, *mut Node>,
         cargs_5: pair<MachineType, *mut Node>,
         cargs_6: pair<MachineType, *mut Node>,
@@ -109,19 +108,14 @@ impl RawMachineAssembler {
         cargs_8: pair<MachineType, *mut Node>,
         cargs_9: pair<MachineType, *mut Node>,
         cargs_10: pair<MachineType, *mut Node>,
-        cargs_11: pair<MachineType, *mut Node>,
-        cargs_12: pair<MachineType, *mut Node>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[cargs, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11, cargs_12]
-                    as *const [pair<MachineType, *mut Node>; 10]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10,
+            ]),
         )
     }
 
@@ -131,25 +125,20 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
         cargs_4: pair<MachineType, *mut Node>,
         cargs_5: pair<MachineType, *mut Node>,
         cargs_6: pair<MachineType, *mut Node>,
         cargs_7: pair<MachineType, *mut Node>,
         cargs_8: pair<MachineType, *mut Node>,
         cargs_9: pair<MachineType, *mut Node>,
-        cargs_10: pair<MachineType, *mut Node>,
-        cargs_11: pair<MachineType, *mut Node>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[cargs, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10, cargs_11]
-                    as *const [pair<MachineType, *mut Node>; 9]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 9,
-            },
+            initializer_list::of(&[cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9]),
         )
     }
 
@@ -159,24 +148,19 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
         cargs_4: pair<MachineType, *mut Node>,
         cargs_5: pair<MachineType, *mut Node>,
         cargs_6: pair<MachineType, *mut Node>,
         cargs_7: pair<MachineType, *mut Node>,
         cargs_8: pair<MachineType, *mut Node>,
-        cargs_9: pair<MachineType, *mut Node>,
-        cargs_10: pair<MachineType, *mut Node>,
     ) -> *mut Node {
         Self::call_c_function_with_args(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[cargs, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8, cargs_9, cargs_10]
-                    as *const [pair<MachineType, *mut Node>; 8]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 8,
-            },
+            initializer_list::of(&[cargs, cargs_2, cargs_3, cargs_4, cargs_5, cargs_6, cargs_7, cargs_8]),
         )
     }
 
@@ -186,19 +170,10 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
-        cargs_5: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
+        cargs_3: pair<MachineType, *mut Node>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
-            function,
-            return_type,
-            InitializerListMachineType {
-                __begin: &[cargs, cargs_4, cargs_5] as *const [pair<MachineType, *mut Node>; 3]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 3,
-            },
-        )
+        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs, cargs_2, cargs_3]))
     }
 
     #[inline]
@@ -207,18 +182,9 @@ impl RawMachineAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
-        cargs_4: pair<MachineType, *mut Node>,
+        cargs_2: pair<MachineType, *mut Node>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
-            function,
-            return_type,
-            InitializerListMachineType {
-                __begin: &[cargs, cargs_4] as *const [pair<MachineType, *mut Node>; 2]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 2,
-            },
-        )
+        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs, cargs_2]))
     }
 
     #[inline]
@@ -228,15 +194,7 @@ impl RawMachineAssembler {
         return_type: optional<MachineType>,
         cargs: pair<MachineType, *mut Node>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(
-            this,
-            function,
-            return_type,
-            InitializerListMachineType {
-                __begin: &[cargs] as *const [pair<MachineType, *mut Node>; 1] as *const pair<MachineType, *mut Node>,
-                __size: 1,
-            },
-        )
+        Self::call_c_function_with_args(this, function, return_type, initializer_list::of(&[cargs]))
     }
 
     #[inline]

@@ -1,8 +1,15 @@
+#[cfg(feature = "unittests")]
 pub mod bytecode_verifier_unittest;
+#[cfg(feature = "unittests")]
 pub mod code_cache_unittest;
+#[cfg(feature = "unittests")]
 pub mod libcxx_hardening_unittest;
 pub mod pointer_table_unittest;
+#[cfg(feature = "unittests")]
 pub mod sandbox_crash_filter_unittest;
+#[cfg(feature = "unittests")]
 pub mod sandbox_unittest;
+#[cfg(feature = "unittests")]
 pub mod sandbox_violation_unittest;
+#[cfg(feature = "unittests")]
 pub mod segmented_table_unittest;

@@ -4,9 +4,9 @@
 //
 // From src/codegen/bailout-reason.cc, src/codegen/bailout-reason.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::v8_fatal;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::base::logging::cmp_lt_impl_lhs_bailout_reason;
 
 #[repr(u8)]
@@ -31,8 +31,8 @@ pub enum BailoutReason {
 impl BailoutReason {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn bailout_reason(number: u8) -> Self {
-        if !matches!(number, 0..=13) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LastErrorMessage as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -139,8 +139,8 @@ pub enum AbortReason {
 impl AbortReason {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn abort_reason(number: u8) -> Self {
-        if !matches!(number, 0..=91) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::LastErrorMessage as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -185,14 +185,11 @@ pub unsafe fn is_terminal_bailout_reason_for_turbofan(reason: BailoutReason) -> 
 }
 
 #[inline]
-pub unsafe fn print_abort_reason(os: *mut basic_ostream, reason: AbortReason) -> *mut basic_ostream {
+pub unsafe fn print_abort_reason(os: *mut ostream, reason: AbortReason) -> *mut ostream {
     print_str(os, get_abort_reason(reason))
 }
 
-impl PrintOpcode<AbortReason> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, reason: AbortReason) -> Self { print_abort_reason(os, reason) }
-}
+rt::forward!(*mut ostream as PrintOpcode<AbortReason>: print_opcode(os: Self, reason: AbortReason) -> Self = print_abort_reason);
 
 pub unsafe fn get_bailout_reason(reason: BailoutReason) -> *const i8 {
     // Currently, the BailoutReason is read from the SharedFunctionInfo object

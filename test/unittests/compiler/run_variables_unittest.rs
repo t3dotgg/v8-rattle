@@ -18,8 +18,8 @@ use crate::lib::memory::{
     UniquePtrRunVariablesTestStackStoreVariablesTest, allocator, make_unique,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::{basic_string_view, eq};
+use crate::lib::string::string;
+use crate::lib::string_view::{eq, string_view};
 use crate::src::api::api::Utils;
 use crate::src::base::strings::sn_print_f;
 use crate::src::execution::isolate;
@@ -28,15 +28,12 @@ use crate::src::objects::objects::Object;
 use crate::src::utils::utils::print_f;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -53,206 +50,69 @@ pub unsafe fn compile_run(isolate: *mut Isolate, source: *const i8) -> Local<Val
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestCase {
-    pub code: basic_string_view<i8, CharTraitsI8>,
-    pub expected_truthy: basic_string_view<i8, CharTraitsI8>,
-    pub expected_falsy: basic_string_view<i8, CharTraitsI8>,
+    pub code: string_view,
+    pub expected_truthy: string_view,
+    pub expected_falsy: string_view,
 }
 
-pub static THROWS: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"throws".as_ptr(),
-        __size: 6,
-        _of: std::marker::PhantomData,
-    });
+pub static THROWS: rt::Const<string_view> = rt::Const::new(string_view::of(c"throws"));
 
 pub static LOAD_TESTS: rt::Const<array<TestCase, 11>> = rt::Const::new(array::<TestCase, 11> {
     __elems: [
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = a; r = x".as_ptr(),
-                __size: 16,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = (r = x)".as_ptr(),
-                __size: 15,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"undefined".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"undefined".as_ptr(),
-                __size: 9,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = (r = x)"),
+            expected_truthy: string_view::of(c"undefined"),
+            expected_falsy: string_view::of(c"undefined"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = (a?1:2); r = x".as_ptr(),
-                __size: 22,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"1".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"2".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = (a?1:2); r = x"),
+            expected_truthy: string_view::of(c"1"),
+            expected_falsy: string_view::of(c"2"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"const x = a; r = x".as_ptr(),
-                __size: 18,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"const x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"const x = (a?3:4); r = x".as_ptr(),
-                __size: 24,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"3".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"4".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"const x = (a?3:4); r = x"),
+            expected_truthy: string_view::of(c"3"),
+            expected_falsy: string_view::of(c"4"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; const x = a; r = x".as_ptr(),
-                __size: 32,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; const x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; const x = (r = x)".as_ptr(),
-                __size: 31,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"throws".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"throws".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; const x = (r = x)"),
+            expected_truthy: string_view::of(c"throws"),
+            expected_falsy: string_view::of(c"throws"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; const x = (a?5:6); r = x".as_ptr(),
-                __size: 38,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"5".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"6".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; const x = (a?5:6); r = x"),
+            expected_truthy: string_view::of(c"5"),
+            expected_falsy: string_view::of(c"6"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = a; r = x".as_ptr(),
-                __size: 30,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = (r = x)".as_ptr(),
-                __size: 29,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"throws".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"throws".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = (r = x)"),
+            expected_truthy: string_view::of(c"throws"),
+            expected_falsy: string_view::of(c"throws"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = (a?7:8); r = x".as_ptr(),
-                __size: 36,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"7".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"8".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = (a?7:8); r = x"),
+            expected_truthy: string_view::of(c"7"),
+            expected_falsy: string_view::of(c"8"),
         },
     ],
 });
@@ -260,125 +120,53 @@ pub static LOAD_TESTS: rt::Const<array<TestCase, 11>> = rt::Const::new(array::<T
 pub static STORE_TESTS: rt::Const<array<TestCase, 6>> = rt::Const::new(array::<TestCase, 6> {
     __elems: [
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = 1; x = a; r = x".as_ptr(),
-                __size: 23,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = 1; x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = (a?(x=4,2):3); r = x".as_ptr(),
-                __size: 28,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"2".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"3".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = (a?(x=4,2):3); r = x"),
+            expected_truthy: string_view::of(c"2"),
+            expected_falsy: string_view::of(c"3"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"var x = (a?4:5); x = a; r = x".as_ptr(),
-                __size: 29,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"var x = (a?4:5); x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = 1; x = a; r = x".as_ptr(),
-                __size: 37,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = 1; x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = (a?(x=4,2):3); r = x".as_ptr(),
-                __size: 42,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"throws".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"3".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = (a?(x=4,2):3); r = x"),
+            expected_truthy: string_view::of(c"throws"),
+            expected_falsy: string_view::of(c"3"),
         },
         TestCase {
-            code: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"'use strict'; let x = (a?4:5); x = a; r = x".as_ptr(),
-                __size: 43,
-                _of: std::marker::PhantomData,
-            },
-            expected_truthy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"123".as_ptr(),
-                __size: 3,
-                _of: std::marker::PhantomData,
-            },
-            expected_falsy: basic_string_view::<i8, CharTraitsI8> {
-                __data: c"0".as_ptr(),
-                __size: 1,
-                _of: std::marker::PhantomData,
-            },
+            code: string_view::of(c"'use strict'; let x = (a?4:5); x = a; r = x"),
+            expected_truthy: string_view::of(c"123"),
+            expected_falsy: string_view::of(c"0"),
         },
     ],
 });
 
 pub unsafe fn run_variable_tests(
     isolate: *mut isolate::Isolate,
-    source_format: basic_string_view<i8, CharTraitsI8>,
+    source_format: string_view,
     test_cases: span<TestCase, *const TestCase>,
 ) {
     for i in 0..test_cases.size() {
         let test_case = test_cases.index(i);
         rt::local!(buffer, array<i8, 512>);
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 512>, 512>(buffer),
+            <span<i8>>::from_array_mut::<array<i8, 512>, 512>(buffer),
             source_format.data(),
             rt::va!((*test_case).code.data()),
         );
-        print_f(c"#%zu: %s\n".as_ptr(), rt::va!(i, array::<i8, 512>::data(buffer)));
-        rt::local!(tester = FunctionTester::construct(isolate, array::<i8, 512>::data(buffer), 0));
+        print_f(c"#%zu: %s\n".as_ptr(), rt::va!(i, array::<i8, 512>::data_mut(buffer)));
+        rt::local!(tester = FunctionTester::construct(isolate, array::<i8, 512>::data_mut(buffer), 0));
         // Check function with non-falsey parameter.
         if !eq((*test_case).expected_truthy, *THROWS.p()) {
             let expected_result = Utils::open_direct_handle_data(Local::<Value>::deref(&compile_run(
@@ -423,14 +211,16 @@ pub unsafe fn run_variable_tests(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTestStackLoadVariablesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunVariablesTestStackLoadVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        run_variable_tests(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *TEST_BODY_SOURCE.p(), span::<TestCase, *const TestCase>::from_array_arr::<11>(LOAD_TESTS.p()));
+        run_variable_tests(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            *TEST_BODY_SOURCE.p(),
+            span::<TestCase, *const TestCase>::from_array::<11>(LOAD_TESTS.p()),
+        );
     }
 }
 
@@ -438,78 +228,23 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunVariablesTestStackLoadVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StackLoadVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    97,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                97,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                97,
-            ),
-            UniquePtrRunVariablesTestStackLoadVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunVariablesTestStackLoadVariablesTest>>(TestFactoryImplVtable::<RunVariablesTestStackLoadVariablesTest>::new_run_variables_test_stack_load_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackLoadVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 97)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 97), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 97), UniquePtrRunVariablesTestStackLoadVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunVariablesTestStackLoadVariablesTest>, UniquePtrRunVariablesTestStackLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestStackLoadVariablesTest>::new_run_variables_test_stack_load_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static TEST_BODY_SOURCE: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: c"(function(a,r) { %s; return r; })".as_ptr(),
-        __size: 33,
-        _of: std::marker::PhantomData,
-    });
+pub static TEST_BODY_SOURCE: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"(function(a,r) { %s; return r; })"));
 
 impl RunVariablesTestStackLoadVariablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -545,14 +280,16 @@ pub static RUN_VARIABLES_TEST_STACK_LOAD_VARIABLES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTestContextLoadVariablesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunVariablesTestContextLoadVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        run_variable_tests(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE.p(), span::<TestCase, *const TestCase>::from_array_arr::<11>(LOAD_TESTS.p()));
+        run_variable_tests(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
+            span::<TestCase, *const TestCase>::from_array::<11>(LOAD_TESTS.p()),
+        );
     }
 }
 
@@ -560,79 +297,23 @@ pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_run_variables_test_context_load_variables_test_test_info() {
     *RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunVariablesTestContextLoadVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ContextLoadVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    102,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                102,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                102,
-            ),
-            UniquePtrRunVariablesTestContextLoadVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunVariablesTestContextLoadVariablesTest>>(TestFactoryImplVtable::<RunVariablesTestContextLoadVariablesTest>::new_run_variables_test_context_load_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextLoadVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 102), UniquePtrRunVariablesTestContextLoadVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunVariablesTestContextLoadVariablesTest>, UniquePtrRunVariablesTestContextLoadVariablesTest>(TestFactoryImpl::<RunVariablesTestContextLoadVariablesTest>::new_run_variables_test_context_load_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<
-    basic_string_view<i8, CharTraitsI8>,
-> = rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-    __data: c"(function(a,r) { %s; function f() {x} return r; })".as_ptr(),
-    __size: 50,
-    _of: std::marker::PhantomData,
-});
+pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"(function(a,r) { %s; function f() {x} return r; })"));
 
 impl RunVariablesTestContextLoadVariablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -668,14 +349,16 @@ pub static RUN_VARIABLES_TEST_CONTEXT_LOAD_VARIABLES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTestStackStoreVariablesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunVariablesTestStackStoreVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        run_variable_tests(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(), span::<TestCase, *const TestCase>::from_array_arr::<6>(STORE_TESTS.p()));
+        run_variable_tests(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
+            span::<TestCase, *const TestCase>::from_array::<6>(STORE_TESTS.p()),
+        );
     }
 }
 
@@ -683,79 +366,23 @@ pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_run_variables_test_stack_store_variables_test_test_info() {
     *RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunVariablesTestStackStoreVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StackStoreVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    108,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                108,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                108,
-            ),
-            UniquePtrRunVariablesTestStackStoreVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunVariablesTestStackStoreVariablesTest>>(TestFactoryImplVtable::<RunVariablesTestStackStoreVariablesTest>::new_run_variables_test_stack_store_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStoreVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 108), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 108), UniquePtrRunVariablesTestStackStoreVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunVariablesTestStackStoreVariablesTest>, UniquePtrRunVariablesTestStackStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestStackStoreVariablesTest>::new_run_variables_test_stack_store_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<
-    basic_string_view<i8, CharTraitsI8>,
-> = rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-    __data: c"(function(a,r) { %s; return r; })".as_ptr(),
-    __size: 33,
-    _of: std::marker::PhantomData,
-});
+pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"(function(a,r) { %s; return r; })"));
 
 impl RunVariablesTestStackStoreVariablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -791,14 +418,16 @@ pub static RUN_VARIABLES_TEST_STACK_STORE_VARIABLES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTestContextStoreVariablesTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunVariablesTestContextStoreVariablesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        run_variable_tests(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(), span::<TestCase, *const TestCase>::from_array_arr::<6>(STORE_TESTS.p()));
+        run_variable_tests(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE.p(),
+            span::<TestCase, *const TestCase>::from_array::<6>(STORE_TESTS.p()),
+        );
     }
 }
 
@@ -806,79 +435,23 @@ pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_variables_test_context_store_variables_test_test_info() {
     *RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunVariablesTestContextStoreVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ContextStoreVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    113,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                113,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                113,
-            ),
-            UniquePtrRunVariablesTestContextStoreVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunVariablesTestContextStoreVariablesTest>>(TestFactoryImplVtable::<RunVariablesTestContextStoreVariablesTest>::new_run_variables_test_context_store_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContextStoreVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 113), UniquePtrRunVariablesTestContextStoreVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunVariablesTestContextStoreVariablesTest>, UniquePtrRunVariablesTestContextStoreVariablesTest>(TestFactoryImpl::<RunVariablesTestContextStoreVariablesTest>::new_run_variables_test_context_store_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
-pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<
-    basic_string_view<i8, CharTraitsI8>,
-> = rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-    __data: c"(function(a,r) { %s; function f() {x} return r; })".as_ptr(),
-    __size: 50,
-    _of: std::marker::PhantomData,
-});
+pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_TEST_BODY_SOURCE: rt::Const<string_view> =
+    rt::Const::new(string_view::of(c"(function(a,r) { %s; function f() {x} return r; })"));
 
 impl RunVariablesTestContextStoreVariablesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 
@@ -914,23 +487,20 @@ pub static RUN_VARIABLES_TEST_CONTEXT_STORE_VARIABLES_TEST_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunVariablesTestSelfReferenceVariableTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl RunVariablesTestSelfReferenceVariableTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(t = FunctionTester::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), c"(function self() { return self; })".as_ptr(), 0));
-        FunctionTester::check_call(t, DirectHandle::<Object>::from_handle_js_function((*t).function));
-        compile_run(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            c"var self = 'not a function'".as_ptr(),
+        rt::local!(
+            t = FunctionTester::construct(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                c"(function self() { return self; })".as_ptr(),
+                0
+            )
         );
+        FunctionTester::check_call(t, DirectHandle::<Object>::from_handle_js_function((*t).function));
+        compile_run(TestWithIsolate::isolate(this as *const TestWithIsolate), c"var self = 'not a function'".as_ptr());
         FunctionTester::check_call(t, DirectHandle::<Object>::from_handle_js_function((*t).function));
     }
 }
@@ -939,71 +509,20 @@ pub static RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_run_variables_test_self_reference_variable_test_test_info() {
     *RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRunVariablesTestSelfReferenceVariableTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SelfReferenceVariable".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    119,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                119,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(),
-                119,
-            ),
-            UniquePtrRunVariablesTestSelfReferenceVariableTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<RunVariablesTestSelfReferenceVariableTest>>(TestFactoryImplVtable::<RunVariablesTestSelfReferenceVariableTest>::new_run_variables_test_self_reference_variable_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"RunVariablesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SelfReferenceVariable".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 119), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-variables-unittest.cc".as_ptr(), 119), UniquePtrRunVariablesTestSelfReferenceVariableTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<RunVariablesTestSelfReferenceVariableTest>, UniquePtrRunVariablesTestSelfReferenceVariableTest>(TestFactoryImpl::<RunVariablesTestSelfReferenceVariableTest>::new_run_variables_test_self_reference_variable_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl RunVariablesTestSelfReferenceVariableTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(RUN_VARIABLES_TEST_SELF_REFERENCE_VARIABLE_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

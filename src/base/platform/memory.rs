@@ -5,13 +5,16 @@
 // From src/base/platform/memory.h
 
 use crate::imports;
-use crate::src::base::logging::{cmp_ne_impl_i32_usize, v8_fatal};
+use crate::src::base::logging::v8_fatal;
 #[cfg(feature = "v8")]
 use crate::imports::posix_memalign;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::logging::cmp_ne_impl_i32_usize;
 
 #[inline]
 pub unsafe fn malloc(size: usize) -> *mut rt::c_void { rt::malloc(size) }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn realloc(memory: *mut rt::c_void, size: usize) -> *mut rt::c_void {
     // The result of realloc with zero size is implementation dependent.
@@ -57,3 +60,9 @@ pub struct AllocationResult<Pointer> {
     pub ptr: Pointer,
     pub count: usize,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/base/platform/memory.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

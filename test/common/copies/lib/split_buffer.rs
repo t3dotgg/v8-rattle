@@ -12,18 +12,14 @@
 use crate::include::v8_context::Context;
 use crate::include::v8_inspector::V8URLBreakpoint;
 use crate::include::v8_persistent_handle::Global;
-use crate::lib::algorithm::move_ptr;
 use crate::lib::filesystem::path;
-use crate::lib::iterator::{distance, move_iterator};
-use crate::lib::memory::{AllocatorTraitsStringBasicString, UniquePtrSetupGlobalTask, allocator};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionStringAllocator, SplitBufferConstructTransactionTestSuite,
-    SplitBufferSizeLayoutPath, SplitBufferSizeLayoutStringAllocator, SplitBufferSizeLayoutTestSuite,
-    SplitBufferWasmValue, __split_buffer,
+    SplitBufferConstructTransactionTestSuite, SplitBufferWasmValue, __split_buffer, __split_buffer_size_layout,
 };
-use crate::lib::string::basic_string;
-use crate::lib::variant::VariantPrintSymbol;
-use crate::test_::common::copies::lib::memory::__uninitialized_allocator_relocate;
+use crate::lib::utility::pair;
+use crate::src::wasm::wasm_value::WasmValue;
+use crate::test_::inspector::isolate_data::SetupGlobalTask;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Environment, TestEventListener, TestInfo, TestProperty, TestSuite,
@@ -33,34 +29,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::src::gtest_internal::TraceInfo;
 use crate::tools::wasm::module_inspector::InstructionStatisticsEntry;
 
-impl SplitBufferSizeLayoutPath {
-    /// Relocates the objects in the range `[__first, __first + __n)` to the front of the buffer, then
-    /// swaps `__first`, `__n`, and `__capacity` with `__begin_`, `__size_`, and `__capacity_`,
-    /// respectively.
-    ///
-    /// Precondition: `__front_spare() == __n`.
-    /// Exceptions: This function has a strong exception guarantee.
-    #[inline]
-    pub unsafe fn __relocate_path(this: *mut Self, __first: *mut *mut path, __n: *mut usize, __capacity: *mut usize) {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate(
-            &raw mut (*this).__front_cap as *mut allocator<path>,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-}
-
 impl rt::Destroy for SplitBufferConstructTransactionTestSuite {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionTestSuite) {
-        SplitBufferConstructTransactionTestSuite::destroy::<SplitBufferSizeLayoutTestSuite>(this)
+        SplitBufferConstructTransactionTestSuite::destroy::<
+            __split_buffer_size_layout<__split_buffer<*mut TestSuite>, *mut TestSuite>,
+        >(this)
     }
 }
 
@@ -146,7 +120,6 @@ impl rt::Destroy for SplitBufferConstructTransactionTestSuite {
 ///      void __reset();
 ///      void __copy_without_alloc(__layout const&);
 ///    };
-///
 impl rt::Destroy for __split_buffer<*const ExpectationBase> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<*const ExpectationBase>) {
@@ -159,23 +132,23 @@ impl rt::Destroy for __split_buffer<path> {
     unsafe fn destroy(this: *mut __split_buffer<path>) { __split_buffer::<path>::destroy_2::<()>(this) }
 }
 
+impl rt::Destroy for __split_buffer<pair<WasmValue, WasmValue>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<pair<WasmValue, WasmValue>>) {
+        __split_buffer::<pair<WasmValue, WasmValue>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for __split_buffer<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>>) {
+        __split_buffer::<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>>::destroy_2::<()>(this)
+    }
+}
+
 impl rt::Destroy for SplitBufferWasmValue {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferWasmValue) { SplitBufferWasmValue::destroy(this) }
-}
-
-impl rt::Destroy for __split_buffer<UniquePtrSetupGlobalTask> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<UniquePtrSetupGlobalTask>) {
-        __split_buffer::<UniquePtrSetupGlobalTask>::destroy_2::<()>(this)
-    }
-}
-
-impl rt::Destroy for __split_buffer<VariantPrintSymbol> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VariantPrintSymbol>) {
-        __split_buffer::<VariantPrintSymbol>::destroy(this)
-    }
 }
 
 impl rt::Destroy for __split_buffer<*mut Environment> {
@@ -246,107 +219,4 @@ impl rt::Destroy for __split_buffer<InstructionStatisticsEntry> {
 impl rt::Destroy for __split_buffer<V8URLBreakpoint> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<V8URLBreakpoint>) { __split_buffer::<V8URLBreakpoint>::destroy(this) }
-}
-
-impl __split_buffer<basic_string<i8>> {
-    #[inline]
-    pub unsafe fn __construct_at_end_ptr_string_2(
-        this: *mut Self,
-        __first: move_iterator<*mut basic_string<i8>>,
-        __last: move_iterator<*mut basic_string<i8>>,
-    ) {
-        Self::__construct_at_end_with_size_string_ptr_move_iterator_2(
-            this,
-            __first,
-            distance::<move_iterator<*mut basic_string<i8>>>(__first, __last) as usize,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __construct_at_end_with_size_string_ptr_move_iterator_2(
-        this: *mut Self,
-        mut __first: move_iterator<*mut basic_string<i8>>,
-        __n: usize,
-    ) {
-        rt::scoped!(
-            SplitBufferConstructTransactionStringAllocator,
-            tx = SplitBufferConstructTransactionStringAllocator::new(
-                this,
-                SplitBufferSizeLayoutStringAllocator::end(this as *mut SplitBufferSizeLayoutStringAllocator),
-                __n
-            )
-        );
-        while tx.__pos != tx.__end {
-            AllocatorTraitsStringBasicString::construct_string_string::<*mut basic_string<i8>>(
-                *SplitBufferSizeLayoutStringAllocator::__get_allocator(
-                    this as *mut SplitBufferSizeLayoutStringAllocator,
-                ),
-                tx.__pos,
-                move_iterator::<*mut basic_string<i8>>::deref(&raw const __first),
-            );
-            tx.__pos = tx.__pos.add(1);
-            move_iterator::<*mut basic_string<i8>>::inc(&raw mut __first);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_string_2(this: *mut Self, __args: *mut basic_string<i8>) {
-        let mut end = SplitBufferSizeLayoutStringAllocator::end(this as *mut SplitBufferSizeLayoutStringAllocator);
-        if SplitBufferSizeLayoutStringAllocator::__back_spare(this as *const SplitBufferSizeLayoutStringAllocator) == 0
-        {
-            if SplitBufferSizeLayoutStringAllocator::__front_spare(this as *const SplitBufferSizeLayoutStringAllocator)
-                > 0
-            {
-                let mut d = SplitBufferSizeLayoutStringAllocator::__front_spare(
-                    this as *const SplitBufferSizeLayoutStringAllocator,
-                ) as isize;
-                d = d.wrapping_add(1) / 2;
-                end = move_ptr::<basic_string<i8>>(
-                    SplitBufferSizeLayoutStringAllocator::begin(this as *mut SplitBufferSizeLayoutStringAllocator),
-                    end,
-                    SplitBufferSizeLayoutStringAllocator::begin(this as *mut SplitBufferSizeLayoutStringAllocator)
-                        .offset(d.wrapping_neg()),
-                );
-                SplitBufferSizeLayoutStringAllocator::__set_valid_range(
-                    this as *mut SplitBufferSizeLayoutStringAllocator,
-                    SplitBufferSizeLayoutStringAllocator::begin(this as *mut SplitBufferSizeLayoutStringAllocator)
-                        .offset(d.wrapping_neg()),
-                    end,
-                );
-            } else {
-                let c: usize = 2usize
-                    .wrapping_mul(SplitBufferSizeLayoutStringAllocator::capacity(
-                        this as *const SplitBufferSizeLayoutStringAllocator,
-                    ))
-                    .max(1);
-                rt::object!(
-                    t = Self::construct(
-                        c,
-                        c / 4,
-                        *SplitBufferSizeLayoutStringAllocator::__get_allocator(
-                            this as *mut SplitBufferSizeLayoutStringAllocator
-                        )
-                    )
-                );
-                Self::__construct_at_end_ptr_string_2(
-                    t,
-                    move_iterator::<*mut basic_string<i8>>::new(SplitBufferSizeLayoutStringAllocator::begin(
-                        this as *mut SplitBufferSizeLayoutStringAllocator,
-                    )),
-                    move_iterator::<*mut basic_string<i8>>::new(end),
-                );
-                SplitBufferSizeLayoutStringAllocator::__swap_without_allocator(
-                    this as *mut SplitBufferSizeLayoutStringAllocator,
-                    t as *mut SplitBufferSizeLayoutStringAllocator,
-                );
-            }
-        }
-        AllocatorTraitsStringBasicString::construct_string_string::<*mut basic_string<i8>>(
-            *SplitBufferSizeLayoutStringAllocator::__get_allocator(this as *mut SplitBufferSizeLayoutStringAllocator),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        SplitBufferSizeLayoutStringAllocator::__set_sentinel(this as *mut SplitBufferSizeLayoutStringAllocator, end);
-    }
 }

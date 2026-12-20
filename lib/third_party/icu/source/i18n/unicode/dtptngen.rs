@@ -20,7 +20,6 @@ use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::udatpg::{UDATPG_FIELD_COUNT, UDATPG_NARROW};
 use crate::opaque::{DateTimeMatcher, DistanceInfo, FormatParser, Hashtable, PatternMap};
 
-/// *
 /// This class provides flexible generation of date format patterns, like "yy-MM-dd".
 /// The user can build up the generator by adding successive patterns. Once that
 /// is done, a query can be made using a "skeleton", which is a pattern which just

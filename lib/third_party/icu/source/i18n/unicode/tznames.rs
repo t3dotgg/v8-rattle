@@ -11,7 +11,6 @@
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 
-/// *
 /// <code>TimeZoneNames</code> is an abstract class representing the time zone display name data model defined
 /// by <a href="http://www.unicode.org/reports/tr35/">UTS#35 Unicode Locale Data Markup Language (LDML)</a>.
 /// The model defines meta zone, which is used for storing a set of display names. A meta zone can be shared

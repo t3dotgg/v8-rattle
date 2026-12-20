@@ -35,7 +35,6 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucal::{
     UCAL_FIELD_COUNT, UCalendarDateFields, UCalendarDaysOfWeek, UCalendarWallTimeOption, UCalendarWeekdayType,
 };
 
-/// *
 /// `Calendar` is an abstract base class for converting between
 /// a `UDate` object and a set of integer fields such as
 /// `YEAR`, `MONTH`, `DAY`, `HOUR`, and so on.
@@ -169,22 +168,17 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucal::{
 #[derive(Clone, Copy)]
 pub struct Calendar {
     pub base: UObject,
-    /// *
     /// The time fields containing values into which the millis is computed.
     /// @stable ICU 2.0
     pub f_fields: [i32; UCAL_FIELD_COUNT as usize],
-    /// *
     /// Pseudo-time-stamps which specify when each field was set. There
     /// are two special values, UNSET and INTERNALLY_SET. Values from
     /// MINIMUM_USER_SET to STAMP_MAX are legal user set values.
     pub f_stamp: [i8; UCAL_FIELD_COUNT as usize],
-    /// *
     /// The next available value for fStamp[]
     pub f_next_stamp: i8,
-    /// *
     /// The current time set for the calendar.
     pub f_time: f64,
-    /// *
     /// Time zone affects the time calculation done by Calendar. Calendar subclasses use
     /// the time zone data to produce the local time. Always set; never nullptr.
     pub f_zone: *mut TimeZone,
@@ -193,22 +187,18 @@ pub struct Calendar {
     pub f_minimal_days_in_first_week: u8,
     pub f_weekend_onset_millis: i32,
     pub f_weekend_cease_millis: i32,
-    /// *
     /// The Gregorian year, as computed by computeGregorianFields() and
     /// returned by getGregorianYear().
     /// @see #computeGregorianFields
     pub f_gregorian_year: i32,
-    /// *
     /// The Gregorian month, as computed by computeGregorianFields() and
     /// returned by getGregorianMonth().
     /// @see #computeGregorianFields
     pub f_gregorian_month: i8,
-    /// *
     /// The Gregorian day of the month, as computed by
     /// computeGregorianFields() and returned by getGregorianDayOfMonth().
     /// @see #computeGregorianFields
     pub f_gregorian_day_of_month: i8,
-    /// *
     /// The Gregorian day of the year, as computed by
     /// computeGregorianFields() and returned by getGregorianDayOfYear().
     /// @see #computeGregorianFields
@@ -218,7 +208,6 @@ pub struct Calendar {
 }
 
 impl Calendar {
-    /// *
     /// The flag which indicates if the current time is set in the calendar.
     #[inline(always)]
     pub unsafe fn f_is_time_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 0, 1) != 0 }
@@ -226,7 +215,6 @@ impl Calendar {
     #[inline(always)]
     pub unsafe fn set_f_is_time_set(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 0, 1, value as u8) }
 
-    /// *
     /// True if the fields are in sync with the currently set time of this Calendar.
     /// If false, then the next attempt to get the value of a field will
     /// force a recomputation of all fields from the current value of the time
@@ -242,7 +230,6 @@ impl Calendar {
         rt::bits_set(&raw mut self.bits_152, 1, 1, value as u8)
     }
 
-    /// *
     /// True if all of the fields have been set.  This is initially false, and set to
     /// true by computeFields().
     #[inline(always)]
@@ -253,7 +240,6 @@ impl Calendar {
         rt::bits_set(&raw mut self.bits_152, 2, 1, value as u8)
     }
 
-    /// *
     /// True if all fields have been virtually set, but have not yet been
     /// computed.  This occurs only in setTimeInMillis().  A calendar set
     /// to this state will compute all fields from the time if it becomes
@@ -266,7 +252,6 @@ impl Calendar {
         rt::bits_set(&raw mut self.bits_152, 3, 1, value as u8)
     }
 
-    /// *
     /// @see   #setLenient
     #[inline(always)]
     pub unsafe fn f_lenient(&self) -> bool { rt::bits_get(&raw const self.bits_152, 4, 1) != 0 }
@@ -274,7 +259,6 @@ impl Calendar {
     #[inline(always)]
     pub unsafe fn set_f_lenient(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 4, 1, value as u8) }
 
-    /// *
     /// Option for repeated wall time
     /// @see #setRepeatedWallTimeOption
     /// Somehow MSVC need 3 bits for UCalendarWallTimeOption
@@ -288,7 +272,6 @@ impl Calendar {
         rt::bits_set(&raw mut self.bits_152, 5, 3, value as u8)
     }
 
-    /// *
     /// Option for skipped wall time
     /// @see #setSkippedWallTimeOption
     /// Somehow MSVC need 3 bits for UCalendarWallTimeOption
@@ -302,7 +285,6 @@ impl Calendar {
         rt::bits_set_wide((&raw mut self.bits_153).cast(), 0, 3, value as u64)
     }
 
-    /// *
     /// Both firstDayOfWeek and minimalDaysInFirstWeek are locale-dependent. They are
     /// used to figure out the week count for a specific date for a given locale. These
     /// must be set when a Calendar is constructed. For example, in US locale,
@@ -346,7 +328,6 @@ impl Calendar {
     }
 }
 
-/// *
 /// Field IDs for date and time. Used to specify date/time fields. ERA is calendar
 /// specific. Example ranges given are for illustration only; see specific Calendar
 /// subclasses for actual ranges.
@@ -401,7 +382,6 @@ impl Calendar {
     pub const FIELD_COUNT: EDateFields = UCAL_FIELD_COUNT;
 }
 
-/// *
 /// Useful constant for days of week. Note: Calendar day-of-week is 1-based. Clients
 /// who create locale resources for the field of first-day-of-week should be aware of
 /// this. For instance, in US locale, first-day-of-week is set to 1, i.e., SUNDAY.
@@ -417,7 +397,6 @@ impl Calendar {
     pub const SATURDAY: EDaysOfWeek = 7;
 }
 
-/// *
 /// Limit enums. Not in sync with UCalendarLimitType (refers to internal fields).
 /// @internal
 pub type ELimitType = u32;

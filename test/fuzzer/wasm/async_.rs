@@ -10,13 +10,13 @@ use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::memory::{make_shared_0_2, shared_ptr};
-use crate::src::base::address_region::New;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of_with_size};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::handles::handles::{DirectHandle, New};
+use crate::src::objects::union::JSAny;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_objects::WasmModuleObject;
@@ -36,15 +36,22 @@ pub struct AsyncFuzzerResolver {
 }
 
 impl AsyncFuzzerResolver {
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const AsyncFuzzerResolverVtable)).destroy)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         CompilationResultResolver::destroy(this as *mut CompilationResultResolver);
     }
+}
 
+rt::forward!(AsyncFuzzerResolver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);
+
+impl AsyncFuzzerResolver {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate, done: *mut bool) -> Self {
         let mut this = Self { base: CompilationResultResolver::new(), isolate, done, fuzzing_return_value: -1 };
-        this.base.vptr = &raw const ASYNC_FUZZER_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ASYNC_FUZZER_RESOLVER_VTABLE);
         this
     }
 
@@ -56,7 +63,7 @@ impl AsyncFuzzerResolver {
     }
 
     #[inline]
-    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
         *(*this).done = true;
         // Keep {fuzzing_return_value} at -1; while failed compilation is also
         // somewhat interesting, we get this often enough via mutation, so no need
@@ -92,10 +99,7 @@ pub static ASYNC_FUZZER_RESOLVER_VTABLE: rt::Const<(rt::VTable<AsyncFuzzerResolv
         },
     },));
 
-impl New<*mut Isolate, *mut bool> for AsyncFuzzerResolver {
-    #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate, done: *mut bool) -> Self { AsyncFuzzerResolver::new(isolate, done) }
-}
+rt::forward!(AsyncFuzzerResolver as New<*mut Isolate, *mut bool>: new(isolate: *mut Isolate, done: *mut bool) -> Self = Self::new);
 
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
 pub unsafe fn llvm_fuzzer_initialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
@@ -151,7 +155,7 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<AsyncFuzzerResolver>(resolver),
+            <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<AsyncFuzzerResolver>(resolver),
             {
                 UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                 t_2.live()

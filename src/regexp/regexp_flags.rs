@@ -5,7 +5,7 @@
 // From src/regexp/regexp-flags.h
 
 use crate::lib::optional::optional;
-use crate::src::base::flags::{FlagsPropertyHandlerFlags, bitand_4};
+use crate::src::base::flags::{Flags, bitand_4};
 
 pub type Flag = i32;
 pub mod flag {
@@ -21,39 +21,37 @@ pub mod flag {
 }
 
 #[inline]
-pub unsafe fn is_dot_all(f: FlagsPropertyHandlerFlags) -> bool { bitand_4::<Flag, i32>(f, flag::DOT_ALL).to_i32() != 0 }
+pub unsafe fn is_dot_all(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::DOT_ALL).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn is_global(f: FlagsPropertyHandlerFlags) -> bool { bitand_4::<Flag, i32>(f, flag::GLOBAL).to_i32() != 0 }
+pub unsafe fn is_global(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::GLOBAL).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn is_ignore_case(f: FlagsPropertyHandlerFlags) -> bool {
+pub unsafe fn is_ignore_case(f: Flags<i32, i32, i32>) -> bool {
     bitand_4::<Flag, i32>(f, flag::IGNORE_CASE).to_i32() != 0
 }
 
 #[inline]
-pub unsafe fn is_multiline(f: FlagsPropertyHandlerFlags) -> bool {
-    bitand_4::<Flag, i32>(f, flag::MULTILINE).to_i32() != 0
-}
+pub unsafe fn is_multiline(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::MULTILINE).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn is_sticky(f: FlagsPropertyHandlerFlags) -> bool { bitand_4::<Flag, i32>(f, flag::STICKY).to_i32() != 0 }
+pub unsafe fn is_sticky(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::STICKY).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn is_unicode(f: FlagsPropertyHandlerFlags) -> bool { bitand_4::<Flag, i32>(f, flag::UNICODE).to_i32() != 0 }
+pub unsafe fn is_unicode(f: Flags<i32, i32, i32>) -> bool { bitand_4::<Flag, i32>(f, flag::UNICODE).to_i32() != 0 }
 
 #[inline]
-pub unsafe fn is_unicode_sets(f: FlagsPropertyHandlerFlags) -> bool {
+pub unsafe fn is_unicode_sets(f: Flags<i32, i32, i32>) -> bool {
     bitand_4::<Flag, i32>(f, flag::UNICODE_SETS).to_i32() != 0
 }
 
 #[inline]
-pub unsafe fn is_either_unicode(f: FlagsPropertyHandlerFlags) -> bool { is_unicode(f) || is_unicode_sets(f) }
+pub unsafe fn is_either_unicode(f: Flags<i32, i32, i32>) -> bool { is_unicode(f) || is_unicode_sets(f) }
 
 /// Whether to rewind the index when it initially points into the middle of a
 /// surrogate pair.
 #[inline]
-pub unsafe fn should_optionally_step_back_to_lead_surrogate(f: FlagsPropertyHandlerFlags) -> bool {
+pub unsafe fn should_optionally_step_back_to_lead_surrogate(f: Flags<i32, i32, i32>) -> bool {
     is_either_unicode(f) && (is_global(f) || is_sticky(f))
 }
 

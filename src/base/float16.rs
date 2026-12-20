@@ -4,7 +4,7 @@
 //
 // From src/base/float16.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
 
@@ -42,9 +42,6 @@ impl Float16 {
     pub unsafe fn with_raw_bits(raw_bits: u16) -> Self { Self { bits: raw_bits } }
 }
 
-impl New for Float16 {
-    #[inline(always)]
-    unsafe fn new() -> Self { Float16::new() }
-}
+rt::forward!(Float16 as New: new() -> Self = Self::new);
 
 const _: () = assert!(size_of::<Float16>() == size_of::<u16>());

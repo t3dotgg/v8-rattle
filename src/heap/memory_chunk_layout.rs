@@ -6,7 +6,9 @@
 
 use crate::src::base::build_config::REGULAR_PAGE_SIZE;
 use crate::src::base::macros::round_up_usize;
-use crate::src::common::globals::{AllocationSpace, CODE_ALIGNMENT, DOUBLE_SIZE, is_any_code_space};
+use crate::src::common::globals::{
+    AllocationSpace, CODE_ALIGNMENT, DOUBLE_SIZE, MAX_REGULAR_HEAP_OBJECT_SIZE, is_any_code_space,
+};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instruction_stream::InstructionStream;
 
@@ -40,6 +42,14 @@ impl MemoryChunkLayout {
     #[inline]
     pub unsafe fn allocatable_memory_in_data_page() -> usize {
         let allocatable_memory_in_data_page: usize = 0x3fff0;
+        const {
+            assert!(
+                MAX_REGULAR_HEAP_OBJECT_SIZE as usize
+                    <= REGULAR_PAGE_SIZE as usize
+                        - ((size_of::<MemoryChunk>() + (DOUBLE_SIZE as usize).wrapping_sub(1))
+                            & -(DOUBLE_SIZE as isize) as usize)
+            )
+        };
         allocatable_memory_in_data_page
     }
 

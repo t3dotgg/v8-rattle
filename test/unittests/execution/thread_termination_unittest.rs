@@ -27,10 +27,9 @@
 //
 // From test/unittests/execution/thread-termination-unittest.cc
 
-use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher, make_garbage_collected,
-};
+use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
 use crate::include::cppgc::garbage_collected::GarbageCollected;
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_context::{Context, ContextScope, ExtensionConfiguration};
 use crate::include::v8_cppgc::CppHeap;
@@ -80,7 +79,7 @@ use crate::lib::memory::{
     UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest,
     UniquePtrThreadTerminationTestTerminationInInnerTryCallTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::api::api::{Utils, validate_callback_info_value};
 use crate::src::base::logging::{check, check_eq, check_gt, unreachable};
 use crate::src::base::platform::platform::{OS, Thread, ThreadOptions};
@@ -97,12 +96,9 @@ use crate::src::flags::flags::{FlagValue, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::objects;
-use crate::src::objects::string::New;
 use crate::test_::unittests::api::api_test_utils::compile_run_context;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_thread_termination_test;
-use crate::test_::unittests::test_utils::{
-    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters, WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::testing::gmock_support::{IsStringMatcherP, is_string};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
@@ -114,7 +110,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -134,7 +130,7 @@ impl TerminatorThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut isolate::Isolate) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"TerminatorThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const TERMINATOR_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TERMINATOR_THREAD_VTABLE);
         (*this).isolate = isolate as *mut Isolate;
     }
 
@@ -242,27 +238,19 @@ pub unsafe fn terminate_current_thread(info: *const FunctionCallbackInfo<Value>)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadTerminationTest {
-    pub base: WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
+    pub base: TestWithIsolate,
 }
 
 impl ThreadTerminationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::construct(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
-        *(this as *mut *const rt::Table) = &raw const THREAD_TERMINATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::destroy(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        );
+        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
     }
 
     #[inline]
@@ -270,39 +258,17 @@ impl ThreadTerminationTest {
         let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
         Semaphore::construct(p, 0);
         *SEMAPHORE.p() = p;
-        rt::object!(
-            thread = TerminatorThread::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(thread = TerminatorThread::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         check!(Thread::start(thread as *mut Thread), c"thread.Start()");
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = Self::create_global_template(
             this,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(signal),
             Some(do_loop),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -313,16 +279,10 @@ impl ThreadTerminationTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source);
+        let result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, source);
         check!(result.is_empty(), c"result.IsEmpty()");
         Thread::join(thread as *mut Thread);
         let p_2 = *SEMAPHORE.p();
@@ -335,29 +295,15 @@ impl ThreadTerminationTest {
 
     #[inline]
     pub unsafe fn test_terminating_from_current_thread(this: *mut Self, source: *const i8) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = Self::create_global_template(
             this,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -368,16 +314,10 @@ impl ThreadTerminationTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        let result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, source);
+        let result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, source);
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 
@@ -391,14 +331,7 @@ impl ThreadTerminationTest {
         let global = ObjectTemplate::make(isolate, Local::<FunctionTemplate>::new());
         Template::set(
             Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
-            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"terminate".as_ptr(),
-            )),
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"terminate".as_ptr())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 terminate,
@@ -416,14 +349,7 @@ impl ThreadTerminationTest {
         );
         Template::set(
             Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
-            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"fail".as_ptr(),
-            )),
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"fail".as_ptr())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(fail),
@@ -441,14 +367,7 @@ impl ThreadTerminationTest {
         );
         Template::set(
             Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
-            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"loop".as_ptr(),
-            )),
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"loop".as_ptr())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 Some(loop_),
@@ -466,14 +385,7 @@ impl ThreadTerminationTest {
         );
         Template::set(
             Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
-            Local::<Name>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"doloop".as_ptr(),
-            )),
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"doloop".as_ptr())),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
                 doloop,
@@ -553,29 +465,15 @@ pub struct ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
 
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -586,37 +484,24 @@ impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         // Run a loop that will be infinite if thread termination does not work.
-        let mut result = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+        let mut result = TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
             c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
         );
         check!(result.is_empty(), c"result.IsEmpty()");
         // Test that we can run the code again after thread termination.
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr());
+        result = TestWithIsolate::try_run_js(
+            this as *mut TestWithIsolate,
+            c"try { loop(); fail(); } catch(e) { fail(); }".as_ptr(),
+        );
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 }
@@ -625,31 +510,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateOnlyV8ThreadFromThreadItself".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    191,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                191,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -659,10 +533,18 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 191,
             ),
-            UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest>,
+                        UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest,
+                    >(TestFactoryImpl::<
+                        ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest,
+                    >::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -672,8 +554,7 @@ impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_TEST_VTABLE);
         // Test that a single thread of JavaScript execution can terminate
         // itself.
     }
@@ -723,29 +604,15 @@ pub struct ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest 
 
 impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_no_call),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -756,37 +623,18 @@ impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         // Run a loop that will be infinite if thread termination does not work.
-        let mut result = WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            *TEST_BODY_SOURCE.p(),
-        );
+        let mut result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p());
         check!(result.is_empty(), c"result.IsEmpty()");
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         // Test that we can run the code again after thread termination.
-        result = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, *TEST_BODY_SOURCE.p());
+        result = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, *TEST_BODY_SOURCE.p());
         check!(result.is_empty(), c"result.IsEmpty()");
     }
 }
@@ -797,45 +645,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_N
 
 pub unsafe fn start_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateOnlyV8ThreadFromThreadItselfNoLoop".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    210,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                210,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                210,
-            ),
-            UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOnlyV8ThreadFromThreadItselfNoLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 210)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 210), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 210), UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest>::new_thread_termination_test_terminate_only_v8_thread_from_thread_itself_no_loop_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -848,8 +658,7 @@ impl ThreadTerminationTestTerminateOnlyV8ThreadFromThreadItselfNoLoopTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_THREAD_ITSELF_NO_LOOP_TEST_VTABLE);
         // Test that a single thread of JavaScript execution can terminate
         // itself in a loop that performs no calls.
     }
@@ -912,31 +721,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TE
 
 pub unsafe fn start_thread_termination_test_terminate_only_v8_thread_from_other_thread_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateOnlyV8ThreadFromOtherThread".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    229,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                229,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -946,10 +744,18 @@ pub unsafe fn start_thread_termination_test_terminate_only_v8_thread_from_other_
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 229,
             ),
-            UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>::new_thread_termination_test_terminate_only_v8_thread_from_other_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest>,
+                        UniquePtrThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest,
+                    >(TestFactoryImpl::<
+                        ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest,
+                    >::new_thread_termination_test_terminate_only_v8_thread_from_other_thread_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -959,8 +765,7 @@ impl ThreadTerminationTestTerminateOnlyV8ThreadFromOtherThreadTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_ONLY_V8_THREAD_FROM_OTHER_THREAD_TEST_VTABLE);
         // Test that a single thread of JavaScript execution can be terminated
         // from the side by another thread.
     }
@@ -1021,45 +826,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_thread_termination_test_terminate_json_stringify_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateJsonStringifyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateJsonStringify".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    236,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                236,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                236,
-            ),
-            UniquePtrThreadTerminationTestTerminateJsonStringifyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateJsonStringifyTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateJsonStringifyTest>::new_thread_termination_test_terminate_json_stringify_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateJsonStringify".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 236), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 236), UniquePtrThreadTerminationTestTerminateJsonStringifyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateJsonStringifyTest>, UniquePtrThreadTerminationTestTerminateJsonStringifyTest>(TestFactoryImpl::<ThreadTerminationTestTerminateJsonStringifyTest>::new_thread_termination_test_terminate_json_stringify_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1067,8 +834,7 @@ impl ThreadTerminationTestTerminateJsonStringifyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_JSON_STRINGIFY_TEST_VTABLE);
         // Test that execution can be terminated from within JSON.stringify.
     }
 
@@ -1125,31 +891,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INF
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_multiplication_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateBigIntMultiplication".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    245,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                245,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -1159,10 +914,16 @@ pub unsafe fn start_thread_termination_test_terminate_bigint_multiplication_test
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 245,
             ),
-            UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateBigIntMultiplicationTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateBigIntMultiplicationTest>::new_thread_termination_test_terminate_bigint_multiplication_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestTerminateBigIntMultiplicationTest>,
+                    UniquePtrThreadTerminationTestTerminateBigIntMultiplicationTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestTerminateBigIntMultiplicationTest,
+                >::new_thread_termination_test_terminate_bigint_multiplication_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1172,8 +933,7 @@ impl ThreadTerminationTestTerminateBigIntMultiplicationTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_MULTIPLICATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1228,31 +988,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TES
 
 pub unsafe fn start_thread_termination_test_terminate_optimized_bigint_multiplication_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateOptimizedBigIntMultiplication".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    254,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                254,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -1262,10 +1011,18 @@ pub unsafe fn start_thread_termination_test_terminate_optimized_bigint_multiplic
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 254,
             ),
-            UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>::new_thread_termination_test_terminate_optimized_bigint_multiplication_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest>,
+                        UniquePtrThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest,
+                    >(TestFactoryImpl::<
+                        ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest,
+                    >::new_thread_termination_test_terminate_optimized_bigint_multiplication_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1275,8 +1032,7 @@ impl ThreadTerminationTestTerminateOptimizedBigIntMultiplicationTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_MULTIPLICATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1334,45 +1090,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_division_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateBigIntDivisionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateBigIntDivision".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    270,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                270,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                270,
-            ),
-            UniquePtrThreadTerminationTestTerminateBigIntDivisionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateBigIntDivisionTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateBigIntDivisionTest>::new_thread_termination_test_terminate_bigint_division_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntDivision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 270)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 270), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 270), UniquePtrThreadTerminationTestTerminateBigIntDivisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateBigIntDivisionTest>, UniquePtrThreadTerminationTestTerminateBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntDivisionTest>::new_thread_termination_test_terminate_bigint_division_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1380,8 +1098,7 @@ impl ThreadTerminationTestTerminateBigIntDivisionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_DIVISION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1435,50 +1152,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST
 
 pub unsafe fn start_thread_termination_test_terminate_optimized_bigint_division_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateOptimizedBigIntDivision".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    279,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                279,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                279,
-            ),
-            UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<ThreadTerminationTestTerminateOptimizedBigIntDivisionTest>,
-                >(TestFactoryImplVtable::<
-                    ThreadTerminationTestTerminateOptimizedBigIntDivisionTest,
-                >::new_thread_termination_test_terminate_optimized_bigint_division_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateOptimizedBigIntDivision".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 279), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 279), UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateOptimizedBigIntDivisionTest>, UniquePtrThreadTerminationTestTerminateOptimizedBigIntDivisionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateOptimizedBigIntDivisionTest>::new_thread_termination_test_terminate_optimized_bigint_division_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1487,8 +1161,7 @@ impl ThreadTerminationTestTerminateOptimizedBigIntDivisionTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_OPTIMIZED_BIGINT_DIVISION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1545,45 +1218,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO: rt
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_to_string_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateBigIntToStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateBigIntToString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    295,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                295,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                295,
-            ),
-            UniquePtrThreadTerminationTestTerminateBigIntToStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateBigIntToStringTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateBigIntToStringTest>::new_thread_termination_test_terminate_bigint_to_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntToString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 295)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 295), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 295), UniquePtrThreadTerminationTestTerminateBigIntToStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateBigIntToStringTest>, UniquePtrThreadTerminationTestTerminateBigIntToStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntToStringTest>::new_thread_termination_test_terminate_bigint_to_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1591,8 +1226,7 @@ impl ThreadTerminationTestTerminateBigIntToStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_TO_STRING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1648,45 +1282,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO: 
 
 pub unsafe fn start_thread_termination_test_terminate_bigint_from_string_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateBigIntFromStringTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateBigIntFromString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    303,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                303,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                303,
-            ),
-            UniquePtrThreadTerminationTestTerminateBigIntFromStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateBigIntFromStringTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateBigIntFromStringTest>::new_thread_termination_test_terminate_bigint_from_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateBigIntFromString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 303), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 303), UniquePtrThreadTerminationTestTerminateBigIntFromStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateBigIntFromStringTest>, UniquePtrThreadTerminationTestTerminateBigIntFromStringTest>(TestFactoryImpl::<ThreadTerminationTestTerminateBigIntFromStringTest>::new_thread_termination_test_terminate_bigint_from_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1694,8 +1290,7 @@ impl ThreadTerminationTestTerminateBigIntFromStringTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_BIGINT_FROM_STRING_TEST_VTABLE);
     }
 
     #[inline]
@@ -1739,19 +1334,9 @@ pub struct ThreadTerminationTestTerminateGetBigIntDescriptionTest {
 
 impl ThreadTerminationTestTerminateGetBigIntDescriptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1761,272 +1346,115 @@ impl ThreadTerminationTestTerminateGetBigIntDescriptionTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut val =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"1n << (64n * 20000n)".as_ptr(),
-            );
+        let mut val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
         check!(Value::is_bigint(Local::<Value>::arrow(&raw const val)), c"val->IsBigInt()");
         let mut bigint = val.as_bigint();
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
-        Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let mut desc = get_bigint_description(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            bigint,
-        );
+        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let mut desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
         check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
         check_gt!(String::length(Local::<String>::arrow(&raw const desc)), 0, c"desc->Length() > 0");
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
-            let res = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"1 + 1".as_ptr());
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
             check!(res.is_empty(), c"res.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
         // Verify that the description matches the BigInt value.
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"bigint".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
             Local::<Value>::from_local_bigint(bigint),
         )
         .check();
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"desc".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"desc".as_ptr())),
             Local::<Value>::from_local(desc),
         )
         .check();
-        let mut check =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"desc === '0x' + bigint.toString(16) + 'n'".as_ptr(),
-            );
+        let mut check = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"desc === '0x' + bigint.toString(16) + 'n'".as_ptr(),
+        );
         check!(Value::is_true(Local::<Value>::arrow(&raw const check)), c"check->IsTrue()");
         let mut parsed =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"BigInt(desc.slice(0, -1)) === bigint".as_ptr(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"BigInt(desc.slice(0, -1)) === bigint".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const parsed)), c"parsed->IsTrue()");
-        val = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"-(1n << (64n * 20000n))".as_ptr(),
-        );
+        val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-(1n << (64n * 20000n))".as_ptr());
         check!(Value::is_bigint(Local::<Value>::arrow(&raw const val)), c"val->IsBigInt()");
         bigint = val.as_bigint();
-        Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        desc = get_bigint_description(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            bigint,
-        );
+        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
         check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"bigint".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
             Local::<Value>::from_local_bigint(bigint),
         )
         .check();
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"desc".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"desc".as_ptr())),
             Local::<Value>::from_local(desc),
         )
         .check();
-        check =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"desc === '-0x' + (-bigint).toString(16) + 'n'".as_ptr(),
-            );
+        check = TestWithIsolate::run_js(
+            this as *mut TestWithIsolate,
+            c"desc === '-0x' + (-bigint).toString(16) + 'n'".as_ptr(),
+        );
         check!(Value::is_true(Local::<Value>::arrow(&raw const check)), c"check->IsTrue()");
         parsed =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"-BigInt(desc.slice(1, -1)) === bigint".as_ptr(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-BigInt(desc.slice(1, -1)) === bigint".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const parsed)), c"parsed->IsTrue()");
         // When an external TryCatch is active during an interrupted
         // get_bigint_description call, it should not be left in a terminated state,
         // while subsequent JS execution should still terminate.
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
-            Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ));
-            desc = get_bigint_description(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), bigint);
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+            desc = get_bigint_description(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
             check!(!desc.base.base.is_empty(), c"!desc.IsEmpty()");
             check!(
-                !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 c"!i_isolate()->has_exception()"
             );
             check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
             check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
             check!(TryCatch::can_continue(try_catch), c"try_catch.CanContinue()");
-            let res = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"1 + 1".as_ptr());
+            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
             check!(res.is_empty(), c"res.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
             TryCatch::reset(try_catch);
-            Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ));
+            Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         }
     }
 }
@@ -2036,31 +1464,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_IN
 
 pub unsafe fn start_thread_termination_test_terminate_get_bigint_description_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateGetBigIntDescription".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    311,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                311,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -2070,10 +1487,16 @@ pub unsafe fn start_thread_termination_test_terminate_get_bigint_description_tes
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 311,
             ),
-            UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateGetBigIntDescriptionTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateGetBigIntDescriptionTest>::new_thread_termination_test_terminate_get_bigint_description_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestTerminateGetBigIntDescriptionTest>,
+                    UniquePtrThreadTerminationTestTerminateGetBigIntDescriptionTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestTerminateGetBigIntDescriptionTest,
+                >::new_thread_termination_test_terminate_get_bigint_description_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2083,8 +1506,7 @@ impl ThreadTerminationTestTerminateGetBigIntDescriptionTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_DESCRIPTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -2129,19 +1551,9 @@ pub struct ThreadTerminationTestTerminateGetBigIntStringValueTest {
 
 impl ThreadTerminationTestTerminateGetBigIntStringValueTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2151,225 +1563,88 @@ impl ThreadTerminationTestTerminateGetBigIntStringValueTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        let mut val =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"1n << (64n * 20000n)".as_ptr(),
-            );
+        let mut val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"1n << (64n * 20000n)".as_ptr());
         check!(Value::is_bigint(Local::<Value>::arrow(&raw const val)), c"val->IsBigInt()");
         let mut bigint = val.as_bigint();
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
-        Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let mut str_ = get_bigint_string_value(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            bigint,
-        );
+        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let mut str_ = get_bigint_string_value(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
         check!(!str_.base.base.is_empty(), c"!str.IsEmpty()");
         check_gt!(String::length(Local::<String>::arrow(&raw const str_)), 0, c"str->Length() > 0");
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
         // Subsequent JS execution must be terminated, proving termination was
         // preserved.
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
-            let res = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"1 + 1".as_ptr());
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            let res = TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr());
             check!(res.is_empty(), c"res.IsEmpty()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
         }
         // Cancel termination for cleanup and value verification.
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
         // Verify that the string value matches the BigInt value.
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"bigint".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
             Local::<Value>::from_local_bigint(bigint),
         )
         .check();
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"str".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr())),
             Local::<Value>::from_local(str_),
         )
         .check();
         let mut check =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"str === '0x' + bigint.toString(16)".as_ptr(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"str === '0x' + bigint.toString(16)".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const check)), c"check->IsTrue()");
-        let mut parsed =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"BigInt(str) === bigint".as_ptr(),
-            );
+        let mut parsed = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"BigInt(str) === bigint".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const parsed)), c"parsed->IsTrue()");
-        val = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"-(1n << (64n * 20000n))".as_ptr(),
-        );
+        val = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-(1n << (64n * 20000n))".as_ptr());
         check!(Value::is_bigint(Local::<Value>::arrow(&raw const val)), c"val->IsBigInt()");
         bigint = val.as_bigint();
-        Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        str_ = get_bigint_string_value(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-            bigint,
-        );
+        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        str_ = get_bigint_string_value(TestWithIsolate::isolate(this as *const TestWithIsolate), bigint);
         check!(!str_.base.base.is_empty(), c"!str.IsEmpty()");
         check!(
-            !isolate::Isolate::has_exception(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !isolate::Isolate::has_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             c"!i_isolate()->has_exception()"
         );
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"bigint".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"bigint".as_ptr())),
             Local::<Value>::from_local_bigint(bigint),
         )
         .check();
         Object::set(
             Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
             context,
-            Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::new_string(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"str".as_ptr(),
-            )),
+            Local::<Value>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"str".as_ptr())),
             Local::<Value>::from_local(str_),
         )
         .check();
         check =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"str === '-0x' + (-bigint).toString(16)".as_ptr(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, c"str === '-0x' + (-bigint).toString(16)".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const check)), c"check->IsTrue()");
-        parsed =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"-BigInt(str.slice(1)) === bigint".as_ptr(),
-            );
+        parsed = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"-BigInt(str.slice(1)) === bigint".as_ptr());
         check!(Value::is_true(Local::<Value>::arrow(&raw const parsed)), c"parsed->IsTrue()");
     }
 }
@@ -2379,31 +1654,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_I
 
 pub unsafe fn start_thread_termination_test_terminate_get_bigint_string_value_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminateGetBigIntStringValue".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    386,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                386,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -2413,10 +1677,16 @@ pub unsafe fn start_thread_termination_test_terminate_get_bigint_string_value_te
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 386,
             ),
-            UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateGetBigIntStringValueTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateGetBigIntStringValueTest>::new_thread_termination_test_terminate_get_bigint_string_value_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestTerminateGetBigIntStringValueTest>,
+                    UniquePtrThreadTerminationTestTerminateGetBigIntStringValueTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestTerminateGetBigIntStringValueTest,
+                >::new_thread_termination_test_terminate_get_bigint_string_value_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2426,8 +1696,7 @@ impl ThreadTerminationTestTerminateGetBigIntStringValueTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_GET_BIGINT_STRING_VALUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2524,30 +1793,70 @@ pub struct ThreadTerminationTestTerminateLoadICExceptionTest {
 
 impl ThreadTerminationTestTerminateLoadICExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ObjectTemplate::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
-        Template::set(Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"terminate_or_return_object".as_ptr())), Local::<Data>::from_local_function_template(FunctionTemplate::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(terminate_or_return_object), Local::<Data>::new(), Local::<Signature>::new(), 0, ConstructorBehavior::Allow, SideEffectType::HasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0)), NONE);
-        Template::set(Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"fail".as_ptr())), Local::<Data>::from_local_function_template(FunctionTemplate::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(fail), Local::<Data>::new(), Local::<Signature>::new(), 0, ConstructorBehavior::Allow, SideEffectType::HasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0)), NONE);
-        Template::set(Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"loop".as_ptr())), Local::<Data>::from_local_function_template(FunctionTemplate::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(loop_get_property), Local::<Data>::new(), Local::<Signature>::new(), 0, ConstructorBehavior::Allow, SideEffectType::HasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0)), NONE);
+        Template::set(
+            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+            Local::<Name>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
+                c"terminate_or_return_object".as_ptr(),
+            )),
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Some(terminate_or_return_object),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            )),
+            NONE,
+        );
+        Template::set(
+            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"fail".as_ptr())),
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Some(fail),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            )),
+            NONE,
+        );
+        Template::set(
+            Local::<ObjectTemplate>::arrow(&raw const global) as *mut Template,
+            Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"loop".as_ptr())),
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Some(loop_get_property),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            )),
+            NONE,
+        );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -2558,48 +1867,24 @@ impl ThreadTerminationTestTerminateLoadICExceptionTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         // Run a loop that will be infinite if thread termination does not work.
         *CALL_COUNT.p() = 0;
         let mut result = compile_run_context(
-            Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE.p(),
         );
         check!(result.is_empty(), c"result.IsEmpty()");
         // Test that we can run the code again after thread termination.
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         *CALL_COUNT.p() = 0;
         result = compile_run_context(
-            Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_BODY_SOURCE.p(),
         );
         check!(result.is_empty(), c"result.IsEmpty()");
@@ -2611,45 +1896,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO: r
 
 pub unsafe fn start_thread_termination_test_terminate_load_ic_exception_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateLoadICExceptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateLoadICException".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    487,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                487,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                487,
-            ),
-            UniquePtrThreadTerminationTestTerminateLoadICExceptionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateLoadICExceptionTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateLoadICExceptionTest>::new_thread_termination_test_terminate_load_ic_exception_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateLoadICException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 487), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 487), UniquePtrThreadTerminationTestTerminateLoadICExceptionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateLoadICExceptionTest>, UniquePtrThreadTerminationTestTerminateLoadICExceptionTest>(TestFactoryImpl::<ThreadTerminationTestTerminateLoadICExceptionTest>::new_thread_termination_test_terminate_load_ic_exception_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2661,8 +1908,7 @@ impl ThreadTerminationTestTerminateLoadICExceptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_LOAD_IC_EXCEPTION_TEST_VTABLE);
         // Test that we correctly handle termination exceptions if they are
         // triggered by the creation of error objects in connection with ICs.
     }
@@ -2742,29 +1988,15 @@ pub struct ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
 
 impl ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -2775,42 +2007,20 @@ impl ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         // Check that execution completed with correct return value.
         let result = MaybeLocal::<Value>::to_local_checked(&mut compile_run_context(
-            Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"try { doloop(); } catch(e) { fail(); } 'completed';".as_ptr(),
         ));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<Value>::arrow(&raw const result),
-                Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"completed".as_ptr()
                 ))
             )),
@@ -2825,45 +2035,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF
 
 pub unsafe fn start_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateCancelTerminateFromThreadItself".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    539,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                539,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                539,
-            ),
-            UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>::new_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateCancelTerminateFromThreadItself".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 539)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 539), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 539), UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>, UniquePtrThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>(TestFactoryImpl::<ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest>::new_thread_termination_test_terminate_cancel_terminate_from_thread_itself_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2872,8 +2044,7 @@ impl ThreadTerminationTestTerminateCancelTerminateFromThreadItselfTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CANCEL_TERMINATE_FROM_THREAD_ITSELF_TEST_VTABLE);
         // Test that a single thread of JavaScript execution can terminate
         // itself and then resume execution.
     }
@@ -2921,10 +2092,9 @@ pub unsafe fn microtask_loop_forever(info: *const FunctionCallbackInfo<Value>) {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Enqueue another should-not-run task to ensure we clean out the queue
     // when we terminate.
-    let t = Isolate::get_current_context(isolate);
-    let object = Context::get_microtask_queue(Local::<Context>::arrow(&raw const t));
     microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
-        object as *mut microtask_queue::MicrotaskQueue,
+        Context::get_microtask_queue(Local::<Context>::arrow(&Isolate::get_current_context(isolate)))
+            as *mut microtask_queue::MicrotaskQueue,
         isolate,
         MaybeLocal::<Function>::to_local_checked(&mut Function::make(
             Isolate::get_current_context(isolate),
@@ -2950,47 +2120,21 @@ impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
         let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
         Semaphore::construct(p, 0);
         *SEMAPHORE.p() = p;
-        rt::object!(
-            thread = TerminatorThread::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(thread = TerminatorThread::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         check!(Thread::start(thread as *mut Thread), c"thread.Start()");
         Isolate::set_microtasks_policy(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             MicrotasksPolicy::Explicit,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(signal),
             Some(do_loop),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -3003,11 +2147,7 @@ impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
         let microtask_queue = Context::get_microtask_queue(Local::<Context>::arrow(&raw const context));
         microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
             microtask_queue as *mut microtask_queue::MicrotaskQueue,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             MaybeLocal::<Function>::to_local_checked(&mut Function::make(
                 context,
                 Some(microtask_loop_forever),
@@ -3021,11 +2161,7 @@ impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
         // terminating.
         microtask_queue::MicrotaskQueue::enqueue_microtask_isolate(
             microtask_queue as *mut microtask_queue::MicrotaskQueue,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             MaybeLocal::<Function>::to_local_checked(&mut Function::make(
                 context,
                 Some(microtask_should_not_run),
@@ -3035,28 +2171,10 @@ impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
                 SideEffectType::HasSideEffect,
             )),
         );
-        Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        Isolate::cancel_terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
         // Should not run microtask_should_not_run.
-        Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
         Thread::join(thread as *mut Thread);
         let p_2 = *SEMAPHORE.p();
         if !p_2.is_null() {
@@ -3073,45 +2191,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_R
 
 pub unsafe fn start_thread_termination_test_terminate_from_other_thread_while_microtask_running_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateFromOtherThreadWhileMicrotaskRunning".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    573,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                573,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                573,
-            ),
-            UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>::new_thread_termination_test_terminate_from_other_thread_while_microtask_running_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateFromOtherThreadWhileMicrotaskRunning".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 573)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 573), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 573), UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>, UniquePtrThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>(TestFactoryImpl::<ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest>::new_thread_termination_test_terminate_from_other_thread_while_microtask_running_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3120,8 +2200,7 @@ impl ThreadTerminationTestTerminateFromOtherThreadWhileMicrotaskRunningTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATE_FROM_OTHER_THREAD_WHILE_MICROTASK_RUNNING_TEST_VTABLE);
     }
 
     #[inline]
@@ -3173,29 +2252,15 @@ pub struct ThreadTerminationTestPostponeTerminateExceptionTest {
 
 impl ThreadTerminationTestPostponeTerminateExceptionTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -3205,67 +2270,50 @@ impl ThreadTerminationTestPostponeTerminateExceptionTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             // Postpone terminate execution interrupts.
-            rt::object!(p1 = PostponeInterruptsScope::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), StackGuard::TERMINATE_EXECUTION));
-            // API interrupts should still be triggered.
-            Isolate::request_interrupt(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(counter_callback), std::ptr::null_mut::<rt::c_void>());
-            check_eq!(0, *CALLBACK_COUNTER.p(), c"0 == callback_counter");
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                *TERMINATE_AND_LOOP.p(),
+            rt::object!(
+                p1 = PostponeInterruptsScope::construct(
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    StackGuard::TERMINATE_EXECUTION
+                )
             );
+            // API interrupts should still be triggered.
+            Isolate::request_interrupt(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Some(counter_callback),
+                std::ptr::null_mut::<rt::c_void>(),
+            );
+            check_eq!(0, *CALLBACK_COUNTER.p(), c"0 == callback_counter");
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
             check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
             check_eq!(1, *CALLBACK_COUNTER.p(), c"1 == callback_counter");
             {
                 // Postpone API interrupts as well.
                 rt::object!(
-                    p2 =
-                        PostponeInterruptsScope::construct(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::i_isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            StackGuard::API_INTERRUPT
-                        )
+                    p2 = PostponeInterruptsScope::construct(
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        StackGuard::API_INTERRUPT
+                    )
                 );
                 // None of the two interrupts should trigger.
-                Isolate::request_interrupt(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(counter_callback), std::ptr::null_mut::<rt::c_void>());
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, *TERMINATE_AND_LOOP.p());
+                Isolate::request_interrupt(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    Some(counter_callback),
+                    std::ptr::null_mut::<rt::c_void>(),
+                );
+                TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
                 check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
                 check_eq!(1, *CALLBACK_COUNTER.p(), c"1 == callback_counter");
             }
             // Now the previously requested API interrupt should trigger.
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                *TERMINATE_AND_LOOP.p(),
-            );
+            TestWithIsolate::run_js(this as *mut TestWithIsolate, *TERMINATE_AND_LOOP.p());
             check!(!TryCatch::has_terminated(try_catch), c"!try_catch.HasTerminated()");
             check_eq!(2, *CALLBACK_COUNTER.p(), c"2 == callback_counter");
         }
         // Now the previously requested terminate execution interrupt should trigger.
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(
-            this as *mut WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-            c"for (var i = 0; i < 10000; i++);".as_ptr(),
-        );
+        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"for (var i = 0; i < 10000; i++);".as_ptr());
         check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
         check_eq!(2, *CALLBACK_COUNTER.p(), c"2 == callback_counter");
     }
@@ -3276,31 +2324,20 @@ pub static THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO: 
 
 pub unsafe fn start_thread_termination_test_postpone_terminate_exception_test_test_info() {
     *THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestPostponeTerminateExceptionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"PostponeTerminateException".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    609,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                609,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -3310,10 +2347,16 @@ pub unsafe fn start_thread_termination_test_postpone_terminate_exception_test_te
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 609,
             ),
-            UniquePtrThreadTerminationTestPostponeTerminateExceptionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestPostponeTerminateExceptionTest>>(TestFactoryImplVtable::<ThreadTerminationTestPostponeTerminateExceptionTest>::new_thread_termination_test_postpone_terminate_exception_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestPostponeTerminateExceptionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestPostponeTerminateExceptionTest>,
+                    UniquePtrThreadTerminationTestPostponeTerminateExceptionTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestPostponeTerminateExceptionTest,
+                >::new_thread_termination_test_postpone_terminate_exception_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3325,8 +2368,7 @@ impl ThreadTerminationTestPostponeTerminateExceptionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_POSTPONE_TERMINATE_EXCEPTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -3383,19 +2425,9 @@ pub struct ThreadTerminationTestErrorObjectAfterTerminationTest {
 
 impl ThreadTerminationTestErrorObjectAfterTerminationTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3405,14 +2437,11 @@ impl ThreadTerminationTestErrorObjectAfterTerminationTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        Isolate::terminate_execution(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        let error = Exception::error(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"error".as_ptr()), Local::<Value>::new());
+        Isolate::terminate_execution(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        let error = Exception::error(
+            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"error".as_ptr()),
+            Local::<Value>::new(),
+        );
         check!(Value::is_native_error(Local::<Value>::arrow(&raw const error)), c"error->IsNativeError()");
     }
 }
@@ -3422,31 +2451,20 @@ pub static THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO
 
 pub unsafe fn start_thread_termination_test_error_object_after_termination_test_test_info() {
     *THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ErrorObjectAfterTermination".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    665,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                665,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -3456,10 +2474,16 @@ pub unsafe fn start_thread_termination_test_error_object_after_termination_test_
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 665,
             ),
-            UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestErrorObjectAfterTerminationTest>>(TestFactoryImplVtable::<ThreadTerminationTestErrorObjectAfterTerminationTest>::new_thread_termination_test_error_object_after_termination_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestErrorObjectAfterTerminationTest>,
+                    UniquePtrThreadTerminationTestErrorObjectAfterTerminationTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestErrorObjectAfterTerminationTest,
+                >::new_thread_termination_test_error_object_after_termination_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3469,7 +2493,7 @@ impl ThreadTerminationTestErrorObjectAfterTerminationTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_ERROR_OBJECT_AFTER_TERMINATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -3557,30 +2581,36 @@ pub struct ThreadTerminationTestTerminationInInnerTryCallTest {
 
 impl ThreadTerminationTestTerminationInInnerTryCallTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global_template = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_no_call),
         );
-        Template::set(Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template, Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"inner_try_call_terminate".as_ptr())), Local::<Data>::from_local_function_template(FunctionTemplate::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(inner_try_call_terminate), Local::<Data>::new(), Local::<Signature>::new(), 0, ConstructorBehavior::Allow, SideEffectType::HasSideEffect, std::ptr::null::<CFunction>(), 0, 0, 0)), NONE);
+        Template::set(
+            Local::<ObjectTemplate>::arrow(&raw const global_template) as *mut Template,
+            Local::<Name>::from_local(TestWithIsolate::new_string(
+                this as *mut TestWithIsolate,
+                c"inner_try_call_terminate".as_ptr(),
+            )),
+            Local::<Data>::from_local_function_template(FunctionTemplate::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Some(inner_try_call_terminate),
+                Local::<Data>::new(),
+                Local::<Signature>::new(),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+                std::ptr::null::<CFunction>(),
+                0,
+                0,
+                0,
+            )),
+            NONE,
+        );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global_template),
             MaybeLocal::<Value>::new(),
@@ -3591,56 +2621,23 @@ impl ThreadTerminationTestTerminationInInnerTryCallTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"inner_try_call_terminate()".as_ptr());
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"inner_try_call_terminate()".as_ptr());
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
             // Any further exectutions in this TryCatch scope would fail.
             check!(
-                Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"isolate()->IsExecutionTerminating()"
             );
         }
         // Leaving the TryCatch cleared the termination exception.
         let result = Value::int32_value(
-            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"2 + 2".as_ptr(),
-            )),
-            Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"2 + 2".as_ptr())),
+            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
         );
         check_eq!(4, Maybe::<i32>::from_just(&raw const result), c"4 == result.FromJust()");
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
     }
@@ -3651,45 +2648,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO:
 
 pub unsafe fn start_thread_termination_test_termination_in_inner_try_call_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminationInInnerTryCallTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminationInInnerTryCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    695,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                695,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                695,
-            ),
-            UniquePtrThreadTerminationTestTerminationInInnerTryCallTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminationInInnerTryCallTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminationInInnerTryCallTest>::new_thread_termination_test_termination_in_inner_try_call_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminationInInnerTryCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 695)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 695), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 695), UniquePtrThreadTerminationTestTerminationInInnerTryCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminationInInnerTryCallTest>, UniquePtrThreadTerminationTestTerminationInInnerTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminationInInnerTryCallTest>::new_thread_termination_test_termination_in_inner_try_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3698,7 +2657,7 @@ impl ThreadTerminationTestTerminationInInnerTryCallTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATION_IN_INNER_TRY_CALL_TEST_VTABLE);
     }
 
     #[inline]
@@ -3743,29 +2702,15 @@ pub struct ThreadTerminationTestTerminateAndTryCallTest {
 impl ThreadTerminationTestTerminateAndTryCallTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -3776,118 +2721,58 @@ impl ThreadTerminationTestTerminateAndTryCallTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             check!(
-                !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"!isolate()->IsExecutionTerminating()"
             );
             // Terminate execution has been triggered inside try_call, but re-requested
             // to trigger later.
-            check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"terminate(); reference_error();".as_ptr()).is_empty(), c"TryRunJS(\"terminate(); reference_error();\").IsEmpty()");
+            check!(
+                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"terminate(); reference_error();".as_ptr())
+                    .is_empty(),
+                c"TryRunJS(\"terminate(); reference_error();\").IsEmpty()"
+            );
             check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
             check!(
-                !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"!isolate()->IsExecutionTerminating()"
             );
             let value = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
-                Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )),
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
+                Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
                     c"terminate".as_ptr(),
                 )),
             ));
             check!(Value::is_function(Local::<Value>::arrow(&raw const value)), c"value->IsFunction()");
             // Any further executions in this TryCatch scope fail.
             check!(
-                !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"!isolate()->IsExecutionTerminating()"
             );
-            check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"1 + 1".as_ptr()).is_empty(), c"TryRunJS(\"1 + 1\").IsEmpty()");
             check!(
-                Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"1 + 1".as_ptr()).is_empty(),
+                c"TryRunJS(\"1 + 1\").IsEmpty()"
+            );
+            check!(
+                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"isolate()->IsExecutionTerminating()"
             );
         }
         // Leaving the TryCatch cleared the termination exception.
         let result = Value::int32_value(
-            Local::<Value>::arrow(&WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"2 + 2".as_ptr(),
-            )),
-            Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
+            Local::<Value>::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, c"2 + 2".as_ptr())),
+            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
         );
         check_eq!(4, Maybe::<i32>::from_just(&raw const result), c"4 == result.FromJust()");
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
     }
@@ -3897,45 +2782,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_thread_termination_test_terminate_and_try_call_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateAndTryCallTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateAndTryCall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    717,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                717,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                717,
-            ),
-            UniquePtrThreadTerminationTestTerminateAndTryCallTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateAndTryCallTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateAndTryCallTest>::new_thread_termination_test_terminate_and_try_call_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateAndTryCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 717)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 717), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 717), UniquePtrThreadTerminationTestTerminateAndTryCallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateAndTryCallTest>, UniquePtrThreadTerminationTestTerminateAndTryCallTest>(TestFactoryImpl::<ThreadTerminationTestTerminateAndTryCallTest>::new_thread_termination_test_terminate_and_try_call_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3943,8 +2790,7 @@ impl ThreadTerminationTestTerminateAndTryCallTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_AND_TRY_CALL_TEST_VTABLE);
     }
 
     #[inline]
@@ -3990,18 +2836,19 @@ impl ConsoleImpl {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ConsoleDelegate::new() };
-        this.base.base.vptr = &raw const CONSOLE_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(CONSOLE_IMPL_VTABLE);
         this
     }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const ConsoleImplVtable)).destroy)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { ConsoleDelegate::destroy(this as *mut ConsoleDelegate); }
 }
 
-impl New for ConsoleImpl {
-    #[inline(always)]
-    unsafe fn new() -> Self { ConsoleImpl::new() }
-}
+rt::forward!(ConsoleImpl as New: new() -> Self = Self::new);
+rt::forward!(ConsoleImpl as DynDestroy: dyn_destroy(this: *mut Self) = Self::dyn_destroy);
 
 impl ConsoleImpl {
     #[inline]
@@ -4091,46 +2938,24 @@ impl ThreadTerminationTestTerminateConsoleTest {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
         let console_impl = make_garbage_collected::<
             ConsoleImpl,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
+            AllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
             0,
-        >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
-        )));
+        >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(TestWithIsolate::isolate(
+            this as *const TestWithIsolate,
+        ))));
         set_console_delegate(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             console_impl as *mut ConsoleDelegate,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -4142,14 +2967,12 @@ impl ThreadTerminationTestTerminateConsoleTest {
         rt::object!(context_scope = ContextScope::construct(context));
         {
             // setup console global.
-            let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )));
-            let name = String::new_from_utf8_literal_with_type::<8, 8>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), rt::literal(b"console\0"), NewStringType::Internalized);
+            let _inner_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            let name = String::new_from_utf8_literal_with_type::<8, 8>(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                rt::literal(b"console\0"),
+                NewStringType::Internalized,
+            );
             let console = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                 Local::<Object>::arrow(&Context::get_extras_binding_object(Local::<Context>::arrow(
                     &raw const context,
@@ -4157,7 +2980,7 @@ impl ThreadTerminationTestTerminateConsoleTest {
                 context,
                 Local::<Value>::from_local(name),
             ));
-            Maybe::<bool>::from_just_mut(&mut Object::set(
+            Maybe::<bool>::from_just_move(&mut Object::set(
                 Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                 context,
                 Local::<Value>::from_local(name),
@@ -4165,44 +2988,22 @@ impl ThreadTerminationTestTerminateConsoleTest {
             ));
         }
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        check!(
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+            c"!isolate()->IsExecutionTerminating()"
         );
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
-            c"!isolate()->IsExecutionTerminating()"
+            TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"terminate(); console.log(); fail();".as_ptr())
+                .is_empty(),
+            c"TryRunJS(\"terminate(); console.log(); fail();\").IsEmpty()"
         );
-        check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"terminate(); console.log(); fail();".as_ptr()).is_empty(), c"TryRunJS(\"terminate(); console.log(); fail();\").IsEmpty()");
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         check!(
-            Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"isolate()->IsExecutionTerminating()"
         );
     }
@@ -4212,45 +3013,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_thread_termination_test_terminate_console_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateConsoleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateConsole".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    764,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                764,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                764,
-            ),
-            UniquePtrThreadTerminationTestTerminateConsoleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateConsoleTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateConsoleTest>::new_thread_termination_test_terminate_console_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateConsole".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 764)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 764), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 764), UniquePtrThreadTerminationTestTerminateConsoleTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateConsoleTest>, UniquePtrThreadTerminationTestTerminateConsoleTest>(TestFactoryImpl::<ThreadTerminationTestTerminateConsoleTest>::new_thread_termination_test_terminate_console_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4258,8 +3021,7 @@ impl ThreadTerminationTestTerminateConsoleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_CONSOLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4304,52 +3066,42 @@ pub struct ThreadTerminationTestTerminationClearArrayJoinStackTest {
 impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
     pub unsafe fn test_body(this: *mut Self) {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global_template = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_no_call),
         );
         {
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::from_local(global_template),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             rt::object!(context_scope = ContextScope::construct(context));
             {
-                rt::object!(
-                    try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    ))
-                );
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var error = false;var a = [{toString(){if(error)loop()}}];function Join(){ return a.join();}; %PrepareFunctionForOptimization(Join);Join();%OptimizeFunctionOnNextCall(Join);error = true;Join();".as_ptr());
+                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var error = false;var a = [{toString(){if(error)loop()}}];function Join(){ return a.join();}; %PrepareFunctionForOptimization(Join);Join();%OptimizeFunctionOnNextCall(Join);error = true;Join();".as_ptr());
                 check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
                 check!(
-                    Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"isolate()->IsExecutionTerminating()"
                 );
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())), c"RunJS(\"a[0] = 1; Join();\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"a[0] = 1; Join();".as_ptr()));
+                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(
+                    &raw mut gtest_ar,
+                    &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())),
+                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
+                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -4370,34 +3122,37 @@ impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
             }
         }
         {
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::from_local(global_template),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             rt::object!(context_scope = ContextScope::construct(context));
             {
-                rt::object!(
-                    try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    ))
+                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+                TestWithIsolate::try_run_js(
+                    this as *mut TestWithIsolate,
+                    c"var a = [{toString(){loop()}}];function Join(){ return a.join();}; Join();".as_ptr(),
                 );
-                WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var a = [{toString(){loop()}}];function Join(){ return a.join();}; Join();".as_ptr());
                 check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
                 check!(
-                    Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"isolate()->IsExecutionTerminating()"
                 );
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())), c"RunJS(\"a[0] = 1; Join();\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"a[0] = 1; Join();".as_ptr()));
+                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(
+                    &raw mut gtest_ar,
+                    &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())),
+                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
+                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -4420,37 +3175,36 @@ impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
         {
             let console_impl = make_garbage_collected::<
                 ConsoleImpl,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
+                AllocationDispatcher<ConsoleImpl, { CanContainMixins::Yes as i32 }>,
                 0,
-            >(CppHeap::get_allocation_handle(
-                Isolate::get_cpp_heap(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )),
-            ));
-            set_console_delegate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), console_impl as *mut ConsoleDelegate);
-            let _middle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
+            >(CppHeap::get_allocation_handle(Isolate::get_cpp_heap(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
             )));
-            let context = Context::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::from_local(global_template), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+            set_console_delegate(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                console_impl as *mut ConsoleDelegate,
+            );
+            let _middle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            let context = Context::make(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                std::ptr::null_mut::<ExtensionConfiguration>(),
+                MaybeLocal::<ObjectTemplate>::from_local(global_template),
+                MaybeLocal::<Value>::new(),
+                DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                std::ptr::null_mut::<MicrotaskQueue>(),
+                DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+                DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            );
             rt::object!(context_scope = ContextScope::construct(context));
             {
                 // setup console global.
-                let _inner_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )));
-                let name = String::new_from_utf8_literal_with_type::<8, 8>(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), rt::literal(b"console\0"), NewStringType::Internalized);
+                let _inner_scope =
+                    rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+                let name = String::new_from_utf8_literal_with_type::<8, 8>(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    rt::literal(b"console\0"),
+                    NewStringType::Internalized,
+                );
                 let console = MaybeLocal::<Value>::to_local_checked(&mut Object::get(
                     Local::<Object>::arrow(&Context::get_extras_binding_object(Local::<Context>::arrow(
                         &raw const context,
@@ -4458,7 +3212,7 @@ impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
                     context,
                     Local::<Value>::from_local(name),
                 ));
-                Maybe::<bool>::from_just_mut(&mut Object::set(
+                Maybe::<bool>::from_just_move(&mut Object::set(
                     Local::<Object>::arrow(&Context::global(Local::<Context>::arrow(&raw const context))),
                     context,
                     Local::<Value>::from_local(name),
@@ -4466,51 +3220,30 @@ impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
                 ));
             }
             check!(
-                !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"!isolate()->IsExecutionTerminating()"
             );
             {
-                rt::object!(
-                    try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    ))
-                );
+                rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                 check!(
-                    !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"!isolate()->IsExecutionTerminating()"
                 );
-                check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var a = [{toString(){terminate();console.log();fail()}}];function Join() {return a.join();}Join();".as_ptr()).is_empty(), c"TryRunJS(\"var a = [{toString(){terminate();console.log();fail()}}];\" \"function Join() {return a.join();}\" \"Join();\") .IsEmpty()");
+                check!(TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var a = [{toString(){terminate();console.log();fail()}}];function Join() {return a.join();}Join();".as_ptr()).is_empty(), c"TryRunJS(\"var a = [{toString(){terminate();console.log();fail()}}];\" \"function Join() {return a.join();}\" \"Join();\") .IsEmpty()");
                 check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
                 check!(
-                    Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"isolate()->IsExecutionTerminating()"
                 );
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(&raw mut gtest_ar, &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())), c"RunJS(\"a[0] = 1; Join();\")".as_ptr(), &WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"a[0] = 1; Join();".as_ptr()));
+                PredicateFormatterFromMatcher::<IsStringMatcherP>::call::<Local<Value>, IsStringMatcherP, 0, ()>(
+                    &raw mut gtest_ar,
+                    &make_predicate_formatter_from_matcher_2::<IsStringMatcherP>(is_string(c"1".as_ptr())),
+                    c"RunJS(\"a[0] = 1; Join();\")".as_ptr(),
+                    &TestWithIsolate::run_js(this as *mut TestWithIsolate, c"a[0] = 1; Join();".as_ptr()),
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -4538,31 +3271,20 @@ pub static THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_
 
 pub unsafe fn start_thread_termination_test_termination_clear_array_join_stack_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TerminationClearArrayJoinStack".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    792,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                792,
+            ))
+            .0,
             get_type_id_thread_termination_test(),
             SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
@@ -4572,10 +3294,16 @@ pub unsafe fn start_thread_termination_test_termination_clear_array_join_stack_t
                 c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
                 792,
             ),
-            UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminationClearArrayJoinStackTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminationClearArrayJoinStackTest>::new_thread_termination_test_termination_clear_array_join_stack_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTerminationTestTerminationClearArrayJoinStackTest>,
+                    UniquePtrThreadTerminationTestTerminationClearArrayJoinStackTest,
+                >(TestFactoryImpl::<
+                    ThreadTerminationTestTerminationClearArrayJoinStackTest,
+                >::new_thread_termination_test_termination_clear_array_join_stack_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4585,8 +3313,7 @@ impl ThreadTerminationTestTerminationClearArrayJoinStackTest {
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
         *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(THREAD_TERMINATION_TEST_TERMINATION_CLEAR_ARRAY_JOIN_STACK_TEST_VTABLE);
     }
 
     #[inline]
@@ -4638,7 +3365,7 @@ impl TerminatorSleeperThread {
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, sleep_ms: i32) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"TerminatorSlepperThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const TERMINATOR_SLEEPER_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TERMINATOR_SLEEPER_THREAD_VTABLE);
         (*this).isolate = isolate;
         (*this).sleep_ms = sleep_ms;
     }
@@ -4698,29 +3425,15 @@ impl ThreadTerminationTestTerminateRegExpTest {
             &raw mut (*V8_FLAGS.p()).enable_experimental_regexp_engine_on_excessive_backtracks,
             false,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -4731,68 +3444,41 @@ impl ThreadTerminationTestTerminateRegExpTest {
         );
         rt::object!(context_scope = ContextScope::construct(context));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
         check!(
-            !WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"var re = /(x+)+y$/; re.test('x');".as_ptr()
-            )
-            .base
-            .base
-            .is_empty(),
+            !TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var re = /(x+)+y$/; re.test('x');".as_ptr())
+                .base
+                .base
+                .is_empty(),
             c"!RunJS(\"var re = /(x+)+y$/; re.test('x');\").IsEmpty()"
         );
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
-        rt::object!(terminator = TerminatorSleeperThread::construct(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 100));
+        rt::object!(
+            terminator =
+                TerminatorSleeperThread::construct(TestWithIsolate::isolate(this as *const TestWithIsolate), 100)
+        );
         check!(Thread::start(terminator as *mut Thread), c"terminator.Start()");
-        check!(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::try_run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();".as_ptr()).is_empty(), c"TryRunJS(\"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();\") .IsEmpty()");
+        check!(
+            TestWithIsolate::try_run_js(
+                this as *mut TestWithIsolate,
+                c"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();".as_ptr()
+            )
+            .is_empty(),
+            c"TryRunJS(\"re.test('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'); fail();\") .IsEmpty()"
+        );
         check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
         check!(
-            Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"isolate()->IsExecutionTerminating()"
         );
     }
@@ -4802,45 +3488,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_thread_termination_test_terminate_regexp_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateRegExpTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateRegExp".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    878,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                878,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                878,
-            ),
-            UniquePtrThreadTerminationTestTerminateRegExpTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateRegExpTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateRegExpTest>::new_thread_termination_test_terminate_regexp_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateRegExp".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 878)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 878), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 878), UniquePtrThreadTerminationTestTerminateRegExpTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateRegExpTest>, UniquePtrThreadTerminationTestTerminateRegExpTest>(TestFactoryImpl::<ThreadTerminationTestTerminateRegExpTest>::new_thread_termination_test_terminate_regexp_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4848,8 +3496,7 @@ impl ThreadTerminationTestTerminateRegExpTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_REGEXP_TEST_VTABLE);
     }
 
     #[inline]
@@ -4893,46 +3540,20 @@ pub struct ThreadTerminationTestTerminateInMicrotaskTest {
 
 impl ThreadTerminationTestTerminateInMicrotaskTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            locker = Locker::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(locker = Locker::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Isolate::set_microtasks_policy(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             MicrotasksPolicy::Explicit,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let context1 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -4942,11 +3563,7 @@ impl ThreadTerminationTestTerminateInMicrotaskTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let context2 = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -4956,28 +3573,23 @@ impl ThreadTerminationTestTerminateInMicrotaskTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             {
                 rt::object!(context_scope = ContextScope::construct(context1));
                 check!(
-                    !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"!isolate()->IsExecutionTerminating()"
                 );
-                check!(!WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"Promise.resolve().then(function() {terminate(); loop(); fail();})".as_ptr()).base.base.is_empty(), c"!RunJS(\"Promise.resolve().then(function() {\" \"terminate(); loop(); fail();})\") .IsEmpty()");
+                check!(
+                    !TestWithIsolate::run_js(
+                        this as *mut TestWithIsolate,
+                        c"Promise.resolve().then(function() {terminate(); loop(); fail();})".as_ptr()
+                    )
+                    .base
+                    .base
+                    .is_empty(),
+                    c"!RunJS(\"Promise.resolve().then(function() {\" \"terminate(); loop(); fail();})\") .IsEmpty()"
+                );
                 check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
             }
             {
@@ -4985,68 +3597,36 @@ impl ThreadTerminationTestTerminateInMicrotaskTest {
                 check!(
                     Local::<Context>::eq::<Context>(
                         &raw const context2,
-                        &Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
-                        ))
+                        &Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate))
                     ),
                     c"context2 == isolate()->GetCurrentContext()"
                 );
                 check!(
                     Local::<Context>::eq::<Context>(
                         &raw const context2,
-                        &Isolate::get_entered_or_microtask_context(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
+                        &Isolate::get_entered_or_microtask_context(TestWithIsolate::isolate(
+                            this as *const TestWithIsolate
                         ))
                     ),
                     c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
                 );
                 check!(
-                    !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"!isolate()->IsExecutionTerminating()"
                 );
-                Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                ));
+                Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
                 check!(
                     Local::<Context>::eq::<Context>(
                         &raw const context2,
-                        &Isolate::get_current_context(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
-                        ))
+                        &Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate))
                     ),
                     c"context2 == isolate()->GetCurrentContext()"
                 );
                 check!(
                     Local::<Context>::eq::<Context>(
                         &raw const context2,
-                        &Isolate::get_entered_or_microtask_context(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
+                        &Isolate::get_entered_or_microtask_context(TestWithIsolate::isolate(
+                            this as *const TestWithIsolate
                         ))
                     ),
                     c"context2 == isolate()->GetEnteredOrMicrotaskContext()"
@@ -5055,47 +3635,25 @@ impl ThreadTerminationTestTerminateInMicrotaskTest {
                 check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
                 // Any further exectutions in this TryCatch scope would fail.
                 check!(
-                    Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"isolate()->IsExecutionTerminating()"
                 );
                 check!(
-                    !StackGuard::check_terminate_execution(
-                        isolate::Isolate::stack_guard(WithIsolateScopeMixinVtable::<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >::i_isolate(
-                            this as *const WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >
-                        ))
-                    ),
+                    !StackGuard::check_terminate_execution(isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate
+                    ))),
                     c"!i_isolate()->stack_guard()->CheckTerminateExecution()"
                 );
             }
         }
         check!(
-            !StackGuard::check_terminate_execution(isolate::Isolate::stack_guard(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
+            !StackGuard::check_terminate_execution(isolate::Isolate::stack_guard(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate
             ))),
             c"!i_isolate()->stack_guard()->CheckTerminateExecution()"
         );
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
     }
@@ -5105,45 +3663,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_thread_termination_test_terminate_in_microtask_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateInMicrotaskTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateInMicrotask".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    905,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                905,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                905,
-            ),
-            UniquePtrThreadTerminationTestTerminateInMicrotaskTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateInMicrotaskTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateInMicrotaskTest>::new_thread_termination_test_terminate_in_microtask_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateInMicrotask".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 905)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 905), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 905), UniquePtrThreadTerminationTestTerminateInMicrotaskTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateInMicrotaskTest>, UniquePtrThreadTerminationTestTerminateInMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInMicrotaskTest>::new_thread_termination_test_terminate_in_microtask_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5151,8 +3671,7 @@ impl ThreadTerminationTestTerminateInMicrotaskTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_MICROTASK_TEST_VTABLE);
     }
 
     #[inline]
@@ -5213,46 +3732,20 @@ pub struct ThreadTerminationTestTerminateInApiMicrotaskTest {
 
 impl ThreadTerminationTestTerminateInApiMicrotaskTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            locker = Locker::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
-        );
+        rt::object!(locker = Locker::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         Isolate::set_microtasks_policy(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             MicrotasksPolicy::Explicit,
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let global = ThreadTerminationTest::create_global_template(
             this as *mut ThreadTerminationTest,
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(terminate_current_thread),
             Some(do_loop_cancel_terminate),
         );
         let mut context = Context::make(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::from_local(global),
             MaybeLocal::<Value>::new(),
@@ -5262,60 +3755,44 @@ impl ThreadTerminationTestTerminateInApiMicrotaskTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                ))
-            );
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             {
                 rt::object!(context_scope = ContextScope::construct(context));
                 check!(
-                    !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::isolate(
-                        this as *const WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >
-                    )),
+                    !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     c"!isolate()->IsExecutionTerminating()"
                 );
                 let microtask_queue = Context::get_microtask_queue(Local::<Context>::arrow(&raw const context));
-                microtask_queue::MicrotaskQueue::enqueue_microtask_isolate_fn_data(microtask_queue as *mut microtask_queue::MicrotaskQueue, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(termination_microtask_plain), Local::<Data>::from_local_external(External::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut context as *mut rt::c_void, EXTERNAL_POINTER_TYPE_TAG_DEFAULT)));
-                microtask_queue::MicrotaskQueue::enqueue_microtask_isolate_fn_data(microtask_queue as *mut microtask_queue::MicrotaskQueue, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), Some(unreachable_microtask_plain), Local::<Data>::from_local_primitive(undefined(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))));
+                microtask_queue::MicrotaskQueue::enqueue_microtask_isolate_fn_data(
+                    microtask_queue as *mut microtask_queue::MicrotaskQueue,
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    Some(termination_microtask_plain),
+                    Local::<Data>::from_local_external(External::make(
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                        &raw mut context as *mut rt::c_void,
+                        EXTERNAL_POINTER_TYPE_TAG_DEFAULT,
+                    )),
+                );
+                microtask_queue::MicrotaskQueue::enqueue_microtask_isolate_fn_data(
+                    microtask_queue as *mut microtask_queue::MicrotaskQueue,
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    Some(unreachable_microtask_plain),
+                    Local::<Data>::from_local_primitive(undefined(TestWithIsolate::isolate(
+                        this as *const TestWithIsolate,
+                    ))),
+                );
             }
             // Trigger microtask checkpoint without active context.
-            Isolate::perform_microtask_checkpoint(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ));
+            Isolate::perform_microtask_checkpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
             check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
             check!(TryCatch::has_terminated(try_catch), c"try_catch.HasTerminated()");
             check!(
-                Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >
-                )),
+                Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 c"isolate()->IsExecutionTerminating()"
             );
         }
         check!(
-            !Isolate::is_execution_terminating(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            )),
+            !Isolate::is_execution_terminating(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             c"!isolate()->IsExecutionTerminating()"
         );
     }
@@ -5326,45 +3803,7 @@ pub static THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO: rt
 
 pub unsafe fn start_thread_termination_test_terminate_in_api_microtask_test_test_info() {
     *THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TerminateInApiMicrotask".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    955,
-                );
-                t_2.live()
-            },
-            get_type_id_thread_termination_test(),
-            SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                955,
-            ),
-            SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(),
-                955,
-            ),
-            UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTerminationTestTerminateInApiMicrotaskTest>>(TestFactoryImplVtable::<ThreadTerminationTestTerminateInApiMicrotaskTest>::new_thread_termination_test_terminate_in_api_microtask_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ThreadTerminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateInApiMicrotask".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 955)).0, get_type_id_thread_termination_test(), SuiteApiResolver::<ThreadTerminationTest>::get_set_up_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 955), SuiteApiResolver::<ThreadTerminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/execution/thread-termination-unittest.cc".as_ptr(), 955), UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ThreadTerminationTestTerminateInApiMicrotaskTest>, UniquePtrThreadTerminationTestTerminateInApiMicrotaskTest>(TestFactoryImpl::<ThreadTerminationTestTerminateInApiMicrotaskTest>::new_thread_termination_test_terminate_in_api_microtask_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5372,8 +3811,7 @@ impl ThreadTerminationTestTerminateInApiMicrotaskTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ThreadTerminationTest::construct(this as *mut ThreadTerminationTest);
-        *(this as *mut *const rt::Table) =
-            &raw const THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(THREAD_TERMINATION_TEST_TERMINATE_IN_API_MICROTASK_TEST_VTABLE);
     }
 
     #[inline]

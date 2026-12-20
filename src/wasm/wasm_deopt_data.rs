@@ -4,19 +4,20 @@
 //
 // From src/wasm/wasm-deopt-data.cc, src/wasm/wasm-deopt-data.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope::New;
-use crate::lib::deque::{DequeIteratorDeoptimizationLiteral, DequeRecyclingZoneAllocator, eq_2};
+use crate::include::v8_maybe::{Destroy, New};
+use crate::lib::deque::{DequeRecyclingZoneAllocator, __deque_iterator, eq_2};
+use crate::lib::memory::allocator;
 use crate::lib::numeric::accumulate_deoptimization_literal;
-use crate::lib::vector::{VectorDeoptimizationLiteral, VectorLiftoffVarState};
+use crate::lib::vector::vector;
 use crate::src::base::logging::{check_eq_3, check_ge, check_lt_2, v8_fatal};
-use crate::src::base::memory::read_unaligned_value_3;
+use crate::src::base::memory::read_unaligned_value_2;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::copies::base::logging::cmp_ne_impl_deoptimization_literal_kind;
 use crate::src::objects::deoptimization_data::{DeoptimizationLiteral, DeoptimizationLiteralKind};
 use crate::src::utils::utils::BytecodeOffset;
+use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
 use crate::src::zone::zone_containers::ZoneDeque;
 
 /// The "header" of the full deopt data for an optimized wasm function containing
@@ -64,10 +65,7 @@ impl WasmDeoptEntry {
     pub unsafe fn new() -> Self { Self { bytecode_offset: BytecodeOffset::none(), translation_index: -1 } }
 }
 
-impl New for WasmDeoptEntry {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmDeoptEntry::new() }
-}
+rt::forward!(WasmDeoptEntry as New: new() -> Self = Self::new);
 
 /// A view to access the deopt data stored in the WasmCode's metadata as raw
 /// bytes.
@@ -111,7 +109,7 @@ impl WasmDeoptView {
             .begin()
             .add(size_of::<WasmDeoptData>())
             .offset((*this).base_data.translation_array_size as isize);
-        read_unaligned_value_3::<WasmDeoptEntry>(begin.add(size_of::<WasmDeoptEntry>() * deopt_index as usize) as usize)
+        read_unaligned_value_2::<WasmDeoptEntry>(begin.add(size_of::<WasmDeoptEntry>() * deopt_index as usize) as usize)
     }
 }
 
@@ -128,7 +126,7 @@ pub struct WasmDeoptDataProcessor {
 pub struct LiftoffFrameDescriptionForDeopt {
     pub wire_bytes_offset: u32,
     pub pc_offset: u32,
-    pub var_state: VectorLiftoffVarState,
+    pub var_state: vector<LiftoffVarState, allocator<LiftoffVarState>>,
     /// If the trusted_instance is cached in a register additionally to the stack
     /// slot, this register needs to be updated as well.
     pub trusted_instance: Register,
@@ -137,24 +135,23 @@ pub struct LiftoffFrameDescriptionForDeopt {
 
 impl LiftoffFrameDescriptionForDeopt {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            wire_bytes_offset: (*p1).wire_bytes_offset,
-            pc_offset: (*p1).pc_offset,
-            var_state: VectorLiftoffVarState::new_move(&raw mut (*p1).var_state),
-            trusted_instance: (*p1).trusted_instance,
-            total_frame_size: (*p1).total_frame_size,
+            wire_bytes_offset: (*other).wire_bytes_offset,
+            pc_offset: (*other).pc_offset,
+            var_state: vector::<LiftoffVarState, allocator<LiftoffVarState>>::new_move(&raw mut (*other).var_state),
+            trusted_instance: (*other).trusted_instance,
+            total_frame_size: (*other).total_frame_size,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorLiftoffVarState::destroy(&raw mut (*this).var_state); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<LiftoffVarState, allocator<LiftoffVarState>>::destroy(&raw mut (*this).var_state);
+    }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for LiftoffFrameDescriptionForDeopt {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { LiftoffFrameDescriptionForDeopt::destroy(this) }
-}
+rt::forward!(LiftoffFrameDescriptionForDeopt as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for LiftoffFrameDescriptionForDeopt {
     #[inline(always)]
@@ -162,8 +159,13 @@ impl rt::Destroy for LiftoffFrameDescriptionForDeopt {
 }
 
 impl WasmDeoptView {
-    pub unsafe fn build_deoptimization_literal_array(ret: *mut VectorDeoptimizationLiteral, this: *mut Self) {
-        VectorDeoptimizationLiteral::construct(ret, (*this).base_data.num_deopt_literals as usize);
+    pub unsafe fn build_deoptimization_literal_array(
+        ret: *mut vector<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>,
+        this: *mut Self,
+    ) {
+        *ret = vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::with_n(
+            (*this).base_data.num_deopt_literals as usize,
+        );
         let _deopt_literals = rt::guard(ret);
         let mut buffer = (*this)
             .deopt_data
@@ -174,7 +176,10 @@ impl WasmDeoptView {
         while i < (*this).base_data.num_deopt_literals {
             ConstVector::<u8>::add_assign(
                 &raw mut buffer,
-                DeoptimizationLiteral::read(buffer, VectorDeoptimizationLiteral::data(ret).offset(i as isize)),
+                DeoptimizationLiteral::read(
+                    buffer,
+                    vector::<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>::data_mut(ret).offset(i as isize),
+                ),
             );
             i += 1;
         }
@@ -208,14 +213,16 @@ impl WasmDeoptDataProcessor {
         let translation_array_byte_size = translation_array.size() * size_of::<u8>();
         let deopt_entries_byte_size = deopt_entries.size().wrapping_mul(size_of::<WasmDeoptEntry>());
         let deopt_literals_byte_size = accumulate_deoptimization_literal(
-            DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin_const(
+            DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin(
                 deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
             ),
-            DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::end_const(
+            DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::end(
                 deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
             ),
             0,
-            SerializeClosure { _empty: 0 },
+            |acc: usize, literal: *const DeoptimizationLiteral| {
+                acc.wrapping_add(DeoptimizationLiteral::serialization_size(literal))
+            },
         );
         let byte_size: usize = size_of::<WasmDeoptData>()
             .wrapping_add(translation_array_byte_size)
@@ -242,10 +249,10 @@ impl WasmDeoptDataProcessor {
             deopt_entries_byte_size,
         );
         Vector::<u8>::add_assign(&raw mut remaining_buffer, deopt_entries_byte_size);
-        let mut begin = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin_const(
+        let mut begin = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::begin(
             deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
         );
-        let end = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::end_const(
+        let end = DequeRecyclingZoneAllocator::<DeoptimizationLiteral>::end(
             deopt_literals as *const DequeRecyclingZoneAllocator<DeoptimizationLiteral>,
         );
         while !eq_2::<DeoptimizationLiteral>(begin, end) {
@@ -258,21 +265,8 @@ impl WasmDeoptDataProcessor {
                 &raw mut remaining_buffer,
                 DeoptimizationLiteral::write(literal, remaining_buffer),
             );
-            DequeIteratorDeoptimizationLiteral::inc_2::<32>(&raw mut begin);
+            __deque_iterator::<DeoptimizationLiteral, *const DeoptimizationLiteral, *const *const DeoptimizationLiteral>::inc::<32>(&raw mut begin);
         }
         core::mem::forget(_result);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct SerializeClosure {
-    pub _empty: u8,
-}
-
-impl SerializeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, acc: usize, literal: *const DeoptimizationLiteral) -> usize {
-        acc.wrapping_add(DeoptimizationLiteral::serialization_size(literal))
     }
 }

@@ -4,13 +4,11 @@
 //
 // From src/compiler/node-origin-table.cc, src/compiler/node-origin-table.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::ast::ast_source_ranges;
-use crate::src::compiler::compiler_source_position_table::Construct;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxDataConstIterator};
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::{ConstructWithGraph, ConstructWithZone, Zone, ZoneObject};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -154,7 +152,7 @@ impl NodeOriginTable {
 }
 
 impl NodeOrigin {
-    pub unsafe fn print_json(this: *const Self, out: *mut basic_ostream) {
+    pub unsafe fn print_json(this: *const Self, out: *mut ostream) {
         print_str(out, c"{ ".as_ptr());
         match (*this).origin_kind {
             OriginKind::GraphNode => {
@@ -164,7 +162,7 @@ impl NodeOrigin {
                 print_str(out, c"\"bytecodePosition\" : ".as_ptr());
             }
         }
-        basic_ostream::shl_isize(out, Self::created_from(this));
+        ostream::shl_isize(out, Self::created_from(this));
         print_str(print_str(print_str(out, c", \"reducer\" : \"".as_ptr()), Self::reducer_name(this)), c"\"".as_ptr());
         print_str(print_str(print_str(out, c", \"phase\" : \"".as_ptr()), Self::phase_name(this)), c"\"".as_ptr());
         print_str(out, c"}".as_ptr());
@@ -185,7 +183,7 @@ impl NodeOriginTableDecorator {
     #[inline]
     pub unsafe fn new(origins: *mut NodeOriginTable) -> Self {
         let mut this = Self { base: GraphDecorator::new(), origins };
-        this.base.vptr = &raw const NODE_ORIGIN_TABLE_DECORATOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(NODE_ORIGIN_TABLE_DECORATOR_VTABLE);
         this
     }
 
@@ -246,10 +244,7 @@ impl NodeOriginTable {
     }
 }
 
-impl Construct for NodeOriginTable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, graph: *mut TFGraph) { NodeOriginTable::construct(this, graph) }
-}
+rt::forward!(NodeOriginTable as ConstructWithGraph: construct(this: *mut Self, graph: *mut TFGraph) = Self::construct);
 
 impl NodeOriginTable {
     pub unsafe fn construct_from_zone(this: *mut Self, zone: *mut Zone) {
@@ -263,10 +258,7 @@ impl NodeOriginTable {
     }
 }
 
-impl ast_source_ranges::Construct for NodeOriginTable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, zone: *mut Zone) { NodeOriginTable::construct_from_zone(this, zone) }
-}
+rt::forward!(NodeOriginTable as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct_from_zone);
 
 impl NodeOriginTable {
     pub unsafe fn add_decorator(this: *mut Self) {
@@ -293,7 +285,7 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn set_node_origin_u32(this: *mut Self, id: u32, origin: u32) {
-        NodeAuxData::<NodeOrigin>::set_u32_node_origin(
+        NodeAuxData::<NodeOrigin>::set_u32(
             &raw mut (*this).table,
             id,
             &NodeOrigin::with_phase_name((*this).current_phase_name, rt::EMPTY.as_ptr(), origin),
@@ -301,7 +293,7 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn set_node_origin_u32_with_phase_name(this: *mut Self, id: u32, origin: u32, phase_name: *const i8) {
-        NodeAuxData::<NodeOrigin>::set_u32_node_origin(
+        NodeAuxData::<NodeOrigin>::set_u32(
             &raw mut (*this).table,
             id,
             &NodeOrigin::with_phase_name(phase_name, rt::EMPTY.as_ptr(), origin),
@@ -309,7 +301,7 @@ impl NodeOriginTable {
     }
 
     pub unsafe fn set_node_origin_u32_origin_kind(this: *mut Self, id: u32, kind: OriginKind, origin: u32) {
-        NodeAuxData::<NodeOrigin>::set_u32_node_origin(
+        NodeAuxData::<NodeOrigin>::set_u32(
             &raw mut (*this).table,
             id,
             &NodeOrigin::with_phase_name_and_origin_kind(
@@ -321,7 +313,7 @@ impl NodeOriginTable {
         );
     }
 
-    pub unsafe fn print_json(this: *const Self, os: *mut basic_ostream) {
+    pub unsafe fn print_json(this: *const Self, os: *mut ostream) {
         print_str(os, c"{".as_ptr());
         let mut needs_comma = false;
         let mut begin = NodeAuxData::<NodeOrigin>::begin(&raw const (*this).table);
@@ -334,7 +326,7 @@ impl NodeOriginTable {
                     print_str(os, c",".as_ptr());
                 }
                 print_str(
-                    print_str(basic_ostream::shl_usize(print_str(os, c"\"".as_ptr()), i.first), c"\"".as_ptr()),
+                    print_str(ostream::shl_usize(print_str(os, c"\"".as_ptr()), i.first), c"\"".as_ptr()),
                     c": ".as_ptr(),
                 );
                 NodeOrigin::print_json(&raw const no, os);

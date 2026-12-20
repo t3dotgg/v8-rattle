@@ -7,7 +7,10 @@
 use crate::include::cppgc::internal::api_constants::{
     CAGED_HEAP_MAX_RESERVATION_SIZE, CAGED_HEAP_RESERVATION_ALIGNMENT, POINTER_COMPRESSION_SHIFT,
 };
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::caged_heap::{G_AGE_TABLE_SIZE, G_HEAP_BASE};
+#[cfg(feature = "libv8.so")]
+use crate::imports::{G_AGE_TABLE_SIZE, G_HEAP_BASE};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

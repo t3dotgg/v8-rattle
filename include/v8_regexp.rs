@@ -4,7 +4,6 @@
 //
 // From include/v8-regexp.h
 
-/// *
 /// An instance of the built-in RegExp constructor (ECMA-262, 15.10).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -12,7 +11,6 @@ pub struct RegExp {
     pub _empty: u8,
 }
 
-/// *
 /// Regular expression flag bits. They can be or'ed to enable a set
 /// of flags.
 /// The kLinear value ('l') is experimental and can only be used with

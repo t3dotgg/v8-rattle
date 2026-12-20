@@ -66,7 +66,7 @@ impl Span<u8, *mut u8> {
     ///
     /// Returns a reference to the i'th element of this span.
     #[inline]
-    pub unsafe fn index_u8(self, i: usize) -> *mut u8 {
+    pub unsafe fn index(self, i: usize) -> *mut u8 {
         hardening_assert_lt_usize(i, self.size());
         self.ptr.add(i)
     }

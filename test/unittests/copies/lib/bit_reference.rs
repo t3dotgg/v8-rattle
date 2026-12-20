@@ -11,17 +11,15 @@
 
 use crate::lib::algorithm::copy;
 use crate::lib::bit_reference::{
-    BitIteratorBool, SpecializedAlgorithmBitIteratorSingleIterator, SpecializedAlgorithmBool, __bit_const_reference,
-    __bit_iterator, __bit_reference, sub,
+    SpecializedAlgorithmCopy, SpecializedAlgorithmFillN, __bit_const_reference, __bit_iterator, __bit_reference,
+    __leading_mask, __middle_mask, __trailing_mask, sub,
 };
-use crate::opaque::__single_iterator;
-use crate::src::copies::lib::bit_reference::{__leading_mask, __middle_mask, __trailing_mask};
-use crate::src::copies::lib::vector::VectorBoolAllocator;
+use crate::src::copies::lib::vector::VectorBool;
 
-impl BitIteratorBool {
+impl __bit_iterator<VectorBool, false, *mut usize> {
     #[inline]
-    pub unsafe fn deref(self) -> __bit_reference<VectorBoolAllocator> {
-        __bit_reference::<VectorBoolAllocator>::new(self.__seg, 1usize.wrapping_shl(self.__ctz))
+    pub unsafe fn deref(self) -> __bit_reference<VectorBool> {
+        __bit_reference::<VectorBool>::new(self.__seg, 1usize.wrapping_shl(self.__ctz))
     }
 
     #[inline]
@@ -36,10 +34,10 @@ impl BitIteratorBool {
     }
 }
 
-impl __bit_iterator<VectorBoolAllocator, true> {
+impl __bit_iterator<VectorBool, true> {
     #[inline]
     pub unsafe fn deref(self) -> bool {
-        __bit_const_reference::<VectorBoolAllocator>::new(self.__seg, 1usize.wrapping_shl(self.__ctz)).to_bool()
+        __bit_const_reference::<VectorBool>::new(self.__seg, 1usize.wrapping_shl(self.__ctz)).to_bool()
     }
 
     #[inline]
@@ -54,9 +52,13 @@ impl __bit_iterator<VectorBoolAllocator, true> {
     }
 }
 
-impl SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<BitIteratorBool>> {
+impl SpecializedAlgorithmFillN {
     #[inline]
-    pub unsafe fn call_u32(__first: BitIteratorBool, __n: u32, __value: *const i32) -> BitIteratorBool {
+    pub unsafe fn call_u32(
+        __first: __bit_iterator<VectorBool, false, *mut usize>,
+        __n: u32,
+        __value: *const i32,
+    ) -> __bit_iterator<VectorBool, false, *mut usize> {
         if __n <= 0 {
             return __first;
         }
@@ -69,15 +71,15 @@ impl SpecializedAlgorithmBitIteratorSingleIterator<__single_iterator<BitIterator
     }
 }
 
-impl SpecializedAlgorithmBool {
+impl SpecializedAlgorithmCopy {
     #[inline]
     pub unsafe fn __aligned_impl(
-        mut __first: __bit_iterator<VectorBoolAllocator, true>,
-        __last: __bit_iterator<VectorBoolAllocator, true>,
-        mut __result: BitIteratorBool,
-    ) -> BitIteratorBool {
+        mut __first: __bit_iterator<VectorBool, true>,
+        __last: __bit_iterator<VectorBool, true>,
+        mut __result: __bit_iterator<VectorBool, false, *mut usize>,
+    ) -> __bit_iterator<VectorBool, false, *mut usize> {
         let bits_per_word: i32 = 64;
-        let mut n = sub::<VectorBoolAllocator>(__last, __first);
+        let mut n = sub::<VectorBool>(__last, __first);
         if n > 0 {
             // do first word
             if __first.__ctz != 0 {
@@ -115,12 +117,12 @@ impl SpecializedAlgorithmBool {
 
     #[inline]
     pub unsafe fn __unaligned_impl(
-        mut __first: __bit_iterator<VectorBoolAllocator, true>,
-        __last: __bit_iterator<VectorBoolAllocator, true>,
-        mut __result: BitIteratorBool,
-    ) -> BitIteratorBool {
+        mut __first: __bit_iterator<VectorBool, true>,
+        __last: __bit_iterator<VectorBool, true>,
+        mut __result: __bit_iterator<VectorBool, false, *mut usize>,
+    ) -> __bit_iterator<VectorBool, false, *mut usize> {
         let bits_per_word: i32 = 64;
-        let mut n = sub::<VectorBoolAllocator>(__last, __first);
+        let mut n = sub::<VectorBool>(__last, __first);
         if n > 0 {
             // do first word
             if __first.__ctz != 0 {

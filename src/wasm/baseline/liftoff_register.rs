@@ -5,13 +5,13 @@
 // From src/wasm/baseline/liftoff-register.h
 
 use crate::lib::array::array;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::register_base::{RegisterBase, print_register};
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{FP_ALIASING, Register, XMMRegister};
 use crate::src::common::globals::{AliasingKind, SYSTEM_POINTER_SIZE};
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::base::bits::{count_leading_zeros_u32, count_population_u32, count_trailing_zeros_u32};
 use crate::src::wasm::value_type::ValueKind;
 
@@ -30,18 +30,18 @@ pub enum RegClass {
 }
 
 impl RegClass {
-    pub const Simd128Reg: Self = Self::NoReg;
+    pub const SIMD128_REG: Self = Self::NoReg;
 
-    pub const GpRegPair: Self = Self::NoReg;
+    pub const GP_REG_PAIR: Self = Self::NoReg;
 
-    pub const FpRegPair: Self = Self::NoReg;
+    pub const FP_REG_PAIR: Self = Self::NoReg;
 }
 
 impl RegClass {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn reg_class(number: u8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::NoReg as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -50,23 +50,23 @@ impl RegClass {
 
 const _: () = assert!(
     !HAS_INDEPENDENT_SIMD128_REGS
-        || (RegClass::GpRegPair as i32 == RegClass::NoReg as i32
-            && RegClass::FpRegPair as i32 == RegClass::NoReg as i32),
+        || (RegClass::GP_REG_PAIR as i32 == RegClass::NoReg as i32
+            && RegClass::FP_REG_PAIR as i32 == RegClass::NoReg as i32),
     "If simd128 registers are independent, no reg pairs exist"
 );
 
 const _: () = assert!(
-    NEED_I64_REG_PAIR as i32 == (RegClass::GpRegPair as i32 != RegClass::NoReg as i32) as i32,
+    NEED_I64_REG_PAIR as i32 == (RegClass::GP_REG_PAIR as i32 != RegClass::NoReg as i32) as i32,
     "kGpRegPair equals kNoReg if unused"
 );
 
 const _: () = assert!(
-    NEED_S128_REG_PAIR as i32 == (RegClass::FpRegPair as i32 != RegClass::NoReg as i32) as i32,
+    NEED_S128_REG_PAIR as i32 == (RegClass::FP_REG_PAIR as i32 != RegClass::NoReg as i32) as i32,
     "kFpRegPair equals kNoReg if unused"
 );
 
 const _: () = assert!(
-    HAS_INDEPENDENT_SIMD128_REGS as i32 == (RegClass::Simd128Reg as i32 != RegClass::NoReg as i32) as i32,
+    HAS_INDEPENDENT_SIMD128_REGS as i32 == (RegClass::SIMD128_REG as i32 != RegClass::NoReg as i32) as i32,
     "kSimd128Reg equals kNoReg if unused"
 );
 
@@ -86,7 +86,7 @@ pub unsafe fn needs_fp_reg_pair(kind: ValueKind) -> bool { NEED_S128_REG_PAIR &&
 #[inline]
 pub unsafe fn reg_class_for(kind: ValueKind) -> RegClass {
     // Statically generate an array that we use for lookup at runtime.
-    let rc = *array::<RegClass, 11>::index_const(REG_CLASSES.p(), kind as usize);
+    let rc = *array::<RegClass, 11>::index(REG_CLASSES.p(), kind as usize);
     rc
 }
 
@@ -122,23 +122,23 @@ pub static REG_CLASSES: rt::Const<array<RegClass, 11>> = rt::Const::new(array::<
 // +----------------+------------------+
 // | GpReg (1)     | [00 0000   0000] |
 // | FpReg (2)     | [00 0000   1001] |
-// | GpRegPair (3) | 01 [0000] [0001] |
-// | FpRegPair (4) | 10  000[0  0010] |
+// | GP_REG_PAIR (3) | 01 [0000] [0001] |
+// | FP_REG_PAIR (4) | 10  000[0  0010] |
 // +----------------+------------------+
 //
 // gp and fp registers are encoded in the same index space, which means that
-// code has to check for GpRegPair and FpRegPair before it can treat the code
+// code has to check for GP_REG_PAIR and FP_REG_PAIR before it can treat the code
 // as a register code.
 // (1) [0 .. MAX_GP_REG_CODE] encodes gp registers
 // (2) [MAX_GP_REG_CODE + 1 .. MAX_GP_REG_CODE + MAX_FP_REG_CODE] encodes fp
 // registers, so in this example, 1001 is really fp register 0.
 // (2b) On architectures with independent simd128 registers, those are also
 // encoded here, after the fp registers.
-// (3) The second top bit is set for GpRegPair, and the two gp registers are
+// (3) The second top bit is set for GP_REG_PAIR, and the two gp registers are
 // stuffed side by side in code. Note that this is not the second top bit of
 // storage_t, since storage_t is larger than the number of meaningful bits we
 // need for the encoding.
-// (4) The top bit is set for FpRegPair, and the fp register is stuffed into
+// (4) The top bit is set for FP_REG_PAIR, and the fp register is stuffed into
 // the bottom part of the code. Unlike (2), this is the fp register code itself
 // (not sharing index space with gp), so in this example, it is fp register 2.
 
@@ -338,13 +338,13 @@ impl LiftoffRegister {
             return RegClass::FpReg;
         }
         if self.is_simd128() {
-            return RegClass::Simd128Reg;
+            return RegClass::SIMD128_REG;
         }
         if self.is_gp_pair() {
-            return RegClass::GpRegPair;
+            return RegClass::GP_REG_PAIR;
         }
         if self.is_fp_pair() {
-            return RegClass::FpRegPair;
+            return RegClass::FP_REG_PAIR;
         }
         rt::unreachable()
     }
@@ -368,7 +368,7 @@ impl LiftoffRegister {
 }
 
 #[inline]
-pub unsafe fn print_liftoff_register(os: *mut basic_ostream, reg: LiftoffRegister) -> *mut basic_ostream {
+pub unsafe fn print_liftoff_register(os: *mut ostream, reg: LiftoffRegister) -> *mut ostream {
     if reg.is_gp_pair() {
         print_str(
             print_register::<Register>(
@@ -579,7 +579,7 @@ impl LiftoffRegList {
     }
 
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool { self.regs == p1.regs }
+    pub unsafe fn eq(self, other: Self) -> bool { self.regs == other.regs }
 
     #[inline]
     pub unsafe fn get_first_reg_set(self) -> LiftoffRegister {
@@ -623,17 +623,8 @@ pub trait Set<T>: Sized {
     unsafe fn set(this: *mut LiftoffRegList, reg: T) -> T;
 }
 
-impl Set<Register> for LiftoffRegList {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, reg: Register) -> Register { LiftoffRegList::set(this, reg) }
-}
-
-impl Set<LiftoffRegister> for LiftoffRegList {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister {
-        LiftoffRegList::set_liftoff_register(this, reg)
-    }
-}
+rt::forward!(LiftoffRegList as Set<Register>: set(this: *mut Self, reg: Register) -> Register = Self::set);
+rt::forward!(LiftoffRegList as Set<LiftoffRegister>: set(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister = Self::set_liftoff_register);
 
 pub const GP_CACHE_REG_LIST: LiftoffRegList = LiftoffRegList { regs: 37839 };
 
@@ -674,7 +665,7 @@ impl LiftoffRegList {
 
 #[inline]
 pub unsafe fn get_cache_reg_list(rc: RegClass) -> LiftoffRegList {
-    if HAS_INDEPENDENT_SIMD128_REGS && matches!(rc, RegClass::Simd128Reg) {
+    if HAS_INDEPENDENT_SIMD128_REGS && matches!(rc, RegClass::SIMD128_REG) {
         return SIMD128_CACHE_REG_LIST;
     }
     const { assert!(RegClass::GpReg as i32 == 0 && RegClass::FpReg as i32 == 1) };
@@ -684,7 +675,7 @@ pub unsafe fn get_cache_reg_list(rc: RegClass) -> LiftoffRegList {
 pub static REG_LISTS: rt::Const<[LiftoffRegList; 2]> = rt::Const::new([GP_CACHE_REG_LIST, FP_CACHE_REG_LIST]);
 
 #[inline]
-pub unsafe fn print_liftoff_reg_list(os: *mut basic_ostream, mut reglist: LiftoffRegList) -> *mut basic_ostream {
+pub unsafe fn print_liftoff_reg_list(os: *mut ostream, mut reglist: LiftoffRegList) -> *mut ostream {
     print_str(os, c"{".as_ptr());
     let mut first = true;
     while !reglist.is_empty() {
@@ -696,7 +687,4 @@ pub unsafe fn print_liftoff_reg_list(os: *mut basic_ostream, mut reglist: Liftof
     print_str(os, c"}".as_ptr())
 }
 
-impl PrintOpcode<LiftoffRegList> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, reglist: LiftoffRegList) -> Self { print_liftoff_reg_list(os, reglist) }
-}
+rt::forward!(*mut ostream as PrintOpcode<LiftoffRegList>: print_opcode(os: Self, reglist: LiftoffRegList) -> Self = print_liftoff_reg_list);

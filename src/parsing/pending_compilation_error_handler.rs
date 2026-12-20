@@ -8,30 +8,34 @@ use crate::include::v8_isolate;
 use crate::lib::forward_list::{
     __forward_list_const_iterator, __forward_list_iterator, __forward_list_node, forward_list, ne, ne_message_details,
 };
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
-use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
+use crate::lib::string_view::string_view;
+use crate::src::ast::{ast, ast_value_factory, modules};
+use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory, EmptyString};
 use crate::src::base::logging::unreachable;
 use crate::src::base::vector::{Vector, vector_of_with_size};
 use crate::src::common::globals::{AllocationType, PtrComprCageBase};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::common::ptr_compr::New;
 use crate::src::debug::debug::Debug;
-use crate::src::execution::isolate;
-use crate::src::execution::isolate::{Isolate, StringTable};
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::execution::messages::{MessageFormatter, MessageHandler, MessageLocation};
-use crate::src::handles::handles::{DirectHandle, DirectHandle_2, Handle, Handle_2, IndirectHandle};
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory_base;
-use crate::src::heap::factory::{AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace, Factory};
-use crate::src::heap::factory_base::{AllocateRawWithImmortalMap, EmptyString, FactoryBase, ReadOnlyRoots};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::{
+    AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace, FactoryBase,
+    IndirectHandle, ReadOnlyRoots, StringTable,
+};
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::debug_objects::StackTraceInfo;
+use crate::src::objects::intl_objects::IsEqualTo;
 use crate::src::objects::js_objects::{JSMessageObject, JSObject};
 use crate::src::objects::objects::Object;
+use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::script::Script;
-use crate::src::objects::string::{EqualityType, InternalizedString, IsEqualTo, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::string::{EqualityType, InternalizedString, SeqOneByteString, SeqTwoByteString, String};
 use crate::src::objects::tagged::Tagged;
+use crate::src::parsing::parser_base::ReportMessageAtWithStartPosition;
 
 /// Helper class for handling pending compilation errors consistently in various
 /// compilation phases.
@@ -248,10 +252,6 @@ impl rt::Destroy for PendingCompilationErrorHandler {
     unsafe fn destroy(this: *mut PendingCompilationErrorHandler) { PendingCompilationErrorHandler::destroy(this) }
 }
 
-pub trait SetString<T>: Sized {
-    unsafe fn set_string(this: *mut MessageDetails, index: i32, string: Handle<String>, isolate: *mut T);
-}
-
 impl MessageDetails {
     pub unsafe fn set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut Isolate) {
         (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_ =
@@ -260,12 +260,7 @@ impl MessageDetails {
     }
 }
 
-impl SetString<Isolate> for MessageDetails {
-    #[inline(always)]
-    unsafe fn set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut Isolate) {
-        MessageDetails::set_string(this, index, string, isolate)
-    }
-}
+rt::forward!(MessageDetails as SetString<Isolate>: set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut Isolate) = Self::set_string);
 
 impl MessageDetails {
     pub unsafe fn set_string_local_isolate(
@@ -277,15 +272,14 @@ impl MessageDetails {
         (*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).type_ =
             MessageDetailsType::MainThreadHandle;
         *(*(&raw mut (*this).args as *mut MessageArgument).offset(index as isize)).js_string() =
-            LocalHeap::new_persistent_handle_object::<String>(LocalIsolate::heap(isolate), string);
+            LocalHeap::new_persistent_handle_object::<String>(LocalIsolate::heap_mut(isolate), string);
     }
 }
 
-impl SetString<LocalIsolate> for MessageDetails {
-    #[inline(always)]
-    unsafe fn set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut LocalIsolate) {
-        MessageDetails::set_string_local_isolate(this, index, string, isolate)
-    }
+rt::forward!(MessageDetails as SetString<LocalIsolate>: set_string(this: *mut Self, index: i32, string: Handle<String>, isolate: *mut LocalIsolate) = Self::set_string_local_isolate);
+
+pub trait SetString<T>: Sized {
+    unsafe fn set_string(this: *mut MessageDetails, index: i32, string: Handle<String>, isolate: *mut T);
 }
 
 impl MessageDetails {
@@ -327,7 +321,7 @@ impl MessageDetails {
             MessageDetailsType::ConstCharString => DirectHandle::<String>::from_handle(
                 Factory::new_string_from_utf8(
                     Isolate::factory(isolate),
-                    basic_string_view::<i8, CharTraitsI8>::from_s(
+                    string_view::from_s(
                         *(*(&raw const (*this).args as *const MessageArgument).offset(index as isize)).c_string(),
                     ),
                     AllocationType::Old,
@@ -342,16 +336,6 @@ impl MessageDetails {
         rt::local!(v = MessageLocation::construct_with_script(script, (*this).start_position, (*this).end_position));
         *v
     }
-}
-
-pub trait ReportMessageAt<T>: Sized {
-    unsafe fn report_message_at(
-        this: *mut PendingCompilationErrorHandler,
-        start_position: i32,
-        end_position: i32,
-        message: MessageTemplate,
-        arg: *const T,
-    );
 }
 
 impl PendingCompilationErrorHandler {
@@ -370,18 +354,7 @@ impl PendingCompilationErrorHandler {
     }
 }
 
-impl ReportMessageAt<i8> for PendingCompilationErrorHandler {
-    #[inline(always)]
-    unsafe fn report_message_at(
-        this: *mut Self,
-        start_position: i32,
-        end_position: i32,
-        message: MessageTemplate,
-        arg: *const i8,
-    ) {
-        PendingCompilationErrorHandler::report_message_at(this, start_position, end_position, message, arg)
-    }
-}
+rt::forward!(PendingCompilationErrorHandler as ReportMessageAtWithStartPosition<i8>: report_message_at(this: *mut Self, start_position: i32, end_position: i32, message: MessageTemplate, arg: *const i8) = Self::report_message_at);
 
 impl PendingCompilationErrorHandler {
     pub unsafe fn report_message_at_ast_raw_string(
@@ -399,24 +372,7 @@ impl PendingCompilationErrorHandler {
     }
 }
 
-impl ReportMessageAt<AstRawString> for PendingCompilationErrorHandler {
-    #[inline(always)]
-    unsafe fn report_message_at(
-        this: *mut Self,
-        start_position: i32,
-        end_position: i32,
-        message: MessageTemplate,
-        arg: *const AstRawString,
-    ) {
-        PendingCompilationErrorHandler::report_message_at_ast_raw_string(
-            this,
-            start_position,
-            end_position,
-            message,
-            arg,
-        )
-    }
-}
+rt::forward!(PendingCompilationErrorHandler as ReportMessageAtWithStartPosition<AstRawString>: report_message_at(this: *mut Self, start_position: i32, end_position: i32, message: MessageTemplate, arg: *const AstRawString) = Self::report_message_at_ast_raw_string);
 
 impl PendingCompilationErrorHandler {
     pub unsafe fn report_message_at_ast_raw_string_with_arg1(
@@ -476,8 +432,8 @@ impl PendingCompilationErrorHandler {
     where
         MessageDetails: SetString<IsolateT>,
     {
-        let mut begin = <forward_list<MessageDetails>>::begin(&raw mut (*this).warning_messages);
-        let end = <forward_list<MessageDetails>>::end(&raw mut (*this).warning_messages);
+        let mut begin = <forward_list<MessageDetails>>::begin_mut(&raw mut (*this).warning_messages);
+        let end = <forward_list<MessageDetails>>::end_mut(&raw mut (*this).warning_messages);
         while ne::<MessageDetails>(begin, end) {
             let warning = __forward_list_iterator::<*mut __forward_list_node<MessageDetails>>::deref(&raw const begin);
             MessageDetails::prepare::<IsolateT>(warning, isolate);
@@ -492,15 +448,15 @@ impl PendingCompilationErrorHandler {
         ast_value_factory: *mut AstValueFactory,
     ) where
         FactoryBase<T>: EmptyString + ReadOnlyRoots + AllocateRawWithImmortalMap + factory_base::Isolate<IsolateT>,
-        IsolateT: isolate::Factory<T> + StringTable,
+        IsolateT: ast_value_factory::Factory<T> + StringTable,
         DirectHandle<InternalizedString>: IndirectHandle<IsolateT, InternalizedString>,
         PtrComprCageBase: New<IsolateT>,
         String: IsEqualTo<u8, IsolateT, { EqualityType::NoLengthCheck as i32 }>
             + IsEqualTo<u16, IsolateT, { EqualityType::NoLengthCheck as i32 }>,
-        Tagged<InternalizedString>: DirectHandle_2<IsolateT, InternalizedString>,
+        Tagged<InternalizedString>: ast::DirectHandle<IsolateT, InternalizedString>,
         T: CanAllocateInReadOnlySpace + AllocationTypeForInPlaceInternalizableString,
-        Tagged<SeqOneByteString>: Handle_2<IsolateT, SeqOneByteString>,
-        Tagged<SeqTwoByteString>: Handle_2<IsolateT, SeqTwoByteString>,
+        Tagged<SeqOneByteString>: modules::Handle<IsolateT, SeqOneByteString>,
+        Tagged<SeqTwoByteString>: modules::Handle<IsolateT, SeqTwoByteString>,
         MessageDetails: SetString<IsolateT>,
     {
         if Self::stack_overflow(this) {
@@ -512,8 +468,8 @@ impl PendingCompilationErrorHandler {
     }
 
     pub unsafe fn report_warnings(this: *const Self, isolate: *mut Isolate, script: Handle<Script>) {
-        let mut begin = <forward_list<MessageDetails>>::begin_const(&raw const (*this).warning_messages);
-        let end = <forward_list<MessageDetails>>::end_const(&raw const (*this).warning_messages);
+        let mut begin = <forward_list<MessageDetails>>::begin(&raw const (*this).warning_messages);
+        let end = <forward_list<MessageDetails>>::end(&raw const (*this).warning_messages);
         while ne_message_details(begin, end) {
             let warning = __forward_list_const_iterator::deref(&raw const begin);
             let location = MessageDetails::get_location(warning, script);

@@ -40,6 +40,7 @@ pub mod torque_generated;
 pub mod torque_runtime;
 pub mod builtin;
 pub mod copies;
+#[cfg(feature = "v8")]
 pub mod experimental;
 #[cfg(feature = "v8")]
 #[path = "gen/mod.rs"]
@@ -48,10 +49,9 @@ pub mod imports;
 pub mod include;
 pub mod lib;
 pub mod opaque;
-#[cfg(feature = "v8")]
+#[cfg(feature = "samples")]
 pub mod samples;
 pub mod src;
-#[cfg(feature = "v8")]
 #[path = "test/mod.rs"]
 pub mod test_;
 #[cfg(feature = "unittests")]
@@ -337,15 +337,16 @@ fn main() {
     }
 }
 
-#[cfg(feature = "libv8_debug_helper.so")]
+#[cfg(any(feature = "libv8_debug_helper.so", feature = "libv8.so"))]
 #[global_allocator]
 static HEAP: std::alloc::Heap = std::alloc::Heap;
 
 // When the library is loaded: first this, from which thread.c learns what Rattle's runtime does for a thread.
-#[cfg(feature = "libv8_debug_helper.so")]
+#[cfg(any(feature = "libv8_debug_helper.so", feature = "libv8.so"))]
 #[unsafe(no_mangle)]
 unsafe extern "C" fn rt_first_call() -> usize { rt::begin_thread() }
-#[cfg(feature = "libv8_debug_helper.so")]
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(any(feature = "libv8_debug_helper.so", feature = "libv8.so"))]
 #[unsafe(no_mangle)]
 unsafe extern "C" fn rt_start_library() {
     rt::prepare_thread();
@@ -513,6 +514,15 @@ unsafe fn start_statics() {
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_single_segment_steal_test_test_info();
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_multiple_segments_stolen_test_test_info();
         crate::test_::unittests::heap::base::worklist_unittest::start_work_list_test_merge_global_pool_test_test_info();
+    }
+    #[cfg(feature = "wasm_api")]
+    {
+        crate::src::wasm::c_api::start_valtype_i32();
+        crate::src::wasm::c_api::start_valtype_i64();
+        crate::src::wasm::c_api::start_valtype_f32();
+        crate::src::wasm::c_api::start_valtype_f64();
+        crate::src::wasm::c_api::start_valtype_externref();
+        crate::src::wasm::c_api::start_valtype_funcref();
     }
     #[cfg(feature = "cctest")]
     {
@@ -13114,12 +13124,6 @@ unsafe fn start_statics() {
         crate::test_::wasm_api_tests::threads::start_test_info();
         crate::test_::wasm_api_tests::threads::start_wasm_capi_test_multi_stores_one_thread_test_test_info();
         crate::test_::wasm_api_tests::traps::start_test_info();
-        crate::src::wasm::c_api::start_valtype_i32();
-        crate::src::wasm::c_api::start_valtype_i64();
-        crate::src::wasm::c_api::start_valtype_f32();
-        crate::src::wasm::c_api::start_valtype_f64();
-        crate::src::wasm::c_api::start_valtype_externref();
-        crate::src::wasm::c_api::start_valtype_funcref();
     }
     #[cfg(feature = "v8_simple_inspector_fuzzer")]
     {
@@ -14011,3 +14015,9 @@ unsafe fn start_statics() {
         crate::experimental::redline::mutators::probing::start_probing_method_max_statements();
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "embed/v8.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

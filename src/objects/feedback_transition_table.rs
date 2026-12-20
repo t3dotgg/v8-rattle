@@ -106,9 +106,7 @@ pub static FEEDBACK_ENCODE_TABLE: rt::Const<CompareOperationFeedbackFeedbackEnco
 impl CompareOperationFeedback {
     // clang-format on
 
-    pub unsafe fn get_transition_map_address() -> usize {
-        &raw const (*TRANSITION_MAP.p()).map as *const [u8; 32] as usize
-    }
+    pub unsafe fn get_transition_map_address() -> usize { &raw const (*TRANSITION_MAP.p()).map[0] as usize }
 
     pub unsafe fn get_feedback_encode_table_address() -> usize {
         &raw const (*FEEDBACK_ENCODE_TABLE.p()).lut as *const u8 as usize
@@ -162,7 +160,7 @@ impl BinaryOperationFeedback {
     // clang-format on
 
     pub unsafe fn get_transition_map_address() -> usize {
-        &raw const (*BINARY_OPERATION_FEEDBACK_TRANSITION_MAP.p()).map as *const [u8; 16] as usize
+        &raw const (*BINARY_OPERATION_FEEDBACK_TRANSITION_MAP.p()).map[0] as usize
     }
 
     pub unsafe fn get_feedback_encode_table_address() -> usize {

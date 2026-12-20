@@ -6,21 +6,17 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::lib::memory::{
-    UniquePtrAssumptionsJournal, UniquePtrI8Array, UniquePtrOptimizedCompilationJob, UniquePtrTurboshaftCompilationJob,
-    allocator,
-};
-use crate::lib::ostream::{basic_ostream, shl, shl_2, shl_3};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::ostream::{ostream, shl, shl_2, shl_4};
 use crate::lib::span::span;
 use crate::lib::string::CharTraitsI8;
-use crate::lib::vector::VectorWasmFunction;
-use crate::opaque::{LazyDeoptOnThrowTag, ValidationFlagTag};
+use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{LazyDeoptOnThrow, Validation};
 use crate::src::base::vector::{Vector, array_vector, vector_of, vector_of_with_size};
 use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -29,7 +25,7 @@ use crate::src::codegen::compiler::{CompilationJobStatus, OptimizedCompilationJo
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::codegen::signature::{Signature, SignatureBuilderMachineRepresentation};
+use crate::src::codegen::signature::{FunctionSig, MachineSignature, Signature, SignatureBuilder};
 use crate::src::common::globals::{BranchHint, MIN_PARAMETER_INDEX, WasmCodePointer};
 use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
@@ -69,11 +65,11 @@ use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::wasm::compilation_environment::{CompilationState, WireBytesStorage};
 use crate::src::wasm::function_body_decoder::FunctionBody;
-use crate::src::wasm::function_compiler::{ALREADY_VALIDATED, WasmCompilationResult};
+use crate::src::wasm::function_compiler::{ALREADY_VALIDATED, AssumptionsJournal, WasmCompilationResult};
 use crate::src::wasm::module_instantiate::{DEFAULT_IMPORT_CALL_KIND, ImportCallKind, Suspend, WrapperCompilationInfo};
-use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueKind, ValueType, WASM_I64};
+use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueKind, WASM_I64};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::wasm::wasm_module::print_signature;
+use crate::src::wasm::wasm_module::{WasmFunction, print_signature};
 use crate::src::wasm::wasm_objects::WasmExportedFunction;
 use crate::src::wasm::wasm_opcodes::is_js_compatible_signature;
 use crate::src::zone::zone::Zone;
@@ -94,14 +90,14 @@ pub static C_WASM_ENTRY_SIG_TYPES: rt::Const<[MachineType; 5]> = rt::Const::new(
     MachineType { representation: MachineRepresentation::Word64, semantic: MachineSemantic::None },
 ]);
 
-pub static C_WASM_ENTRY_SIG: rt::Const<Signature<MachineType>> = rt::Const::new(Signature::<MachineType> {
+pub static C_WASM_ENTRY_SIG: rt::Const<MachineSignature> = rt::Const::new(MachineSignature {
     return_count: 1,
     parameter_count: 4,
     reps: C_WASM_ENTRY_SIG_TYPES.p() as *const MachineType,
 });
 
 #[inline]
-pub unsafe fn c_wasm_entry_signature() -> *const Signature<MachineType> { C_WASM_ENTRY_SIG.p() }
+pub unsafe fn c_wasm_entry_signature() -> *const MachineSignature { C_WASM_ENTRY_SIG.p() }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -109,16 +105,18 @@ pub struct WasmCompilationData {
     pub func_body: *const FunctionBody,
     pub wire_bytes_storage: *const WireBytesStorage,
     pub node_origins: *mut NodeOriginTable,
-    pub assumptions: UniquePtrAssumptionsJournal,
+    pub assumptions: unique_ptr<AssumptionsJournal, default_delete<AssumptionsJournal>>,
     pub source_positions: *mut SourcePositionTable,
     pub func_index: i32,
-    pub validate_callees: StrongAlias<ValidationFlagTag, bool>,
+    pub validate_callees: Validation,
 }
 
 impl WasmCompilationData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrAssumptionsJournal::destroy_2::<()>(&raw mut (*this).assumptions);
+        unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::destroy_2::<()>(
+            &raw mut (*this).assumptions,
+        );
     }
 
     #[inline]
@@ -127,7 +125,7 @@ impl WasmCompilationData {
             func_body,
             wire_bytes_storage: std::ptr::null::<WireBytesStorage>(),
             node_origins: std::ptr::null_mut::<NodeOriginTable>(),
-            assumptions: UniquePtrAssumptionsJournal::new(),
+            assumptions: unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::new(),
             source_positions: std::ptr::null_mut::<SourcePositionTable>(),
             func_index: 0,
             validate_callees: ALREADY_VALIDATED,
@@ -163,19 +161,20 @@ pub unsafe fn try_wasm_inlining(
     spt: *mut SourcePositionTable,
 ) -> bool {
     let module = NativeModule::module(native_module);
-    let inlinee = VectorWasmFunction::index_const(&raw const (*module).functions, fct_index as usize);
+    let inlinee =
+        vector::<WasmFunction, allocator<WasmFunction>>::index(&raw const (*module).functions, fct_index as usize);
     // TODO(mliedtke): What would be a proper maximum size?
     let max_wasm_inlinee_size: u32 = 30;
     if (*inlinee).code.length() > max_wasm_inlinee_size {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
                 shl::<StdoutStream, 2>(
                     shl::<StdoutStream, 2>(
-                        shl_3::<StdoutStream, u32>(
+                        shl_2::<StdoutStream, u32>(
                             shl::<StdoutStream, 4>(
-                                shl_3::<StdoutStream, u32>(
+                                shl_2::<StdoutStream, u32>(
                                     shl::<StdoutStream, 64>(
                                         t.live(),
                                         rt::literal(
@@ -197,7 +196,7 @@ pub unsafe fn try_wasm_inlining(
         return false;
     }
     if (*inlinee).imported {
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -214,7 +213,7 @@ pub unsafe fn try_wasm_inlining(
         // shared-everything feature. It is unlikely that it will become
         // non-experimental any time soon while we plan to remove the Turbofan code
         // soon.
-        if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+        if V8_FLAGS.trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
@@ -241,12 +240,12 @@ pub unsafe fn try_wasm_inlining(
         spt,
         inlining_id,
     );
-    if (*V8_FLAGS.p()).trace_turbo_inlining.to_bool() {
+    if V8_FLAGS.trace_turbo_inlining.to_bool() {
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
             shl::<StdoutStream, 2>(
-                shl_2::<StdoutStream, *const i8, CharTraitsI8>(
+                shl_4::<StdoutStream, *const i8, CharTraitsI8>(
                     t.live(),
                     if result {
                         c"- inlining Wasm function".as_ptr()
@@ -266,17 +265,24 @@ pub unsafe fn create_machine_signature_canonical_value_type(
     sig: *const Signature<CanonicalValueType>,
     origin: CallOrigin,
 ) -> *mut Signature<MachineRepresentation> {
-    let mut builder = SignatureBuilderMachineRepresentation::new_machine_representation(
-        zone,
-        Signature::<CanonicalValueType>::return_count(sig),
-        Signature::<CanonicalValueType>::parameter_count(sig),
-    );
+    let mut builder =
+        SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::new_machine_representation(
+            zone,
+            Signature::<CanonicalValueType>::return_count(sig),
+            Signature::<CanonicalValueType>::parameter_count(sig),
+        );
     let range = Signature::<CanonicalValueType>::returns(sig);
     for ret_ in rt::values(range.begin(), range.end()) {
         if matches!(origin, CallOrigin::CalledFromJS) {
-            SignatureBuilderMachineRepresentation::add_return(&raw mut builder, MachineRepresentation::Tagged);
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_return(
+                &raw mut builder,
+                MachineRepresentation::Tagged,
+            );
         } else {
-            SignatureBuilderMachineRepresentation::add_return(&raw mut builder, ret_.base.machine_representation());
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_return(
+                &raw mut builder,
+                ret_.base.machine_representation(),
+            );
         }
     }
     let range_2 = Signature::<CanonicalValueType>::parameters(sig);
@@ -285,44 +291,63 @@ pub unsafe fn create_machine_signature_canonical_value_type(
             // Parameters coming from JavaScript are always tagged values. Especially
             // when the signature says that it's an I64 value, then a BigInt object is
             // provided by JavaScript, and not two 32-bit parameters.
-            SignatureBuilderMachineRepresentation::add_param(&raw mut builder, MachineRepresentation::Tagged);
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_param(
+                &raw mut builder,
+                MachineRepresentation::Tagged,
+            );
         } else {
-            SignatureBuilderMachineRepresentation::add_param(&raw mut builder, param.base.machine_representation());
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_param(
+                &raw mut builder,
+                param.base.machine_representation(),
+            );
         }
     }
-    SignatureBuilderMachineRepresentation::get(&raw const builder)
+    SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::get(&raw const builder)
 }
 
 pub unsafe fn create_machine_signature_value_type(
     zone: *mut Zone,
-    sig: *const Signature<ValueType>,
+    sig: *const FunctionSig,
     origin: CallOrigin,
 ) -> *mut Signature<MachineRepresentation> {
-    let mut builder = SignatureBuilderMachineRepresentation::new_machine_representation(
-        zone,
-        Signature::<ValueType>::return_count(sig),
-        Signature::<ValueType>::parameter_count(sig),
-    );
-    let range = Signature::<ValueType>::returns(sig);
+    let mut builder =
+        SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::new_machine_representation(
+            zone,
+            FunctionSig::return_count(sig),
+            FunctionSig::parameter_count(sig),
+        );
+    let range = FunctionSig::returns(sig);
     for ret_ in rt::values(range.begin(), range.end()) {
         if matches!(origin, CallOrigin::CalledFromJS) {
-            SignatureBuilderMachineRepresentation::add_return(&raw mut builder, MachineRepresentation::Tagged);
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_return(
+                &raw mut builder,
+                MachineRepresentation::Tagged,
+            );
         } else {
-            SignatureBuilderMachineRepresentation::add_return(&raw mut builder, ret_.base.machine_representation());
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_return(
+                &raw mut builder,
+                ret_.base.machine_representation(),
+            );
         }
     }
-    let range_2 = Signature::<ValueType>::parameters(sig);
+    let range_2 = FunctionSig::parameters(sig);
     for param in rt::values(range_2.begin(), range_2.end()) {
         if matches!(origin, CallOrigin::CalledFromJS) {
             // Parameters coming from JavaScript are always tagged values. Especially
             // when the signature says that it's an I64 value, then a BigInt object is
             // provided by JavaScript, and not two 32-bit parameters.
-            SignatureBuilderMachineRepresentation::add_param(&raw mut builder, MachineRepresentation::Tagged);
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_param(
+                &raw mut builder,
+                MachineRepresentation::Tagged,
+            );
         } else {
-            SignatureBuilderMachineRepresentation::add_param(&raw mut builder, param.base.machine_representation());
+            SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::add_param(
+                &raw mut builder,
+                param.base.machine_representation(),
+            );
         }
     }
-    SignatureBuilderMachineRepresentation::get(&raw const builder)
+    SignatureBuilder::<Signature<MachineRepresentation>, MachineRepresentation>::get(&raw const builder)
 }
 
 #[repr(C)]
@@ -518,28 +543,28 @@ impl WasmWrapperGraphBuilder {
             )
         );
         // Make room for the first argument at index 1, just after code.
-        *<SmallVector<*mut Node, 19>>::index(inputs, 0) = *args.index(0); // code
-        *<SmallVector<*mut Node, 19>>::index(inputs, 1) = implicit_first_arg;
+        *<SmallVector<*mut Node, 19>>::index_mut(inputs, 0) = *args.index(0); // code
+        *<SmallVector<*mut Node, 19>>::index_mut(inputs, 1) = implicit_first_arg;
         if param_count > 0 {
             rt::memcpy(
-                <SmallVector<*mut Node, 19>>::index(inputs, 2) as *mut rt::c_void,
+                <SmallVector<*mut Node, 19>>::index_mut(inputs, 2) as *mut rt::c_void,
                 args.index(1) as *const rt::c_void,
                 param_count.wrapping_mul(size_of::<*mut Node>()),
             );
         }
         // Add effect and control inputs.
         if has_frame_state != 0 {
-            *<SmallVector<*mut Node, 19>>::index(inputs, param_count.wrapping_add(2)) = frame_state;
+            *<SmallVector<*mut Node, 19>>::index_mut(inputs, param_count.wrapping_add(2)) = frame_state;
         }
-        *<SmallVector<*mut Node, 19>>::index(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(2)) =
+        *<SmallVector<*mut Node, 19>>::index_mut(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(2)) =
             Self::effect(this);
-        *<SmallVector<*mut Node, 19>>::index(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(3)) =
+        *<SmallVector<*mut Node, 19>>::index_mut(inputs, param_count.wrapping_add(has_frame_state).wrapping_add(3)) =
             Self::control(this);
         let call = TFGraph::new_node_with_input_count(
             Self::graph(this),
             op,
             count as i32,
-            <SmallVector<*mut Node, 19>>::begin(inputs),
+            <SmallVector<*mut Node, 19>>::begin_mut(inputs),
             false,
         );
         // Return calls have no effect output. Other calls are the new effect node.
@@ -615,7 +640,7 @@ impl WasmWrapperGraphBuilder {
             (*fun).nargs as i32,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::NoFlags),
-            StrongAlias::<LazyDeoptOnThrowTag, bool>::from_move(false),
+            LazyDeoptOnThrow::new(false),
         );
         // The CEntryStub is loaded from the IsolateRoot so that generated code is
         // Isolate independent. At the moment this is only done for CEntryStub(1).
@@ -746,7 +771,7 @@ impl WasmWrapperGraphBuilder {
         // embed its permanent WasmCodePointer and implicit_arg as constants
         // instead of reloading them through the in-sandbox SharedFunctionInfo at
         // runtime.
-        *<SmallVector<*mut Node, 16>>::index(args, 0) =
+        *<SmallVector<*mut Node, 16>>::index_mut(args, 0) =
             MachineGraph::uint32_constant((*this).mcgraph, call_target.value());
         let implicit_arg = TFGraph::new_node_2(
             Self::graph(this),
@@ -771,7 +796,7 @@ impl WasmWrapperGraphBuilder {
             (*this).wrapper_sig as *const Signature<CanonicalValueType>,
         ) == 1
         {
-            *<SmallVector<*mut Node, 1>>::index(rets, 0)
+            *<SmallVector<*mut Node, 1>>::index_mut(rets, 0)
         } else {
             unreachable!()
         };
@@ -826,7 +851,8 @@ impl WasmWrapperGraphBuilder {
             )
         );
         for i in 0..wasm_param_count {
-            *<SmallVector<*mut Node, 16>>::index(params, i as usize) = Self::param(this, i + 1, std::ptr::null::<i8>()); // Skip the receiver.
+            *<SmallVector<*mut Node, 16>>::index_mut(params, i as usize) =
+                Self::param(this, i + 1, std::ptr::null::<i8>()); // Skip the receiver.
         }
         // Convert JS parameters to wasm numbers using the default transformation
         // and build the call.
@@ -838,7 +864,7 @@ impl WasmWrapperGraphBuilder {
             )
         );
         for i in 0..wasm_param_count {
-            let mut wasm_param = *<SmallVector<*mut Node, 16>>::index(params, i as usize);
+            let mut wasm_param = *<SmallVector<*mut Node, 16>>::index_mut(params, i as usize);
             // For Float32 parameters
             // we set UseInfo::checked_number_or_oddball_as_float64 in
             // simplified-lowering and we need to add here a conversion from Float64
@@ -854,7 +880,7 @@ impl WasmWrapperGraphBuilder {
             ) {
                 wasm_param = GraphAssembler::truncate_float64_to_float32(&raw mut (*this).gasm.base, wasm_param);
             }
-            *<SmallVector<*mut Node, 16>>::index(args, (i + 1) as usize) = wasm_param;
+            *<SmallVector<*mut Node, 16>>::index_mut(args, (i + 1) as usize) = wasm_param;
         }
         let jsval: *mut Node = {
             rt::temp!(t, SmallVector<*mut Node, 16>);
@@ -890,14 +916,17 @@ pub unsafe fn build_inlined_js_to_wasm_wrapper(
 pub unsafe fn new_js_to_wasm_compilation_job(
     isolate: *mut Isolate,
     sig: *const CanonicalSig,
-) -> UniquePtrOptimizedCompilationJob {
+) -> unique_ptr<OptimizedCompilationJob, default_delete<OptimizedCompilationJob>> {
     let info = WrapperCompilationInfo {
         code_kind: CodeKind::JS_TO_WASM_FUNCTION,
         import_kind: DEFAULT_IMPORT_CALL_KIND,
         expected_arity: 0,
         suspend: Suspend::NoSuspend,
     };
-    UniquePtrOptimizedCompilationJob::from_unique_ptr::<UniquePtrTurboshaftCompilationJob, TurboshaftCompilationJob>(
+    unique_ptr::<OptimizedCompilationJob, default_delete<OptimizedCompilationJob>>::from_unique_ptr::<
+        unique_ptr<TurboshaftCompilationJob, default_delete<TurboshaftCompilationJob>>,
+        TurboshaftCompilationJob,
+    >(
         &mut rt::scoped(Pipeline::new_wasm_turboshaft_wrapper_compilation_job(
             isolate,
             sig,
@@ -917,7 +946,7 @@ pub unsafe fn compile_wasm_import_call_wrapper(
     suspend: Suspend,
 ) {
     let mut start_time = TimeTicks::new();
-    if (*V8_FLAGS.p()).trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
         start_time = TimeTicks::now();
     }
     // Build a name in the form "wasm-to-js-<kind>-<signature>".
@@ -942,16 +971,16 @@ pub unsafe fn compile_wasm_import_call_wrapper(
         DirectHandle::<JSReceiver>::new(),
     );
     let _result = rt::guard(ret);
-    if (*V8_FLAGS.p()).trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
         let time = TimeTicks::now().base.sub(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            basic_ostream::shl(
-                shl_3::<StdoutStream, i32>(
+            ostream::shl(
+                shl_2::<StdoutStream, i32>(
                     shl::<StdoutStream, 16>(
-                        shl_3::<StdoutStream, isize>(
+                        shl_2::<StdoutStream, isize>(
                             shl::<StdoutStream, 8>(
                                 shl::<StdoutStream, 128>(
                                     shl::<StdoutStream, 27>(t.live(), rt::literal(b"Compiled WasmToJS wrapper \0")),
@@ -964,7 +993,7 @@ pub unsafe fn compile_wasm_import_call_wrapper(
                         c" μs; codesize ".as_ptr() as *const [i8; 16],
                     ),
                     codesize,
-                ) as *mut basic_ostream,
+                ) as *mut ostream,
                 Some(endl),
             );
         }
@@ -974,7 +1003,7 @@ pub unsafe fn compile_wasm_import_call_wrapper(
 
 pub unsafe fn compile_wasm_stack_entry_wrapper(ret: *mut WasmCompilationResult, sig: *const CanonicalSig) {
     let mut start_time = TimeTicks::new();
-    if (*V8_FLAGS.p()).trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
         start_time = TimeTicks::now();
     }
     // Build a name in the form "wasm-continuation-<signature>".
@@ -996,16 +1025,16 @@ pub unsafe fn compile_wasm_stack_entry_wrapper(ret: *mut WasmCompilationResult, 
         DirectHandle::<JSReceiver>::new(),
     );
     let _result = rt::guard(ret);
-    if (*V8_FLAGS.p()).trace_wasm_compilation_times.to_bool() {
+    if V8_FLAGS.trace_wasm_compilation_times.to_bool() {
         let time = TimeTicks::now().base.sub(start_time);
         let codesize = CodeDesc::body_size(&raw const (*ret).code_desc);
         {
             rt::temp!(t, StdoutStream);
             StdoutStream::construct(t.p());
-            basic_ostream::shl(
-                shl_3::<StdoutStream, i32>(
+            ostream::shl(
+                shl_2::<StdoutStream, i32>(
                     shl::<StdoutStream, 16>(
-                        shl_3::<StdoutStream, isize>(
+                        shl_2::<StdoutStream, isize>(
                             shl::<StdoutStream, 8>(
                                 shl::<StdoutStream, 128>(
                                     shl::<StdoutStream, 35>(
@@ -1021,7 +1050,7 @@ pub unsafe fn compile_wasm_stack_entry_wrapper(ret: *mut WasmCompilationResult, 
                         c" μs; codesize ".as_ptr() as *const [i8; 16],
                     ),
                     codesize,
-                ) as *mut basic_ostream,
+                ) as *mut ostream,
                 Some(endl),
             );
         }
@@ -1071,10 +1100,7 @@ pub unsafe fn compile_c_wasm_entry(isolate: *mut Isolate, sig: *const CanonicalS
     // Build a name in the form "c-wasm-entry:<params>:<returns>".
     let max_name_len: usize = 128;
     let name_prefix_len: usize = 13;
-    rt::scoped!(
-        UniquePtrI8Array,
-        name_buffer = UniquePtrI8Array::with_ptr(rt::operator_new(size_of::<[i8; 128]>()) as *mut i8)
-    );
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name_buffer = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(max_name_len * size_of::<i8>()) as *mut i8));
     rt::memcpy_inline(
         name_buffer.get() as *mut rt::c_void,
         c"c-wasm-entry:".as_ptr() as *const rt::c_void,
@@ -1086,21 +1112,7 @@ pub unsafe fn compile_c_wasm_entry(isolate: *mut Isolate, sig: *const CanonicalS
         b':' as i8,
     );
     // Run the compilation job synchronously.
-    rt::scoped!(
-        UniquePtrTurboshaftCompilationJob,
-        job = Pipeline::new_wasm_turboshaft_wrapper_compilation_job(
-            isolate,
-            sig,
-            WrapperCompilationInfo {
-                code_kind: CodeKind::C_WASM_ENTRY,
-                import_kind: DEFAULT_IMPORT_CALL_KIND,
-                expected_arity: 0,
-                suspend: Suspend::NoSuspend
-            },
-            UniquePtrI8Array::new_move(&raw mut name_buffer),
-            &AssemblerOptions::default(isolate)
-        )
-    );
+    rt::scoped!(unique_ptr<TurboshaftCompilationJob, default_delete<TurboshaftCompilationJob>>, job = Pipeline::new_wasm_turboshaft_wrapper_compilation_job(isolate, sig, WrapperCompilationInfo { code_kind: CodeKind::C_WASM_ENTRY, import_kind: DEFAULT_IMPORT_CALL_KIND, expected_arity: 0, suspend: Suspend::NoSuspend }, UniquePtrArray_2::<[i8; 0], *mut i8>::new_move(&raw mut name_buffer), &AssemblerOptions::default(isolate)));
     let _cmp = cmp_ne_impl_compilation_job_status(
         OptimizedCompilationJob::execute_job(
             job.arrow() as *mut OptimizedCompilationJob,

@@ -5,7 +5,7 @@
 // From test/unittests/interpreter/bytecode-array-iterator-unittest.cc
 
 use crate::lib::memory::{UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest, allocator, make_unique};
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::base::logging::check;
 use crate::src::codegen::source_position_table::RecordingMode;
@@ -26,38 +26,33 @@ use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_iterator_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable, WithZoneMixinTestWithIsolate,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3, expect_eq_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayIteratorTest {
-    pub base: WithZoneMixinTestWithIsolate,
+    pub base: TestWithIsolateAndZone,
 }
 
 impl BytecodeArrayIteratorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::construct(this as *mut WithZoneMixinTestWithIsolate);
-        *(this as *mut *const rt::Table) = &raw const BYTECODE_ARRAY_ITERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixinTestWithIsolate::destroy(this as *mut WithZoneMixinTestWithIsolate);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
 }
 
 #[repr(C)]
@@ -99,13 +94,12 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
         rt::local!(
-            feedback_spec = FeedbackVectorSpec::construct(WithZoneMixinTestWithIsolate::zone(
-                this as *mut WithZoneMixinTestWithIsolate
-            ))
+            feedback_spec =
+                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
         );
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 3,
                 17,
                 feedback_spec,
@@ -114,21 +108,9 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                WithZoneMixinTestWithIsolate::zone(this as *mut WithZoneMixinTestWithIsolate),
-                Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                )),
-                HashSeed::from_isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >
-                ))
+                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -151,27 +133,13 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         // Test iterator sees the expected output from the builder.
         AstValueFactory::internalize::<Isolate, Factory>(
             ast_factory,
-            WithInternalIsolateMixin::<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >::isolate(
-                this as *const WithInternalIsolateMixin<
-                    WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                >,
-            ),
+            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
         );
         rt::object!(
             iterator = BytecodeArrayIterator::construct(
                 BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
                     builder,
-                    WithInternalIsolateMixin::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::isolate(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >
-                    )
+                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
                 ),
                 0
             )
@@ -269,17 +237,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -481,17 +439,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                     BytecodeArrayIterator::get_constant_for_operand(
                         iterator,
                         0,
-                        WithInternalIsolateMixin::<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >::isolate(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >,
-                            >,
-                        ),
+                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
                     )
                     .deref_object(),
                 ),
@@ -1629,7 +1577,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                 }
             }
         }
-        expect_eq_4!(
+        expect_eq_3!(
             a,
             &BytecodeArrayIterator::current_offset(iterator),
             &raw const offset,
@@ -1967,33 +1915,14 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
                 }
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &param.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_4!(
+            a,
+            &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
+            &param.index(),
+            c"iterator.GetRegisterOperand(0).index()",
+            c"param.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_u32(
@@ -2912,45 +2841,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IteratesBytecodeArray".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
-            get_type_id_bytecode_array_iterator_test(),
-            SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                26,
-            ),
-            SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                26,
-            ),
-            UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>>(TestFactoryImplVtable::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_bytecode_array_iterator_test(), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2958,8 +2849,7 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         BytecodeArrayIteratorTest::construct(this as *mut BytecodeArrayIteratorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE);
     }
 
     #[inline]

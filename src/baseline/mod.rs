@@ -1,6 +1,11 @@
+#[cfg(feature = "v8")]
 pub mod baseline;
+#[cfg(feature = "v8")]
 pub mod baseline_assembler;
+#[cfg(feature = "v8")]
 pub mod baseline_batch_compiler;
 pub mod baseline_compiler;
+#[cfg(feature = "v8")]
 pub mod bytecode_offset_iterator;
+#[cfg(feature = "v8")]
 pub mod x64;

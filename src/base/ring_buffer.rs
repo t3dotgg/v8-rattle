@@ -4,8 +4,7 @@
 //
 // From src/base/ring-buffer.h
 
-use crate::src::heap::base::bytes::{AverageSpeedClosure, BytesAndDuration};
-use crate::src::heap::gc_tracer::AverageSurvivalRatioClosure;
+use crate::src::heap::base::bytes::BytesAndDuration;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -14,6 +13,8 @@ pub struct RingBuffer<T> {
     pub pos: u8,
     pub is_full: bool,
 }
+
+pub type BytesAndDurationBuffer = RingBuffer<BytesAndDuration>;
 
 pub const RING_BUFFER_SIZE: u8 = 10;
 
@@ -39,15 +40,11 @@ impl RingBuffer<f64> {
     pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
 
     #[inline]
-    pub unsafe fn reduce(this: *const Self, callback: AverageSurvivalRatioClosure, initial: f64) -> f64 {
+    pub unsafe fn reduce(this: *const Self, callback: impl Fn(f64, f64) -> f64 + Copy, initial: f64) -> f64 {
         let mut result = initial;
         let mut i = (*this).pos;
         while i > 0 {
-            result = AverageSurvivalRatioClosure::call(
-                &raw const callback,
-                result,
-                *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize),
-            );
+            result = callback(result, *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize));
             i -= 1;
         }
         if !(*this).is_full {
@@ -55,18 +52,14 @@ impl RingBuffer<f64> {
         }
         let mut i = RING_BUFFER_SIZE;
         while i > (*this).pos {
-            result = AverageSurvivalRatioClosure::call(
-                &raw const callback,
-                result,
-                *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize),
-            );
+            result = callback(result, *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize));
             i -= 1;
         }
         result
     }
 }
 
-impl RingBuffer<BytesAndDuration> {
+impl BytesAndDurationBuffer {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         rt::construct_array(
@@ -93,14 +86,13 @@ impl RingBuffer<BytesAndDuration> {
     #[inline]
     pub unsafe fn reduce(
         this: *const Self,
-        callback: AverageSpeedClosure,
+        callback: impl Fn(*const BytesAndDuration, *const BytesAndDuration) -> BytesAndDuration + Copy,
         initial: BytesAndDuration,
     ) -> BytesAndDuration {
         let mut result = initial;
         let mut i = (*this).pos;
         while i > 0 {
-            result = AverageSpeedClosure::call(
-                &raw const callback,
+            result = callback(
                 &raw const result,
                 (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );
@@ -111,8 +103,7 @@ impl RingBuffer<BytesAndDuration> {
         }
         let mut i = RING_BUFFER_SIZE;
         while i > (*this).pos {
-            result = AverageSpeedClosure::call(
-                &raw const callback,
+            result = callback(
                 &raw const result,
                 (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
             );

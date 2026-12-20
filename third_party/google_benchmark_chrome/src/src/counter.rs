@@ -15,12 +15,10 @@
 // From third_party/google_benchmark_chrome/src/src/counter.cc
 
 use crate::lib::map::{
-    MapCounter, __map_const_iterator, __map_iterator, eq, eq_tree_const_iterator, ne, ne_tree_const_iterator,
+    MapConstIteratorCounter, MapIteratorCounter, UserCounters, eq, eq_tree_const_iterator, ne, ne_tree_const_iterator,
 };
-use crate::lib::string::basic_string;
-use crate::lib::tree::{TreeConstIteratorStringValueTypeCounter, TreeIteratorCounter, __tree_node};
-use crate::lib::utility::PairStringBasicStringConstCounter;
-use crate::opaque::ValueTypeCounter;
+use crate::lib::string::string;
+use crate::lib::tree::TreeNodeCounter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
 
 pub unsafe fn finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: f64) -> f64 {
@@ -44,86 +42,61 @@ pub unsafe fn finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: 
     v
 }
 
-pub unsafe fn finish_user_counters(l: *mut MapCounter, iterations: isize, cpu_time: f64, num_threads: f64) {
-    let mut begin = MapCounter::begin(l);
-    let end = MapCounter::end(l);
-    while ne::<basic_string<i8>, Counter, __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>>(begin, end)
-    {
-        let c = __map_iterator::<TreeIteratorCounter>::deref(&raw const begin);
+pub unsafe fn finish_user_counters(l: *mut UserCounters, iterations: isize, cpu_time: f64, num_threads: f64) {
+    let mut begin = UserCounters::begin_mut(l);
+    let end = UserCounters::end_mut(l);
+    while ne::<string, Counter, TreeNodeCounter>(begin, end) {
+        let c = MapIteratorCounter::deref(&raw const begin);
         (*c).second.value = finish((*c).second, iterations, cpu_time, num_threads);
-        __map_iterator::<TreeIteratorCounter>::inc(&raw mut begin);
+        MapIteratorCounter::inc(&raw mut begin);
     }
 }
 
-pub unsafe fn increment(l: *mut MapCounter, r: *const MapCounter) {
+pub unsafe fn increment(l: *mut UserCounters, r: *const UserCounters) {
     // add counters present in both or just in *l
-    let mut begin = MapCounter::begin(l);
-    let end = MapCounter::end(l);
-    while ne::<basic_string<i8>, Counter, __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>>(begin, end)
-    {
-        let c = __map_iterator::<TreeIteratorCounter>::deref(&raw const begin);
-        let it = MapCounter::find_const(r, &raw const (*c).first);
-        if ne_tree_const_iterator::<
-            basic_string<i8>,
-            Counter,
-            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
-        >(it, MapCounter::end_const(r))
-        {
+    let mut begin = UserCounters::begin_mut(l);
+    let end = UserCounters::end_mut(l);
+    while ne::<string, Counter, TreeNodeCounter>(begin, end) {
+        let c = MapIteratorCounter::deref(&raw const begin);
+        let it = UserCounters::find(r, &raw const (*c).first);
+        if ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(it, UserCounters::end(r)) {
             (*c).second.value = *Counter::to_f64_ref(&raw mut (*c).second)
-                + *Counter::to_f64(
-                    &raw const (*__map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::arrow(&raw const it))
-                        .second,
-                );
+                + *Counter::to_f64(&raw const (*MapConstIteratorCounter::arrow(&raw const it)).second);
         }
-        __map_iterator::<TreeIteratorCounter>::inc(&raw mut begin);
+        MapIteratorCounter::inc(&raw mut begin);
     }
     // add counters present in r, but not in *l
-    let mut begin_2 = MapCounter::begin_const(r);
-    let end_2 = MapCounter::end_const(r);
-    while ne_tree_const_iterator::<
-        basic_string<i8>,
-        Counter,
-        __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
-    >(begin_2, end_2)
-    {
-        let tc = __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin_2);
-        let it = MapCounter::find(l, &raw const (*tc).first);
-        if eq::<basic_string<i8>, Counter, __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>>(
-            it,
-            MapCounter::end(l),
-        ) {
-            let to = MapCounter::index(l, &raw const (*tc).first);
+    let mut begin_2 = UserCounters::begin(r);
+    let end_2 = UserCounters::end(r);
+    while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin_2, end_2) {
+        let tc = MapConstIteratorCounter::deref(&raw const begin_2);
+        let it = UserCounters::find_mut_string(l, &raw const (*tc).first);
+        if eq::<string, Counter, TreeNodeCounter>(it, UserCounters::end_mut(l)) {
+            let to = UserCounters::index_copy_counter(l, &raw const (*tc).first);
             *to = (*tc).second;
         }
-        __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin_2);
+        MapConstIteratorCounter::inc(&raw mut begin_2);
     }
 }
 
-pub unsafe fn same_names(l: *const MapCounter, r: *const MapCounter) -> bool {
+pub unsafe fn same_names(l: *const UserCounters, r: *const UserCounters) -> bool {
     if l == r {
         return true;
     }
-    if MapCounter::size(l) != MapCounter::size(r) {
+    if UserCounters::size(l) != UserCounters::size(r) {
         return false;
     }
-    let mut begin = MapCounter::begin_const(l);
-    let end = MapCounter::end_const(l);
-    while ne_tree_const_iterator::<
-        basic_string<i8>,
-        Counter,
-        __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
-    >(begin, end)
-    {
-        let c = __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::deref(&raw const begin);
-        if eq_tree_const_iterator::<
-            basic_string<i8>,
-            Counter,
-            __tree_node<ValueTypeCounter, PairStringBasicStringConstCounter>,
-        >(MapCounter::find_const(r, &raw const (*c).first), MapCounter::end_const(r))
-        {
+    let mut begin = UserCounters::begin(l);
+    let end = UserCounters::end(l);
+    while ne_tree_const_iterator::<string, Counter, TreeNodeCounter>(begin, end) {
+        let c = MapConstIteratorCounter::deref(&raw const begin);
+        if eq_tree_const_iterator::<string, Counter, TreeNodeCounter>(
+            UserCounters::find(r, &raw const (*c).first),
+            UserCounters::end(r),
+        ) {
             return false;
         }
-        __map_const_iterator::<TreeConstIteratorStringValueTypeCounter>::inc(&raw mut begin);
+        MapConstIteratorCounter::inc(&raw mut begin);
     }
     true
 }

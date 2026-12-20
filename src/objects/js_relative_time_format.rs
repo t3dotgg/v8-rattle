@@ -10,18 +10,20 @@ use crate::imports::{
     set_unicode_keyword_value,
 };
 use crate::include::v8_internal::ICU_RELATIVE_DATE_TIME_FORMATTER_TAG;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::lib::array::{array, to_array_2, to_array_3};
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{MapStringBasicStringString, __map_iterator, ne};
+use crate::lib::map::{
+    LazySynthThreeWayComparatorStringBasicStringI8, MapIteratorStringConst, MapStringBasicStringString, ne,
+};
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::{allocator, eq_x, shared_ptr};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
-use crate::lib::span::{SpanStringViewBasicStringViewConst, span};
-use crate::lib::string::{CharTraitsI8, basic_string, eq, eq_str};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::{eq, eq_str, string};
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::UDISPCTX_CAPITALIZATION_NONE;
@@ -44,11 +46,11 @@ use crate::lib::third_party::icu::source::i18n::unicode::ureldatefmt::{
     UDAT_REL_UNIT_SECOND, UDAT_REL_UNIT_WEEK, UDAT_REL_UNIT_YEAR, UDAT_STYLE_COUNT, UDAT_STYLE_LONG, UDAT_STYLE_NARROW,
     UDAT_STYLE_SHORT, UDateRelativeDateTimeFormatterStyle, URelativeDateTimeUnit,
 };
-use crate::lib::tree::{TreeIteratorStringBasicStringConst, __tree_node};
-use crate::lib::utility::{PairStringBasicStringConstStringBasicStringConst, pair};
-use crate::lib::vector::{VectorI32PairAllocatorI32, VectorStringAllocator};
-use crate::opaque::ValueTypeStringBasicStringConst;
+use crate::lib::tree::TreeNodeStringConst;
+use crate::lib::utility::pair;
+use crate::lib::vector::{VectorI32PairI32, vector};
 use crate::src::base::logging::unreachable;
+use crate::src::builtins::builtins_intl::Make;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::lib::memory::make_shared_relative_date_time_formatter;
@@ -58,14 +60,12 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::intl_objects::{Intl, MatcherOption, NumberFormatSpan, ResolvedLocale};
 use crate::src::objects::js_array::JSArray;
-use crate::src::objects::js_display_names::Make;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::{Managed, ManagedPtr};
@@ -127,8 +127,8 @@ impl JSRelativeTimeFormatFlags {
 impl JSRelativeTimeFormatNumeric {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn numeric(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::ALWAYS as i32 || number > Self::AUTO as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -140,10 +140,7 @@ impl JSRelativeTimeFormatFlags {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSRelativeTimeFormatFlags {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSRelativeTimeFormatFlags::new(p1) }
-}
+rt::forward!(JSRelativeTimeFormatFlags as New<u32>: new(p1: u32) -> Self = Self::new);
 
 impl JSRelativeTimeFormat {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -255,14 +252,14 @@ impl JSRelativeTimeFormat {
     ) -> MaybeDirectHandle<Self> {
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
         rt::object!(
-            Maybe<VectorStringAllocator>,
+            Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<VectorStringAllocator>::is_empty_2(maybe_requested_locales) {
+        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
             return MaybeDirectHandle::<Self>::from_direct_handle(DirectHandle::<Self>::new());
         }
-        let mut requested_locales = rt::room!(VectorStringAllocator);
-        Maybe::<VectorStringAllocator>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        let mut requested_locales = rt::room!(vector<string, allocator<string>>);
+        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         // 2. Set options to ? CoerceOptionsToObject(options).
         let mut options = DirectHandle::<JSReceiver>::new();
@@ -278,9 +275,9 @@ impl JSRelativeTimeFormat {
         let matcher = Maybe::<MatcherOption>::from_just(&raw const maybe_locale_matcher);
         // 7. Let _numberingSystem_ be ? GetOption(_options_, `"numberingSystem"`,
         //    `"string"`, *undefined*, *undefined*).
-        rt::object!(basic_string<i8>, numbering_system_str = <basic_string<i8>>::construct());
+        rt::scoped!(string, numbering_system_str = string::new());
         let maybe_numbering_system =
-            Intl::get_numbering_system_isolate(isolate, options, service, numbering_system_str);
+            Intl::get_numbering_system_isolate(isolate, options, service, &raw mut numbering_system_str);
         // 8. If _numberingSystem_ is not *undefined*, then
         // a. If _numberingSystem_ does not match the
         //    `(3*8alphanum) *("-" (3*8alphanum))` sequence, throw a *range_error*
@@ -295,7 +292,7 @@ impl JSRelativeTimeFormat {
         //               %RelativeTimeFormat%.[[RelevantExtensionKeys]], localeData).
         rt::object!(r = ResolvedLocale::construct());
         if {
-            rt::temp!(t, [basic_string<i8>; 1]);
+            rt::temp!(t, [string; 1]);
             rt::temp!(t_2, SetStringString);
             rt::temp!(t_3, Maybe<ResolvedLocale>);
             Intl::resolve_locale(
@@ -305,25 +302,18 @@ impl JSRelativeTimeFormat {
                 &raw const requested_locales,
                 matcher,
                 {
-                    SetStringString::construct_with_il_string_2(
+                    SetStringString::construct_with_il(
                         t_2.p(),
-                        initializer_list::<basic_string<i8>> {
-                            __begin: {
-                                <basic_string<i8>>::construct_with_s(
-                                    t.p() as *mut basic_string<i8>,
-                                    c"nu".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t.live()
-                            } as *const basic_string<i8>,
-                            __size: 1,
-                        },
-                        rt::zeroed!(less<basic_string<i8>>),
+                        initializer_list::<string>::of({
+                            *t.p() = [string::with_s(c"nu".as_ptr(), rt::zeroed!(allocator<i8>))];
+                            t.live()
+                        }),
+                        rt::zeroed!(less<string>),
                     );
                     t_2.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr(t_3.live(), r)
+            !Maybe::<ResolvedLocale>::to_ptr_2(t_3.live(), r)
         } {
             Isolate::throw(
                 isolate,
@@ -338,21 +328,17 @@ impl JSRelativeTimeFormat {
         let mut status = U_ZERO_ERROR;
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
         if Maybe::<bool>::from_just(&raw const maybe_numbering_system) {
-            let nu_extension_it =
-                MapStringBasicStringString::find_less::<[i8; 3]>(&raw mut (*r).extensions, rt::literal(b"nu\0"));
-            if ne::<
-                basic_string<i8>,
-                basic_string<i8>,
-                __tree_node<ValueTypeStringBasicStringConst, PairStringBasicStringConstStringBasicStringConst>,
-            >(nu_extension_it, MapStringBasicStringString::end_4(&raw mut (*r).extensions))
-                && !eq(
-                    &raw const (*__map_iterator::<TreeIteratorStringBasicStringConst>::arrow(
-                        &raw const nu_extension_it,
-                    ))
-                    .second,
-                    numbering_system_str,
-                )
-                && Intl::is_valid_numbering_system(numbering_system_str)
+            let nu_extension_it = MapStringBasicStringString::find_mut_less::<
+                [i8; 3],
+                LazySynthThreeWayComparatorStringBasicStringI8,
+            >(&raw mut (*r).extensions, rt::literal(b"nu\0"));
+            if ne::<string, string, TreeNodeStringConst>(
+                nu_extension_it,
+                MapStringBasicStringString::end_mut_2(&raw mut (*r).extensions),
+            ) && !eq(
+                &raw const (*MapIteratorStringConst::arrow(&raw const nu_extension_it)).second,
+                &raw const numbering_system_str,
+            ) && Intl::is_valid_numbering_system(&raw const numbering_system_str)
             {
                 set_unicode_keyword_value(
                     icu_locale,
@@ -366,17 +352,17 @@ impl JSRelativeTimeFormat {
             }
         }
         // 12. Let locale be r.[[Locale]].
-        rt::object!(Maybe<basic_string<i8>>, maybe_locale_str = Intl::to_language_tag(icu_locale));
-        if Maybe::<basic_string<i8>>::is_empty_2(maybe_locale_str) {
+        rt::object!(Maybe<string>, maybe_locale_str = Intl::to_language_tag(icu_locale));
+        if Maybe::<string>::is_empty_2(maybe_locale_str) {
             return MaybeDirectHandle::<Self>::new();
         }
         // 13. Set relativeTimeFormat.[[Locale]] to locale.
         let locale_str: DirectHandle<String> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str({
-                    Maybe::<basic_string<i8>>::from_just_2(t.p(), maybe_locale_str);
+                string::c_str({
+                    Maybe::<string>::from_just_2(t.p(), maybe_locale_str);
                     t.live()
                 }),
                 AllocationType::Young,
@@ -384,7 +370,7 @@ impl JSRelativeTimeFormat {
         };
         // 14. Set relativeTimeFormat.[[NumberingSystem]] to r.[[nu]].
         if Maybe::<bool>::from_just(&raw const maybe_numbering_system)
-            && Intl::is_valid_numbering_system(numbering_system_str)
+            && Intl::is_valid_numbering_system(&raw const numbering_system_str)
         {
             set_unicode_keyword_value(
                 icu_locale,
@@ -392,7 +378,7 @@ impl JSRelativeTimeFormat {
                     rt::local!(StringPiece, v = construct_from_str(c"nu".as_ptr()));
                     *v
                 },
-                StringPiece::from_string(numbering_system_str),
+                StringPiece::from_string(&raw const numbering_system_str),
                 &raw mut status,
             );
         }
@@ -407,27 +393,14 @@ impl JSRelativeTimeFormat {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<3>(&to_array_3::<
-                *const [basic_string_view<i8, CharTraitsI8>; 3],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"long".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"short".as_ptr(),
-                    __size: 5,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"narrow".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<Style, *const Style>::from_array_arr::<3>(&array::<Style, 3> {
+            span::<string_view, *const string_view>::from_array::<3>(
+                &to_array_3::<*const [string_view; 3], string_view>(&[
+                    string_view::of(c"long"),
+                    string_view::of(c"short"),
+                    string_view::of(c"narrow"),
+                ]),
+            ),
+            span::<Style, *const Style>::from_array::<3>(&array::<Style, 3> {
                 __elems: [Style::LONG, Style::SHORT, Style::NARROW],
             }),
             optional::<Style>::from_v(Style::LONG),
@@ -445,22 +418,13 @@ impl JSRelativeTimeFormat {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<2>(&to_array_2::<
-                *const [basic_string_view<i8, CharTraitsI8>; 2],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"always".as_ptr(),
-                    __size: 6,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"auto".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<JSRelativeTimeFormatNumeric, *const JSRelativeTimeFormatNumeric>::from_array_arr::<2>(&array::<
+            span::<string_view, *const string_view>::from_array::<2>(
+                &to_array_2::<*const [string_view; 2], string_view>(&[
+                    string_view::of(c"always"),
+                    string_view::of(c"auto"),
+                ]),
+            ),
+            span::<JSRelativeTimeFormatNumeric, *const JSRelativeTimeFormatNumeric>::from_array::<2>(&array::<
                 JSRelativeTimeFormatNumeric,
                 2,
             > {
@@ -547,10 +511,10 @@ impl JSRelativeTimeFormat {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
         let numbering_system_string: DirectHandle<String> = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                <basic_string<i8>>::c_str({
+                string::c_str({
                     Intl::get_numbering_system(t.p(), icu_locale);
                     t.live()
                 }),
@@ -589,18 +553,7 @@ impl JSRelativeTimeFormat {
     }
 }
 
-impl Make for JSRelativeTimeFormat {
-    #[inline(always)]
-    unsafe fn make(
-        isolate: *mut Isolate,
-        map: DirectHandle<Map>,
-        locales: DirectHandle<Object>,
-        input_options: DirectHandle<Object>,
-        service: *const i8,
-    ) -> MaybeDirectHandle<JSRelativeTimeFormat> {
-        JSRelativeTimeFormat::make(isolate, map, locales, input_options, service)
-    }
-}
+rt::forward!(JSRelativeTimeFormat as Make: make(isolate: *mut Isolate, map: DirectHandle<Map>, locales: DirectHandle<Object>, input_options: DirectHandle<Object>, service: *const i8) -> MaybeDirectHandle<JSRelativeTimeFormat> = Self::make);
 
 pub unsafe fn style_as_string(isolate: *mut Isolate, style: Style) -> DirectHandle<String> {
     match style {
@@ -729,7 +682,7 @@ pub unsafe fn unit_as_string(isolate: *mut Isolate, unit_enum: URelativeDateTime
 }
 
 pub unsafe fn get_u_relative_date_time_unit(unit: DirectHandle<String>, unit_enum: *mut URelativeDateTimeUnit) -> bool {
-    rt::object!(basic_string<i8>, unit_str = String::to_std_string(unit.arrow().arrow().arrow()));
+    rt::object!(string, unit_str = String::to_std_string(unit.arrow().arrow().arrow()));
     if eq_str(unit_str, c"second".as_ptr()) || eq_str(unit_str, c"seconds".as_ptr()) {
         *unit_enum = UDAT_REL_UNIT_SECOND;
     } else if eq_str(unit_str, c"minute".as_ptr()) || eq_str(unit_str, c"minutes".as_ptr()) {
@@ -807,7 +760,7 @@ pub unsafe fn format_common<T: Copy>(
         Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_args_handle_string(
+                Factory::new_range_error_with_2_args_string(
                     Isolate::factory(isolate),
                     MessageTemplate::InvalidUnit,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -917,7 +870,7 @@ pub unsafe fn add_literal(
         )),
         substring,
     );
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 pub unsafe fn add_unit(
@@ -946,7 +899,7 @@ pub unsafe fn add_unit(
             as *mut FactoryBase<Factory>)),
         unit,
     );
-    just_move::<bool>(true)
+    just::<bool>(true)
 }
 
 pub unsafe fn format_to_js_array(
@@ -970,7 +923,7 @@ pub unsafe fn format_to_js_array(
     constrain_category(cfpos, UFIELD_CATEGORY_NUMBER as i32);
     let mut index: i32 = 0;
     let mut previous_end: i32 = 0;
-    rt::scoped!(VectorI32PairAllocatorI32, groups = VectorI32PairAllocatorI32::new());
+    rt::scoped!(VectorI32PairI32, groups = VectorI32PairI32::new());
     while ((**(formatted as *const *const FormattedRelativeDateTimeVtable)).next_position)(
         formatted,
         cfpos,
@@ -984,10 +937,7 @@ pub unsafe fn format_to_js_array(
         let limit = ConstrainedFieldPosition::get_limit(cfpos);
         if category == UFIELD_CATEGORY_NUMBER as i32 {
             if field == UNUM_GROUPING_SEPARATOR_FIELD as i32 {
-                VectorI32PairAllocatorI32::push_back_move_move(
-                    &raw mut groups,
-                    pair::<i32, i32>::with_u1(start, limit),
-                );
+                VectorI32PairI32::push_back_move(&raw mut groups, pair::<i32, i32>::with_u1(start, limit));
                 continue;
             }
             if start > previous_end {
@@ -1000,8 +950,8 @@ pub unsafe fn format_to_js_array(
             }
             if field == UNUM_INTEGER_FIELD as i32 {
                 for start_limit in rt::values(
-                    VectorI32PairAllocatorI32::begin(&raw mut groups).__i,
-                    VectorI32PairAllocatorI32::end(&raw mut groups).__i,
+                    VectorI32PairI32::begin_mut(&raw mut groups).__i,
+                    VectorI32PairI32::end_mut(&raw mut groups).__i,
                 ) {
                     if start_limit.first > start {
                         let mut maybe_added = add_unit(
@@ -1055,9 +1005,7 @@ pub unsafe fn format_to_js_array(
     }
     if UnicodeString::length(string) > previous_end {
         let mut maybe_added = add_literal(isolate, array, string, index, previous_end, UnicodeString::length(string));
-        if maybe_added.is_empty() {
-            return MaybeDirectHandle::from_direct_handle(DirectHandle::<JSArray>::new());
-        }
+        maybe_return!(maybe_added, MaybeDirectHandle::<JSArray>::from_direct_handle(DirectHandle::<JSArray>::new()));
     }
     JSObject::validate_elements(isolate, <Tagged<JSObject>>::from_tagged::<JSArray>(array.deref()));
     MaybeDirectHandle::from_direct_handle(array)

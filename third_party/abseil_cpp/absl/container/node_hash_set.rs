@@ -37,16 +37,17 @@
 // From third_party/abseil-cpp/absl/container/node_hash_set.h
 
 use crate::lib::memory::{allocator, allocator_traits};
-use crate::lib::utility::pair;
+use crate::lib::utility::PairRawHashSetIteratorBool_18;
+use crate::src::base::hashing::hash;
 use crate::src::torque::earley_parser::Item;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::Apply;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Call_3, decompose_value, decompose_value_emplace_decomposable,
+    CallWithArgs, decompose_value, decompose_value_emplace_decomposable,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply;
+use crate::third_party::abseil_cpp::absl::container::internal::node_slot_policy::DeleteElement;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetEmplaceDecomposableItem, RawHashSetItem, RawHashSetIteratorItem,
+    EmplaceDecomposable, RawHashSetHash, RawHashSetIteratorHash,
 };
-use crate::third_party::abseil_cpp::absl::container::node_hash_map::DeleteElement;
 
 /// -----------------------------------------------------------------------------
 /// absl::node_hash_set
@@ -112,12 +113,16 @@ use crate::third_party::abseil_cpp::absl::container::node_hash_map::DeleteElemen
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_hash_set {
-    pub base: RawHashSetItem,
+    pub base: RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
 }
 
 impl node_hash_set {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RawHashSetItem::destroy(this as *mut RawHashSetItem); }
+    pub unsafe fn destroy(this: *mut Self) {
+        RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::destroy(
+            this as *mut RawHashSetHash<NodeHashSetPolicy, hash<Item>>,
+        );
+    }
 
     /// Constructors and Assignment Operators
     ///
@@ -172,7 +177,7 @@ impl node_hash_set {
     ///   std::vector<std::string> v = {"a", "b"};
     ///   absl::node_hash_set<std::string> set8(std::from_range, v);
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: RawHashSetItem::new::<true>() } }
+    pub unsafe fn new() -> Self { Self { base: RawHashSetHash::<NodeHashSetPolicy, hash<Item>>::new::<true>() } }
 }
 
 impl rt::Destroy for node_hash_set {
@@ -190,65 +195,51 @@ impl NodeHashSetPolicy {
     #[inline]
     pub unsafe fn new_element(alloc_: *mut allocator<Item>, args: *const Item) -> *mut Item {
         let mut value_alloc = *alloc_;
-        let res: *mut Item = allocator_traits::<allocator<Item>>::allocate_allocator_ref_2(&raw mut value_alloc, 1);
-        allocator_traits::<allocator<Item>>::construct_allocator_ref_13(value_alloc, res, args);
+        let res: *mut Item = allocator_traits::<allocator<Item>>::allocate_allocator(&raw mut value_alloc, 1);
+        allocator_traits::<allocator<Item>>::construct_allocator_12(value_alloc, res, args);
         res
     }
 
     #[inline]
     pub unsafe fn delete_element(alloc_: *mut allocator<Item>, elem: *mut Item) {
         let mut value_alloc = *alloc_;
-        allocator_traits::<allocator<Item>>::deallocate_allocator_ref(&raw mut value_alloc, elem, 1);
+        allocator_traits::<allocator<Item>>::deallocate_allocator(&raw mut value_alloc, elem, 1);
     }
 
     #[inline]
     pub unsafe fn apply<F: Copy, T: Copy>(f: *mut F, args: *mut Item) -> T
     where
-        F: Call_3<*const Item, Item, T, *mut Item, (), ()>,
+        F: CallWithArgs<*const Item, Item, T, *mut Item, (), (), (), ()>,
     {
-        decompose_value::<F, Item, T, *mut Item, (), (), ()>(f, args)
+        decompose_value::<F, Item, T, *mut Item, (), (), (), ()>(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_emplace_decomposable(
-        f: *mut RawHashSetEmplaceDecomposableItem,
+        f: *mut EmplaceDecomposable<RawHashSetHash<Self, hash<Item>>>,
         args: *const Item,
-    ) -> pair<RawHashSetIteratorItem, bool> {
-        decompose_value_emplace_decomposable::<RawHashSetEmplaceDecomposableItem, Item, RawHashSetIteratorItem, Item>(
-            f, args,
-        )
+    ) -> PairRawHashSetIteratorBool_18 {
+        decompose_value_emplace_decomposable::<
+            RawHashSetHash<Self, hash<Item>>,
+            Item,
+            RawHashSetIteratorHash<Self, hash<Item>, *mut Item>,
+            Item,
+            (),
+            (),
+            (),
+            (),
+        >(f, args)
     }
 }
 
-impl DeleteElement<Item, allocator<Item>> for NodeHashSetPolicy {
-    #[inline(always)]
-    unsafe fn delete_element(alloc_: *mut allocator<Item>, elem: *mut Item) {
-        NodeHashSetPolicy::delete_element(alloc_, elem)
-    }
-}
+rt::forward!(NodeHashSetPolicy as DeleteElement<Item, allocator<Item>>: delete_element(alloc_: *mut allocator<Item>, elem: *mut Item) = Self::delete_element);
 
-impl<F: Copy, T: Copy> Apply<*mut F, *mut Item, T, F, *mut Item> for NodeHashSetPolicy
+impl<F: Copy, T: Copy> Apply<*mut F, *mut Item, T, F, *mut Item, (), (), (), ()> for NodeHashSetPolicy
 where
-    F: Call_3<*const Item, Item, T, *mut Item, (), ()>,
+    F: CallWithArgs<*const Item, Item, T, *mut Item, (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn apply(f: *mut F, args: *mut Item) -> T { NodeHashSetPolicy::apply::<F, T>(f, args) }
 }
 
-impl
-    Apply<
-        *mut RawHashSetEmplaceDecomposableItem,
-        *const Item,
-        pair<RawHashSetIteratorItem, bool>,
-        RawHashSetEmplaceDecomposableItem,
-        Item,
-    > for NodeHashSetPolicy
-{
-    #[inline(always)]
-    unsafe fn apply(
-        f: *mut RawHashSetEmplaceDecomposableItem,
-        args: *const Item,
-    ) -> pair<RawHashSetIteratorItem, bool> {
-        NodeHashSetPolicy::apply_emplace_decomposable(f, args)
-    }
-}
+rt::forward!(NodeHashSetPolicy as Apply<*mut EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>, *const Item, PairRawHashSetIteratorBool_18, EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>, Item, (), (), (), ()>: apply(f: *mut EmplaceDecomposable<RawHashSetHash<NodeHashSetPolicy, hash<Item>>>, args: *const Item) -> PairRawHashSetIteratorBool_18 = Self::apply_emplace_decomposable);

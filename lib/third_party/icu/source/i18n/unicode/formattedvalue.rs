@@ -3,19 +3,17 @@
 //
 // From third_party/icu/source/i18n/unicode/formattedvalue.h
 
-use crate::imports::{destroy_21, formatted_value_vtable};
+use crate::imports::{dispose_20, formatted_value_vtable};
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 
-// *
 // \file
 // \brief C++ API: Abstract operations for localized strings.
 //
 // This file contains declarations for classes that deal with formatted strings. A number
 // of APIs throughout ICU use these classes for expressing their localized output.
 
-/// *
 /// Represents a span of a string containing a given field.
 ///
 /// This class differs from FieldPosition in the following ways:
@@ -39,7 +37,6 @@ pub struct ConstrainedFieldPosition {
 }
 
 impl ConstrainedFieldPosition {
-    /// *
     /// Gets the field category for the current position.
     ///
     /// The return value is well-defined only after
@@ -50,7 +47,6 @@ impl ConstrainedFieldPosition {
     #[inline]
     pub unsafe fn get_category(this: *const Self) -> i32 { (*this).f_category }
 
-    /// *
     /// Gets the field for the current position.
     ///
     /// The return value is well-defined only after
@@ -61,7 +57,6 @@ impl ConstrainedFieldPosition {
     #[inline]
     pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
 
-    /// *
     /// Gets the INCLUSIVE start index for the current position.
     ///
     /// The return value is well-defined only after FormattedValue#nextPosition returns true.
@@ -71,7 +66,6 @@ impl ConstrainedFieldPosition {
     #[inline]
     pub unsafe fn get_start(this: *const Self) -> i32 { (*this).f_start }
 
-    /// *
     /// Gets the EXCLUSIVE end index stored for the current position.
     ///
     /// The return value is well-defined only after FormattedValue#nextPosition returns true.
@@ -84,10 +78,9 @@ impl ConstrainedFieldPosition {
 
 impl rt::Destroy for ConstrainedFieldPosition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConstrainedFieldPosition) { destroy_21(this) }
+    unsafe fn destroy(this: *mut ConstrainedFieldPosition) { dispose_20(this) }
 }
 
-/// *
 /// An abstract formatted value: a string with associated field attributes.
 /// Many formatters format to classes implementing FormattedValue.
 ///

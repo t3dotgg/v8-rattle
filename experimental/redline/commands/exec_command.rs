@@ -16,11 +16,11 @@ use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunnerResul
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::lib::algorithm::set_intersection;
 use crate::lib::iterator::{__wrap_iter, back_inserter};
-use crate::lib::memory::{UniquePtrScriptRunner, allocator};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::set::SetU32Allocator;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorStringAllocator, VectorU32Allocator};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
 
 // "redline exec": runs one or more JavaScript files through the target and
 // reports outcome, timing and coverage for each. The simplest way to check
@@ -28,91 +28,59 @@ use crate::lib::vector::{VectorStringAllocator, VectorU32Allocator};
 
 pub static LOG: rt::Const<*const i8> = rt::Const::new(c"exec".as_ptr());
 
-pub unsafe fn print_output(label: *const i8, text: *const basic_string<i8>) {
-    if <basic_string<i8>>::empty(text) {
+pub unsafe fn print_output(label: *const i8, text: *const string) {
+    if string::empty(text) {
         return;
     }
     rt::printf(
         c"---- %s (%zu bytes) ----\n%s%s".as_ptr(),
         rt::va!(
             label,
-            <basic_string<i8>>::size(text),
-            <basic_string<i8>>::c_str(text),
-            if *<basic_string<i8>>::back_const(text) as u8 == b'\n' { rt::EMPTY.as_ptr() } else { c"\n".as_ptr() }
+            string::size(text),
+            string::c_str(text),
+            if *string::back(text) as u8 == b'\n' { rt::EMPTY.as_ptr() } else { c"\n".as_ptr() }
         ),
     );
 }
 
 pub unsafe fn run_exec(flags: *const Flags) -> i32 {
     rt::object!(target = TargetOptions::construct());
-    rt::object!(basic_string<i8>, error = <basic_string<i8>>::construct());
-    if !TargetOptions::from_flags(flags, target, error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+    rt::scoped!(string, error = string::new());
+    if !TargetOptions::from_flags(flags, target, &raw mut error) {
+        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
         return EXIT_USAGE;
     }
-    let repeat = Flags::get_int(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> { __data: c"repeat".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        1,
-    ) as i32;
-    let print_output = Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"print-output".as_ptr(),
-            __size: 12,
-            _of: std::marker::PhantomData,
-        },
-        false,
-    );
-    let print_edges = Flags::get_bool(
-        flags,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"print-edges".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
-        false,
-    );
-    rt::local!(events_path, basic_string<i8>);
-    {
-        rt::temp!(t, basic_string<i8>);
-        Flags::get_string(
-            events_path,
+    let repeat = Flags::get_int(flags, string_view::of(c"repeat"), 1) as i32;
+    let print_output = Flags::get_bool(flags, string_view::of(c"print-output"), false);
+    let print_edges = Flags::get_bool(flags, string_view::of(c"print-edges"), false);
+    rt::object!(
+        string,
+        events_path = Flags::get_string(
             flags,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"events".as_ptr(),
-                __size: 6,
-                _of: std::marker::PhantomData,
-            },
-            {
-                <basic_string<i8>>::construct_with_s(t.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                t.live()
-            },
-        );
-    }
-    let _events_path = rt::guard(events_path);
-    if VectorStringAllocator::empty(Flags::positional(flags)) {
+            string_view::of(c"events"),
+            &mut rt::scoped(string::with_s(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+        )
+    );
+    if vector::<string, allocator<string>>::empty(Flags::positional(flags)) {
         log(LogLevel::Error, *LOG.p(), c"No JavaScript files given".as_ptr(), rt::va!());
         return EXIT_USAGE;
     }
     rt::scoped!(JsonlWriter, events = JsonlWriter::new());
-    if !<basic_string<i8>>::empty(events_path)
-        && !JsonlWriter::open(&raw mut events, events_path, /* truncate= */ true)
-    {
+    if !string::empty(events_path) && !JsonlWriter::open(&raw mut events, events_path, /* truncate= */ true) {
         return EXIT_FAILURE;
     }
-    rt::scoped!(UniquePtrScriptRunner, runner = ScriptRunner::create(target, 0, error));
-    if !runner.to_bool() || !ScriptRunner::initialize(runner.arrow(), error) {
-        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), <basic_string<i8>>::c_str(error));
+    rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
+    if !runner.to_bool() || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
+        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str(&raw const error));
         return EXIT_FAILURE;
     }
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         log(
             LogLevel::Info,
             *LOG.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(<basic_string<i8>>::c_str({
+            rt::va!(string::c_str({
                 TargetOptions::command_line(t.p(), target);
                 t.live()
             })),
@@ -126,61 +94,66 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
     );
     let mut exit_code = EXIT_OK;
     let range = Flags::positional(flags);
-    for path in rt::each(VectorStringAllocator::begin_const(range).__i, VectorStringAllocator::end_const(range).__i) {
-        rt::object!(basic_string<i8>, script = <basic_string<i8>>::construct());
-        if !read_file_to_string(path, script, error) {
-            redline_error!(*LOG.p(), c"%s".as_ptr(), <basic_string<i8>>::c_str(error));
+    for path in rt::each(
+        vector::<string, allocator<string>>::begin(range).__i,
+        vector::<string, allocator<string>>::end(range).__i,
+    ) {
+        rt::scoped!(string, script = string::new());
+        if !read_file_to_string(path, &raw mut script, &raw mut error) {
+            redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str(&raw const error));
             exit_code = EXIT_FAILURE;
             continue;
         }
         // For --repeat we track which edges were hit in every run vs. in any
         // run, which is what the fuzzer's determinism check looks at.
-        rt::scoped!(VectorU32Allocator, edges_in_all_runs = VectorU32Allocator::new());
+        rt::scoped!(vector<u32, allocator<u32>>, edges_in_all_runs = vector::<u32, allocator<u32>>::new());
         rt::object!(edges_in_any_run = SetU32Allocator::construct());
         for run in 0..repeat {
-            rt::object!(result = ScriptRunnerResult::construct());
-            if !ScriptRunner::run(runner.arrow(), <basic_string<i8>>::to_string_view(script), result, error) {
+            rt::scoped!(ScriptRunnerResult, result = ScriptRunnerResult::new());
+            if !ScriptRunner::run(
+                runner.arrow(),
+                string::to_string_view(&raw const script),
+                &raw mut result,
+                &raw mut error,
+            ) {
                 log(
                     LogLevel::Error,
                     *LOG.p(),
                     c"%s: execution failed: %s".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(path), <basic_string<i8>>::c_str(error)),
+                    rt::va!(string::c_str(path), string::c_str(&raw const error)),
                 );
                 exit_code = EXIT_FAILURE;
                 break;
             }
-            let execution = &raw const (*result).execution;
-            rt::object!(
-                VectorU32Allocator,
-                current = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow()))
-            );
+            let execution = &raw const result.execution;
+            rt::object!(vector<u32, allocator<u32>>, current = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow())));
             if run == 0 {
-                VectorU32Allocator::assign_x(&raw mut edges_in_all_runs, current);
+                vector::<u32, allocator<u32>>::assign_x(&raw mut edges_in_all_runs, current);
             } else {
-                rt::scoped!(VectorU32Allocator, intersection = VectorU32Allocator::new());
+                rt::scoped!(vector<u32, allocator<u32>>, intersection = vector::<u32, allocator<u32>>::new());
                 set_intersection::<__wrap_iter<*mut u32>, u32>(
-                    VectorU32Allocator::begin(&raw mut edges_in_all_runs),
-                    VectorU32Allocator::end(&raw mut edges_in_all_runs),
-                    VectorU32Allocator::begin(current),
-                    VectorU32Allocator::end(current),
-                    back_inserter::<VectorU32Allocator>(&raw mut intersection),
+                    vector::<u32, allocator<u32>>::begin_mut(&raw mut edges_in_all_runs),
+                    vector::<u32, allocator<u32>>::end_mut(&raw mut edges_in_all_runs),
+                    vector::<u32, allocator<u32>>::begin_mut(current),
+                    vector::<u32, allocator<u32>>::end_mut(current),
+                    back_inserter::<vector<u32, allocator<u32>>>(&raw mut intersection),
                 );
-                VectorU32Allocator::swap(&raw mut edges_in_all_runs, &raw mut intersection);
+                vector::<u32, allocator<u32>>::swap(&raw mut edges_in_all_runs, &raw mut intersection);
             }
-            SetU32Allocator::insert_with_last::<__wrap_iter<*mut u32>, (), ()>(
+            SetU32Allocator::insert_copy_with_last::<__wrap_iter<*mut u32>>(
                 edges_in_any_run,
-                VectorU32Allocator::begin(current),
-                VectorU32Allocator::end(current),
+                vector::<u32, allocator<u32>>::begin_mut(current),
+                vector::<u32, allocator<u32>>::end_mut(current),
             );
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::printf(
                     c"%s%s: %s".as_ptr(),
                     rt::va!(
-                        <basic_string<i8>>::c_str(path),
+                        string::c_str(path),
                         if repeat > 1 {
                             string_printf(t.p(), c" [run %d]".as_ptr(), rt::va!(run + 1));
-                            <basic_string<i8>>::c_str(t.live())
+                            string::c_str(t.live())
                         } else {
                             rt::EMPTY.as_ptr()
                         },
@@ -197,8 +170,8 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                 c" in %.1f ms, %u edges hit, %zu new, %u found total (%.3f%%)\n".as_ptr(),
                 rt::va!(
                     (*execution).exec_time_us as f64 / 1000.0,
-                    (*result).edges_hit,
-                    VectorU32Allocator::size(&raw const (*result).new_edges),
+                    result.edges_hit,
+                    vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
                     CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.arrow())) * 100.0
                 ),
@@ -208,18 +181,18 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                 self::print_output(c"stderr".as_ptr(), &raw const (*execution).stderr_output);
                 self::print_output(c"fuzzout".as_ptr(), &raw const (*execution).fuzzout);
             }
-            if print_edges && !VectorU32Allocator::empty(&raw const (*result).new_edges) {
+            if print_edges && !vector::<u32, allocator<u32>>::empty(&raw const result.new_edges) {
                 rt::printf(c"new edges:".as_ptr(), rt::va!());
                 for edge in rt::values(
-                    VectorU32Allocator::begin(&raw mut (*result).new_edges).__i,
-                    VectorU32Allocator::end(&raw mut (*result).new_edges).__i,
+                    vector::<u32, allocator<u32>>::begin_mut(&raw mut result.new_edges).__i,
+                    vector::<u32, allocator<u32>>::end_mut(&raw mut result.new_edges).__i,
                 ) {
                     rt::printf(c" %u".as_ptr(), rt::va!(edge));
                 }
                 rt::printf(c"\n".as_ptr(), rt::va!());
             }
             if JsonlWriter::is_open(&raw const events) {
-                rt::object!(event = JsonObject::construct());
+                rt::scoped!(JsonObject, event = JsonObject::new());
                 JsonObject::add_u32(
                     JsonObject::add_usize(
                         JsonObject::add_u32(
@@ -230,100 +203,56 @@ pub unsafe fn run_exec(flags: *const Flags) -> i32 {
                                             JsonObject::add_i32(
                                                 JsonObject::add(
                                                     JsonObject::add_str(
-                                                        event,
-                                                        basic_string_view::<i8, CharTraitsI8> {
-                                                            __data: c"event".as_ptr(),
-                                                            __size: 5,
-                                                            _of: std::marker::PhantomData,
-                                                        },
+                                                        &raw mut event,
+                                                        string_view::of(c"event"),
                                                         c"exec".as_ptr(),
                                                     ),
-                                                    basic_string_view::<i8, CharTraitsI8> {
-                                                        __data: c"file".as_ptr(),
-                                                        __size: 4,
-                                                        _of: std::marker::PhantomData,
-                                                    },
-                                                    <basic_string<i8>>::to_string_view(path),
+                                                    string_view::of(c"file"),
+                                                    string::to_string_view(path),
                                                 ),
-                                                basic_string_view::<i8, CharTraitsI8> {
-                                                    __data: c"run".as_ptr(),
-                                                    __size: 3,
-                                                    _of: std::marker::PhantomData,
-                                                },
+                                                string_view::of(c"run"),
                                                 run,
                                             ),
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"outcome".as_ptr(),
-                                                __size: 7,
-                                                _of: std::marker::PhantomData,
-                                            },
+                                            string_view::of(c"outcome"),
                                             outcome_name((*execution).outcome),
                                         ),
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"exit_code".as_ptr(),
-                                            __size: 9,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"exit_code"),
                                         (*execution).exit_code,
                                     ),
-                                    basic_string_view::<i8, CharTraitsI8> {
-                                        __data: c"signal".as_ptr(),
-                                        __size: 6,
-                                        _of: std::marker::PhantomData,
-                                    },
+                                    string_view::of(c"signal"),
                                     (*execution).signal,
                                 ),
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"exec_us".as_ptr(),
-                                    __size: 7,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"exec_us"),
                                 (*execution).exec_time_us,
                             ),
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"edges_hit".as_ptr(),
-                                __size: 9,
-                                _of: std::marker::PhantomData,
-                            },
-                            (*result).edges_hit,
+                            string_view::of(c"edges_hit"),
+                            result.edges_hit,
                         ),
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"new_edges".as_ptr(),
-                            __size: 9,
-                            _of: std::marker::PhantomData,
-                        },
-                        VectorU32Allocator::size(&raw const (*result).new_edges),
+                        string_view::of(c"new_edges"),
+                        vector::<u32, allocator<u32>>::size(&raw const result.new_edges),
                     ),
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"found_edges".as_ptr(),
-                        __size: 11,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"found_edges"),
                     CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
                 );
                 if print_edges {
                     JsonObject::add_array(
-                        event,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"new_edge_list".as_ptr(),
-                            __size: 13,
-                            _of: std::marker::PhantomData,
-                        },
-                        &raw const (*result).new_edges,
+                        &raw mut event,
+                        string_view::of(c"new_edge_list"),
+                        &raw const result.new_edges,
                     );
                 }
-                JsonlWriter::write(&raw mut events, event);
+                JsonlWriter::write(&raw mut events, &raw const event);
             }
         }
         if repeat > 1 {
             rt::printf(
                 c"%s: %zu edges hit in every run, %zu in at least one run (%zu non-deterministic)\n".as_ptr(),
                 rt::va!(
-                    <basic_string<i8>>::c_str(path),
-                    VectorU32Allocator::size(&raw const edges_in_all_runs),
+                    string::c_str(path),
+                    vector::<u32, allocator<u32>>::size(&raw const edges_in_all_runs),
                     SetU32Allocator::size(edges_in_any_run),
                     SetU32Allocator::size(edges_in_any_run)
-                        .wrapping_sub(VectorU32Allocator::size(&raw const edges_in_all_runs))
+                        .wrapping_sub(vector::<u32, allocator<u32>>::size(&raw const edges_in_all_runs))
                 ),
             );
         }

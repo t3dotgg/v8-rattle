@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/exp2_accurate_128.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::DyadicFloat;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
@@ -176,15 +176,15 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloa
         // 64-bit shifts below are strictly in [1, 63] (no undefined behavior).
         let shr: i32 = 64i32.wrapping_sub(shift); // in [49, 63]
         // k = floor(|z| * 2^4)
-        k = (*array::<2>::index_const(&raw const (*z).mantissa.val, 1)).wrapping_shr(shr as u32) as i32; // lsb = 2^-4
+        k = (*array::<2>::index(&raw const (*z).mantissa.val, 1)).wrapping_shr(shr as u32) as i32; // lsb = 2^-4
         // Shift z.mantissa left by shift and fill the low shift bits from lo:
         {
             let mut t = rt::room!(BigInt<128, 2>);
             let t_2: [usize; 2] = [
-                (*array::<2>::index_const(&raw const (*z).mantissa.val, 0)).wrapping_shl(shift as u32)
+                (*array::<2>::index(&raw const (*z).mantissa.val, 0)).wrapping_shl(shift as u32)
                     | lo.wrapping_shr(shr as u32),
-                (*array::<2>::index_const(&raw const (*z).mantissa.val, 1)).wrapping_shl(shift as u32)
-                    | (*array::<2>::index_const(&raw const (*z).mantissa.val, 0)).wrapping_shr(shr as u32),
+                (*array::<2>::index(&raw const (*z).mantissa.val, 1)).wrapping_shl(shift as u32)
+                    | (*array::<2>::index(&raw const (*z).mantissa.val, 0)).wrapping_shr(shr as u32),
             ];
             BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
             t
@@ -245,7 +245,7 @@ pub unsafe fn exp2_df128(z: *const DyadicFloat<128, 2>, lo: usize) -> DyadicFloa
 /// or log2_base is nullptr when b = 2.
 #[inline(never)]
 pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let exp_x = xbits.base.get_exponent();
     // Normalize |x|'s 53-bit mantissa to [2^63, 2^64):
     let mant_x = (xbits.base.get_mantissa() | (1 << 52)) << 11;
@@ -267,11 +267,12 @@ pub unsafe fn exp_accurate_128(x: f64, log2_base: *const ExpBase192) -> f64 {
         (*z).exponent = exp_x.wrapping_add((*log2_base).base_exp).wrapping_sub(126);
         {
             let mut t = rt::room!(BigInt<128, 2>);
-            let t_2: [usize; 2] = [*array::<4>::index(&raw mut p.val, 2), *array::<4>::index(&raw mut p.val, 3)];
+            let t_2: [usize; 2] =
+                [*array::<4>::index_mut(&raw mut p.val, 2), *array::<4>::index_mut(&raw mut p.val, 3)];
             BigInt::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>(&raw mut t, &raw const t_2);
             (*z).mantissa = t;
         } // lsb = 2^z.exponent
-        w0 = *array::<4>::index(&raw mut p.val, 1); // lsb = 2^(z.exponent - 64)
+        w0 = *array::<4>::index_mut(&raw mut p.val, 1); // lsb = 2^(z.exponent - 64)
     } else {
         // For b = 2, log2(b) = 1, so z = x directly:
         (*z).exponent = exp_x.wrapping_sub(127);

@@ -7,13 +7,13 @@
 // From src/codegen/interface-descriptors-inl.h, src/codegen/interface-descriptors.cc, src/codegen/interface-descriptors.h
 
 use crate::descriptor_definitions::descriptor;
-use crate::lib::array::{array, get, get_move};
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitFieldU32_0_8, BitFieldUsize24};
+use crate::lib::array::{array, get, get_mut};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::tnode::{Float32T, Float64T, MachineTypeOf_2};
+use crate::src::codegen::tnode::{Float32T, Float64T, MachineTypeOf};
 use crate::src::codegen::x64::register_x64::{
     ALLOCATE_SIZE_REGISTER, CONTEXT_REGISTER, INTERPRETER_BYTECODE_ARRAY_REGISTER, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER,
     JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER, JAVA_SCRIPT_CALL_EXTRA_ARG1_REGISTER,
@@ -21,6 +21,7 @@ use crate::src::codegen::x64::register_x64::{
     R15, R8, R9, RAX, RBX, RCX, RDI, RDX, RSI, RUNTIME_CALL_ARGV_REGISTER, RUNTIME_CALL_ARG_COUNT_REGISTER,
     RUNTIME_CALL_FUNCTION_REGISTER, Register, XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6, XMMRegister,
 };
+use crate::src::compiler::turboshaft::wasm_wrappers::New_2;
 use crate::src::gen_::intl_wasm::interface_descriptors::{
     BigIntAddNoThrowDescriptor, BigIntAddNoThrowDescriptorParameterIndices, BigIntEqualDescriptor,
     BigIntEqualDescriptorParameterIndices, BigIntUnaryMinusDescriptor, BigIntUnaryMinusDescriptorParameterIndices,
@@ -63,7 +64,7 @@ impl StackArgumentOrder {
     /// This is the historically default order of arguments for assembly builtins
     /// and runtime functions. Convenient for calling runtime functions from hand
     /// written assembly code.
-    pub const Default: Self = Self::HighToLow;
+    pub const DEFAULT: Self = Self::HighToLow;
 
     /// The order of stack arguments used by JavaScript calling convention.
     /// This should be used if calling a JSFunction or if the builtin is
@@ -74,8 +75,8 @@ impl StackArgumentOrder {
 impl StackArgumentOrder {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn stack_argument_order(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::HighToLow as i32 || number > Self::LowToHigh as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -357,7 +358,7 @@ pub const ALLOW_VAR_ARGS: bool = false;
 
 pub const NO_STACK_SCAN: bool = false;
 
-pub const STACK_ARGUMENT_ORDER: StackArgumentOrder = StackArgumentOrder::Default;
+pub const STACK_ARGUMENT_ORDER: StackArgumentOrder = StackArgumentOrder::DEFAULT;
 
 /// An additional limit on the number of register parameters allowed. This is
 /// here so that it can be overwritten to MAX_TFS_BUILTIN_REGISTER_PARAMS for TFS
@@ -418,7 +419,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
     }
 
     #[inline]
-    pub unsafe fn initialize_call_interface_descriptor_data<
+    pub unsafe fn initialize_call_interface_descriptor_data_5<
         const N: bool,
         const M: usize,
         const K: u8,
@@ -442,7 +443,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 1>::data_const(<DerivedDescriptor as Registers_7>::value().p()),
+                array::<Register, 1>::data(<DerivedDescriptor as Registers_7>::value().p()),
                 1,
             );
         }
@@ -452,7 +453,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CALLEE_SAVE_REGISTERS }>(),
             M,
-            CodeSandboxingMode::code_sandboxing_mode(K),
+            CodeSandboxingMode::from_raw(K),
             L,
             <Self as GetParameterCount>::get_parameter_count(),
             STACK_ARGUMENT_ORDER,
@@ -472,10 +473,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 DerivedDescriptor,
                 N2,
             >(),
-            array::<Register, 1>::data_const(<DerivedDescriptor as Registers_7>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_6>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_6>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_6>::value().p()),
+            array::<Register, 1>::data(<DerivedDescriptor as Registers_7>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_6>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_6>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_6>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <DerivedDescriptor as InitializeTypes_5>::initialize_types(data);
@@ -507,7 +508,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 5>::data_const(<DerivedDescriptor as Registers_2>::value().p()),
+                array::<Register, 5>::data(<DerivedDescriptor as Registers_2>::value().p()),
                 5,
             );
         }
@@ -517,10 +518,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, M, { NO_STACK_SCAN }, { CALLEE_SAVE_REGISTERS }>(),
             K,
-            CodeSandboxingMode::code_sandboxing_mode(L),
+            CodeSandboxingMode::from_raw(L),
             N2,
             <Self as GetParameterCount>::get_parameter_count(),
-            StackArgumentOrder::stack_argument_order(N2_2),
+            StackArgumentOrder::from_raw(N2_2),
             Self::get_register_parameter_count::<
                 5,
                 FirstInvalidRegisterHelper<5, 1>,
@@ -537,17 +538,17 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 T,
                 N2_3,
             >(),
-            array::<Register, 5>::data_const(<DerivedDescriptor as Registers_2>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters>::value().p()),
+            array::<Register, 5>::data(<DerivedDescriptor as Registers_2>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <U as InitializeTypes>::initialize_types(data);
     }
 
     #[inline]
-    pub unsafe fn initialize_call_interface_descriptor_data_2<
+    pub unsafe fn initialize_call_interface_descriptor_data_3<
         const N: bool,
         const M: bool,
         const K: bool,
@@ -572,7 +573,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 4>::data_const(<DerivedDescriptor as Registers_5>::value().p()),
+                array::<Register, 4>::data(<DerivedDescriptor as Registers_5>::value().p()),
                 4,
             );
         }
@@ -582,10 +583,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, M, K, { CALLEE_SAVE_REGISTERS }>(),
             L,
-            CodeSandboxingMode::code_sandboxing_mode(N2),
+            CodeSandboxingMode::from_raw(N2),
             N2_2,
             <Self as GetParameterCount>::get_parameter_count(),
-            StackArgumentOrder::stack_argument_order(N2_3),
+            StackArgumentOrder::from_raw(N2_3),
             Self::get_register_parameter_count::<
                 4,
                 FirstInvalidRegisterHelper<4, 1>,
@@ -602,17 +603,17 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 T,
                 N2_4,
             >(),
-            array::<Register, 4>::data_const(<DerivedDescriptor as Registers_5>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_4>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_4>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_4>::value().p()),
+            array::<Register, 4>::data(<DerivedDescriptor as Registers_5>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_4>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_4>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_4>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <DerivedDescriptor as InitializeTypes_3>::initialize_types(data);
     }
 
     #[inline]
-    pub unsafe fn initialize_call_interface_descriptor_data_3<
+    pub unsafe fn initialize_call_interface_descriptor_data<
         const N: bool,
         const M: bool,
         const K: bool,
@@ -639,7 +640,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 3>::data_const(<DerivedDescriptor as Registers_3>::value().p()),
+                array::<Register, 3>::data(<DerivedDescriptor as Registers_3>::value().p()),
                 3,
             );
         }
@@ -649,10 +650,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, M, K, { CALLEE_SAVE_REGISTERS }>(),
             L,
-            CodeSandboxingMode::code_sandboxing_mode(N2),
+            CodeSandboxingMode::from_raw(N2),
             N2_2,
             <Self as GetParameterCount>::get_parameter_count(),
-            StackArgumentOrder::stack_argument_order(N2_3),
+            StackArgumentOrder::from_raw(N2_3),
             Self::get_register_parameter_count::<
                 3,
                 FirstInvalidRegisterHelper<3, 1>,
@@ -669,10 +670,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 DerivedDescriptor,
                 N2_4,
             >(),
-            array::<Register, 3>::data_const(<DerivedDescriptor as Registers_3>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_2>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_2>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_2>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as Registers_3>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_2>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_2>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_2>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <DerivedDescriptor as InitializeTypes_2>::initialize_types(data);
@@ -708,22 +709,22 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CALLEE_SAVE_REGISTERS }>(),
             M,
-            CodeSandboxingMode::code_sandboxing_mode(K),
+            CodeSandboxingMode::from_raw(K),
             L,
             <Self as GetParameterCount_2>::get_parameter_count(),
             STACK_ARGUMENT_ORDER,
             Self::get_register_parameter_count_2(),
             INITIALIZE_REGISTERS.data(),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_5>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_5>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_5>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_5>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_5>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_5>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <DerivedDescriptor as InitializeTypes_4>::initialize_types(data);
     }
 
     #[inline]
-    pub unsafe fn initialize_call_interface_descriptor_data_5<
+    pub unsafe fn initialize_call_interface_descriptor_data_2<
         const N: bool,
         const M: bool,
         const K: bool,
@@ -747,7 +748,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 2>::data_const(<DerivedDescriptor as Registers_4>::value().p()),
+                array::<Register, 2>::data(<DerivedDescriptor as Registers_4>::value().p()),
                 2,
             );
         }
@@ -757,10 +758,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<N, M, K, { CALLEE_SAVE_REGISTERS }>(),
             L,
-            CodeSandboxingMode::code_sandboxing_mode(N2),
+            CodeSandboxingMode::from_raw(N2),
             N2_2,
             <Self as GetParameterCount>::get_parameter_count(),
-            StackArgumentOrder::stack_argument_order(N2_3),
+            StackArgumentOrder::from_raw(N2_3),
             Self::get_register_parameter_count::<
                 2,
                 FirstInvalidRegisterHelper<2, 1>,
@@ -777,10 +778,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 DerivedDescriptor,
                 N2_4,
             >(),
-            array::<Register, 2>::data_const(<DerivedDescriptor as Registers_4>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_3>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_3>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_3>::value().p()),
+            array::<Register, 2>::data(<DerivedDescriptor as Registers_4>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_3>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_3>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_3>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <T as InitializeTypes>::initialize_types(data);
@@ -813,7 +814,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
         if N {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 6>::data_const(<DerivedDescriptor as Registers_8>::value().p()),
+                array::<Register, 6>::data(<DerivedDescriptor as Registers_8>::value().p()),
                 6,
             );
         }
@@ -823,7 +824,7 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
             data,
             Self::flags::<M, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, K>(),
             L,
-            CodeSandboxingMode::code_sandboxing_mode(N2),
+            CodeSandboxingMode::from_raw(N2),
             N2_2,
             <Self as GetParameterCount>::get_parameter_count(),
             STACK_ARGUMENT_ORDER,
@@ -843,10 +844,10 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
                 DerivedDescriptor,
                 N2_3,
             >(),
-            array::<Register, 6>::data_const(<DerivedDescriptor as Registers_8>::value().p()),
-            array::<XMMRegister, 7>::data_const(<DerivedDescriptor as DoubleRegisters_7>::value().p()),
-            array::<Register, 3>::data_const(<DerivedDescriptor as ReturnRegisters_7>::value().p()),
-            array::<XMMRegister, 3>::data_const(<DerivedDescriptor as ReturnDoubleRegisters_7>::value().p()),
+            array::<Register, 6>::data(<DerivedDescriptor as Registers_8>::value().p()),
+            array::<XMMRegister, 7>::data(<DerivedDescriptor as DoubleRegisters_7>::value().p()),
+            array::<Register, 3>::data(<DerivedDescriptor as ReturnRegisters_7>::value().p()),
+            array::<XMMRegister, 3>::data(<DerivedDescriptor as ReturnDoubleRegisters_7>::value().p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         <DerivedDescriptor as InitializeTypes_6>::initialize_types(data);
@@ -948,53 +949,56 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
     }
 
     #[inline]
-    pub unsafe fn get_register_parameter_i32(i: i32) -> Register
+    pub unsafe fn get_register_parameter_i32_6(i: i32) -> Register
     where
         DerivedDescriptor: Registers<1>,
     {
-        *array::<Register, 1>::index(&mut <DerivedDescriptor as Registers<1>>::registers(), i as usize)
+        *array::<Register, 1>::index_mut(&mut <DerivedDescriptor as Registers<1>>::registers(), i as usize)
     }
 
     #[inline]
     pub unsafe fn get_register_parameter(i: i32) -> Register {
-        *array::<Register, 5>::index(&mut Self::registers(), i as usize)
-    }
-
-    #[inline]
-    pub unsafe fn get_register_parameter_i32_2(i: i32) -> Register
-    where
-        DerivedDescriptor: Registers<2>,
-    {
-        *array::<Register, 2>::index(&mut <DerivedDescriptor as Registers<2>>::registers(), i as usize)
+        *array::<Register, 5>::index_mut(&mut Self::registers(), i as usize)
     }
 
     #[inline]
     pub unsafe fn get_register_parameter_i32_3(i: i32) -> Register
     where
-        DerivedDescriptor: Registers<3>,
+        DerivedDescriptor: Registers<2>,
     {
-        *array::<Register, 3>::index(&mut <DerivedDescriptor as Registers<3>>::registers(), i as usize)
+        *array::<Register, 2>::index_mut(&mut <DerivedDescriptor as Registers<2>>::registers(), i as usize)
     }
 
     #[inline]
     pub unsafe fn get_register_parameter_i32_4(i: i32) -> Register
     where
+        DerivedDescriptor: Registers<3>,
+    {
+        *array::<Register, 3>::index_mut(&mut <DerivedDescriptor as Registers<3>>::registers(), i as usize)
+    }
+
+    #[inline]
+    pub unsafe fn get_register_parameter_i32_2(i: i32) -> Register
+    where
         DerivedDescriptor: Registers<4>,
     {
-        *array::<Register, 4>::index(&mut <DerivedDescriptor as Registers<4>>::registers(), i as usize)
+        *array::<Register, 4>::index_mut(&mut <DerivedDescriptor as Registers<4>>::registers(), i as usize)
     }
 
     #[inline]
     pub unsafe fn get_register_parameter_i32_5(i: i32) -> Register {
-        *array::<Register, 4>::index(&mut StaticJSCallInterfaceDescriptor::<DerivedDescriptor>::registers(), i as usize)
+        *array::<Register, 4>::index_mut(
+            &mut StaticJSCallInterfaceDescriptor::<DerivedDescriptor>::registers(),
+            i as usize,
+        )
     }
 
     #[inline]
-    pub unsafe fn get_register_parameter_i32_6(i: i32) -> Register
+    pub unsafe fn get_register_parameter_i32(i: i32) -> Register
     where
         DerivedDescriptor: Registers<5>,
     {
-        *array::<Register, 5>::index(&mut <DerivedDescriptor as Registers<5>>::registers(), i as usize)
+        *array::<Register, 5>::index_mut(&mut <DerivedDescriptor as Registers<5>>::registers(), i as usize)
     }
 
     /// Interface descriptors don't really support double registers.
@@ -1002,13 +1006,9 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
     #[inline]
     pub unsafe fn get_double_register_parameter(i: i32) -> XMMRegister {
         RegisterBase::<XMMRegister>::from_code(
-            (*array::<XMMRegister, 7>::index(&mut Self::double_registers(), i as usize)).base.code(),
+            (*array::<XMMRegister, 7>::index_mut(&mut Self::double_registers(), i as usize)).base.code(),
         )
     }
-}
-
-pub trait InitializeTypes: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
 }
 
 impl<DerivedDescriptor: Copy> InitializeTypes for StaticCallInterfaceDescriptor<DerivedDescriptor> {
@@ -1062,42 +1062,42 @@ pub unsafe fn register_array_with_first_reg(first_reg: Register) -> array<Regist
 pub unsafe fn register_array_with_first_reg_register_register_register(
     first_reg: Register,
     regs: Register,
+    regs_2: Register,
     regs_3: Register,
     regs_4: Register,
     regs_5: Register,
-    regs_6: Register,
 ) -> array<Register, 6> {
-    array::<Register, 6> { __elems: [first_reg, regs, regs_3, regs_4, regs_5, regs_6] }
+    array::<Register, 6> { __elems: [first_reg, regs, regs_2, regs_3, regs_4, regs_5] }
 }
 
 #[inline]
 pub unsafe fn register_array_with_first_reg_register_register_register_2(
     first_reg: Register,
     regs: Register,
+    regs_2: Register,
     regs_3: Register,
     regs_4: Register,
-    regs_5: Register,
 ) -> array<Register, 5> {
-    array::<Register, 5> { __elems: [first_reg, regs, regs_3, regs_4, regs_5] }
+    array::<Register, 5> { __elems: [first_reg, regs, regs_2, regs_3, regs_4] }
 }
 
 #[inline]
 pub unsafe fn register_array_with_first_reg_register_register_register_3(
     first_reg: Register,
     regs: Register,
+    regs_2: Register,
     regs_3: Register,
-    regs_4: Register,
 ) -> array<Register, 4> {
-    array::<Register, 4> { __elems: [first_reg, regs, regs_3, regs_4] }
+    array::<Register, 4> { __elems: [first_reg, regs, regs_2, regs_3] }
 }
 
 #[inline]
 pub unsafe fn register_array_with_first_reg_register_register(
     first_reg: Register,
     regs: Register,
-    regs_3: Register,
+    regs_2: Register,
 ) -> array<Register, 3> {
-    array::<Register, 3> { __elems: [first_reg, regs, regs_3] }
+    array::<Register, 3> { __elems: [first_reg, regs, regs_2] }
 }
 
 #[inline]
@@ -1114,13 +1114,13 @@ pub unsafe fn register_array() -> EmptyRegisterArray { EmptyRegisterArray { _emp
 pub unsafe fn double_register_array(
     first_reg: XMMRegister,
     regs: XMMRegister,
+    regs_2: XMMRegister,
     regs_3: XMMRegister,
     regs_4: XMMRegister,
     regs_5: XMMRegister,
     regs_6: XMMRegister,
-    regs_7: XMMRegister,
 ) -> array<XMMRegister, 7> {
-    array::<XMMRegister, 7> { __elems: [first_reg, regs, regs_3, regs_4, regs_5, regs_6, regs_7] }
+    array::<XMMRegister, 7> { __elems: [first_reg, regs, regs_2, regs_3, regs_4, regs_5, regs_6] }
 }
 
 #[repr(C)]
@@ -1137,7 +1137,7 @@ pub enum VoidDescriptorParameterIndices {
 }
 
 impl VoidDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl VoidDescriptor {
@@ -1174,14 +1174,7 @@ impl VoidDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-pub trait InitializeTypes_4: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
-}
-
-impl InitializeTypes_4 for VoidDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { VoidDescriptor::initialize_types(data) }
-}
+rt::forward!(VoidDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1197,7 +1190,7 @@ pub enum JSEntryDescriptorParameterIndices {
 }
 
 impl JSEntryDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl JSEntryDescriptor {
@@ -1233,10 +1226,7 @@ impl JSEntryDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for JSEntryDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { JSEntryDescriptor::initialize_types(data) }
-}
+rt::forward!(JSEntryDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// TODO(jgruber): Consider filling in the details here; however, this doesn't
 /// make too much sense as long as the descriptor isn't used or verified.
@@ -1254,7 +1244,7 @@ pub enum CEntryDummyDescriptorParameterIndices {
 }
 
 impl CEntryDummyDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CEntryDummyDescriptor {
@@ -1289,10 +1279,7 @@ impl CEntryDummyDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CEntryDummyDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { CEntryDummyDescriptor::initialize_types(data) }
-}
+rt::forward!(CEntryDummyDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// TODO(wasm): Consider filling in details / defining real descriptors for all
 /// builtins still using this placeholder descriptor.
@@ -1310,7 +1297,7 @@ pub enum WasmDummyDescriptorParameterIndices {
 }
 
 impl WasmDummyDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmDummyDescriptor {
@@ -1345,10 +1332,7 @@ impl WasmDummyDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmDummyDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { WasmDummyDescriptor::initialize_types(data) }
-}
+rt::forward!(WasmDummyDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1367,7 +1351,7 @@ pub enum WasmHandleStackOverflowDescriptorParameterIndices {
 }
 
 impl WasmHandleStackOverflowDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmHandleStackOverflowDescriptor {
@@ -1414,12 +1398,7 @@ impl WasmHandleStackOverflowDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmHandleStackOverflowDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmHandleStackOverflowDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmHandleStackOverflowDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1436,7 +1415,7 @@ pub enum AllocateDescriptorParameterIndices {
 }
 
 impl AllocateDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AllocateDescriptor {
@@ -1478,14 +1457,7 @@ impl AllocateDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-pub trait InitializeTypes_5: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
-}
-
-impl InitializeTypes_5 for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { AllocateDescriptor::initialize_types(data) }
-}
+rt::forward!(AllocateDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1503,7 +1475,7 @@ pub enum WasmAllocateSharedDescriptorParameterIndices {
 }
 
 impl WasmAllocateSharedDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmAllocateSharedDescriptor {
@@ -1547,12 +1519,7 @@ impl WasmAllocateSharedDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmAllocateSharedDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmAllocateSharedDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmAllocateSharedDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1570,7 +1537,7 @@ pub enum WasmFXResumeDescriptorParameterIndices {
 }
 
 impl WasmFXResumeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXResumeDescriptor {
@@ -1616,12 +1583,7 @@ impl WasmFXResumeDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 2;
 }
 
-impl InitializeTypes for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXResumeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmFXResumeDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1641,7 +1603,7 @@ pub enum WasmFXResumeThrowDescriptorParameterIndices {
 }
 
 impl WasmFXResumeThrowDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXResumeThrowDescriptor {
@@ -1691,16 +1653,7 @@ impl WasmFXResumeThrowDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 4;
 }
 
-pub trait InitializeTypes_3: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
-}
-
-impl InitializeTypes_3 for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXResumeThrowDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmFXResumeThrowDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1718,7 +1671,7 @@ pub enum WasmFXResumeThrowRefDescriptorParameterIndices {
 }
 
 impl WasmFXResumeThrowRefDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXResumeThrowRefDescriptor {
@@ -1764,12 +1717,7 @@ impl WasmFXResumeThrowRefDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 2;
 }
 
-impl InitializeTypes for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXResumeThrowRefDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmFXResumeThrowRefDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1789,7 +1737,7 @@ pub enum WasmFXSuspendDescriptorParameterIndices {
 }
 
 impl WasmFXSuspendDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXSuspendDescriptor {
@@ -1839,16 +1787,7 @@ impl WasmFXSuspendDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 3;
 }
 
-pub trait InitializeTypes_2: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
-}
-
-impl InitializeTypes_2 for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXSuspendDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmFXSuspendDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1869,7 +1808,7 @@ pub enum WasmFXSwitchDescriptorParameterIndices {
 }
 
 impl WasmFXSwitchDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXSwitchDescriptor {
@@ -1921,12 +1860,7 @@ impl WasmFXSwitchDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 4;
 }
 
-impl InitializeTypes_3 for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXSwitchDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmFXSwitchDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1943,7 +1877,7 @@ pub enum WasmFXReturnDescriptorParameterIndices {
 }
 
 impl WasmFXReturnDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFXReturnDescriptor {
@@ -1982,21 +1916,8 @@ impl WasmFXReturnDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 1;
 }
 
-impl InitializeTypes_5 for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFXReturnDescriptor::initialize_types(data)
-    }
-}
-
-pub trait New: Sized {
-    unsafe fn new() -> Self;
-}
-
-impl New for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmFXReturnDescriptor::new() }
-}
+rt::forward!(WasmFXReturnDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
+rt::forward!(WasmFXReturnDescriptor as New_2: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2013,7 +1934,7 @@ pub enum NewHeapNumberDescriptorParameterIndices {
 }
 
 impl NewHeapNumberDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl NewHeapNumberDescriptor {
@@ -2055,12 +1976,7 @@ impl NewHeapNumberDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for NewHeapNumberDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        NewHeapNumberDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(NewHeapNumberDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 // This descriptor defines the JavaScript calling convention and is used by all
 // code that can be installed on a JSFunction. Target, new.target, argc,
@@ -2084,7 +2000,7 @@ pub enum JSTrampolineDescriptorParameterIndices {
 }
 
 impl JSTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl JSTrampolineDescriptor {
@@ -2128,12 +2044,7 @@ impl JSTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        JSTrampolineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(JSTrampolineDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// Descriptor used for code using the RegExp calling convention, in particular
 /// the RegExp interpreter trampolines.
@@ -2151,7 +2062,7 @@ pub enum RegExpTrampolineDescriptorParameterIndices {
 }
 
 impl RegExpTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl RegExpTrampolineDescriptor {
@@ -2186,12 +2097,7 @@ impl RegExpTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for RegExpTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        RegExpTrampolineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(RegExpTrampolineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2207,7 +2113,7 @@ pub enum ContextOnlyDescriptorParameterIndices {
 }
 
 impl ContextOnlyDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ContextOnlyDescriptor {
@@ -2242,10 +2148,7 @@ impl ContextOnlyDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ContextOnlyDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { ContextOnlyDescriptor::initialize_types(data) }
-}
+rt::forward!(ContextOnlyDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2261,7 +2164,7 @@ pub enum NoContextDescriptorParameterIndices {
 }
 
 impl NoContextDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl NoContextDescriptor {
@@ -2298,10 +2201,7 @@ impl NoContextDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for NoContextDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { NoContextDescriptor::initialize_types(data) }
-}
+rt::forward!(NoContextDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// LoadDescriptor is used by all stubs that implement Load ICs.
 #[repr(C)]
@@ -2321,7 +2221,7 @@ pub enum LoadDescriptorParameterIndices {
 }
 
 impl LoadDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadDescriptor {
@@ -2364,10 +2264,7 @@ impl LoadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { LoadDescriptor::initialize_types(data) }
-}
+rt::forward!(LoadDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// LoadBaselineDescriptor is a load descriptor that does not take a context as
 /// input.
@@ -2388,7 +2285,7 @@ pub enum LoadBaselineDescriptorParameterIndices {
 }
 
 impl LoadBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadBaselineDescriptor {
@@ -2433,12 +2330,7 @@ impl LoadBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2456,7 +2348,7 @@ pub enum LoadGlobalNoFeedbackDescriptorParameterIndices {
 }
 
 impl LoadGlobalNoFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadGlobalNoFeedbackDescriptor {
@@ -2497,12 +2389,7 @@ impl LoadGlobalNoFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadGlobalNoFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadGlobalNoFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2521,7 +2408,7 @@ pub enum LoadNoFeedbackDescriptorParameterIndices {
 }
 
 impl LoadNoFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadNoFeedbackDescriptor {
@@ -2564,12 +2451,7 @@ impl LoadNoFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadNoFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadNoFeedbackDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2587,7 +2469,7 @@ pub enum LoadGlobalDescriptorParameterIndices {
 }
 
 impl LoadGlobalDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadGlobalDescriptor {
@@ -2628,10 +2510,7 @@ impl LoadGlobalDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { LoadGlobalDescriptor::initialize_types(data) }
-}
+rt::forward!(LoadGlobalDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2649,7 +2528,7 @@ pub enum LoadGlobalBaselineDescriptorParameterIndices {
 }
 
 impl LoadGlobalBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadGlobalBaselineDescriptor {
@@ -2692,12 +2571,7 @@ impl LoadGlobalBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadGlobalBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadGlobalBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2717,7 +2591,7 @@ pub enum AddStringConstantInternalizeWithVectorDescriptorParameterIndices {
 }
 
 impl AddStringConstantInternalizeWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AddStringConstantInternalizeWithVectorDescriptor {
@@ -2765,12 +2639,7 @@ impl AddStringConstantInternalizeWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for AddStringConstantInternalizeWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        AddStringConstantInternalizeWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(AddStringConstantInternalizeWithVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2789,7 +2658,7 @@ pub enum AddStringConstantInternalizeTrampolineDescriptorParameterIndices {
 }
 
 impl AddStringConstantInternalizeTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AddStringConstantInternalizeTrampolineDescriptor {
@@ -2835,12 +2704,7 @@ impl AddStringConstantInternalizeTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for AddStringConstantInternalizeTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        AddStringConstantInternalizeTrampolineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(AddStringConstantInternalizeTrampolineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2860,7 +2724,7 @@ pub enum LookupWithVectorDescriptorParameterIndices {
 }
 
 impl LookupWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LookupWithVectorDescriptor {
@@ -2905,12 +2769,7 @@ impl LookupWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LookupWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LookupWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LookupWithVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2929,7 +2788,7 @@ pub enum LookupTrampolineDescriptorParameterIndices {
 }
 
 impl LookupTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LookupTrampolineDescriptor {
@@ -2972,12 +2831,7 @@ impl LookupTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LookupTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LookupTrampolineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LookupTrampolineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2996,7 +2850,7 @@ pub enum LookupBaselineDescriptorParameterIndices {
 }
 
 impl LookupBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LookupBaselineDescriptor {
@@ -3041,12 +2895,7 @@ impl LookupBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LookupBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LookupBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LookupBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3065,7 +2914,7 @@ pub enum MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptorParameterIndices
 }
 
 impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
@@ -3113,12 +2962,7 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3138,7 +2982,7 @@ pub enum StoreDescriptorParameterIndices {
 }
 
 impl StoreDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreDescriptor {
@@ -3183,10 +3027,7 @@ impl StoreDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { StoreDescriptor::initialize_types(data) }
-}
+rt::forward!(StoreDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3205,7 +3046,7 @@ pub enum StoreNoFeedbackDescriptorParameterIndices {
 }
 
 impl StoreNoFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreNoFeedbackDescriptor {
@@ -3248,12 +3089,7 @@ impl StoreNoFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreNoFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreNoFeedbackDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3273,7 +3109,7 @@ pub enum StoreBaselineDescriptorParameterIndices {
 }
 
 impl StoreBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreBaselineDescriptor {
@@ -3320,12 +3156,7 @@ impl StoreBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreBaselineDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3347,7 +3178,7 @@ pub enum StoreTransitionDescriptorParameterIndices {
 }
 
 impl StoreTransitionDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreTransitionDescriptor {
@@ -3396,16 +3227,7 @@ impl StoreTransitionDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-pub trait InitializeTypes_6: Sized {
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
-}
-
-impl InitializeTypes_6 for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreTransitionDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreTransitionDescriptor as InitializeTypes_6: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3426,7 +3248,7 @@ pub enum StoreWithVectorDescriptorParameterIndices {
 }
 
 impl StoreWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreWithVectorDescriptor {
@@ -3473,12 +3295,7 @@ impl StoreWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreWithVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3497,7 +3314,7 @@ pub enum StoreGlobalDescriptorParameterIndices {
 }
 
 impl StoreGlobalDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreGlobalDescriptor {
@@ -3540,10 +3357,7 @@ impl StoreGlobalDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { StoreGlobalDescriptor::initialize_types(data) }
-}
+rt::forward!(StoreGlobalDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3562,7 +3376,7 @@ pub enum StoreGlobalBaselineDescriptorParameterIndices {
 }
 
 impl StoreGlobalBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreGlobalBaselineDescriptor {
@@ -3607,12 +3421,7 @@ impl StoreGlobalBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreGlobalBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreGlobalBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3632,7 +3441,7 @@ pub enum StoreGlobalWithVectorDescriptorParameterIndices {
 }
 
 impl StoreGlobalWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StoreGlobalWithVectorDescriptor {
@@ -3677,12 +3486,7 @@ impl StoreGlobalWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StoreGlobalWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StoreGlobalWithVectorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3703,7 +3507,7 @@ pub enum DefineKeyedOwnDescriptorParameterIndices {
 }
 
 impl DefineKeyedOwnDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DefineKeyedOwnDescriptor {
@@ -3750,12 +3554,7 @@ impl DefineKeyedOwnDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DefineKeyedOwnDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(DefineKeyedOwnDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3776,7 +3575,7 @@ pub enum DefineKeyedOwnBaselineDescriptorParameterIndices {
 }
 
 impl DefineKeyedOwnBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DefineKeyedOwnBaselineDescriptor {
@@ -3825,12 +3624,7 @@ impl DefineKeyedOwnBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DefineKeyedOwnBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(DefineKeyedOwnBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3854,7 +3648,7 @@ pub enum DefineKeyedOwnWithVectorDescriptorParameterIndices {
 }
 
 impl DefineKeyedOwnWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DefineKeyedOwnWithVectorDescriptor {
@@ -3904,12 +3698,7 @@ impl DefineKeyedOwnWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DefineKeyedOwnWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3937,7 +3726,7 @@ pub enum LoadWithVectorDescriptorParameterIndices {
 impl LoadWithVectorDescriptorParameterIndices {
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// tagged_signed once Torque can emit better call descriptors
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadWithVectorDescriptor {
@@ -3982,12 +3771,7 @@ impl LoadWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadWithVectorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4006,7 +3790,7 @@ pub enum KeyedLoadBaselineDescriptorParameterIndices {
 }
 
 impl KeyedLoadBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl KeyedLoadBaselineDescriptor {
@@ -4051,12 +3835,7 @@ impl KeyedLoadBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        KeyedLoadBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(KeyedLoadBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4075,7 +3854,7 @@ pub enum KeyedLoadDescriptorParameterIndices {
 }
 
 impl KeyedLoadDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl KeyedLoadDescriptor {
@@ -4118,10 +3897,7 @@ impl KeyedLoadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { KeyedLoadDescriptor::initialize_types(data) }
-}
+rt::forward!(KeyedLoadDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4141,7 +3917,7 @@ pub enum KeyedLoadWithVectorDescriptorParameterIndices {
 }
 
 impl KeyedLoadWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl KeyedLoadWithVectorDescriptor {
@@ -4186,12 +3962,7 @@ impl KeyedLoadWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        KeyedLoadWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(KeyedLoadWithVectorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4212,7 +3983,7 @@ pub enum EnumeratedKeyedLoadBaselineDescriptorParameterIndices {
 }
 
 impl EnumeratedKeyedLoadBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl EnumeratedKeyedLoadBaselineDescriptor {
@@ -4262,12 +4033,7 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        EnumeratedKeyedLoadBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4289,7 +4055,7 @@ pub enum EnumeratedKeyedLoadDescriptorParameterIndices {
 }
 
 impl EnumeratedKeyedLoadDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl EnumeratedKeyedLoadDescriptor {
@@ -4338,12 +4104,7 @@ impl EnumeratedKeyedLoadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_6 for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        EnumeratedKeyedLoadDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(EnumeratedKeyedLoadDescriptor as InitializeTypes_6: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4362,7 +4123,7 @@ pub enum KeyedHasICBaselineDescriptorParameterIndices {
 }
 
 impl KeyedHasICBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl KeyedHasICBaselineDescriptor {
@@ -4407,12 +4168,7 @@ impl KeyedHasICBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        KeyedHasICBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(KeyedHasICBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4432,7 +4188,7 @@ pub enum KeyedHasICWithVectorDescriptorParameterIndices {
 }
 
 impl KeyedHasICWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl KeyedHasICWithVectorDescriptor {
@@ -4477,12 +4233,7 @@ impl KeyedHasICWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        KeyedHasICWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(KeyedHasICWithVectorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// Like LoadWithVectorDescriptor, except we pass the receiver (the object which
 /// should be used as the receiver for accessor function calls) and the lookup
@@ -4514,7 +4265,7 @@ pub enum LoadWithReceiverAndVectorDescriptorParameterIndices {
 impl LoadWithReceiverAndVectorDescriptorParameterIndices {
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// tagged_signed once Torque can emit better call descriptors
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadWithReceiverAndVectorDescriptor {
@@ -4562,12 +4313,7 @@ impl LoadWithReceiverAndVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadWithReceiverAndVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadWithReceiverAndVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4595,7 +4341,7 @@ pub enum LoadWithReceiverBaselineDescriptorParameterIndices {
 impl LoadWithReceiverBaselineDescriptorParameterIndices {
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// tagged_signed once Torque can emit better call descriptors
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadWithReceiverBaselineDescriptor {
@@ -4643,12 +4389,7 @@ impl LoadWithReceiverBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadWithReceiverBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadWithReceiverBaselineDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4667,7 +4408,7 @@ pub enum LoadGlobalWithVectorDescriptorParameterIndices {
 }
 
 impl LoadGlobalWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl LoadGlobalWithVectorDescriptor {
@@ -4710,12 +4451,7 @@ impl LoadGlobalWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        LoadGlobalWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(LoadGlobalWithVectorDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4733,7 +4469,7 @@ pub enum FastNewObjectDescriptorParameterIndices {
 }
 
 impl FastNewObjectDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FastNewObjectDescriptor {
@@ -4774,12 +4510,7 @@ impl FastNewObjectDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        FastNewObjectDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(FastNewObjectDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4797,7 +4528,7 @@ pub enum WriteBarrierDescriptorParameterIndices {
 }
 
 impl WriteBarrierDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WriteBarrierDescriptor {
@@ -4845,12 +4576,7 @@ impl WriteBarrierDescriptor {
     pub const CALLEE_SAVE_REGISTERS: bool = true;
 }
 
-impl InitializeTypes_6 for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WriteBarrierDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WriteBarrierDescriptor as InitializeTypes_6: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// Write barriers for indirect pointer field writes require one additional
 /// parameter (the TrustedPointerTag associated with the stored field).
@@ -4872,7 +4598,7 @@ pub enum TrustedPointerWriteBarrierDescriptorParameterIndices {
 }
 
 impl TrustedPointerWriteBarrierDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl TrustedPointerWriteBarrierDescriptor {
@@ -4922,12 +4648,7 @@ impl TrustedPointerWriteBarrierDescriptor {
     pub const CALLEE_SAVE_REGISTERS: bool = true;
 }
 
-impl InitializeTypes_6 for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        TrustedPointerWriteBarrierDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(TrustedPointerWriteBarrierDescriptor as InitializeTypes_6: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4944,7 +4665,7 @@ pub enum TypeConversionDescriptorParameterIndices {
 }
 
 impl TypeConversionDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl TypeConversionDescriptor {
@@ -4981,12 +4702,7 @@ impl TypeConversionDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_5 for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        TypeConversionDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(TypeConversionDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5003,7 +4719,7 @@ pub enum TypeConversionNoContextDescriptorParameterIndices {
 }
 
 impl TypeConversionNoContextDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl TypeConversionNoContextDescriptor {
@@ -5043,12 +4759,7 @@ impl TypeConversionNoContextDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_5 for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        TypeConversionNoContextDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(TypeConversionNoContextDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5066,7 +4777,7 @@ pub enum TypeConversionBaselineDescriptorParameterIndices {
 }
 
 impl TypeConversionBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl TypeConversionBaselineDescriptor {
@@ -5106,12 +4817,7 @@ impl TypeConversionBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for TypeConversionBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        TypeConversionBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(TypeConversionBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5128,7 +4834,7 @@ pub enum SingleParameterOnStackDescriptorParameterIndices {
 }
 
 impl SingleParameterOnStackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl SingleParameterOnStackDescriptor {
@@ -5165,12 +4871,7 @@ impl SingleParameterOnStackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for SingleParameterOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        SingleParameterOnStackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(SingleParameterOnStackDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5188,7 +4889,7 @@ pub enum AsyncFunctionStackParameterDescriptorParameterIndices {
 }
 
 impl AsyncFunctionStackParameterDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AsyncFunctionStackParameterDescriptor {
@@ -5227,12 +4928,7 @@ impl AsyncFunctionStackParameterDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for AsyncFunctionStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        AsyncFunctionStackParameterDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(AsyncFunctionStackParameterDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5252,7 +4948,7 @@ pub enum GetIteratorStackParameterDescriptorParameterIndices {
 }
 
 impl GetIteratorStackParameterDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl GetIteratorStackParameterDescriptor {
@@ -5293,12 +4989,7 @@ impl GetIteratorStackParameterDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for GetIteratorStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        GetIteratorStackParameterDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(GetIteratorStackParameterDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5317,7 +5008,7 @@ pub enum ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndic
 }
 
 impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
@@ -5365,12 +5056,7 @@ impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5391,7 +5077,7 @@ pub enum ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndic
 }
 
 impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
@@ -5443,12 +5129,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5465,7 +5146,7 @@ pub enum ForOfNextResultDeoptContinuationDescriptorParameterIndices {
 }
 
 impl ForOfNextResultDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForOfNextResultDeoptContinuationDescriptor {
@@ -5507,12 +5188,7 @@ impl ForOfNextResultDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ForOfNextResultDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ForOfNextResultDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ForOfNextResultDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5530,7 +5206,7 @@ pub enum ForOfNextLoadDoneLazyDeoptContinuationDescriptorParameterIndices {
 }
 
 impl ForOfNextLoadDoneLazyDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
@@ -5575,12 +5251,7 @@ impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ForOfNextLoadDoneLazyDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ForOfNextLoadDoneLazyDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5597,7 +5268,7 @@ pub enum ForOfNextLoadValueEagerDeoptContinuationDescriptorParameterIndices {
 }
 
 impl ForOfNextLoadValueEagerDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
@@ -5640,12 +5311,7 @@ impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ForOfNextLoadValueEagerDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ForOfNextLoadValueEagerDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5662,7 +5328,7 @@ pub enum ForOfNextLoadValueLazyDeoptContinuationDescriptorParameterIndices {
 }
 
 impl ForOfNextLoadValueLazyDeoptContinuationDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
@@ -5705,12 +5371,7 @@ impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_4 for ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ForOfNextLoadValueLazyDeoptContinuationDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ForOfNextLoadValueLazyDeoptContinuationDescriptor as InitializeTypes_4: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5728,7 +5389,7 @@ pub enum GetPropertyDescriptorParameterIndices {
 }
 
 impl GetPropertyDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl GetPropertyDescriptor {
@@ -5759,7 +5420,7 @@ pub enum TypeofDescriptorParameterIndices {
 }
 
 impl TypeofDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl TypeofDescriptor {
@@ -5798,10 +5459,7 @@ impl TypeofDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_5 for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { TypeofDescriptor::initialize_types(data) }
-}
+rt::forward!(TypeofDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5819,7 +5477,7 @@ pub enum CallTrampolineDescriptorParameterIndices {
 }
 
 impl CallTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallTrampolineDescriptor {
@@ -5864,12 +5522,7 @@ impl CallTrampolineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallTrampolineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallTrampolineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5887,7 +5540,7 @@ pub enum CopyDataPropertiesWithExcludedPropertiesDescriptorParameterIndices {
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
@@ -5935,12 +5588,7 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CopyDataPropertiesWithExcludedPropertiesDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5959,7 +5607,7 @@ pub enum CopyDataPropertiesWithExcludedPropertiesOnStackDescriptorParameterIndic
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
@@ -6005,12 +5653,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6030,7 +5673,7 @@ pub enum CallVarargsDescriptorParameterIndices {
 }
 
 impl CallVarargsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallVarargsDescriptor {
@@ -6079,10 +5722,7 @@ impl CallVarargsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { CallVarargsDescriptor::initialize_types(data) }
-}
+rt::forward!(CallVarargsDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6101,7 +5741,7 @@ pub enum CallForwardVarargsDescriptorParameterIndices {
 }
 
 impl CallForwardVarargsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallForwardVarargsDescriptor {
@@ -6148,12 +5788,7 @@ impl CallForwardVarargsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallForwardVarargsDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallForwardVarargsDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6171,7 +5806,7 @@ pub enum CallFunctionTemplateDescriptorParameterIndices {
 }
 
 impl CallFunctionTemplateDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallFunctionTemplateDescriptor {
@@ -6216,12 +5851,7 @@ impl CallFunctionTemplateDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallFunctionTemplateDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallFunctionTemplateDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6240,7 +5870,7 @@ pub enum CallFunctionTemplateGenericDescriptorParameterIndices {
 }
 
 impl CallFunctionTemplateGenericDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallFunctionTemplateGenericDescriptor {
@@ -6288,12 +5918,7 @@ impl CallFunctionTemplateGenericDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallFunctionTemplateGenericDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallFunctionTemplateGenericDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6312,7 +5937,7 @@ pub enum CallWithSpreadDescriptorParameterIndices {
 }
 
 impl CallWithSpreadDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallWithSpreadDescriptor {
@@ -6359,12 +5984,7 @@ impl CallWithSpreadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallWithSpreadDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallWithSpreadDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6384,7 +6004,7 @@ pub enum CallWithSpreadBaselineDescriptorParameterIndices {
 }
 
 impl CallWithSpreadBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallWithSpreadBaselineDescriptor {
@@ -6435,12 +6055,7 @@ impl CallWithSpreadBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallWithSpreadBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallWithSpreadBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6462,7 +6077,7 @@ pub enum CallWithSpreadWithFeedbackDescriptorParameterIndices {
 }
 
 impl CallWithSpreadWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallWithSpreadWithFeedbackDescriptor {
@@ -6516,12 +6131,7 @@ impl CallWithSpreadWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallWithSpreadWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallWithSpreadWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6539,7 +6149,7 @@ pub enum CallWithArrayLikeDescriptorParameterIndices {
 }
 
 impl CallWithArrayLikeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallWithArrayLikeDescriptor {
@@ -6580,12 +6190,7 @@ impl CallWithArrayLikeDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallWithArrayLikeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallWithArrayLikeDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6606,7 +6211,7 @@ pub enum CallWithArrayLikeWithFeedbackDescriptorParameterIndices {
 }
 
 impl CallWithArrayLikeWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallWithArrayLikeWithFeedbackDescriptor {
@@ -6654,12 +6259,7 @@ impl CallWithArrayLikeWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallWithArrayLikeWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallWithArrayLikeWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallWithArrayLikeWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// TODO(ishell): consider merging this with ArrayConstructorDescriptor
 #[repr(C)]
@@ -6678,7 +6278,7 @@ pub enum ConstructStubDescriptorParameterIndices {
 }
 
 impl ConstructStubDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructStubDescriptor {
@@ -6722,12 +6322,7 @@ impl ConstructStubDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructStubDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructStubDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6747,7 +6342,7 @@ pub enum ConstructVarargsDescriptorParameterIndices {
 }
 
 impl ConstructVarargsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructVarargsDescriptor {
@@ -6795,12 +6390,7 @@ impl ConstructVarargsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructVarargsDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructVarargsDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6819,7 +6409,7 @@ pub enum ConstructForwardVarargsDescriptorParameterIndices {
 }
 
 impl ConstructForwardVarargsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructForwardVarargsDescriptor {
@@ -6864,12 +6454,7 @@ impl ConstructForwardVarargsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructForwardVarargsDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructForwardVarargsDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6888,7 +6473,7 @@ pub enum ConstructWithSpreadDescriptorParameterIndices {
 }
 
 impl ConstructWithSpreadDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructWithSpreadDescriptor {
@@ -6932,12 +6517,7 @@ impl ConstructWithSpreadDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructWithSpreadDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructWithSpreadDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7004,12 +6584,7 @@ impl ConstructWithSpreadBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructWithSpreadBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructWithSpreadBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7030,7 +6605,7 @@ pub enum ConstructWithSpreadWithFeedbackDescriptorParameterIndices {
 }
 
 impl ConstructWithSpreadWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructWithSpreadWithFeedbackDescriptor {
@@ -7082,12 +6657,7 @@ impl ConstructWithSpreadWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructWithSpreadWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructWithSpreadWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7106,7 +6676,7 @@ pub enum ConstructWithArrayLikeDescriptorParameterIndices {
 }
 
 impl ConstructWithArrayLikeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructWithArrayLikeDescriptor {
@@ -7149,12 +6719,7 @@ impl ConstructWithArrayLikeDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructWithArrayLikeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructWithArrayLikeDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7172,7 +6737,7 @@ pub enum ConstructForwardAllArgsDescriptorParameterIndices {
 }
 
 impl ConstructForwardAllArgsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructForwardAllArgsDescriptor {
@@ -7214,12 +6779,7 @@ impl ConstructForwardAllArgsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructForwardAllArgsDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructForwardAllArgsDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7238,7 +6798,7 @@ pub enum ConstructForwardAllArgsBaselineDescriptorParameterIndices {
 }
 
 impl ConstructForwardAllArgsBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructForwardAllArgsBaselineDescriptor {
@@ -7283,12 +6843,7 @@ impl ConstructForwardAllArgsBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructForwardAllArgsBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructForwardAllArgsBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructForwardAllArgsBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7308,7 +6863,7 @@ pub enum ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices {
 }
 
 impl ConstructForwardAllArgsWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructForwardAllArgsWithFeedbackDescriptor {
@@ -7356,12 +6911,7 @@ impl ConstructForwardAllArgsWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ConstructForwardAllArgsWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructForwardAllArgsWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructForwardAllArgsWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7378,7 +6928,7 @@ pub enum AbortDescriptorParameterIndices {
 }
 
 impl AbortDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AbortDescriptor {
@@ -7417,10 +6967,7 @@ impl AbortDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_5 for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { AbortDescriptor::initialize_types(data) }
-}
+rt::forward!(AbortDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7439,7 +6986,7 @@ pub enum ArrayConstructorDescriptorParameterIndices {
 }
 
 impl ArrayConstructorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ArrayConstructorDescriptor {
@@ -7483,12 +7030,7 @@ impl ArrayConstructorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for ArrayConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ArrayConstructorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ArrayConstructorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7523,7 +7065,7 @@ impl ArrayNArgumentsConstructorDescriptorParameterIndices {
     /// of JS arguments stay on the expression stack.
     /// The ArrayNArgumentsConstructor builtin does not access stack arguments
     /// directly it just forwards them to the runtime function.
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ArrayNArgumentsConstructorDescriptor {
@@ -7567,12 +7109,7 @@ impl ArrayNArgumentsConstructorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ArrayNArgumentsConstructorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ArrayNArgumentsConstructorDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7604,7 +7141,7 @@ impl ArrayNoArgumentConstructorDescriptorParameterIndices {
     /// This descriptor declares same register arguments as the parent
     /// ArrayNArgumentsConstructorDescriptor and it declares indices for
     /// JS arguments passed on the expression stack.
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ArrayNoArgumentConstructorDescriptor {
@@ -7650,12 +7187,7 @@ impl ArrayNoArgumentConstructorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ArrayNoArgumentConstructorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ArrayNoArgumentConstructorDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7688,7 +7220,7 @@ impl ArraySingleArgumentConstructorDescriptorParameterIndices {
     /// This descriptor declares same register arguments as the parent
     /// ArrayNArgumentsConstructorDescriptor and it declares indices for
     /// JS arguments passed on the expression stack.
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ArraySingleArgumentConstructorDescriptor {
@@ -7737,12 +7269,7 @@ impl ArraySingleArgumentConstructorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ArraySingleArgumentConstructorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ArraySingleArgumentConstructorDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7760,7 +7287,7 @@ pub enum CompareDescriptorParameterIndices {
 }
 
 impl CompareDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareDescriptor {
@@ -7790,7 +7317,7 @@ pub enum CompareNoContextDescriptorParameterIndices {
 }
 
 impl CompareNoContextDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareNoContextDescriptor {
@@ -7823,7 +7350,7 @@ pub enum StringEqualDescriptorParameterIndices {
 }
 
 impl StringEqualDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StringEqualDescriptor {
@@ -7870,10 +7397,7 @@ impl StringEqualDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
-impl InitializeTypes for StringEqualDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { StringEqualDescriptor::initialize_types(data) }
-}
+rt::forward!(StringEqualDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7891,7 +7415,7 @@ pub enum BinaryOpDescriptorParameterIndices {
 }
 
 impl BinaryOpDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpDescriptor {
@@ -7922,7 +7446,7 @@ pub enum BinaryOpBaselineDescriptorParameterIndices {
 }
 
 impl BinaryOpBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpBaselineDescriptor {
@@ -7967,12 +7491,7 @@ impl BinaryOpBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BinaryOpBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BinaryOpBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7990,7 +7509,7 @@ pub enum StringAtAsStringDescriptorParameterIndices {
 }
 
 impl StringAtAsStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StringAtAsStringDescriptor {
@@ -8036,12 +7555,7 @@ impl StringAtAsStringDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for StringAtAsStringDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StringAtAsStringDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StringAtAsStringDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8060,7 +7574,7 @@ pub enum StringSubstringDescriptorParameterIndices {
 }
 
 impl StringSubstringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl StringSubstringDescriptor {
@@ -8106,12 +7620,7 @@ impl StringSubstringDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for StringSubstringDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        StringSubstringDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(StringSubstringDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8130,7 +7639,7 @@ pub enum CppBuiltinAdaptorDescriptorParameterIndices {
 }
 
 impl CppBuiltinAdaptorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CppBuiltinAdaptorDescriptor {
@@ -8174,12 +7683,7 @@ impl CppBuiltinAdaptorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for CppBuiltinAdaptorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CppBuiltinAdaptorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CppBuiltinAdaptorDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8197,7 +7701,7 @@ pub enum CreateFromSlowBoilerplateHelperDescriptorParameterIndices {
 }
 
 impl CreateFromSlowBoilerplateHelperDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CreateFromSlowBoilerplateHelperDescriptor {
@@ -8243,12 +7747,7 @@ impl CreateFromSlowBoilerplateHelperDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CreateFromSlowBoilerplateHelperDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CreateFromSlowBoilerplateHelperDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CreateFromSlowBoilerplateHelperDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8278,7 +7777,7 @@ pub enum CEntryForCPPBuiltinDescriptorParameterIndices {
 
 impl CEntryForCPPBuiltinDescriptorParameterIndices {
     /// sp[2]
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CEntryForCPPBuiltinDescriptor {
@@ -8327,12 +7826,7 @@ impl CEntryForCPPBuiltinDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CEntryForCPPBuiltinDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CEntryForCPPBuiltinDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8351,7 +7845,7 @@ pub enum CallApiCallbackOptimizedDescriptorParameterIndices {
 }
 
 impl CallApiCallbackOptimizedDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallApiCallbackOptimizedDescriptor {
@@ -8403,12 +7897,7 @@ impl CallApiCallbackOptimizedDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallApiCallbackOptimizedDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallApiCallbackOptimizedDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8427,7 +7916,7 @@ pub enum CallApiCallbackGenericDescriptorParameterIndices {
 }
 
 impl CallApiCallbackGenericDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallApiCallbackGenericDescriptor {
@@ -8478,12 +7967,7 @@ impl CallApiCallbackGenericDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallApiCallbackGenericDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallApiCallbackGenericDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8533,7 +8017,7 @@ impl CallApiGetterDescriptorParameterIndices {
     ///                               |  Non-arm64   |    arm64
     ///                               +--------------+--------------
     /// |  sp[0]       |    sp[1]
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallApiGetterDescriptor {
@@ -8578,12 +8062,7 @@ impl CallApiGetterDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallApiGetterDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallApiGetterDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8641,7 +8120,7 @@ impl CallApiSetterDescriptorParameterIndices {
     ///                                         |  Non-arm64   |    arm64
     ///                                         +--------------+--------------
     /// |  sp[2]       |    sp[3]
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallApiSetterDescriptor {
@@ -8690,12 +8169,7 @@ impl CallApiSetterDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallApiSetterDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallApiSetterDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// TODO(turbofan): We should probably rename this to GrowFastElementsDescriptor.
 #[repr(C)]
@@ -8714,7 +8188,7 @@ pub enum GrowArrayElementsDescriptorParameterIndices {
 }
 
 impl GrowArrayElementsDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl GrowArrayElementsDescriptor {
@@ -8757,12 +8231,7 @@ impl GrowArrayElementsDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        GrowArrayElementsDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(GrowArrayElementsDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8784,7 +8253,7 @@ pub enum BaselineOutOfLinePrologueDescriptorParameterIndices {
 }
 
 impl BaselineOutOfLinePrologueDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BaselineOutOfLinePrologueDescriptor {
@@ -8839,12 +8308,7 @@ impl BaselineOutOfLinePrologueDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = MAX_REGISTER_PARAMS + 1;
 }
 
-impl InitializeTypes_6 for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BaselineOutOfLinePrologueDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BaselineOutOfLinePrologueDescriptor as InitializeTypes_6: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8862,7 +8326,7 @@ pub enum BaselineLeaveFrameDescriptorParameterIndices {
 }
 
 impl BaselineLeaveFrameDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BaselineLeaveFrameDescriptor {
@@ -8905,12 +8369,7 @@ impl BaselineLeaveFrameDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BaselineLeaveFrameDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BaselineLeaveFrameDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8928,7 +8387,7 @@ pub enum OnStackReplacementDescriptorParameterIndices {
 }
 
 impl OnStackReplacementDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl OnStackReplacementDescriptor {
@@ -8969,12 +8428,7 @@ impl OnStackReplacementDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        OnStackReplacementDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(OnStackReplacementDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -8994,7 +8448,7 @@ pub enum InterpreterDispatchDescriptorParameterIndices {
 }
 
 impl InterpreterDispatchDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl InterpreterDispatchDescriptor {
@@ -9039,12 +8493,7 @@ impl InterpreterDispatchDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        InterpreterDispatchDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(InterpreterDispatchDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9063,7 +8512,7 @@ pub enum InterpreterPushArgsThenCallDescriptorParameterIndices {
 }
 
 impl InterpreterPushArgsThenCallDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl InterpreterPushArgsThenCallDescriptor {
@@ -9107,12 +8556,7 @@ impl InterpreterPushArgsThenCallDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        InterpreterPushArgsThenCallDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(InterpreterPushArgsThenCallDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9133,7 +8577,7 @@ pub enum InterpreterPushArgsThenConstructDescriptorParameterIndices {
 }
 
 impl InterpreterPushArgsThenConstructDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl InterpreterPushArgsThenConstructDescriptor {
@@ -9182,12 +8626,7 @@ impl InterpreterPushArgsThenConstructDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        InterpreterPushArgsThenConstructDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9206,7 +8645,7 @@ pub enum InterpreterCEntry1DescriptorParameterIndices {
 }
 
 impl InterpreterCEntry1DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl InterpreterCEntry1Descriptor {
@@ -9250,12 +8689,7 @@ impl InterpreterCEntry1Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        InterpreterCEntry1Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(InterpreterCEntry1Descriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9274,7 +8708,7 @@ pub enum InterpreterCEntry2DescriptorParameterIndices {
 }
 
 impl InterpreterCEntry2DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl InterpreterCEntry2Descriptor {
@@ -9320,12 +8754,7 @@ impl InterpreterCEntry2Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        InterpreterCEntry2Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(InterpreterCEntry2Descriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9343,7 +8772,7 @@ pub enum FindNonDefaultConstructorOrConstructDescriptorParameterIndices {
 }
 
 impl FindNonDefaultConstructorOrConstructDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl FindNonDefaultConstructorOrConstructDescriptor {
@@ -9390,12 +8819,7 @@ impl FindNonDefaultConstructorOrConstructDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for FindNonDefaultConstructorOrConstructDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        FindNonDefaultConstructorOrConstructDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(FindNonDefaultConstructorOrConstructDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9414,7 +8838,7 @@ pub enum ForInPrepareDescriptorParameterIndices {
 }
 
 impl ForInPrepareDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ForInPrepareDescriptor {
@@ -9460,12 +8884,7 @@ impl ForInPrepareDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ForInPrepareDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ForInPrepareDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ForInPrepareDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9483,7 +8902,7 @@ pub enum ResumeGeneratorDescriptorParameterIndices {
 }
 
 impl ResumeGeneratorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ResumeGeneratorDescriptor {
@@ -9524,12 +8943,7 @@ impl ResumeGeneratorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ResumeGeneratorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ResumeGeneratorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9547,7 +8961,7 @@ pub enum ResumeGeneratorBaselineDescriptorParameterIndices {
 }
 
 impl ResumeGeneratorBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ResumeGeneratorBaselineDescriptor {
@@ -9591,12 +9005,7 @@ impl ResumeGeneratorBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for ResumeGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ResumeGeneratorBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ResumeGeneratorBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9616,7 +9025,7 @@ pub enum SuspendGeneratorBaselineDescriptorParameterIndices {
 }
 
 impl SuspendGeneratorBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl SuspendGeneratorBaselineDescriptor {
@@ -9663,12 +9072,7 @@ impl SuspendGeneratorBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for SuspendGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        SuspendGeneratorBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(SuspendGeneratorBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9684,7 +9088,7 @@ pub enum RestartFrameTrampolineDescriptorParameterIndices {
 }
 
 impl RestartFrameTrampolineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl RestartFrameTrampolineDescriptor {
@@ -9724,7 +9128,7 @@ impl RunMicrotasksEntryDescriptor {
 
     pub const RETURN_COUNT: i32 = 1;
 
-    pub const STACK_ARGUMENT_ORDER: StackArgumentOrder = StackArgumentOrder::Default;
+    pub const STACK_ARGUMENT_ORDER: StackArgumentOrder = StackArgumentOrder::DEFAULT;
 
     /// MicrotaskQueue
     #[inline]
@@ -9757,12 +9161,7 @@ impl RunMicrotasksEntryDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        RunMicrotasksEntryDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(RunMicrotasksEntryDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9779,7 +9178,7 @@ pub enum RunMicrotasksDescriptorParameterIndices {
 }
 
 impl RunMicrotasksDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl RunMicrotasksDescriptor {
@@ -9816,12 +9215,7 @@ impl RunMicrotasksDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for RunMicrotasksDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        RunMicrotasksDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(RunMicrotasksDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9838,7 +9232,7 @@ pub enum Float64ToStringDescriptorParameterIndices {
 }
 
 impl Float64ToStringDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl Float64ToStringDescriptor {
@@ -9880,12 +9274,7 @@ impl Float64ToStringDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for Float64ToStringDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        Float64ToStringDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(Float64ToStringDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9902,7 +9291,7 @@ pub enum WasmFloat32ToNumberDescriptorParameterIndices {
 }
 
 impl WasmFloat32ToNumberDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFloat32ToNumberDescriptor {
@@ -9944,17 +9333,8 @@ impl WasmFloat32ToNumberDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFloat32ToNumberDescriptor::initialize_types(data)
-    }
-}
-
-impl New for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmFloat32ToNumberDescriptor::new() }
-}
+rt::forward!(WasmFloat32ToNumberDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
+rt::forward!(WasmFloat32ToNumberDescriptor as New_2: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -9971,7 +9351,7 @@ pub enum WasmFloat64ToTaggedDescriptorParameterIndices {
 }
 
 impl WasmFloat64ToTaggedDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmFloat64ToTaggedDescriptor {
@@ -10013,17 +9393,8 @@ impl WasmFloat64ToTaggedDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmFloat64ToTaggedDescriptor::initialize_types(data)
-    }
-}
-
-impl New for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmFloat64ToTaggedDescriptor::new() }
-}
+rt::forward!(WasmFloat64ToTaggedDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
+rt::forward!(WasmFloat64ToTaggedDescriptor as New_2: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10042,7 +9413,7 @@ pub enum WasmJSToWasmWrapperDescriptorParameterIndices {
 }
 
 impl WasmJSToWasmWrapperDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmJSToWasmWrapperDescriptor {
@@ -10090,12 +9461,7 @@ impl WasmJSToWasmWrapperDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = 1;
 }
 
-impl InitializeTypes_5 for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        WasmJSToWasmWrapperDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(WasmJSToWasmWrapperDescriptor as InitializeTypes_5: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10112,7 +9478,7 @@ pub enum WasmToJSWrapperDescriptorParameterIndices {
 }
 
 impl WasmToJSWrapperDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmToJSWrapperDescriptor {
@@ -10177,7 +9543,7 @@ pub enum WasmSuspendDescriptorParameterIndices {
 }
 
 impl WasmSuspendDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl WasmSuspendDescriptor {
@@ -10219,10 +9585,7 @@ impl WasmSuspendDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for WasmSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { WasmSuspendDescriptor::initialize_types(data) }
-}
+rt::forward!(WasmSuspendDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10239,7 +9602,7 @@ pub enum I64ToBigIntDescriptorParameterIndices {
 }
 
 impl I64ToBigIntDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl I64ToBigIntDescriptor {
@@ -10280,10 +9643,7 @@ impl I64ToBigIntDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for I64ToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { I64ToBigIntDescriptor::initialize_types(data) }
-}
+rt::forward!(I64ToBigIntDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 /// 32 bits version of the I64ToBigIntDescriptor call interface descriptor
 #[repr(C)]
@@ -10302,7 +9662,7 @@ pub enum I32PairToBigIntDescriptorParameterIndices {
 }
 
 impl I32PairToBigIntDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl I32PairToBigIntDescriptor {
@@ -10345,12 +9705,7 @@ impl I32PairToBigIntDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for I32PairToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        I32PairToBigIntDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(I32PairToBigIntDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10367,7 +9722,7 @@ pub enum BigIntToI64DescriptorParameterIndices {
 }
 
 impl BigIntToI64DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BigIntToI64Descriptor {
@@ -10407,10 +9762,7 @@ impl BigIntToI64Descriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for BigIntToI64Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) { BigIntToI64Descriptor::initialize_types(data) }
-}
+rt::forward!(BigIntToI64Descriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10427,7 +9779,7 @@ pub enum BigIntToI32PairDescriptorParameterIndices {
 }
 
 impl BigIntToI32PairDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BigIntToI32PairDescriptor {
@@ -10469,12 +9821,7 @@ impl BigIntToI32PairDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for BigIntToI32PairDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BigIntToI32PairDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BigIntToI32PairDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10494,7 +9841,7 @@ pub enum CloneObjectWithVectorDescriptorParameterIndices {
 }
 
 impl CloneObjectWithVectorDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CloneObjectWithVectorDescriptor {
@@ -10540,12 +9887,7 @@ impl CloneObjectWithVectorDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CloneObjectWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CloneObjectWithVectorDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CloneObjectWithVectorDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10564,7 +9906,7 @@ pub enum CloneObjectBaselineDescriptorParameterIndices {
 }
 
 impl CloneObjectBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CloneObjectBaselineDescriptor {
@@ -10609,12 +9951,7 @@ impl CloneObjectBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CloneObjectBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CloneObjectBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CloneObjectBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10634,7 +9971,7 @@ pub enum BinaryOpWithFeedbackDescriptorParameterIndices {
 }
 
 impl BinaryOpWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpWithFeedbackDescriptor {
@@ -10679,12 +10016,7 @@ impl BinaryOpWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for BinaryOpWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BinaryOpWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BinaryOpWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10704,7 +10036,7 @@ pub enum BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices {
 }
 
 impl BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpWithEmbeddedFeedbackDescriptor {
@@ -10750,12 +10082,7 @@ impl BinaryOpWithEmbeddedFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for BinaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BinaryOpWithEmbeddedFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BinaryOpWithEmbeddedFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10774,7 +10101,7 @@ pub enum BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
 }
 
 impl BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
@@ -10822,12 +10149,7 @@ impl BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BinaryOpWithEmbeddedFeedbackOffsetDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10845,7 +10167,7 @@ pub enum CallTrampolineBaselineCompactDescriptorParameterIndices {
 }
 
 impl CallTrampolineBaselineCompactDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallTrampolineBaselineCompactDescriptor {
@@ -10855,11 +10177,14 @@ impl CallTrampolineBaselineCompactDescriptor {
 
     #[inline]
     pub unsafe fn encode_bit_field(argc: u32, slot: usize, out: *mut u32) -> bool {
-        if BitFieldU32_0_8::is_valid::<{ BitFieldU32_0_8::MAX }>(argc)
-            && BitFieldUsize24::is_valid_usize::<{ BitFieldUsize24::MAX }>(slot)
+        if BitField::<u32, 0, 8, u32>::is_valid::<{ BitField::<u32, 0, 8, u32>::MAX }>(argc)
+            && <BitField<usize, 8, 24>>::is_valid::<{ <BitField<usize, 8, 24>>::MAX }>(slot)
         {
-            *out = BitFieldU32_0_8::encode_u32::<{ BitFieldU32_0_8::MAX }, { BIT_FIELD_SHIFT_0 }>(argc)
-                | BitFieldUsize24::encode_usize::<{ BitFieldUsize24::MAX }, { BIT_FIELD_SHIFT_8 }>(slot);
+            *out =
+                BitField::<u32, 0, 8, u32>::encode::<{ BitField::<u32, 0, 8, u32>::MAX }, { BIT_FIELD_SHIFT_0 }>(argc)
+                    | <BitField<usize, 8, 24>>::encode::<{ <BitField<usize, 8, 24>>::MAX }, { BIT_FIELD_SHIFT_8 }>(
+                        slot,
+                    );
             return true;
         }
         false
@@ -10905,12 +10230,7 @@ impl CallTrampolineBaselineCompactDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallTrampolineBaselineCompactDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallTrampolineBaselineCompactDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallTrampolineBaselineCompactDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10929,7 +10249,7 @@ pub enum CallTrampolineBaselineDescriptorParameterIndices {
 }
 
 impl CallTrampolineBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallTrampolineBaselineDescriptor {
@@ -10978,12 +10298,7 @@ impl CallTrampolineBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallTrampolineBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallTrampolineBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallTrampolineBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11004,7 +10319,7 @@ pub enum CallTrampolineWithFeedbackDescriptorParameterIndices {
 }
 
 impl CallTrampolineWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CallTrampolineWithFeedbackDescriptor {
@@ -11056,12 +10371,7 @@ impl CallTrampolineWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CallTrampolineWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CallTrampolineWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CallTrampolineWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11081,7 +10391,7 @@ pub enum CompareWithFeedbackDescriptorParameterIndices {
 }
 
 impl CompareWithFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareWithFeedbackDescriptor {
@@ -11126,12 +10436,7 @@ impl CompareWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CompareWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CompareWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CompareWithFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11151,7 +10456,7 @@ pub enum CompareWithEmbeddedFeedbackDescriptorParameterIndices {
 }
 
 impl CompareWithEmbeddedFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareWithEmbeddedFeedbackDescriptor {
@@ -11197,12 +10502,7 @@ impl CompareWithEmbeddedFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for CompareWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CompareWithEmbeddedFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CompareWithEmbeddedFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11221,7 +10521,7 @@ pub enum CompareBaselineDescriptorParameterIndices {
 }
 
 impl CompareBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareBaselineDescriptor {
@@ -11266,12 +10566,7 @@ impl CompareBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CompareBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CompareBaselineDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11291,7 +10586,7 @@ pub enum CompareAndTryPatchCodeDescriptorParameterIndices {
 }
 
 impl CompareAndTryPatchCodeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareAndTryPatchCodeDescriptor {
@@ -11338,12 +10633,7 @@ impl CompareAndTryPatchCodeDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CompareAndTryPatchCodeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CompareAndTryPatchCodeDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11363,7 +10653,7 @@ pub enum BinaryOpAndTryPatchCodeDescriptorParameterIndices {
 }
 
 impl BinaryOpAndTryPatchCodeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl BinaryOpAndTryPatchCodeDescriptor {
@@ -11411,12 +10701,7 @@ impl BinaryOpAndTryPatchCodeDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        BinaryOpAndTryPatchCodeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11435,7 +10720,7 @@ pub enum UnaryOpAndTryPatchCodeDescriptorParameterIndices {
 }
 
 impl UnaryOpAndTryPatchCodeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl UnaryOpAndTryPatchCodeDescriptor {
@@ -11480,12 +10765,7 @@ impl UnaryOpAndTryPatchCodeDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        UnaryOpAndTryPatchCodeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11504,7 +10784,7 @@ pub enum CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
 }
 
 impl CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CompareWithEmbeddedFeedbackOffsetDescriptor {
@@ -11552,12 +10832,7 @@ impl CompareWithEmbeddedFeedbackOffsetDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_2 for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CompareWithEmbeddedFeedbackOffsetDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as InitializeTypes_2: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11620,12 +10895,7 @@ impl ConstructBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for ConstructBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructBaselineDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11651,7 +10921,7 @@ pub enum ConstructWithFeedbackDescriptorParameterIndices {
 
 impl ConstructWithFeedbackDescriptorParameterIndices {
     /// kSlot is passed in a register, kFeedbackVector on the stack.
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl ConstructWithFeedbackDescriptor {
@@ -11699,12 +10969,7 @@ impl ConstructWithFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticJSCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes_3 for ConstructWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        ConstructWithFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(ConstructWithFeedbackDescriptor as InitializeTypes_3: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11723,7 +10988,7 @@ pub enum UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices {
 }
 
 impl UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl UnaryOpWithEmbeddedFeedbackDescriptor {
@@ -11767,12 +11032,7 @@ impl UnaryOpWithEmbeddedFeedbackDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for UnaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        UnaryOpWithEmbeddedFeedbackDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(UnaryOpWithEmbeddedFeedbackDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11790,7 +11050,7 @@ pub enum UnaryOpBaselineDescriptorParameterIndices {
 }
 
 impl UnaryOpBaselineDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl UnaryOpBaselineDescriptor {
@@ -11833,12 +11093,7 @@ impl UnaryOpBaselineDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for UnaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        UnaryOpBaselineDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(UnaryOpBaselineDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11856,7 +11111,7 @@ pub enum UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
 }
 
 impl UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
@@ -11902,12 +11157,7 @@ impl UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
 }
 
-impl InitializeTypes for UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        UnaryOpWithEmbeddedFeedbackOffsetDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(UnaryOpWithEmbeddedFeedbackOffsetDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11926,7 +11176,7 @@ pub enum CheckTurboshaftFloat32TypeDescriptorParameterIndices {
 }
 
 impl CheckTurboshaftFloat32TypeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CheckTurboshaftFloat32TypeDescriptor {
@@ -11956,7 +11206,7 @@ impl CheckTurboshaftFloat32TypeDescriptor {
 
 pub static CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR_MACHINE_TYPES: rt::Const<[MachineType; 4]> = rt::Const::new([
     MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any },
-    MachineTypeOf_2::<Float32T>::VALUE,
+    MachineTypeOf::<Float32T>::VALUE,
     MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any },
     MachineType { representation: MachineRepresentation::TaggedSigned, semantic: MachineSemantic::Int32 },
 ]);
@@ -11968,12 +11218,7 @@ impl CheckTurboshaftFloat32TypeDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
-impl InitializeTypes for CheckTurboshaftFloat32TypeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CheckTurboshaftFloat32TypeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CheckTurboshaftFloat32TypeDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11992,7 +11237,7 @@ pub enum CheckTurboshaftFloat64TypeDescriptorParameterIndices {
 }
 
 impl CheckTurboshaftFloat64TypeDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl CheckTurboshaftFloat64TypeDescriptor {
@@ -12022,7 +11267,7 @@ impl CheckTurboshaftFloat64TypeDescriptor {
 
 pub static CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR_MACHINE_TYPES: rt::Const<[MachineType; 4]> = rt::Const::new([
     MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any },
-    MachineTypeOf_2::<Float64T>::VALUE,
+    MachineTypeOf::<Float64T>::VALUE,
     MachineType { representation: MachineRepresentation::TaggedPointer, semantic: MachineSemantic::Any },
     MachineType { representation: MachineRepresentation::TaggedSigned, semantic: MachineSemantic::Int32 },
 ]);
@@ -12034,12 +11279,7 @@ impl CheckTurboshaftFloat64TypeDescriptor {
     pub const MAX_REGISTER_PARAMS: i32 = MAX_TFS_BUILTIN_REGISTER_PARAMS;
 }
 
-impl InitializeTypes for CheckTurboshaftFloat64TypeDescriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        CheckTurboshaftFloat64TypeDescriptor::initialize_types(data)
-    }
-}
+rt::forward!(CheckTurboshaftFloat64TypeDescriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -12047,12 +11287,7 @@ pub struct DebugPrintWord32Descriptor {
     pub base: StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor>,
 }
 
-impl InitializeTypes for DebugPrintWord32Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DebugPrintWord32Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(DebugPrintWord32Descriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -12064,7 +11299,7 @@ pub enum DebugPrintWord32DescriptorParameterIndices {
 }
 
 impl DebugPrintWord32DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DebugPrintWord32Descriptor {
@@ -12110,12 +11345,7 @@ pub struct DebugPrintWord64Descriptor {
     pub base: StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor>,
 }
 
-impl InitializeTypes for DebugPrintWord64Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DebugPrintWord64Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(DebugPrintWord64Descriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -12127,7 +11357,7 @@ pub enum DebugPrintWord64DescriptorParameterIndices {
 }
 
 impl DebugPrintWord64DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DebugPrintWord64Descriptor {
@@ -12173,12 +11403,7 @@ pub struct DebugPrintFloat32Descriptor {
     pub base: StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor>,
 }
 
-impl InitializeTypes for DebugPrintFloat32Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DebugPrintFloat32Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(DebugPrintFloat32Descriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -12190,7 +11415,7 @@ pub enum DebugPrintFloat32DescriptorParameterIndices {
 }
 
 impl DebugPrintFloat32DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DebugPrintFloat32Descriptor {
@@ -12236,12 +11461,7 @@ pub struct DebugPrintFloat64Descriptor {
     pub base: StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor>,
 }
 
-impl InitializeTypes for DebugPrintFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData) {
-        DebugPrintFloat64Descriptor::initialize_types(data)
-    }
-}
+rt::forward!(DebugPrintFloat64Descriptor as InitializeTypes: initialize_types(data: *mut CallInterfaceDescriptorData) = Self::initialize_types);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -12253,7 +11473,7 @@ pub enum DebugPrintFloat64DescriptorParameterIndices {
 }
 
 impl DebugPrintFloat64DescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl DebugPrintFloat64Descriptor {
@@ -12748,7 +11968,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_11 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_11 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12765,7 +11985,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_12 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_12 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12782,7 +12002,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_2 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_2 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12799,7 +12019,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_3 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_3 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12816,7 +12036,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_13 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_13 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12833,7 +12053,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_14 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_14 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12850,7 +12070,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_4 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_4 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12867,7 +12087,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_5 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_5 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12880,7 +12100,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_33 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_33 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12893,7 +12113,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_22 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_22 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12906,7 +12126,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_23 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_23 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12919,7 +12139,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_24 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_24 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12932,7 +12152,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_34 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_34 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12945,7 +12165,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_25 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_25 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -12959,7 +12179,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_15 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_15 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12973,7 +12193,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_53 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_53 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -12988,7 +12208,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_35 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_35 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13001,7 +12221,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_26 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_26 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13014,7 +12234,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_36 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_36 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13028,7 +12248,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_54 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_54 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13042,7 +12262,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_55 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_55 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13055,7 +12275,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_27 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_27 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13067,7 +12287,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_66 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_66 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13082,7 +12302,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_6 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_6 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13098,7 +12318,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_17 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_17 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13111,7 +12331,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_28 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_28 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13124,7 +12344,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_29 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_29 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13139,7 +12359,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_7 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_7 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13153,7 +12373,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13167,7 +12387,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_56 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_56 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13183,7 +12403,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_18 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_18 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13196,7 +12416,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_30 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_30 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13211,7 +12431,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_48 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_48 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13226,7 +12446,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_49 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_49 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13238,7 +12458,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_57 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_57 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13253,7 +12473,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_37 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_37 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13268,7 +12488,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_38 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_38 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13285,7 +12505,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_8 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_8 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13300,7 +12520,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_39 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_39 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13315,7 +12535,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_40 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_40 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13328,7 +12548,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_41 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_41 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13342,7 +12562,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_58 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_58 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13357,7 +12577,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_42 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_42 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13372,7 +12592,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_43 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_43 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13387,7 +12607,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_44 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_44 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13399,7 +12619,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_59 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_59 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13413,7 +12633,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_60 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_60 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13427,7 +12647,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_61 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_61 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13442,7 +12662,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_50 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_50 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13457,7 +12677,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_45 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_45 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13474,7 +12694,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_9 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_9 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13491,7 +12711,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_10 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_10 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13506,7 +12726,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_46 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_46 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13520,7 +12740,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_62 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_62 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13536,7 +12756,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_19 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_19 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13552,7 +12772,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_20 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_20 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[repr(i32)]
@@ -13565,7 +12785,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_16 {
 }
 
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_16 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13579,7 +12799,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_63 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_63 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13593,7 +12813,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_64 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_64 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13609,7 +12829,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_31 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_31 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13624,7 +12844,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_51 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_51 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13639,7 +12859,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_32 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_32 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13653,7 +12873,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_65 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_65 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13668,7 +12888,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_47 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_47 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13684,7 +12904,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_21 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_21 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -13699,7 +12919,7 @@ pub enum ArrayIncludesHoleyDoublesDescriptorParameterIndices_52 {
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesDescriptorParameterIndices_52 {
-    pub const Context: Self = Self::ParameterCount;
+    pub const CONTEXT: Self = Self::ParameterCount;
 }
 
 impl AsyncFunctionAwaitDescriptor {
@@ -14695,10 +13915,6 @@ impl CallInterfaceDescriptor {
     }
 }
 
-pub trait Registers<const N: usize>: Sized {
-    unsafe fn registers() -> array<Register, N>;
-}
-
 impl<DerivedDescriptor: Copy> Registers<5> for StaticCallInterfaceDescriptor<DerivedDescriptor> {
     #[inline(always)]
     unsafe fn registers() -> array<Register, 5> { StaticCallInterfaceDescriptor::<DerivedDescriptor>::registers() }
@@ -14721,20 +13937,14 @@ impl JSTrampolineDescriptor {
     }
 }
 
-impl Registers<4> for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { JSTrampolineDescriptor::registers() }
-}
+rt::forward!(JSTrampolineDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl CompareNoContextDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> { CompareDescriptor::registers() }
 }
 
-impl Registers<2> for CompareNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CompareNoContextDescriptor::registers() }
-}
+rt::forward!(CompareNoContextDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
     #[inline]
@@ -14745,7 +13955,7 @@ impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
         if RESTRICT_ALLOCATABLE_REGISTERS {
             CallInterfaceDescriptorData::restrict_allocatable_registers(
                 data,
-                array::<Register, 1>::data_const(INITIALIZE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
+                array::<Register, 1>::data(INITIALIZE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
                 1,
             );
         }
@@ -14780,10 +13990,10 @@ impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
                 WasmToJSWrapperDescriptor,
                 { WasmToJSWrapperDescriptor::MAX_REGISTER_PARAMS },
             >(),
-            array::<Register, 1>::data_const(INITIALIZE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
-            array::<XMMRegister, 7>::data_const(DOUBLE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
-            array::<Register, 4>::data_const(RETURN_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
-            array::<XMMRegister, 4>::data_const(RETURN_DOUBLE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
+            array::<Register, 1>::data(INITIALIZE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
+            array::<XMMRegister, 7>::data(DOUBLE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
+            array::<Register, 4>::data(RETURN_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
+            array::<XMMRegister, 4>::data(RETURN_DOUBLE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR.p()),
         );
         // InitializeTypes is customizable by the DerivedDescriptor subclass.
         WasmToJSWrapperDescriptor::initialize_types(data);
@@ -14791,6 +14001,146 @@ impl StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
 
     #[inline]
     pub unsafe fn get_parameter_count() -> i32 { WasmToJSWrapperDescriptorParameterIndices::ParameterCount as i32 }
+}
+
+pub trait Registers_2: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 5>>;
+}
+
+pub trait Registers_4: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 2>>;
+}
+
+pub trait Registers_7: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 1>>;
+}
+
+pub trait Registers_8: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 6>>;
+}
+
+pub trait Registers_3: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait Registers_5: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 4>>;
+}
+
+pub trait DoubleRegisters_6: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters_2: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters_4: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters_3: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters_5: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait DoubleRegisters_7: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
+}
+
+pub trait ReturnRegisters_7: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters_2: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters_3: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters_4: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters_6: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnRegisters_5: Sized {
+    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
+}
+
+pub trait ReturnDoubleRegisters: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_4: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_3: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_2: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_7: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_6: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait ReturnDoubleRegisters_5: Sized {
+    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
+}
+
+pub trait GetParameterCount: Sized {
+    unsafe fn get_parameter_count() -> i32;
+}
+
+pub trait GetParameterCount_2: Sized {
+    unsafe fn get_parameter_count() -> i32;
+}
+
+pub trait InitializeTypes: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
+}
+
+pub trait InitializeTypes_4: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
+}
+
+pub trait InitializeTypes_5: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
+}
+
+pub trait InitializeTypes_3: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
+}
+
+pub trait InitializeTypes_2: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
+}
+
+pub trait InitializeTypes_6: Sized {
+    unsafe fn initialize_types(data: *mut CallInterfaceDescriptorData);
 }
 
 /// Static local copy of the Registers array, for platform-specific
@@ -17718,4024 +17068,641 @@ pub static RETURN_DOUBLE_REGISTERS_WASM_TO_JS_WRAPPER_DESCRIPTOR: rt::Const<arra
         ],
     });
 
-pub trait Registers_2: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>>;
-}
-
-pub trait Registers_4: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>>;
-}
-
-pub trait Registers_7: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>>;
-}
-
-pub trait Registers_8: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>>;
-}
-
-pub trait Registers_3: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait Registers_5: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>>;
-}
-
-impl Registers_2 for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR }
-}
-
-impl Registers_2 for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR }
-}
-
-impl Registers_2 for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl Registers_2 for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for ConstructForwardAllArgsWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for DebugPrintFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR }
-}
-
-impl Registers_2 for ConstructForwardAllArgsBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CloneObjectWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for AddStringConstantInternalizeWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for FindNonDefaultConstructorOrConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for ConstructWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CallTrampolineBaselineCompactDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for Float64ToStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR }
-}
-
-impl Registers_2 for CompareWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for BinaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for RegExpTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl Registers_2 for LookupBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_2 for CallWithArrayLikeWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for WasmHandleStackOverflowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for SuspendGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for DebugPrintFloat32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR }
-}
-
-impl Registers_2 for I64ToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR }
-}
-
-impl Registers_2 for CallWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for BigIntToI64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR }
-}
-
-impl Registers_2 for GetPropertyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_GET_PROPERTY_DESCRIPTOR }
-}
-
-impl Registers_2 for StringSubstringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR }
-}
-
-impl Registers_2 for CallTrampolineBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for LookupWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl Registers_2 for WasmAllocateSharedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CheckTurboshaftFloat64TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for ForInPrepareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR }
-}
-
-impl Registers_2 for UnaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for RunMicrotasksDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR }
-}
-
-impl Registers_2 for ConstructWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for StringEqualDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_STRING_EQUAL_DESCRIPTOR }
-}
-
-impl Registers_2 for WasmDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_WASM_DUMMY_DESCRIPTOR }
-}
-
-impl Registers_2 for TypeConversionBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for WasmSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_WASM_SUSPEND_DESCRIPTOR }
-}
-
-impl Registers_2 for StringAtAsStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR }
-}
-
-impl Registers_2 for RestartFrameTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for I32PairToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR }
-}
-
-impl Registers_2 for BigIntToI32PairDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR }
-}
-
-impl Registers_2 for CEntryDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR }
-}
-
-impl Registers_2 for CreateFromSlowBoilerplateHelperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CheckTurboshaftFloat32TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for NewHeapNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR }
-}
-
-impl Registers_2 for DebugPrintWord32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR }
-}
-
-impl Registers_2 for DebugPrintWord64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR }
-}
-
-impl Registers_2 for CompareWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CallTrampolineWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for ResumeGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for LookupTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl Registers_2 for BinaryOpWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for CallWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for AddStringConstantInternalizeTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for UnaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> { &INITIALIZE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_2 for CloneObjectBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_2 for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 5>> {
-        &INITIALIZE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR }
-}
-
-impl Registers_4 for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR }
-}
-
-impl Registers_4 for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR }
-}
-
-impl Registers_4 for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl Registers_4 for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_CALL_API_SETTER_DESCRIPTOR }
-}
-
-impl Registers_4 for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_CALL_API_GETTER_DESCRIPTOR }
-}
-
-impl Registers_4 for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for BinaryOpDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_BINARY_OP_DESCRIPTOR }
-}
-
-impl Registers_4 for CompareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_COMPARE_DESCRIPTOR }
-}
-
-impl Registers_4 for CompareNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl Registers_4 for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR }
-}
-
-impl Registers_4 for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR
-    }
-}
-
-impl Registers_4 for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> { &INITIALIZE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR }
-}
-
-impl Registers_4 for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 2>> {
-        &INITIALIZE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR
-    }
-}
-
-impl Registers_7 for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> { &INITIALIZE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR }
-}
-
-impl Registers_7 for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> {
-        &INITIALIZE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR
-    }
-}
-
-impl Registers_7 for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> { &INITIALIZE_REGISTERS_ALLOCATE_DESCRIPTOR }
-}
-
-impl Registers_7 for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> { &INITIALIZE_REGISTERS_ABORT_DESCRIPTOR }
-}
-
-impl Registers_7 for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> {
-        &INITIALIZE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR
-    }
-}
-
-impl Registers_7 for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> { &INITIALIZE_REGISTERS_TYPEOF_DESCRIPTOR }
-}
-
-impl Registers_7 for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 1>> { &INITIALIZE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR }
-}
-
-impl Registers_8 for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>> {
-        &INITIALIZE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR
-    }
-}
-
-impl Registers_8 for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>> { &INITIALIZE_REGISTERS_WRITE_BARRIER_DESCRIPTOR }
-}
-
-impl Registers_8 for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>> {
-        &INITIALIZE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR
-    }
-}
-
-impl Registers_8 for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>> { &INITIALIZE_REGISTERS_STORE_TRANSITION_DESCRIPTOR }
-}
-
-impl Registers_8 for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 6>> {
-        &INITIALIZE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_STORE_GLOBAL_DESCRIPTOR }
-}
-
-impl Registers_3 for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR }
-}
-
-impl Registers_3 for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR }
-}
-
-impl Registers_3 for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_3 for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl Registers_3 for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_LOAD_DESCRIPTOR }
-}
-
-impl Registers_3 for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl Registers_3 for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_KEYED_LOAD_DESCRIPTOR }
-}
-
-impl Registers_3 for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_3 for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_3 for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_3 for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &INITIALIZE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR }
-}
-
-impl Registers_3 for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR
-    }
-}
-
-impl Registers_3 for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &INITIALIZE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl Registers_5 for CppBuiltinAdaptorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR }
-}
-
-impl Registers_5 for ConstructBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_5 for ArrayConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR }
-}
-
-impl Registers_5 for ConstructWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_CALL_VARARGS_DESCRIPTOR }
-}
-
-impl Registers_5 for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_STORE_DESCRIPTOR }
-}
-
-impl Registers_5 for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_STORE_BASELINE_DESCRIPTOR }
-}
-
-impl Registers_5 for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl Registers_5 for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR
-    }
-}
-
-impl Registers_5 for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> { &INITIALIZE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR }
-}
-
-impl Registers_5 for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 4>> {
-        &INITIALIZE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-pub trait DoubleRegisters_6: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters_2: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters_4: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters_3: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters_5: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-pub trait DoubleRegisters_7: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>>;
-}
-
-impl DoubleRegisters_6 for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for ConstructBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CallWithArrayLikeWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for LookupBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl DoubleRegisters for FindNonDefaultConstructorOrConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for NewHeapNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR }
-}
-
-impl DoubleRegisters for WasmAllocateSharedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for ArrayConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR }
-}
-
-impl DoubleRegisters for DebugPrintFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR }
-}
-
-impl DoubleRegisters_6 for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for AsyncFunctionStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for RunMicrotasksDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CEntryDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CallWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for BinaryOpDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_BINARY_OP_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for JSEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_JS_ENTRY_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CreateFromSlowBoilerplateHelperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_6 for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_ABORT_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for DebugPrintWord64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_7 for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WRITE_BARRIER_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_API_GETTER_DESCRIPTOR }
-}
-
-impl DoubleRegisters for BigIntToI64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CloneObjectBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_DESCRIPTOR }
-}
-
-impl DoubleRegisters for StringEqualDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STRING_EQUAL_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CallTrampolineBaselineCompactDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CallTrampolineWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for RegExpTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for WasmHandleStackOverflowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_6 for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR }
-}
-
-impl DoubleRegisters for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for ConstructForwardAllArgsBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for NoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl DoubleRegisters for UnaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for UnaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for DebugPrintWord32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR }
-}
-
-impl DoubleRegisters_6 for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_ALLOCATE_DESCRIPTOR }
-}
-
-impl DoubleRegisters for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_API_SETTER_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR }
-}
-
-impl DoubleRegisters for ResumeGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for ForInPrepareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters for BinaryOpWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_7 for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CloneObjectWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR }
-}
-
-impl DoubleRegisters_6 for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for DebugPrintFloat32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CompareWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR }
-}
-
-impl DoubleRegisters for TypeConversionBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for ConstructWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for CompareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_COMPARE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for SuspendGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for StringAtAsStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for GetPropertyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_GET_PROPERTY_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CheckTurboshaftFloat64TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters for CallTrampolineBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for ContextOnlyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CONTEXT_ONLY_DESCRIPTOR }
-}
-
-impl DoubleRegisters for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for BinaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for SingleParameterOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for WasmSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_SUSPEND_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for WasmDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_DUMMY_DESCRIPTOR }
-}
-
-impl DoubleRegisters for ConstructWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CallWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for LookupTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR }
-}
-
-impl DoubleRegisters for BigIntToI32PairDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for VoidDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_VOID_DESCRIPTOR }
-}
-
-impl DoubleRegisters_6 for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_TYPEOF_DESCRIPTOR }
-}
-
-impl DoubleRegisters_3 for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for CppBuiltinAdaptorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_KEYED_LOAD_DESCRIPTOR }
-}
-
-impl DoubleRegisters for AddStringConstantInternalizeWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_7 for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for Float64ToStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CompareWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for ForOfNextResultDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for StringSubstringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for CheckTurboshaftFloat32TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR }
-}
-
-impl DoubleRegisters for RestartFrameTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for LookupWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_7 for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_3 for CompareNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl DoubleRegisters for I64ToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_GLOBAL_DESCRIPTOR }
-}
-
-impl DoubleRegisters for UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_5 for ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for I32PairToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR }
-}
-
-impl DoubleRegisters_5 for GetIteratorStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_4 for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_CALL_VARARGS_DESCRIPTOR }
-}
-
-impl DoubleRegisters for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for ConstructWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_2 for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR }
-}
-
-impl DoubleRegisters_2 for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for ConstructForwardAllArgsWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters for AddStringConstantInternalizeTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> {
-        &DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl DoubleRegisters_4 for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl DoubleRegisters_7 for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 7>> { &DOUBLE_REGISTERS_STORE_TRANSITION_DESCRIPTOR }
-}
-
-pub trait ReturnRegisters_7: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters_2: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters_3: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters_4: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters_6: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-pub trait ReturnRegisters_5: Sized {
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>>;
-}
-
-impl ReturnRegisters_7 for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for ConstructForwardAllArgsBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for DebugPrintWord32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for ForInPrepareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for RestartFrameTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for LookupWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_7 for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR }
-}
-
-impl ReturnRegisters for I32PairToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for ArrayConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR }
-}
-
-impl ReturnRegisters for WasmDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_DUMMY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_7 for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_TRANSITION_DESCRIPTOR }
-}
-
-impl ReturnRegisters for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_6 for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FX_RETURN_DESCRIPTOR }
-}
-
-impl ReturnRegisters_6 for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallWithArrayLikeWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_3 for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CompareWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for WasmAllocateSharedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for SuspendGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR }
-}
-
-impl ReturnRegisters_6 for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_ALLOCATE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for ContextOnlyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONTEXT_ONLY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_KEYED_LOAD_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for ConstructBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for VoidDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_VOID_DESCRIPTOR }
-}
-
-impl ReturnRegisters for AddStringConstantInternalizeTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for GetIteratorStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for ResumeGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_3 for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_GLOBAL_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for ForOfNextResultDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR }
-}
-
-impl ReturnRegisters for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FX_RESUME_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR }
-}
-
-impl ReturnRegisters for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR }
-}
-
-impl ReturnRegisters for LookupBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for AddStringConstantInternalizeWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallTrampolineWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for Float64ToStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR }
-}
-
-impl ReturnRegisters for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for WasmHandleStackOverflowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for CppBuiltinAdaptorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for CreateFromSlowBoilerplateHelperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CheckTurboshaftFloat32TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for DebugPrintWord64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR }
-}
-
-impl ReturnRegisters for StringEqualDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STRING_EQUAL_DESCRIPTOR }
-}
-
-impl ReturnRegisters for BinaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CheckTurboshaftFloat64TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallTrampolineBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CompareWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for NewHeapNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CompareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_COMPARE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for WasmSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_SUSPEND_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for DebugPrintFloat32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR }
-}
-
-impl ReturnRegisters for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for RegExpTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_API_GETTER_DESCRIPTOR }
-}
-
-impl ReturnRegisters_6 for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_TYPEOF_DESCRIPTOR }
-}
-
-impl ReturnRegisters for StringSubstringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STRING_SUBSTRING_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters for CloneObjectBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for ConstructWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_6 for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_ABORT_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_API_SETTER_DESCRIPTOR }
-}
-
-impl ReturnRegisters for CloneObjectWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for UnaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for BinaryOpWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for GetPropertyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_GET_PROPERTY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_6 for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR }
-}
-
-impl ReturnRegisters for TypeConversionBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR }
-}
-
-impl ReturnRegisters for I64ToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_I64_TO_BIGINT_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_VARARGS_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_COMPARE_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for JSEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_JS_ENTRY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_GLOBAL_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for SingleParameterOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for RunMicrotasksDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_RUN_MICROTASKS_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_6 for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_TYPE_CONVERSION_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for CompareNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl ReturnRegisters for UnaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR }
-}
-
-impl ReturnRegisters_7 for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WRITE_BARRIER_DESCRIPTOR }
-}
-
-impl ReturnRegisters for DebugPrintFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallTrampolineBaselineCompactDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_4 for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR }
-}
-
-impl ReturnRegisters for StringAtAsStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_RESUME_GENERATOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_3 for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters_3 for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR }
-}
-
-impl ReturnRegisters for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR }
-}
-
-impl ReturnRegisters for CEntryDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for ConstructWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for NoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl ReturnRegisters_7 for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for CallWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_3 for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for FindNonDefaultConstructorOrConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_5 for ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_3 for BinaryOpDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BINARY_OP_DESCRIPTOR }
-}
-
-impl ReturnRegisters for BigIntToI32PairDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR }
-}
-
-impl ReturnRegisters_2 for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR }
-}
-
-impl ReturnRegisters for ConstructWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters_2 for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR }
-}
-
-impl ReturnRegisters for LookupTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl ReturnRegisters_4 for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for ConstructForwardAllArgsWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnRegisters for BigIntToI64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> { &RETURN_REGISTERS_BIGINT_TO_I64_DESCRIPTOR }
-}
-
-impl ReturnRegisters_5 for AsyncFunctionStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<Register, 3>> {
-        &RETURN_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-pub trait ReturnDoubleRegisters: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_4: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_3: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_2: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_7: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_6: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-pub trait ReturnDoubleRegisters_5: Sized {
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>>;
-}
-
-impl ReturnDoubleRegisters for CompareWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for ConstructWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CEntryDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for ConstructWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for CompareAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_API_SETTER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CompareWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_API_GETTER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_7 for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DebugPrintFloat32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_2 for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for WasmDummyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_WASM_DUMMY_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_2 for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for BinaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_LOAD_BASELINE_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_3 for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for BigIntToI64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_3 for CallFunctionTemplateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for StringSubstringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CompareWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for ConstructForwardAllArgsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for WasmFloat32ToNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for RunMicrotasksEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DebugPrintWord32Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for I32PairToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for BinaryOpWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallTrampolineBaselineCompactDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for RegExpTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_LOAD_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_2 for CallWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_STORE_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_6 for TypeofDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_TYPEOF_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_2 for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for UnaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallTrampolineBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CloneObjectWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for GetPropertyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_GET_PROPERTY_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_5 for NoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_NO_CONTEXT_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for StringAtAsStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for JSEntryDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_JS_ENTRY_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_7 for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for ConstructForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CompareNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for AsyncFunctionStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for WasmFloat64ToTaggedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for BinaryOpDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_BINARY_OP_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_2 for CallForwardVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ForInPrepareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for LookupTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CopyDataPropertiesWithExcludedPropertiesDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for LookupWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for AbortDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_ABORT_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for CreateFromSlowBoilerplateHelperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for BigIntToI32PairDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for ConstructWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ResumeGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DebugPrintWord64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for SuspendGeneratorBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for BinaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_7 for WriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_WRITE_BARRIER_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_5 for ContextOnlyDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_CONTEXT_ONLY_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for InterpreterPushArgsThenConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ForOfNextResultDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CallTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for ArrayConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for InterpreterPushArgsThenCallDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for JSTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for FindNonDefaultConstructorOrConstructDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallWithArrayLikeWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for CppBuiltinAdaptorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for ResumeGeneratorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ConstructForwardAllArgsWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for WasmJSToWasmWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ConstructForwardAllArgsBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallTrampolineWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for UnaryOpWithEmbeddedFeedbackOffsetDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for WasmHandleStackOverflowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for SingleParameterOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ConstructVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CallWithArrayLikeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CompareDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_COMPARE_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for StringEqualDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_STRING_EQUAL_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for WasmSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_WASM_SUSPEND_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_7 for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_TRANSITION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for RunMicrotasksDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for Float64ToStringDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for ConstructWithSpreadDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for UnaryOpAndTryPatchCodeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_6 for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_ALLOCATE_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for CheckTurboshaftFloat64TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for CallVarargsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_CALL_VARARGS_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_4 for ConstructBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for I64ToBigIntDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters for RestartFrameTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CheckTurboshaftFloat32TypeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CallFunctionTemplateGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for UnaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for LookupBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CloneObjectBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for BinaryOpWithEmbeddedFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for InterpreterDispatchDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_7 for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CompareBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for VoidDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> { &RETURN_DOUBLE_REGISTERS_VOID_DESCRIPTOR }
-}
-
-impl ReturnDoubleRegisters_4 for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for DebugPrintFloat64Descriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for BinaryOpBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for CallWithSpreadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for NewHeapNumberDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for ConstructStubDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for WasmAllocateSharedDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_5 for GetIteratorStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for TypeConversionBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_3 for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for ConstructWithSpreadWithFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for AddStringConstantInternalizeTrampolineDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_2 for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters_4 for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-impl ReturnDoubleRegisters for AddStringConstantInternalizeWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn value() -> &'static rt::Const<array<XMMRegister, 3>> {
-        &RETURN_DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR
-    }
-}
-
-pub trait GetParameterCount: Sized {
-    unsafe fn get_parameter_count() -> i32;
-}
+rt::forward!(ConstructVarargsDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR);
+rt::forward!(StoreWithVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(LoadWithReceiverAndVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(DebugPrintFloat64Descriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR);
+rt::forward!(CloneObjectWithVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(WasmFloat64ToTaggedDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeWithVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(FindNonDefaultConstructorOrConstructDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineCompactDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR);
+rt::forward!(Float64ToStringDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(OnStackReplacementDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(RegExpTrampolineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LookupBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(WasmHandleStackOverflowDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR);
+rt::forward!(SuspendGeneratorBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(DebugPrintFloat32Descriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR);
+rt::forward!(I64ToBigIntDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR);
+rt::forward!(CallWithSpreadBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(BigIntToI64Descriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR);
+rt::forward!(GetPropertyDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_GET_PROPERTY_DESCRIPTOR);
+rt::forward!(StringSubstringDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackOffsetDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(LookupWithVectorDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(WasmAllocateSharedDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat64TypeDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR);
+rt::forward!(ForInPrepareDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(RunMicrotasksDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(StringEqualDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_STRING_EQUAL_DESCRIPTOR);
+rt::forward!(WasmDummyDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_DUMMY_DESCRIPTOR);
+rt::forward!(TypeConversionBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR);
+rt::forward!(WasmSuspendDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_SUSPEND_DESCRIPTOR);
+rt::forward!(StringAtAsStringDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR);
+rt::forward!(RestartFrameTrampolineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(I32PairToBigIntDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR);
+rt::forward!(BigIntToI32PairDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR);
+rt::forward!(CEntryDummyDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR);
+rt::forward!(CreateFromSlowBoilerplateHelperDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat32TypeDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR);
+rt::forward!(NewHeapNumberDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR);
+rt::forward!(DebugPrintWord32Descriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR);
+rt::forward!(DebugPrintWord64Descriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR);
+rt::forward!(CompareWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallTrampolineWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ResumeGeneratorBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(LookupTrampolineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(BinaryOpWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallWithSpreadWithFeedbackDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeTrampolineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(UnaryOpBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(CloneObjectBaselineDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFloat32ToNumberDescriptor as Registers_2: value() -> &'static rt::Const<array<Register, 5>> = &INITIALIZE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR);
+rt::forward!(WasmFXResumeDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowRefDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR);
+rt::forward!(LoadGlobalNoFeedbackDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadGlobalBaselineDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(LoadGlobalDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR);
+rt::forward!(RunMicrotasksEntryDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR);
+rt::forward!(FastNewObjectDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR);
+rt::forward!(CallTrampolineDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(CallApiSetterDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CALL_API_SETTER_DESCRIPTOR);
+rt::forward!(CallApiGetterDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CALL_API_GETTER_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR);
+rt::forward!(BinaryOpDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_BINARY_OP_DESCRIPTOR);
+rt::forward!(CompareDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_COMPARE_DESCRIPTOR);
+rt::forward!(CompareNoContextDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(ResumeGeneratorDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR);
+rt::forward!(CEntryForCPPBuiltinDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR);
+rt::forward!(GrowArrayElementsDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR);
+rt::forward!(BaselineLeaveFrameDescriptor as Registers_4: value() -> &'static rt::Const<array<Register, 2>> = &INITIALIZE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR);
+rt::forward!(WasmFXReturnDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR);
+rt::forward!(WasmJSToWasmWrapperDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR);
+rt::forward!(AllocateDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_ALLOCATE_DESCRIPTOR);
+rt::forward!(AbortDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_ABORT_DESCRIPTOR);
+rt::forward!(TypeConversionNoContextDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(TypeofDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_TYPEOF_DESCRIPTOR);
+rt::forward!(TypeConversionDescriptor as Registers_7: value() -> &'static rt::Const<array<Register, 1>> = &INITIALIZE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR);
+rt::forward!(BaselineOutOfLinePrologueDescriptor as Registers_8: value() -> &'static rt::Const<array<Register, 6>> = &INITIALIZE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR);
+rt::forward!(WriteBarrierDescriptor as Registers_8: value() -> &'static rt::Const<array<Register, 6>> = &INITIALIZE_REGISTERS_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(TrustedPointerWriteBarrierDescriptor as Registers_8: value() -> &'static rt::Const<array<Register, 6>> = &INITIALIZE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(StoreTransitionDescriptor as Registers_8: value() -> &'static rt::Const<array<Register, 6>> = &INITIALIZE_REGISTERS_STORE_TRANSITION_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadDescriptor as Registers_8: value() -> &'static rt::Const<array<Register, 6>> = &INITIALIZE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(CallApiCallbackGenericDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR);
+rt::forward!(StoreGlobalDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_STORE_GLOBAL_DESCRIPTOR);
+rt::forward!(StoreGlobalBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(LoadGlobalWithVectorDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructStubDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR);
+rt::forward!(ConstructWithArrayLikeDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR);
+rt::forward!(CallForwardVarargsDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(CallWithSpreadDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(ArrayNArgumentsConstructorDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(ArraySingleArgumentConstructorDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(ArrayNoArgumentConstructorDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateGenericDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR);
+rt::forward!(LoadBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(LoadNoFeedbackDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_LOAD_DESCRIPTOR);
+rt::forward!(StoreNoFeedbackDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallApiCallbackOptimizedDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR);
+rt::forward!(KeyedLoadDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(KeyedLoadBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(CompareBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(BinaryOpBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR);
+rt::forward!(InterpreterCEntry1Descriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR);
+rt::forward!(InterpreterCEntry2Descriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR);
+rt::forward!(WasmFXSuspendDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR);
+rt::forward!(KeyedHasICBaselineDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenCallDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR);
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as Registers_3: value() -> &'static rt::Const<array<Register, 3>> = &INITIALIZE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR);
+rt::forward!(StoreGlobalWithVectorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructForwardVarargsDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(JSTrampolineDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(CppBuiltinAdaptorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR);
+rt::forward!(ConstructBaselineDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR);
+rt::forward!(ArrayConstructorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(ConstructWithFeedbackDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(CallVarargsDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_CALL_VARARGS_DESCRIPTOR);
+rt::forward!(StoreDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_STORE_DESCRIPTOR);
+rt::forward!(StoreBaselineDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_STORE_BASELINE_DESCRIPTOR);
+rt::forward!(LoadWithVectorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(LoadWithReceiverBaselineDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR);
+rt::forward!(KeyedLoadWithVectorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CompareAndTryPatchCodeDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(InterpreterDispatchDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR);
+rt::forward!(WasmFXSwitchDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR);
+rt::forward!(KeyedHasICWithVectorDescriptor as Registers_5: value() -> &'static rt::Const<array<Register, 4>> = &INITIALIZE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(TypeConversionNoContextDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(ConstructBaselineDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructWithArrayLikeDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(LookupBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR);
+rt::forward!(StoreNoFeedbackDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(FindNonDefaultConstructorOrConstructDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR);
+rt::forward!(KeyedHasICBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR);
+rt::forward!(NewHeapNumberDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR);
+rt::forward!(WasmAllocateSharedDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR);
+rt::forward!(ArrayConstructorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(LoadGlobalDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR);
+rt::forward!(DebugPrintFloat64Descriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR);
+rt::forward!(WasmJSToWasmWrapperDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR);
+rt::forward!(JSTrampolineDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(AsyncFunctionStackParameterDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(RunMicrotasksDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR);
+rt::forward!(KeyedLoadWithVectorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CEntryDummyDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR);
+rt::forward!(CallWithSpreadBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(BinaryOpDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(ResumeGeneratorDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR);
+rt::forward!(JSEntryDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_JS_ENTRY_DESCRIPTOR);
+rt::forward!(CreateFromSlowBoilerplateHelperDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR);
+rt::forward!(AbortDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ABORT_DESCRIPTOR);
+rt::forward!(LoadGlobalWithVectorDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(DebugPrintWord64Descriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR);
+rt::forward!(StoreDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_DESCRIPTOR);
+rt::forward!(WriteBarrierDescriptor as DoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(CallApiGetterDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_API_GETTER_DESCRIPTOR);
+rt::forward!(BigIntToI64Descriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR);
+rt::forward!(WasmFXSuspendDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR);
+rt::forward!(CloneObjectBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructVarargsDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR);
+rt::forward!(WasmFXResumeDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR);
+rt::forward!(LoadDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_DESCRIPTOR);
+rt::forward!(StringEqualDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STRING_EQUAL_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineCompactDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR);
+rt::forward!(CallTrampolineWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(KeyedHasICWithVectorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(RegExpTrampolineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowRefDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR);
+rt::forward!(WasmHandleStackOverflowDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR);
+rt::forward!(WasmFXReturnDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR);
+rt::forward!(NoContextDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(UnaryOpBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(InterpreterCEntry2Descriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR);
+rt::forward!(ArrayNoArgumentConstructorDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(DebugPrintWord32Descriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR);
+rt::forward!(AllocateDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ALLOCATE_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR);
+rt::forward!(CallApiSetterDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_API_SETTER_DESCRIPTOR);
+rt::forward!(ArraySingleArgumentConstructorDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(GrowArrayElementsDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR);
+rt::forward!(ResumeGeneratorBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(ForInPrepareDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR);
+rt::forward!(CallWithSpreadDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(CompareBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR);
+rt::forward!(BinaryOpWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(BaselineOutOfLinePrologueDescriptor as DoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR);
+rt::forward!(CallApiCallbackGenericDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueLazyDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(StoreGlobalBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(CloneObjectWithVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR);
+rt::forward!(TypeConversionDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR);
+rt::forward!(LoadNoFeedbackDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadGlobalNoFeedbackDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(DebugPrintFloat32Descriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(BaselineLeaveFrameDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR);
+rt::forward!(TypeConversionBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(CompareDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_DESCRIPTOR);
+rt::forward!(BinaryOpBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFloat64ToTaggedDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR);
+rt::forward!(ConstructForwardVarargsDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(SuspendGeneratorBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(StringAtAsStringDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR);
+rt::forward!(CEntryForCPPBuiltinDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR);
+rt::forward!(GetPropertyDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_GET_PROPERTY_DESCRIPTOR);
+rt::forward!(InterpreterDispatchDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat64TypeDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR);
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR);
+rt::forward!(KeyedLoadBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR);
+rt::forward!(CallTrampolineDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(ContextOnlyDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONTEXT_ONLY_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(FastNewObjectDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR);
+rt::forward!(LoadWithReceiverAndVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(SingleParameterOnStackDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR);
+rt::forward!(WasmSuspendDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_SUSPEND_DESCRIPTOR);
+rt::forward!(CallApiCallbackOptimizedDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR);
+rt::forward!(WasmDummyDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_DUMMY_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallWithSpreadWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ArrayNArgumentsConstructorDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateGenericDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR);
+rt::forward!(LookupTrampolineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR);
+rt::forward!(StoreWithVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CompareAndTryPatchCodeDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(RunMicrotasksEntryDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR);
+rt::forward!(BigIntToI32PairDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR);
+rt::forward!(ConstructStubDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR);
+rt::forward!(LoadWithReceiverBaselineDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR);
+rt::forward!(VoidDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_VOID_DESCRIPTOR);
+rt::forward!(TypeofDescriptor as DoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_TYPEOF_DESCRIPTOR);
+rt::forward!(LoadGlobalBaselineDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR);
+rt::forward!(WasmFXSwitchDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR);
+rt::forward!(CppBuiltinAdaptorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR);
+rt::forward!(KeyedLoadDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeWithVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(TrustedPointerWriteBarrierDescriptor as DoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(Float64ToStringDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR);
+rt::forward!(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CompareWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ForOfNextResultDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(StringSubstringDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueEagerDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat32TypeDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR);
+rt::forward!(ForOfNextLoadDoneLazyDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CallForwardVarargsDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(InterpreterCEntry1Descriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR);
+rt::forward!(RestartFrameTrampolineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LookupWithVectorDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadDescriptor as DoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(CompareNoContextDescriptor as DoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(I64ToBigIntDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR);
+rt::forward!(StoreGlobalDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_GLOBAL_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackOffsetDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(I32PairToBigIntDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR);
+rt::forward!(GetIteratorStackParameterDescriptor as DoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(StoreBaselineDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_BASELINE_DESCRIPTOR);
+rt::forward!(CallVarargsDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CALL_VARARGS_DESCRIPTOR);
+rt::forward!(WasmFloat32ToNumberDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR);
+rt::forward!(ConstructWithFeedbackDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadBaselineDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(OnStackReplacementDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenCallDescriptor as DoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR);
+rt::forward!(StoreGlobalWithVectorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsWithFeedbackDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeTrampolineDescriptor as DoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LoadWithVectorDescriptor as DoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(StoreTransitionDescriptor as DoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 7>> = &DOUBLE_REGISTERS_STORE_TRANSITION_DESCRIPTOR);
+rt::forward!(BaselineOutOfLinePrologueDescriptor as ReturnRegisters_7: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR);
+rt::forward!(LoadBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(DebugPrintWord32Descriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR);
+rt::forward!(ArrayNArgumentsConstructorDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(ForInPrepareDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR);
+rt::forward!(KeyedHasICBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR);
+rt::forward!(RestartFrameTrampolineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LookupWithVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadDescriptor as ReturnRegisters_7: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(I32PairToBigIntDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR);
+rt::forward!(ArrayConstructorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(CEntryForCPPBuiltinDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR);
+rt::forward!(WasmDummyDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_DUMMY_DESCRIPTOR);
+rt::forward!(StoreTransitionDescriptor as ReturnRegisters_7: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_TRANSITION_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFXReturnDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_RETURN_DESCRIPTOR);
+rt::forward!(TypeConversionNoContextDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(StoreDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_DESCRIPTOR);
+rt::forward!(LoadDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(BaselineLeaveFrameDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR);
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(WasmAllocateSharedDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR);
+rt::forward!(ArrayNoArgumentConstructorDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(SuspendGeneratorBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(OnStackReplacementDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR);
+rt::forward!(AllocateDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ALLOCATE_DESCRIPTOR);
+rt::forward!(LoadGlobalBaselineDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(KeyedLoadBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(ContextOnlyDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONTEXT_ONLY_DESCRIPTOR);
+rt::forward!(KeyedLoadDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(CallApiCallbackGenericDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR);
+rt::forward!(CallForwardVarargsDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(ConstructBaselineDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR);
+rt::forward!(VoidDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_VOID_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeTrampolineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(GetIteratorStackParameterDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(ResumeGeneratorBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(CallWithSpreadWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadGlobalDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_GLOBAL_DESCRIPTOR);
+rt::forward!(ForOfNextResultDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(WasmFloat32ToNumberDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR);
+rt::forward!(InterpreterDispatchDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR);
+rt::forward!(WasmFXResumeDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_RESUME_DESCRIPTOR);
+rt::forward!(WasmFXSuspendDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR);
+rt::forward!(StoreWithVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(FastNewObjectDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR);
+rt::forward!(LookupBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeWithVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CallTrampolineWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(InterpreterCEntry1Descriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateGenericDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR);
+rt::forward!(Float64ToStringDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueLazyDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(WasmHandleStackOverflowDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR);
+rt::forward!(CppBuiltinAdaptorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(CreateFromSlowBoilerplateHelperDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat32TypeDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR);
+rt::forward!(ArraySingleArgumentConstructorDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(DebugPrintWord64Descriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR);
+rt::forward!(StringEqualDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STRING_EQUAL_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat64TypeDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR);
+rt::forward!(CompareWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR);
+rt::forward!(NewHeapNumberDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR);
+rt::forward!(CompareDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_DESCRIPTOR);
+rt::forward!(WasmSuspendDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_SUSPEND_DESCRIPTOR);
+rt::forward!(StoreBaselineDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_BASELINE_DESCRIPTOR);
+rt::forward!(DebugPrintFloat32Descriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR);
+rt::forward!(CallApiCallbackOptimizedDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR);
+rt::forward!(RegExpTrampolineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(CallApiGetterDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_API_GETTER_DESCRIPTOR);
+rt::forward!(TypeofDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_TYPEOF_DESCRIPTOR);
+rt::forward!(StringSubstringDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STRING_SUBSTRING_DESCRIPTOR);
+rt::forward!(StoreNoFeedbackDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(CloneObjectBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(KeyedLoadWithVectorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(AbortDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ABORT_DESCRIPTOR);
+rt::forward!(RunMicrotasksEntryDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR);
+rt::forward!(CallApiSetterDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_API_SETTER_DESCRIPTOR);
+rt::forward!(CloneObjectWithVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(BinaryOpWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR);
+rt::forward!(GetPropertyDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_GET_PROPERTY_DESCRIPTOR);
+rt::forward!(WasmJSToWasmWrapperDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR);
+rt::forward!(TypeConversionBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFXSwitchDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR);
+rt::forward!(I64ToBigIntDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_I64_TO_BIGINT_DESCRIPTOR);
+rt::forward!(CallVarargsDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_VARARGS_DESCRIPTOR);
+rt::forward!(CompareBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_BASELINE_DESCRIPTOR);
+rt::forward!(JSEntryDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_JS_ENTRY_DESCRIPTOR);
+rt::forward!(StoreGlobalDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_GLOBAL_DESCRIPTOR);
+rt::forward!(SingleParameterOnStackDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR);
+rt::forward!(JSTrampolineDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(RunMicrotasksDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_RUN_MICROTASKS_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowRefDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR);
+rt::forward!(TypeConversionDescriptor as ReturnRegisters_6: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_TYPE_CONVERSION_DESCRIPTOR);
+rt::forward!(CompareNoContextDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(UnaryOpBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFloat64ToTaggedDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR);
+rt::forward!(WriteBarrierDescriptor as ReturnRegisters_7: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(DebugPrintFloat64Descriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR);
+rt::forward!(ConstructWithArrayLikeDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenCallDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineCompactDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR);
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(ConstructStubDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR);
+rt::forward!(StringAtAsStringDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR);
+rt::forward!(ResumeGeneratorDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_RESUME_GENERATOR_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(StoreGlobalBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR);
+rt::forward!(LoadGlobalNoFeedbackDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(GrowArrayElementsDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR);
+rt::forward!(LoadWithReceiverAndVectorDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR);
+rt::forward!(CEntryDummyDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR);
+rt::forward!(ConstructWithFeedbackDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(NoContextDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(TrustedPointerWriteBarrierDescriptor as ReturnRegisters_7: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(ConstructVarargsDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR);
+rt::forward!(CompareAndTryPatchCodeDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueEagerDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CallWithSpreadBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(CallTrampolineDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LoadGlobalWithVectorDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructForwardVarargsDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackOffsetDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(FindNonDefaultConstructorOrConstructDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR);
+rt::forward!(ForOfNextLoadDoneLazyDeoptContinuationDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(BinaryOpDescriptor as ReturnRegisters_3: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_DESCRIPTOR);
+rt::forward!(BigIntToI32PairDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR);
+rt::forward!(KeyedHasICWithVectorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CallWithSpreadDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(InterpreterCEntry2Descriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR);
+rt::forward!(StoreGlobalWithVectorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(BinaryOpBaselineDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(LoadWithVectorDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadBaselineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(LoadNoFeedbackDescriptor as ReturnRegisters_2: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(LookupTrampolineDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LoadWithReceiverBaselineDescriptor as ReturnRegisters_4: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsWithFeedbackDescriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(BigIntToI64Descriptor as ReturnRegisters: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_BIGINT_TO_I64_DESCRIPTOR);
+rt::forward!(AsyncFunctionStackParameterDescriptor as ReturnRegisters_5: value() -> &'static rt::Const<array<Register, 3>> = &RETURN_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(ConstructWithFeedbackDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CEntryDummyDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_C_ENTRY_DUMMY_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(CompareAndTryPatchCodeDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(CallApiSetterDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_API_SETTER_DESCRIPTOR);
+rt::forward!(LoadGlobalWithVectorDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CompareWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallApiGetterDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_API_GETTER_DESCRIPTOR);
+rt::forward!(TrustedPointerWriteBarrierDescriptor as ReturnDoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_TRUSTED_POINTER_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(DebugPrintFloat32Descriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT32_DESCRIPTOR);
+rt::forward!(KeyedLoadDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(StoreGlobalDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_DESCRIPTOR);
+rt::forward!(WasmDummyDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_DUMMY_DESCRIPTOR);
+rt::forward!(KeyedHasICBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_KEYED_HAS_IC_BASELINE_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackOffsetDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(LoadBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(LoadGlobalDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_DESCRIPTOR);
+rt::forward!(BigIntToI64Descriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BIGINT_TO_I64_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_DESCRIPTOR);
+rt::forward!(InterpreterCEntry1Descriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_INTERPRETER_C_ENTRY1_DESCRIPTOR);
+rt::forward!(StringSubstringDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STRING_SUBSTRING_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(CompareWithEmbeddedFeedbackOffsetDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(WasmFXSwitchDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_SWITCH_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_DESCRIPTOR);
+rt::forward!(WasmFloat32ToNumberDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FLOAT32_TO_NUMBER_DESCRIPTOR);
+rt::forward!(KeyedLoadBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_BASELINE_DESCRIPTOR);
+rt::forward!(RunMicrotasksEntryDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_RUN_MICROTASKS_ENTRY_DESCRIPTOR);
+rt::forward!(DebugPrintWord32Descriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_WORD32_DESCRIPTOR);
+rt::forward!(I32PairToBigIntDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_I32_PAIR_TO_BIGINT_DESCRIPTOR);
+rt::forward!(BinaryOpWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineCompactDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_COMPACT_DESCRIPTOR);
+rt::forward!(RegExpTrampolineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_REGEXP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(LoadDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_DESCRIPTOR);
+rt::forward!(CallWithSpreadDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(StoreDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_DESCRIPTOR);
+rt::forward!(TypeofDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_TYPEOF_DESCRIPTOR);
+rt::forward!(LoadNoFeedbackDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_ON_STACK_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(CallTrampolineBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_BASELINE_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_DESCRIPTOR);
+rt::forward!(CloneObjectWithVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CLONE_OBJECT_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueLazyDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(GetPropertyDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_GET_PROPERTY_DESCRIPTOR);
+rt::forward!(NoContextDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(StringAtAsStringDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STRING_AT_AS_STRING_DESCRIPTOR);
+rt::forward!(JSEntryDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_JS_ENTRY_DESCRIPTOR);
+rt::forward!(EnumeratedKeyedLoadDescriptor as ReturnDoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ENUMERATED_KEYED_LOAD_DESCRIPTOR);
+rt::forward!(KeyedHasICWithVectorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_KEYED_HAS_IC_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(ConstructForwardVarargsDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowRefDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_REF_DESCRIPTOR);
+rt::forward!(TypeConversionDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_DESCRIPTOR);
+rt::forward!(CompareNoContextDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(AsyncFunctionStackParameterDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ASYNC_FUNCTION_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(WasmFloat64ToTaggedDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FLOAT64_TO_TAGGED_DESCRIPTOR);
+rt::forward!(BinaryOpDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_DESCRIPTOR);
+rt::forward!(CallForwardVarargsDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_FORWARD_VARARGS_DESCRIPTOR);
+rt::forward!(ForInPrepareDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FOR_IN_PREPARE_DESCRIPTOR);
+rt::forward!(LookupTrampolineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOOKUP_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(CopyDataPropertiesWithExcludedPropertiesDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COPY_DATA_PROPERTIES_WITH_EXCLUDED_PROPERTIES_DESCRIPTOR);
+rt::forward!(LookupWithVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOOKUP_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(BaselineLeaveFrameDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BASELINE_LEAVE_FRAME_DESCRIPTOR);
+rt::forward!(StoreGlobalWithVectorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(AbortDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ABORT_DESCRIPTOR);
+rt::forward!(CreateFromSlowBoilerplateHelperDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CREATE_FROM_SLOW_BOILERPLATE_HELPER_DESCRIPTOR);
+rt::forward!(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_PROXY_SET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(LoadWithReceiverBaselineDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_BASELINE_DESCRIPTOR);
+rt::forward!(ForOfNextLoadValueEagerDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_VALUE_EAGER_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(BigIntToI32PairDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BIGINT_TO_I32_PAIR_DESCRIPTOR);
+rt::forward!(CallApiCallbackOptimizedDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_API_CALLBACK_OPTIMIZED_DESCRIPTOR);
+rt::forward!(ConstructWithArrayLikeDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_PROXY_GET_PROPERTY_TRAP_RESULT_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(ResumeGeneratorBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_RESUME_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(DebugPrintWord64Descriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_WORD64_DESCRIPTOR);
+rt::forward!(SuspendGeneratorBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_SUSPEND_GENERATOR_BASELINE_DESCRIPTOR);
+rt::forward!(WasmFXReturnDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_RETURN_DESCRIPTOR);
+rt::forward!(BinaryOpAndTryPatchCodeDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(OnStackReplacementDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ON_STACK_REPLACEMENT_DESCRIPTOR);
+rt::forward!(ArrayNoArgumentConstructorDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ARRAY_NO_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(DefineKeyedOwnBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEFINE_KEYED_OWN_BASELINE_DESCRIPTOR);
+rt::forward!(WriteBarrierDescriptor as ReturnDoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WRITE_BARRIER_DESCRIPTOR);
+rt::forward!(ContextOnlyDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONTEXT_ONLY_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenConstructDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CONSTRUCT_DESCRIPTOR);
+rt::forward!(LoadGlobalNoFeedbackDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(ForOfNextResultDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_RESULT_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(CallTrampolineDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(ArrayConstructorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ARRAY_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(InterpreterPushArgsThenCallDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_INTERPRETER_PUSH_ARGS_THEN_CALL_DESCRIPTOR);
+rt::forward!(JSTrampolineDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_JS_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(FindNonDefaultConstructorOrConstructDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(CppBuiltinAdaptorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CPP_BUILTIN_ADAPTOR_DESCRIPTOR);
+rt::forward!(StoreGlobalBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(ResumeGeneratorDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_RESUME_GENERATOR_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(WasmJSToWasmWrapperDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_JS_TO_WASM_WRAPPER_DESCRIPTOR);
+rt::forward!(TypeConversionNoContextDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_NO_CONTEXT_DESCRIPTOR);
+rt::forward!(ConstructForwardAllArgsBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_FORWARD_ALL_ARGS_BASELINE_DESCRIPTOR);
+rt::forward!(CallTrampolineWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_TRAMPOLINE_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(KeyedLoadWithVectorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_KEYED_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(LoadGlobalBaselineDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_GLOBAL_BASELINE_DESCRIPTOR);
+rt::forward!(UnaryOpWithEmbeddedFeedbackOffsetDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_UNARY_OP_WITH_EMBEDDED_FEEDBACK_OFFSET_DESCRIPTOR);
+rt::forward!(WasmHandleStackOverflowDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_HANDLE_STACK_OVERFLOW_DESCRIPTOR);
+rt::forward!(SingleParameterOnStackDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_SINGLE_PARAMETER_ON_STACK_DESCRIPTOR);
+rt::forward!(ConstructVarargsDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_VARARGS_DESCRIPTOR);
+rt::forward!(CallWithArrayLikeDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_WITH_ARRAY_LIKE_DESCRIPTOR);
+rt::forward!(CompareDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_DESCRIPTOR);
+rt::forward!(StringEqualDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STRING_EQUAL_DESCRIPTOR);
+rt::forward!(WasmSuspendDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_SUSPEND_DESCRIPTOR);
+rt::forward!(StoreTransitionDescriptor as ReturnDoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_TRANSITION_DESCRIPTOR);
+rt::forward!(RunMicrotasksDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_RUN_MICROTASKS_DESCRIPTOR);
+rt::forward!(StoreBaselineDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_BASELINE_DESCRIPTOR);
+rt::forward!(CallWithSpreadWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(InterpreterCEntry2Descriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_INTERPRETER_C_ENTRY2_DESCRIPTOR);
+rt::forward!(WasmFXSuspendDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_SUSPEND_DESCRIPTOR);
+rt::forward!(Float64ToStringDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FLOAT64_TO_STRING_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_DESCRIPTOR);
+rt::forward!(ForOfNextLoadDoneLazyDeoptContinuationDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FOR_OF_NEXT_LOAD_DONE_LAZY_DEOPT_CONTINUATION_DESCRIPTOR);
+rt::forward!(UnaryOpAndTryPatchCodeDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_UNARY_OP_AND_TRY_PATCH_CODE_DESCRIPTOR);
+rt::forward!(FastNewObjectDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_FAST_NEW_OBJECT_DESCRIPTOR);
+rt::forward!(AllocateDescriptor as ReturnDoubleRegisters_6: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ALLOCATE_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat64TypeDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT64_TYPE_DESCRIPTOR);
+rt::forward!(CallVarargsDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_VARARGS_DESCRIPTOR);
+rt::forward!(ConstructBaselineDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_BASELINE_DESCRIPTOR);
+rt::forward!(I64ToBigIntDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_I64_TO_BIGINT_DESCRIPTOR);
+rt::forward!(RestartFrameTrampolineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_RESTART_FRAME_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(CheckTurboshaftFloat32TypeDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CHECK_TURBOSHAFT_FLOAT32_TYPE_DESCRIPTOR);
+rt::forward!(ArraySingleArgumentConstructorDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ARRAY_SINGLE_ARGUMENT_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(CallFunctionTemplateGenericDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_FUNCTION_TEMPLATE_GENERIC_DESCRIPTOR);
+rt::forward!(UnaryOpBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_UNARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(LookupBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOOKUP_BASELINE_DESCRIPTOR);
+rt::forward!(CloneObjectBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CLONE_OBJECT_BASELINE_DESCRIPTOR);
+rt::forward!(BinaryOpWithEmbeddedFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_WITH_EMBEDDED_FEEDBACK_DESCRIPTOR);
+rt::forward!(InterpreterDispatchDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_INTERPRETER_DISPATCH_DESCRIPTOR);
+rt::forward!(StoreWithVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(BaselineOutOfLinePrologueDescriptor as ReturnDoubleRegisters_7: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BASELINE_OUT_OF_LINE_PROLOGUE_DESCRIPTOR);
+rt::forward!(CompareBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_COMPARE_BASELINE_DESCRIPTOR);
+rt::forward!(VoidDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_VOID_DESCRIPTOR);
+rt::forward!(WasmFXResumeThrowDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_THROW_DESCRIPTOR);
+rt::forward!(GrowArrayElementsDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_GROW_ARRAY_ELEMENTS_DESCRIPTOR);
+rt::forward!(DebugPrintFloat64Descriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_DEBUG_PRINT_FLOAT64_DESCRIPTOR);
+rt::forward!(BinaryOpBaselineDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_BINARY_OP_BASELINE_DESCRIPTOR);
+rt::forward!(CallWithSpreadBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_WITH_SPREAD_BASELINE_DESCRIPTOR);
+rt::forward!(NewHeapNumberDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_NEW_HEAP_NUMBER_DESCRIPTOR);
+rt::forward!(CEntryForCPPBuiltinDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_C_ENTRY_FOR_CPP_BUILTIN_DESCRIPTOR);
+rt::forward!(ConstructStubDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_STUB_DESCRIPTOR);
+rt::forward!(CallApiCallbackGenericDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CALL_API_CALLBACK_GENERIC_DESCRIPTOR);
+rt::forward!(WasmAllocateSharedDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_ALLOCATE_SHARED_DESCRIPTOR);
+rt::forward!(LoadWithReceiverAndVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_WITH_RECEIVER_AND_VECTOR_DESCRIPTOR);
+rt::forward!(GetIteratorStackParameterDescriptor as ReturnDoubleRegisters_5: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_GET_ITERATOR_STACK_PARAMETER_DESCRIPTOR);
+rt::forward!(TypeConversionBaselineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_TYPE_CONVERSION_BASELINE_DESCRIPTOR);
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_MAGLEV_OPTIMIZE_CODE_OR_TAIL_CALL_OPTIMIZED_CODE_SLOT_DESCRIPTOR);
+rt::forward!(WasmFXResumeDescriptor as ReturnDoubleRegisters_3: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_WASM_FX_RESUME_DESCRIPTOR);
+rt::forward!(ConstructWithSpreadWithFeedbackDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_CONSTRUCT_WITH_SPREAD_WITH_FEEDBACK_DESCRIPTOR);
+rt::forward!(ArrayNArgumentsConstructorDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ARRAY_N_ARGUMENTS_CONSTRUCTOR_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeTrampolineDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_TRAMPOLINE_DESCRIPTOR);
+rt::forward!(StoreNoFeedbackDescriptor as ReturnDoubleRegisters_2: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_STORE_NO_FEEDBACK_DESCRIPTOR);
+rt::forward!(LoadWithVectorDescriptor as ReturnDoubleRegisters_4: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_LOAD_WITH_VECTOR_DESCRIPTOR);
+rt::forward!(AddStringConstantInternalizeWithVectorDescriptor as ReturnDoubleRegisters: value() -> &'static rt::Const<array<XMMRegister, 3>> = &RETURN_DOUBLE_REGISTERS_ADD_STRING_CONSTANT_INTERNALIZE_WITH_VECTOR_DESCRIPTOR);
 
 impl StaticCallInterfaceDescriptor<AbortDescriptor> {
     #[inline]
@@ -21815,10 +17782,6 @@ impl StaticCallInterfaceDescriptor<AsyncFunctionResolveDescriptor> {
     }
 }
 
-pub trait GetParameterCount_2: Sized {
-    unsafe fn get_parameter_count() -> i32;
-}
-
 impl StaticCallInterfaceDescriptor<AsyncFunctionStackParameterDescriptor> {
     #[inline]
     pub unsafe fn get_parameter_count() -> i32 {
@@ -21867,7 +17830,7 @@ impl StaticCallInterfaceDescriptor<BaselineOutOfLinePrologueDescriptor> {
 
     #[inline]
     pub unsafe fn get_register_parameter_baseline_out_of_line_prologue_descriptor(i: i32) -> Register {
-        *array::<Register, 6>::index(&mut BaselineOutOfLinePrologueDescriptor::registers(), i as usize)
+        *array::<Register, 6>::index_mut(&mut BaselineOutOfLinePrologueDescriptor::registers(), i as usize)
     }
 }
 
@@ -22869,1344 +18832,200 @@ impl StaticCallInterfaceDescriptor<WriteBarrierDescriptor> {
     pub unsafe fn get_parameter_count() -> i32 { WriteBarrierDescriptorParameterIndices::ParameterCount as i32 }
 }
 
-impl GetParameterCount for StaticCallInterfaceDescriptor<AbortDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<AbortDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AddStringConstantInternalizeTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AddStringConstantInternalizeTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AddStringConstantInternalizeWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AddStringConstantInternalizeWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AllocateDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ArrayConstructorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ArrayConstructorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ArrayNArgumentsConstructorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ArrayNArgumentsConstructorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ArrayNoArgumentConstructorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ArrayNoArgumentConstructorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ArraySingleArgumentConstructorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ArraySingleArgumentConstructorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncFunctionAwaitDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncFunctionAwaitDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncFunctionEnterDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncFunctionEnterDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncFunctionRejectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncFunctionRejectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncFunctionResolveDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncFunctionResolveDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<AsyncFunctionStackParameterDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncFunctionStackParameterDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncGeneratorAwaitDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncGeneratorAwaitDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncGeneratorRejectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncGeneratorRejectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncGeneratorResolveDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncGeneratorResolveDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<AsyncGeneratorYieldWithAwaitDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<AsyncGeneratorYieldWithAwaitDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BaselineLeaveFrameDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BaselineOutOfLinePrologueDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BigIntAddNoThrowDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BigIntAddNoThrowDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BigIntEqualDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BigIntEqualDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BigIntToI32PairDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BigIntToI32PairDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BigIntToI64Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BigIntToI64Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BigIntUnaryMinusDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BigIntUnaryMinusDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpAndTryPatchCodeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpAndTryPatchCodeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpWithEmbeddedFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpWithEmbeddedFeedbackOffsetDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<BinaryOpWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<BinaryOpWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CEntryDummyDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CEntryDummyDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CEntryForCPPBuiltinDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CEntryForCPPBuiltinDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallApiCallbackGenericDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallApiCallbackGenericDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallApiCallbackOptimizedDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallApiGetterDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallApiGetterDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallApiSetterDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallApiSetterDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallForwardVarargsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallFunctionTemplateDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallFunctionTemplateDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallFunctionTemplateGenericDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallFunctionTemplateGenericDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallTrampolineBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallTrampolineBaselineCompactDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallTrampolineBaselineCompactDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallTrampolineWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallTrampolineWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallVarargsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallVarargsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallWithArrayLikeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallWithArrayLikeWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallWithArrayLikeWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallWithSpreadDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallWithSpreadBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallWithSpreadBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CallWithSpreadWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CallWithSpreadWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CheckMaglevTypeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CheckMaglevTypeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CheckTurboshaftFloat32TypeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CheckTurboshaftFloat32TypeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CheckTurboshaftFloat64TypeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CheckTurboshaftFloat64TypeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CloneObjectBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CloneObjectBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CloneObjectWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CloneObjectWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareAndTryPatchCodeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareAndTryPatchCodeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<CompareDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareNoContextDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareNoContextDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareWithEmbeddedFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareWithEmbeddedFeedbackOffsetDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CompareWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CompareWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructForwardAllArgsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructForwardAllArgsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructForwardAllArgsBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructForwardAllArgsBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructForwardAllArgsWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructForwardAllArgsWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructForwardVarargsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructStubDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructStubDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructVarargsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructVarargsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructWithArrayLikeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructWithArrayLikeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructWithSpreadDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructWithSpreadDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructWithSpreadBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructWithSpreadBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructWithSpreadWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructWithSpreadWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ConstructWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ContextOnlyDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ContextOnlyDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CopyDataPropertiesDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CopyDataPropertiesDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor>::get_parameter_count(
-        )
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CppBuiltinAdaptorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CppBuiltinAdaptorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateFromSlowBoilerplateHelperDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateFromSlowBoilerplateHelperDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateGeneratorObjectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateGeneratorObjectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateIterResultObjectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateIterResultObjectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateRegExpLiteralDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateRegExpLiteralDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateShallowArrayLiteralDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateShallowArrayLiteralDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<CreateShallowObjectLiteralDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<CreateShallowObjectLiteralDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DebugPrintFloat32Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DebugPrintFloat64Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DebugPrintWord32Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DebugPrintWord64Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DefineKeyedOwnBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DefineKeyedOwnBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DefineKeyedOwnDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DefineKeyedOwnDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DefineKeyedOwnWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<DeletePropertyDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<DeletePropertyDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<EnumeratedKeyedLoadBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<EnumeratedKeyedLoadDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<FastNewClosureDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FastNewClosureDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<FastNewFunctionContextEvalDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FastNewFunctionContextEvalDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FastNewFunctionContextFunctionDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<FastNewObjectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FastNewObjectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<FindNonDefaultConstructorOrConstructDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FindNonDefaultConstructorOrConstructDescriptor>::get_parameter_count()
-    }
-}
-
+rt::forward!(StaticCallInterfaceDescriptor<AbortDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AbortDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AddStringConstantInternalizeTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AddStringConstantInternalizeTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AddStringConstantInternalizeWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AddStringConstantInternalizeWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AllocateDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AllocateDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ArrayConstructorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ArrayConstructorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ArrayNArgumentsConstructorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ArrayNArgumentsConstructorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ArrayNoArgumentConstructorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ArrayNoArgumentConstructorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ArraySingleArgumentConstructorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ArraySingleArgumentConstructorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncFunctionAwaitDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncFunctionAwaitDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncFunctionEnterDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncFunctionEnterDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncFunctionRejectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncFunctionRejectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncFunctionResolveDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncFunctionResolveDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncFunctionStackParameterDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncFunctionStackParameterDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncGeneratorAwaitDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncGeneratorAwaitDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncGeneratorRejectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncGeneratorRejectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncGeneratorResolveDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncGeneratorResolveDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<AsyncGeneratorYieldWithAwaitDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<AsyncGeneratorYieldWithAwaitDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BaselineLeaveFrameDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BaselineOutOfLinePrologueDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BigIntAddNoThrowDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BigIntAddNoThrowDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BigIntEqualDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BigIntEqualDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BigIntToI32PairDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BigIntToI32PairDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BigIntToI64Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BigIntToI64Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BigIntUnaryMinusDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BigIntUnaryMinusDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpAndTryPatchCodeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpAndTryPatchCodeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpWithEmbeddedFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpWithEmbeddedFeedbackOffsetDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<BinaryOpWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<BinaryOpWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CEntryDummyDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CEntryDummyDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CEntryForCPPBuiltinDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CEntryForCPPBuiltinDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallApiCallbackGenericDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallApiCallbackGenericDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallApiCallbackOptimizedDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallApiGetterDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallApiGetterDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallApiSetterDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallApiSetterDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallForwardVarargsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallFunctionTemplateDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallFunctionTemplateDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallFunctionTemplateGenericDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallFunctionTemplateGenericDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallTrampolineBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallTrampolineBaselineCompactDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallTrampolineBaselineCompactDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallTrampolineWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallTrampolineWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallVarargsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallVarargsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallWithArrayLikeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallWithArrayLikeWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallWithArrayLikeWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallWithSpreadDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallWithSpreadBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallWithSpreadBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CallWithSpreadWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CallWithSpreadWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CheckMaglevTypeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CheckMaglevTypeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CheckTurboshaftFloat32TypeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CheckTurboshaftFloat32TypeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CheckTurboshaftFloat64TypeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CheckTurboshaftFloat64TypeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CloneObjectBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CloneObjectBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CloneObjectWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CloneObjectWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareAndTryPatchCodeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareAndTryPatchCodeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareNoContextDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareNoContextDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareWithEmbeddedFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareWithEmbeddedFeedbackOffsetDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CompareWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CompareWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructForwardAllArgsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructForwardAllArgsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructForwardAllArgsBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructForwardAllArgsBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructForwardAllArgsWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructForwardAllArgsWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructForwardVarargsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructStubDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructStubDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructVarargsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructVarargsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructWithArrayLikeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructWithArrayLikeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructWithSpreadDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructWithSpreadDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructWithSpreadBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructWithSpreadBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructWithSpreadWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructWithSpreadWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ConstructWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ContextOnlyDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ContextOnlyDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CopyDataPropertiesDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CopyDataPropertiesDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CppBuiltinAdaptorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CppBuiltinAdaptorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateFromSlowBoilerplateHelperDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateFromSlowBoilerplateHelperDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateGeneratorObjectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateGeneratorObjectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateIterResultObjectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateIterResultObjectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateRegExpLiteralDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateRegExpLiteralDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateShallowArrayLiteralDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateShallowArrayLiteralDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<CreateShallowObjectLiteralDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<CreateShallowObjectLiteralDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DebugPrintFloat32Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DebugPrintFloat64Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DebugPrintWord32Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DebugPrintWord64Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DefineKeyedOwnBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DefineKeyedOwnBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DefineKeyedOwnDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DefineKeyedOwnDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DefineKeyedOwnWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<DeletePropertyDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<DeletePropertyDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<EnumeratedKeyedLoadBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<EnumeratedKeyedLoadDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<FastNewClosureDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FastNewClosureDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<FastNewFunctionContextEvalDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FastNewFunctionContextEvalDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FastNewFunctionContextFunctionDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<FastNewObjectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FastNewObjectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<FindNonDefaultConstructorOrConstructDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FindNonDefaultConstructorOrConstructDescriptor>::get_parameter_count);
 #[cfg(feature = "cctest")]
-impl GetParameterCount for StaticCallInterfaceDescriptor<FlattenIntoArrayWithMapFnDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<FlattenIntoArrayWithMapFnDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<Float64ToStringDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<Float64ToStringDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ForInNextDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ForInPrepareDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForInPrepareDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ForOfNextLoadDoneLazyDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForOfNextLoadDoneLazyDeoptContinuationDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ForOfNextLoadValueEagerDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForOfNextLoadValueEagerDeoptContinuationDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ForOfNextLoadValueLazyDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForOfNextLoadValueLazyDeoptContinuationDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ForOfNextResultDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ForOfNextResultDeoptContinuationDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<GetIteratorStackParameterDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<GetIteratorStackParameterDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<GetIteratorWithFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<GetIteratorWithFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<GetPropertyDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<GetPropertyDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<GetTemplateObjectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<GetTemplateObjectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<GrowArrayElementsDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<I32PairToBigIntDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<I32PairToBigIntDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<I64ToBigIntDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<I64ToBigIntDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<InterpreterCEntry1Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<InterpreterCEntry1Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<InterpreterCEntry2Descriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<InterpreterCEntry2Descriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<InterpreterDispatchDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<InterpreterPushArgsThenCallDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<InterpreterPushArgsThenCallDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<InterpreterPushArgsThenConstructDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<InterpreterPushArgsThenConstructDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<JSEntryDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<JSEntryDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<JSTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<KeyedHasICBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<KeyedHasICBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<KeyedHasICWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<KeyedHasICWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<KeyedLoadBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<KeyedLoadBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<KeyedLoadDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<KeyedLoadDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<KeyedLoadWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<LoadDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadGlobalBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadGlobalDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadGlobalDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadGlobalNoFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadGlobalNoFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadGlobalWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadNoFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadNoFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadWithReceiverAndVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadWithReceiverBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LoadWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LookupBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LookupBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LookupTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LookupTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<LookupWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<LookupWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<NewHeapNumberDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<NoContextDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<NoContextDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<OnStackReplacementDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<OnStackReplacementDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor>::get_parameter_count(
-        )
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor>::get_parameter_count(
-        )
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<RegExpTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<RegExpTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<RestartFrameTrampolineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ResumeGeneratorBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ResumeGeneratorBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ResumeGeneratorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ResumeGeneratorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<RunMicrotasksDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<RunMicrotasksDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<RunMicrotasksEntryDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<RunMicrotasksEntryDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<SingleParameterOnStackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<SingleParameterOnStackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<StoreDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreGlobalBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreGlobalDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreGlobalDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreGlobalWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreNoFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreNoFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreTransitionDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreTransitionDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StoreWithVectorDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StringAtAsStringDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StringAtAsStringDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StringEqualDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StringEqualDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<StringSubstringDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<StringSubstringDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<SuspendGeneratorBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<SuspendGeneratorBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ToNameDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<ToNameDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ToObjectDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ToObjectDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<ToStringDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<ToStringDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<TrustedPointerWriteBarrierDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<TrustedPointerWriteBarrierDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<TypeConversionDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<TypeConversionNoContextDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<TypeConversionNoContextDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<TypeConversionBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<TypeConversionBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<TypeofDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<TypeofDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<UnaryOpAndTryPatchCodeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<UnaryOpAndTryPatchCodeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<UnaryOpBaselineDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<UnaryOpBaselineDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<UnaryOpWithEmbeddedFeedbackDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<UnaryOpWithEmbeddedFeedbackOffsetDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount_2 for StaticCallInterfaceDescriptor<VoidDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 { StaticCallInterfaceDescriptor::<VoidDescriptor>::get_parameter_count() }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmAllocateSharedDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmAllocateSharedDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmDummyDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmDummyDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXResumeDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXResumeThrowDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXResumeThrowRefDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXReturnDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXSuspendDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFXSwitchDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFXSwitchDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFloat32ToNumberDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFloat32ToNumberDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmFloat64ToTaggedDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmFloat64ToTaggedDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmHandleStackOverflowDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmJSToWasmWrapperDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmJSToWasmWrapperDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmRethrowExplicitContextDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmRethrowExplicitContextDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmSuspendDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmSuspendDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WasmToJSWrapperDescriptor>::get_parameter_count()
-    }
-}
-
-impl GetParameterCount for StaticCallInterfaceDescriptor<WriteBarrierDescriptor> {
-    #[inline(always)]
-    unsafe fn get_parameter_count() -> i32 {
-        StaticCallInterfaceDescriptor::<WriteBarrierDescriptor>::get_parameter_count()
-    }
-}
+rt::forward!(StaticCallInterfaceDescriptor<FlattenIntoArrayWithMapFnDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<FlattenIntoArrayWithMapFnDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<Float64ToStringDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<Float64ToStringDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForInNextDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForInNextDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForInPrepareDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForInPrepareDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForOfNextLoadDoneLazyDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForOfNextLoadDoneLazyDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForOfNextLoadValueEagerDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForOfNextLoadValueEagerDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForOfNextLoadValueLazyDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForOfNextLoadValueLazyDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ForOfNextResultDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ForOfNextResultDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<GetIteratorStackParameterDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<GetIteratorStackParameterDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<GetIteratorWithFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<GetIteratorWithFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<GetPropertyDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<GetPropertyDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<GetTemplateObjectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<GetTemplateObjectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<GrowArrayElementsDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<I32PairToBigIntDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<I32PairToBigIntDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<I64ToBigIntDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<I64ToBigIntDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<InterpreterCEntry1Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<InterpreterCEntry1Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<InterpreterCEntry2Descriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<InterpreterCEntry2Descriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<InterpreterDispatchDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<InterpreterPushArgsThenCallDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<InterpreterPushArgsThenCallDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<InterpreterPushArgsThenConstructDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<InterpreterPushArgsThenConstructDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<JSEntryDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<JSEntryDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<JSTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<KeyedHasICBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<KeyedHasICBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<KeyedHasICWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<KeyedHasICWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<KeyedLoadBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<KeyedLoadBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<KeyedLoadDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<KeyedLoadDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<KeyedLoadWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadGlobalBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadGlobalDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadGlobalDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadGlobalNoFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadGlobalNoFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadGlobalWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadNoFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadNoFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadWithReceiverAndVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadWithReceiverBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LoadWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LookupBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LookupBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LookupTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LookupTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<LookupWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<LookupWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<NewHeapNumberDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<NoContextDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<NoContextDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<OnStackReplacementDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<OnStackReplacementDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<RegExpTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<RegExpTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<RestartFrameTrampolineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ResumeGeneratorBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ResumeGeneratorBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ResumeGeneratorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ResumeGeneratorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<RunMicrotasksDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<RunMicrotasksDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<RunMicrotasksEntryDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<RunMicrotasksEntryDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<SingleParameterOnStackDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<SingleParameterOnStackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreGlobalBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreGlobalDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreGlobalDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreGlobalWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreNoFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreNoFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreTransitionDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreTransitionDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StoreWithVectorDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StringAtAsStringDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StringAtAsStringDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StringEqualDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StringEqualDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<StringSubstringDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<StringSubstringDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<SuspendGeneratorBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<SuspendGeneratorBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ToNameDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ToNameDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ToObjectDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ToObjectDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<ToStringDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<ToStringDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<TrustedPointerWriteBarrierDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<TrustedPointerWriteBarrierDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<TypeConversionDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<TypeConversionNoContextDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<TypeConversionNoContextDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<TypeConversionBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<TypeConversionBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<TypeofDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<TypeofDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<UnaryOpAndTryPatchCodeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<UnaryOpAndTryPatchCodeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<UnaryOpBaselineDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<UnaryOpBaselineDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<UnaryOpWithEmbeddedFeedbackDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<UnaryOpWithEmbeddedFeedbackOffsetDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackOffsetDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<VoidDescriptor> as GetParameterCount_2: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<VoidDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmAllocateSharedDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmAllocateSharedDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmDummyDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmDummyDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXResumeDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXResumeThrowDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXResumeThrowRefDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXReturnDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXSuspendDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFXSwitchDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFXSwitchDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFloat32ToNumberDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFloat32ToNumberDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmFloat64ToTaggedDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmFloat64ToTaggedDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmHandleStackOverflowDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmJSToWasmWrapperDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmJSToWasmWrapperDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmRethrowExplicitContextDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmRethrowExplicitContextDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmSuspendDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmSuspendDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WasmToJSWrapperDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WasmToJSWrapperDescriptor>::get_parameter_count);
+rt::forward!(StaticCallInterfaceDescriptor<WriteBarrierDescriptor> as GetParameterCount: get_parameter_count() -> i32 = StaticCallInterfaceDescriptor::<WriteBarrierDescriptor>::get_parameter_count);
 
 /// Helper for finding the index of the first invalid register in a register
 /// array.
@@ -24238,7 +19057,7 @@ impl<const N: usize, const INDEX: usize> FirstInvalidRegisterHelper<N, INDEX> {
     where
         T: Call<N, K, U, L, V, N2, W, N2_2, X, N2_3, Y, N2_4, (), 0>,
     {
-        if !(*get::<N, INDEX>(&raw mut regs)).base.is_valid() {
+        if !(*get_mut::<N, INDEX>(&raw mut regs)).base.is_valid() {
             // All registers after the first invalid one have to also be invalid (this
             // DCHECK will be checked recursively).
             return M;
@@ -24337,6 +19156,14 @@ where
 #[inline]
 pub unsafe fn first_invalid_register_empty_register_array(regs: EmptyRegisterArray) -> usize { 0 }
 
+pub trait Registers<const N: usize>: Sized {
+    unsafe fn registers() -> array<Register, N>;
+}
+
+pub trait Registers_6: Sized {
+    unsafe fn registers() -> EmptyRegisterArray;
+}
+
 impl FastNewObjectDescriptor {
     #[inline]
     pub unsafe fn target_register() -> Register { JS_FUNCTION_REGISTER }
@@ -24347,14 +19174,14 @@ impl FastNewObjectDescriptor {
 
 impl WriteBarrierDescriptor {
     #[inline]
-    pub unsafe fn object_register() -> Register { *get_move::<6, 0>(&mut Self::registers()) }
+    pub unsafe fn object_register() -> Register { *get::<6, 0>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn slot_address_register() -> Register { *get_move::<6, 1>(&mut Self::registers()) }
+    pub unsafe fn slot_address_register() -> Register { *get::<6, 1>(&mut Self::registers()) }
 
     /// A temporary register used in helpers.
     #[inline]
-    pub unsafe fn value_register() -> Register { *get_move::<6, 2>(&mut Self::registers()) }
+    pub unsafe fn value_register() -> Register { *get::<6, 2>(&mut Self::registers()) }
 
     #[inline]
     pub unsafe fn compute_saved_registers(object: Register, slot_address: Register) -> RegListBase<Register> {
@@ -24375,20 +19202,17 @@ impl TrustedPointerWriteBarrierDescriptor {
     pub unsafe fn registers() -> array<Register, 6> { WriteBarrierDescriptor::registers() }
 }
 
-impl Registers<6> for TrustedPointerWriteBarrierDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 6> { TrustedPointerWriteBarrierDescriptor::registers() }
-}
+rt::forward!(TrustedPointerWriteBarrierDescriptor as Registers<6>: registers() -> array<Register, 6> = Self::registers);
 
 impl TrustedPointerWriteBarrierDescriptor {
     #[inline]
-    pub unsafe fn object_register() -> Register { *get_move::<6, 0>(&mut Self::registers()) }
+    pub unsafe fn object_register() -> Register { *get::<6, 0>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn slot_address_register() -> Register { *get_move::<6, 1>(&mut Self::registers()) }
+    pub unsafe fn slot_address_register() -> Register { *get::<6, 1>(&mut Self::registers()) }
 
     #[inline]
-    pub unsafe fn trusted_pointer_tag_register() -> Register { *get_move::<6, 2>(&mut Self::registers()) }
+    pub unsafe fn trusted_pointer_tag_register() -> Register { *get::<6, 2>(&mut Self::registers()) }
 
     #[inline]
     pub unsafe fn compute_saved_registers(object: Register, slot_address: Register) -> RegListBase<Register> {
@@ -24426,20 +19250,14 @@ impl LoadDescriptor {
     }
 }
 
-impl Registers<3> for LoadDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { LoadDescriptor::registers() }
-}
+rt::forward!(LoadDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl LoadBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { LoadDescriptor::registers() }
 }
 
-impl Registers<3> for LoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { LoadBaselineDescriptor::registers() }
-}
+rt::forward!(LoadBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl LoadGlobalDescriptor {
     #[inline]
@@ -24448,20 +19266,14 @@ impl LoadGlobalDescriptor {
     }
 }
 
-impl Registers<2> for LoadGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { LoadGlobalDescriptor::registers() }
-}
+rt::forward!(LoadGlobalDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl LoadGlobalBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 2> { LoadGlobalDescriptor::registers() }
 }
 
-impl Registers<2> for LoadGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { LoadGlobalBaselineDescriptor::registers() }
-}
+rt::forward!(LoadGlobalBaselineDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl StoreDescriptor {
     #[inline]
@@ -24475,10 +19287,7 @@ impl StoreDescriptor {
     }
 }
 
-impl Registers<4> for StoreDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { StoreDescriptor::registers() }
-}
+rt::forward!(StoreDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl StoreNoFeedbackDescriptor {
     #[inline]
@@ -24491,20 +19300,14 @@ impl StoreNoFeedbackDescriptor {
     }
 }
 
-impl Registers<3> for StoreNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { StoreNoFeedbackDescriptor::registers() }
-}
+rt::forward!(StoreNoFeedbackDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl StoreBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 4> { StoreDescriptor::registers() }
 }
 
-impl Registers<4> for StoreBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { StoreBaselineDescriptor::registers() }
-}
+rt::forward!(StoreBaselineDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl StoreGlobalDescriptor {
     #[inline]
@@ -24517,20 +19320,14 @@ impl StoreGlobalDescriptor {
     }
 }
 
-impl Registers<3> for StoreGlobalDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { StoreGlobalDescriptor::registers() }
-}
+rt::forward!(StoreGlobalDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl StoreGlobalBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { StoreGlobalDescriptor::registers() }
 }
 
-impl Registers<3> for StoreGlobalBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { StoreGlobalBaselineDescriptor::registers() }
-}
+rt::forward!(StoreGlobalBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl DefineKeyedOwnDescriptor {
     #[inline]
@@ -24545,20 +19342,14 @@ impl DefineKeyedOwnDescriptor {
     }
 }
 
-impl Registers<5> for DefineKeyedOwnDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { DefineKeyedOwnDescriptor::registers() }
-}
+rt::forward!(DefineKeyedOwnDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl DefineKeyedOwnBaselineDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 5> { DefineKeyedOwnDescriptor::registers() }
 }
 
-impl Registers<5> for DefineKeyedOwnBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { DefineKeyedOwnBaselineDescriptor::registers() }
-}
+rt::forward!(DefineKeyedOwnBaselineDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl LoadWithReceiverBaselineDescriptor {
     #[inline]
@@ -24572,10 +19363,7 @@ impl LoadWithReceiverBaselineDescriptor {
     }
 }
 
-impl Registers<4> for LoadWithReceiverBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { LoadWithReceiverBaselineDescriptor::registers() }
-}
+rt::forward!(LoadWithReceiverBaselineDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl BaselineOutOfLinePrologueDescriptor {
     #[inline]
@@ -24591,10 +19379,7 @@ impl BaselineOutOfLinePrologueDescriptor {
     }
 }
 
-impl Registers<6> for BaselineOutOfLinePrologueDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 6> { BaselineOutOfLinePrologueDescriptor::registers() }
-}
+rt::forward!(BaselineOutOfLinePrologueDescriptor as Registers<6>: registers() -> array<Register, 6> = Self::registers);
 
 impl BaselineLeaveFrameDescriptor {
     #[inline]
@@ -24603,20 +19388,14 @@ impl BaselineLeaveFrameDescriptor {
     }
 }
 
-impl Registers<2> for BaselineLeaveFrameDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { BaselineLeaveFrameDescriptor::registers() }
-}
+rt::forward!(BaselineLeaveFrameDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl OnStackReplacementDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 5> { CallInterfaceDescriptor::default_register_array() }
 }
 
-impl Registers<5> for OnStackReplacementDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { OnStackReplacementDescriptor::registers() }
-}
+rt::forward!(OnStackReplacementDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
     #[inline]
@@ -24629,27 +19408,20 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
     }
 }
 
-impl Registers<3> for MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::registers() }
-}
+rt::forward!(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl OnStackReplacementDescriptor {
     #[inline]
     pub unsafe fn maybe_target_code_register() -> Register {
         // Picking the first register on purpose because it's convenient that this
         // register is the same as the platform's return-value register.
-        *array::<Register, 5>::index(&mut Self::registers(), 0)
+        *array::<Register, 5>::index_mut(&mut Self::registers(), 0)
     }
 
     #[inline]
     pub unsafe fn expected_parameter_count_register() -> Register {
-        *array::<Register, 5>::index(&mut Self::registers(), 1)
+        *array::<Register, 5>::index_mut(&mut Self::registers(), 1)
     }
-}
-
-pub trait Registers_6: Sized {
-    unsafe fn registers() -> EmptyRegisterArray;
 }
 
 impl VoidDescriptor {
@@ -24657,30 +19429,21 @@ impl VoidDescriptor {
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for VoidDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { VoidDescriptor::registers() }
-}
+rt::forward!(VoidDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl JSEntryDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for JSEntryDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { JSEntryDescriptor::registers() }
-}
+rt::forward!(JSEntryDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl AllocateDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg(ALLOCATE_SIZE_REGISTER) }
 }
 
-impl Registers<1> for AllocateDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { AllocateDescriptor::registers() }
-}
+rt::forward!(AllocateDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl CEntryForCPPBuiltinDescriptor {
     #[inline]
@@ -24689,10 +19452,7 @@ impl CEntryForCPPBuiltinDescriptor {
     }
 }
 
-impl Registers<2> for CEntryForCPPBuiltinDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CEntryForCPPBuiltinDescriptor::registers() }
-}
+rt::forward!(CEntryForCPPBuiltinDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl InterpreterCEntry1Descriptor {
     #[inline]
@@ -24705,10 +19465,7 @@ impl InterpreterCEntry1Descriptor {
     }
 }
 
-impl Registers<3> for InterpreterCEntry1Descriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { InterpreterCEntry1Descriptor::registers() }
-}
+rt::forward!(InterpreterCEntry1Descriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl InterpreterCEntry2Descriptor {
     #[inline]
@@ -24721,10 +19478,7 @@ impl InterpreterCEntry2Descriptor {
     }
 }
 
-impl Registers<3> for InterpreterCEntry2Descriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { InterpreterCEntry2Descriptor::registers() }
-}
+rt::forward!(InterpreterCEntry2Descriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl FastNewObjectDescriptor {
     #[inline]
@@ -24733,10 +19487,7 @@ impl FastNewObjectDescriptor {
     }
 }
 
-impl Registers<2> for FastNewObjectDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { FastNewObjectDescriptor::registers() }
-}
+rt::forward!(FastNewObjectDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl LoadNoFeedbackDescriptor {
     #[inline]
@@ -24749,10 +19500,7 @@ impl LoadNoFeedbackDescriptor {
     }
 }
 
-impl Registers<3> for LoadNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { LoadNoFeedbackDescriptor::registers() }
-}
+rt::forward!(LoadNoFeedbackDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl LoadGlobalNoFeedbackDescriptor {
     #[inline]
@@ -24761,10 +19509,7 @@ impl LoadGlobalNoFeedbackDescriptor {
     }
 }
 
-impl Registers<2> for LoadGlobalNoFeedbackDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { LoadGlobalNoFeedbackDescriptor::registers() }
-}
+rt::forward!(LoadGlobalNoFeedbackDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl LoadGlobalWithVectorDescriptor {
     #[inline]
@@ -24777,10 +19522,7 @@ impl LoadGlobalWithVectorDescriptor {
     }
 }
 
-impl Registers<3> for LoadGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { LoadGlobalWithVectorDescriptor::registers() }
-}
+rt::forward!(LoadGlobalWithVectorDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl LoadWithReceiverAndVectorDescriptor {
     #[inline]
@@ -24795,10 +19537,7 @@ impl LoadWithReceiverAndVectorDescriptor {
     }
 }
 
-impl Registers<5> for LoadWithReceiverAndVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { LoadWithReceiverAndVectorDescriptor::registers() }
-}
+rt::forward!(LoadWithReceiverAndVectorDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl StoreGlobalWithVectorDescriptor {
     #[inline]
@@ -24812,10 +19551,7 @@ impl StoreGlobalWithVectorDescriptor {
     }
 }
 
-impl Registers<4> for StoreGlobalWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { StoreGlobalWithVectorDescriptor::registers() }
-}
+rt::forward!(StoreGlobalWithVectorDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl StoreTransitionDescriptor {
     #[inline]
@@ -24831,20 +19567,14 @@ impl StoreTransitionDescriptor {
     }
 }
 
-impl Registers<6> for StoreTransitionDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 6> { StoreTransitionDescriptor::registers() }
-}
+rt::forward!(StoreTransitionDescriptor as Registers<6>: registers() -> array<Register, 6> = Self::registers);
 
 impl TypeConversionDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg(Self::argument_register()) }
 }
 
-impl Registers<1> for TypeConversionDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { TypeConversionDescriptor::registers() }
-}
+rt::forward!(TypeConversionDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl TypeConversionNoContextDescriptor {
     #[inline]
@@ -24853,104 +19583,70 @@ impl TypeConversionNoContextDescriptor {
     }
 }
 
-impl Registers<1> for TypeConversionNoContextDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { TypeConversionNoContextDescriptor::registers() }
-}
+rt::forward!(TypeConversionNoContextDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl SingleParameterOnStackDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for SingleParameterOnStackDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { SingleParameterOnStackDescriptor::registers() }
-}
+rt::forward!(SingleParameterOnStackDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl AsyncFunctionStackParameterDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for AsyncFunctionStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { AsyncFunctionStackParameterDescriptor::registers() }
-}
+rt::forward!(AsyncFunctionStackParameterDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl GetIteratorStackParameterDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for GetIteratorStackParameterDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { GetIteratorStackParameterDescriptor::registers() }
-}
+rt::forward!(GetIteratorStackParameterDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray {
-        ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::registers()
-    }
-}
+rt::forward!(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray {
-        ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::registers()
-    }
-}
+rt::forward!(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ForOfNextResultDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ForOfNextResultDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { ForOfNextResultDeoptContinuationDescriptor::registers() }
-}
+rt::forward!(ForOfNextResultDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::registers() }
-}
+rt::forward!(ForOfNextLoadDoneLazyDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ForOfNextLoadValueLazyDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { ForOfNextLoadValueLazyDeoptContinuationDescriptor::registers() }
-}
+rt::forward!(ForOfNextLoadValueLazyDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ForOfNextLoadValueEagerDeoptContinuationDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { ForOfNextLoadValueEagerDeoptContinuationDescriptor::registers() }
-}
+rt::forward!(ForOfNextLoadValueEagerDeoptContinuationDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl LoadWithVectorDescriptor {
     #[inline]
@@ -24964,10 +19660,7 @@ impl LoadWithVectorDescriptor {
     }
 }
 
-impl Registers<4> for LoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { LoadWithVectorDescriptor::registers() }
-}
+rt::forward!(LoadWithVectorDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl KeyedLoadBaselineDescriptor {
     #[inline]
@@ -24980,10 +19673,7 @@ impl KeyedLoadBaselineDescriptor {
     }
 }
 
-impl Registers<3> for KeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { KeyedLoadBaselineDescriptor::registers() }
-}
+rt::forward!(KeyedLoadBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl EnumeratedKeyedLoadBaselineDescriptor {
     #[inline]
@@ -24998,10 +19688,7 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
     }
 }
 
-impl Registers<5> for EnumeratedKeyedLoadBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { EnumeratedKeyedLoadBaselineDescriptor::registers() }
-}
+rt::forward!(EnumeratedKeyedLoadBaselineDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl EnumeratedKeyedLoadDescriptor {
     #[inline]
@@ -25017,20 +19704,14 @@ impl EnumeratedKeyedLoadDescriptor {
     }
 }
 
-impl Registers<6> for EnumeratedKeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 6> { EnumeratedKeyedLoadDescriptor::registers() }
-}
+rt::forward!(EnumeratedKeyedLoadDescriptor as Registers<6>: registers() -> array<Register, 6> = Self::registers);
 
 impl KeyedLoadDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 3> { KeyedLoadBaselineDescriptor::registers() }
 }
 
-impl Registers<3> for KeyedLoadDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { KeyedLoadDescriptor::registers() }
-}
+rt::forward!(KeyedLoadDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl KeyedLoadWithVectorDescriptor {
     #[inline]
@@ -25044,10 +19725,7 @@ impl KeyedLoadWithVectorDescriptor {
     }
 }
 
-impl Registers<4> for KeyedLoadWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { KeyedLoadWithVectorDescriptor::registers() }
-}
+rt::forward!(KeyedLoadWithVectorDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl KeyedHasICBaselineDescriptor {
     #[inline]
@@ -25060,10 +19738,7 @@ impl KeyedHasICBaselineDescriptor {
     }
 }
 
-impl Registers<3> for KeyedHasICBaselineDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { KeyedHasICBaselineDescriptor::registers() }
-}
+rt::forward!(KeyedHasICBaselineDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl KeyedHasICWithVectorDescriptor {
     #[inline]
@@ -25077,10 +19752,7 @@ impl KeyedHasICWithVectorDescriptor {
     }
 }
 
-impl Registers<4> for KeyedHasICWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { KeyedHasICWithVectorDescriptor::registers() }
-}
+rt::forward!(KeyedHasICWithVectorDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl StoreWithVectorDescriptor {
     #[inline]
@@ -25095,10 +19767,7 @@ impl StoreWithVectorDescriptor {
     }
 }
 
-impl Registers<5> for StoreWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { StoreWithVectorDescriptor::registers() }
-}
+rt::forward!(StoreWithVectorDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl DefineKeyedOwnWithVectorDescriptor {
     #[inline]
@@ -25113,10 +19782,7 @@ impl DefineKeyedOwnWithVectorDescriptor {
     }
 }
 
-impl Registers<5> for DefineKeyedOwnWithVectorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 5> { DefineKeyedOwnWithVectorDescriptor::registers() }
-}
+rt::forward!(DefineKeyedOwnWithVectorDescriptor as Registers<5>: registers() -> array<Register, 5> = Self::registers);
 
 impl CallApiCallbackOptimizedDescriptor {
     #[inline]
@@ -25129,10 +19795,7 @@ impl CallApiCallbackOptimizedDescriptor {
     }
 }
 
-impl Registers<3> for CallApiCallbackOptimizedDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CallApiCallbackOptimizedDescriptor::registers() }
-}
+rt::forward!(CallApiCallbackOptimizedDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallApiCallbackGenericDescriptor {
     #[inline]
@@ -25145,10 +19808,7 @@ impl CallApiCallbackGenericDescriptor {
     }
 }
 
-impl Registers<3> for CallApiCallbackGenericDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { CallApiCallbackGenericDescriptor::registers() }
-}
+rt::forward!(CallApiCallbackGenericDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl CallApiGetterDescriptor {
     #[inline]
@@ -25157,10 +19817,7 @@ impl CallApiGetterDescriptor {
     }
 }
 
-impl Registers<2> for CallApiGetterDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CallApiGetterDescriptor::registers() }
-}
+rt::forward!(CallApiGetterDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CallApiSetterDescriptor {
     #[inline]
@@ -25169,10 +19826,7 @@ impl CallApiSetterDescriptor {
     }
 }
 
-impl Registers<2> for CallApiSetterDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { CallApiSetterDescriptor::registers() }
-}
+rt::forward!(CallApiSetterDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl CallApiSetterDescriptor {
     #[inline]
@@ -25187,20 +19841,14 @@ impl ContextOnlyDescriptor {
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for ContextOnlyDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { ContextOnlyDescriptor::registers() }
-}
+rt::forward!(ContextOnlyDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl NoContextDescriptor {
     #[inline]
     pub unsafe fn registers() -> EmptyRegisterArray { register_array() }
 }
 
-impl Registers_6 for NoContextDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> EmptyRegisterArray { NoContextDescriptor::registers() }
-}
+rt::forward!(NoContextDescriptor as Registers_6: registers() -> EmptyRegisterArray = Self::registers);
 
 impl GrowArrayElementsDescriptor {
     #[inline]
@@ -25209,10 +19857,7 @@ impl GrowArrayElementsDescriptor {
     }
 }
 
-impl Registers<2> for GrowArrayElementsDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { GrowArrayElementsDescriptor::registers() }
-}
+rt::forward!(GrowArrayElementsDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl ArrayNArgumentsConstructorDescriptor {
     #[inline]
@@ -25228,10 +19873,7 @@ impl ArrayNArgumentsConstructorDescriptor {
     }
 }
 
-impl Registers<3> for ArrayNArgumentsConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { ArrayNArgumentsConstructorDescriptor::registers() }
-}
+rt::forward!(ArrayNArgumentsConstructorDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl ArrayNoArgumentConstructorDescriptor {
     #[inline]
@@ -25242,10 +19884,7 @@ impl ArrayNoArgumentConstructorDescriptor {
     }
 }
 
-impl Registers<3> for ArrayNoArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { ArrayNoArgumentConstructorDescriptor::registers() }
-}
+rt::forward!(ArrayNoArgumentConstructorDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl ArraySingleArgumentConstructorDescriptor {
     #[inline]
@@ -25256,10 +19895,7 @@ impl ArraySingleArgumentConstructorDescriptor {
     }
 }
 
-impl Registers<3> for ArraySingleArgumentConstructorDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { ArraySingleArgumentConstructorDescriptor::registers() }
-}
+rt::forward!(ArraySingleArgumentConstructorDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl RunMicrotasksDescriptor {
     #[cfg(feature = "builtins")]
@@ -25272,23 +19908,21 @@ impl RunMicrotasksDescriptor {
 impl WasmJSToWasmWrapperDescriptor {
     #[cfg(feature = "builtins")]
     #[inline]
-    pub unsafe fn wrapper_buffer_register() -> Register { *get_move::<1, 0>(&mut Self::registers()) }
+    pub unsafe fn wrapper_buffer_register() -> Register { *get::<1, 0>(&mut Self::registers()) }
 }
 
 impl WasmHandleStackOverflowDescriptor {
     #[inline]
     pub unsafe fn frame_base_register() -> Register {
-        *get_move::<5, 0>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
+        *get::<5, 0>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
     }
 
     #[inline]
-    pub unsafe fn gap_register() -> Register {
-        *get_move::<5, 1>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
-    }
+    pub unsafe fn gap_register() -> Register { *get::<5, 1>(&mut StaticCallInterfaceDescriptor::<Self>::registers()) }
 
     #[inline]
     pub unsafe fn parameter_slots_size_register() -> Register {
-        *get_move::<5, 2>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
+        *get::<5, 2>(&mut StaticCallInterfaceDescriptor::<Self>::registers())
     }
 }
 
@@ -25297,10 +19931,7 @@ impl WasmToJSWrapperDescriptor {
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg((*GP_PARAM_REGISTERS.p())[0]) }
 }
 
-impl Registers<1> for WasmToJSWrapperDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { WasmToJSWrapperDescriptor::registers() }
-}
+rt::forward!(WasmToJSWrapperDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl WasmFXResumeDescriptor {
     #[inline]
@@ -25309,10 +19940,7 @@ impl WasmFXResumeDescriptor {
     }
 }
 
-impl Registers<2> for WasmFXResumeDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { WasmFXResumeDescriptor::registers() }
-}
+rt::forward!(WasmFXResumeDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl WasmFXResumeThrowDescriptor {
     #[inline]
@@ -25326,10 +19954,7 @@ impl WasmFXResumeThrowDescriptor {
     }
 }
 
-impl Registers<4> for WasmFXResumeThrowDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { WasmFXResumeThrowDescriptor::registers() }
-}
+rt::forward!(WasmFXResumeThrowDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl WasmFXResumeThrowRefDescriptor {
     #[inline]
@@ -25338,10 +19963,7 @@ impl WasmFXResumeThrowRefDescriptor {
     }
 }
 
-impl Registers<2> for WasmFXResumeThrowRefDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 2> { WasmFXResumeThrowRefDescriptor::registers() }
-}
+rt::forward!(WasmFXResumeThrowRefDescriptor as Registers<2>: registers() -> array<Register, 2> = Self::registers);
 
 impl WasmFXSuspendDescriptor {
     #[inline]
@@ -25355,10 +19977,7 @@ impl WasmFXSuspendDescriptor {
     }
 }
 
-impl Registers<3> for WasmFXSuspendDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 3> { WasmFXSuspendDescriptor::registers() }
-}
+rt::forward!(WasmFXSuspendDescriptor as Registers<3>: registers() -> array<Register, 3> = Self::registers);
 
 impl WasmFXSwitchDescriptor {
     #[inline]
@@ -25372,20 +19991,14 @@ impl WasmFXSwitchDescriptor {
     }
 }
 
-impl Registers<4> for WasmFXSwitchDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 4> { WasmFXSwitchDescriptor::registers() }
-}
+rt::forward!(WasmFXSwitchDescriptor as Registers<4>: registers() -> array<Register, 4> = Self::registers);
 
 impl WasmFXReturnDescriptor {
     #[inline]
     pub unsafe fn registers() -> array<Register, 1> { register_array_with_first_reg((*GP_PARAM_REGISTERS.p())[0]) }
 }
 
-impl Registers<1> for WasmFXReturnDescriptor {
-    #[inline(always)]
-    unsafe fn registers() -> array<Register, 1> { WasmFXReturnDescriptor::registers() }
-}
+rt::forward!(WasmFXReturnDescriptor as Registers<1>: registers() -> array<Register, 1> = Self::registers);
 
 impl CallInterfaceDescriptorData {
     /// The passed registers are owned by the caller, and their lifetime is
@@ -25439,12 +20052,12 @@ impl CallInterfaceDescriptorData {
             }
         }
         bitand_4::<CallInterfaceDescriptorDataFlag, u32>((*this).flags, CallInterfaceDescriptorDataFlag::NoStackScan)
-            .not_3();
+            .not();
     }
 
     pub unsafe fn reset(this: *mut Self) {
         if !(*this).machine_types.is_null() {
-            rt::operator_delete((*this).machine_types as *mut rt::c_void);
+            rt::operator_delete_array((*this).machine_types as *mut rt::c_void);
         }
         (*this).machine_types = std::ptr::null_mut::<MachineType>();
         (*this).register_params = std::ptr::null::<Register>();
@@ -34715,13 +29328,13 @@ pub static CALL_DESCRIPTOR_DATA: rt::Global<[CallInterfaceDescriptorData; descri
 
 impl CallDescriptors {
     pub unsafe fn initialize_once_per_process() {
-        StaticCallInterfaceDescriptor::<AbortDescriptor>::initialize_call_interface_descriptor_data::<
+        StaticCallInterfaceDescriptor::<AbortDescriptor>::initialize_call_interface_descriptor_data_5::<
             { AbortDescriptor::NO_CONTEXT },
             { AbortDescriptor::ENTRYPOINT_TAG },
             { AbortDescriptor::SANDBOXING_MODE as u8 },
             { AbortDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut AbortDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[0]);
+        >(&mut AbortDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Abort as usize]);
         StaticCallInterfaceDescriptor::<AddStringConstantInternalizeWithVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34733,7 +29346,8 @@ impl CallDescriptors {
             { MAX_REGISTER_PARAMS },
             AddStringConstantInternalizeWithVectorDescriptor,
         >(
-            &mut AddStringConstantInternalizeWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[1]
+            &mut AddStringConstantInternalizeWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::AddStringConstantInternalizeWithVector as usize],
         );
         StaticCallInterfaceDescriptor::<AddStringConstantInternalizeTrampolineDescriptor>::initialize::<
             { NO_CONTEXT },
@@ -34746,16 +29360,19 @@ impl CallDescriptors {
             { MAX_REGISTER_PARAMS },
             AddStringConstantInternalizeTrampolineDescriptor,
         >(
-            &mut AddStringConstantInternalizeTrampolineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[2]
+            &mut AddStringConstantInternalizeTrampolineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::AddStringConstantInternalizeTrampoline as usize],
         );
-        StaticCallInterfaceDescriptor::<AllocateDescriptor>::initialize_call_interface_descriptor_data::<
+        StaticCallInterfaceDescriptor::<AllocateDescriptor>::initialize_call_interface_descriptor_data_5::<
             { AllocateDescriptor::NO_CONTEXT },
             { AllocateDescriptor::ENTRYPOINT_TAG },
             { AllocateDescriptor::SANDBOXING_MODE as u8 },
             { AllocateDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut AllocateDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[3]);
-        StaticCallInterfaceDescriptor::<CallApiCallbackGenericDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut AllocateDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Allocate as usize]
+        );
+        StaticCallInterfaceDescriptor::<CallApiCallbackGenericDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { CallApiCallbackGenericDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34764,9 +29381,24 @@ impl CallDescriptors {
             { CallApiCallbackGenericDescriptor::RETURN_COUNT },
             { CallApiCallbackGenericDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut CallApiCallbackGenericDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[4]);
-        StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { CallApiCallbackOptimizedDescriptor::ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CallApiCallbackOptimizedDescriptor::ENTRYPOINT_TAG }, { CallApiCallbackOptimizedDescriptor::SANDBOXING_MODE as u8 }, { CallApiCallbackOptimizedDescriptor::RETURN_COUNT }, { CallApiCallbackOptimizedDescriptor::STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CallApiCallbackOptimizedDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[5]);
-        StaticCallInterfaceDescriptor::<CallApiGetterDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CallApiCallbackGenericDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallApiCallbackGeneric as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallApiCallbackOptimizedDescriptor>::initialize_call_interface_descriptor_data::<
+            { NO_CONTEXT },
+            { CallApiCallbackOptimizedDescriptor::ALLOW_VAR_ARGS },
+            { NO_STACK_SCAN },
+            { CallApiCallbackOptimizedDescriptor::ENTRYPOINT_TAG },
+            { CallApiCallbackOptimizedDescriptor::SANDBOXING_MODE as u8 },
+            { CallApiCallbackOptimizedDescriptor::RETURN_COUNT },
+            { CallApiCallbackOptimizedDescriptor::STACK_ARGUMENT_ORDER as i32 },
+            { MAX_REGISTER_PARAMS },
+        >(
+            &mut CallApiCallbackOptimizedDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallApiCallbackOptimized as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallApiGetterDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34776,8 +29408,11 @@ impl CallDescriptors {
             { CallApiGetterDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CallApiGetterDescriptor,
-        >(&mut CallApiGetterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[6]);
-        StaticCallInterfaceDescriptor::<CallApiSetterDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CallApiGetterDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallApiGetter as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallApiSetterDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34787,8 +29422,11 @@ impl CallDescriptors {
             { CallApiSetterDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CallApiSetterDescriptor,
-        >(&mut CallApiSetterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[7]);
-        StaticCallInterfaceDescriptor::<ArrayConstructorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut CallApiSetterDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallApiSetter as usize],
+        );
+        StaticCallInterfaceDescriptor::<ArrayConstructorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ArrayConstructorDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34798,12 +29436,15 @@ impl CallDescriptors {
             { ArrayConstructorDescriptor::STACK_ARGUMENT_ORDER as i32 },
             StaticJSCallInterfaceDescriptor<ArrayConstructorDescriptor>,
             { MAX_REGISTER_PARAMS },
-        >(&mut ArrayConstructorDescriptor::new().base.base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[8]);
-        StaticCallInterfaceDescriptor::<ArrayNArgumentsConstructorDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArrayNArgumentsConstructorDescriptor::ENTRYPOINT_TAG }, { ArrayNArgumentsConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArrayNArgumentsConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArrayNArgumentsConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[9]);
-        StaticCallInterfaceDescriptor::<ArrayNoArgumentConstructorDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArrayNoArgumentConstructorDescriptor::ENTRYPOINT_TAG }, { ArrayNoArgumentConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArrayNoArgumentConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArrayNoArgumentConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[10]);
-        StaticCallInterfaceDescriptor::<ArraySingleArgumentConstructorDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArraySingleArgumentConstructorDescriptor::ENTRYPOINT_TAG }, { ArraySingleArgumentConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArraySingleArgumentConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArraySingleArgumentConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[11]);
-        StaticCallInterfaceDescriptor::<AsyncFunctionStackParameterDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { AsyncFunctionStackParameterDescriptor::ENTRYPOINT_TAG }, { AsyncFunctionStackParameterDescriptor::SANDBOXING_MODE as u8 }, { AsyncFunctionStackParameterDescriptor::RETURN_COUNT }>(&mut AsyncFunctionStackParameterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[12]);
-        StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut ArrayConstructorDescriptor::new().base.base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ArrayConstructor as usize],
+        );
+        StaticCallInterfaceDescriptor::<ArrayNArgumentsConstructorDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArrayNArgumentsConstructorDescriptor::ENTRYPOINT_TAG }, { ArrayNArgumentsConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArrayNArgumentsConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArrayNArgumentsConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ArrayNArgumentsConstructor as usize]);
+        StaticCallInterfaceDescriptor::<ArrayNoArgumentConstructorDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArrayNoArgumentConstructorDescriptor::ENTRYPOINT_TAG }, { ArrayNoArgumentConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArrayNoArgumentConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArrayNoArgumentConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ArrayNoArgumentConstructor as usize]);
+        StaticCallInterfaceDescriptor::<ArraySingleArgumentConstructorDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { ArraySingleArgumentConstructorDescriptor::ENTRYPOINT_TAG }, { ArraySingleArgumentConstructorDescriptor::SANDBOXING_MODE as u8 }, { ArraySingleArgumentConstructorDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut ArraySingleArgumentConstructorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ArraySingleArgumentConstructor as usize]);
+        StaticCallInterfaceDescriptor::<AsyncFunctionStackParameterDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { AsyncFunctionStackParameterDescriptor::ENTRYPOINT_TAG }, { AsyncFunctionStackParameterDescriptor::SANDBOXING_MODE as u8 }, { AsyncFunctionStackParameterDescriptor::RETURN_COUNT }>(&mut AsyncFunctionStackParameterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::AsyncFunctionStackParameter as usize]);
+        StaticCallInterfaceDescriptor::<BaselineLeaveFrameDescriptor>::initialize_call_interface_descriptor_data_2::<
             { BaselineLeaveFrameDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34813,8 +29454,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             BaselineLeaveFrameDescriptor,
-        >(&mut BaselineLeaveFrameDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[13]);
-        StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::initialize_call_interface_descriptor_data_6::<{ RESTRICT_ALLOCATABLE_REGISTERS }, { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT }, { CALLEE_SAVE_REGISTERS }, { BaselineOutOfLinePrologueDescriptor::ENTRYPOINT_TAG }, { BaselineOutOfLinePrologueDescriptor::SANDBOXING_MODE as u8 }, { BaselineOutOfLinePrologueDescriptor::RETURN_COUNT }, { BaselineOutOfLinePrologueDescriptor::MAX_REGISTER_PARAMS }>(&mut BaselineOutOfLinePrologueDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[14]);
+        >(
+            &mut BaselineLeaveFrameDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BaselineLeaveFrame as usize],
+        );
+        StaticCallInterfaceDescriptor::<BaselineOutOfLinePrologueDescriptor>::initialize_call_interface_descriptor_data_6::<{ RESTRICT_ALLOCATABLE_REGISTERS }, { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT }, { CALLEE_SAVE_REGISTERS }, { BaselineOutOfLinePrologueDescriptor::ENTRYPOINT_TAG }, { BaselineOutOfLinePrologueDescriptor::SANDBOXING_MODE as u8 }, { BaselineOutOfLinePrologueDescriptor::RETURN_COUNT }, { BaselineOutOfLinePrologueDescriptor::MAX_REGISTER_PARAMS }>(&mut BaselineOutOfLinePrologueDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BaselineOutOfLinePrologue as usize]);
         StaticCallInterfaceDescriptor::<BigIntToI32PairDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34825,7 +29469,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<BigIntToI32PairDescriptor>,
             { MAX_REGISTER_PARAMS },
             BigIntToI32PairDescriptor,
-        >(&mut BigIntToI32PairDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[15]);
+        >(
+            &mut BigIntToI32PairDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BigIntToI32Pair as usize],
+        );
         StaticCallInterfaceDescriptor::<BigIntToI64Descriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34836,8 +29483,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<BigIntToI64Descriptor>,
             { MAX_REGISTER_PARAMS },
             BigIntToI64Descriptor,
-        >(&mut BigIntToI64Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[16]);
-        StaticCallInterfaceDescriptor::<BinaryOpDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut BigIntToI64Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BigIntToI64 as usize],
+        );
+        StaticCallInterfaceDescriptor::<BinaryOpDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34847,8 +29497,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             StaticCallInterfaceDescriptor<BinaryOpDescriptor>,
-        >(&mut BinaryOpDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[17]);
-        StaticCallInterfaceDescriptor::<BinaryOpBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut BinaryOpDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOp as usize]
+        );
+        StaticCallInterfaceDescriptor::<BinaryOpBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { BinaryOpBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34857,7 +29509,10 @@ impl CallDescriptors {
             { BinaryOpBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut BinaryOpBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[18]);
+        >(
+            &mut BinaryOpBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOp_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<BinaryOpWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34868,7 +29523,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<BinaryOpWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             BinaryOpWithFeedbackDescriptor,
-        >(&mut BinaryOpWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[19]);
+        >(
+            &mut BinaryOpWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOp_WithFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34879,9 +29537,12 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<BinaryOpWithEmbeddedFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             BinaryOpWithEmbeddedFeedbackDescriptor,
-        >(&mut BinaryOpWithEmbeddedFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[20]);
-        StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackOffsetDescriptor>::initialize_call_interface_descriptor_data_3::<{ BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::ENTRYPOINT_TAG }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::SANDBOXING_MODE as u8 }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut BinaryOpWithEmbeddedFeedbackOffsetDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[21]);
-        StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut BinaryOpWithEmbeddedFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOp_WithEmbeddedFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<BinaryOpWithEmbeddedFeedbackOffsetDescriptor>::initialize_call_interface_descriptor_data::<{ BinaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::ENTRYPOINT_TAG }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::SANDBOXING_MODE as u8 }, { BinaryOpWithEmbeddedFeedbackOffsetDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut BinaryOpWithEmbeddedFeedbackOffsetDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOp_WithEmbeddedFeedbackOffset as usize]);
+        StaticCallInterfaceDescriptor::<CallForwardVarargsDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { CallForwardVarargsDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34890,8 +29551,11 @@ impl CallDescriptors {
             { CallForwardVarargsDescriptor::RETURN_COUNT },
             { CallForwardVarargsDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut CallForwardVarargsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[22]);
-        StaticCallInterfaceDescriptor::<CallFunctionTemplateDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CallForwardVarargsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallForwardVarargs as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallFunctionTemplateDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { CallFunctionTemplateDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34901,9 +29565,12 @@ impl CallDescriptors {
             { CallFunctionTemplateDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CallFunctionTemplateDescriptor,
-        >(&mut CallFunctionTemplateDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[23]);
-        StaticCallInterfaceDescriptor::<CallFunctionTemplateGenericDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { CallFunctionTemplateGenericDescriptor::ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CallFunctionTemplateGenericDescriptor::ENTRYPOINT_TAG }, { CallFunctionTemplateGenericDescriptor::SANDBOXING_MODE as u8 }, { CallFunctionTemplateGenericDescriptor::RETURN_COUNT }, { CallFunctionTemplateGenericDescriptor::STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CallFunctionTemplateGenericDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[24]);
-        StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CallFunctionTemplateDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallFunctionTemplate as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallFunctionTemplateGenericDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { CallFunctionTemplateGenericDescriptor::ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CallFunctionTemplateGenericDescriptor::ENTRYPOINT_TAG }, { CallFunctionTemplateGenericDescriptor::SANDBOXING_MODE as u8 }, { CallFunctionTemplateGenericDescriptor::RETURN_COUNT }, { CallFunctionTemplateGenericDescriptor::STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CallFunctionTemplateGenericDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallFunctionTemplateGeneric as usize]);
+        StaticCallInterfaceDescriptor::<CallTrampolineDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { CallTrampolineDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34913,7 +29580,10 @@ impl CallDescriptors {
             { CallTrampolineDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CallTrampolineDescriptor,
-        >(&mut CallTrampolineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[25]);
+        >(
+            &mut CallTrampolineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallTrampoline as usize],
+        );
         StaticCallInterfaceDescriptor::<CallTrampolineBaselineDescriptor>::initialize::<
             { CallTrampolineBaselineDescriptor::NO_CONTEXT },
             { CallTrampolineBaselineDescriptor::ALLOW_VAR_ARGS },
@@ -34924,7 +29594,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallTrampolineBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallTrampolineBaselineDescriptor,
-        >(&mut CallTrampolineBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[26]);
+        >(
+            &mut CallTrampolineBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallTrampoline_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<CallTrampolineBaselineCompactDescriptor>::initialize::<
             { CallTrampolineBaselineCompactDescriptor::NO_CONTEXT },
             { CallTrampolineBaselineCompactDescriptor::ALLOW_VAR_ARGS },
@@ -34935,7 +29608,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallTrampolineBaselineCompactDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallTrampolineBaselineCompactDescriptor,
-        >(&mut CallTrampolineBaselineCompactDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[27]);
+        >(
+            &mut CallTrampolineBaselineCompactDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallTrampoline_Baseline_Compact as usize],
+        );
         StaticCallInterfaceDescriptor::<CallTrampolineWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { CallTrampolineWithFeedbackDescriptor::ALLOW_VAR_ARGS },
@@ -34946,8 +29622,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallTrampolineWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallTrampolineWithFeedbackDescriptor,
-        >(&mut CallTrampolineWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[28]);
-        StaticCallInterfaceDescriptor::<CallVarargsDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut CallTrampolineWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallTrampoline_WithFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallVarargsDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { CallVarargsDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34957,8 +29636,11 @@ impl CallDescriptors {
             { CallVarargsDescriptor::STACK_ARGUMENT_ORDER as i32 },
             CallVarargsDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut CallVarargsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[29]);
-        StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CallVarargsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallVarargs as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallWithArrayLikeDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34968,7 +29650,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CallWithArrayLikeDescriptor,
-        >(&mut CallWithArrayLikeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[30]);
+        >(
+            &mut CallWithArrayLikeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallWithArrayLike as usize],
+        );
         StaticCallInterfaceDescriptor::<CallWithArrayLikeWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -34979,8 +29664,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallWithArrayLikeWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallWithArrayLikeWithFeedbackDescriptor,
-        >(&mut CallWithArrayLikeWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[31]);
-        StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut CallWithArrayLikeWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallWithArrayLike_WithFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<CallWithSpreadDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { CallWithSpreadDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -34989,7 +29677,10 @@ impl CallDescriptors {
             { CallWithSpreadDescriptor::RETURN_COUNT },
             { CallWithSpreadDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut CallWithSpreadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[32]);
+        >(
+            &mut CallWithSpreadDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallWithSpread as usize],
+        );
         StaticCallInterfaceDescriptor::<CallWithSpreadBaselineDescriptor>::initialize::<
             { CallWithSpreadBaselineDescriptor::NO_CONTEXT },
             { CallWithSpreadBaselineDescriptor::ALLOW_VAR_ARGS },
@@ -35000,7 +29691,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallWithSpreadBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallWithSpreadBaselineDescriptor,
-        >(&mut CallWithSpreadBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[33]);
+        >(
+            &mut CallWithSpreadBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallWithSpread_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<CallWithSpreadWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { CallWithSpreadWithFeedbackDescriptor::ALLOW_VAR_ARGS },
@@ -35011,7 +29705,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CallWithSpreadWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             CallWithSpreadWithFeedbackDescriptor,
-        >(&mut CallWithSpreadWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[34]);
+        >(
+            &mut CallWithSpreadWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CallWithSpread_WithFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<CEntryDummyDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35022,8 +29719,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CEntryDummyDescriptor>,
             { MAX_REGISTER_PARAMS },
             CEntryDummyDescriptor,
-        >(&mut CEntryDummyDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[35]);
-        StaticCallInterfaceDescriptor::<CEntryForCPPBuiltinDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CEntryDummyDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CEntryDummy as usize],
+        );
+        StaticCallInterfaceDescriptor::<CEntryForCPPBuiltinDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35033,7 +29733,10 @@ impl CallDescriptors {
             { CEntryForCPPBuiltinDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             CEntryForCPPBuiltinDescriptor,
-        >(&mut CEntryForCPPBuiltinDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[36]);
+        >(
+            &mut CEntryForCPPBuiltinDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CEntryForCPPBuiltin as usize],
+        );
         StaticCallInterfaceDescriptor::<CloneObjectBaselineDescriptor>::initialize::<
             { CloneObjectBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35044,7 +29747,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CloneObjectBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             CloneObjectBaselineDescriptor,
-        >(&mut CloneObjectBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[37]);
+        >(
+            &mut CloneObjectBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CloneObjectBaseline as usize],
+        );
         StaticCallInterfaceDescriptor::<CloneObjectWithVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35055,8 +29761,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CloneObjectWithVectorDescriptor>,
             { MAX_REGISTER_PARAMS },
             CloneObjectWithVectorDescriptor,
-        >(&mut CloneObjectWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[38]);
-        StaticCallInterfaceDescriptor::<CompareDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CloneObjectWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CloneObjectWithVector as usize],
+        );
+        StaticCallInterfaceDescriptor::<CompareDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35066,8 +29775,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             StaticCallInterfaceDescriptor<CompareDescriptor>,
-        >(&mut CompareDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[39]);
-        StaticCallInterfaceDescriptor::<CompareNoContextDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut CompareDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Compare as usize]
+        );
+        StaticCallInterfaceDescriptor::<CompareNoContextDescriptor>::initialize_call_interface_descriptor_data_2::<
             { CompareNoContextDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35077,7 +29788,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             StaticCallInterfaceDescriptor<CompareNoContextDescriptor>,
-        >(&mut CompareNoContextDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[40]);
+        >(
+            &mut CompareNoContextDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CompareNoContext as usize],
+        );
         StaticCallInterfaceDescriptor::<StringEqualDescriptor>::initialize::<
             { StringEqualDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35088,8 +29802,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<StringEqualDescriptor>,
             { StringEqualDescriptor::MAX_REGISTER_PARAMS },
             StringEqualDescriptor,
-        >(&mut StringEqualDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[41]);
-        StaticCallInterfaceDescriptor::<CompareBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut StringEqualDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StringEqual as usize],
+        );
+        StaticCallInterfaceDescriptor::<CompareBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { CompareBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35098,8 +29815,11 @@ impl CallDescriptors {
             { CompareBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut CompareBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[42]);
-        StaticCallInterfaceDescriptor::<CompareAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut CompareBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Compare_Baseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<CompareAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data_3::<
             { CompareAndTryPatchCodeDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35109,8 +29829,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             CompareAndTryPatchCodeDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut CompareAndTryPatchCodeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[43]);
-        StaticCallInterfaceDescriptor::<BinaryOpAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut CompareAndTryPatchCodeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CompareAndTryPatchCode as usize],
+        );
+        StaticCallInterfaceDescriptor::<BinaryOpAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data_3::<
             { BinaryOpAndTryPatchCodeDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35120,8 +29843,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             BinaryOpAndTryPatchCodeDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut BinaryOpAndTryPatchCodeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[44]);
-        StaticCallInterfaceDescriptor::<UnaryOpAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut BinaryOpAndTryPatchCodeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::BinaryOpAndTryPatchCode as usize],
+        );
+        StaticCallInterfaceDescriptor::<UnaryOpAndTryPatchCodeDescriptor>::initialize_call_interface_descriptor_data::<
             { UnaryOpAndTryPatchCodeDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35130,7 +29856,10 @@ impl CallDescriptors {
             { UnaryOpAndTryPatchCodeDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut UnaryOpAndTryPatchCodeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[45]);
+        >(
+            &mut UnaryOpAndTryPatchCodeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::UnaryOpAndTryPatchCode as usize],
+        );
         StaticCallInterfaceDescriptor::<CompareWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35141,7 +29870,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CompareWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             CompareWithFeedbackDescriptor,
-        >(&mut CompareWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[46]);
+        >(
+            &mut CompareWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Compare_WithFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35152,9 +29884,12 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CompareWithEmbeddedFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             CompareWithEmbeddedFeedbackDescriptor,
-        >(&mut CompareWithEmbeddedFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[47]);
-        StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackOffsetDescriptor>::initialize_call_interface_descriptor_data_3::<{ CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CompareWithEmbeddedFeedbackOffsetDescriptor::ENTRYPOINT_TAG }, { CompareWithEmbeddedFeedbackOffsetDescriptor::SANDBOXING_MODE as u8 }, { CompareWithEmbeddedFeedbackOffsetDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CompareWithEmbeddedFeedbackOffsetDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[48]);
-        StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut CompareWithEmbeddedFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Compare_WithEmbeddedFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<CompareWithEmbeddedFeedbackOffsetDescriptor>::initialize_call_interface_descriptor_data::<{ CompareWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CompareWithEmbeddedFeedbackOffsetDescriptor::ENTRYPOINT_TAG }, { CompareWithEmbeddedFeedbackOffsetDescriptor::SANDBOXING_MODE as u8 }, { CompareWithEmbeddedFeedbackOffsetDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CompareWithEmbeddedFeedbackOffsetDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Compare_WithEmbeddedFeedbackOffset as usize]);
+        StaticCallInterfaceDescriptor::<ConstructBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
             { ConstructBaselineDescriptor::NO_CONTEXT },
             { ConstructBaselineDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35164,8 +29899,11 @@ impl CallDescriptors {
             { ConstructBaselineDescriptor::STACK_ARGUMENT_ORDER as i32 },
             StaticJSCallInterfaceDescriptor<ConstructBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructBaselineDescriptor::new().base.base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[49]);
-        StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut ConstructBaselineDescriptor::new().base.base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Construct_Baseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<ConstructForwardVarargsDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ConstructForwardVarargsDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35175,8 +29913,11 @@ impl CallDescriptors {
             { ConstructForwardVarargsDescriptor::STACK_ARGUMENT_ORDER as i32 },
             ConstructForwardVarargsDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructForwardVarargsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[50]);
-        StaticCallInterfaceDescriptor::<ConstructForwardAllArgsDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut ConstructForwardVarargsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructForwardVarargs as usize],
+        );
+        StaticCallInterfaceDescriptor::<ConstructForwardAllArgsDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35186,7 +29927,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             ConstructForwardAllArgsDescriptor,
-        >(&mut ConstructForwardAllArgsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[51]);
+        >(
+            &mut ConstructForwardAllArgsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructForwardAllArgs as usize],
+        );
         StaticCallInterfaceDescriptor::<ConstructForwardAllArgsBaselineDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35197,7 +29941,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<ConstructForwardAllArgsBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             ConstructForwardAllArgsBaselineDescriptor,
-        >(&mut ConstructForwardAllArgsBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[52]);
+        >(
+            &mut ConstructForwardAllArgsBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructForwardAllArgs_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<ConstructForwardAllArgsWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35209,9 +29956,10 @@ impl CallDescriptors {
             { MAX_REGISTER_PARAMS },
             ConstructForwardAllArgsWithFeedbackDescriptor,
         >(
-            &mut ConstructForwardAllArgsWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[53]
+            &mut ConstructForwardAllArgsWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructForwardAllArgs_WithFeedback as usize],
         );
-        StaticCallInterfaceDescriptor::<ConstructStubDescriptor>::initialize_call_interface_descriptor_data_3::<
+        StaticCallInterfaceDescriptor::<ConstructStubDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ConstructStubDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35220,7 +29968,10 @@ impl CallDescriptors {
             { ConstructStubDescriptor::RETURN_COUNT },
             { ConstructStubDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructStubDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[54]);
+        >(
+            &mut ConstructStubDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructStub as usize],
+        );
         StaticCallInterfaceDescriptor::<ConstructVarargsDescriptor>::initialize::<
             { NO_CONTEXT },
             { ConstructVarargsDescriptor::ALLOW_VAR_ARGS },
@@ -35231,8 +29982,11 @@ impl CallDescriptors {
             ConstructVarargsDescriptor,
             { MAX_REGISTER_PARAMS },
             ConstructVarargsDescriptor,
-        >(&mut ConstructVarargsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[55]);
-        StaticCallInterfaceDescriptor::<ConstructWithArrayLikeDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut ConstructVarargsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructVarargs as usize],
+        );
+        StaticCallInterfaceDescriptor::<ConstructWithArrayLikeDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35241,8 +29995,11 @@ impl CallDescriptors {
             { ConstructWithArrayLikeDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructWithArrayLikeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[56]);
-        StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut ConstructWithArrayLikeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructWithArrayLike as usize],
+        );
+        StaticCallInterfaceDescriptor::<ConstructWithFeedbackDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ConstructWithFeedbackDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35252,8 +30009,11 @@ impl CallDescriptors {
             { ConstructWithFeedbackDescriptor::STACK_ARGUMENT_ORDER as i32 },
             StaticJSCallInterfaceDescriptor<ConstructWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructWithFeedbackDescriptor::new().base.base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[57]);
-        StaticCallInterfaceDescriptor::<ConstructWithSpreadDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut ConstructWithFeedbackDescriptor::new().base.base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Construct_WithFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<ConstructWithSpreadDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ConstructWithSpreadDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35263,7 +30023,10 @@ impl CallDescriptors {
             { ConstructWithSpreadDescriptor::STACK_ARGUMENT_ORDER as i32 },
             ConstructWithSpreadDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut ConstructWithSpreadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[58]);
+        >(
+            &mut ConstructWithSpreadDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructWithSpread as usize],
+        );
         StaticCallInterfaceDescriptor::<ConstructWithSpreadBaselineDescriptor>::initialize::<
             { ConstructWithSpreadBaselineDescriptor::NO_CONTEXT },
             { ConstructWithSpreadBaselineDescriptor::ALLOW_VAR_ARGS },
@@ -35274,7 +30037,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<ConstructWithSpreadBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             ConstructWithSpreadBaselineDescriptor,
-        >(&mut ConstructWithSpreadBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[59]);
+        >(
+            &mut ConstructWithSpreadBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructWithSpread_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<ConstructWithSpreadWithFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ConstructWithSpreadWithFeedbackDescriptor::ALLOW_VAR_ARGS },
@@ -35285,16 +30051,22 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<ConstructWithSpreadWithFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             ConstructWithSpreadWithFeedbackDescriptor,
-        >(&mut ConstructWithSpreadWithFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[60]);
+        >(
+            &mut ConstructWithSpreadWithFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ConstructWithSpread_WithFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<ContextOnlyDescriptor>::initialize_call_interface_descriptor_data_4::<
             { NO_CONTEXT },
             { ContextOnlyDescriptor::ENTRYPOINT_TAG },
             { ContextOnlyDescriptor::SANDBOXING_MODE as u8 },
             { ContextOnlyDescriptor::RETURN_COUNT },
-        >(&mut ContextOnlyDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[61]);
-        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesDescriptor>::initialize_call_interface_descriptor_data_5::<{ NO_CONTEXT }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::ENTRYPOINT_TAG }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::SANDBOXING_MODE as u8 }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::RETURN_COUNT }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }, CopyDataPropertiesWithExcludedPropertiesDescriptor>(&mut CopyDataPropertiesWithExcludedPropertiesDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[62]);
-        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::ENTRYPOINT_TAG }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::SANDBOXING_MODE as u8 }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[63]);
-        StaticCallInterfaceDescriptor::<CppBuiltinAdaptorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut ContextOnlyDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ContextOnly as usize],
+        );
+        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesDescriptor>::initialize_call_interface_descriptor_data_2::<{ NO_CONTEXT }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::ENTRYPOINT_TAG }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::SANDBOXING_MODE as u8 }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::RETURN_COUNT }, { CopyDataPropertiesWithExcludedPropertiesDescriptor::STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }, CopyDataPropertiesWithExcludedPropertiesDescriptor>(&mut CopyDataPropertiesWithExcludedPropertiesDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CopyDataPropertiesWithExcludedProperties as usize]);
+        StaticCallInterfaceDescriptor::<CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::ENTRYPOINT_TAG }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::SANDBOXING_MODE as u8 }, { CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CopyDataPropertiesWithExcludedPropertiesOnStack as usize]);
+        StaticCallInterfaceDescriptor::<CppBuiltinAdaptorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { CppBuiltinAdaptorDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35304,7 +30076,10 @@ impl CallDescriptors {
             { CppBuiltinAdaptorDescriptor::STACK_ARGUMENT_ORDER as i32 },
             StaticJSCallInterfaceDescriptor<CppBuiltinAdaptorDescriptor>,
             { MAX_REGISTER_PARAMS },
-        >(&mut CppBuiltinAdaptorDescriptor::new().base.base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[64]);
+        >(
+            &mut CppBuiltinAdaptorDescriptor::new().base.base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CppBuiltinAdaptor as usize],
+        );
         StaticCallInterfaceDescriptor::<CreateFromSlowBoilerplateHelperDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35315,7 +30090,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CreateFromSlowBoilerplateHelperDescriptor>,
             { MAX_REGISTER_PARAMS },
             CreateFromSlowBoilerplateHelperDescriptor,
-        >(&mut CreateFromSlowBoilerplateHelperDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[65]);
+        >(
+            &mut CreateFromSlowBoilerplateHelperDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CreateFromSlowBoilerplateHelper as usize],
+        );
         StaticCallInterfaceDescriptor::<DefineKeyedOwnDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35326,7 +30104,10 @@ impl CallDescriptors {
             DefineKeyedOwnDescriptor,
             { MAX_REGISTER_PARAMS },
             DefineKeyedOwnDescriptor,
-        >(&mut DefineKeyedOwnDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[66]);
+        >(
+            &mut DefineKeyedOwnDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DefineKeyedOwn as usize],
+        );
         StaticCallInterfaceDescriptor::<DefineKeyedOwnBaselineDescriptor>::initialize::<
             { DefineKeyedOwnBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35337,7 +30118,10 @@ impl CallDescriptors {
             DefineKeyedOwnBaselineDescriptor,
             { MAX_REGISTER_PARAMS },
             DefineKeyedOwnBaselineDescriptor,
-        >(&mut DefineKeyedOwnBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[67]);
+        >(
+            &mut DefineKeyedOwnBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DefineKeyedOwnBaseline as usize],
+        );
         StaticCallInterfaceDescriptor::<DefineKeyedOwnWithVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35348,8 +30132,11 @@ impl CallDescriptors {
             DefineKeyedOwnWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
             DefineKeyedOwnWithVectorDescriptor,
-        >(&mut DefineKeyedOwnWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[68]);
-        StaticCallInterfaceDescriptor::<FastNewObjectDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut DefineKeyedOwnWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DefineKeyedOwnWithVector as usize],
+        );
+        StaticCallInterfaceDescriptor::<FastNewObjectDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35359,7 +30146,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             FastNewObjectDescriptor,
-        >(&mut FastNewObjectDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[69]);
+        >(
+            &mut FastNewObjectDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::FastNewObject as usize],
+        );
         StaticCallInterfaceDescriptor::<FindNonDefaultConstructorOrConstructDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35371,7 +30161,8 @@ impl CallDescriptors {
             { MAX_REGISTER_PARAMS },
             FindNonDefaultConstructorOrConstructDescriptor,
         >(
-            &mut FindNonDefaultConstructorOrConstructDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[70]
+            &mut FindNonDefaultConstructorOrConstructDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::FindNonDefaultConstructorOrConstruct as usize],
         );
         StaticCallInterfaceDescriptor::<ForInPrepareDescriptor>::initialize::<
             { NO_CONTEXT },
@@ -35383,12 +30174,15 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<ForInPrepareDescriptor>,
             { MAX_REGISTER_PARAMS },
             ForInPrepareDescriptor,
-        >(&mut ForInPrepareDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[71]);
-        StaticCallInterfaceDescriptor::<ForOfNextResultDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextResultDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextResultDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextResultDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextResultDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[72]);
-        StaticCallInterfaceDescriptor::<ForOfNextLoadDoneLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadDoneLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[73]);
-        StaticCallInterfaceDescriptor::<ForOfNextLoadValueEagerDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadValueEagerDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[74]);
-        StaticCallInterfaceDescriptor::<ForOfNextLoadValueLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadValueLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[75]);
-        StaticCallInterfaceDescriptor::<GetIteratorStackParameterDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { GetIteratorStackParameterDescriptor::ENTRYPOINT_TAG }, { GetIteratorStackParameterDescriptor::SANDBOXING_MODE as u8 }, { GetIteratorStackParameterDescriptor::RETURN_COUNT }>(&mut GetIteratorStackParameterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[76]);
+        >(
+            &mut ForInPrepareDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ForInPrepare as usize],
+        );
+        StaticCallInterfaceDescriptor::<ForOfNextResultDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextResultDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextResultDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextResultDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextResultDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ForOfNextResultDeoptContinuation as usize]);
+        StaticCallInterfaceDescriptor::<ForOfNextLoadDoneLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadDoneLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadDoneLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ForOfNextLoadDoneLazyDeoptContinuation as usize]);
+        StaticCallInterfaceDescriptor::<ForOfNextLoadValueEagerDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadValueEagerDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadValueEagerDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ForOfNextLoadValueEagerDeoptContinuation as usize]);
+        StaticCallInterfaceDescriptor::<ForOfNextLoadValueLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ForOfNextLoadValueLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ForOfNextLoadValueLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ForOfNextLoadValueLazyDeoptContinuation as usize]);
+        StaticCallInterfaceDescriptor::<GetIteratorStackParameterDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { GetIteratorStackParameterDescriptor::ENTRYPOINT_TAG }, { GetIteratorStackParameterDescriptor::SANDBOXING_MODE as u8 }, { GetIteratorStackParameterDescriptor::RETURN_COUNT }>(&mut GetIteratorStackParameterDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::GetIteratorStackParameter as usize]);
         StaticCallInterfaceDescriptor::<GetPropertyDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35399,8 +30193,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<GetPropertyDescriptor>,
             { GetPropertyDescriptor::MAX_REGISTER_PARAMS },
             StaticCallInterfaceDescriptor<GetPropertyDescriptor>,
-        >(&mut GetPropertyDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[77]);
-        StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut GetPropertyDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::GetProperty as usize],
+        );
+        StaticCallInterfaceDescriptor::<GrowArrayElementsDescriptor>::initialize_call_interface_descriptor_data_2::<
             { GrowArrayElementsDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35410,7 +30207,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             GrowArrayElementsDescriptor,
-        >(&mut GrowArrayElementsDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[78]);
+        >(
+            &mut GrowArrayElementsDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::GrowArrayElements as usize],
+        );
         StaticCallInterfaceDescriptor::<I32PairToBigIntDescriptor>::initialize::<
             { I32PairToBigIntDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35421,7 +30221,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<I32PairToBigIntDescriptor>,
             { MAX_REGISTER_PARAMS },
             I32PairToBigIntDescriptor,
-        >(&mut I32PairToBigIntDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[79]);
+        >(
+            &mut I32PairToBigIntDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::I32PairToBigInt as usize],
+        );
         StaticCallInterfaceDescriptor::<I64ToBigIntDescriptor>::initialize::<
             { I64ToBigIntDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35432,8 +30235,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<I64ToBigIntDescriptor>,
             { MAX_REGISTER_PARAMS },
             I64ToBigIntDescriptor,
-        >(&mut I64ToBigIntDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[80]);
-        StaticCallInterfaceDescriptor::<InterpreterCEntry1Descriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut I64ToBigIntDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::I64ToBigInt as usize],
+        );
+        StaticCallInterfaceDescriptor::<InterpreterCEntry1Descriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35442,8 +30248,11 @@ impl CallDescriptors {
             { InterpreterCEntry1Descriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut InterpreterCEntry1Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[81]);
-        StaticCallInterfaceDescriptor::<InterpreterCEntry2Descriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut InterpreterCEntry1Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::InterpreterCEntry1 as usize],
+        );
+        StaticCallInterfaceDescriptor::<InterpreterCEntry2Descriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35452,8 +30261,11 @@ impl CallDescriptors {
             { InterpreterCEntry2Descriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut InterpreterCEntry2Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[82]);
-        StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut InterpreterCEntry2Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::InterpreterCEntry2 as usize],
+        );
+        StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35463,8 +30275,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             InterpreterDispatchDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut InterpreterDispatchDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[83]);
-        StaticCallInterfaceDescriptor::<InterpreterPushArgsThenCallDescriptor>::initialize_call_interface_descriptor_data_3::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { InterpreterPushArgsThenCallDescriptor::ENTRYPOINT_TAG }, { InterpreterPushArgsThenCallDescriptor::SANDBOXING_MODE as u8 }, { InterpreterPushArgsThenCallDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut InterpreterPushArgsThenCallDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[84]);
+        >(
+            &mut InterpreterDispatchDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::InterpreterDispatch as usize],
+        );
+        StaticCallInterfaceDescriptor::<InterpreterPushArgsThenCallDescriptor>::initialize_call_interface_descriptor_data::<{ NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { InterpreterPushArgsThenCallDescriptor::ENTRYPOINT_TAG }, { InterpreterPushArgsThenCallDescriptor::SANDBOXING_MODE as u8 }, { InterpreterPushArgsThenCallDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut InterpreterPushArgsThenCallDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::InterpreterPushArgsThenCall as usize]);
         StaticCallInterfaceDescriptor::<InterpreterPushArgsThenConstructDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35475,14 +30290,19 @@ impl CallDescriptors {
             InterpreterPushArgsThenConstructDescriptor,
             { MAX_REGISTER_PARAMS },
             InterpreterPushArgsThenConstructDescriptor,
-        >(&mut InterpreterPushArgsThenConstructDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[85]);
+        >(
+            &mut InterpreterPushArgsThenConstructDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::InterpreterPushArgsThenConstruct as usize],
+        );
         StaticCallInterfaceDescriptor::<JSEntryDescriptor>::initialize_call_interface_descriptor_data_4::<
             { NO_CONTEXT },
             { JSEntryDescriptor::ENTRYPOINT_TAG },
             { JSEntryDescriptor::SANDBOXING_MODE as u8 },
             { JSEntryDescriptor::RETURN_COUNT },
-        >(&mut JSEntryDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[86]);
-        StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut JSEntryDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::JSEntry as usize]
+        );
+        StaticCallInterfaceDescriptor::<JSTrampolineDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { JSTrampolineDescriptor::ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35492,8 +30312,11 @@ impl CallDescriptors {
             { JSTrampolineDescriptor::STACK_ARGUMENT_ORDER as i32 },
             JSTrampolineDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut JSTrampolineDescriptor::new().base.base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[87]);
-        StaticCallInterfaceDescriptor::<KeyedHasICBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut JSTrampolineDescriptor::new().base.base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::JSTrampoline as usize],
+        );
+        StaticCallInterfaceDescriptor::<KeyedHasICBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { KeyedHasICBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35502,8 +30325,11 @@ impl CallDescriptors {
             { KeyedHasICBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut KeyedHasICBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[88]);
-        StaticCallInterfaceDescriptor::<KeyedHasICWithVectorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut KeyedHasICBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::KeyedHasICBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<KeyedHasICWithVectorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35513,8 +30339,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             KeyedHasICWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut KeyedHasICWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[89]);
-        StaticCallInterfaceDescriptor::<KeyedLoadDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut KeyedHasICWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::KeyedHasICWithVector as usize],
+        );
+        StaticCallInterfaceDescriptor::<KeyedLoadDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35523,8 +30352,10 @@ impl CallDescriptors {
             { KeyedLoadDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut KeyedLoadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[90]);
-        StaticCallInterfaceDescriptor::<KeyedLoadBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut KeyedLoadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::KeyedLoad as usize]
+        );
+        StaticCallInterfaceDescriptor::<KeyedLoadBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { KeyedLoadBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35533,7 +30364,10 @@ impl CallDescriptors {
             { KeyedLoadBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut KeyedLoadBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[91]);
+        >(
+            &mut KeyedLoadBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::KeyedLoadBaseline as usize],
+        );
         StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadBaselineDescriptor>::initialize::<
             { EnumeratedKeyedLoadBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35544,8 +30378,11 @@ impl CallDescriptors {
             EnumeratedKeyedLoadBaselineDescriptor,
             { MAX_REGISTER_PARAMS },
             EnumeratedKeyedLoadBaselineDescriptor,
-        >(&mut EnumeratedKeyedLoadBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[92]);
-        StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut EnumeratedKeyedLoadBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::EnumeratedKeyedLoadBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<KeyedLoadWithVectorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35555,7 +30392,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             KeyedLoadWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut KeyedLoadWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[93]);
+        >(
+            &mut KeyedLoadWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::KeyedLoadWithVector as usize],
+        );
         StaticCallInterfaceDescriptor::<EnumeratedKeyedLoadDescriptor>::initialize_call_interface_descriptor_data_6::<
             { RESTRICT_ALLOCATABLE_REGISTERS },
             { NO_CONTEXT },
@@ -35564,8 +30404,11 @@ impl CallDescriptors {
             { EnumeratedKeyedLoadDescriptor::SANDBOXING_MODE as u8 },
             { EnumeratedKeyedLoadDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut EnumeratedKeyedLoadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[94]);
-        StaticCallInterfaceDescriptor::<LoadDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut EnumeratedKeyedLoadDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::EnumeratedKeyedLoad as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35574,8 +30417,8 @@ impl CallDescriptors {
             { LoadDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut LoadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[95]);
-        StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(&mut LoadDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Load as usize]);
+        StaticCallInterfaceDescriptor::<LoadBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { LoadBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35584,8 +30427,11 @@ impl CallDescriptors {
             { LoadBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut LoadBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[96]);
-        StaticCallInterfaceDescriptor::<LoadGlobalDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut LoadBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadGlobalDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35595,8 +30441,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             LoadGlobalDescriptor,
-        >(&mut LoadGlobalDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[97]);
-        StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut LoadGlobalDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadGlobal as usize]
+        );
+        StaticCallInterfaceDescriptor::<LoadGlobalBaselineDescriptor>::initialize_call_interface_descriptor_data_2::<
             { LoadGlobalBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35606,8 +30454,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             LoadGlobalBaselineDescriptor,
-        >(&mut LoadGlobalBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[98]);
-        StaticCallInterfaceDescriptor::<LoadGlobalNoFeedbackDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut LoadGlobalBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadGlobalBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadGlobalNoFeedbackDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35617,8 +30468,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             LoadGlobalNoFeedbackDescriptor,
-        >(&mut LoadGlobalNoFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[99]);
-        StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut LoadGlobalNoFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadGlobalNoFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadGlobalWithVectorDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35627,8 +30481,11 @@ impl CallDescriptors {
             { LoadGlobalWithVectorDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut LoadGlobalWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[100]);
-        StaticCallInterfaceDescriptor::<LoadNoFeedbackDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut LoadGlobalWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadGlobalWithVector as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadNoFeedbackDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35637,7 +30494,10 @@ impl CallDescriptors {
             { LoadNoFeedbackDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut LoadNoFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[101]);
+        >(
+            &mut LoadNoFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadNoFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<LoadWithReceiverAndVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35648,9 +30508,12 @@ impl CallDescriptors {
             LoadWithReceiverAndVectorDescriptor,
             { MAX_REGISTER_PARAMS },
             LoadWithReceiverAndVectorDescriptor,
-        >(&mut LoadWithReceiverAndVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[102]);
-        StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::initialize_call_interface_descriptor_data_2::<{ LoadWithReceiverBaselineDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { LoadWithReceiverBaselineDescriptor::ENTRYPOINT_TAG }, { LoadWithReceiverBaselineDescriptor::SANDBOXING_MODE as u8 }, { LoadWithReceiverBaselineDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, LoadWithReceiverBaselineDescriptor, { MAX_REGISTER_PARAMS }>(&mut LoadWithReceiverBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[103]);
-        StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut LoadWithReceiverAndVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadWithReceiverAndVector as usize],
+        );
+        StaticCallInterfaceDescriptor::<LoadWithReceiverBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<{ LoadWithReceiverBaselineDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { LoadWithReceiverBaselineDescriptor::ENTRYPOINT_TAG }, { LoadWithReceiverBaselineDescriptor::SANDBOXING_MODE as u8 }, { LoadWithReceiverBaselineDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, LoadWithReceiverBaselineDescriptor, { MAX_REGISTER_PARAMS }>(&mut LoadWithReceiverBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadWithReceiverBaseline as usize]);
+        StaticCallInterfaceDescriptor::<LoadWithVectorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35660,7 +30523,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             LoadWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut LoadWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[104]);
+        >(
+            &mut LoadWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LoadWithVector as usize],
+        );
         StaticCallInterfaceDescriptor::<LookupWithVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35671,7 +30537,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<LookupWithVectorDescriptor>,
             { MAX_REGISTER_PARAMS },
             LookupWithVectorDescriptor,
-        >(&mut LookupWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[105]);
+        >(
+            &mut LookupWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LookupWithVector as usize],
+        );
         StaticCallInterfaceDescriptor::<LookupTrampolineDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35682,7 +30551,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<LookupTrampolineDescriptor>,
             { MAX_REGISTER_PARAMS },
             LookupTrampolineDescriptor,
-        >(&mut LookupTrampolineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[106]);
+        >(
+            &mut LookupTrampolineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LookupTrampoline as usize],
+        );
         StaticCallInterfaceDescriptor::<LookupBaselineDescriptor>::initialize::<
             { LookupBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35693,8 +30565,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<LookupBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             LookupBaselineDescriptor,
-        >(&mut LookupBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[107]);
-        StaticCallInterfaceDescriptor::<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor>::initialize_call_interface_descriptor_data_3::<{ MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::ENTRYPOINT_TAG }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::SANDBOXING_MODE as u8 }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[108]);
+        >(
+            &mut LookupBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::LookupBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor>::initialize_call_interface_descriptor_data::<{ MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::NO_CONTEXT }, { ALLOW_VAR_ARGS }, { NO_STACK_SCAN }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::ENTRYPOINT_TAG }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::SANDBOXING_MODE as u8 }, { MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::RETURN_COUNT }, { STACK_ARGUMENT_ORDER as i32 }, { MAX_REGISTER_PARAMS }>(&mut MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::MaglevOptimizeCodeOrTailCallOptimizedCodeSlot as usize]);
         StaticCallInterfaceDescriptor::<NewHeapNumberDescriptor>::initialize::<
             { NewHeapNumberDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35705,13 +30580,18 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<NewHeapNumberDescriptor>,
             { MAX_REGISTER_PARAMS },
             NewHeapNumberDescriptor,
-        >(&mut NewHeapNumberDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[109]);
+        >(
+            &mut NewHeapNumberDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::NewHeapNumber as usize],
+        );
         StaticCallInterfaceDescriptor::<NoContextDescriptor>::initialize_call_interface_descriptor_data_4::<
             { NoContextDescriptor::NO_CONTEXT },
             { NoContextDescriptor::ENTRYPOINT_TAG },
             { NoContextDescriptor::SANDBOXING_MODE as u8 },
             { NoContextDescriptor::RETURN_COUNT },
-        >(&mut NoContextDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[110]);
+        >(
+            &mut NoContextDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::NoContext as usize]
+        );
         StaticCallInterfaceDescriptor::<OnStackReplacementDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35722,9 +30602,12 @@ impl CallDescriptors {
             OnStackReplacementDescriptor,
             { MAX_REGISTER_PARAMS },
             OnStackReplacementDescriptor,
-        >(&mut OnStackReplacementDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[111]);
-        StaticCallInterfaceDescriptor::<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[112]);
-        StaticCallInterfaceDescriptor::<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[113]);
+        >(
+            &mut OnStackReplacementDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::OnStackReplacement as usize],
+        );
+        StaticCallInterfaceDescriptor::<ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ProxyGetPropertyTrapResultLazyDeoptContinuation as usize]);
+        StaticCallInterfaceDescriptor::<ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor>::initialize_call_interface_descriptor_data_4::<{ NO_CONTEXT }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::ENTRYPOINT_TAG }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::SANDBOXING_MODE as u8 }, { ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::RETURN_COUNT }>(&mut ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ProxySetPropertyTrapResultLazyDeoptContinuation as usize]);
         StaticCallInterfaceDescriptor::<RegExpTrampolineDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35735,7 +30618,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<RegExpTrampolineDescriptor>,
             { MAX_REGISTER_PARAMS },
             RegExpTrampolineDescriptor,
-        >(&mut RegExpTrampolineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[114]);
+        >(
+            &mut RegExpTrampolineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::RegExpTrampoline as usize],
+        );
         StaticCallInterfaceDescriptor::<RestartFrameTrampolineDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35746,8 +30632,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor>,
             { MAX_REGISTER_PARAMS },
             StaticCallInterfaceDescriptor<RestartFrameTrampolineDescriptor>,
-        >(&mut RestartFrameTrampolineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[115]);
-        StaticCallInterfaceDescriptor::<ResumeGeneratorDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut RestartFrameTrampolineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::RestartFrameTrampoline as usize],
+        );
+        StaticCallInterfaceDescriptor::<ResumeGeneratorDescriptor>::initialize_call_interface_descriptor_data_2::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35757,7 +30646,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             ResumeGeneratorDescriptor,
-        >(&mut ResumeGeneratorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[116]);
+        >(
+            &mut ResumeGeneratorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ResumeGenerator as usize],
+        );
         StaticCallInterfaceDescriptor::<ResumeGeneratorBaselineDescriptor>::initialize::<
             { ResumeGeneratorBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35768,7 +30660,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<ResumeGeneratorBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             ResumeGeneratorBaselineDescriptor,
-        >(&mut ResumeGeneratorBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[117]);
+        >(
+            &mut ResumeGeneratorBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::ResumeGeneratorBaseline as usize],
+        );
         StaticCallInterfaceDescriptor::<RunMicrotasksDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35779,8 +30674,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<RunMicrotasksDescriptor>,
             { MAX_REGISTER_PARAMS },
             RunMicrotasksDescriptor,
-        >(&mut RunMicrotasksDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[118]);
-        StaticCallInterfaceDescriptor::<RunMicrotasksEntryDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut RunMicrotasksDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::RunMicrotasks as usize],
+        );
+        StaticCallInterfaceDescriptor::<RunMicrotasksEntryDescriptor>::initialize_call_interface_descriptor_data_2::<
             { RunMicrotasksEntryDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { RunMicrotasksEntryDescriptor::NO_STACK_SCAN },
@@ -35790,14 +30688,20 @@ impl CallDescriptors {
             { RunMicrotasksEntryDescriptor::STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
             RunMicrotasksEntryDescriptor,
-        >(&mut RunMicrotasksEntryDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[119]);
+        >(
+            &mut RunMicrotasksEntryDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::RunMicrotasksEntry as usize],
+        );
         StaticCallInterfaceDescriptor::<SingleParameterOnStackDescriptor>::initialize_call_interface_descriptor_data_4::<
             { NO_CONTEXT },
             { SingleParameterOnStackDescriptor::ENTRYPOINT_TAG },
             { SingleParameterOnStackDescriptor::SANDBOXING_MODE as u8 },
             { SingleParameterOnStackDescriptor::RETURN_COUNT },
-        >(&mut SingleParameterOnStackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[120]);
-        StaticCallInterfaceDescriptor::<StoreDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut SingleParameterOnStackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::SingleParameterOnStack as usize],
+        );
+        StaticCallInterfaceDescriptor::<StoreDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35807,8 +30711,8 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             StoreDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[121]);
-        StaticCallInterfaceDescriptor::<StoreNoFeedbackDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(&mut StoreDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Store as usize]);
+        StaticCallInterfaceDescriptor::<StoreNoFeedbackDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35817,8 +30721,11 @@ impl CallDescriptors {
             { StoreNoFeedbackDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreNoFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[122]);
-        StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut StoreNoFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreNoFeedback as usize],
+        );
+        StaticCallInterfaceDescriptor::<StoreBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
             { StoreBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35828,8 +30735,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             StoreBaselineDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[123]);
-        StaticCallInterfaceDescriptor::<StoreGlobalDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut StoreBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<StoreGlobalDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35838,8 +30748,11 @@ impl CallDescriptors {
             { StoreGlobalDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreGlobalDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[124]);
-        StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut StoreGlobalDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreGlobal as usize],
+        );
+        StaticCallInterfaceDescriptor::<StoreGlobalBaselineDescriptor>::initialize_call_interface_descriptor_data::<
             { StoreGlobalBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35848,8 +30761,11 @@ impl CallDescriptors {
             { StoreGlobalBaselineDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreGlobalBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[125]);
-        StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut StoreGlobalBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreGlobalBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<StoreGlobalWithVectorDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -35859,7 +30775,10 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             StoreGlobalWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreGlobalWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[126]);
+        >(
+            &mut StoreGlobalWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreGlobalWithVector as usize],
+        );
         StaticCallInterfaceDescriptor::<StoreTransitionDescriptor>::initialize_call_interface_descriptor_data_6::<
             { RESTRICT_ALLOCATABLE_REGISTERS },
             { NO_CONTEXT },
@@ -35868,7 +30787,10 @@ impl CallDescriptors {
             { StoreTransitionDescriptor::SANDBOXING_MODE as u8 },
             { StoreTransitionDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut StoreTransitionDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[127]);
+        >(
+            &mut StoreTransitionDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreTransition as usize],
+        );
         StaticCallInterfaceDescriptor::<StoreWithVectorDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35879,7 +30801,10 @@ impl CallDescriptors {
             StoreWithVectorDescriptor,
             { MAX_REGISTER_PARAMS },
             StoreWithVectorDescriptor,
-        >(&mut StoreWithVectorDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[128]);
+        >(
+            &mut StoreWithVectorDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StoreWithVector as usize],
+        );
         StaticCallInterfaceDescriptor::<StringAtAsStringDescriptor>::initialize::<
             { StringAtAsStringDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35890,7 +30815,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<StringAtAsStringDescriptor>,
             { MAX_REGISTER_PARAMS },
             StringAtAsStringDescriptor,
-        >(&mut StringAtAsStringDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[129]);
+        >(
+            &mut StringAtAsStringDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StringAtAsString as usize],
+        );
         StaticCallInterfaceDescriptor::<StringSubstringDescriptor>::initialize::<
             { StringSubstringDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35901,7 +30829,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<StringSubstringDescriptor>,
             { MAX_REGISTER_PARAMS },
             StringSubstringDescriptor,
-        >(&mut StringSubstringDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[130]);
+        >(
+            &mut StringSubstringDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::StringSubstring as usize],
+        );
         StaticCallInterfaceDescriptor::<SuspendGeneratorBaselineDescriptor>::initialize::<
             { SuspendGeneratorBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35912,14 +30843,20 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<SuspendGeneratorBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             SuspendGeneratorBaselineDescriptor,
-        >(&mut SuspendGeneratorBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[131]);
-        StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::initialize_call_interface_descriptor_data::<
+        >(
+            &mut SuspendGeneratorBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::SuspendGeneratorBaseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<TypeConversionDescriptor>::initialize_call_interface_descriptor_data_5::<
             { NO_CONTEXT },
             { TypeConversionDescriptor::ENTRYPOINT_TAG },
             { TypeConversionDescriptor::SANDBOXING_MODE as u8 },
             { TypeConversionDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut TypeConversionDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[132]);
+        >(
+            &mut TypeConversionDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::TypeConversion as usize],
+        );
         StaticCallInterfaceDescriptor::<TypeConversionBaselineDescriptor>::initialize::<
             { TypeConversionBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35930,21 +30867,27 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<TypeConversionBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             TypeConversionBaselineDescriptor,
-        >(&mut TypeConversionBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[133]);
-        StaticCallInterfaceDescriptor::<TypeConversionNoContextDescriptor>::initialize_call_interface_descriptor_data::<
+        >(
+            &mut TypeConversionBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::TypeConversion_Baseline as usize],
+        );
+        StaticCallInterfaceDescriptor::<TypeConversionNoContextDescriptor>::initialize_call_interface_descriptor_data_5::<
             { TypeConversionNoContextDescriptor::NO_CONTEXT },
             { TypeConversionNoContextDescriptor::ENTRYPOINT_TAG },
             { TypeConversionNoContextDescriptor::SANDBOXING_MODE as u8 },
             { TypeConversionNoContextDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut TypeConversionNoContextDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[134]);
-        StaticCallInterfaceDescriptor::<TypeofDescriptor>::initialize_call_interface_descriptor_data::<
+        >(
+            &mut TypeConversionNoContextDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::TypeConversionNoContext as usize],
+        );
+        StaticCallInterfaceDescriptor::<TypeofDescriptor>::initialize_call_interface_descriptor_data_5::<
             { TypeofDescriptor::NO_CONTEXT },
             { TypeofDescriptor::ENTRYPOINT_TAG },
             { TypeofDescriptor::SANDBOXING_MODE as u8 },
             { TypeofDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut TypeofDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[135]);
+        >(&mut TypeofDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Typeof as usize]);
         StaticCallInterfaceDescriptor::<UnaryOpBaselineDescriptor>::initialize::<
             { UnaryOpBaselineDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35955,7 +30898,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<UnaryOpBaselineDescriptor>,
             { MAX_REGISTER_PARAMS },
             UnaryOpBaselineDescriptor,
-        >(&mut UnaryOpBaselineDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[136]);
+        >(
+            &mut UnaryOpBaselineDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::UnaryOp_Baseline as usize],
+        );
         StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35966,7 +30912,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<UnaryOpWithEmbeddedFeedbackDescriptor>,
             { MAX_REGISTER_PARAMS },
             UnaryOpWithEmbeddedFeedbackDescriptor,
-        >(&mut UnaryOpWithEmbeddedFeedbackDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[137]);
+        >(
+            &mut UnaryOpWithEmbeddedFeedbackDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::UnaryOp_WithEmbeddedFeedback as usize],
+        );
         StaticCallInterfaceDescriptor::<UnaryOpWithEmbeddedFeedbackOffsetDescriptor>::initialize::<
             { UnaryOpWithEmbeddedFeedbackOffsetDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35978,14 +30927,15 @@ impl CallDescriptors {
             { MAX_REGISTER_PARAMS },
             UnaryOpWithEmbeddedFeedbackOffsetDescriptor,
         >(
-            &mut UnaryOpWithEmbeddedFeedbackOffsetDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[138]
+            &mut UnaryOpWithEmbeddedFeedbackOffsetDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::UnaryOp_WithEmbeddedFeedbackOffset as usize],
         );
         StaticCallInterfaceDescriptor::<VoidDescriptor>::initialize_call_interface_descriptor_data_4::<
             { NO_CONTEXT },
             { VoidDescriptor::ENTRYPOINT_TAG },
             { VoidDescriptor::SANDBOXING_MODE as u8 },
             { VoidDescriptor::RETURN_COUNT },
-        >(&mut VoidDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[139]);
+        >(&mut VoidDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Void as usize]);
         StaticCallInterfaceDescriptor::<WasmAllocateSharedDescriptor>::initialize::<
             { WasmAllocateSharedDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -35996,8 +30946,11 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmAllocateSharedDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmAllocateSharedDescriptor,
-        >(&mut WasmAllocateSharedDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[140]);
-        StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut WasmAllocateSharedDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmAllocateShared as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXResumeDescriptor>::initialize_call_interface_descriptor_data_2::<
             { WasmFXResumeDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -36007,8 +30960,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { WasmFXResumeDescriptor::MAX_REGISTER_PARAMS },
             WasmFXResumeDescriptor,
-        >(&mut WasmFXResumeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[141]);
-        StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut WasmFXResumeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXResume as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXResumeThrowDescriptor>::initialize_call_interface_descriptor_data_3::<
             { WasmFXResumeThrowDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -36018,8 +30974,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             WasmFXResumeThrowDescriptor,
             { WasmFXResumeThrowDescriptor::MAX_REGISTER_PARAMS },
-        >(&mut WasmFXResumeThrowDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[142]);
-        StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::initialize_call_interface_descriptor_data_5::<
+        >(
+            &mut WasmFXResumeThrowDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXResumeThrow as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXResumeThrowRefDescriptor>::initialize_call_interface_descriptor_data_2::<
             { WasmFXResumeThrowRefDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { NO_STACK_SCAN },
@@ -36029,8 +30988,11 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             { WasmFXResumeThrowRefDescriptor::MAX_REGISTER_PARAMS },
             WasmFXResumeThrowRefDescriptor,
-        >(&mut WasmFXResumeThrowRefDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[143]);
-        StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::initialize_call_interface_descriptor_data_3::<
+        >(
+            &mut WasmFXResumeThrowRefDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXResumeThrowRef as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::initialize_call_interface_descriptor_data::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { WasmFXSuspendDescriptor::NO_STACK_SCAN },
@@ -36039,8 +31001,11 @@ impl CallDescriptors {
             { WasmFXSuspendDescriptor::RETURN_COUNT },
             { STACK_ARGUMENT_ORDER as i32 },
             { WasmFXSuspendDescriptor::MAX_REGISTER_PARAMS },
-        >(&mut WasmFXSuspendDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[144]);
-        StaticCallInterfaceDescriptor::<WasmFXSwitchDescriptor>::initialize_call_interface_descriptor_data_2::<
+        >(
+            &mut WasmFXSuspendDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXSuspend as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXSwitchDescriptor>::initialize_call_interface_descriptor_data_3::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
             { WasmFXSwitchDescriptor::NO_STACK_SCAN },
@@ -36050,14 +31015,20 @@ impl CallDescriptors {
             { STACK_ARGUMENT_ORDER as i32 },
             WasmFXSwitchDescriptor,
             { WasmFXSwitchDescriptor::MAX_REGISTER_PARAMS },
-        >(&mut WasmFXSwitchDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[145]);
-        StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::initialize_call_interface_descriptor_data::<
+        >(
+            &mut WasmFXSwitchDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXSwitch as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmFXReturnDescriptor>::initialize_call_interface_descriptor_data_5::<
             { WasmFXReturnDescriptor::NO_CONTEXT },
             { WasmFXReturnDescriptor::ENTRYPOINT_TAG },
             { WasmFXReturnDescriptor::SANDBOXING_MODE as u8 },
             { WasmFXReturnDescriptor::RETURN_COUNT },
             { WasmFXReturnDescriptor::MAX_REGISTER_PARAMS },
-        >(&mut WasmFXReturnDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[146]);
+        >(
+            &mut WasmFXReturnDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFXReturn as usize],
+        );
         StaticCallInterfaceDescriptor::<WasmDummyDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36068,7 +31039,9 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmDummyDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmDummyDescriptor,
-        >(&mut WasmDummyDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[147]);
+        >(
+            &mut WasmDummyDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmDummy as usize]
+        );
         StaticCallInterfaceDescriptor::<WasmFloat32ToNumberDescriptor>::initialize::<
             { WasmFloat32ToNumberDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36079,7 +31052,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmFloat32ToNumberDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmFloat32ToNumberDescriptor,
-        >(&mut WasmFloat32ToNumberDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[148]);
+        >(
+            &mut WasmFloat32ToNumberDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFloat32ToNumber as usize],
+        );
         StaticCallInterfaceDescriptor::<WasmFloat64ToTaggedDescriptor>::initialize::<
             { WasmFloat64ToTaggedDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36090,17 +31066,23 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmFloat64ToTaggedDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmFloat64ToTaggedDescriptor,
-        >(&mut WasmFloat64ToTaggedDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[149]);
-        StaticCallInterfaceDescriptor::<WasmJSToWasmWrapperDescriptor>::initialize_call_interface_descriptor_data::<
+        >(
+            &mut WasmFloat64ToTaggedDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmFloat64ToTagged as usize],
+        );
+        StaticCallInterfaceDescriptor::<WasmJSToWasmWrapperDescriptor>::initialize_call_interface_descriptor_data_5::<
             { WasmJSToWasmWrapperDescriptor::NO_CONTEXT },
             { WasmJSToWasmWrapperDescriptor::ENTRYPOINT_TAG },
             { WasmJSToWasmWrapperDescriptor::SANDBOXING_MODE as u8 },
             { WasmJSToWasmWrapperDescriptor::RETURN_COUNT },
             { WasmJSToWasmWrapperDescriptor::MAX_REGISTER_PARAMS },
-        >(&mut WasmJSToWasmWrapperDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[150]);
+        >(
+            &mut WasmJSToWasmWrapperDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmJSToWasmWrapper as usize],
+        );
         StaticCallInterfaceDescriptor::<WasmToJSWrapperDescriptor>::initialize_wasm_to_js_wrapper_descriptor(
             &mut WasmToJSWrapperDescriptor::new().base,
-            &raw mut (*CALL_DESCRIPTOR_DATA.p())[151],
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmToJSWrapper as usize],
         );
         StaticCallInterfaceDescriptor::<WasmSuspendDescriptor>::initialize::<
             { WasmSuspendDescriptor::NO_CONTEXT },
@@ -36112,7 +31094,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmSuspendDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmSuspendDescriptor,
-        >(&mut WasmSuspendDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[152]);
+        >(
+            &mut WasmSuspendDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmSuspend as usize],
+        );
         StaticCallInterfaceDescriptor::<WasmHandleStackOverflowDescriptor>::initialize::<
             { WasmHandleStackOverflowDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36123,7 +31108,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<WasmHandleStackOverflowDescriptor>,
             { MAX_REGISTER_PARAMS },
             WasmHandleStackOverflowDescriptor,
-        >(&mut WasmHandleStackOverflowDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[153]);
+        >(
+            &mut WasmHandleStackOverflowDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WasmHandleStackOverflow as usize],
+        );
         StaticCallInterfaceDescriptor::<WriteBarrierDescriptor>::initialize_call_interface_descriptor_data_6::<
             { WriteBarrierDescriptor::RESTRICT_ALLOCATABLE_REGISTERS },
             { WriteBarrierDescriptor::NO_CONTEXT },
@@ -36132,8 +31120,11 @@ impl CallDescriptors {
             { WriteBarrierDescriptor::SANDBOXING_MODE as u8 },
             { WriteBarrierDescriptor::RETURN_COUNT },
             { MAX_REGISTER_PARAMS },
-        >(&mut WriteBarrierDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[154]);
-        StaticCallInterfaceDescriptor::<TrustedPointerWriteBarrierDescriptor>::initialize_call_interface_descriptor_data_6::<{ TrustedPointerWriteBarrierDescriptor::RESTRICT_ALLOCATABLE_REGISTERS }, { TrustedPointerWriteBarrierDescriptor::NO_CONTEXT }, { TrustedPointerWriteBarrierDescriptor::CALLEE_SAVE_REGISTERS }, { TrustedPointerWriteBarrierDescriptor::ENTRYPOINT_TAG }, { TrustedPointerWriteBarrierDescriptor::SANDBOXING_MODE as u8 }, { TrustedPointerWriteBarrierDescriptor::RETURN_COUNT }, { MAX_REGISTER_PARAMS }>(&mut TrustedPointerWriteBarrierDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[155]);
+        >(
+            &mut WriteBarrierDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::WriteBarrier as usize],
+        );
+        StaticCallInterfaceDescriptor::<TrustedPointerWriteBarrierDescriptor>::initialize_call_interface_descriptor_data_6::<{ TrustedPointerWriteBarrierDescriptor::RESTRICT_ALLOCATABLE_REGISTERS }, { TrustedPointerWriteBarrierDescriptor::NO_CONTEXT }, { TrustedPointerWriteBarrierDescriptor::CALLEE_SAVE_REGISTERS }, { TrustedPointerWriteBarrierDescriptor::ENTRYPOINT_TAG }, { TrustedPointerWriteBarrierDescriptor::SANDBOXING_MODE as u8 }, { TrustedPointerWriteBarrierDescriptor::RETURN_COUNT }, { MAX_REGISTER_PARAMS }>(&mut TrustedPointerWriteBarrierDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::TrustedPointerWriteBarrier as usize]);
         StaticCallInterfaceDescriptor::<Float64ToStringDescriptor>::initialize::<
             { Float64ToStringDescriptor::NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36144,7 +31135,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<Float64ToStringDescriptor>,
             { MAX_REGISTER_PARAMS },
             Float64ToStringDescriptor,
-        >(&mut Float64ToStringDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[295]);
+        >(
+            &mut Float64ToStringDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::Float64ToString as usize],
+        );
         StaticCallInterfaceDescriptor::<CheckTurboshaftFloat32TypeDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36155,7 +31149,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CheckTurboshaftFloat32TypeDescriptor>,
             { CheckTurboshaftFloat32TypeDescriptor::MAX_REGISTER_PARAMS },
             CheckTurboshaftFloat32TypeDescriptor,
-        >(&mut CheckTurboshaftFloat32TypeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[397]);
+        >(
+            &mut CheckTurboshaftFloat32TypeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CheckTurboshaftFloat32Type as usize],
+        );
         StaticCallInterfaceDescriptor::<CheckTurboshaftFloat64TypeDescriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36166,7 +31163,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<CheckTurboshaftFloat64TypeDescriptor>,
             { CheckTurboshaftFloat64TypeDescriptor::MAX_REGISTER_PARAMS },
             CheckTurboshaftFloat64TypeDescriptor,
-        >(&mut CheckTurboshaftFloat64TypeDescriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[398]);
+        >(
+            &mut CheckTurboshaftFloat64TypeDescriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::CheckTurboshaftFloat64Type as usize],
+        );
         StaticCallInterfaceDescriptor::<DebugPrintWord32Descriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36177,7 +31177,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<DebugPrintWord32Descriptor>,
             { DebugPrintWord32Descriptor::MAX_REGISTER_PARAMS },
             DebugPrintWord32Descriptor,
-        >(&mut DebugPrintWord32Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[399]);
+        >(
+            &mut DebugPrintWord32Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DebugPrintWord32 as usize],
+        );
         StaticCallInterfaceDescriptor::<DebugPrintWord64Descriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36188,7 +31191,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<DebugPrintWord64Descriptor>,
             { DebugPrintWord64Descriptor::MAX_REGISTER_PARAMS },
             DebugPrintWord64Descriptor,
-        >(&mut DebugPrintWord64Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[400]);
+        >(
+            &mut DebugPrintWord64Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DebugPrintWord64 as usize],
+        );
         StaticCallInterfaceDescriptor::<DebugPrintFloat32Descriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36199,7 +31205,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<DebugPrintFloat32Descriptor>,
             { DebugPrintFloat32Descriptor::MAX_REGISTER_PARAMS },
             DebugPrintFloat32Descriptor,
-        >(&mut DebugPrintFloat32Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[401]);
+        >(
+            &mut DebugPrintFloat32Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DebugPrintFloat32 as usize],
+        );
         StaticCallInterfaceDescriptor::<DebugPrintFloat64Descriptor>::initialize::<
             { NO_CONTEXT },
             { ALLOW_VAR_ARGS },
@@ -36210,7 +31219,10 @@ impl CallDescriptors {
             StaticCallInterfaceDescriptor<DebugPrintFloat64Descriptor>,
             { DebugPrintFloat64Descriptor::MAX_REGISTER_PARAMS },
             DebugPrintFloat64Descriptor,
-        >(&mut DebugPrintFloat64Descriptor::new().base, &raw mut (*CALL_DESCRIPTOR_DATA.p())[402]);
+        >(
+            &mut DebugPrintFloat64Descriptor::new().base,
+            &raw mut (*CALL_DESCRIPTOR_DATA.p())[descriptor::DebugPrintFloat64 as usize],
+        );
         crate::descriptor_table::InitializeDefaults();
     }
 
@@ -36250,12 +31262,12 @@ impl DefaultDescriptor {
             CodeSandboxingMode::Sandboxed,
             return_count,
             parameter_count,
-            StackArgumentOrder::Default,
+            StackArgumentOrder::DEFAULT,
             parameter_count.min(MAX_TFS_BUILTIN_REGISTER_PARAMS),
-            array::<Register, 5>::data_const(DEFAULT_DESCRIPTOR_INITIALIZE_REGISTERS.p()),
-            array::<XMMRegister, 7>::data_const(DOUBLE_REGISTERS.p()),
-            array::<Register, 3>::data_const(RETURN_REGISTERS.p()),
-            array::<XMMRegister, 3>::data_const(RETURN_DOUBLE_REGISTERS.p()),
+            array::<Register, 5>::data(DEFAULT_DESCRIPTOR_INITIALIZE_REGISTERS.p()),
+            array::<XMMRegister, 7>::data(DOUBLE_REGISTERS.p()),
+            array::<Register, 3>::data(RETURN_REGISTERS.p()),
+            array::<XMMRegister, 3>::data(RETURN_DOUBLE_REGISTERS.p()),
         );
         CallInterfaceDescriptorData::initialize_types(
             data,

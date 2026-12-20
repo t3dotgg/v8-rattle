@@ -49,14 +49,14 @@
 use crate::experimental::redline::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain, invoke_object_plain_2, invoke_object_plain_3, invoke_object_plain_4,
 };
-use crate::lib::absl::functional::function_ref::FunctionRef_4;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::utility::in_place_t;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKeyBinding, HashKeyBinding_2, HashKeyNode, HashKeyScope,
 };
 
-impl FunctionRef_4 {
+impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_3(p1: in_place_t, f: *mut HashKeyBinding) -> Self {

@@ -4,8 +4,8 @@
 //
 // From src/torque/constants.h
 
-use crate::lib::string::{CharTraitsI8, add_str, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::{add_str_copy, string};
+use crate::lib::string_view::string_view;
 use crate::src::torque::copies::lib::string_view::eq;
 
 pub static CONSTEXPR_TYPE_PREFIX: rt::Const<*const i8> = rt::Const::new(c"constexpr ".as_ptr());
@@ -203,26 +203,26 @@ pub static ANNOTATION_INCREMENT_USE_COUNTER: rt::Const<*const i8> = rt::Const::n
 pub static ANNOTATION_SUPPORTS_TSA: rt::Const<*const i8> = rt::Const::new(c"@supportsTSA".as_ptr());
 
 #[inline]
-pub unsafe fn is_constexpr_name(name: basic_string_view<i8, CharTraitsI8>) -> bool {
-    eq(name.substr(0, 10), basic_string_view::<i8, CharTraitsI8>::from_s_i8(*CONSTEXPR_TYPE_PREFIX.p()))
+pub unsafe fn is_constexpr_name(name: string_view) -> bool {
+    eq(name.substr(0, 10), string_view::from_s_i8(*CONSTEXPR_TYPE_PREFIX.p()))
 }
 
 #[inline]
-pub unsafe fn get_non_constexpr_name(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
-    if !is_constexpr_name(<basic_string<i8>>::to_string_view(name)) {
-        <basic_string<i8>>::construct_copy(ret, name);
+pub unsafe fn get_non_constexpr_name(ret: *mut string, name: *const string) {
+    if !is_constexpr_name(string::to_string_view(name)) {
+        *ret = string::new_copy(name);
         return;
     }
-    <basic_string<i8>>::substr(ret, name, 10, usize::MAX);
+    string::substr(ret, name, 10, usize::MAX);
 }
 
 #[inline]
-pub unsafe fn get_constexpr_name(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
-    if is_constexpr_name(<basic_string<i8>>::to_string_view(name)) {
-        <basic_string<i8>>::construct_copy(ret, name);
+pub unsafe fn get_constexpr_name(ret: *mut string, name: *const string) {
+    if is_constexpr_name(string::to_string_view(name)) {
+        *ret = string::new_copy(name);
         return;
     }
-    add_str(ret, *CONSTEXPR_TYPE_PREFIX.p(), name);
+    add_str_copy(ret, *CONSTEXPR_TYPE_PREFIX.p(), name);
 }
 
 #[repr(i32)]

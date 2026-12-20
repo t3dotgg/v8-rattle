@@ -130,7 +130,7 @@ impl WasmInitExpr {
         (*this).kind = WasmInitExprOperator::S128Const;
         (*this).operands = std::ptr::null::<ZoneVector<Self>>();
         rt::memcpy_inline(
-            array::<u8, 16>::data(&raw mut (*this).immediate.s128_const) as *mut rt::c_void,
+            array::<u8, 16>::data_mut(&raw mut (*this).immediate.s128_const) as *mut rt::c_void,
             v as *const rt::c_void,
             SIMD128_SIZE as usize,
         );
@@ -141,11 +141,7 @@ impl WasmInitExpr {
 
     #[inline]
     pub unsafe fn binop(zone: *mut Zone, op: WasmInitExprOperator, lhs: Self, rhs: Self) -> Self {
-        Self::with_zone(
-            zone,
-            op,
-            initializer_list::<Self> { __begin: &[lhs, rhs] as *const [Self; 2] as *const Self, __size: 2 },
-        )
+        Self::with_zone(zone, op, initializer_list::of(&[lhs, rhs]))
     }
 
     #[inline]
@@ -192,33 +188,22 @@ impl WasmInitExpr {
 
     #[inline]
     pub unsafe fn struct_new_default_desc(zone: *mut Zone, index: ModuleTypeIndex, descriptor: Self) -> Self {
-        let mut expr = Self::with_zone(
-            zone,
-            WasmInitExprOperator::StructNewDefaultDesc,
-            initializer_list::<Self> { __begin: &[descriptor] as *const [Self; 1] as *const Self, __size: 1 },
-        );
+        let mut expr =
+            Self::with_zone(zone, WasmInitExprOperator::StructNewDefaultDesc, initializer_list::of(&[descriptor]));
         *expr.immediate.index() = index.base.index;
         expr
     }
 
     #[inline]
     pub unsafe fn array_new(zone: *mut Zone, index: ModuleTypeIndex, initial: Self, length: Self) -> Self {
-        let mut expr = Self::with_zone(
-            zone,
-            WasmInitExprOperator::ArrayNew,
-            initializer_list::<Self> { __begin: &[initial, length] as *const [Self; 2] as *const Self, __size: 2 },
-        );
+        let mut expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNew, initializer_list::of(&[initial, length]));
         *expr.immediate.index() = index.base.index;
         expr
     }
 
     #[inline]
     pub unsafe fn array_new_default(zone: *mut Zone, index: ModuleTypeIndex, length: Self) -> Self {
-        let mut expr = Self::with_zone(
-            zone,
-            WasmInitExprOperator::ArrayNewDefault,
-            initializer_list::<Self> { __begin: &[length] as *const [Self; 1] as *const Self, __size: 1 },
-        );
+        let mut expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNewDefault, initializer_list::of(&[length]));
         *expr.immediate.index() = index.base.index;
         expr
     }
@@ -232,30 +217,18 @@ impl WasmInitExpr {
 
     #[inline]
     pub unsafe fn ref_i31(zone: *mut Zone, value: Self) -> Self {
-        let expr = Self::with_zone(
-            zone,
-            WasmInitExprOperator::RefI31,
-            initializer_list::<Self> { __begin: &[value] as *const [Self; 1] as *const Self, __size: 1 },
-        );
+        let expr = Self::with_zone(zone, WasmInitExprOperator::RefI31, initializer_list::of(&[value]));
         expr
     }
 
     #[inline]
     pub unsafe fn any_convert_extern(zone: *mut Zone, arg: Self) -> Self {
-        Self::with_zone(
-            zone,
-            WasmInitExprOperator::AnyConvertExtern,
-            initializer_list::<Self> { __begin: &[arg] as *const [Self; 1] as *const Self, __size: 1 },
-        )
+        Self::with_zone(zone, WasmInitExprOperator::AnyConvertExtern, initializer_list::of(&[arg]))
     }
 
     #[inline]
     pub unsafe fn extern_convert_any(zone: *mut Zone, arg: Self) -> Self {
-        Self::with_zone(
-            zone,
-            WasmInitExprOperator::ExternConvertAny,
-            initializer_list::<Self> { __begin: &[arg] as *const [Self; 1] as *const Self, __size: 1 },
-        )
+        Self::with_zone(zone, WasmInitExprOperator::ExternConvertAny, initializer_list::of(&[arg]))
     }
 
     #[inline]

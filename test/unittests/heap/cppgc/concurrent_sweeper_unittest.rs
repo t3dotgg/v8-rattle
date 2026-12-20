@@ -5,18 +5,17 @@
 // From test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc
 
 use crate::include::cppgc::allocation::{
-    CanContainMixins, MakeGarbageCollectedTraitInternalAllocationDispatcher131072LargeNonFinalizable,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
-    MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalNonFinalizable, make_garbage_collected,
-    make_garbage_collected_allocation_handle_2, make_garbage_collected_allocation_handle_5,
+    AllocationDispatcher, CanContainMixins, Construct, Construct_2, New, make_garbage_collected,
+    make_garbage_collected_allocation_handle_2, make_garbage_collected_allocation_handle_3,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType};
+use crate::include::cppgc::internal::finalizer_trait::DynDestroy;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_platform::TaskPriority;
-use crate::lib::algorithm::find_ptr___wrap_iter_2;
+use crate::lib::algorithm::find_wrap_iter;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
@@ -29,12 +28,11 @@ use crate::lib::memory::{
     UniquePtrConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest, allocator, make_unique,
 };
 use crate::lib::set::SetBasePage;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeConstIteratorBasePage, __tree_node, ne_tree_const_iterator};
-use crate::lib::vector::VectorVoidPtrAllocator_2;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
+use crate::lib::vector::vector;
 use crate::src::base::platform::platform::OS;
-use crate::src::execution::microtask_queue::Construct;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeListBlock};
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -48,14 +46,11 @@ use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::src::objects::string::New;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_concurrent_sweeper_test;
-use crate::test_::unittests::heap::cppgc::allocation_unittest;
 use crate::test_::unittests::heap::cppgc::test_platform::{DisableBackgroundTasksScope, TestPlatform};
 use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr,
-    cmp_helper_ne_ptr___wrap_iter,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4, cmp_helper_ne_wrap_iter,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -63,7 +58,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -79,16 +74,20 @@ pub struct Finalizable<const SIZE: usize> {
     pub creation_thread: i32,
 }
 
-impl Finalizable<131072> {
+pub type LargeFinalizable = Finalizable<131072>;
+
+pub type NormalFinalizable = Finalizable<32>;
+
+impl LargeFinalizable {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const FINALIZABLE_131072_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FINALIZABLE_131072_VTABLE);
         (*this).creation_thread = OS::get_current_thread_id();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const FINALIZABLE_131072_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FINALIZABLE_131072_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -123,11 +122,11 @@ impl Finalizable<131072> {
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl Finalizable<32> {
+impl NormalFinalizable {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const FINALIZABLE_32_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(FINALIZABLE_32_VTABLE),
             array: rt::room!([i8; 32]),
             creation_thread: OS::get_current_thread_id(),
         }
@@ -135,7 +134,7 @@ impl Finalizable<32> {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = &raw const FINALIZABLE_32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(FINALIZABLE_32_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -170,48 +169,55 @@ impl Finalizable<32> {
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
+impl<const SIZE: usize> Finalizable<SIZE> {
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const FinalizableVtable<SIZE>)).destroy)(this) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Finalizable_2<const SIZE: usize> {
+pub struct FinalizableVtable<const SIZE: usize> {
     pub destroy: unsafe fn(*mut Finalizable<SIZE>),
     pub delete: unsafe fn(*mut Finalizable<SIZE>),
     pub trace: unsafe fn(*const Finalizable<SIZE>, *mut Visitor),
 }
 
-pub static FINALIZABLE_131072_VTABLE: rt::Const<(rt::VTable<Finalizable_2<131072>>,)> = rt::Const::new((rt::VTable {
+pub type LargeFinalizableVtable = FinalizableVtable<131072>;
+
+pub static FINALIZABLE_131072_VTABLE: rt::Const<(rt::VTable<LargeFinalizableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Finalizable_2::<131072> {
-        destroy: Finalizable::<131072>::destroy,
+    slots: LargeFinalizableVtable {
+        destroy: LargeFinalizable::destroy,
         delete: |p0| unsafe {
-            Finalizable::<131072>::destroy(p0);
-            GarbageCollected::<Finalizable<131072>>::operator_delete(p0 as *mut rt::c_void);
+            LargeFinalizable::destroy(p0);
+            GarbageCollected::<LargeFinalizable>::operator_delete(p0 as *mut rt::c_void);
         },
-        trace: Finalizable::<131072>::trace,
+        trace: LargeFinalizable::trace,
     },
 },));
 
-pub static FINALIZABLE_32_VTABLE: rt::Const<(rt::VTable<Finalizable_2<32>>,)> = rt::Const::new((rt::VTable {
+pub type NormalFinalizableVtable = FinalizableVtable<32>;
+
+pub static FINALIZABLE_32_VTABLE: rt::Const<(rt::VTable<NormalFinalizableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: Finalizable_2::<32> {
-        destroy: Finalizable::<32>::destroy,
+    slots: NormalFinalizableVtable {
+        destroy: NormalFinalizable::destroy,
         delete: |p0| unsafe {
-            Finalizable::<32>::destroy(p0);
-            GarbageCollected::<Finalizable<32>>::operator_delete(p0 as *mut rt::c_void);
+            NormalFinalizable::destroy(p0);
+            GarbageCollected::<NormalFinalizable>::operator_delete(p0 as *mut rt::c_void);
         },
-        trace: Finalizable::<32>::trace,
+        trace: NormalFinalizable::trace,
     },
 },));
 
-impl Construct for Finalizable<131072> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { Finalizable::<131072>::construct(this) }
-}
+rt::forward!(LargeFinalizable as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(NormalFinalizable as New: new() -> Self = Self::new);
 
-impl New for Finalizable<32> {
+impl<const SIZE: usize> DynDestroy for Finalizable<SIZE> {
     #[inline(always)]
-    unsafe fn new() -> Self { Finalizable::<32>::new() }
+    unsafe fn dyn_destroy(this: *mut Self) { Finalizable::<SIZE>::dyn_destroy(this) }
 }
 
 #[repr(C)]
@@ -222,21 +228,23 @@ pub struct NonFinalizable<const SIZE: usize> {
     pub padding_to_make_size_the_same_as_finalizible: i32,
 }
 
-impl NonFinalizable<131072> {
+pub type LargeNonFinalizable = NonFinalizable<131072>;
+
+impl LargeNonFinalizable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = &raw const NON_FINALIZABLE_131072_VTABLE.0.0.slots as *const rt::Table;
-    }
+    pub unsafe fn construct(this: *mut Self) { (*this).vptr = rt::table!(NON_FINALIZABLE_131072_VTABLE); }
 
     #[inline]
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl NonFinalizable<32> {
+pub type NormalNonFinalizable = NonFinalizable<32>;
+
+impl NormalNonFinalizable {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: &raw const NON_FINALIZABLE_32_VTABLE.0.0.slots as *const rt::Table,
+            vptr: rt::table!(NON_FINALIZABLE_32_VTABLE),
             array: [0; 32],
             padding_to_make_size_the_same_as_finalizible: 0,
         }
@@ -246,34 +254,32 @@ impl NonFinalizable<32> {
     pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
 }
 
-impl allocation_unittest::Construct for NonFinalizable<131072> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { NonFinalizable::<131072>::construct(this) }
-}
-
-impl New for NonFinalizable<32> {
-    #[inline(always)]
-    unsafe fn new() -> Self { NonFinalizable::<32>::new() }
-}
+rt::forward!(LargeNonFinalizable as Construct_2: construct(this: *mut Self) = Self::construct);
+rt::forward!(NormalNonFinalizable as New: new() -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NonFinalizable_2<const SIZE: usize> {
+pub struct NonFinalizableVtable<const SIZE: usize> {
     pub trace: unsafe fn(*const NonFinalizable<SIZE>, *mut Visitor),
 }
 
-pub static NON_FINALIZABLE_131072_VTABLE: rt::Const<(rt::VTable<NonFinalizable_2<131072>>,)> =
+pub type LargeNonFinalizableVtable = NonFinalizableVtable<131072>;
+
+pub static NON_FINALIZABLE_131072_VTABLE: rt::Const<(rt::VTable<LargeNonFinalizableVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: NonFinalizable_2::<131072> { trace: NonFinalizable::<131072>::trace },
+        slots: LargeNonFinalizableVtable { trace: LargeNonFinalizable::trace },
     },));
 
-pub static NON_FINALIZABLE_32_VTABLE: rt::Const<(rt::VTable<NonFinalizable_2<32>>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: NonFinalizable_2::<32> { trace: NonFinalizable::<32>::trace },
-},));
+pub type NormalNonFinalizableVtable = NonFinalizableVtable<32>;
+
+pub static NON_FINALIZABLE_32_VTABLE: rt::Const<(rt::VTable<NormalNonFinalizableVtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: NormalNonFinalizableVtable { trace: NormalNonFinalizable::trace },
+    },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -288,13 +294,13 @@ impl ConcurrentSweeperTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = &raw const CONCURRENT_SWEEPER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_SWEEPER_TEST_VTABLE);
         *G_DESTRUCTOR_CALLCOUNT.p() = 0;
     }
 
     #[inline]
     pub unsafe fn start_sweeping(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
         TestWithHeap::reset_linear_allocation_buffers(this as *mut TestWithHeap);
         // Pretend do finish marking as StatsCollector verifies that Notify*
         // methods are called in the right order.
@@ -305,7 +311,7 @@ impl ConcurrentSweeperTest {
             IsForcedGC::NotForced,
         );
         StatsCollector::notify_marking_completed(HeapBase::stats_collector(heap as *mut HeapBase), 0);
-        let sweeper = HeapBase::sweeper(heap as *mut HeapBase);
+        let sweeper = HeapBase::sweeper_mut(heap as *mut HeapBase);
         let sweeping_config = SweepingConfig {
             sweeping_type: HeapSweepingType::IncrementalAndConcurrent,
             compactable_space_handling: CompactableSpaceHandling::Sweep,
@@ -316,31 +322,34 @@ impl ConcurrentSweeperTest {
 
     #[inline]
     pub unsafe fn wait_for_concurrent_sweeping(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
-        let sweeper = HeapBase::sweeper(heap as *mut HeapBase);
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let sweeper = HeapBase::sweeper_mut(heap as *mut HeapBase);
         Sweeper::wait_for_concurrent_sweeping_for_testing(sweeper);
     }
 
     #[inline]
     pub unsafe fn finish_sweeping(this: *mut Self) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap));
-        let sweeper = HeapBase::sweeper(heap as *mut HeapBase);
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
+        let sweeper = HeapBase::sweeper_mut(heap as *mut HeapBase);
         Sweeper::finish_if_running(sweeper);
     }
 
     #[inline]
-    pub unsafe fn check_free_list_entries(this: *mut Self, objects: *const VectorVoidPtrAllocator_2) {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
-        let backend = HeapBase::page_backend_const(heap as *const HeapBase);
+    pub unsafe fn check_free_list_entries(
+        this: *mut Self,
+        objects: *const vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
+    ) {
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
+        let backend = HeapBase::page_backend(heap as *const HeapBase);
         for object in rt::values(
-            VectorVoidPtrAllocator_2::begin_const(objects).__i,
-            VectorVoidPtrAllocator_2::end_const(objects).__i,
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin(objects).__i,
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end(objects).__i,
         ) {
             // The corresponding page could be removed.
             if PageBackend::lookup(backend, object as *const u8).is_null() {
                 continue;
             }
-            let header = BasePage::try_object_header_from_inner_address(BasePage::from_payload(object), object)
+            let header = BasePage::try_object_header_from_inner_address_mut(BasePage::from_payload_mut(object), object)
                 as *const HeapObjectHeader;
             // try_object_header_from_inner_address returns nullptr for freelist entries.
             {
@@ -375,8 +384,8 @@ impl ConcurrentSweeperTest {
 
     #[inline]
     pub unsafe fn page_in_backend(this: *mut Self, page: *const BasePage) -> bool {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
-        let backend = HeapBase::page_backend_const(heap as *const HeapBase);
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
+        let backend = HeapBase::page_backend(heap as *const HeapBase);
         !PageBackend::lookup(backend, page as *const u8).is_null()
     }
 
@@ -384,14 +393,14 @@ impl ConcurrentSweeperTest {
     pub unsafe fn free_list_contains(
         this: *mut Self,
         space: *const BaseSpace,
-        objects: *const VectorVoidPtrAllocator_2,
+        objects: *const vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
     ) -> bool {
-        let heap = Heap::from(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
-        let backend = HeapBase::page_backend_const(heap as *const HeapBase);
-        let freelist = NormalPageSpace::free_list_const(NormalPageSpace::from_base_space(space));
+        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)) as *const Heap;
+        let backend = HeapBase::page_backend(heap as *const HeapBase);
+        let freelist = NormalPageSpace::free_list(NormalPageSpace::from(space));
         for object in rt::values(
-            VectorVoidPtrAllocator_2::begin_const(objects).__i,
-            VectorVoidPtrAllocator_2::end_const(objects).__i,
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::begin(objects).__i,
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::end(objects).__i,
         ) {
             // The corresponding page could be removed.
             if PageBackend::lookup(backend, object as *const u8).is_null() {
@@ -406,13 +415,13 @@ impl ConcurrentSweeperTest {
 
     #[inline]
     pub unsafe fn mark_object(this: *mut Self, payload: *mut rt::c_void) {
-        let header = HeapObjectHeader::from_object(payload);
+        let header = HeapObjectHeader::from_object_mut(payload);
         HeapObjectHeader::try_mark_atomic(header);
-        let page = BasePage::from_payload(header as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(header as *mut rt::c_void);
         BasePage::increment_marked_bytes(
             page,
             if BasePage::is_large(page) {
-                LargePage::payload_size(LargePage::from(page))
+                LargePage::payload_size(LargePage::from_mut(page))
             } else {
                 HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header)
             },
@@ -458,17 +467,17 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Non finalizable objects are swept right away.
         let unmarked_object = make_garbage_collected::<
-            NonFinalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalNonFinalizable,
+            NormalNonFinalizable,
+            AllocationDispatcher<NormalNonFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         let marked_object = make_garbage_collected::<
-            NonFinalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalNonFinalizable,
+            NormalNonFinalizable,
+            AllocationDispatcher<NormalNonFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         ConcurrentSweeperTest::mark_object(this as *mut ConcurrentSweeperTest, marked_object as *mut rt::c_void);
-        let page = BasePage::from_payload(unmarked_object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(unmarked_object as *mut rt::c_void);
         let space = BasePage::space(page);
         // The test requires objects to be allocated on the same page;
         {
@@ -478,7 +487,7 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
                 c"page".as_ptr(),
                 c"BasePage::FromPayload(marked_object)".as_ptr(),
                 &raw const page,
-                &BasePage::from_payload(marked_object as *mut rt::c_void),
+                &BasePage::from_payload_mut(marked_object as *mut rt::c_void),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -502,9 +511,9 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
         ConcurrentSweeperTest::start_sweeping(this as *mut ConcurrentSweeperTest);
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::wait_for_concurrent_sweeping(this as *mut ConcurrentSweeperTest);
-        let hoh = HeapObjectHeader::from_object(marked_object as *mut rt::c_void) as *const HeapObjectHeader;
+        let hoh = HeapObjectHeader::from_object_mut(marked_object as *mut rt::c_void) as *const HeapObjectHeader;
         if HeapBase::generational_gc_supported(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
         ) {
             // Check that the marked object is still marked.
             {
@@ -520,20 +529,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             174,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -563,20 +568,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             177,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -594,64 +595,41 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
         }
         // Check that free list entries are created right away for non-finalizable
         // objects, but not immediately returned to the space's freelist.
-        {
-            let mut t = rt::room!([*mut rt::c_void; 1]);
-            rt::temp!(t_2, VectorVoidPtrAllocator_2);
-            VectorVoidPtrAllocator_2::construct_from_initializer_list(
-                t_2.p(),
-                initializer_list::<*mut rt::c_void> {
-                    __begin: {
-                        t = [unmarked_object as *mut rt::c_void];
-                        &raw const t
-                    } as *const *mut rt::c_void,
-                    __size: 1,
-                },
-            );
-            ConcurrentSweeperTest::check_free_list_entries(this as *mut ConcurrentSweeperTest, t_2.live());
-        }
+        ConcurrentSweeperTest::check_free_list_entries(
+            this as *mut ConcurrentSweeperTest,
+            &rt::scoped(vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::from_initializer_list(
+                initializer_list::of(&[unmarked_object as *mut rt::c_void]),
+            ))
+            .0,
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    let mut t = rt::room!([*mut rt::c_void; 1]);
-                    rt::temp!(t_2, VectorVoidPtrAllocator_2);
-                    VectorVoidPtrAllocator_2::construct_from_initializer_list(
-                        t_2.p(),
-                        initializer_list::<*mut rt::c_void> {
-                            __begin: {
-                                t = [unmarked_object as *mut rt::c_void];
-                                &raw const t
-                            } as *const *mut rt::c_void,
-                            __size: 1,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ConcurrentSweeperTest::free_list_contains(
-                            this as *mut ConcurrentSweeperTest,
-                            space,
-                            t_2.live(),
-                        )),
-                        expected_result: false,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ConcurrentSweeperTest::free_list_contains(
+                        this as *mut ConcurrentSweeperTest,
+                        space,
+                        &rt::scoped(vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::from_initializer_list(
+                            initializer_list::of(&[unmarked_object as *mut rt::c_void])
+                        ))
+                        .0
+                    )),
+                    expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         183,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -672,46 +650,31 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
         {
             rt::scoped!(
                 AssertionResultExpectation,
-                gtest_are_ = {
-                    let mut t = rt::room!([*mut rt::c_void; 1]);
-                    rt::temp!(t_2, VectorVoidPtrAllocator_2);
-                    VectorVoidPtrAllocator_2::construct_from_initializer_list(
-                        t_2.p(),
-                        initializer_list::<*mut rt::c_void> {
-                            __begin: {
-                                t = [unmarked_object as *mut rt::c_void];
-                                &raw const t
-                            } as *const *mut rt::c_void,
-                            __size: 1,
-                        },
-                    );
-                    AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ConcurrentSweeperTest::free_list_contains(
-                            this as *mut ConcurrentSweeperTest,
-                            space,
-                            t_2.live(),
-                        )),
-                        expected_result: true,
-                    }
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(ConcurrentSweeperTest::free_list_contains(
+                        this as *mut ConcurrentSweeperTest,
+                        space,
+                        &rt::scoped(vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::from_initializer_list(
+                            initializer_list::of(&[unmarked_object as *mut rt::c_void])
+                        ))
+                        .0
+                    )),
+                    expected_result: true
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         189,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -733,31 +696,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestBackgroundSweepOfNormalPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BackgroundSweepOfNormalPage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    152,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                152,
+            ))
+            .0,
             get_type_id_concurrent_sweeper_test(),
             SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
@@ -767,10 +719,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                 152,
             ),
-            UniquePtrConcurrentSweeperTestBackgroundSweepOfNormalPageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSweeperTestBackgroundSweepOfNormalPageTest>>(TestFactoryImplVtable::<ConcurrentSweeperTestBackgroundSweepOfNormalPageTest>::new_concurrent_sweeper_test_background_sweep_of_normal_page_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConcurrentSweeperTestBackgroundSweepOfNormalPageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConcurrentSweeperTestBackgroundSweepOfNormalPageTest>,
+                    UniquePtrConcurrentSweeperTestBackgroundSweepOfNormalPageTest,
+                >(TestFactoryImpl::<
+                    ConcurrentSweeperTestBackgroundSweepOfNormalPageTest,
+                >::new_concurrent_sweeper_test_background_sweep_of_normal_page_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -780,8 +738,7 @@ impl ConcurrentSweeperTestBackgroundSweepOfNormalPageTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_NORMAL_PAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_NORMAL_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -828,17 +785,17 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Non finalizable objects are swept right away but the page is only returned
         // from the main thread.
-        let unmarked_object = make_garbage_collected_allocation_handle_5::<
-            NonFinalizable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072LargeNonFinalizable,
+        let unmarked_object = make_garbage_collected_allocation_handle_2::<
+            LargeNonFinalizable,
+            AllocationDispatcher<LargeNonFinalizable, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let marked_object = make_garbage_collected_allocation_handle_5::<
-            NonFinalizable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072LargeNonFinalizable,
+        let marked_object = make_garbage_collected_allocation_handle_2::<
+            LargeNonFinalizable,
+            AllocationDispatcher<LargeNonFinalizable, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         ConcurrentSweeperTest::mark_object(this as *mut ConcurrentSweeperTest, marked_object as *mut rt::c_void);
-        let unmarked_page = BasePage::from_payload(unmarked_object as *mut rt::c_void);
-        let marked_page = BasePage::from_payload(marked_object as *mut rt::c_void);
+        let unmarked_page = BasePage::from_payload_mut(unmarked_object as *mut rt::c_void);
+        let marked_page = BasePage::from_payload_mut(marked_object as *mut rt::c_void);
         let space = BasePage::space(unmarked_page);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -871,9 +828,9 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
         ConcurrentSweeperTest::start_sweeping(this as *mut ConcurrentSweeperTest);
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::wait_for_concurrent_sweeping(this as *mut ConcurrentSweeperTest);
-        let hoh = HeapObjectHeader::from_object(marked_object as *mut rt::c_void) as *const HeapObjectHeader;
+        let hoh = HeapObjectHeader::from_object_mut(marked_object as *mut rt::c_void) as *const HeapObjectHeader;
         if HeapBase::generational_gc_supported(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
         ) {
             // Check that the marked object is still marked.
             {
@@ -889,20 +846,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             215,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -932,20 +885,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             218,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -976,20 +925,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         222,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1021,20 +966,16 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         228,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1052,14 +993,14 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
         // Check that marked pages are returned to space right away.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr___wrap_iter::<*mut *mut BasePage>(
+            cmp_helper_ne_wrap_iter::<*mut *mut BasePage>(
                 &raw mut gtest_ar,
                 c"space.end()".as_ptr(),
                 c"std::find(space.begin(), space.end(), marked_page)".as_ptr(),
-                &BaseSpace::end(space),
-                &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                    BaseSpace::begin(space),
-                    BaseSpace::end(space),
+                &BaseSpace::end_mut(space),
+                &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                    BaseSpace::begin_mut(space),
+                    BaseSpace::end_mut(space),
                     &raw const marked_page,
                 ),
             );
@@ -1089,31 +1030,20 @@ pub static CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_LARGE_PAGE_TEST_TEST_INFO
 
 pub unsafe fn start_concurrent_sweeper_test_background_sweep_of_large_page_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_LARGE_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestBackgroundSweepOfLargePageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BackgroundSweepOfLargePage".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                192,
+            ))
+            .0,
             get_type_id_concurrent_sweeper_test(),
             SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
@@ -1123,10 +1053,16 @@ pub unsafe fn start_concurrent_sweeper_test_background_sweep_of_large_page_test_
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                 192,
             ),
-            UniquePtrConcurrentSweeperTestBackgroundSweepOfLargePageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSweeperTestBackgroundSweepOfLargePageTest>>(TestFactoryImplVtable::<ConcurrentSweeperTestBackgroundSweepOfLargePageTest>::new_concurrent_sweeper_test_background_sweep_of_large_page_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConcurrentSweeperTestBackgroundSweepOfLargePageTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConcurrentSweeperTestBackgroundSweepOfLargePageTest>,
+                    UniquePtrConcurrentSweeperTestBackgroundSweepOfLargePageTest,
+                >(TestFactoryImpl::<
+                    ConcurrentSweeperTestBackgroundSweepOfLargePageTest,
+                >::new_concurrent_sweeper_test_background_sweep_of_large_page_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1136,7 +1072,7 @@ impl ConcurrentSweeperTestBackgroundSweepOfLargePageTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_LARGE_PAGE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_BACKGROUND_SWEEP_OF_LARGE_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1183,17 +1119,23 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Finalizable types are left intact by concurrent sweeper.
         rt::object!(pages = SetBasePage::construct());
-        rt::scoped!(VectorVoidPtrAllocator_2, objects = VectorVoidPtrAllocator_2::new());
+        rt::scoped!(
+            vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
+            objects = vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::new()
+        );
         let mut space: *mut BaseSpace = std::ptr::null_mut::<BaseSpace>();
         for _ in 0..NUMBER_OF_OBJECTS {
             let object = make_garbage_collected::<
-                Finalizable<32>,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+                NormalFinalizable,
+                AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
                 0,
             >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-            VectorVoidPtrAllocator_2::push_back_move_move(&raw mut objects, object as *mut rt::c_void);
-            let page = BasePage::from_payload(object as *mut rt::c_void);
-            SetBasePage::insert_2(pages, &raw const page);
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_move(
+                &raw mut objects,
+                object as *mut rt::c_void,
+            );
+            let page = BasePage::from_payload_mut(object as *mut rt::c_void);
+            SetBasePage::insert_copy_base_page(pages, &raw const page);
             if space.is_null() {
                 space = BasePage::space(page);
             }
@@ -1202,20 +1144,22 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::wait_for_concurrent_sweeping(this as *mut ConcurrentSweeperTest);
         // Check that pages are not returned right away.
-        let mut begin = SetBasePage::begin(pages);
-        let end = SetBasePage::end(pages);
+        let mut begin = SetBasePage::begin_mut(pages);
+        let end = SetBasePage::end_mut(pages);
         while ne_tree_const_iterator::<*mut BasePage, __tree_node<*mut BasePage, *mut BasePage>>(begin, end) {
-            let page = *TreeConstIteratorBasePage::deref::<*mut BasePage>(&raw const begin);
+            let page = *__tree_const_iterator::<*mut BasePage, *mut __tree_node<*mut BasePage, *mut BasePage>>::deref::<
+                *mut BasePage,
+            >(&raw const begin);
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 EqHelper::compare::<__wrap_iter<*mut *mut BasePage>, __wrap_iter<*mut *mut BasePage>>(
                     &raw mut gtest_ar,
                     c"space->end()".as_ptr(),
                     c"std::find(space->begin(), space->end(), page)".as_ptr(),
-                    &BaseSpace::end(space),
-                    &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                        BaseSpace::begin(space),
-                        BaseSpace::end(space),
+                    &BaseSpace::end_mut(space),
+                    &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                        BaseSpace::begin_mut(space),
+                        BaseSpace::end_mut(space),
                         &raw const page,
                     ),
                 );
@@ -1237,7 +1181,7 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
                     }
                 }
             }
-            TreeConstIteratorBasePage::inc(&raw mut begin);
+            __tree_const_iterator::<*mut BasePage, *mut __tree_node<*mut BasePage, *mut BasePage>>::inc(&raw mut begin);
         }
         // Check that finalizable objects are left intact in pages.
         {
@@ -1255,20 +1199,16 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         261,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1330,20 +1270,16 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         270,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1394,50 +1330,7 @@ pub static CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_NORMAL_PAGE_TEST_TES
 
 pub unsafe fn start_concurrent_sweeper_test_deferred_finalization_of_normal_page_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_NORMAL_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestDeferredFinalizationOfNormalPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeferredFinalizationOfNormalPage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    234,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_sweeper_test(),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrConcurrentSweeperTestDeferredFinalizationOfNormalPageTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest>,
-                >(TestFactoryImplVtable::<
-                    ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest,
-                >::new_concurrent_sweeper_test_deferred_finalization_of_normal_page_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeferredFinalizationOfNormalPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_concurrent_sweeper_test(), SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 234), SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 234), UniquePtrConcurrentSweeperTestDeferredFinalizationOfNormalPageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest>, UniquePtrConcurrentSweeperTestDeferredFinalizationOfNormalPageTest>(TestFactoryImpl::<ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest>::new_concurrent_sweeper_test_deferred_finalization_of_normal_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1450,8 +1343,7 @@ impl ConcurrentSweeperTestDeferredFinalizationOfNormalPageTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_NORMAL_PAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_NORMAL_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1496,10 +1388,10 @@ pub struct ConcurrentSweeperTestDeferredFinalizationOfLargePageTest {
 
 impl ConcurrentSweeperTestDeferredFinalizationOfLargePageTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected_allocation_handle_2::<Finalizable<131072>, { CanContainMixins::No as i32 }>(
+        let object = make_garbage_collected_allocation_handle_3::<LargeFinalizable, { CanContainMixins::No as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
-        let page = BasePage::from_payload(object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(object as *mut rt::c_void);
         let space = BasePage::space(page);
         ConcurrentSweeperTest::start_sweeping(this as *mut ConcurrentSweeperTest);
         // Wait for concurrent sweeping to finish.
@@ -1511,10 +1403,10 @@ impl ConcurrentSweeperTestDeferredFinalizationOfLargePageTest {
                 &raw mut gtest_ar,
                 c"space.end()".as_ptr(),
                 c"std::find(space.begin(), space.end(), page)".as_ptr(),
-                &BaseSpace::end(space),
-                &find_ptr___wrap_iter_2::<*mut *mut BasePage, *mut BasePage, *mut BasePage>(
-                    BaseSpace::begin(space),
-                    BaseSpace::end(space),
+                &BaseSpace::end_mut(space),
+                &find_wrap_iter::<*mut *mut BasePage, *mut BasePage>(
+                    BaseSpace::begin_mut(space),
+                    BaseSpace::end_mut(space),
                     &raw const page,
                 ),
             );
@@ -1608,20 +1500,16 @@ impl ConcurrentSweeperTestDeferredFinalizationOfLargePageTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         298,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1644,45 +1532,7 @@ pub static CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_LARGE_PAGE_TEST_TEST
 
 pub unsafe fn start_concurrent_sweeper_test_deferred_finalization_of_large_page_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_LARGE_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestDeferredFinalizationOfLargePageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DeferredFinalizationOfLargePage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    275,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_sweeper_test(),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                275,
-            ),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                275,
-            ),
-            UniquePtrConcurrentSweeperTestDeferredFinalizationOfLargePageTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSweeperTestDeferredFinalizationOfLargePageTest>>(TestFactoryImplVtable::<ConcurrentSweeperTestDeferredFinalizationOfLargePageTest>::new_concurrent_sweeper_test_deferred_finalization_of_large_page_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeferredFinalizationOfLargePage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_type_id_concurrent_sweeper_test(), SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 275), SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 275), UniquePtrConcurrentSweeperTestDeferredFinalizationOfLargePageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSweeperTestDeferredFinalizationOfLargePageTest>, UniquePtrConcurrentSweeperTestDeferredFinalizationOfLargePageTest>(TestFactoryImpl::<ConcurrentSweeperTestDeferredFinalizationOfLargePageTest>::new_concurrent_sweeper_test_deferred_finalization_of_large_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1691,8 +1541,7 @@ impl ConcurrentSweeperTestDeferredFinalizationOfLargePageTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_LARGE_PAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_DEFERRED_FINALIZATION_OF_LARGE_PAGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1739,16 +1588,16 @@ impl ConcurrentSweeperTestDestroyLargePageOnMainThreadTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This test fails with TSAN when large pages are destroyed concurrently
         // without proper support by the backend.
-        let object = make_garbage_collected_allocation_handle_5::<
-            NonFinalizable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072LargeNonFinalizable,
+        let object = make_garbage_collected_allocation_handle_2::<
+            LargeNonFinalizable,
+            AllocationDispatcher<LargeNonFinalizable, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let page = BasePage::from_payload(object as *mut rt::c_void);
+        let page = BasePage::from_payload_mut(object as *mut rt::c_void);
         ConcurrentSweeperTest::start_sweeping(this as *mut ConcurrentSweeperTest);
         // Allocating another large object should not race here.
-        make_garbage_collected_allocation_handle_5::<
-            NonFinalizable<131072>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher131072LargeNonFinalizable,
+        make_garbage_collected_allocation_handle_2::<
+            LargeNonFinalizable,
+            AllocationDispatcher<LargeNonFinalizable, { CanContainMixins::No as i32 }>,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         // Wait for concurrent sweeping to finish.
         ConcurrentSweeperTest::wait_for_concurrent_sweeping(this as *mut ConcurrentSweeperTest);
@@ -1768,20 +1617,16 @@ impl ConcurrentSweeperTestDestroyLargePageOnMainThreadTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         320,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1804,31 +1649,20 @@ pub static CONCURRENT_SWEEPER_TEST_DESTROY_LARGE_PAGE_ON_MAIN_THREAD_TEST_TEST_I
 
 pub unsafe fn start_concurrent_sweeper_test_destroy_large_page_on_main_thread_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_DESTROY_LARGE_PAGE_ON_MAIN_THREAD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestDestroyLargePageOnMainThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DestroyLargePageOnMainThread".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    301,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                301,
+            ))
+            .0,
             get_type_id_concurrent_sweeper_test(),
             SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
@@ -1838,10 +1672,16 @@ pub unsafe fn start_concurrent_sweeper_test_destroy_large_page_on_main_thread_te
                 c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
                 301,
             ),
-            UniquePtrConcurrentSweeperTestDestroyLargePageOnMainThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSweeperTestDestroyLargePageOnMainThreadTest>>(TestFactoryImplVtable::<ConcurrentSweeperTestDestroyLargePageOnMainThreadTest>::new_concurrent_sweeper_test_destroy_large_page_on_main_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConcurrentSweeperTestDestroyLargePageOnMainThreadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConcurrentSweeperTestDestroyLargePageOnMainThreadTest>,
+                    UniquePtrConcurrentSweeperTestDestroyLargePageOnMainThreadTest,
+                >(TestFactoryImpl::<
+                    ConcurrentSweeperTestDestroyLargePageOnMainThreadTest,
+                >::new_concurrent_sweeper_test_destroy_large_page_on_main_thread_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1851,8 +1691,7 @@ impl ConcurrentSweeperTestDestroyLargePageOnMainThreadTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_DESTROY_LARGE_PAGE_ON_MAIN_THREAD_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_DESTROY_LARGE_PAGE_ON_MAIN_THREAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -1902,29 +1741,31 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 &raw const (*this).base.base.base
             ))
         );
-        let object = TestWithPlatform::get_platform(&raw const (*this).base.base.base) as *mut DefaultPlatform;
-        let _task_runner = rt::scoped(DefaultPlatform::get_foreground_task_runner(object, TaskPriority::UserBlocking));
+        let _task_runner = rt::scoped(DefaultPlatform::get_foreground_task_runner(
+            TestWithPlatform::get_platform(&raw const (*this).base.base.base) as *mut DefaultPlatform,
+            TaskPriority::UserBlocking,
+        ));
         // Create two unmarked objects.
         make_garbage_collected::<
-            Finalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+            NormalFinalizable,
+            AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        make_garbage_collected_allocation_handle_2::<Finalizable<131072>, { CanContainMixins::No as i32 }>(
+        make_garbage_collected_allocation_handle_3::<LargeFinalizable, { CanContainMixins::No as i32 }>(
             TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
         );
         // Create two marked objects.
         let marked_normal_object = make_garbage_collected::<
-            Finalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+            NormalFinalizable,
+            AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let marked_large_object = make_garbage_collected_allocation_handle_2::<
-            Finalizable<131072>,
+        let marked_large_object = make_garbage_collected_allocation_handle_3::<
+            LargeFinalizable,
             { CanContainMixins::No as i32 },
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let marked_normal_header = HeapObjectHeader::from_object(marked_normal_object as *mut rt::c_void);
-        let marked_large_header = HeapObjectHeader::from_object(marked_large_object as *mut rt::c_void);
+        let marked_normal_header = HeapObjectHeader::from_object_mut(marked_normal_object as *mut rt::c_void);
+        let marked_large_header = HeapObjectHeader::from_object_mut(marked_large_object as *mut rt::c_void);
         ConcurrentSweeperTest::mark_object(this as *mut ConcurrentSweeperTest, marked_normal_object as *mut rt::c_void);
         ConcurrentSweeperTest::mark_object(this as *mut ConcurrentSweeperTest, marked_large_object as *mut rt::c_void);
         ConcurrentSweeperTest::start_sweeping(this as *mut ConcurrentSweeperTest);
@@ -1968,20 +1809,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            __size: 62,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                         350,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1998,7 +1835,7 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
         }
         // Live large objects are eagerly swept.
         if HeapBase::generational_gc_supported(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
         ) {
             {
                 rt::scoped!(
@@ -2013,20 +1850,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             353,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2055,20 +1888,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             355,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2114,7 +1943,7 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
             }
         }
         if HeapBase::generational_gc_supported(
-            Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
+            Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
         ) {
             {
                 rt::scoped!(
@@ -2129,20 +1958,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             364,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2170,20 +1995,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             365,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2212,20 +2033,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             367,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2253,20 +2070,16 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                                __size: 62,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc"),
                             368,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2290,45 +2103,7 @@ pub static CONCURRENT_SWEEPER_TEST_INCREMENTAL_SWEEPING_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_concurrent_sweeper_test_incremental_sweeping_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_INCREMENTAL_SWEEPING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestIncrementalSweepingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IncrementalSweeping".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    323,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_sweeper_test(),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                323,
-            ),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                323,
-            ),
-            UniquePtrConcurrentSweeperTestIncrementalSweepingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConcurrentSweeperTestIncrementalSweepingTest>>(TestFactoryImplVtable::<ConcurrentSweeperTestIncrementalSweepingTest>::new_concurrent_sweeper_test_incremental_sweeping_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalSweeping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 323)).0, get_type_id_concurrent_sweeper_test(), SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 323), SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 323), UniquePtrConcurrentSweeperTestIncrementalSweepingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSweeperTestIncrementalSweepingTest>, UniquePtrConcurrentSweeperTestIncrementalSweepingTest>(TestFactoryImpl::<ConcurrentSweeperTestIncrementalSweepingTest>::new_concurrent_sweeper_test_incremental_sweeping_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2336,8 +2111,7 @@ impl ConcurrentSweeperTestIncrementalSweepingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_INCREMENTAL_SWEEPING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONCURRENT_SWEEPER_TEST_INCREMENTAL_SWEEPING_TEST_VTABLE);
     }
 
     #[inline]
@@ -2385,35 +2159,35 @@ impl ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest {
         // First, allocate the full page of finalizable objects.
         let objects_to_allocated: usize = 2302;
         let first_obj = make_garbage_collected::<
-            Finalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+            NormalFinalizable,
+            AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let finalizable_page = BasePage::from_inner_address(
-            HeapBase::from(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
+        let finalizable_page = BasePage::from_inner_address_mut(
+            HeapBase::from_mut(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
             first_obj as *mut rt::c_void,
         );
         for _ in 1..objects_to_allocated {
             make_garbage_collected::<
-                Finalizable<32>,
-                MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+                NormalFinalizable,
+                AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
                 0,
             >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         }
         // Then, allocate a new unfinalizable object on a fresh page. We do that so
         // that the sweeper on allocation doesn't allocate a new page.
         let non_finalizable = make_garbage_collected::<
-            NonFinalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalNonFinalizable,
+            NormalNonFinalizable,
+            AllocationDispatcher<NormalNonFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-        let non_finalizable_page = BasePage::from_inner_address(
-            HeapBase::from(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
+        let non_finalizable_page = BasePage::from_inner_address_mut(
+            HeapBase::from_mut(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
             non_finalizable as *mut rt::c_void,
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr::<BasePage>(
+            cmp_helper_ne_4::<BasePage>(
                 &raw mut gtest_ar,
                 c"finalizable_page".as_ptr(),
                 c"non_finalizable_page".as_ptr(),
@@ -2440,12 +2214,12 @@ impl ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest {
             }
         }
         // Start the GC without sweeping.
-        Heap::collect_garbage(Heap::from(TestWithHeap::get_heap(&raw const (*this).base.base)), TEST_BODY_CONFIG);
+        Heap::collect_garbage(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)), TEST_BODY_CONFIG);
         ConcurrentSweeperTest::wait_for_concurrent_sweeping(this as *mut ConcurrentSweeperTest);
         // Allocate and sweep.
         let allocated_after_sweeping = make_garbage_collected::<
-            Finalizable<32>,
-            MakeGarbageCollectedTraitInternalAllocationDispatcher32NormalFinalizable,
+            NormalFinalizable,
+            AllocationDispatcher<NormalFinalizable, { CanContainMixins::No as i32 }>,
             0,
         >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
         // Check that the empty page of finalizable objects was returned.
@@ -2456,8 +2230,8 @@ impl ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest {
                 c"finalizable_page".as_ptr(),
                 c"NormalPage::FromInnerAddress(&HeapBase::From(GetHeapHandle()), allocated_after_sweeping)".as_ptr(),
                 &raw const finalizable_page,
-                &BasePage::from_inner_address(
-                    HeapBase::from(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
+                &BasePage::from_inner_address_mut(
+                    HeapBase::from_mut(TestWithHeap::get_heap_handle(&raw const (*this).base.base)),
                     allocated_after_sweeping as *mut rt::c_void,
                 ),
             );
@@ -2487,50 +2261,7 @@ pub static CONCURRENT_SWEEPER_TEST_SWEEP_ON_ALLOCATION_RETURN_EMPTY_PAGE_TEST_TE
 
 pub unsafe fn start_concurrent_sweeper_test_sweep_on_allocation_return_empty_page_test_test_info() {
     *CONCURRENT_SWEEPER_TEST_SWEEP_ON_ALLOCATION_RETURN_EMPTY_PAGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SweepOnAllocationReturnEmptyPage".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    374,
-                );
-                t_2.live()
-            },
-            get_type_id_concurrent_sweeper_test(),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                374,
-            ),
-            SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(),
-                374,
-            ),
-            UniquePtrConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest>,
-                >(TestFactoryImplVtable::<
-                    ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest,
-                >::new_concurrent_sweeper_test_sweep_on_allocation_return_empty_page_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConcurrentSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepOnAllocationReturnEmptyPage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 374)).0, get_type_id_concurrent_sweeper_test(), SuiteApiResolver::<ConcurrentSweeperTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 374), SuiteApiResolver::<ConcurrentSweeperTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/concurrent-sweeper-unittest.cc".as_ptr(), 374), UniquePtrConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest>, UniquePtrConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest>(TestFactoryImpl::<ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest>::new_concurrent_sweeper_test_sweep_on_allocation_return_empty_page_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2549,8 +2280,7 @@ impl ConcurrentSweeperTestSweepOnAllocationReturnEmptyPageTest {
     pub unsafe fn construct(this: *mut Self) {
         ConcurrentSweeperTest::construct(this as *mut ConcurrentSweeperTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONCURRENT_SWEEPER_TEST_SWEEP_ON_ALLOCATION_RETURN_EMPTY_PAGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONCURRENT_SWEEPER_TEST_SWEEP_ON_ALLOCATION_RETURN_EMPTY_PAGE_TEST_VTABLE);
     }
 
     #[inline]

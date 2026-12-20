@@ -5,7 +5,6 @@
 // From include/v8-internal.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::tree::__tree_node;
 use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
 #[cfg(feature = "v8")]
 use crate::include::v8_object;
@@ -18,15 +17,11 @@ use crate::include::v8_local_handle::{Local, LocalUnchecked};
 #[cfg(feature = "v8")]
 use crate::include::v8_persistent_handle::PersistentBase;
 #[cfg(feature = "v8")]
-use crate::src::heap::heap::{Heap, StrongRootAllocatorUsize};
+use crate::src::heap::heap::Heap;
 #[cfg(feature = "v8")]
 use crate::src::objects::feedback_vector::FeedbackVector;
 #[cfg(feature = "v8")]
-use crate::src::objects::heap_number::HeapNumber;
-#[cfg(feature = "v8")]
 use crate::src::objects::heap_object::HeapObject;
-#[cfg(feature = "v8")]
-use crate::src::objects::js_generator::JSGeneratorObject;
 #[cfg(feature = "v8")]
 use crate::src::objects::js_objects::{JSMessageObject, JSReceiver};
 #[cfg(feature = "v8")]
@@ -36,13 +31,18 @@ use crate::src::objects::objects::Object;
 #[cfg(feature = "v8")]
 use crate::src::objects::source_text_module::SourceTextModule;
 #[cfg(feature = "v8")]
-use crate::src::objects::string::String;
-#[cfg(feature = "v8")]
 use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
-use crate::src::objects::union::UnionHeapNumberBigInt;
-#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_objects::WasmModuleObject;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::heap::heap::StrongRootAllocatorUsize;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::heap_number::HeapNumber;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::string::String;
 
 pub const NULL_ADDRESS: usize = 0;
 
@@ -54,7 +54,6 @@ pub const MB: i32 = KB * 1024;
 
 pub const GB: i32 = MB * 1024;
 
-/// *
 /// Configuration of tagging scheme.
 pub const API_SYSTEM_POINTER_SIZE: i32 = size_of::<*mut rt::c_void>() as i32;
 
@@ -87,12 +86,12 @@ pub const UINTPTR_ALL_BITS_SET: usize = INTPTR_ALL_BITS_SET as usize;
 /// Smi constants for systems where tagged pointer is a 32-bit value.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SmiTagging {
+pub struct PlatformSmiTagging {
     pub _empty: u8,
 }
 
 pub type SmiTaggingEnum = u32;
-impl SmiTagging {
+impl PlatformSmiTagging {
     pub const SMI_SHIFT_SIZE: SmiTaggingEnum = 0;
     pub const SMI_VALUE_SIZE: SmiTaggingEnum = 31;
 
@@ -116,26 +115,11 @@ impl SmiTagging {
     }
 }
 
-pub trait IsValidSmi<T>: Sized {
-    unsafe fn is_valid_smi(value: T) -> bool;
-}
-
 #[cfg(feature = "v8")]
-impl IsValidSmi<i32> for SmiTagging {
-    #[inline(always)]
-    unsafe fn is_valid_smi(value: i32) -> bool { SmiTagging::is_valid_smi(value) }
-}
-
+rt::forward!(PlatformSmiTagging as IsValidSmi<i32>: is_valid_smi(value: i32) -> bool = Self::is_valid_smi);
 #[cfg(feature = "v8")]
-impl IsValidSmi<u32> for SmiTagging {
-    #[inline(always)]
-    unsafe fn is_valid_smi(value: u32) -> bool { SmiTagging::is_valid_smi_u32(value) }
-}
-
-impl IsValidSmi<isize> for SmiTagging {
-    #[inline(always)]
-    unsafe fn is_valid_smi(value: isize) -> bool { SmiTagging::is_valid_smi_isize(value) }
-}
+rt::forward!(PlatformSmiTagging as IsValidSmi<u32>: is_valid_smi(value: u32) -> bool = Self::is_valid_smi_u32);
+rt::forward!(PlatformSmiTagging as IsValidSmi<isize>: is_valid_smi(value: isize) -> bool = Self::is_valid_smi_isize);
 
 /// See v8:7703 or src/common/ptr-compr-inl.h for details about pointer
 /// compression.
@@ -150,13 +134,13 @@ pub unsafe fn pointer_compression_is_enabled() -> bool { API_TAGGED_SIZE != API_
 
 /// TODO(ishell): Consinder adding kSmiShiftBits = SMI_SHIFT_SIZE + SMI_TAG_SIZE
 /// since it's used much more often than the inividual constants.
-pub const SMI_SHIFT_SIZE: i32 = SmiTagging::SMI_SHIFT_SIZE as i32;
+pub const SMI_SHIFT_SIZE: i32 = PlatformSmiTagging::SMI_SHIFT_SIZE as i32;
 
-pub const SMI_VALUE_SIZE: i32 = SmiTagging::SMI_VALUE_SIZE as i32;
+pub const SMI_VALUE_SIZE: i32 = PlatformSmiTagging::SMI_VALUE_SIZE as i32;
 
-pub const SMI_MIN_VALUE: i32 = SmiTagging::SMI_MIN_VALUE as i32;
+pub const SMI_MIN_VALUE: i32 = PlatformSmiTagging::SMI_MIN_VALUE as i32;
 
-pub const SMI_MAX_VALUE: i32 = SmiTagging::SMI_MAX_VALUE as i32;
+pub const SMI_MAX_VALUE: i32 = PlatformSmiTagging::SMI_MAX_VALUE as i32;
 
 #[inline]
 pub unsafe fn smi_values_are31_bits() -> bool { SMI_VALUE_SIZE == 31 }
@@ -391,7 +375,9 @@ pub struct TagRange {
     pub last: u16,
 }
 
-impl TagRange {
+pub type CppHeapPointerTagRange = TagRange;
+
+impl CppHeapPointerTagRange {
     /// Construct the inclusive tag range [first, last].
     #[inline]
     pub unsafe fn with_last(first: u16, last: u16) -> Self { Self { first, last } }
@@ -463,8 +449,8 @@ pub enum ManagedTypeId {
 impl ManagedTypeId {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn managed_type_id(number: u32) -> Self {
-        if !matches!(number, 0..=21) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::CodeCacheForTesting as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -627,58 +613,64 @@ pub unsafe fn to_string(tag: ExternalPointerTag) -> *const i8 {
 }
 
 #[cfg(feature = "v8")]
-pub const ANY_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_EXTERNAL_POINTER_TAG, last: LAST_EXTERNAL_POINTER_TAG };
+pub const ANY_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_EXTERNAL_POINTER_TAG, last: LAST_EXTERNAL_POINTER_TAG };
 
 pub const FIRST_FOREIGN_EXTERNAL_POINTER_TAG: ExternalPointerTag = GENERIC_FOREIGN_TAG;
 
 pub const LAST_FOREIGN_EXTERNAL_POINTER_TAG: ExternalPointerTag = ICU_COLLATOR_TAG;
 
 #[cfg(feature = "v8")]
-pub const ANY_FOREIGN_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_FOREIGN_EXTERNAL_POINTER_TAG, last: LAST_FOREIGN_EXTERNAL_POINTER_TAG };
+pub const ANY_FOREIGN_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_FOREIGN_EXTERNAL_POINTER_TAG, last: LAST_FOREIGN_EXTERNAL_POINTER_TAG };
 
 #[cfg(feature = "v8")]
-pub const ANY_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG, last: LAST_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG };
+pub const ANY_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange = CppHeapPointerTagRange {
+    first: FIRST_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG,
+    last: LAST_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG,
+};
 
 pub const FIRST_MANAGED_EXTERNAL_POINTER_TAG: ExternalPointerTag = WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG;
 
 pub const LAST_MANAGED_EXTERNAL_POINTER_TAG: ExternalPointerTag = ICU_COLLATOR_TAG;
 
 #[cfg(feature = "v8")]
-pub const ANY_MANAGED_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_MANAGED_EXTERNAL_POINTER_TAG, last: LAST_MANAGED_EXTERNAL_POINTER_TAG };
+pub const ANY_MANAGED_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_MANAGED_EXTERNAL_POINTER_TAG, last: LAST_MANAGED_EXTERNAL_POINTER_TAG };
 
 #[cfg(feature = "v8")]
-pub const ANY_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG, last: LAST_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG };
+pub const ANY_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange = CppHeapPointerTagRange {
+    first: FIRST_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG,
+    last: LAST_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG,
+};
 
 pub const FIRST_MANAGED_RESOURCE_TAG: ExternalPointerTag = WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG;
 
 /// LAST_MANAGED_RESOURCE_TAG defined in the enum.
 #[cfg(feature = "v8")]
-pub const ANY_MANAGED_RESOURCE_EXTERNAL_POINTER_TAG: TagRange =
-    TagRange { first: FIRST_MANAGED_RESOURCE_TAG, last: LAST_MANAGED_RESOURCE_TAG };
+pub const ANY_MANAGED_RESOURCE_EXTERNAL_POINTER_TAG: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: FIRST_MANAGED_RESOURCE_TAG, last: LAST_MANAGED_RESOURCE_TAG };
 
 pub const FIRST_SHARED_MANAGED_EXTERNAL_POINTER_TAG: ExternalPointerTag = WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG;
 
 pub const LAST_SHARED_MANAGED_EXTERNAL_POINTER_TAG: ExternalPointerTag = WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG;
 
 #[cfg(feature = "v8")]
-pub const ANY_SHARED_MANAGED_EXTERNAL_POINTER_TAG_RANGE: TagRange =
-    TagRange { first: FIRST_SHARED_MANAGED_EXTERNAL_POINTER_TAG, last: LAST_SHARED_MANAGED_EXTERNAL_POINTER_TAG };
+pub const ANY_SHARED_MANAGED_EXTERNAL_POINTER_TAG_RANGE: CppHeapPointerTagRange = CppHeapPointerTagRange {
+    first: FIRST_SHARED_MANAGED_EXTERNAL_POINTER_TAG,
+    last: LAST_SHARED_MANAGED_EXTERNAL_POINTER_TAG,
+};
 
 /// True if the external pointer must be accessed from the shared isolate's
 /// external pointer table.
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn is_shared_external_pointer_type(tag_range: TagRange) -> bool {
+pub unsafe fn is_shared_external_pointer_type(tag_range: CppHeapPointerTagRange) -> bool {
     // This range should only be used together with
     // ANY_SHARED_MANAGED_EXTERNAL_POINTER_TAG_RANGE in this predicate. Therefore
     // it is defined in this scope.
     let any_shared_external_pointer_tag_range =
-        TagRange { first: FIRST_SHARED_EXTERNAL_POINTER_TAG, last: LAST_SHARED_EXTERNAL_POINTER_TAG };
+        CppHeapPointerTagRange { first: FIRST_SHARED_EXTERNAL_POINTER_TAG, last: LAST_SHARED_EXTERNAL_POINTER_TAG };
     any_shared_external_pointer_tag_range.contains_2(tag_range)
         || ANY_SHARED_MANAGED_EXTERNAL_POINTER_TAG_RANGE.contains_2(tag_range)
 }
@@ -688,7 +680,7 @@ pub unsafe fn is_shared_external_pointer_type(tag_range: TagRange) -> bool {
 /// pointer table.
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn is_maybe_read_only_external_pointer_type(tag_range: TagRange) -> bool {
+pub unsafe fn is_maybe_read_only_external_pointer_type(tag_range: CppHeapPointerTagRange) -> bool {
     ANY_MAYBE_READ_ONLY_EXTERNAL_POINTER_TAG_RANGE.contains_2(tag_range)
 }
 
@@ -698,7 +690,7 @@ pub unsafe fn is_maybe_read_only_external_pointer_type(tag_range: TagRange) -> b
 /// object derived from ExternalPointerTable::ManagedResource.
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn is_managed_external_pointer_type(tag_range: TagRange) -> bool {
+pub unsafe fn is_managed_external_pointer_type(tag_range: CppHeapPointerTagRange) -> bool {
     ANY_MANAGED_RESOURCE_EXTERNAL_POINTER_TAG.contains_2(tag_range)
 }
 
@@ -711,7 +703,7 @@ pub unsafe fn is_managed_external_pointer_type(tag_range: TagRange) -> bool {
 /// empty value constants such as the empty fixed array).
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn external_pointer_can_be_empty(tag_range: TagRange) -> bool {
+pub unsafe fn external_pointer_can_be_empty(tag_range: CppHeapPointerTagRange) -> bool {
     tag_range.contains(ARRAY_BUFFER_EXTENSION_TAG)
         || (tag_range.first <= LAST_EMBEDDER_DATA_TAG && FIRST_EMBEDDER_DATA_TAG <= tag_range.last)
         || ANY_INTERCEPTOR_INFO_EXTERNAL_POINTER_TAG_RANGE.contains_2(tag_range)
@@ -771,7 +763,6 @@ impl HandleScopeData {
 
 const _: () = assert!(HandleScopeData::SIZE_IN_BYTES as usize == size_of::<HandleScopeData>());
 
-/// *
 /// This class exports constants and functionality from within v8 that
 /// is necessary to implement inline functions in the v8 api.  Don't
 /// depend on functions and constants defined here.
@@ -1007,19 +998,19 @@ impl Internals {
     }
 
     #[inline(always)]
-    pub unsafe fn smi_value(value: usize) -> i32 { SmiTagging::smi_to_int(value) }
+    pub unsafe fn smi_value(value: usize) -> i32 { PlatformSmiTagging::smi_to_int(value) }
 
     #[inline(always)]
     pub unsafe fn address_to_smi(value: usize) -> usize {
-        (value << (SMI_TAG_SIZE + SmiTagging::SMI_SHIFT_SIZE as i32)) | SMI_TAG as usize
+        (value << (SMI_TAG_SIZE + PlatformSmiTagging::SMI_SHIFT_SIZE as i32)) | SMI_TAG as usize
     }
 
     #[inline(always)]
     pub unsafe fn is_valid_smi<T: Copy>(value: T) -> bool
     where
-        SmiTagging: IsValidSmi<T>,
+        PlatformSmiTagging: IsValidSmi<T>,
     {
-        <SmiTagging as IsValidSmi<T>>::is_valid_smi(value)
+        <PlatformSmiTagging as IsValidSmi<T>>::is_valid_smi(value)
     }
 
     #[inline(always)]
@@ -1170,6 +1161,10 @@ impl Internals {
     }
 }
 
+pub trait IsValidSmi<T>: Sized {
+    unsafe fn is_valid_smi(value: T) -> bool;
+}
+
 /// A base class for backing stores, which is needed due to vagaries of
 /// how static casts work with std::shared_ptr.
 #[repr(C)]
@@ -1212,8 +1207,7 @@ pub struct StrongRootAllocator<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type StrongRootAllocatorUsizeTreeNode = StrongRootAllocator<__tree_node<usize, usize>>;
-
+#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> StrongRootAllocator<T> {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -1246,7 +1240,7 @@ pub type WrappedIteratorFeedbackVector =
     WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<FeedbackVector>>, DirectHandle<FeedbackVector>>;
 
 #[cfg(feature = "unittests")]
-pub type WrappedIteratorHeapNumberDirectHandleUncheckedPtrWrapIter =
+pub type WrappedIteratorHeapNumber =
     WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<HeapNumber>>, DirectHandle<HeapNumber>>;
 
 #[cfg(feature = "v8")]
@@ -1262,11 +1256,10 @@ pub type WrappedIteratorJSReceiver =
     WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<JSReceiver>>, DirectHandle<JSReceiver>>;
 
 #[cfg(feature = "v8")]
-pub type WrappedIteratorMapDirectHandleUncheckedPtrWrapIter =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Map>>, DirectHandle<Map>>;
+pub type WrappedIteratorMap = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Map>>, DirectHandle<Map>>;
 
 #[cfg(feature = "unittests")]
-pub type WrappedIteratorObjectDirectHandleUncheckedPtrWrapIter =
+pub type WrappedIteratorObjectDirectHandleUnchecked =
     WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Object>>, DirectHandle<Object>>;
 
 #[cfg(feature = "v8")]
@@ -1274,8 +1267,7 @@ pub type WrappedIteratorSourceTextModule =
     WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<SourceTextModule>>, DirectHandle<SourceTextModule>>;
 
 #[cfg(feature = "unittests")]
-pub type WrappedIteratorStringDirectHandleUncheckedPtrWrapIter =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<String>>, DirectHandle<String>>;
+pub type WrappedIteratorString = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<String>>, DirectHandle<String>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorWasmModuleObject =
@@ -1285,28 +1277,8 @@ pub type WrappedIteratorWasmModuleObject =
 pub type WrappedIteratorArray = WrappedIterator<__wrap_iter<*mut LocalUnchecked<Array>>, Local<Array>>;
 
 #[cfg(feature = "v8")]
-pub type WrappedIteratorObjectLocalUncheckedPtrWrapIter =
+pub type WrappedIteratorObjectLocalUnchecked =
     WrappedIterator<__wrap_iter<*mut LocalUnchecked<v8_object::Object>>, Local<v8_object::Object>>;
-
-#[cfg(feature = "unittests")]
-pub type WrappedIteratorHeapNumberDirectHandleUncheckedPtr =
-    WrappedIterator<*mut DirectHandleUnchecked<HeapNumber>, DirectHandle<HeapNumber>>;
-
-#[cfg(feature = "v8")]
-pub type WrappedIteratorJSGeneratorObject =
-    WrappedIterator<*mut DirectHandleUnchecked<JSGeneratorObject>, DirectHandle<JSGeneratorObject>>;
-
-#[cfg(feature = "unittests")]
-pub type WrappedIteratorMapDirectHandleUncheckedPtr =
-    WrappedIterator<*mut DirectHandleUnchecked<Map>, DirectHandle<Map>>;
-
-#[cfg(feature = "unittests")]
-pub type WrappedIteratorStringDirectHandleUncheckedPtr =
-    WrappedIterator<*mut DirectHandleUnchecked<String>, DirectHandle<String>>;
-
-#[cfg(feature = "v8")]
-pub type WrappedIteratorJSAny =
-    WrappedIterator<*mut DirectHandleUnchecked<UnionHeapNumberBigInt>, DirectHandle<UnionHeapNumberBigInt>>;
 
 impl<Iterator_: Copy, ElementType: Copy> WrappedIterator<Iterator_, ElementType> {
     #[inline]
@@ -1327,20 +1299,20 @@ impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<*mut T>, ElementTyp
 
     #[inline]
     pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        __wrap_iter::<*mut T>::inc_2(&raw mut (*this).it);
+        __wrap_iter::<*mut T>::inc(&raw mut (*this).it);
         this
     }
 }
 
 impl<T: Copy> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
     #[inline]
-    pub unsafe fn deref_2(self) -> *mut DirectHandle<T> { self.it as *mut DirectHandle<T> }
+    pub unsafe fn deref(self) -> *mut DirectHandle<T> { self.it as *mut DirectHandle<T> }
 
     #[inline]
-    pub unsafe fn eq_direct_handle_unchecked_ptr(self, other: *const Self) -> bool { self.it == *Self::base(other) }
+    pub unsafe fn eq(self, other: *const Self) -> bool { self.it == *Self::base(other) }
 
     #[inline]
-    pub unsafe fn inc_2(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(this: *mut Self) -> *mut Self {
         (*this).it = (*this).it.add(1);
         this
     }
@@ -1373,7 +1345,6 @@ impl ValueHelper {
     pub unsafe fn value_as_repr<T: Copy>(value: *const T) -> *mut usize { value as *mut usize }
 }
 
-/// *
 /// Helper functions about handles.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1382,7 +1353,6 @@ pub struct HandleHelper {
 }
 
 impl HandleHelper {
-    /// *
     /// Checks whether two handles are equal.
     /// They are equal iff they are both empty or they are both non-empty and the
     /// objects to which they refer are physically equal.

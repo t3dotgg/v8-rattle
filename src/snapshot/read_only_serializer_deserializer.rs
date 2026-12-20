@@ -37,15 +37,14 @@ pub enum Bytecode {
     /// ReadOnlyRootsTable parameters:
     ///   IF_STATIC_ROOTS(... ro roots table slots)
     ReadOnlyRootsTable,
-    ///
     FinalizeReadOnlySpace,
 }
 
 impl Bytecode {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn bytecode(number: u32) -> Self {
-        if !matches!(number, 0..=5) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::FinalizeReadOnlySpace as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -66,7 +65,7 @@ impl BitSet {
     pub unsafe fn new(size_in_bits: usize) -> Self {
         let mut this = Self { size_in_bits, data: std::ptr::null_mut::<u8>(), owns_data: false };
         let n = Self::size_in_bytes(&raw const this);
-        let p = rt::operator_new(rt::array_size::<u8>(n, 0)) as *mut u8;
+        let p = rt::operator_new_array(rt::array_size::<u8>(n, 0)) as *mut u8;
         p.write_bytes(0, n);
         this.data = p;
         this.owns_data = true;
@@ -82,7 +81,7 @@ impl BitSet {
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).owns_data {
             if !(*this).data.is_null() {
-                rt::operator_delete((*this).data as *mut rt::c_void);
+                rt::operator_delete_array((*this).data as *mut rt::c_void);
             }
         }
     }
@@ -165,6 +164,12 @@ impl EncodedTagged {
         this.set_page_index(page_index);
         this.set_offset(offset);
         this
+    }
+
+    #[inline]
+    pub unsafe fn to_uint32(this: *const Self) -> u32 {
+        const { assert!(Self::SIZE == UINT32_SIZE) };
+        *(this as *const u32)
     }
 
     #[inline]

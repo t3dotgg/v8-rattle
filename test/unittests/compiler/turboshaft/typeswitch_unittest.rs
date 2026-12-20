@@ -6,16 +6,18 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{UniquePtrTypeswitchTestSimpleTest, allocator, make_unique};
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{TupleWord32, TupleWord32VBool, tuple};
-use crate::lib::utility::{PairBoolBigInt, PairBoolSmi, PairBoolString};
-use crate::src::base::logging::{check_eq, cmp_eq_impl_13, v8_fatal};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleBoolV, TupleConstOrV, TupleV};
+use crate::lib::utility::pair;
+use crate::src::base::logging::{check_eq, cmp_eq_impl_i32_lhs, v8_fatal};
+use crate::src::base::template_meta_programming::list::List1_3;
 use crate::src::common::globals::{AllocationType, BranchHint, kJSArgcReceiverSlots};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerOpInterface, ConditionWithHint, GraphEmitterVariableReducer, Label, LabelBaseLikelyness,
-    LabelBaseWord32NoLoop, ReducerBase,
+    AssemblerData, AssemblerOpInterfaceMachineLoweringReducer, AssemblerOpInterfaceVariableReducer, ConditionWithHint,
+    EmitProjectionReducer, Label, LabelBase, LabelBaseLikelyness,
 };
-use crate::src::compiler::turboshaft::index::{ConstOrVWord32, V, WordWithBits};
+use crate::src::compiler::turboshaft::index::{ConstOrV, V, Word32};
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::typeswitch::{
     MatchCaseBigInt, MatchCaseString, MatchCaseUndefined, TypeswitchBuilder,
 };
@@ -32,19 +34,17 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
-use crate::test_::unittests::compiler::turboshaft::call_runtime_unittest::Call;
-use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, TestInstance};
-use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_typeswitch_test;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
+use crate::test_::unittests::compiler::turboshaft::reducer_test::{Call, ReducerTest, TestInstance};
+use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
+    AssemblerMachineLoweringReducer, AssemblerVariableReducer,
 };
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_typeswitch_test;
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -58,7 +58,7 @@ impl TypeswitchTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ReducerTest::construct(this as *mut ReducerTest);
-        *(this as *mut *const rt::Table) = &raw const TYPESWITCH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPESWITCH_TEST_VTABLE);
     }
 
     #[inline]
@@ -106,21 +106,22 @@ impl TypeswitchTestSimpleTest {
                 this as *mut ReducerTest,
                 2,
                 &TypeswitchTestSimpleTestTestBodyClosure {
-                    isolate: WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext
-                    )
+                    isolate: TestWithNativeContext::isolate(this as *const TestWithNativeContext)
                 }
             )
         );
         // Run MachineLoweringReducer so that we can use bigint_equal and
         // StringLength.
-        TestInstance::run_machine_lowering_reducer(test);
+        TestInstance::run::<
+            AssemblerMachineLoweringReducer,
+            MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
+            (),
+            (),
+        >(test);
         let code = TestInstance::compile_as_js_builtin(test);
         rt::local!(
             ft = FunctionTester::construct_with_code(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 DirectHandle::<Code>::from_handle(code),
                 TestInstance::get_parameter_count(test).wrapping_sub(kJSArgcReceiverSlots)
             )
@@ -128,19 +129,19 @@ impl TypeswitchTestSimpleTest {
         // Smi
         let mut arg = DirectHandle::<Smi>::from_handle(handle::<TaggedSmi, Smi>(
             Smi::from_int(18),
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
         ));
         let mut res = FunctionTester::call_checked_direct_handle::<Smi, Smi>(ft, arg);
         check_eq!(18, res.deref_smi().base.to_smi().value(), c"18 == (*res).ToSmi().value()");
         // String
         let str_: *const i8 = c"Hello V8!".as_ptr();
-        let mut res = FunctionTester::call_checked_string(ft, WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::make_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, str_));
-        let _cmp = cmp_eq_impl_13::<usize, i32>(rt::strlen(str_), res.deref_smi().base.to_smi().value());
+        let mut res =
+            FunctionTester::call_checked_string(ft, TestWithIsolate::make_string(this as *mut TestWithIsolate, str_));
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(rt::strlen(str_), res.deref_smi().base.to_smi().value());
         rt::check!(_cmp, v8_fatal, c"strlen(str) == (*res).ToSmi().value()");
         // Number (HeapNumber)
         let mut arg = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
-            WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext)
-                as *mut FactoryBase<Factory>,
+            TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
             3.14159,
         ));
         let mut res = FunctionTester::call_checked_direct_handle::<HeapNumber, Smi>(ft, arg);
@@ -148,7 +149,7 @@ impl TypeswitchTestSimpleTest {
         // BigInt
         // Unhandled case.
         let mut arg = DirectHandle::<BigInt>::from_handle(BigInt::from_uint64::<Isolate, Factory>(
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             1888,
             AllocationType::Young,
         ));
@@ -156,7 +157,7 @@ impl TypeswitchTestSimpleTest {
         check_eq!(0, res.deref_smi().base.to_smi().value(), c"0 == (*res).ToSmi().value()");
         // Handled case.
         arg = DirectHandle::<BigInt>::from_handle(BigInt::from_uint64::<Isolate, Factory>(
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             888,
             AllocationType::Young,
         ));
@@ -164,15 +165,13 @@ impl TypeswitchTestSimpleTest {
         check_eq!(1002, res.deref_smi().base.to_smi().value(), c"1002 == (*res).ToSmi().value()");
         // Undefined
         let mut arg = DirectHandle::<Undefined>::from_handle(FactoryBase::<Factory>::undefined_value(
-            WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext)
-                as *mut FactoryBase<Factory>,
+            TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
         ));
         let mut res = FunctionTester::call_checked_direct_handle::<Undefined, Smi>(ft, arg);
         check_eq!(1003, res.deref_smi().base.to_smi().value(), c"1003 == (*res).ToSmi().value()");
         // Unhandled
         let mut arg = DirectHandle::<Boolean>::from_handle_true(FactoryBase::<Factory>::true_value(
-            WithInternalIsolateMixinTestWithContext::factory(this as *const WithInternalIsolateMixinTestWithContext)
-                as *mut FactoryBase<Factory>,
+            TestWithNativeContext::factory(this as *const TestWithNativeContext) as *mut FactoryBase<Factory>,
         ));
         let mut res = FunctionTester::call_checked_direct_handle::<Boolean, Smi>(ft, arg);
         check_eq!(0, res.deref_smi().base.to_smi().value(), c"0 == (*res).ToSmi().value()");
@@ -183,31 +182,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTypeswitchTestSimpleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TypeswitchTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TypeswitchTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Simple".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/turboshaft/typeswitch-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    16,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/turboshaft/typeswitch-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                16,
+            ))
+            .0,
             get_type_id_typeswitch_test(),
             SuiteApiResolver::<TypeswitchTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/turboshaft/typeswitch-unittest.cc".as_ptr(),
@@ -217,14 +205,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/turboshaft/typeswitch-unittest.cc".as_ptr(),
                 16,
             ),
-            UniquePtrTypeswitchTestSimpleTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<TypeswitchTestSimpleTest>>(TestFactoryImplVtable::<
-                        TypeswitchTestSimpleTest,
-                    >::new_typeswitch_test_simple_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTypeswitchTestSimpleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TypeswitchTestSimpleTest>,
+                    UniquePtrTypeswitchTestSimpleTest,
+                >(
+                    TestFactoryImpl::<TypeswitchTestSimpleTest>::new_typeswitch_test_simple_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -240,8 +229,8 @@ impl TypeswitchTestSimpleTestTestBodyClosure {
     pub unsafe fn call(this: *const Self, asm: *mut TestInstance) {
         let arg = TestInstance::get_parameter::<Object>(asm, 1);
         rt::object!(
-            Label<WordWithBits<32>>,
-            done = Label::<WordWithBits<32>>::construct::<TestInstance, AssemblerVariableReducer>(
+            Label<LabelBase<false, Word32>>,
+            done = Label::<LabelBase<false, Word32>>::construct::<TestInstance, AssemblerVariableReducer>(
                 asm,
                 LabelBaseLikelyness::Unknown,
                 SourceLocation::current_if_debug()
@@ -255,95 +244,99 @@ impl TypeswitchTestSimpleTestTestBodyClosure {
             )
         );
         while TypeswitchBuilder::next_state(typeswitch_xx) {
-            let PairBoolSmi { first: mut emit, second: smi } = TypeswitchBuilder::begin_case_smi(typeswitch_xx, 23);
+            let pair { first: mut emit, second: smi } = TypeswitchBuilder::begin_case_smi(typeswitch_xx, 23);
             while emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto::<
-                    Label<WordWithBits<32>>,
-                    *const tuple<ConstOrVWord32>,
-                    TupleWord32,
-                    tuple<ConstOrVWord32>,
-                    LabelBaseWord32NoLoop,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_3,
                 >(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     done,
-                    &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterVariableReducer>,
-                    >::untag_smi_2(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(AssemblerOpInterfaceVariableReducer::untag_smi_smi(
+                        rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                         smi,
                     )),
                 );
                 TypeswitchBuilder::end_case(typeswitch_xx, 23);
                 emit = false;
             }
-            let PairBoolString { first: mut emit, second: str_ } =
+            let pair { first: mut emit, second: str_ } =
                 TypeswitchBuilder::begin_case::<String, MatchCaseString>(typeswitch_xx, 26);
             while emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto::<
-                    Label<WordWithBits<32>>,
-                    *const tuple<ConstOrVWord32>,
-                    TupleWord32,
-                    tuple<ConstOrVWord32>,
-                    LabelBaseWord32NoLoop,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_3,
                 >(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     done,
-                    &tuple::<ConstOrVWord32>::from_u::<V<WordWithBits<32>>, WordWithBits<32>>(AssemblerOpInterface::<
-                        ReducerBase<GraphEmitterVariableReducer>,
-                    >::string_length(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        str_,
-                    )),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
+                        AssemblerOpInterfaceVariableReducer::string_length_variable_reducer(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            str_,
+                        ),
+                    ),
                 );
                 TypeswitchBuilder::end_case(typeswitch_xx, 26);
                 emit = false;
             }
             let mut emit = TypeswitchBuilder::begin_case_number(typeswitch_xx, 29).first;
             while emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto::<
-                    Label<WordWithBits<32>>,
-                    *const tuple<ConstOrVWord32>,
-                    TupleWord32,
-                    tuple<ConstOrVWord32>,
-                    LabelBaseWord32NoLoop,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_3,
                 >(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     done,
-                    &tuple::<ConstOrVWord32>::from_u_i32(1001),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1001),
                 );
                 TypeswitchBuilder::end_case(typeswitch_xx, 29);
                 emit = false;
             }
-            let PairBoolBigInt { first: mut emit, second: bi } =
+            let pair { first: mut emit, second: bi } =
                 TypeswitchBuilder::begin_case::<BigInt, MatchCaseBigInt>(typeswitch_xx, 32);
             while emit {
-                let bi888 =
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant_no_hole::<BigInt>(
-                        &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        BigInt::from_int64::<Isolate, Factory>((*this).isolate, 888, AllocationType::Young),
-                    );
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto_if::<
-                    Label<WordWithBits<32>>,
-                    *const tuple<ConstOrVWord32>,
-                    TupleWord32,
-                    tuple<ConstOrVWord32>,
-                    LabelBaseWord32NoLoop,
+                let bi888 = AssemblerOpInterfaceVariableReducer::heap_constant_no_hole::<BigInt>(
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                    BigInt::from_int64::<Isolate, Factory>((*this).isolate, 888, AllocationType::Young),
+                );
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto_if::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_3,
                 >(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     ConditionWithHint::new(
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::convert_boolean_to_word32(
-                            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::bigint_equal(
-                                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                        AssemblerOpInterfaceVariableReducer::convert_boolean_to_word32(
+                            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                            AssemblerOpInterfaceVariableReducer::bigint_equal(
+                                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                                 bi,
                                 bi888,
                             ),
@@ -351,7 +344,7 @@ impl TypeswitchTestSimpleTestTestBodyClosure {
                         BranchHint::None,
                     ),
                     done,
-                    &tuple::<ConstOrVWord32>::from_u_i32(1002),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1002),
                 );
                 // Otherwise unhandled.
                 TypeswitchBuilder::end_case(typeswitch_xx, 32);
@@ -359,17 +352,20 @@ impl TypeswitchTestSimpleTestTestBodyClosure {
             }
             let mut emit = TypeswitchBuilder::begin_case::<Undefined, MatchCaseUndefined>(typeswitch_xx, 38).first;
             while emit {
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto::<
-                    Label<WordWithBits<32>>,
-                    *const tuple<ConstOrVWord32>,
-                    TupleWord32,
-                    tuple<ConstOrVWord32>,
-                    LabelBaseWord32NoLoop,
+                AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+                    LabelBase<false, Word32>,
+                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
+                    TupleV<V<Word32>>,
+                    TupleConstOrV<ConstOrV<Word32, u32>>,
+                    (),
+                    (),
+                    (),
+                    (),
+                    List1_3,
                 >(
-                    &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+                    rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
                     done,
-                    &tuple::<ConstOrVWord32>::from_u_i32(1003),
+                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1003),
                 );
                 TypeswitchBuilder::end_case(typeswitch_xx, 38);
                 emit = false;
@@ -381,37 +377,37 @@ impl TypeswitchTestSimpleTestTestBodyClosure {
                 emit = false;
             }
         }
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_goto::<
-            Label<WordWithBits<32>>,
-            *const tuple<ConstOrVWord32>,
-            TupleWord32,
-            tuple<ConstOrVWord32>,
-            LabelBaseWord32NoLoop,
+        AssemblerOpInterfaceVariableReducer::control_flow_helper_goto::<
+            LabelBase<false, Word32>,
+            *const TupleConstOrV<ConstOrV<Word32, u32>>,
+            TupleV<V<Word32>>,
+            TupleConstOrV<ConstOrV<Word32, u32>>,
+            (),
+            (),
+            (),
+            (),
+            List1_3,
         >(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
             done,
-            &tuple::<ConstOrVWord32>::from_u_i32(0),
+            &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
         );
-        let result = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::control_flow_helper_bind::<
-            Label<WordWithBits<32>>,
-            TupleWord32VBool,
-            LabelBaseWord32NoLoop,
-        >(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            done,
-            SourceLocation::current_if_debug(),
-        )
-        .parts()
-        .1;
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::return_(
-            &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tag_smi_word32(
-                &raw mut (*TestInstance::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                ConstOrVWord32::from_v(result),
+        let result =
+            AssemblerOpInterfaceVariableReducer::control_flow_helper_bind::<
+                LabelBase<false, Word32>,
+                TupleBoolV<V<Word32>>,
+                List1_3,
+                (),
+            >(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)), done, SourceLocation::current_if_debug()
+            )
+            .parts()
+            .1;
+        AssemblerOpInterfaceVariableReducer::return_(
+            rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tag_smi::<(), (), (), (), (), ()>(
+                rt::base_after::<AssemblerData, _, _>(TestInstance::call(asm)),
+                ConstOrV::<Word32, u32>::from_v(result),
             )
             .base,
         );
@@ -422,7 +418,7 @@ impl TypeswitchTestSimpleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypeswitchTest::construct(this as *mut TypeswitchTest);
-        *(this as *mut *const rt::Table) = &raw const TYPESWITCH_TEST_SIMPLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(TYPESWITCH_TEST_SIMPLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -457,9 +453,4 @@ pub static TYPESWITCH_TEST_SIMPLE_TEST_VTABLE: rt::Const<(rt::VTable<TypeswitchT
         },
     },));
 
-impl Call for TypeswitchTestSimpleTestTestBodyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, asm: *mut TestInstance) {
-        TypeswitchTestSimpleTestTestBodyClosure::call(this, asm)
-    }
-}
+rt::forward!(TypeswitchTestSimpleTestTestBodyClosure as Call: call(this: *const Self, asm: *mut TestInstance) = Self::call);

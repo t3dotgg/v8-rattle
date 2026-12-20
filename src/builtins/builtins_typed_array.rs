@@ -11,40 +11,39 @@ use crate::imports::{
 };
 use crate::include::v8_array_buffer::ArrayBufferBase;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, MaybeBase64Options, just, just_move, nothing, nothing_2};
+use crate::include::v8_maybe::{Maybe, just, just_copy, nothing, nothing_6};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrI8Array, make_unique_with_n};
+use crate::lib::memory::{UniquePtrArray_2, make_unique_with_n};
 use crate::lib::third_party::simdutf::simdutf::{
     BASE64_DEFAULT, BASE64_DEFAULT_NO_PADDING, BASE64_EXTRA_BITS, BASE64_INPUT_REMAINDER, BASE64_URL,
     BASE64_URL_WITH_PADDING, INVALID_BASE64_CHARACTER, LOOSE, OUTPUT_BUFFER_TOO_SMALL, STOP_BEFORE_PARTIAL, STRICT,
     SUCCESS, base64_options, error_code, last_chunk_handling_options, result,
 };
-use crate::lib::tuple::TupleUsizeStr;
+use crate::lib::tuple::tuple;
 use crate::lib::utility::{make_pair, pair};
-use crate::lib::vector::VectorStrTupleAllocatorUsize;
-use crate::opaque::{InitializedFlagTag, SharedFlagTag};
+use crate::lib::vector::VectorStrTuple;
 use crate::src::base::atomicops::relaxed_memmove;
 use crate::src::base::logging::{cmp_le_impl_usize, unreachable, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{InitializedFlag, SharedFlag};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType, EXTERNAL_UINT8_ARRAY, TypedArrayAccessMode};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{
     Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2,
-    assign_return_failure_on_exception_3, assign_return_failure_on_exception_4, maybe_return,
+    assign_return_failure_on_exception_3, assign_return_failure_on_exception_4, maybe_return, return_result_or_failure,
     throw_new_error_return_failure,
 };
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, DirectHandleHeapNumber, Handle, HandleScope, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::cast;
-use crate::src::objects::elements::{ElementsAccessor, ElementsAccessorVtable};
+use crate::src::objects::elements::ElementsAccessor;
 use crate::src::objects::elements_kind::is_bigint_typed_array_elements_kind;
 use crate::src::objects::heap_object::{is_js_typed_array, is_string};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray, Uint8JSTypedArray};
@@ -56,7 +55,7 @@ use crate::src::objects::simd::{array_buffer_from_hex_u16, array_buffer_from_hex
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{FlatContent, SeqOneByteString, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::{JSAny, Number};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::compare_chars_equal_i8;
 
@@ -69,11 +68,11 @@ use crate::src::utils::utils::compare_chars_equal_i8;
 /// ES6 section 22.2.3.1 get %TypedArray%.prototype.buffer
 pub unsafe fn builtin_impl_typed_array_prototype_buffer(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_typed_array(args.receiver().deref_3().base) {
+    if !is_js_typed_array(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -91,9 +90,7 @@ pub unsafe fn builtin_impl_typed_array_prototype_buffer(args: BuiltinArguments, 
             false,
         );
     }
-    let typed_array = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSTypedArray>, JSTypedArray, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let typed_array = cast::<Handle<JSAny>, Handle<JSTypedArray>, JSTypedArray, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(JSTypedArray::get_buffer(typed_array.arrow().arrow(), isolate).deref().base.base)
 }
 
@@ -226,7 +223,7 @@ pub unsafe fn builtin_impl_typed_array_prototype_copy_within(
     from = from.wrapping_mul(element_size as isize);
     count = count.wrapping_mul(element_size as isize);
     let data = JSTypedArray::data_ptr(array.arrow().arrow().arrow()) as *mut u8;
-    if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+    if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         relaxed_memmove(data.offset(to) as *mut i8, data.offset(from) as *const i8, count as usize);
@@ -359,21 +356,17 @@ pub unsafe fn builtin_impl_typed_array_prototype_fill(args: BuiltinArguments, is
     //   b. Perform ! Set(O, Pk, value, true).
     //   c. Set k to k + 1.
     // 20. Return O.
-    let mut result = DirectHandle::<Object>::new();
-    let object = ElementsAccessor::for_kind(kind);
-    if !((**(object as *const *const ElementsAccessorVtable)).fill)(
-        object,
-        isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
-        rt::same_bytes(obj_value),
-        start as usize,
-        end as usize,
-    )
-    .to(&raw mut result)
-    {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
-    }
-    return result.deref_object();
+    return_result_or_failure!(
+        ElementsAccessor::fill(
+            ElementsAccessor::for_kind(kind),
+            isolate,
+            DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array),
+            obj_value,
+            start as usize,
+            end as usize
+        ),
+        isolate
+    );
 }
 
 impl CppBuiltin {
@@ -421,11 +414,11 @@ pub unsafe fn builtin_impl_typed_array_prototype_includes(
     }
     let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    let result: Maybe<bool> = ((**(elements as *const *const ElementsAccessorVtable)).includes_value)(
+    let result = ElementsAccessor::includes_value(
         elements,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
-        rt::same_bytes(search_element),
+        DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array),
+        search_element,
         index as usize,
         len as usize,
     );
@@ -498,11 +491,11 @@ pub unsafe fn builtin_impl_typed_array_prototype_index_of(
     }
     let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessorVtable)).index_of_value)(
+    let result = ElementsAccessor::index_of_value(
         elements,
         isolate,
-        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
-        rt::same_bytes(search_element),
+        DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array),
+        search_element,
         index as usize,
         len as usize,
     );
@@ -514,7 +507,7 @@ pub unsafe fn builtin_impl_typed_array_prototype_index_of(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         Maybe::<isize>::from_just(&raw const result),
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -577,10 +570,10 @@ pub unsafe fn builtin_impl_typed_array_prototype_last_index_of(
     }
     let search_element = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    let result: Maybe<isize> = ((**(elements as *const *const ElementsAccessorVtable)).last_index_of_value)(
+    let result = ElementsAccessor::last_index_of_value(
         elements,
-        rt::same_bytes(DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array)),
-        rt::same_bytes(search_element),
+        DirectHandle::<JSObject>::from_direct_handle_js_typed_array(array),
+        search_element,
         index as usize,
     );
     maybe_return!(
@@ -591,7 +584,7 @@ pub unsafe fn builtin_impl_typed_array_prototype_last_index_of(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         Maybe::<isize>::from_just(&raw const result),
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -626,10 +619,7 @@ pub unsafe fn builtin_impl_typed_array_prototype_reverse(
         isolate
     );
     let elements = JSObject::get_elements_accessor(array.arrow().arrow().arrow() as *const JSObject);
-    ((**(elements as *const *const ElementsAccessorVtable)).reverse)(
-        elements,
-        rt::same_bytes(<Tagged<JSObject>>::from_tagged::<JSTypedArray>(array.deref())),
-    );
+    ElementsAccessor::reverse(elements, <Tagged<JSObject>>::from_tagged::<JSTypedArray>(array.deref()));
     TaggedObject::from_tagged_impl(array.deref().base.base)
 }
 
@@ -645,72 +635,64 @@ impl CppBuiltin {
     }
 }
 
-pub unsafe fn simdutf_base64_options_vector(ret: *mut VectorStrTupleAllocatorUsize) {
-    VectorStrTupleAllocatorUsize::construct_from_initializer_list_initializer_list_4(
-        ret,
-        initializer_list::<TupleUsizeStr> {
-            __begin: &[
-                TupleUsizeStr::with_u_i32_move::<7>(rt::literal(b"base64\0"), 6, BASE64_DEFAULT),
-                TupleUsizeStr::with_u_i32_move::<10>(rt::literal(b"base64url\0"), 9, BASE64_URL),
-            ] as *const [TupleUsizeStr; 2] as *const TupleUsizeStr,
-            __size: 2,
-        },
-    );
+pub unsafe fn simdutf_base64_options_vector(ret: *mut VectorStrTuple) {
+    *ret = VectorStrTuple::from_initializer_list_initializer_list_5(initializer_list::of(&[
+        tuple::<*const i8, usize, usize>::with_3_u_i32_move::<7>(rt::literal(b"base64\0"), 6, BASE64_DEFAULT),
+        tuple::<*const i8, usize, usize>::with_3_u_i32_move::<10>(rt::literal(b"base64url\0"), 9, BASE64_URL),
+    ]));
 }
 
-pub unsafe fn simdutf_last_chunk_handling_options_vector(ret: *mut VectorStrTupleAllocatorUsize) {
-    VectorStrTupleAllocatorUsize::construct_from_initializer_list_initializer_list_4(
-        ret,
-        initializer_list::<TupleUsizeStr> {
-            __begin: &[
-                TupleUsizeStr::with_u_i32_move::<6>(rt::literal(b"loose\0"), 5, LOOSE),
-                TupleUsizeStr::with_u_i32_move::<7>(rt::literal(b"strict\0"), 6, STRICT),
-                TupleUsizeStr::with_u_i32_move::<20>(rt::literal(b"stop-before-partial\0"), 19, STOP_BEFORE_PARTIAL),
-            ] as *const [TupleUsizeStr; 3] as *const TupleUsizeStr,
-            __size: 3,
-        },
-    );
+pub unsafe fn simdutf_last_chunk_handling_options_vector(ret: *mut VectorStrTuple) {
+    *ret = VectorStrTuple::from_initializer_list_initializer_list_5(initializer_list::of(&[
+        tuple::<*const i8, usize, usize>::with_3_u_i32_move::<6>(rt::literal(b"loose\0"), 5, LOOSE),
+        tuple::<*const i8, usize, usize>::with_3_u_i32_move::<7>(rt::literal(b"strict\0"), 6, STRICT),
+        tuple::<*const i8, usize, usize>::with_3_u_i32_move::<20>(
+            rt::literal(b"stop-before-partial\0"),
+            19,
+            STOP_BEFORE_PARTIAL,
+        ),
+    ]));
 }
 
 pub unsafe fn map_option_to_enum(
     isolate: *mut Isolate,
     mut option_string: DirectHandle<String>,
-    allowed_options: *const VectorStrTupleAllocatorUsize,
+    allowed_options: *const VectorStrTuple,
 ) -> Maybe<usize> {
     option_string = String::flatten_isolate_string_direct_handle(isolate, option_string, AllocationType::Young);
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut option_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut option_content, option_string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const option_content) {
             let option_string_to_compare = FlatContent::to_one_byte_vector(&raw const option_content).data();
             let length = FlatContent::to_one_byte_vector(&raw const option_content).size();
-            let mut begin = VectorStrTupleAllocatorUsize::begin_const(allowed_options);
-            let end = VectorStrTupleAllocatorUsize::end_const(allowed_options);
-            while !eq_wrap_iter_wrap_iter::<TupleUsizeStr>(begin, end) {
+            let mut begin = VectorStrTuple::begin(allowed_options);
+            let end = VectorStrTuple::end(allowed_options);
+            while !eq_wrap_iter_wrap_iter::<tuple<*const i8, usize, usize>>(begin, end) {
                 let parts = begin.deref();
                 let str_val = &raw const (*parts).__base.base___tuple_leaf.__value;
                 let str_size = &raw const (*parts).__base.base___tuple_leaf_.__value;
                 let enum_val = &raw const (*parts).__base.base___tuple_leaf__.__value;
                 if *str_size == length && compare_chars_equal_i8::<u8>(option_string_to_compare, *str_val, *str_size) {
-                    return just::<usize>(*enum_val);
+                    return just_copy::<usize>(*enum_val);
                 }
-                __wrap_iter::<*const TupleUsizeStr>::inc(&raw mut begin);
+                __wrap_iter::<*const tuple<*const i8, usize, usize>>::inc(&raw mut begin);
             }
         } else {
             let option_string_to_compare = FlatContent::to_uc16_vector(&raw const option_content).data();
             let length = FlatContent::to_uc16_vector(&raw const option_content).size();
-            let mut begin = VectorStrTupleAllocatorUsize::begin_const(allowed_options);
-            let end = VectorStrTupleAllocatorUsize::end_const(allowed_options);
-            while !eq_wrap_iter_wrap_iter::<TupleUsizeStr>(begin, end) {
+            let mut begin = VectorStrTuple::begin(allowed_options);
+            let end = VectorStrTuple::end(allowed_options);
+            while !eq_wrap_iter_wrap_iter::<tuple<*const i8, usize, usize>>(begin, end) {
                 let parts = begin.deref();
                 let str_val = &raw const (*parts).__base.base___tuple_leaf.__value;
                 let str_size = &raw const (*parts).__base.base___tuple_leaf_.__value;
                 let enum_val = &raw const (*parts).__base.base___tuple_leaf__.__value;
                 if *str_size == length && compare_chars_equal_i8::<u16>(option_string_to_compare, *str_val, *str_size) {
-                    return just::<usize>(*enum_val);
+                    return just_copy::<usize>(*enum_val);
                 }
-                __wrap_iter::<*const TupleUsizeStr>::inc(&raw mut begin);
+                __wrap_iter::<*const tuple<*const i8, usize, usize>>::inc(&raw mut begin);
             }
         }
     }
@@ -729,10 +711,10 @@ pub unsafe fn map_option_to_enum(
         std::ptr::null_mut::<MessageLocation>(),
         false,
     );
-    nothing_2()
+    nothing_6()
 }
 
-pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Object>) -> MaybeBase64Options {
+pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Object>) -> Maybe<pair<usize, usize>> {
     let mut alphabet: base64_options = 0;
     let mut last_chunk_handling: last_chunk_handling_options = 0;
     // 1. Let alphabet be ? Get(opts, "alphabet").
@@ -773,7 +755,7 @@ pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Ob
         //    exception.
         let alphabet_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_alphabet);
         if {
-            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            rt::temp!(t, VectorStrTuple);
             simdutf_base64_options_vector(t.p());
             !Maybe::<usize>::to(&map_option_to_enum(isolate, alphabet_string, t.live()), &raw mut alphabet)
         } {
@@ -821,7 +803,7 @@ pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Ob
         let last_chunk_handling_string =
             cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_last_chunk_handling);
         if {
-            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            rt::temp!(t, VectorStrTuple);
             simdutf_last_chunk_handling_options_vector(t.p());
             !Maybe::<usize>::to(
                 &map_option_to_enum(isolate, last_chunk_handling_string, t.live()),
@@ -831,10 +813,7 @@ pub unsafe fn handle_options_bag(isolate: *mut Isolate, options: DirectHandle<Ob
             return nothing::<pair<usize, usize>>();
         }
     }
-    just_move::<pair<usize, usize>>(make_pair::<base64_options, last_chunk_handling_options>(
-        alphabet,
-        last_chunk_handling,
-    ))
+    just::<pair<usize, usize>>(make_pair::<base64_options, last_chunk_handling_options>(alphabet, last_chunk_handling))
 }
 
 pub unsafe fn to_message_template(error: error_code) -> MessageTemplate {
@@ -853,7 +832,7 @@ pub unsafe fn array_buffer_from_base64_str(
     last_chunk_handling: last_chunk_handling_options,
     simd_result: *mut result,
     output_length: *mut usize,
-) -> UniquePtrI8Array {
+) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     *output_length = maximal_binary_length_from_base64(input_vector, input_length);
     let mut output = make_unique_with_n::<i8>(*output_length);
     let _output = rt::guard(&raw mut output);
@@ -877,7 +856,7 @@ pub unsafe fn array_buffer_from_base64_u16(
     last_chunk_handling: last_chunk_handling_options,
     simd_result: *mut result,
     output_length: *mut usize,
-) -> UniquePtrI8Array {
+) -> UniquePtrArray_2<[i8; 0], *mut i8> {
     *output_length = maximal_binary_length_from_base64_u16(input_vector, input_length);
     let mut output = make_unique_with_n::<i8>(*output_length);
     let _output = rt::guard(&raw mut output);
@@ -904,7 +883,7 @@ pub unsafe fn array_buffer_set_from_base64_str(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+    let simd_result: result = if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         atomic_base64_to_binary_safe(
@@ -940,7 +919,7 @@ pub unsafe fn array_buffer_set_from_base64_u16(
     output_length: *mut usize,
 ) -> result {
     *output_length = array_length;
-    let simd_result: result = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+    let simd_result: result = if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         atomic_base64_to_binary_safe_u16(
@@ -989,24 +968,24 @@ pub unsafe fn builtin_impl_uint8_array_from_base64(args: BuiltinArguments, isola
         isolate
     );
     // Steps 3-8 handled in handle_options_bag
-    let mut options_pair = pair::<usize, usize>::new_check_pair_construction_2();
-    if !MaybeBase64Options::to_ptr(&handle_options_bag(isolate, options), &raw mut options_pair) {
+    let mut options_pair = pair::<usize, usize>::new_check_pair_construction();
+    if !Maybe::<pair<usize, usize>>::to_ptr_2(&handle_options_bag(isolate, options), &raw mut options_pair) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 9. Let result be ? FromBase64(string, alphabet, lastChunkHandling).
     let mut output_length: usize = 0;
     let mut simd_result = result::new();
     let mut buffer = DirectHandle::<JSArrayBuffer>::new();
-    rt::scoped!(UniquePtrI8Array, output = UniquePtrI8Array::new());
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, output = UniquePtrArray_2::<[i8; 0], *mut i8>::new());
     let input_length: usize;
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const input_content) {
             let input_vector = FlatContent::to_one_byte_vector(&raw const input_content).data();
             input_length = FlatContent::to_one_byte_vector(&raw const input_content).size();
-            UniquePtrI8Array::assign_move(
+            UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
                 &raw mut output,
                 &mut rt::scoped(array_buffer_from_base64_str(
                     input_vector as *const i8,
@@ -1021,7 +1000,7 @@ pub unsafe fn builtin_impl_uint8_array_from_base64(args: BuiltinArguments, isola
         } else {
             let input_vector = FlatContent::to_uc16_vector(&raw const input_content).data();
             input_length = FlatContent::to_uc16_vector(&raw const input_content).size();
-            UniquePtrI8Array::assign_move(
+            UniquePtrArray_2::<[i8; 0], *mut i8>::assign_move(
                 &raw mut output,
                 &mut rt::scoped(array_buffer_from_base64_u16(
                     input_vector,
@@ -1039,7 +1018,7 @@ pub unsafe fn builtin_impl_uint8_array_from_base64(args: BuiltinArguments, isola
         MaybeDirectHandle::<JSArrayBuffer>::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
-            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            InitializedFlag::new(false),
             AllocationType::Young,
         ));
     if !result_buffer.to_handle(&raw mut buffer) {
@@ -1135,7 +1114,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_base64(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
+                Factory::new_type_error_with_2_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1176,8 +1155,8 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_base64(
         isolate
     );
     // Steps 5-10 handled in handle_options_bag
-    let mut options_pair = pair::<usize, usize>::new_check_pair_construction_2();
-    if !MaybeBase64Options::to_ptr(&handle_options_bag(isolate, options), &raw mut options_pair) {
+    let mut options_pair = pair::<usize, usize>::new_check_pair_construction();
+    if !Maybe::<pair<usize, usize>>::to_ptr_2(&handle_options_bag(isolate, options), &raw mut options_pair) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // 11. Let taRecord be MakeTypedArrayWithBufferWitnessRecord(into, seq-cst).
@@ -1215,8 +1194,8 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_base64(
         return TaggedObject::from_tagged_impl(
             Factory::new_js_uint8_array_set_from_result(
                 Isolate::factory(isolate),
-                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
-                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandle::<Number>::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandle::<Number>::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
             )
             .deref()
             .base
@@ -1233,7 +1212,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_base64(
     let input_length: usize;
     let simd_result: result;
     {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const input_content) {
@@ -1332,11 +1311,11 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
     Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     // 1. Let O be the this value.
     // 2. Perform ? ValidateUint8Array(O).
-    if !is_uint8_js_typed_array(args.receiver().deref_3().base) {
+    if !is_uint8_js_typed_array(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1354,10 +1333,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
             false,
         );
     }
-    let uint8array =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let uint8array = cast::<Handle<JSAny>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, JSAny>(args.receiver());
     // 3. Let opts be ? GetOptionsObject(options).
     let input_options = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut options = DirectHandle::<Object>::new();
@@ -1410,7 +1386,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
         // exception.
         let alphabet_string = cast::<DirectHandle<Object>, DirectHandle<String>, String, Object>(opt_alphabet);
         if {
-            rt::temp!(t, VectorStrTupleAllocatorUsize);
+            rt::temp!(t, VectorStrTuple);
             simdutf_base64_options_vector(t.p());
             !Maybe::<usize>::to(&map_option_to_enum(isolate, alphabet_string, t.live()), &raw mut alphabet)
         } {
@@ -1500,7 +1476,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
         ),
         isolate
     );
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     // 8. Let toEncode be ? GetUint8ArrayBytes(O).
     // 9. If alphabet is "base64", then
     //    a. Let outAscii be the sequence of code points which results from
@@ -1515,7 +1491,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_base64(
     //    is false.
     // 11. Return CodePointsToString(outAscii).
 
-    let simd_result_size: usize = if *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+    let simd_result_size: usize = if *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
         JSArrayBufferView::buffer(uint8array.arrow().arrow() as *const JSArrayBufferView).arrow(),
     )) {
         atomic_binary_to_base64(
@@ -1591,7 +1567,7 @@ pub unsafe fn builtin_impl_uint8_array_from_hex(args: BuiltinArguments, isolate:
         MaybeDirectHandle::<JSArrayBuffer>::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store(
             Isolate::factory(isolate),
             output_length,
-            StrongAlias::<InitializedFlagTag, bool>::from_move(false),
+            InitializedFlag::new(false),
             AllocationType::Young,
         ));
     if !result_buffer.to_handle(&raw mut buffer) {
@@ -1616,14 +1592,14 @@ pub unsafe fn builtin_impl_uint8_array_from_hex(args: BuiltinArguments, isolate:
         );
     }
     let result: bool = {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const input_content) {
             let input_vector = FlatContent::to_one_byte_vector(&raw const input_content);
             array_buffer_from_hex_u8(
                 &raw const input_vector,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
                 JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *mut u8,
                 output_length,
             )
@@ -1631,7 +1607,7 @@ pub unsafe fn builtin_impl_uint8_array_from_hex(args: BuiltinArguments, isolate:
             let input_vector = FlatContent::to_uc16_vector(&raw const input_content);
             array_buffer_from_hex_u16(
                 &raw const input_vector,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                SharedFlag::new(false),
                 JSArrayBuffer::backing_store(buffer.arrow().arrow().arrow()) as *mut u8,
                 output_length,
             )
@@ -1702,7 +1678,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_hex(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
+                Factory::new_type_error_with_2_args_string::<DirectHandle<JSTypedArray>, JSTypedArray>(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1779,8 +1755,8 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_hex(
         return TaggedObject::from_tagged_impl(
             Factory::new_js_uint8_array_set_from_result(
                 Isolate::factory(isolate),
-                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
-                DirectHandleHeapNumber::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandle::<Number>::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
+                DirectHandle::<Number>::from_handle_smi(handle::<TaggedSmi, Smi>(Smi::zero(), isolate)),
             )
             .deref()
             .base
@@ -1797,7 +1773,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_set_from_hex(
     // 11. Assert: written ≤ byteLength.
     // 12. Perform SetUint8ArrayBytes(into, bytes).
     let result: bool = {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut input_content = rt::room!(FlatContent);
         String::get_flat_content(&raw mut input_content, input_string.arrow().arrow().arrow(), &raw const no_gc);
         if FlatContent::is_one_byte(&raw const input_content) {
@@ -1882,11 +1858,11 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_hex(args: BuiltinArguments, 
     Isolate::count_usage(isolate, UseCounterFeature::Uint8ArrayToFromBase64AndHex);
     //  1. Let O be the this value.
     //  2. Perform ? ValidateUint8Array(O).
-    if !is_uint8_js_typed_array(args.receiver().deref_3().base) {
+    if !is_uint8_js_typed_array(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1904,10 +1880,7 @@ pub unsafe fn builtin_impl_uint8_array_prototype_to_hex(args: BuiltinArguments, 
             false,
         );
     }
-    let uint8array =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let uint8array = cast::<Handle<JSAny>, Handle<Uint8JSTypedArray>, Uint8JSTypedArray, JSAny>(args.receiver());
     //  3. Let toEncode be ? GetUint8ArrayBytes(O).
     let mut out_of_bounds = false;
     let length = JSTypedArray::get_length_or_out_of_bounds(

@@ -1,18 +1,12 @@
 // From third_party/wasm-api/wasm.h, third_party/wasm-api/wasm.hh
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
-use crate::imports::strncpy;
-use crate::include::cppgc::cross_thread_persistent::ToBool;
-use crate::lib::memory::{
-    UniquePtrArrayDefaultDelete, UniquePtrExternUniquePtrArray, UniquePtrI8Array, UniquePtrValTypeUniquePtrArray,
-    unique_ptr,
-};
-use crate::lib::string::basic_string;
+use crate::include::v8_maybe::{AssignMove, NewWithZone};
+use crate::lib::memory::{UniquePtrArrayValType, UniquePtrArray_2, unique_ptr};
 use crate::src::wasm::c_api::{
-    Destroy, wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t, wasm_globaltype_t,
+    wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t, wasm_globaltype_t,
     wasm_importtype_t, wasm_memorytype_t, wasm_ref_t, wasm_tabletype_t, wasm_valtype_t,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -170,28 +164,10 @@ pub struct wasm_extern_vec_t {
 #[derive(Clone, Copy)]
 pub struct vec<T> {
     pub size: usize,
-    pub data: UniquePtrArrayDefaultDelete<[T; 0], *mut T>,
+    pub data: UniquePtrArray_2<[T; 0], *mut T>,
 }
 
-pub type VecExportType = vec<unique_ptr<ExportType, destroyer>>;
-
-pub type VecExtern = vec<unique_ptr<Extern, destroyer>>;
-
-pub type VecExternType = vec<unique_ptr<ExternType, destroyer>>;
-
-pub type VecFrame = vec<unique_ptr<Frame, destroyer>>;
-
-pub type VecFuncType = vec<unique_ptr<FuncType, destroyer>>;
-
-pub type VecGlobalType = vec<unique_ptr<GlobalType, destroyer>>;
-
-pub type VecImportType = vec<unique_ptr<ImportType, destroyer>>;
-
-pub type VecMemoryType = vec<unique_ptr<MemoryType, destroyer>>;
-
-pub type VecTableType = vec<unique_ptr<TableType, destroyer>>;
-
-pub type VecValType = vec<unique_ptr<ValType, destroyer>>;
+pub type Name = vec<i8>;
 
 pub const INVALID_SIZE: usize = usize::MAX;
 
@@ -201,7 +177,7 @@ impl<T: Copy> vec<T> {
         Self::with_data(
             size,
             if size != 0 {
-                rt::operator_new_nothrow(rt::array_size::<T>(size, 0)) as *mut T
+                rt::operator_new_array_nothrow(rt::array_size::<T>(size, 0)) as *mut T
             } else {
                 std::ptr::null_mut::<T>()
             },
@@ -210,30 +186,25 @@ impl<T: Copy> vec<T> {
 
     #[inline]
     pub unsafe fn with_data(size: usize, data: *mut T) -> Self {
-        Self { size, data: UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::with_ptr(data) }
+        Self { size, data: UniquePtrArray_2::<[T; 0], *mut T>::with_ptr(data) }
     }
 
     #[inline]
     pub unsafe fn new_move(that: *mut Self) -> Self {
-        let this = Self::with_data(
-            (*that).size,
-            UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::release(&raw mut (*that).data),
-        );
+        let this = Self::with_data((*that).size, UniquePtrArray_2::<[T; 0], *mut T>::release(&raw mut (*that).data));
         (*that).size = INVALID_SIZE;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::destroy(&raw mut (*this).data);
-    }
+    pub unsafe fn destroy_2(this: *mut Self) { UniquePtrArray_2::<[T; 0], *mut T>::destroy(&raw mut (*this).data); }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
         T: rt::Destroy,
     {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::destroy_2(&raw mut (*this).data);
+        UniquePtrArray_2::<[T; 0], *mut T>::destroy_2(&raw mut (*this).data);
     }
 
     #[inline]
@@ -245,7 +216,7 @@ impl<T: Copy> vec<T> {
     #[inline]
     pub unsafe fn release(this: *mut Self) -> *mut T {
         (*this).size = INVALID_SIZE;
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::release(&raw mut (*this).data)
+        UniquePtrArray_2::<[T; 0], *mut T>::release(&raw mut (*this).data)
     }
 
     #[inline]
@@ -258,16 +229,16 @@ impl<T: Copy> vec<T> {
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, i: usize) -> *mut T {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::index_3(&raw const (*this).data, i)
+    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut T {
+        UniquePtrArray_2::<[T; 0], *mut T>::index_2(&raw const (*this).data, i)
     }
 
     #[inline]
-    pub unsafe fn index_const_2(this: *const Self, i: usize) -> *const T { (*this).data.index(i) }
+    pub unsafe fn index_2(this: *const Self, i: usize) -> *const T { (*this).data.index(i) }
 
     #[inline]
-    pub unsafe fn index_const(this: *const Self, i: usize) -> *const T {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::index_3(&raw const (*this).data, i)
+    pub unsafe fn index(this: *const Self, i: usize) -> *const T {
+        UniquePtrArray_2::<[T; 0], *mut T>::index_2(&raw const (*this).data, i)
     }
 
     #[inline]
@@ -297,15 +268,15 @@ impl<T: Copy> vec<T> {
     pub unsafe fn make_with_size_2(ret: *mut Self, size: usize, init: *mut T)
     where
         Self: rt::Destroy + New,
-        T: AssignMove<*mut T, (), ()>,
+        T: AssignMove<*mut T, (), (), ()>,
     {
         *ret = <Self as New>::new(size);
         let _v = rt::guard(ret);
         if Self::to_bool(ret) {
             for i in 0..size {
                 let a = init.add(i);
-                <T as AssignMove<*mut T, (), ()>>::assign_move(
-                    UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::index_3(&raw const (*ret).data, i),
+                <T as AssignMove<*mut T, (), (), ()>>::assign_move(
+                    UniquePtrArray_2::<[T; 0], *mut T>::index_2(&raw const (*ret).data, i),
                     a,
                 );
             }
@@ -323,7 +294,7 @@ impl<T: Copy> vec<T> {
     }
 
     #[inline]
-    pub unsafe fn make_with_args_3(
+    pub unsafe fn make_with_args_2(
         ret: *mut Self,
         args: *mut T,
         args_2: *mut T,
@@ -332,16 +303,16 @@ impl<T: Copy> vec<T> {
         args_5: *mut T,
     ) where
         Self: rt::Destroy + New,
-        T: rt::Destroy + modules_fuzztest::New<*mut T, false, (), (), (), false> + AssignMove<*mut T, (), ()>,
+        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + AssignMove<*mut T, (), (), ()>,
     {
         rt::scoped!(
             [T; 5],
             data = [
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_2),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_3),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_4),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_5)
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_3),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_4),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_5)
             ]
         );
         Self::make_with_size_2(ret, 5, &raw mut data as *mut T);
@@ -351,31 +322,31 @@ impl<T: Copy> vec<T> {
     pub unsafe fn make_with_args_move(ret: *mut Self, args: *mut T, args_2: *mut T, args_3: *mut T, args_4: *mut T)
     where
         Self: rt::Destroy + New,
-        T: rt::Destroy + modules_fuzztest::New<*mut T, false, (), (), (), false> + AssignMove<*mut T, (), ()>,
+        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + AssignMove<*mut T, (), (), ()>,
     {
         rt::scoped!(
             [T; 4],
             data = [
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_2),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_3),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_4)
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_3),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_4)
             ]
         );
         Self::make_with_size_2(ret, 4, &raw mut data as *mut T);
     }
 
     #[inline]
-    pub unsafe fn make_with_args_2(ret: *mut Self, args: *mut T, args_2: *mut T)
+    pub unsafe fn make_with_args_move_2(ret: *mut Self, args: *mut T, args_2: *mut T)
     where
         Self: rt::Destroy + New,
-        T: rt::Destroy + modules_fuzztest::New<*mut T, false, (), (), (), false> + AssignMove<*mut T, (), ()>,
+        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + AssignMove<*mut T, (), (), ()>,
     {
         rt::scoped!(
             [T; 2],
             data = [
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args),
-                <T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args_2)
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
+                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2)
             ]
         );
         Self::make_with_size_2(ret, 2, &raw mut data as *mut T);
@@ -385,9 +356,9 @@ impl<T: Copy> vec<T> {
     pub unsafe fn make_with_args(ret: *mut Self, args: *mut T)
     where
         Self: rt::Destroy + New,
-        T: rt::Destroy + modules_fuzztest::New<*mut T, false, (), (), (), false> + AssignMove<*mut T, (), ()>,
+        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + AssignMove<*mut T, (), (), ()>,
     {
-        rt::scoped!([T; 1], data = [<T as modules_fuzztest::New<*mut T, false, (), (), (), false>>::new(args)]);
+        rt::scoped!([T; 1], data = [<T as NewWithZone<*mut T, (), false, (), (), false>>::new(args)]);
         Self::make_with_size_2(ret, 1, &raw mut data as *mut T);
     }
 
@@ -402,7 +373,7 @@ impl<T: Copy> vec<unique_ptr<T, destroyer>> {
             size,
             if size != 0 {
                 let p = rt::start_array::<unique_ptr<T, destroyer>, _>(
-                    rt::operator_new_nothrow(rt::array_size::<unique_ptr<T, destroyer>>(
+                    rt::operator_new_array_nothrow(rt::array_size::<unique_ptr<T, destroyer>>(
                         size,
                         rt::array_cookie::<unique_ptr<T, destroyer>>(),
                     )),
@@ -424,7 +395,12 @@ impl<T: Copy> vec<unique_ptr<T, destroyer>> {
         unique_ptr<T, destroyer>: rt::Destroy,
     {
         (*this).size = (*that).size;
-        UniquePtrArrayDefaultDelete::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::reset_with_ptr_ptr_2(&raw mut (*this).data, UniquePtrArrayDefaultDelete::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::release(&raw mut (*that).data));
+        UniquePtrArray_2::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::reset_with_ptr_ptr(
+            &raw mut (*this).data,
+            UniquePtrArray_2::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::release(
+                &raw mut (*that).data,
+            ),
+        );
         (*that).size = INVALID_SIZE;
     }
 }
@@ -436,7 +412,7 @@ impl vec<Val> {
             size,
             if size != 0 {
                 let p = rt::start_array::<Val, _>(
-                    rt::operator_new_nothrow(rt::array_size::<Val>(size, rt::array_cookie::<Val>())),
+                    rt::operator_new_array_nothrow(rt::array_size::<Val>(size, rt::array_cookie::<Val>())),
                     size,
                 );
                 if !p.is_null() {
@@ -448,46 +424,9 @@ impl vec<Val> {
             },
         )
     }
-
-    #[inline]
-    pub unsafe fn make_with_args_val(
-        ret: *mut Self,
-        args: *mut Val,
-        args_2: *mut Val,
-        args_3: *mut Val,
-        args_4: *mut Val,
-        args_5: *mut Val,
-        args_6: *mut Val,
-        args_7: *mut Val,
-        args_8: *mut Val,
-        args_9: *mut Val,
-        args_10: *mut Val,
-        args_11: *mut Val,
-        args_12: *mut Val,
-        args_13: *mut Val,
-        args_14: *mut Val,
-    ) {
-        rt::local!(data, [Val; 14]);
-        *(data as *mut Val) = Val::new_move(args);
-        *(data as *mut Val).add(1) = Val::new_move(args_2);
-        *(data as *mut Val).add(2) = Val::new_move(args_3);
-        *(data as *mut Val).add(3) = Val::new_move(args_4);
-        *(data as *mut Val).add(4) = Val::new_move(args_5);
-        *(data as *mut Val).add(5) = Val::new_move(args_6);
-        *(data as *mut Val).add(6) = Val::new_move(args_7);
-        *(data as *mut Val).add(7) = Val::new_move(args_8);
-        *(data as *mut Val).add(8) = Val::new_move(args_9);
-        *(data as *mut Val).add(9) = Val::new_move(args_10);
-        *(data as *mut Val).add(10) = Val::new_move(args_11);
-        *(data as *mut Val).add(11) = Val::new_move(args_12);
-        *(data as *mut Val).add(12) = Val::new_move(args_13);
-        *(data as *mut Val).add(13) = Val::new_move(args_14);
-        let _data = rt::guard(data);
-        Self::make_with_size_2(ret, 14, data as *mut Val);
-    }
 }
 
-impl vec<i8> {
+impl Name {
     #[inline]
     pub unsafe fn get(this: *const Self) -> *const i8 { (*this).data.get() }
 
@@ -495,9 +434,12 @@ impl vec<i8> {
     pub unsafe fn get_mut(this: *mut Self) -> *mut i8 { (*this).data.get() }
 
     #[inline]
-    pub unsafe fn reset_with_that_i8(this: *mut Self, that: *mut Self) {
+    pub unsafe fn reset_with_that(this: *mut Self, that: *mut Self) {
         (*this).size = (*that).size;
-        UniquePtrI8Array::reset_with_ptr(&raw mut (*this).data, UniquePtrI8Array::release(&raw mut (*that).data));
+        UniquePtrArray_2::<[i8; 0], *mut i8>::reset_with_ptr(
+            &raw mut (*this).data,
+            UniquePtrArray_2::<[i8; 0], *mut i8>::release(&raw mut (*that).data),
+        );
         (*that).size = INVALID_SIZE;
     }
 
@@ -514,56 +456,14 @@ impl vec<i8> {
         }
         core::mem::forget(_v);
     }
-
-    #[inline]
-    pub unsafe fn make_with_s(ret: *mut Self, s: *mut basic_string<i8>) {
-        *ret = Self::new(<basic_string<i8>>::length(s));
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            strncpy(Self::get_mut(ret), <basic_string<i8>>::data_mut(s), <basic_string<i8>>::length(s));
-        }
-        core::mem::forget(_v);
-    }
-}
-
-impl VecExtern {
-    #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        (*this).size = INVALID_SIZE;
-        UniquePtrExternUniquePtrArray::reset_3(&raw mut (*this).data);
-    }
-
-    #[inline]
-    pub unsafe fn invalid(ret: *mut Self) {
-        *ret = Self::with_data(INVALID_SIZE, std::ptr::null_mut::<unique_ptr<Extern, destroyer>>());
-    }
 }
 
 impl vec<*mut Extern> {
     #[inline]
-    pub unsafe fn index_extern(this: *mut Self, i: usize) -> *mut *mut Extern { (*this).data.index(i) }
-
-    #[inline]
-    pub unsafe fn make_with_args_extern(ret: *mut Self, args: *mut Func) {
-        let mut data: [*mut Extern; 1] = [args as *mut Extern];
-        Self::make_with_size(ret, 1, &raw mut data as *mut *mut Extern);
-    }
-
-    #[inline]
-    pub unsafe fn make_with_args_global(
-        ret: *mut Self,
-        args: *mut Global,
-        args_2: *mut Global,
-        args_3: *mut Global,
-        args_4: *mut Global,
-    ) {
-        let mut data: [*mut Extern; 4] =
-            [args as *mut Extern, args_2 as *mut Extern, args_3 as *mut Extern, args_4 as *mut Extern];
-        Self::make_with_size(ret, 4, &raw mut data as *mut *mut Extern);
-    }
+    pub unsafe fn index_mut_extern(this: *mut Self, i: usize) -> *mut *mut Extern { (*this).data.index(i) }
 }
 
-impl VecValType {
+impl vec<unique_ptr<ValType, destroyer>> {
     /// TODO: This can't be used for e.g. vec<Val>
     #[inline]
     pub unsafe fn deep_copy(ret: *mut Self, this: *const Self) {
@@ -574,11 +474,10 @@ impl VecValType {
             while i < (*this).size {
                 {
                     rt::temp!(t, unique_ptr<ValType, destroyer>);
-                    *t.p() =
-                        ValType::copy((*UniquePtrValTypeUniquePtrArray::index_3(&raw const (*this).data, i)).arrow());
+                    *t.p() = ValType::copy((*UniquePtrArrayValType::index_2(&raw const (*this).data, i)).arrow());
                     let a = t.live();
-                    unique_ptr::<ValType, destroyer>::assign_move::<(), ()>(
-                        UniquePtrValTypeUniquePtrArray::index_3(&raw const (*ret).data, i),
+                    unique_ptr::<ValType, destroyer>::assign_move::<(), (), ()>(
+                        UniquePtrArrayValType::index_2(&raw const (*ret).data, i),
                         a,
                     );
                 }
@@ -587,109 +486,96 @@ impl VecValType {
         }
         core::mem::forget(_v);
     }
-
-    #[inline]
-    pub unsafe fn make_with_args_val_type(
-        ret: *mut Self,
-        args: *mut unique_ptr<ValType, destroyer>,
-        args_2: *mut unique_ptr<ValType, destroyer>,
-        args_3: *mut unique_ptr<ValType, destroyer>,
-        args_4: *mut unique_ptr<ValType, destroyer>,
-        args_5: *mut unique_ptr<ValType, destroyer>,
-        args_6: *mut unique_ptr<ValType, destroyer>,
-        args_7: *mut unique_ptr<ValType, destroyer>,
-        args_8: *mut unique_ptr<ValType, destroyer>,
-        args_9: *mut unique_ptr<ValType, destroyer>,
-        args_10: *mut unique_ptr<ValType, destroyer>,
-        args_11: *mut unique_ptr<ValType, destroyer>,
-        args_12: *mut unique_ptr<ValType, destroyer>,
-        args_13: *mut unique_ptr<ValType, destroyer>,
-        args_14: *mut unique_ptr<ValType, destroyer>,
-    ) {
-        rt::scoped!(
-            [unique_ptr<ValType, destroyer>; 14],
-            data = [
-                unique_ptr::<ValType, destroyer>::new_move(args),
-                unique_ptr::<ValType, destroyer>::new_move(args_2),
-                unique_ptr::<ValType, destroyer>::new_move(args_3),
-                unique_ptr::<ValType, destroyer>::new_move(args_4),
-                unique_ptr::<ValType, destroyer>::new_move(args_5),
-                unique_ptr::<ValType, destroyer>::new_move(args_6),
-                unique_ptr::<ValType, destroyer>::new_move(args_7),
-                unique_ptr::<ValType, destroyer>::new_move(args_8),
-                unique_ptr::<ValType, destroyer>::new_move(args_9),
-                unique_ptr::<ValType, destroyer>::new_move(args_10),
-                unique_ptr::<ValType, destroyer>::new_move(args_11),
-                unique_ptr::<ValType, destroyer>::new_move(args_12),
-                unique_ptr::<ValType, destroyer>::new_move(args_13),
-                unique_ptr::<ValType, destroyer>::new_move(args_14)
-            ]
-        );
-        Self::make_with_size_2(ret, 14, &raw mut data as *mut unique_ptr<ValType, destroyer>);
-    }
 }
 
 impl vec<*mut Extern> {
     #[inline]
-    pub unsafe fn make_with_args_func<T: Copy>(ret: *mut Self, args: *mut T, args_2: *mut Func) {
+    pub unsafe fn make_with_args_ptr<T: Copy>(ret: *mut Self, args: *mut T, args_2: *mut Func) {
         let mut data: [*mut Extern; 2] = [args as *mut Extern, args_2 as *mut Extern];
         Self::make_with_size(ret, 2, &raw mut data as *mut *mut Extern);
     }
 }
 
-impl rt::Destroy for vec<i8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<i8>) { vec::<i8>::destroy_2(this) }
+impl vec<unique_ptr<Extern, destroyer>> {
+    #[inline]
+    pub unsafe fn invalid(ret: *mut Self) {
+        *ret = Self::with_data(INVALID_SIZE, std::ptr::null_mut::<unique_ptr<Extern, destroyer>>());
+    }
 }
 
-impl rt::Destroy for VecExportType {
+impl rt::Destroy for Name {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecExportType) { VecExportType::destroy(this) }
+    unsafe fn destroy(this: *mut Name) { Name::destroy_2(this) }
 }
 
-impl rt::Destroy for VecExtern {
+impl rt::Destroy for vec<unique_ptr<ExportType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecExtern) { VecExtern::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<ExportType, destroyer>>) {
+        vec::<unique_ptr<ExportType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecExternType {
+impl rt::Destroy for vec<unique_ptr<Extern, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecExternType) { VecExternType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<Extern, destroyer>>) {
+        vec::<unique_ptr<Extern, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecFrame {
+impl rt::Destroy for vec<unique_ptr<ExternType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecFrame) { VecFrame::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<ExternType, destroyer>>) {
+        vec::<unique_ptr<ExternType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecFuncType {
+impl rt::Destroy for vec<unique_ptr<Frame, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecFuncType) { VecFuncType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<Frame, destroyer>>) {
+        vec::<unique_ptr<Frame, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecGlobalType {
+impl rt::Destroy for vec<unique_ptr<FuncType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecGlobalType) { VecGlobalType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<FuncType, destroyer>>) {
+        vec::<unique_ptr<FuncType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecImportType {
+impl rt::Destroy for vec<unique_ptr<GlobalType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecImportType) { VecImportType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<GlobalType, destroyer>>) {
+        vec::<unique_ptr<GlobalType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecMemoryType {
+impl rt::Destroy for vec<unique_ptr<ImportType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecMemoryType) { VecMemoryType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<ImportType, destroyer>>) {
+        vec::<unique_ptr<ImportType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecTableType {
+impl rt::Destroy for vec<unique_ptr<MemoryType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecTableType) { VecTableType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<MemoryType, destroyer>>) {
+        vec::<unique_ptr<MemoryType, destroyer>>::destroy(this)
+    }
 }
 
-impl rt::Destroy for VecValType {
+impl rt::Destroy for vec<unique_ptr<TableType, destroyer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VecValType) { VecValType::destroy(this) }
+    unsafe fn destroy(this: *mut vec<unique_ptr<TableType, destroyer>>) {
+        vec::<unique_ptr<TableType, destroyer>>::destroy(this)
+    }
+}
+
+impl rt::Destroy for vec<unique_ptr<ValType, destroyer>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut vec<unique_ptr<ValType, destroyer>>) {
+        vec::<unique_ptr<ValType, destroyer>>::destroy(this)
+    }
 }
 
 impl rt::Destroy for vec<*mut Extern> {
@@ -702,43 +588,22 @@ impl rt::Destroy for vec<Val> {
     unsafe fn destroy(this: *mut vec<Val>) { vec::<Val>::destroy(this) }
 }
 
-pub trait New: Sized {
-    unsafe fn new(size: usize) -> Self;
-}
-
-impl New for vec<i8> {
-    #[inline(always)]
-    unsafe fn new(size: usize) -> Self { vec::<i8>::new(size) }
-}
-
-impl New for vec<*mut Extern> {
-    #[inline(always)]
-    unsafe fn new(size: usize) -> Self { vec::<*mut Extern>::new(size) }
-}
+rt::forward!(Name as New: new(size: usize) -> Self = Self::new);
+rt::forward!(vec<*mut Extern> as New: new(size: usize) -> Self = Self::new);
 
 impl<T: Copy> New for vec<unique_ptr<T, destroyer>> {
     #[inline(always)]
     unsafe fn new(size: usize) -> Self { vec::<unique_ptr<T, destroyer>>::from_usize(size) }
 }
 
-impl New for vec<Val> {
-    #[inline(always)]
-    unsafe fn new(size: usize) -> Self { vec::<Val>::from_val(size) }
-}
+rt::forward!(vec<Val> as New: new(size: usize) -> Self = vec::<Val>::from_val);
 
 impl<T: Copy> ToBool for vec<T> {
     #[inline(always)]
     unsafe fn to_bool(this: *const Self) -> bool { vec::<T>::to_bool(this) }
 }
 
-pub trait Reset: Sized {
-    unsafe fn reset(this: *mut Self, that: *mut Self);
-}
-
-impl Reset for vec<i8> {
-    #[inline(always)]
-    unsafe fn reset(this: *mut Self, that: *mut Self) { vec::<i8>::reset_with_that_i8(this, that) }
-}
+rt::forward!(Name as Reset: reset(this: *mut Self, that: *mut Self) = Self::reset_with_that);
 
 impl<T: Copy> Reset for vec<unique_ptr<T, destroyer>>
 where
@@ -746,6 +611,14 @@ where
 {
     #[inline(always)]
     unsafe fn reset(this: *mut Self, that: *mut Self) { vec::<unique_ptr<T, destroyer>>::reset_with_that(this, that) }
+}
+
+pub trait Reset: Sized {
+    unsafe fn reset(this: *mut Self, that: *mut Self);
+}
+
+pub trait New: Sized {
+    unsafe fn new(size: usize) -> Self;
 }
 
 // Ownership
@@ -772,6 +645,10 @@ impl destroyer {
     {
         <U as Destroy>::destroy(ptr as *mut U);
     }
+}
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
 }
 
 pub unsafe fn make_own<T: Copy>(ptr: *mut T) -> unique_ptr<T, destroyer> { unique_ptr::with_p(ptr) }
@@ -806,8 +683,8 @@ pub struct Store {
 impl Mutability {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn mutability(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::VAR as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -849,7 +726,7 @@ pub enum ValKind {
 impl ValKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn val_kind(number: u8) -> Self {
+    pub const fn from_raw(number: u8) -> Self {
         if !matches!(number, 0..=3 | 128..=129) {
             rt::no_enumerator();
         }
@@ -1118,15 +995,8 @@ impl rt::Destroy for Val {
     unsafe fn destroy(this: *mut Val) { Val::destroy(this) }
 }
 
-impl modules_fuzztest::New<*mut Val, false, (), (), (), false> for Val {
-    #[inline(always)]
-    unsafe fn new(that: *mut Self) -> Self { Val::new_move(that) }
-}
-
-impl AssignMove<*mut Val, (), ()> for Val {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, that: *mut Self) -> *mut Self { Val::assign_move(this, that) }
-}
+rt::forward!(Val as NewWithZone<*mut Val, (), false, (), (), false>: new(that: *mut Self) -> Self = Self::new_move);
+rt::forward!(Val as AssignMove<*mut Val, (), (), ()>: assign_move(this: *mut Self, that: *mut Self) -> *mut Self = Self::assign_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

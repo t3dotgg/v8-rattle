@@ -5,20 +5,19 @@
 //
 // From src/heap/marking-worklist-inl.h, src/heap/marking-worklist.cc, src/heap/marking-worklist.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy, New};
-use crate::lib::algorithm::{any_of_3, for_each_ptr___wrap_iter, for_each_ptr___wrap_iter_2};
+use crate::include::v8_maybe::{Destroy, NewWithZone};
+use crate::lib::algorithm::{all_of_2, any_of, for_each_ptr___wrap_iter, for_each_ptr___wrap_iter_2};
 use crate::lib::functional::__hash_impl;
 use crate::lib::hash_table::{HashNodeU32Usize, __hash_const_iterator};
-use crate::lib::memory::{UniquePtrCppMarkingState, UniquePtrHeapObjectTaggedWorklist, make_unique_3};
-use crate::lib::string::{add_str_move, basic_string};
+use crate::lib::iterator::__wrap_iter;
+use crate::lib::memory::{
+    Construct, ConstructWithGlobal, UniquePtrHeapObject, allocator, default_delete, make_unique_3, unique_ptr,
+};
+use crate::lib::string::{add_str, string};
+use crate::lib::type_traits::{CallWithAlt, CallWithArgs, CallWithArgsAndArgs};
 use crate::lib::unordered_map::{UnorderedMapU32ContextHash, __hash_map_const_iterator, eq_hash_const_iterator};
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorContextWorklistPair, VectorElementOfImplCorpusTypeAllocator, VectorWorklistLocal};
-use crate::src::base::container_utils;
-use crate::src::builtins::builtins_array_gen;
-use crate::src::codegen::compiler;
-use crate::src::compiler::js_operator::Call;
-use crate::src::copies::lib::algorithm::all_of_context_worklist_pair;
+use crate::lib::vector::{VectorWorklistLocal, vector};
 use crate::src::heap::base::worklist::{Worklist, WorklistLocal};
 use crate::src::heap::cppgc_js::cpp_marking_state::CppMarkingState;
 use crate::src::objects::tagged::TaggedHeapObject;
@@ -61,30 +60,21 @@ use crate::third_party::libc__::src::src::string::to_string_usize;
 #[derive(Clone, Copy)]
 pub struct ContextWorklistPair {
     pub context: usize,
-    pub worklist: UniquePtrHeapObjectTaggedWorklist,
+    pub worklist: UniquePtrHeapObject,
 }
 
 impl ContextWorklistPair {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
-        Self { context: (*p1).context, worklist: UniquePtrHeapObjectTaggedWorklist::new_move(&raw mut (*p1).worklist) }
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { context: (*other).context, worklist: UniquePtrHeapObject::new_move(&raw mut (*other).worklist) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrHeapObjectTaggedWorklist::destroy_2::<()>(&raw mut (*this).worklist);
-    }
+    pub unsafe fn destroy(this: *mut Self) { UniquePtrHeapObject::destroy_2::<()>(&raw mut (*this).worklist); }
 }
 
-impl New<*mut ContextWorklistPair, false, (), (), (), false> for ContextWorklistPair {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { ContextWorklistPair::new_move(p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for ContextWorklistPair {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ContextWorklistPair::destroy(this) }
-}
+rt::forward!(ContextWorklistPair as NewWithZone<*mut ContextWorklistPair, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(ContextWorklistPair as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for ContextWorklistPair {
     #[inline(always)]
@@ -106,7 +96,7 @@ pub struct MarkingWorklists {
     /// not being measured.
     pub other: Worklist<TaggedHeapObject, 64>,
     /// Per-context worklists. Objects are in the `default` worklist by default.
-    pub context_worklists: VectorContextWorklistPair,
+    pub context_worklists: vector<ContextWorklistPair, allocator<ContextWorklistPair>>,
     pub worklist_by_context: UnorderedMapU32ContextHash,
 }
 
@@ -137,7 +127,7 @@ impl MarkingWorklists {
         Worklist::<TaggedHeapObject, 64>::construct(&raw mut (*this).default);
         Worklist::<TaggedHeapObject, 64>::construct(&raw mut (*this).on_hold);
         Worklist::<TaggedHeapObject, 64>::construct(&raw mut (*this).other);
-        (*this).context_worklists = VectorContextWorklistPair::new();
+        (*this).context_worklists = vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::new();
         (*this).worklist_by_context = UnorderedMapU32ContextHash::new();
     }
 
@@ -145,7 +135,7 @@ impl MarkingWorklists {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         UnorderedMapU32ContextHash::destroy(&raw mut (*this).worklist_by_context);
-        VectorContextWorklistPair::destroy_2(&raw mut (*this).context_worklists);
+        vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::destroy_2(&raw mut (*this).context_worklists);
         Worklist::<TaggedHeapObject, 64>::destroy(&raw mut (*this).other);
         Worklist::<TaggedHeapObject, 64>::destroy(&raw mut (*this).on_hold);
         Worklist::<TaggedHeapObject, 64>::destroy(&raw mut (*this).default);
@@ -163,13 +153,15 @@ impl MarkingWorklists {
     /// A list of (context, worklist) pairs that was set up at the start of
     /// marking by create_context_worklists.
     #[inline]
-    pub unsafe fn context_worklists(this: *const Self) -> *const VectorContextWorklistPair {
+    pub unsafe fn context_worklists(
+        this: *const Self,
+    ) -> *const vector<ContextWorklistPair, allocator<ContextWorklistPair>> {
         &raw const (*this).context_worklists
     }
 
     #[inline]
     pub unsafe fn is_per_context_mode(this: *const Self) -> bool {
-        !VectorContextWorklistPair::empty(&raw const (*this).context_worklists)
+        !vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::empty(&raw const (*this).context_worklists)
     }
 }
 
@@ -178,15 +170,8 @@ impl rt::Destroy for MarkingWorklists {
     unsafe fn destroy(this: *mut MarkingWorklists) { MarkingWorklists::destroy(this) }
 }
 
-impl Construct for MarkingWorklists {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { MarkingWorklists::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for MarkingWorklists {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MarkingWorklists::destroy(this) }
-}
+rt::forward!(MarkingWorklists as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(MarkingWorklists as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 /// A thread-local view of the marking worklists. It owns all local marking
 /// worklists and keeps track of the currently active local marking worklist
@@ -208,7 +193,7 @@ pub struct MarkingWorklistsLocal {
     pub is_per_context_mode: bool,
     pub context_worklists: VectorWorklistLocal,
     pub worklist_by_context: *const UnorderedMapU32ContextHash,
-    pub cpp_marking_state: UniquePtrCppMarkingState,
+    pub cpp_marking_state: unique_ptr<CppMarkingState, default_delete<CppMarkingState>>,
 }
 
 impl MarkingWorklistsLocal {
@@ -223,7 +208,9 @@ impl MarkingWorklistsLocal {
     /// Local worklists implicitly check for emptiness on destruction.
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrCppMarkingState::destroy_2::<()>(&raw mut (*this).cpp_marking_state);
+        unique_ptr::<CppMarkingState, default_delete<CppMarkingState>>::destroy_2::<()>(
+            &raw mut (*this).cpp_marking_state,
+        );
         VectorWorklistLocal::destroy_2(&raw mut (*this).context_worklists);
         WorklistLocal::<TaggedHeapObject, 64>::destroy(&raw mut (*this).other);
         WorklistLocal::<TaggedHeapObject, 64>::destroy(&raw mut (*this).on_hold);
@@ -246,10 +233,7 @@ impl rt::Destroy for MarkingWorklistsLocal {
     unsafe fn destroy(this: *mut MarkingWorklistsLocal) { MarkingWorklistsLocal::destroy(this) }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for MarkingWorklistsLocal {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { MarkingWorklistsLocal::destroy(this) }
-}
+rt::forward!(MarkingWorklistsLocal as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl MarkingWorklistsLocal {
     // Include the non-inl header before the rest of the headers.
@@ -316,8 +300,12 @@ impl MarkingWorklists {
         Worklist::<TaggedHeapObject, 64>::clear(&raw mut (*this).on_hold);
         Worklist::<TaggedHeapObject, 64>::clear(&raw mut (*this).other);
         for cw in rt::each(
-            VectorContextWorklistPair::begin(&raw mut (*this).context_worklists).__i,
-            VectorContextWorklistPair::end(&raw mut (*this).context_worklists).__i,
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::begin_mut(
+                &raw mut (*this).context_worklists,
+            )
+            .__i,
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::end_mut(&raw mut (*this).context_worklists)
+                .__i,
         ) {
             Worklist::<TaggedHeapObject, 64>::clear((*cw).worklist.arrow());
         }
@@ -330,8 +318,12 @@ impl MarkingWorklists {
         if Self::is_per_context_mode(this) {
             Self::print_worklist(c"other".as_ptr(), &raw mut (*this).other);
             for_each_ptr___wrap_iter_2::<ContextWorklistPair, MarkingWorklistsPrintClosure>(
-                VectorContextWorklistPair::begin(&raw mut (*this).context_worklists),
-                VectorContextWorklistPair::end(&raw mut (*this).context_worklists),
+                vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::begin_mut(
+                    &raw mut (*this).context_worklists,
+                ),
+                vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::end_mut(
+                    &raw mut (*this).context_worklists,
+                ),
                 MarkingWorklistsPrintClosure { _empty: 0 },
             );
         }
@@ -348,23 +340,18 @@ impl MarkingWorklistsPrintClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, context_worklist: *mut ContextWorklistPair) {
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_str_move(t_2.p(), c"context".as_ptr(), {
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str(t_2.p(), c"context".as_ptr(), {
                 to_string_usize(t.p(), (*context_worklist).context);
                 t.live()
             });
-            MarkingWorklists::print_worklist(<basic_string<i8>>::c_str(t_2.live()), (*context_worklist).worklist.get());
+            MarkingWorklists::print_worklist(string::c_str(t_2.live()), (*context_worklist).worklist.get());
         }
     }
 }
 
-impl Call<*mut ContextWorklistPair, ContextWorklistPair, 0, 0, ()> for MarkingWorklistsPrintClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context_worklist: *mut ContextWorklistPair) {
-        MarkingWorklistsPrintClosure::call(this, context_worklist)
-    }
-}
+rt::forward!(MarkingWorklistsPrintClosure as CallWithAlt<*mut ContextWorklistPair, ContextWorklistPair, 0, (), 0, 0>: call(this: *const Self, context_worklist: *mut ContextWorklistPair) = Self::call);
 
 impl MarkingWorklists {
     pub unsafe fn is_empty(this: *const Self) -> bool {
@@ -377,9 +364,9 @@ impl MarkingWorklists {
         if !Worklist::<TaggedHeapObject, 64>::is_empty(&raw const (*this).other) {
             return false;
         }
-        all_of_context_worklist_pair(
-            VectorContextWorklistPair::begin_const(&raw const (*this).context_worklists),
-            VectorContextWorklistPair::end_const(&raw const (*this).context_worklists),
+        all_of_2::<__wrap_iter<*const ContextWorklistPair>, MarkingWorklistsIsEmptyClosure>(
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::begin(&raw const (*this).context_worklists),
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::end(&raw const (*this).context_worklists),
             MarkingWorklistsIsEmptyClosure { _empty: 0 },
         )
     }
@@ -398,29 +385,27 @@ impl MarkingWorklistsIsEmptyClosure {
     }
 }
 
-impl container_utils::Call<ContextWorklistPair, bool, ContextWorklistPair, 0, 0, 0> for MarkingWorklistsIsEmptyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context_worklist: ContextWorklistPair) -> bool {
-        MarkingWorklistsIsEmptyClosure::call(this, context_worklist)
-    }
-}
+rt::forward!(MarkingWorklistsIsEmptyClosure as CallWithArgsAndArgs<ContextWorklistPair, bool, ContextWorklistPair, (), 0, 0, 0>: call(this: *const Self, context_worklist: ContextWorklistPair) -> bool = Self::call);
 
 impl MarkingWorklists {
     /// This should be invoked at the start of marking with the list of contexts
     /// that require object size accounting.
-    pub unsafe fn create_context_worklists(this: *mut Self, contexts: *const VectorElementOfImplCorpusTypeAllocator) {
-        if VectorElementOfImplCorpusTypeAllocator::empty(contexts) {
+    pub unsafe fn create_context_worklists(this: *mut Self, contexts: *const vector<usize, allocator<usize>>) {
+        if vector::<usize, allocator<usize>>::empty(contexts) {
             return;
         }
-        let num_contexts = VectorElementOfImplCorpusTypeAllocator::size(contexts);
-        VectorContextWorklistPair::reserve_5(&raw mut (*this).context_worklists, num_contexts);
+        let num_contexts = vector::<usize, allocator<usize>>::size(contexts);
+        vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::reserve_2(
+            &raw mut (*this).context_worklists,
+            num_contexts,
+        );
         UnorderedMapU32ContextHash::reserve(&raw mut (*this).worklist_by_context, num_contexts);
         let mut index: u32 = 0;
         for mut context in rt::values(
-            VectorElementOfImplCorpusTypeAllocator::begin_const(contexts).__i,
-            VectorElementOfImplCorpusTypeAllocator::end_const(contexts).__i,
+            vector::<usize, allocator<usize>>::begin(contexts).__i,
+            vector::<usize, allocator<usize>>::end(contexts).__i,
         ) {
-            VectorContextWorklistPair::push_back_move_move_6(
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::push_back_move_6(
                 &raw mut (*this).context_worklists,
                 &mut rt::scoped(ContextWorklistPair {
                     context,
@@ -428,7 +413,7 @@ impl MarkingWorklists {
                 })
                 .0,
             );
-            UnorderedMapU32ContextHash::emplace::<*mut usize, *mut u32, *mut usize, u32>(
+            UnorderedMapU32ContextHash::emplace::<*mut usize, *mut u32, *mut usize, u32, usize, u32>(
                 &raw mut (*this).worklist_by_context,
                 &raw mut context,
                 &mut { index },
@@ -440,7 +425,7 @@ impl MarkingWorklists {
     /// This should be invoked at the end of marking. All worklists must be
     /// empty at that point.
     pub unsafe fn release_context_worklists(this: *mut Self) {
-        VectorContextWorklistPair::clear_2(&raw mut (*this).context_worklists);
+        vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::clear_2(&raw mut (*this).context_worklists);
         UnorderedMapU32ContextHash::clear_2(&raw mut (*this).worklist_by_context);
     }
 
@@ -452,7 +437,7 @@ impl MarkingWorklistsLocal {
     pub unsafe fn construct(
         this: *mut Self,
         global: *mut MarkingWorklists,
-        mut cpp_marking_state: UniquePtrCppMarkingState,
+        mut cpp_marking_state: unique_ptr<CppMarkingState, default_delete<CppMarkingState>>,
     ) {
         let _cpp_marking_state = rt::guard(&raw mut cpp_marking_state);
         (*this).active = &raw mut (*this).default;
@@ -463,29 +448,25 @@ impl MarkingWorklistsLocal {
         (*this).is_per_context_mode = MarkingWorklists::is_per_context_mode(global);
         (*this).context_worklists = VectorWorklistLocal::new();
         (*this).worklist_by_context = &raw const (*global).worklist_by_context;
-        (*this).cpp_marking_state = UniquePtrCppMarkingState::new_move(&raw mut cpp_marking_state);
+        (*this).cpp_marking_state =
+            unique_ptr::<CppMarkingState, default_delete<CppMarkingState>>::new_move(&raw mut cpp_marking_state);
         if !(*this).is_per_context_mode {
             return;
         }
         let context_worklists = MarkingWorklists::context_worklists(global);
         VectorWorklistLocal::reserve_7(
             &raw mut (*this).context_worklists,
-            VectorContextWorklistPair::size(context_worklists),
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::size(context_worklists),
         );
         for_each_ptr___wrap_iter::<ContextWorklistPair, LocalClosure>(
-            VectorContextWorklistPair::begin_const(context_worklists),
-            VectorContextWorklistPair::end_const(context_worklists),
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::begin(context_worklists),
+            vector::<ContextWorklistPair, allocator<ContextWorklistPair>>::end(context_worklists),
             LocalClosure { this_: this },
         );
     }
 }
 
-impl compiler::Construct<MarkingWorklists, CppMarkingState> for MarkingWorklistsLocal {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, global: *mut MarkingWorklists, cpp_marking_state: UniquePtrCppMarkingState) {
-        MarkingWorklistsLocal::construct(this, global, cpp_marking_state)
-    }
-}
+rt::forward!(MarkingWorklistsLocal as ConstructWithGlobal<MarkingWorklists, CppMarkingState>: construct(this: *mut Self, global: *mut MarkingWorklists, cpp_marking_state: unique_ptr<CppMarkingState, default_delete<CppMarkingState>>) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -496,17 +477,14 @@ pub struct LocalClosure {
 impl LocalClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, cw: ContextWorklistPair) {
-        VectorWorklistLocal::emplace_back_heap_object_tagged_worklist_ref(
+        VectorWorklistLocal::emplace_back_heap_object_worklist(
             &raw mut (*(*this).this_).context_worklists,
             cw.worklist.deref(),
         );
     }
 }
 
-impl builtins_array_gen::Call<ContextWorklistPair, ()> for LocalClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, cw: ContextWorklistPair) { LocalClosure::call(this, cw) }
-}
+rt::forward!(LocalClosure as CallWithArgs<ContextWorklistPair, ()>: call(this: *const Self, cw: ContextWorklistPair) = Self::call);
 
 impl MarkingWorklistsLocal {
     pub unsafe fn publish(this: *mut Self) {
@@ -514,11 +492,11 @@ impl MarkingWorklistsLocal {
         WorklistLocal::<TaggedHeapObject, 64>::publish(&raw mut (*this).on_hold);
         WorklistLocal::<TaggedHeapObject, 64>::publish(&raw mut (*this).other);
         if (*this).is_per_context_mode {
-            let mut begin = UnorderedMapU32ContextHash::begin_const((*this).worklist_by_context);
-            let end = UnorderedMapU32ContextHash::end_const((*this).worklist_by_context);
+            let mut begin = UnorderedMapU32ContextHash::begin((*this).worklist_by_context);
+            let end = UnorderedMapU32ContextHash::end((*this).worklist_by_context);
             while !eq_hash_const_iterator::<usize, u32>(begin, end) {
                 let entry = begin.deref();
-                WorklistLocal::<TaggedHeapObject, 64>::publish(VectorWorklistLocal::index(
+                WorklistLocal::<TaggedHeapObject, 64>::publish(VectorWorklistLocal::index_mut(
                     &raw mut (*this).context_worklists,
                     (*entry).second as usize,
                 ));
@@ -548,11 +526,11 @@ impl MarkingWorklistsLocal {
         {
             return false;
         }
-        let mut begin = UnorderedMapU32ContextHash::begin_const((*this).worklist_by_context);
-        let end = UnorderedMapU32ContextHash::end_const((*this).worklist_by_context);
+        let mut begin = UnorderedMapU32ContextHash::begin((*this).worklist_by_context);
+        let end = UnorderedMapU32ContextHash::end((*this).worklist_by_context);
         while !eq_hash_const_iterator::<usize, u32>(begin, end) {
             let entry = begin.deref();
-            let worklist = VectorWorklistLocal::index(&raw mut (*this).context_worklists, (*entry).second as usize);
+            let worklist = VectorWorklistLocal::index_mut(&raw mut (*this).context_worklists, (*entry).second as usize);
             if (*entry).first != (*this).active_context
                 && !(WorklistLocal::<TaggedHeapObject, 64>::is_local_empty(worklist)
                     && WorklistLocal::<TaggedHeapObject, 64>::is_global_empty(worklist))
@@ -587,8 +565,8 @@ impl MarkingWorklistsLocal {
             WorklistLocal::<TaggedHeapObject, 64>::publish(&raw mut (*this).other);
         }
         for_each_ptr___wrap_iter_2::<WorklistLocal<TaggedHeapObject, 64>, ShareWorkClosure>(
-            VectorWorklistLocal::begin(&raw mut (*this).context_worklists),
-            VectorWorklistLocal::end(&raw mut (*this).context_worklists),
+            VectorWorklistLocal::begin_mut(&raw mut (*this).context_worklists),
+            VectorWorklistLocal::end_mut(&raw mut (*this).context_worklists),
             ShareWorkClosure { _empty: 0 },
         );
     }
@@ -611,14 +589,7 @@ impl ShareWorkClosure {
     }
 }
 
-impl Call<*mut WorklistLocal<TaggedHeapObject, 64>, WorklistLocal<TaggedHeapObject, 64>, 0, 0, ()>
-    for ShareWorkClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, worklist: *mut WorklistLocal<TaggedHeapObject, 64>) {
-        ShareWorkClosure::call(this, worklist)
-    }
-}
+rt::forward!(ShareWorkClosure as CallWithAlt<*mut WorklistLocal<TaggedHeapObject, 64>, WorklistLocal<TaggedHeapObject, 64>, 0, (), 0, 0>: call(this: *const Self, worklist: *mut WorklistLocal<TaggedHeapObject, 64>) = Self::call);
 
 impl MarkingWorklistsLocal {
     /// Publishes the local active marking worklist. Assume per-context marking
@@ -643,13 +614,12 @@ impl MarkingWorklistsLocal {
             &raw const check_worklist_local,
             Self::OTHER_CONTEXT,
             &raw mut (*this).other,
-        ) || any_of_3::<
+        ) || any_of::<
             __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeU32Usize>>,
             MarkingWorklistsLocalPopContextClosure,
-            __hash_const_iterator<*mut HashNodeU32Usize>,
         >(
-            UnorderedMapU32ContextHash::begin_const((*this).worklist_by_context),
-            UnorderedMapU32ContextHash::end_const((*this).worklist_by_context),
+            UnorderedMapU32ContextHash::begin((*this).worklist_by_context),
+            UnorderedMapU32ContextHash::end((*this).worklist_by_context),
             MarkingWorklistsLocalPopContextClosure { this_: this, check_worklist_local },
         ) {
             return true;
@@ -664,13 +634,12 @@ impl MarkingWorklistsLocal {
             &raw const check_worklist_global,
             Self::OTHER_CONTEXT,
             &raw mut (*this).other,
-        ) || any_of_3::<
+        ) || any_of::<
             __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeU32Usize>>,
             MarkingWorklistsLocalPopContextClosure_2,
-            __hash_const_iterator<*mut HashNodeU32Usize>,
         >(
-            UnorderedMapU32ContextHash::begin_const((*this).worklist_by_context),
-            UnorderedMapU32ContextHash::end_const((*this).worklist_by_context),
+            UnorderedMapU32ContextHash::begin((*this).worklist_by_context),
+            UnorderedMapU32ContextHash::end((*this).worklist_by_context),
             MarkingWorklistsLocalPopContextClosure_2 { this_: this, check_worklist_global },
         ) {
             return true;
@@ -715,7 +684,7 @@ impl MarkingWorklistsLocalPopContextClosure {
         MarkingWorklistsLocalPopContextClosure_3::call(
             &raw const (*this).check_worklist_local,
             entry.first,
-            VectorWorklistLocal::index(&raw mut (*(*this).this_).context_worklists, entry.second as usize),
+            VectorWorklistLocal::index_mut(&raw mut (*(*this).this_).context_worklists, entry.second as usize),
         )
     }
 }
@@ -753,36 +722,21 @@ impl MarkingWorklistsLocalPopContextClosure_2 {
         MarkingWorklistsLocalPopContextClosure_4::call(
             &raw const (*this).check_worklist_global,
             entry.first,
-            VectorWorklistLocal::index(&raw mut (*(*this).this_).context_worklists, entry.second as usize),
+            VectorWorklistLocal::index_mut(&raw mut (*(*this).this_).context_worklists, entry.second as usize),
         )
     }
 }
 
-impl container_utils::Call<pair<usize, u32>, bool, pair<usize, u32>, 0, 0, 0>
-    for MarkingWorklistsLocalPopContextClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: pair<usize, u32>) -> bool {
-        MarkingWorklistsLocalPopContextClosure::call(this, entry)
-    }
-}
-
-impl container_utils::Call<pair<usize, u32>, bool, pair<usize, u32>, 0, 0, 0>
-    for MarkingWorklistsLocalPopContextClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: pair<usize, u32>) -> bool {
-        MarkingWorklistsLocalPopContextClosure_2::call(this, entry)
-    }
-}
+rt::forward!(MarkingWorklistsLocalPopContextClosure as CallWithArgsAndArgs<pair<usize, u32>, bool, pair<usize, u32>, (), 0, 0, 0>: call(this: *const Self, entry: pair<usize, u32>) -> bool = Self::call);
+rt::forward!(MarkingWorklistsLocalPopContextClosure_2 as CallWithArgsAndArgs<pair<usize, u32>, bool, pair<usize, u32>, (), 0, 0, 0>: call(this: *const Self, entry: pair<usize, u32>) -> bool = Self::call);
 
 impl MarkingWorklistsLocal {
     pub unsafe fn switch_to_context_slow(this: *mut Self, context: usize) -> usize {
         let mut it = __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeU32Usize>>::new();
         if context == Self::SHARED_CONTEXT || {
-            it = UnorderedMapU32ContextHash::find_const((*this).worklist_by_context, &raw const context);
+            it = UnorderedMapU32ContextHash::find((*this).worklist_by_context, &raw const context);
             let p = &raw mut it as *const __hash_map_const_iterator<__hash_const_iterator<*mut HashNodeU32Usize>>;
-            let a = UnorderedMapU32ContextHash::end_const((*this).worklist_by_context);
+            let a = UnorderedMapU32ContextHash::end((*this).worklist_by_context);
             eq_hash_const_iterator::<usize, u32>(*p, a)
         } {
             // The context passed is not an actual context:
@@ -798,7 +752,7 @@ impl MarkingWorklistsLocal {
             Self::switch_to_context_impl(
                 this,
                 context,
-                VectorWorklistLocal::index(&raw mut (*this).context_worklists, (*it.arrow()).second as usize),
+                VectorWorklistLocal::index_mut(&raw mut (*this).context_worklists, (*it.arrow()).second as usize),
             );
         }
         (*this).active_context

@@ -13,18 +13,19 @@ use crate::lib::memory::{
     UniquePtrTimeTicksIsMonotonicTest, UniquePtrTimeTicksNowResolutionTest, UniquePtrTimeTimespecTest,
     UniquePtrTimeTimevalTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks, add, add_time_ticks};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_floating_point_eq;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_ge_isize, cmp_helper_ge_time_delta, cmp_helper_ge_time_ticks, cmp_helper_gt_isize_i32,
     cmp_helper_gt_thread_ticks, cmp_helper_gt_time, cmp_helper_gt_time_delta, cmp_helper_le_i32_i32,
     cmp_helper_le_time_delta, cmp_helper_lt_time_delta, cmp_helper_ne_isize, cmp_helper_ne_time_delta,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_floating_point_eq, expect_true_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -32,7 +33,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -109,31 +110,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeDeltaZeroMinMaxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ZeroMinMax".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    27,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                27,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -143,14 +133,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 27,
             ),
-            UniquePtrTimeDeltaZeroMinMaxTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<TimeDeltaZeroMinMaxTest>>(TestFactoryImplVtable::<
-                        TimeDeltaZeroMinMaxTest,
-                    >::new_time_delta_zero_min_max_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeDeltaZeroMinMaxTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeDeltaZeroMinMaxTest>,
+                    UniquePtrTimeDeltaZeroMinMaxTest,
+                >(
+                    TestFactoryImpl::<TimeDeltaZeroMinMaxTest>::new_time_delta_zero_min_max_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -159,7 +150,7 @@ impl TimeDeltaZeroMinMaxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_DELTA_ZERO_MIN_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_DELTA_ZERO_MIN_MAX_TEST_VTABLE);
     }
 
     #[inline]
@@ -463,31 +454,20 @@ pub static TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_time_delta_max_conversions_test_test_info() {
     *TIME_DELTA_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeDeltaMaxConversionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxConversions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                44,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -497,12 +477,15 @@ pub unsafe fn start_time_delta_max_conversions_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 44,
             ),
-            UniquePtrTimeDeltaMaxConversionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaMaxConversionsTest>>(
-                    TestFactoryImplVtable::<TimeDeltaMaxConversionsTest>::new_time_delta_max_conversions_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeDeltaMaxConversionsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeDeltaMaxConversionsTest>,
+                    UniquePtrTimeDeltaMaxConversionsTest,
+                >(
+                    TestFactoryImpl::<TimeDeltaMaxConversionsTest>::new_time_delta_max_conversions_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -511,7 +494,7 @@ impl TimeDeltaMaxConversionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_DELTA_MAX_CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_DELTA_MAX_CONVERSIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -887,31 +870,20 @@ pub static TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_time_delta_numeric_operators_test_test_info() {
     *TIME_DELTA_NUMERIC_OPERATORS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeDeltaNumericOperatorsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NumericOperators".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    95,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                95,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -921,12 +893,15 @@ pub unsafe fn start_time_delta_numeric_operators_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 95,
             ),
-            UniquePtrTimeDeltaNumericOperatorsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaNumericOperatorsTest>>(
-                    TestFactoryImplVtable::<TimeDeltaNumericOperatorsTest>::new_time_delta_numeric_operators_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeDeltaNumericOperatorsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeDeltaNumericOperatorsTest>,
+                    UniquePtrTimeDeltaNumericOperatorsTest,
+                >(
+                    TestFactoryImpl::<TimeDeltaNumericOperatorsTest>::new_time_delta_numeric_operators_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -935,7 +910,7 @@ impl TimeDeltaNumericOperatorsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_DELTA_NUMERIC_OPERATORS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_DELTA_NUMERIC_OPERATORS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1021,20 +996,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         138,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1060,20 +1031,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         139,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1101,20 +1068,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         143,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1140,20 +1103,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         144,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1179,20 +1138,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         145,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1218,20 +1173,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         146,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1257,20 +1208,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         147,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1296,20 +1243,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         148,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1338,20 +1281,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         153,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1379,20 +1318,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         156,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1420,20 +1355,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         160,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1461,20 +1392,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         163,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1502,20 +1429,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         167,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1542,20 +1465,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         170,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1583,20 +1502,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         171,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1622,20 +1537,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         172,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1661,20 +1572,16 @@ impl TimeDeltaDISABLEDOverflowsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         173,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1806,31 +1713,20 @@ pub static TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_time_delta_disabled_overflows_test_test_info() {
     *TIME_DELTA_DISABLED_OVERFLOWS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeDeltaDISABLEDOverflowsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DISABLED_Overflows".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    127,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                127,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -1840,12 +1736,15 @@ pub unsafe fn start_time_delta_disabled_overflows_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 127,
             ),
-            UniquePtrTimeDeltaDISABLEDOverflowsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeDeltaDISABLEDOverflowsTest>>(
-                    TestFactoryImplVtable::<TimeDeltaDISABLEDOverflowsTest>::new_time_delta_disabled_overflows_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeDeltaDISABLEDOverflowsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeDeltaDISABLEDOverflowsTest>,
+                    UniquePtrTimeDeltaDISABLEDOverflowsTest,
+                >(
+                    TestFactoryImpl::<TimeDeltaDISABLEDOverflowsTest>::new_time_delta_disabled_overflows_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1854,7 +1753,7 @@ impl TimeDeltaDISABLEDOverflowsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_DELTA_DISABLED_OVERFLOWS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_DELTA_DISABLED_OVERFLOWS_TEST_VTABLE);
         // TODO(v8-team): Import support for overflow from Chromium's base.
     }
 
@@ -2256,31 +2155,20 @@ pub static TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_time_delta_from_and_in_test_test_info() {
     *TIME_DELTA_FROM_AND_IN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeDeltaFromAndInTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FromAndIn".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    184,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                184,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -2290,14 +2178,14 @@ pub unsafe fn start_time_delta_from_and_in_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 184,
             ),
-            UniquePtrTimeDeltaFromAndInTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<TimeDeltaFromAndInTest>>(TestFactoryImplVtable::<
-                        TimeDeltaFromAndInTest,
-                    >::new_time_delta_from_and_in_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeDeltaFromAndInTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TimeDeltaFromAndInTest>, UniquePtrTimeDeltaFromAndInTest>(
+                        TestFactoryImpl::<TimeDeltaFromAndInTest>::new_time_delta_from_and_in_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2306,7 +2194,7 @@ impl TimeDeltaFromAndInTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_DELTA_FROM_AND_IN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_DELTA_FROM_AND_IN_TEST_VTABLE);
     }
 
     #[inline]
@@ -2361,20 +2249,16 @@ impl TimeMaxTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         215,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2471,31 +2355,20 @@ pub static TIME_MAX_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed()
 
 pub unsafe fn start_time_max_test_test_info() {
     *TIME_MAX_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeMaxTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Max".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    213,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                213,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -2505,12 +2378,13 @@ pub unsafe fn start_time_max_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 213,
             ),
-            UniquePtrTimeMaxTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeMaxTest>>(
-                    TestFactoryImplVtable::<TimeMaxTest>::new_time_max_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeMaxTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeMaxTest>, UniquePtrTimeMaxTest>(TestFactoryImpl::<
+                    TimeMaxTest,
+                >::new_time_max_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2519,7 +2393,7 @@ impl TimeMaxTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_MAX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_MAX_TEST_VTABLE);
     }
 
     #[inline]
@@ -2596,31 +2470,20 @@ pub static TIME_MAX_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_time_max_conversions_test_test_info() {
     *TIME_MAX_CONVERSIONS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeMaxConversionsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaxConversions".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    221,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                221,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -2630,13 +2493,14 @@ pub unsafe fn start_time_max_conversions_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 221,
             ),
-            UniquePtrTimeMaxConversionsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeMaxConversionsTest>>(TestFactoryImplVtable::<
-                    TimeMaxConversionsTest,
-                >::new_time_max_conversions_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeMaxConversionsTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<TimeMaxConversionsTest>, UniquePtrTimeMaxConversionsTest>(
+                        TestFactoryImpl::<TimeMaxConversionsTest>::new_time_max_conversions_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2645,7 +2509,7 @@ impl TimeMaxConversionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_MAX_CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_MAX_CONVERSIONS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2723,31 +2587,20 @@ pub static TIME_JS_TIME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_time_js_time_test_test_info() {
     *TIME_JS_TIME_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeJsTimeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"JsTime".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    255,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                255,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -2757,12 +2610,12 @@ pub unsafe fn start_time_js_time_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 255,
             ),
-            UniquePtrTimeJsTimeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeJsTimeTest>>(
-                    TestFactoryImplVtable::<TimeJsTimeTest>::new_time_js_time_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeJsTimeTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeJsTimeTest>, UniquePtrTimeJsTimeTest>(
+                    TestFactoryImpl::<TimeJsTimeTest>::new_time_js_time_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2771,7 +2624,7 @@ impl TimeJsTimeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_JS_TIME_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_JS_TIME_TEST_VTABLE);
     }
 
     #[inline]
@@ -2814,7 +2667,41 @@ pub struct TimeTimespecTest {
 impl TimeTimespecTest {
     pub unsafe fn test_body(this: *mut Self) {
         let null = Time::new();
-        expect_true_2!(null.base.is_null(), c"../../test/unittests/base/platform/time-unittest.cc", c"null.IsNull()");
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(null.base.is_null()),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
+                        264,
+                        string::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"null.IsNull()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<Time, Time>(
@@ -2938,20 +2825,16 @@ impl TimeTimespecTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         273,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3000,31 +2883,20 @@ pub static TIME_TIMESPEC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_time_timespec_test_test_info() {
     *TIME_TIMESPEC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeTimespecTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Timespec".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    262,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                262,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -3034,13 +2906,12 @@ pub unsafe fn start_time_timespec_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 262,
             ),
-            UniquePtrTimeTimespecTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTimespecTest>>(TestFactoryImplVtable::<
-                    TimeTimespecTest,
-                >::new_time_timespec_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeTimespecTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeTimespecTest>, UniquePtrTimeTimespecTest>(
+                    TestFactoryImpl::<TimeTimespecTest>::new_time_timespec_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3049,7 +2920,7 @@ impl TimeTimespecTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_TIMESPEC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_TIMESPEC_TEST_VTABLE);
     }
 
     #[inline]
@@ -3103,20 +2974,16 @@ impl TimeTimevalTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         280,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3254,20 +3121,16 @@ impl TimeTimevalTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            __size: 51,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/platform/time-unittest.cc"),
                         289,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3316,31 +3179,20 @@ pub static TIME_TIMEVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_time_timeval_test_test_info() {
     *TIME_TIMEVAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeTimevalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Timeval".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    278,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                278,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -3350,13 +3202,12 @@ pub unsafe fn start_time_timeval_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 278,
             ),
-            UniquePtrTimeTimevalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTimevalTest>>(TestFactoryImplVtable::<
-                    TimeTimevalTest,
-                >::new_time_timeval_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeTimevalTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeTimevalTest>, UniquePtrTimeTimevalTest>(
+                    TestFactoryImpl::<TimeTimevalTest>::new_time_timeval_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3365,7 +3216,7 @@ impl TimeTimevalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_TIMEVAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_TIMEVAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -3594,31 +3445,20 @@ pub static TIME_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_time_now_resolution_test_test_info() {
     *TIME_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeNowResolutionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"Time".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NowResolution".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    345,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                345,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -3628,13 +3468,12 @@ pub unsafe fn start_time_now_resolution_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 345,
             ),
-            UniquePtrTimeNowResolutionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeNowResolutionTest>>(TestFactoryImplVtable::<
-                    TimeNowResolutionTest,
-                >::new_time_now_resolution_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeNowResolutionTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<TimeNowResolutionTest>, UniquePtrTimeNowResolutionTest>(
+                    TestFactoryImpl::<TimeNowResolutionTest>::new_time_now_resolution_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3646,7 +3485,7 @@ impl TimeNowResolutionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_NOW_RESOLUTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_NOW_RESOLUTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -3705,31 +3544,20 @@ pub static TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_time_ticks_now_resolution_test_test_info() {
     *TIME_TICKS_NOW_RESOLUTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrTimeTicksNowResolutionTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"NowResolution".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    352,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                352,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -3739,12 +3567,15 @@ pub unsafe fn start_time_ticks_now_resolution_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 352,
             ),
-            UniquePtrTimeTicksNowResolutionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTicksNowResolutionTest>>(
-                    TestFactoryImplVtable::<TimeTicksNowResolutionTest>::new_time_ticks_now_resolution_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrTimeTicksNowResolutionTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeTicksNowResolutionTest>,
+                    UniquePtrTimeTicksNowResolutionTest,
+                >(
+                    TestFactoryImpl::<TimeTicksNowResolutionTest>::new_time_ticks_now_resolution_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3753,7 +3584,7 @@ impl TimeTicksNowResolutionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_TICKS_NOW_RESOLUTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_TICKS_NOW_RESOLUTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -3863,57 +3694,48 @@ impl TimeTicksIsMonotonicTest {
 pub static TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_time_ticks_is_monotonic_test_test_info() {
-    *TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrTimeTicksIsMonotonicTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"IsMonotonic".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        362,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *TIME_TICKS_IS_MONOTONIC_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"IsMonotonic".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    362,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    362,
-                ),
-                UniquePtrTimeTicksIsMonotonicTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<TimeTicksIsMonotonicTest>>(
-                        TestFactoryImplVtable::<TimeTicksIsMonotonicTest>::new_time_ticks_is_monotonic_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                362,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                362,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                362,
+            ),
+            UniquePtrTimeTicksIsMonotonicTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<TimeTicksIsMonotonicTest>,
+                    UniquePtrTimeTicksIsMonotonicTest,
+                >(
+                    TestFactoryImpl::<TimeTicksIsMonotonicTest>::new_time_ticks_is_monotonic_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl TimeTicksIsMonotonicTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const TIME_TICKS_IS_MONOTONIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(TIME_TICKS_IS_MONOTONIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -4147,57 +3969,48 @@ impl ElapsedTimerStartStopTest {
 pub static ELAPSED_TIMER_START_STOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_elapsed_timer_start_stop_test_test_info() {
-    *ELAPSED_TIMER_START_STOP_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrElapsedTimerStartStopTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"StartStop".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        384,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *ELAPSED_TIMER_START_STOP_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"StartStop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    384,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    384,
-                ),
-                UniquePtrElapsedTimerStartStopTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<ElapsedTimerStartStopTest>>(
-                        TestFactoryImplVtable::<ElapsedTimerStartStopTest>::new_elapsed_timer_start_stop_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                384,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                384,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                384,
+            ),
+            UniquePtrElapsedTimerStartStopTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ElapsedTimerStartStopTest>,
+                    UniquePtrElapsedTimerStartStopTest,
+                >(
+                    TestFactoryImpl::<ElapsedTimerStartStopTest>::new_elapsed_timer_start_stop_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl ElapsedTimerStartStopTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ELAPSED_TIMER_START_STOP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ELAPSED_TIMER_START_STOP_TEST_VTABLE);
     }
 
     #[inline]
@@ -4462,31 +4275,20 @@ pub static ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_elapsed_timer_start_stop_args_test_test_info() {
     *ELAPSED_TIMER_START_STOP_ARGS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrElapsedTimerStartStopArgsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"StartStopArgs".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    425,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                425,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
@@ -4496,12 +4298,15 @@ pub unsafe fn start_elapsed_timer_start_stop_args_test_test_info() {
                 c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                 425,
             ),
-            UniquePtrElapsedTimerStartStopArgsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ElapsedTimerStartStopArgsTest>>(
-                    TestFactoryImplVtable::<ElapsedTimerStartStopArgsTest>::new_elapsed_timer_start_stop_args_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrElapsedTimerStartStopArgsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ElapsedTimerStartStopArgsTest>,
+                    UniquePtrElapsedTimerStartStopArgsTest,
+                >(
+                    TestFactoryImpl::<ElapsedTimerStartStopArgsTest>::new_elapsed_timer_start_stop_args_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -4510,7 +4315,7 @@ impl ElapsedTimerStartStopArgsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const ELAPSED_TIMER_START_STOP_ARGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(ELAPSED_TIMER_START_STOP_ARGS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4726,57 +4531,48 @@ impl ThreadTicksThreadNowTest {
 pub static THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_ticks_thread_now_test_test_info() {
-    *THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrThreadTicksThreadNowTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"ThreadNow".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        489,
-                    );
-                    t_2.live()
-                },
-                get_test_type_id(),
-                SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+    *THREAD_TICKS_THREAD_NOW_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"ThreadNow".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    489,
-                ),
-                SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
-                    489,
-                ),
-                UniquePtrThreadTicksThreadNowTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<ThreadTicksThreadNowTest>>(
-                        TestFactoryImplVtable::<ThreadTicksThreadNowTest>::new_thread_ticks_thread_now_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                489,
+            ))
+            .0,
+            get_test_type_id(),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                489,
+            ),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
+                c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
+                489,
+            ),
+            UniquePtrThreadTicksThreadNowTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ThreadTicksThreadNowTest>,
+                    UniquePtrThreadTicksThreadNowTest,
+                >(
+                    TestFactoryImpl::<ThreadTicksThreadNowTest>::new_thread_ticks_thread_now_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl ThreadTicksThreadNowTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const THREAD_TICKS_THREAD_NOW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_TICKS_THREAD_NOW_TEST_VTABLE);
     }
 
     #[inline]

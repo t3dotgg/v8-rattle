@@ -9,8 +9,8 @@ use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::algorithm::all_of_2;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::regexp::{
     CharClass, CharClassBuilder, ParseFlags, REGEXP_ALTERNATE, REGEXP_ANY_BYTE, REGEXP_ANY_CHAR, REGEXP_BEGIN_LINE,
@@ -33,9 +33,9 @@ impl Regexp {
     /// string representation of the simplified form.  Returns true on success.
     /// Returns false and sets *error (if error != NULL) on error.
     pub unsafe fn simplify_regexp(
-        src: basic_string_view<i8, CharTraitsI8>,
+        src: string_view,
         flags: ParseFlags,
-        dst: *mut basic_string<i8>,
+        dst: *mut string,
         status: *mut RegexpStatus,
     ) -> bool {
         let re = Self::parse(src, flags, status);
@@ -52,9 +52,9 @@ impl Regexp {
             return false;
         }
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             Self::to_string(t.p(), sre);
-            <basic_string<i8>>::assign_move(dst, t.live());
+            string::assign_move(dst, t.live());
         }
         Self::decref(sre);
         true
@@ -155,7 +155,7 @@ impl CoalesceWalker {
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<*mut Regexp>) };
         RegexpWalker::<*mut Regexp>::construct(&raw mut this as *mut RegexpWalker<*mut Regexp>);
-        this.base.vptr = &raw const COALESCE_WALKER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(COALESCE_WALKER_VTABLE);
         this
     }
 }
@@ -215,7 +215,7 @@ impl SimplifyWalker {
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<*mut Regexp>) };
         RegexpWalker::<*mut Regexp>::construct(&raw mut this as *mut RegexpWalker<*mut Regexp>);
-        this.base.vptr = &raw const SIMPLIFY_WALKER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(SIMPLIFY_WALKER_VTABLE);
         this
     }
 }
@@ -928,7 +928,7 @@ impl SimplifyWalker {
             // This shouldn't happen, because the parser rejects such regexps.
             {
                 rt::temp!(t, LogMessage);
-                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_2, string);
                 construct_with_file_and_severity(
                     t.p(),
                     c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),

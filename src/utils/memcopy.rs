@@ -5,6 +5,8 @@
 // From src/utils/memcopy.h
 
 use crate::src::base::memcopy;
+use crate::src::heap::factory;
+use crate::src::runtime::runtime_strings::CopyChars;
 
 #[inline]
 pub unsafe fn mem_move(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
@@ -50,10 +52,6 @@ pub unsafe fn copy_tagged(dst: usize, src: usize, count: u32) {
 /// Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
 #[inline]
 pub unsafe fn copy_bytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { copy_impl::<T>(dst, src, count); }
-
-pub trait CopyChars_2: Sized {
-    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize);
-}
 
 // Copy from 8bit/16bit chars to 8bit/16bit chars. Values are zero-extended if
 // needed. Ranges are not allowed to overlap.
@@ -109,10 +107,6 @@ pub unsafe fn copy_chars_u8_u16(dst: *mut u16, src: *const u8, count: usize) {
         }
         _ => unreachable!(),
     }
-}
-
-pub trait CopyChars<SrcType>: Sized {
-    unsafe fn copy_chars(dst: Self, src: *const SrcType, count: usize);
 }
 
 #[inline]
@@ -205,35 +199,12 @@ pub unsafe fn copy_chars_u16_u16(dst: *mut u16, src: *const u16, count: usize) {
     }
 }
 
-impl CopyChars_2 for *mut u8 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize) { copy_chars_i8_u8(dst, src, count) }
-}
-
-impl CopyChars_2 for *mut u16 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const i8, count: usize) { copy_chars_i8_u16(dst, src, count) }
-}
-
-impl CopyChars<u8> for *mut u8 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const u8, count: usize) { copy_chars_u8_u8(dst, src, count) }
-}
-
-impl CopyChars<u8> for *mut u16 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const u8, count: usize) { copy_chars_u8_u16_2(dst, src, count) }
-}
-
-impl CopyChars<u16> for *mut u8 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const u16, count: usize) { copy_chars_u16_u8(dst, src, count) }
-}
-
-impl CopyChars<u16> for *mut u16 {
-    #[inline(always)]
-    unsafe fn copy_chars(dst: Self, src: *const u16, count: usize) { copy_chars_u16_u16(dst, src, count) }
-}
+rt::forward!(*mut u8 as CopyChars: copy_chars(dst: Self, src: *const i8, count: usize) = copy_chars_i8_u8);
+rt::forward!(*mut u16 as CopyChars: copy_chars(dst: Self, src: *const i8, count: usize) = copy_chars_i8_u16);
+rt::forward!(*mut u8 as factory::CopyChars<u8>: copy_chars(dst: Self, src: *const u8, count: usize) = copy_chars_u8_u8);
+rt::forward!(*mut u16 as factory::CopyChars<u8>: copy_chars(dst: Self, src: *const u8, count: usize) = copy_chars_u8_u16_2);
+rt::forward!(*mut u8 as factory::CopyChars<u16>: copy_chars(dst: Self, src: *const u16, count: usize) = copy_chars_u16_u8);
+rt::forward!(*mut u16 as factory::CopyChars<u16>: copy_chars(dst: Self, src: *const u16, count: usize) = copy_chars_u16_u16);
 
 /// Fills `destination` with `count` `value`s.
 #[inline]

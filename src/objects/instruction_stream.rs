@@ -5,12 +5,11 @@
 // From src/objects/instruction-stream-inl.h, src/objects/instruction-stream.cc, src/objects/instruction-stream.h
 
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::lib::optional::OptionalWriteBarrierPromise;
-use crate::lib::vector::VectorJSDispatchHandlePairAllocator;
-use crate::opaque::HeapObjectSizeTag;
-use crate::src::base::logging::{check, cmp_eq_impl, cmp_eq_impl_i32_usize, v8_fatal};
+use crate::lib::optional::{OptionalMoveBaseWriteBarrierPromise, optional_2};
+use crate::lib::vector::VectorJSDispatchHandle;
+use crate::src::base::logging::{check, cmp_eq_impl_7, cmp_eq_impl_i32_usize, v8_fatal};
 use crate::src::base::memory::memory;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
@@ -19,7 +18,7 @@ use crate::src::codegen::reloc_info::{
     ICacheFlushMode, RelocInfo, RelocIterator, RelocIteratorBase, WritableRelocInfo, WritableRelocIterator,
 };
 use crate::src::codegen::x64::assembler_x64::APPLY_MASK;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableJitAllocation};
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, CODE_ALIGNMENT, INT_SIZE, OBJECT_ALIGNMENT_MASK, PROTECTED_POINTER_SIZE,
@@ -32,12 +31,12 @@ use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::casting::{trusted_cast, try_cast_tagged_union, unchecked_cast, unchecked_cast_heap_object};
 use crate::src::objects::code::{Code, CodeWrapper};
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBaseTrustedByteArray, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{CastTraitsCode, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmiUnionCode};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
 use crate::src::objects::union::Union;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -228,12 +227,14 @@ impl InstructionStream {
         desc: CodeDesc,
         heap: *mut Heap,
     ) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
-        let mut promise = OptionalWriteBarrierPromise::new();
+        let no_gc = DisallowGarbageCollection::new();
+        let mut promise = optional_2::<WriteBarrierPromise, OptionalMoveBaseWriteBarrierPromise>::new();
         // Copy the relocation info first before we unlock the Jit allocation.
         // TODO(sroettger): reloc info should live in protected memory.
         copy_bytes::<u8>(
-            PrimitiveArrayBaseTrustedByteArray::begin(reloc_info.arrow() as *mut PrimitiveArrayBaseTrustedByteArray),
+            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+                reloc_info.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
+            ),
             desc.buffer.offset(desc.reloc_offset as isize),
             desc.reloc_size as usize,
         );
@@ -260,7 +261,7 @@ impl InstructionStream {
                 desc.unwinding_info,
                 desc.unwinding_info_size as usize,
             );
-            OptionalWriteBarrierPromise::emplace_write_barrier_promise(
+            optional_2::<WriteBarrierPromise, OptionalMoveBaseWriteBarrierPromise>::emplace(
                 &raw mut promise,
                 &mut Self::relocate_from_desc(
                     this,
@@ -281,7 +282,7 @@ impl InstructionStream {
             heap,
             &raw const desc,
             Self::constant_pool(this),
-            OptionalWriteBarrierPromise::deref_mut_write_barrier_promise(&raw mut promise),
+            optional_2::<WriteBarrierPromise, OptionalMoveBaseWriteBarrierPromise>::deref_mut(&raw mut promise),
             &raw const no_gc,
         );
         WriteBarrier::for_protected_pointer(
@@ -311,11 +312,11 @@ impl InstructionStream {
     }
 
     #[inline]
-    pub unsafe fn raw_code(this: *const Self, tag: AcquireLoadTag) -> TaggedSmiUnionCode {
+    pub unsafe fn raw_code(this: *const Self, tag: AcquireLoadTag) -> TaggedUnion<Union<Smi, Code>, TaggedObject> {
         let value = TrustedObject::raw_protected_pointer_field(this as *const TrustedObject, Self::CODE_OFFSET as i32)
             .base
             .acquire_load();
-        unchecked_cast::<TaggedSmiUnionCode>(value)
+        unchecked_cast::<TaggedUnion<Union<Smi, Code>, TaggedObject>>(value)
     }
 
     /// [code]: The associated Code object.
@@ -324,7 +325,9 @@ impl InstructionStream {
     /// InstructionStream objects in this state.
     #[inline]
     pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> Tagged<Code> {
-        trusted_cast::<TaggedSmiUnionCode, Tagged<Code>, Code, Union<Smi, Code>>(Self::raw_code(this, tag))
+        trusted_cast::<TaggedUnion<Union<Smi, Code>, TaggedObject>, Tagged<Code>, Code, Union<Smi, Code>>(
+            Self::raw_code(this, tag),
+        )
     }
 
     /// Use when the InstructionStream may be uninitialized:
@@ -377,23 +380,23 @@ impl InstructionStream {
 
     #[inline]
     pub unsafe fn relocation_start(this: *const Self) -> *mut u8 {
-        PrimitiveArrayBaseTrustedByteArray::begin(
-            Self::relocation_info(this).arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
+            Self::relocation_info(this).arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
         )
     }
 
     #[inline]
     pub unsafe fn relocation_end(this: *const Self) -> *mut u8 {
-        PrimitiveArrayBaseTrustedByteArray::end(
-            Self::relocation_info(this).arrow() as *mut PrimitiveArrayBaseTrustedByteArray
+        PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::end(
+            Self::relocation_info(this).arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
         )
     }
 
     #[inline]
     pub unsafe fn relocation_size(this: *const Self) -> i32 {
         // TODO(375937549): Covert to uint32_t.
-        *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::ulength(
-            Self::relocation_info(this).arrow() as *const TrustedFixedArrayBase,
+        *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+            Self::relocation_info(this).arrow() as *const TrustedFixedArrayBase
         )) as i32
     }
 
@@ -465,7 +468,7 @@ impl InstructionStream {
         heap: *mut Heap,
         desc: *const CodeDesc,
         constant_pool: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> WriteBarrierPromise {
         let write_barrier_promise = WriteBarrierPromise::new(<Tagged<Self>>::from_ptr(this));
         let origin = (*desc).origin;
@@ -566,7 +569,7 @@ impl InstructionStream {
         desc: *const CodeDesc,
         constant_pool: usize,
         write_barrier_promise: *mut WriteBarrierPromise,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         let mode_mask = RelocInfo::post_codegen_relocation_mask();
         {
@@ -616,15 +619,12 @@ impl InstructionStream {
     pub unsafe fn validate_js_dispatch_handles(heap: *mut Heap, desc: *const CodeDesc) {
         if !(*desc).origin.is_null() {
             let range = AssemblerBase::js_dispatch_handles((*desc).origin as *const AssemblerBase);
-            for pair in rt::each(
-                VectorJSDispatchHandlePairAllocator::begin_const(range).__i,
-                VectorJSDispatchHandlePairAllocator::end_const(range).__i,
-            ) {
+            for pair in rt::each(VectorJSDispatchHandle::begin(range).__i, VectorJSDispatchHandle::end(range).__i) {
                 let handle = (*pair).first;
                 let expected_arg_count = (*pair).second;
                 let actual_arg_count =
                     JSDispatchTable::get_parameter_count(Isolate::js_dispatch_table(Heap::isolate(heap)), handle);
-                let _cmp = cmp_eq_impl(expected_arg_count, actual_arg_count);
+                let _cmp = cmp_eq_impl_7(expected_arg_count, actual_arg_count);
                 rt::check!(_cmp, v8_fatal, c"expected_arg_count == actual_arg_count");
             }
         }

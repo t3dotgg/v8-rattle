@@ -4,12 +4,13 @@
 //
 // From tools/debug_helper/debug-helper.h
 
-use crate::lib::memory::unique_ptr;
-use crate::src::bigint::bigint::Call;
+use crate::lib::memory::CallWithPtr;
 use crate::tools::debug_helper::get_object_properties::{
     _v8_debug_helper_free_object_properties_result, _v8_debug_helper_free_stack_frame_result,
     _v8_debug_helper_get_object_properties, _v8_debug_helper_get_stack_frame,
 };
+#[cfg(feature = "unittests")]
+use crate::lib::memory::{ObjectPropertiesResultPtr, StackFrameResultPtr};
 
 // This file defines the public interface to v8_debug_helper.
 
@@ -26,8 +27,8 @@ pub enum MemoryAccessResult {
 impl MemoryAccessResult {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn memory_access_result(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Ok as i32 || number > Self::AddressValidButInaccessible as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -197,12 +198,7 @@ impl DebugHelperObjectPropertiesResultDeleter {
     }
 }
 
-impl Call<ObjectPropertiesResult> for DebugHelperObjectPropertiesResultDeleter {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, ptr: *mut ObjectPropertiesResult) {
-        DebugHelperObjectPropertiesResultDeleter::call(this, ptr)
-    }
-}
+rt::forward!(DebugHelperObjectPropertiesResultDeleter as CallWithPtr<ObjectPropertiesResult>: call(this: *mut Self, ptr: *mut ObjectPropertiesResult) = Self::call);
 
 /// Get information about the given object pointer, which could be:
 /// - A tagged pointer, strong or weak
@@ -219,10 +215,13 @@ pub unsafe fn get_object_properties(
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     heap_addresses: *const HeapAddresses,
     type_hint: *const i8,
-) -> unique_ptr<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter> {
-    unique_ptr::<ObjectPropertiesResult, DebugHelperObjectPropertiesResultDeleter>::with_p(
-        _v8_debug_helper_get_object_properties(object, memory_accessor, heap_addresses, type_hint),
-    )
+) -> ObjectPropertiesResultPtr {
+    ObjectPropertiesResultPtr::with_p(_v8_debug_helper_get_object_properties(
+        object,
+        memory_accessor,
+        heap_addresses,
+        type_hint,
+    ))
 }
 
 #[repr(C)]
@@ -236,19 +235,13 @@ impl DebugHelperStackFrameResultDeleter {
     pub unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { _v8_debug_helper_free_stack_frame_result(ptr); }
 }
 
-impl Call<StackFrameResult> for DebugHelperStackFrameResultDeleter {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { DebugHelperStackFrameResultDeleter::call(this, ptr) }
-}
+rt::forward!(DebugHelperStackFrameResultDeleter as CallWithPtr<StackFrameResult>: call(this: *mut Self, ptr: *mut StackFrameResult) = Self::call);
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn get_stack_frame(
     frame_pointer: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
-) -> unique_ptr<StackFrameResult, DebugHelperStackFrameResultDeleter> {
-    unique_ptr::<StackFrameResult, DebugHelperStackFrameResultDeleter>::with_p(_v8_debug_helper_get_stack_frame(
-        frame_pointer,
-        memory_accessor,
-    ))
+) -> StackFrameResultPtr {
+    StackFrameResultPtr::with_p(_v8_debug_helper_get_stack_frame(frame_pointer, memory_accessor))
 }

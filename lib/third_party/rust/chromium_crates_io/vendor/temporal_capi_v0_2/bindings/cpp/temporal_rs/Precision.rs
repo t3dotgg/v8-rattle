@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Precision.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Precision.hpp
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::lib::optional::optional;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::OptionU8;
 
@@ -23,10 +23,7 @@ impl Precision {
     pub unsafe fn new() -> Self { Self { is_minute: false, precision: optional::<u8>::new_2() } }
 }
 
-impl New for Precision {
-    #[inline(always)]
-    unsafe fn new() -> Self { Precision::new() }
-}
+rt::forward!(Precision as New: new() -> Self = Self::new);
 
 impl Precision {
     #[inline]

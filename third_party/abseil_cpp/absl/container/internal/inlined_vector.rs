@@ -19,6 +19,9 @@ use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::absl::types::span::Span;
 use crate::lib::iterator::{distance, move_iterator};
 use crate::lib::memory::{allocator, allocator_traits};
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::{
+    EmplaceBack, GetAllocatedData, GetAllocatedData_2, GetInlinedData, GetInlinedData_2,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::CompressedTuple;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 #[cfg(feature = "unittests")]
@@ -91,6 +94,10 @@ pub unsafe fn construct_elements<T: Copy, ValueAdapter: Copy>(
     }
 }
 
+pub trait ConstructNext<T>: Sized {
+    unsafe fn construct_next(this: *mut Self, allocator: allocator<T>, construct_at: *mut T);
+}
+
 pub unsafe fn assign_elements<T: Copy, ValueAdapter: Copy>(
     assign_first: *mut T,
     values: *mut ValueAdapter,
@@ -101,6 +108,10 @@ pub unsafe fn assign_elements<T: Copy, ValueAdapter: Copy>(
     for i in 0..assign_size {
         <ValueAdapter as AssignNext<T>>::assign_next(values, assign_first.add(i));
     }
+}
+
+pub trait AssignNext<T>: Sized {
+    unsafe fn assign_next(this: *mut Self, assign_at: *mut T);
 }
 
 #[repr(C)]
@@ -118,21 +129,6 @@ pub struct IteratorValueAdapter<A, Iterator_> {
     pub _of: std::marker::PhantomData<A>,
 }
 
-pub type IteratorValueAdapterSourceLocationPtr = IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation>;
-
-pub type IteratorValueAdapterSourceLocationPtrMoveIterator =
-    IteratorValueAdapter<allocator<SourceLocation>, move_iterator<*mut SourceLocation>>;
-
-pub type IteratorValueAdapterPayloadPtr = IteratorValueAdapter<allocator<Payload>, *const Payload>;
-
-pub type IteratorValueAdapterPayloadPtrMoveIterator =
-    IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>>;
-
-#[cfg(feature = "v8")]
-pub type IteratorValueAdapterFormatArgImpl = IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl>;
-
-pub type IteratorValueAdapterU8 = IteratorValueAdapter<allocator<u8>, move_iterator<*mut u8>>;
-
 impl<T: Copy, Iterator_: Copy> IteratorValueAdapter<allocator<T>, Iterator_> {
     #[inline]
     pub unsafe fn new(it: Iterator_) -> Self { Self { it, _of: std::marker::PhantomData } }
@@ -148,7 +144,7 @@ impl<T: Copy> IteratorValueAdapter<allocator<T>, *const T> {
 
 impl<T: Copy> IteratorValueAdapter<allocator<T>, move_iterator<*mut T>> {
     #[inline]
-    pub unsafe fn construct_next_ptr(this: *mut Self, allocator: allocator<T>, construct_at: *mut T) {
+    pub unsafe fn construct_next(this: *mut Self, allocator: allocator<T>, construct_at: *mut T) {
         allocator_traits::<allocator<T>>::construct_ref_3::<allocator<T>, T>(
             allocator,
             construct_at,
@@ -158,14 +154,10 @@ impl<T: Copy> IteratorValueAdapter<allocator<T>, move_iterator<*mut T>> {
     }
 }
 
-impl IteratorValueAdapterPayloadPtr {
+impl IteratorValueAdapter<allocator<Payload>, *const Payload> {
     #[inline]
-    pub unsafe fn construct_next_payload_ptr(
-        this: *mut Self,
-        allocator: allocator<Payload>,
-        construct_at: *mut Payload,
-    ) {
-        allocator_traits::<allocator<Payload>>::construct_ref_4::<allocator<Payload>, Payload, *const Payload, 0, 0>(
+    pub unsafe fn construct_next_2(this: *mut Self, allocator: allocator<Payload>, construct_at: *mut Payload) {
+        allocator_traits::<allocator<Payload>>::construct_ref_5::<allocator<Payload>, Payload, *const Payload, 0>(
             allocator,
             construct_at,
             (*this).it,
@@ -174,14 +166,14 @@ impl IteratorValueAdapterPayloadPtr {
     }
 }
 
-impl IteratorValueAdapterPayloadPtrMoveIterator {
+impl IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>> {
     #[inline]
-    pub unsafe fn construct_next_payload_ptr_move_iterator(
+    pub unsafe fn construct_next_move_iterator(
         this: *mut Self,
         allocator: allocator<Payload>,
         construct_at: *mut Payload,
     ) {
-        allocator_traits::<allocator<Payload>>::construct_ref_4::<allocator<Payload>, Payload, *mut Payload, 0, 0>(
+        allocator_traits::<allocator<Payload>>::construct::<Payload, *mut Payload, (), false, (), (), false>(
             allocator,
             construct_at,
             move_iterator::<*mut Payload>::deref(&raw const (*this).it),
@@ -196,7 +188,7 @@ impl IteratorValueAdapterPayloadPtrMoveIterator {
     }
 }
 
-impl IteratorValueAdapterSourceLocationPtr {
+impl IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation> {
     #[inline]
     pub unsafe fn assign_next(this: *mut Self, assign_at: *mut SourceLocation) {
         *assign_at = *(*this).it;
@@ -204,88 +196,19 @@ impl IteratorValueAdapterSourceLocationPtr {
     }
 }
 
-pub trait ConstructNext<T>: Sized {
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<T>, construct_at: *mut T);
-}
-
-impl ConstructNext<SourceLocation> for IteratorValueAdapterSourceLocationPtr {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<SourceLocation>, construct_at: *mut SourceLocation) {
-        IteratorValueAdapterSourceLocationPtr::construct_next(this, allocator, construct_at)
-    }
-}
-
+rt::forward!(IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation> as ConstructNext<SourceLocation>: construct_next(this: *mut Self, allocator: allocator<SourceLocation>, construct_at: *mut SourceLocation) = Self::construct_next);
 #[cfg(feature = "v8")]
-impl ConstructNext<FormatArgImpl> for IteratorValueAdapterFormatArgImpl {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<FormatArgImpl>, construct_at: *mut FormatArgImpl) {
-        IteratorValueAdapterFormatArgImpl::construct_next(this, allocator, construct_at)
-    }
-}
-
-impl ConstructNext<SourceLocation> for IteratorValueAdapterSourceLocationPtrMoveIterator {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<SourceLocation>, construct_at: *mut SourceLocation) {
-        IteratorValueAdapterSourceLocationPtrMoveIterator::construct_next_ptr(this, allocator, construct_at)
-    }
-}
-
-impl ConstructNext<u8> for IteratorValueAdapterU8 {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) {
-        IteratorValueAdapterU8::construct_next_ptr(this, allocator, construct_at)
-    }
-}
-
-impl ConstructNext<Payload> for IteratorValueAdapterPayloadPtr {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<Payload>, construct_at: *mut Payload) {
-        IteratorValueAdapterPayloadPtr::construct_next_payload_ptr(this, allocator, construct_at)
-    }
-}
-
-impl ConstructNext<Payload> for IteratorValueAdapterPayloadPtrMoveIterator {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<Payload>, construct_at: *mut Payload) {
-        IteratorValueAdapterPayloadPtrMoveIterator::construct_next_payload_ptr_move_iterator(
-            this,
-            allocator,
-            construct_at,
-        )
-    }
-}
-
-pub trait AssignNext<T>: Sized {
-    unsafe fn assign_next(this: *mut Self, assign_at: *mut T);
-}
-
-impl AssignNext<SourceLocation> for IteratorValueAdapterSourceLocationPtr {
-    #[inline(always)]
-    unsafe fn assign_next(this: *mut Self, assign_at: *mut SourceLocation) {
-        IteratorValueAdapterSourceLocationPtr::assign_next(this, assign_at)
-    }
-}
-
-impl AssignNext<Payload> for IteratorValueAdapterPayloadPtrMoveIterator {
-    #[inline(always)]
-    unsafe fn assign_next(this: *mut Self, assign_at: *mut Payload) {
-        IteratorValueAdapterPayloadPtrMoveIterator::assign_next(this, assign_at)
-    }
-}
-
+rt::forward!(IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl> as ConstructNext<FormatArgImpl>: construct_next(this: *mut Self, allocator: allocator<FormatArgImpl>, construct_at: *mut FormatArgImpl) = Self::construct_next);
+rt::forward!(IteratorValueAdapter<allocator<SourceLocation>, move_iterator<*mut SourceLocation>> as ConstructNext<SourceLocation>: construct_next(this: *mut Self, allocator: allocator<SourceLocation>, construct_at: *mut SourceLocation) = Self::construct_next);
+rt::forward!(IteratorValueAdapter<allocator<u8>, move_iterator<*mut u8>> as ConstructNext<u8>: construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) = Self::construct_next);
+rt::forward!(IteratorValueAdapter<allocator<Payload>, *const Payload> as ConstructNext<Payload>: construct_next(this: *mut Self, allocator: allocator<Payload>, construct_at: *mut Payload) = IteratorValueAdapter::<allocator<Payload>, *const Payload>::construct_next_2);
+rt::forward!(IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>> as ConstructNext<Payload>: construct_next(this: *mut Self, allocator: allocator<Payload>, construct_at: *mut Payload) = IteratorValueAdapter::<allocator<Payload>, move_iterator<*mut Payload>>::construct_next_move_iterator);
+rt::forward!(IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation> as AssignNext<SourceLocation>: assign_next(this: *mut Self, assign_at: *mut SourceLocation) = IteratorValueAdapter::<allocator<SourceLocation>, *const SourceLocation>::assign_next);
+rt::forward!(IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>> as AssignNext<Payload>: assign_next(this: *mut Self, assign_at: *mut Payload) = IteratorValueAdapter::<allocator<Payload>, move_iterator<*mut Payload>>::assign_next);
 #[cfg(feature = "unittests")]
-impl ConstructNext<u8> for CopyValueAdapter {
-    #[inline(always)]
-    unsafe fn construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) {
-        CopyValueAdapter::construct_next(this, allocator, construct_at)
-    }
-}
-
+rt::forward!(CopyValueAdapter as ConstructNext<u8>: construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) = Self::construct_next);
 #[cfg(feature = "unittests")]
-impl AssignNext<u8> for CopyValueAdapter {
-    #[inline(always)]
-    unsafe fn assign_next(this: *mut Self, assign_at: *mut u8) { CopyValueAdapter::assign_next(this, assign_at) }
-}
+rt::forward!(CopyValueAdapter as AssignNext<u8>: assign_next(this: *mut Self, assign_at: *mut u8) = Self::assign_next);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -320,12 +243,12 @@ impl<T: Copy> AllocationTransaction<T> {
 
     #[inline]
     pub unsafe fn get_allocator(this: *mut Self) -> *mut allocator<T> {
-        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::get::<T, 0>(&raw mut (*this).allocator_data)
+        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::get_mut::<T, 0>(&raw mut (*this).allocator_data)
     }
 
     #[inline]
     pub unsafe fn get_data(this: *mut Self) -> *mut *mut T {
-        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::get_1(&raw mut (*this).allocator_data)
+        CompressedTuple::<allocator<T>, *mut T, *mut T, 1>::get_mut_1(&raw mut (*this).allocator_data)
     }
 
     #[inline]
@@ -382,13 +305,8 @@ pub struct Storage<T, const N: usize, U = StorageData<T, N>> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type StorageSourceLocation = Storage<SourceLocation, 1, StorageDataSourceLocation>;
-
 #[cfg(feature = "v8")]
 pub type StorageFormatArgImpl = Storage<FormatArgImpl, 4, StorageData<FormatArgImpl, 4>>;
-
-#[cfg(feature = "unittests")]
-pub type StorageU8 = Storage<u8, 2048, StorageDataU8>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -444,7 +362,7 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
         Self: GetAllocatedData<T> + GetAllocatedCapacity,
     {
         // Fast path: if we are empty and not allocated, there's nothing to do.
-        if *Self::get_size_and_is_allocated(this) == 0 {
+        if *Self::get_size_and_is_allocated_mut(this) == 0 {
             return;
         }
         // Fast path: if no destructors need to be run and we know the allocator
@@ -458,22 +376,20 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
     // ---------------------------------------------------------------------------
 
     #[inline]
-    pub unsafe fn get_size_and_is_allocated(this: *mut Self) -> *mut usize {
-        CompressedTuple::<allocator<T>, usize, usize, 1>::get_1(&raw mut (*this).metadata)
+    pub unsafe fn get_size_and_is_allocated_mut(this: *mut Self) -> *mut usize {
+        CompressedTuple::<allocator<T>, usize, usize, 1>::get_mut_1(&raw mut (*this).metadata)
     }
 
     #[inline]
-    pub unsafe fn get_size_and_is_allocated_const(this: *const Self) -> *const usize {
-        CompressedTuple::<allocator<T>, usize, usize, 1>::get_const(&raw const (*this).metadata)
+    pub unsafe fn get_size_and_is_allocated(this: *const Self) -> *const usize {
+        CompressedTuple::<allocator<T>, usize, usize, 1>::get(&raw const (*this).metadata)
     }
 
     #[inline]
-    pub unsafe fn get_size(this: *const Self) -> usize { *Self::get_size_and_is_allocated_const(this) >> 1 }
+    pub unsafe fn get_size(this: *const Self) -> usize { *Self::get_size_and_is_allocated(this) >> 1 }
 
     #[inline]
-    pub unsafe fn get_is_allocated(this: *const Self) -> bool {
-        (*Self::get_size_and_is_allocated_const(this) & 1) != 0
-    }
+    pub unsafe fn get_is_allocated(this: *const Self) -> bool { (*Self::get_size_and_is_allocated(this) & 1) != 0 }
 
     #[inline]
     pub unsafe fn get_inlined_capacity<const M: usize>(this: *const Self) -> usize { M }
@@ -499,21 +415,21 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
     }
 
     #[inline]
-    pub unsafe fn get_allocator(this: *mut Self) -> *mut allocator<T> {
-        CompressedTuple::<allocator<T>, usize, usize, 1>::get::<T, 0>(&raw mut (*this).metadata)
+    pub unsafe fn get_allocator_mut(this: *mut Self) -> *mut allocator<T> {
+        CompressedTuple::<allocator<T>, usize, usize, 1>::get_mut::<T, 0>(&raw mut (*this).metadata)
     }
 
     #[inline]
-    pub unsafe fn get_allocator_const(this: *const Self) -> *const allocator<T> {
-        CompressedTuple::<allocator<T>, usize, usize, 1>::get_const_0(&raw const (*this).metadata)
+    pub unsafe fn get_allocator(this: *const Self) -> *const allocator<T> {
+        CompressedTuple::<allocator<T>, usize, usize, 1>::get_0(&raw const (*this).metadata)
     }
 
     #[inline]
-    pub unsafe fn set_is_allocated(this: *mut Self) { *Self::get_size_and_is_allocated(this) |= 1; }
+    pub unsafe fn set_is_allocated(this: *mut Self) { *Self::get_size_and_is_allocated_mut(this) |= 1; }
 
     #[inline]
     pub unsafe fn add_size(this: *mut Self, count: usize) {
-        let p = Self::get_size_and_is_allocated(this);
+        let p = Self::get_size_and_is_allocated_mut(this);
         *p = (*p).wrapping_add(count << 1);
     }
 
@@ -524,7 +440,7 @@ impl<T: Copy, const N: usize, U: Copy> Storage<T, N, U> {
     {
         if Self::get_is_allocated(this) {
             MallocAdapter::<allocator<T>>::deallocate(
-                Self::get_allocator(this),
+                Self::get_allocator_mut(this),
                 <Self as GetAllocatedData<T>>::get_allocated_data(this),
                 <Self as GetAllocatedCapacity>::get_allocated_capacity(this),
             );
@@ -563,7 +479,7 @@ impl<T: Copy, const N: usize> Storage<T, N, StorageData<T, N>> {
     }
 
     #[inline]
-    pub unsafe fn get_allocated_data(this: *mut Self) -> *mut T {
+    pub unsafe fn get_allocated_data_mut(this: *mut Self) -> *mut T {
         // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
 
         (*(*this).data.allocated()).allocated_data
@@ -576,7 +492,9 @@ impl<T: Copy, const N: usize> Storage<T, N, StorageData<T, N>> {
     /// mention that casting `char*` and using `reinterpret_cast` qualifies
     /// as a bad cast.
     #[inline]
-    pub unsafe fn get_inlined_data(this: *mut Self) -> *mut T { &raw mut (*this).data.inlined.inlined_data as *mut T }
+    pub unsafe fn get_inlined_data_mut(this: *mut Self) -> *mut T {
+        &raw mut (*this).data.inlined.inlined_data as *mut T
+    }
 
     #[inline]
     pub unsafe fn get_allocated_capacity(this: *const Self) -> usize { (*(*this).data.allocated()).allocated_capacity }
@@ -592,7 +510,7 @@ impl Storage<Payload, 1> {
     #[inline]
     pub unsafe fn destroy_payload(this: *mut Self) {
         // Fast path: if we are empty and not allocated, there's nothing to do.
-        if *Self::get_size_and_is_allocated(this) == 0 {
+        if *Self::get_size_and_is_allocated_mut(this) == 0 {
             return;
         }
         // Fast path: if no destructors need to be run and we know the allocator
@@ -602,27 +520,28 @@ impl Storage<Payload, 1> {
     }
 
     #[inline]
-    pub unsafe fn get_allocated_data_const(this: *const Self) -> *const Payload {
-        (*(*this).data.allocated()).allocated_data
-    }
+    pub unsafe fn get_allocated_data(this: *const Self) -> *const Payload { (*(*this).data.allocated()).allocated_data }
 
     #[inline]
-    pub unsafe fn get_inlined_data_const(this: *const Self) -> *const Payload {
+    pub unsafe fn get_inlined_data(this: *const Self) -> *const Payload {
         &raw const (*this).data.inlined.inlined_data as *const Payload
     }
 
     #[inline]
     pub unsafe fn subtract_size(this: *mut Self, count: usize) {
         hardening_assert_le_usize(count, Self::get_size(this));
-        let p = Self::get_size_and_is_allocated(this);
+        let p = Self::get_size_and_is_allocated_mut(this);
         *p = (*p).wrapping_sub(count << 1);
     }
 
     #[inline(never)]
     pub unsafe fn destroy_contents(this: *mut Self) {
-        let data: *mut Payload =
-            if Self::get_is_allocated(this) { Self::get_allocated_data(this) } else { Self::get_inlined_data(this) };
-        DestroyAdapter::destroy_elements(Self::get_allocator(this), data, Self::get_size(this));
+        let data: *mut Payload = if Self::get_is_allocated(this) {
+            Self::get_allocated_data_mut(this)
+        } else {
+            Self::get_inlined_data_mut(this)
+        };
+        DestroyAdapter::destroy_elements(Self::get_allocator_mut(this), data, Self::get_size(this));
         Self::deallocate_if_allocated(this);
     }
 
@@ -636,8 +555,8 @@ impl Storage<Payload, 1> {
         let src: *const Payload;
         let dst: *mut Payload;
         if !Self::get_is_allocated(other) {
-            dst = Self::get_inlined_data(this);
-            src = Self::get_inlined_data_const(other);
+            dst = Self::get_inlined_data_mut(this);
+            src = Self::get_inlined_data(other);
         } else {
             // Because this is only called from the `InlinedVector` constructors, it's
             // safe to take on the allocation with size `0`. If `construct_elements(...)`
@@ -645,22 +564,22 @@ impl Storage<Payload, 1> {
             let requested_capacity =
                 Self::compute_capacity(Self::get_inlined_capacity::<{ OPTIMAL_INLINED_SIZE }>(this), n);
             let allocation =
-                MallocAdapter::<allocator<Payload>>::allocate(Self::get_allocator(this), requested_capacity);
+                MallocAdapter::<allocator<Payload>>::allocate(Self::get_allocator_mut(this), requested_capacity);
             Self::set_allocation(this, allocation);
             dst = allocation.data;
-            src = Self::get_allocated_data_const(other);
+            src = Self::get_allocated_data(other);
         }
         // Fast path: if the value type is trivially copy constructible and we know
         // the allocator doesn't do anything fancy, then we know it is legal for us to
         // simply memcpy the other vector's elements.
-        let mut values = IteratorValueAdapterPayloadPtr::new(src);
-        construct_elements::<Payload, IteratorValueAdapterPayloadPtr>(
-            Self::get_allocator(this),
+        let mut values = IteratorValueAdapter::<allocator<Payload>, *const Payload>::new(src);
+        construct_elements::<Payload, IteratorValueAdapter<allocator<Payload>, *const Payload>>(
+            Self::get_allocator_mut(this),
             dst,
             &raw mut values,
             n,
         );
-        *Self::get_size_and_is_allocated(this) = *Self::get_size_and_is_allocated_const(other);
+        *Self::get_size_and_is_allocated_mut(this) = *Self::get_size_and_is_allocated(other);
     }
 
     pub unsafe fn emplace_back(this: *mut Self, args: *mut Payload) -> *mut Payload {
@@ -669,8 +588,8 @@ impl Storage<Payload, 1> {
         if n != storage_view.capacity {
             // Fast path; new element fits.
             let last_ptr = storage_view.data.add(n);
-            allocator_traits::<allocator<Payload>>::construct_ref_4::<allocator<Payload>, Payload, *mut Payload, 0, 0>(
-                *Self::get_allocator(this),
+            allocator_traits::<allocator<Payload>>::construct::<Payload, *mut Payload, (), false, (), (), false>(
+                *Self::get_allocator_mut(this),
                 last_ptr,
                 args,
             );
@@ -686,28 +605,29 @@ impl Storage<Payload, 1> {
         let storage_view = Self::make_storage_view::<{ OPTIMAL_INLINED_SIZE }>(this);
         rt::scoped!(
             AllocationTransaction<Payload>,
-            allocation_tx = AllocationTransaction::<Payload>::new(*Self::get_allocator(this))
+            allocation_tx = AllocationTransaction::<Payload>::new(*Self::get_allocator_mut(this))
         );
-        let mut move_values =
-            IteratorValueAdapterPayloadPtrMoveIterator::new(move_iterator::<*mut Payload>::new(storage_view.data));
+        let mut move_values = IteratorValueAdapter::<allocator<Payload>, move_iterator<*mut Payload>>::new(
+            move_iterator::<*mut Payload>::new(storage_view.data),
+        );
         let requested_capacity = Self::next_capacity(storage_view.capacity);
         let construct_data = AllocationTransaction::<Payload>::allocate(&raw mut allocation_tx, requested_capacity);
         let last_ptr = construct_data.add(storage_view.size);
         // Construct new element.
-        allocator_traits::<allocator<Payload>>::construct_ref_4::<allocator<Payload>, Payload, *mut Payload, 0, 0>(
-            *Self::get_allocator(this),
+        allocator_traits::<allocator<Payload>>::construct::<Payload, *mut Payload, (), false, (), (), false>(
+            *Self::get_allocator_mut(this),
             last_ptr,
             args,
         );
         // Move elements from old backing store to new backing store.
-        construct_elements::<Payload, IteratorValueAdapterPayloadPtrMoveIterator>(
-            Self::get_allocator(this),
+        construct_elements::<Payload, IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>>>(
+            Self::get_allocator_mut(this),
             *AllocationTransaction::<Payload>::get_data(&raw mut allocation_tx),
             &raw mut move_values,
             storage_view.size,
         );
         // Destroy elements in old backing store.
-        DestroyAdapter::destroy_elements(Self::get_allocator(this), storage_view.data, storage_view.size);
+        DestroyAdapter::destroy_elements(Self::get_allocator_mut(this), storage_view.data, storage_view.size);
         Self::deallocate_if_allocated(this);
         Self::set_allocation(this, AllocationTransaction::<Payload>::release(&raw mut allocation_tx));
         Self::set_is_allocated(this);
@@ -724,16 +644,16 @@ impl Storage<Payload, 1> {
         // the allocator doesn't do anything fancy, then we know it is legal for us to
         // simply destroy the elements in the "erasure window" (which cannot throw)
         // and then memcpy downward to close the window.
-        let mut move_values = IteratorValueAdapterPayloadPtrMoveIterator::new(move_iterator::<*mut Payload>::new(
-            storage_view.data.add(erase_end_index),
-        ));
-        assign_elements::<Payload, IteratorValueAdapterPayloadPtrMoveIterator>(
+        let mut move_values = IteratorValueAdapter::<allocator<Payload>, move_iterator<*mut Payload>>::new(
+            move_iterator::<*mut Payload>::new(storage_view.data.add(erase_end_index)),
+        );
+        assign_elements::<Payload, IteratorValueAdapter<allocator<Payload>, move_iterator<*mut Payload>>>(
             storage_view.data.add(erase_index),
             &raw mut move_values,
             storage_view.size.wrapping_sub(erase_end_index),
         );
         DestroyAdapter::destroy_elements(
-            Self::get_allocator(this),
+            Self::get_allocator_mut(this),
             storage_view.data.add(storage_view.size.wrapping_sub(erase_size)),
             erase_size,
         );
@@ -742,54 +662,56 @@ impl Storage<Payload, 1> {
     }
 }
 
-impl StorageSourceLocation {
+impl Storage<SourceLocation, 1, StorageDataSourceLocation> {
     #[inline]
-    pub unsafe fn get_allocated_data_source_location(this: *mut Self) -> *mut SourceLocation {
+    pub unsafe fn get_allocated_data_mut(this: *mut Self) -> *mut SourceLocation {
         // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
 
         (*this).data.allocated.allocated_data
     }
 
     #[inline]
-    pub unsafe fn get_allocated_data_const(this: *const Self) -> *const SourceLocation {
+    pub unsafe fn get_allocated_data(this: *const Self) -> *const SourceLocation {
         (*this).data.allocated.allocated_data
     }
 
     #[inline]
-    pub unsafe fn get_inlined_data_source_location(this: *mut Self) -> *mut SourceLocation {
+    pub unsafe fn get_inlined_data_mut(this: *mut Self) -> *mut SourceLocation {
         &raw mut (*(*this).data.inlined()).inlined_data as *mut SourceLocation
     }
 
     #[inline]
-    pub unsafe fn get_inlined_data_const(this: *const Self) -> *const SourceLocation {
+    pub unsafe fn get_inlined_data(this: *const Self) -> *const SourceLocation {
         &raw mut (*(*this).data.inlined()).inlined_data as *const SourceLocation
     }
 
     #[inline]
-    pub unsafe fn get_allocated_capacity_source_location(this: *const Self) -> usize {
-        (*this).data.allocated.allocated_capacity
-    }
+    pub unsafe fn get_allocated_capacity(this: *const Self) -> usize { (*this).data.allocated.allocated_capacity }
 
     #[inline]
     pub unsafe fn set_size(this: *mut Self, size: usize) {
-        *Self::get_size_and_is_allocated(this) = (size << 1) | Self::get_is_allocated(this) as usize;
+        *Self::get_size_and_is_allocated_mut(this) = (size << 1) | Self::get_is_allocated(this) as usize;
     }
 
     #[inline]
-    pub unsafe fn set_allocation_source_location(this: *mut Self, allocation: Allocation<SourceLocation>) {
+    pub unsafe fn set_allocation(this: *mut Self, allocation: Allocation<SourceLocation>) {
         (*this).data.allocated.allocated_data = allocation.data;
         (*this).data.allocated.allocated_capacity = allocation.capacity;
     }
 
-    pub unsafe fn assign(this: *mut Self, mut values: IteratorValueAdapterSourceLocationPtr, new_size: usize) {
+    pub unsafe fn assign(
+        this: *mut Self,
+        mut values: IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation>,
+        new_size: usize,
+    ) {
         let storage_view = Self::make_storage_view::<{ OPTIMAL_INLINED_SIZE }>(this);
         rt::scoped!(
             AllocationTransaction<SourceLocation>,
-            allocation_tx = AllocationTransaction::<SourceLocation>::new(*Self::get_allocator(this))
+            allocation_tx = AllocationTransaction::<SourceLocation>::new(*Self::get_allocator_mut(this))
         );
-        let mut assign_loop = Span::<SourceLocation, *mut SourceLocation>::new_source_location();
-        let mut construct_loop = Span::<SourceLocation, *mut SourceLocation>::new_source_location();
-        let mut destroy_loop = Span::<SourceLocation, *mut SourceLocation>::new_source_location();
+        let mut assign_loop = Span::<SourceLocation, *mut SourceLocation>::new();
+        let mut construct_loop = Span::<SourceLocation, *mut SourceLocation>::new();
+        let mut destroy_loop = Span::<SourceLocation, *mut SourceLocation>::new();
         if new_size > storage_view.capacity {
             let requested_capacity = Self::compute_capacity(storage_view.capacity, new_size);
             construct_loop = Span::<SourceLocation, *mut SourceLocation>::with_array(
@@ -811,23 +733,20 @@ impl StorageSourceLocation {
                 storage_view.size.wrapping_sub(new_size),
             );
         }
-        assign_elements::<SourceLocation, IteratorValueAdapterSourceLocationPtr>(
+        assign_elements::<SourceLocation, IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation>>(
             assign_loop.data(),
             &raw mut values,
             assign_loop.size(),
         );
-        construct_elements::<SourceLocation, IteratorValueAdapterSourceLocationPtr>(
-            Self::get_allocator(this),
+        construct_elements::<SourceLocation, IteratorValueAdapter<allocator<SourceLocation>, *const SourceLocation>>(
+            Self::get_allocator_mut(this),
             construct_loop.data(),
             &raw mut values,
             construct_loop.size(),
         );
         if AllocationTransaction::<SourceLocation>::did_allocate(&raw mut allocation_tx) {
             Self::deallocate_if_allocated(this);
-            Self::set_allocation_source_location(
-                this,
-                AllocationTransaction::<SourceLocation>::release(&raw mut allocation_tx),
-            );
+            Self::set_allocation(this, AllocationTransaction::<SourceLocation>::release(&raw mut allocation_tx));
             Self::set_is_allocated(this);
         }
         Self::set_size(this, new_size);
@@ -840,7 +759,7 @@ impl StorageSourceLocation {
             // Fast path; new element fits.
             let last_ptr = storage_view.data.add(n);
             allocator_traits::<allocator<SourceLocation>>::construct_ref_3::<allocator<SourceLocation>, SourceLocation>(
-                *Self::get_allocator(this),
+                *Self::get_allocator_mut(this),
                 last_ptr,
                 *args,
             );
@@ -856,34 +775,35 @@ impl StorageSourceLocation {
         let storage_view = Self::make_storage_view::<{ OPTIMAL_INLINED_SIZE }>(this);
         rt::scoped!(
             AllocationTransaction<SourceLocation>,
-            allocation_tx = AllocationTransaction::<SourceLocation>::new(*Self::get_allocator(this))
+            allocation_tx = AllocationTransaction::<SourceLocation>::new(*Self::get_allocator_mut(this))
         );
-        let mut move_values = IteratorValueAdapterSourceLocationPtrMoveIterator::new(move_iterator::<
-            *mut SourceLocation,
-        >::new(storage_view.data));
+        let mut move_values =
+            IteratorValueAdapter::<allocator<SourceLocation>, move_iterator<*mut SourceLocation>>::new(
+                move_iterator::<*mut SourceLocation>::new(storage_view.data),
+            );
         let requested_capacity = Self::next_capacity(storage_view.capacity);
         let construct_data =
             AllocationTransaction::<SourceLocation>::allocate(&raw mut allocation_tx, requested_capacity);
         let last_ptr = construct_data.add(storage_view.size);
         // Construct new element.
         allocator_traits::<allocator<SourceLocation>>::construct_ref_3::<allocator<SourceLocation>, SourceLocation>(
-            *Self::get_allocator(this),
+            *Self::get_allocator_mut(this),
             last_ptr,
             *args,
         );
         // Move elements from old backing store to new backing store.
-        construct_elements::<SourceLocation, IteratorValueAdapterSourceLocationPtrMoveIterator>(
-            Self::get_allocator(this),
+        construct_elements::<
+            SourceLocation,
+            IteratorValueAdapter<allocator<SourceLocation>, move_iterator<*mut SourceLocation>>,
+        >(
+            Self::get_allocator_mut(this),
             *AllocationTransaction::<SourceLocation>::get_data(&raw mut allocation_tx),
             &raw mut move_values,
             storage_view.size,
         );
         // Destroy elements in old backing store.
         Self::deallocate_if_allocated(this);
-        Self::set_allocation_source_location(
-            this,
-            AllocationTransaction::<SourceLocation>::release(&raw mut allocation_tx),
-        );
+        Self::set_allocation(this, AllocationTransaction::<SourceLocation>::release(&raw mut allocation_tx));
         Self::set_is_allocated(this);
         Self::add_size(this, 1);
         last_ptr
@@ -895,110 +815,37 @@ impl StorageSourceLocation {
 /// the user requested `N`) without increasing the size of the `InlinedVector`.
 pub const OPTIMAL_INLINED_SIZE: usize = 1;
 
-pub trait GetAllocatedData<T>: Sized {
-    unsafe fn get_allocated_data(this: *mut Self) -> *mut T;
-}
-
-impl GetAllocatedData<SourceLocation> for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn get_allocated_data(this: *mut Self) -> *mut SourceLocation {
-        StorageSourceLocation::get_allocated_data_source_location(this)
-    }
-}
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as GetAllocatedData<SourceLocation>: get_allocated_data(this: *mut Self) -> *mut SourceLocation = Storage::<SourceLocation, 1, StorageDataSourceLocation>::get_allocated_data_mut);
 
 impl<T: Copy, const N: usize> GetAllocatedData<T> for Storage<T, N, StorageData<T, N>> {
     #[inline(always)]
     unsafe fn get_allocated_data(this: *mut Self) -> *mut T {
-        Storage::<T, N, StorageData<T, N>>::get_allocated_data(this)
+        Storage::<T, N, StorageData<T, N>>::get_allocated_data_mut(this)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl GetAllocatedData<u8> for StorageU8 {
-    #[inline(always)]
-    unsafe fn get_allocated_data(this: *mut Self) -> *mut u8 { StorageU8::get_allocated_data_u8(this) }
-}
-
-pub trait GetAllocatedData_2<T>: Sized {
-    unsafe fn get_allocated_data(this: *const Self) -> *const T;
-}
-
-impl GetAllocatedData_2<SourceLocation> for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn get_allocated_data(this: *const Self) -> *const SourceLocation {
-        StorageSourceLocation::get_allocated_data_const(this)
-    }
-}
-
-impl GetAllocatedData_2<Payload> for Storage<Payload, 1> {
-    #[inline(always)]
-    unsafe fn get_allocated_data(this: *const Self) -> *const Payload {
-        <Storage<Payload, 1>>::get_allocated_data_const(this)
-    }
-}
-
+rt::forward!(Storage<u8, 2048, StorageDataU8> as GetAllocatedData<u8>: get_allocated_data(this: *mut Self) -> *mut u8 = Storage::<u8, 2048, StorageDataU8>::get_allocated_data_mut);
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as GetAllocatedData_2<SourceLocation>: get_allocated_data(this: *const Self) -> *const SourceLocation = Storage::<SourceLocation, 1, StorageDataSourceLocation>::get_allocated_data);
+rt::forward!(Storage<Payload, 1> as GetAllocatedData_2<Payload>: get_allocated_data(this: *const Self) -> *const Payload = <Storage<Payload, 1>>::get_allocated_data);
 #[cfg(feature = "unittests")]
-impl GetAllocatedData_2<u8> for StorageU8 {
-    #[inline(always)]
-    unsafe fn get_allocated_data(this: *const Self) -> *const u8 { StorageU8::get_allocated_data_const(this) }
-}
-
-pub trait GetInlinedData_2<T>: Sized {
-    unsafe fn get_inlined_data(this: *mut Self) -> *mut T;
-}
-
-impl GetInlinedData_2<SourceLocation> for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn get_inlined_data(this: *mut Self) -> *mut SourceLocation {
-        StorageSourceLocation::get_inlined_data_source_location(this)
-    }
-}
+rt::forward!(Storage<u8, 2048, StorageDataU8> as GetAllocatedData_2<u8>: get_allocated_data(this: *const Self) -> *const u8 = Storage::<u8, 2048, StorageDataU8>::get_allocated_data);
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as GetInlinedData_2<SourceLocation>: get_inlined_data(this: *mut Self) -> *mut SourceLocation = Storage::<SourceLocation, 1, StorageDataSourceLocation>::get_inlined_data_mut);
 
 impl<T: Copy, const N: usize> GetInlinedData_2<T> for Storage<T, N, StorageData<T, N>> {
     #[inline(always)]
-    unsafe fn get_inlined_data(this: *mut Self) -> *mut T { Storage::<T, N, StorageData<T, N>>::get_inlined_data(this) }
-}
-
-#[cfg(feature = "unittests")]
-impl GetInlinedData_2<u8> for StorageU8 {
-    #[inline(always)]
-    unsafe fn get_inlined_data(this: *mut Self) -> *mut u8 { StorageU8::get_inlined_data_u8(this) }
-}
-
-pub trait GetInlinedData<T>: Sized {
-    unsafe fn get_inlined_data(this: *const Self) -> *const T;
-}
-
-impl GetInlinedData<SourceLocation> for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn get_inlined_data(this: *const Self) -> *const SourceLocation {
-        StorageSourceLocation::get_inlined_data_const(this)
-    }
-}
-
-impl GetInlinedData<Payload> for Storage<Payload, 1> {
-    #[inline(always)]
-    unsafe fn get_inlined_data(this: *const Self) -> *const Payload {
-        <Storage<Payload, 1>>::get_inlined_data_const(this)
+    unsafe fn get_inlined_data(this: *mut Self) -> *mut T {
+        Storage::<T, N, StorageData<T, N>>::get_inlined_data_mut(this)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl GetInlinedData<u8> for StorageU8 {
-    #[inline(always)]
-    unsafe fn get_inlined_data(this: *const Self) -> *const u8 { StorageU8::get_inlined_data_const(this) }
-}
-
-pub trait GetAllocatedCapacity: Sized {
-    unsafe fn get_allocated_capacity(this: *const Self) -> usize;
-}
-
-impl GetAllocatedCapacity for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn get_allocated_capacity(this: *const Self) -> usize {
-        StorageSourceLocation::get_allocated_capacity_source_location(this)
-    }
-}
+rt::forward!(Storage<u8, 2048, StorageDataU8> as GetInlinedData_2<u8>: get_inlined_data(this: *mut Self) -> *mut u8 = Storage::<u8, 2048, StorageDataU8>::get_inlined_data_mut);
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as GetInlinedData<SourceLocation>: get_inlined_data(this: *const Self) -> *const SourceLocation = Storage::<SourceLocation, 1, StorageDataSourceLocation>::get_inlined_data);
+rt::forward!(Storage<Payload, 1> as GetInlinedData<Payload>: get_inlined_data(this: *const Self) -> *const Payload = <Storage<Payload, 1>>::get_inlined_data);
+#[cfg(feature = "unittests")]
+rt::forward!(Storage<u8, 2048, StorageDataU8> as GetInlinedData<u8>: get_inlined_data(this: *const Self) -> *const u8 = Storage::<u8, 2048, StorageDataU8>::get_inlined_data);
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as GetAllocatedCapacity: get_allocated_capacity(this: *const Self) -> usize = Storage::<SourceLocation, 1, StorageDataSourceLocation>::get_allocated_capacity);
 
 impl<T: Copy, const N: usize> GetAllocatedCapacity for Storage<T, N, StorageData<T, N>> {
     #[inline(always)]
@@ -1008,25 +855,11 @@ impl<T: Copy, const N: usize> GetAllocatedCapacity for Storage<T, N, StorageData
 }
 
 #[cfg(feature = "unittests")]
-impl GetAllocatedCapacity for StorageU8 {
-    #[inline(always)]
-    unsafe fn get_allocated_capacity(this: *const Self) -> usize { StorageU8::get_allocated_capacity_u8(this) }
+rt::forward!(Storage<u8, 2048, StorageDataU8> as GetAllocatedCapacity: get_allocated_capacity(this: *const Self) -> usize = Storage::<u8, 2048, StorageDataU8>::get_allocated_capacity);
+
+pub trait GetAllocatedCapacity: Sized {
+    unsafe fn get_allocated_capacity(this: *const Self) -> usize;
 }
 
-pub trait EmplaceBack<T, T_2, Args0>: Sized {
-    unsafe fn emplace_back(this: *mut Self, args: T) -> *mut T_2;
-}
-
-impl EmplaceBack<*const SourceLocation, SourceLocation, *const SourceLocation> for StorageSourceLocation {
-    #[inline(always)]
-    unsafe fn emplace_back(this: *mut Self, args: *const SourceLocation) -> *mut SourceLocation {
-        StorageSourceLocation::emplace_back(this, args)
-    }
-}
-
-impl EmplaceBack<*mut Payload, Payload, Payload> for Storage<Payload, 1> {
-    #[inline(always)]
-    unsafe fn emplace_back(this: *mut Self, args: *mut Payload) -> *mut Payload {
-        <Storage<Payload, 1>>::emplace_back(this, args)
-    }
-}
+rt::forward!(Storage<SourceLocation, 1, StorageDataSourceLocation> as EmplaceBack<*const SourceLocation, SourceLocation, *const SourceLocation>: emplace_back(this: *mut Self, args: *const SourceLocation) -> *mut SourceLocation = Storage::<SourceLocation, 1, StorageDataSourceLocation>::emplace_back);
+rt::forward!(Storage<Payload, 1> as EmplaceBack<*mut Payload, Payload, Payload>: emplace_back(this: *mut Self, args: *mut Payload) -> *mut Payload = <Storage<Payload, 1>>::emplace_back);

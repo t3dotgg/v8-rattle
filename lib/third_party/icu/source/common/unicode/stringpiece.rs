@@ -8,9 +8,8 @@
 //
 // From third_party/icu/source/common/unicode/stringpiece.h
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
-/// *
 /// A string-like object that points to a sized piece of memory.
 ///
 /// We provide non-explicit singleton constructors so users can pass
@@ -33,13 +32,11 @@ pub struct StringPiece {
 }
 
 impl StringPiece {
-    /// *
     /// Default constructor, creates an empty StringPiece.
     /// @stable ICU 4.2
     #[inline]
     pub unsafe fn new() -> Self { Self { ptr: std::ptr::null::<i8>(), length: 0 } }
 
-    /// *
     /// Constructs an empty StringPiece.
     /// Needed for type disambiguation from multiple other overloads.
     /// @param p nullptr
@@ -47,15 +44,13 @@ impl StringPiece {
     #[inline]
     pub unsafe fn from_mutrtcvoid(p: *mut rt::c_void) -> Self { Self { ptr: std::ptr::null::<i8>(), length: 0 } }
 
-    /// *
     /// Constructs from a std::string.
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn from_string(str_: *const basic_string<i8>) -> Self {
-        Self { ptr: <basic_string<i8>>::data(str_), length: <basic_string<i8>>::size(str_) as i32 }
+    pub unsafe fn from_string(str_: *const string) -> Self {
+        Self { ptr: string::data(str_), length: string::size(str_) as i32 }
     }
 
-    /// *
     /// Constructs from a const char * pointer and a specified length.
     /// @param offset a const char * pointer (need not be terminated)
     /// @param len the length of the string; must be non-negative
@@ -63,7 +58,6 @@ impl StringPiece {
     #[inline]
     pub unsafe fn with_offset(offset: *const i8, len: i32) -> Self { Self { ptr: offset, length: len } }
 
-    /// *
     /// Returns whether the string is empty.
     /// @return true if the string is empty
     /// @stable ICU 4.2

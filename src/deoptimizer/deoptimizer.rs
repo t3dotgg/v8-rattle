@@ -9,42 +9,35 @@ use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::NO_GC_CALLBACK_FLAGS;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, is64};
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBasePerThreadSynchState, MEMORY_ORDER_RELAXED};
-use crate::lib::functional::function_106;
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::deque::deque;
 use crate::lib::iterator::__wrap_iter;
-use crate::lib::memory::{
-    UniquePtrDebugSideTable, UniquePtrI8Array, UniquePtrLiftoffFrameDescriptionForDeopt, UniquePtrObjectIterator,
-    UniquePtrSafepointScope,
-};
-use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseFnFunction_20, optional, optional_2};
-use crate::lib::ostream::{basic_ostream, print_i8, print_str};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::optional::{NULLOPT, OptionalDestructBaseTrue, OptionalFnFunction_4, optional};
+use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::lib::span::span;
-use crate::lib::sstream::basic_ostringstream;
-use crate::lib::stack::StackIsize;
-use crate::lib::string::basic_string;
+use crate::lib::sstream::ostringstream;
+use crate::lib::stack::stack;
+use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapFunctionTypeFeedback, UnorderedMapU32U32, eq};
-use crate::lib::utility::pair;
-use crate::lib::vector::{
-    VectorDeoptimizationLiteral, VectorLiftoffVarState, VectorTranslatedFrameIterator, VectorValueToMaterialize,
-    VectorWasmCodePtrAllocator, VectorWasmFunction,
-};
+use crate::lib::utility::PairWasmCode;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::opaque::PerformHeapLimitCheckTag;
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::flags::Flags;
+use crate::src::base::flags::GCFlags;
 use crate::src::base::logging::{
-    check, check_3, check_eq, check_eq_2, check_eq_4, check_ge, check_ge_2, check_gt, check_gt_2, check_gt_3,
-    check_le_2, check_le_3, check_lt_3, check_null, check_with_msg, cmp_eq_impl_13, cmp_ge_impl_i32_usize, fatal,
+    check, check_3, check_eq, check_eq_2, check_eq_4, check_ge, check_ge_2, check_ge_4, check_gt, check_gt_2,
+    check_gt_3, check_le_2, check_le_3, check_lt_3, check_null, check_with_msg, cmp_eq_impl_i32_lhs, fatal,
     unimplemented, unreachable, v8_fatal,
 };
 use crate::src::base::memory::{memory, read_unaligned_value};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strings::sn_print_f;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::PerformHeapLimitCheck;
 use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::handler_table::HandlerTable;
@@ -56,7 +49,7 @@ use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::reloc_info::{RelocInfo, RelocInfoMode, RelocIterator, RelocIteratorBase};
 use crate::src::codegen::safepoint_table::SafepointTable;
 use crate::src::codegen::safepoint_table_base::SafepointEntryBase;
-use crate::src::codegen::signature::{AddParamAt, AddReturnAt, Signature};
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::register_x64::{
     CONTEXT_REGISTER, INTERPRETER_ACCUMULATOR_REGISTER, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER,
@@ -73,7 +66,7 @@ use crate::src::common::simd128::Simd128;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
 use crate::src::copies::base::logging::{
     cmp_eq_impl_deoptimize_kind, cmp_eq_impl_translated_frame_iterator, cmp_eq_impl_translated_frame_kind,
-    cmp_eq_impl_translated_value_kind, cmp_eq_impl_value_kind, cmp_eq_impl_wasm_code_kind, cmp_ge_impl_u32_i32,
+    cmp_eq_impl_translated_value_kind, cmp_eq_impl_value_kind, cmp_eq_impl_wasm_code_kind, cmp_ge_impl_u32_2,
 };
 use crate::src::copies::lib::memory::make_unique_safepoint_scope;
 use crate::src::copies::lib::optional::eq_v_code_kind;
@@ -112,7 +105,7 @@ use crate::src::heap::heap::{GCFlag, Heap};
 use crate::src::heap::large_spaces::LargeObjectSpace;
 use crate::src::heap::paged_spaces::PagedSpaceBase;
 use crate::src::heap::safepoint::{SafepointKind, SafepointScope};
-use crate::src::heap::spaces::ObjectIteratorVtable;
+use crate::src::heap::spaces::ObjectIterator;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::Bytecode;
 use crate::src::logging::code_events::Logger;
@@ -125,7 +118,7 @@ use crate::src::objects::casting::{cast, sbx_cast, trusted_cast};
 use crate::src::objects::code::{Code, GcSafeCode};
 use crate::src::objects::code_kind::{CodeKind, code_kind_can_deoptimize};
 use crate::src::objects::deoptimization_data::{
-    DeoptTranslationIterator, DeoptimizationData, DeoptimizationFrameTranslationIterator,
+    DeoptTranslationIterator, DeoptimizationData, DeoptimizationFrameTranslationIterator, DeoptimizationLiteral,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -153,16 +146,17 @@ use crate::src::wasm::baseline::liftoff_varstate::{LiftoffVarState, LiftoffVarSt
 use crate::src::wasm::compilation_environment::{CompilationEnv, CompilationState};
 use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
-use crate::src::wasm::signature_hashing::iterate_signature_impl;
-use crate::src::wasm::value_type::{ValueKind, ValueType};
+use crate::src::wasm::signature_hashing::{AddParamAt, AddReturnAt, iterate_signature_impl};
+use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_code_manager::{
     NativeModule, UnpublishedWasmCode, WasmCode, WasmCodeKind, WasmCodeManager, WasmCodeRefScope,
 };
-use crate::src::wasm::wasm_deopt_data::WasmDeoptView;
+use crate::src::wasm::wasm_debug::DebugSideTable;
+use crate::src::wasm::wasm_deopt_data::{LiftoffFrameDescriptionForDeopt, WasmDeoptView};
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_code_manager, get_wasm_engine};
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 use crate::src::wasm::wasm_linkage::FP_RETURN_REGISTERS;
-use crate::src::wasm::wasm_module::{FunctionTypeFeedback, WasmModule, declared_function_index};
+use crate::src::wasm::wasm_module::{FunctionTypeFeedback, WasmFunction, WasmModule, declared_function_index};
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::wasm::wasm_tier::ForDebugging;
 use rt::offset_of;
@@ -201,8 +195,8 @@ pub struct Deoptimizer {
     pub deopt_info: DeoptimizerDeoptInfo,
     pub code_validity: CodeValidity,
     pub translated_state: TranslatedState,
-    pub values_to_materialize: VectorValueToMaterialize,
-    pub feedback_vector_to_materialize: VectorValueToMaterialize,
+    pub values_to_materialize: vector<ValueToMaterialize, allocator<ValueToMaterialize>>,
+    pub feedback_vector_to_materialize: vector<ValueToMaterialize, allocator<ValueToMaterialize>>,
     /// Use a DisallowSandboxAccess scope for most of the deoptimizer to prevent
     /// the deoptimizer from accessing untrusted data in the sandbox. This way, we
     /// get some level of assurance that actions taken by the deoptimizer cannot
@@ -279,7 +273,7 @@ impl Deoptimizer {
     }
 
     pub unsafe fn make_plain(p0: usize, p1: u8, p2: usize, p3: i32, p4: *mut Isolate) -> *mut Self {
-        Self::make(p0, DeoptimizeKind::deoptimize_kind(p1), p2, p3, p4)
+        Self::make(p0, DeoptimizeKind::from_raw(p1), p2, p3, p4)
     }
 
     /// InstructionStream generation support.
@@ -311,7 +305,7 @@ impl Deoptimizer {
 
     #[inline]
     pub unsafe fn verbose_tracing_enabled(this: *const Self) -> bool {
-        (*V8_FLAGS.p()).trace_deopt_verbose.to_bool() && Self::tracing_enabled(this)
+        V8_FLAGS.trace_deopt_verbose.to_bool() && Self::tracing_enabled(this)
     }
 
     #[inline]
@@ -319,7 +313,7 @@ impl Deoptimizer {
 
     #[inline]
     pub unsafe fn verbose_trace_scope(this: *const Self) -> *mut CodeTracerScope {
-        if (*V8_FLAGS.p()).trace_deopt_verbose.to_bool() {
+        if V8_FLAGS.trace_deopt_verbose.to_bool() {
             Self::trace_scope(this)
         } else {
             std::ptr::null_mut::<CodeTracerScope>()
@@ -334,16 +328,18 @@ impl Deoptimizer {
 #[derive(Clone, Copy)]
 pub struct DeoptimizableCodeIterator {
     pub isolate: *mut Isolate,
-    pub safepoint_scope: UniquePtrSafepointScope,
-    pub object_iterator: UniquePtrObjectIterator,
+    pub safepoint_scope: unique_ptr<SafepointScope, default_delete<SafepointScope>>,
+    pub object_iterator: unique_ptr<ObjectIterator, default_delete<ObjectIterator>>,
     pub state: DeoptimizableCodeIteratorEnum,
 }
 
 impl DeoptimizableCodeIterator {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrObjectIterator::destroy::<(), (), ()>(&raw mut (*this).object_iterator);
-        UniquePtrSafepointScope::destroy_2::<()>(&raw mut (*this).safepoint_scope);
+        unique_ptr::<ObjectIterator, default_delete<ObjectIterator>>::destroy::<(), (), ()>(
+            &raw mut (*this).object_iterator,
+        );
+        unique_ptr::<SafepointScope, default_delete<SafepointScope>>::destroy_2::<()>(&raw mut (*this).safepoint_scope);
     }
 }
 
@@ -368,8 +364,8 @@ impl DeoptimizableCodeIterator {
                 if Isolate::is_shared_space_isolate(isolate) { SafepointKind::Global } else { SafepointKind::Isolate },
             ),
             object_iterator: PagedSpaceBase::get_object_iterator(
-                Heap::code_space(Isolate::heap(isolate)) as *mut PagedSpaceBase,
-                Isolate::heap(isolate),
+                Heap::code_space(Isolate::heap_mut(isolate)) as *mut PagedSpaceBase,
+                Isolate::heap_mut(isolate),
             ),
             state: Self::ITERATING_CODE_SPACE,
         }
@@ -377,20 +373,18 @@ impl DeoptimizableCodeIterator {
 
     pub unsafe fn next(this: *mut Self) -> Tagged<Code> {
         loop {
-            let object_2 = (*this).object_iterator.arrow();
-            let object: TaggedHeapObject = ((**(object_2 as *const *const ObjectIteratorVtable)).next)(object_2);
+            let object = ObjectIterator::next((*this).object_iterator.arrow());
             if object.is_null() {
                 // No objects left in the current iterator, try to move to the next space
                 // based on the state.
                 let on = (*this).state;
                 match on {
                     Self::ITERATING_CODE_SPACE => {
-                        let object_3 = Heap::code_lo_space(Isolate::heap((*this).isolate)) as *mut LargeObjectSpace;
-                        UniquePtrObjectIterator::assign_move::<(), ()>(
+                        unique_ptr::<ObjectIterator, default_delete<ObjectIterator>>::assign_move::<(), (), ()>(
                             &raw mut (*this).object_iterator,
                             &mut rt::scoped(LargeObjectSpace::get_object_iterator(
-                                object_3,
-                                Isolate::heap((*this).isolate),
+                                Heap::code_lo_space(Isolate::heap_mut((*this).isolate)) as *mut LargeObjectSpace,
+                                Isolate::heap_mut((*this).isolate),
                             ))
                             .0,
                         );
@@ -404,7 +398,7 @@ impl DeoptimizableCodeIterator {
                             // needing to branch on state before the while loop, but drop the
                             // safepoint scope since we no longer need to stop the heap from
                             // moving.
-                            UniquePtrSafepointScope::reset::<()>(
+                            unique_ptr::<SafepointScope, default_delete<SafepointScope>>::reset::<()>(
                                 &raw mut (*this).safepoint_scope,
                                 std::ptr::null_mut::<SafepointScope>(),
                             );
@@ -500,13 +494,14 @@ impl FrameWriter {
         Self::debug_print_output_value(this, fp, c"caller's fp\n".as_ptr());
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push_translated_value(
         this: *mut Self,
         iterator: *const TranslatedFrameIterator,
         debug_hint: *const i8,
     ) -> TaggedObject {
-        let _cmp = cmp_ge_impl_u32_i32((*this).top_offset, SYSTEM_POINTER_SIZE);
+        let _cmp = cmp_ge_impl_u32_2((*this).top_offset, SYSTEM_POINTER_SIZE);
         rt::check!(_cmp, v8_fatal, c"top_offset_ >= kSystemPointerSize");
         (*this).top_offset = (*this).top_offset.wrapping_sub(SYSTEM_POINTER_SIZE as u32);
         Self::write_translated_value_at(this, (*this).top_offset, iterator, debug_hint)
@@ -541,6 +536,7 @@ impl FrameWriter {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push_stack_js_arguments(
         this: *mut Self,
@@ -551,7 +547,7 @@ impl FrameWriter {
         // destination slot. The layout matches a reverse-push: receiver lands at
         // the lowest offset and argN at the highest. This avoids buffering
         // iterators in a temporary vector.
-        let _cmp = cmp_ge_impl_u32_i32((*this).top_offset, parameters_count.wrapping_mul(SYSTEM_POINTER_SIZE));
+        let _cmp = cmp_ge_impl_u32_2((*this).top_offset, parameters_count.wrapping_mul(SYSTEM_POINTER_SIZE));
         rt::check!(_cmp, v8_fatal, c"top_offset_ >= parameters_count * kSystemPointerSize");
         let final_top_offset =
             (*this).top_offset.wrapping_sub(parameters_count.wrapping_mul(SYSTEM_POINTER_SIZE) as u32);
@@ -571,9 +567,10 @@ impl FrameWriter {
     #[inline]
     pub unsafe fn frame(this: *mut Self) -> *mut FrameDescription { (*this).frame }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn push_value(this: *mut Self, value: isize) {
-        let _cmp = cmp_ge_impl_u32_i32((*this).top_offset, 0);
+        let _cmp = cmp_ge_impl_u32_2((*this).top_offset, 0);
         rt::check!(_cmp, v8_fatal, c"top_offset_ >= 0");
         (*this).top_offset = (*this).top_offset.wrapping_sub(SYSTEM_POINTER_SIZE as u32);
         FrameDescription::set_frame_slot((*this).frame, (*this).top_offset, value);
@@ -592,7 +589,7 @@ impl FrameWriter {
         iterator: *const TranslatedFrameIterator,
         debug_hint: *const i8,
     ) -> TaggedObject {
-        let obj = TranslatedValue::get_raw_value((*iterator).arrow_const());
+        let obj = TranslatedValue::get_raw_value((*iterator).arrow());
         FrameDescription::set_frame_slot((*this).frame, offset, obj.base.ptr() as isize);
         if !(*this).trace_scope.is_null() {
             Self::debug_print_output_object(this, obj, offset, debug_hint);
@@ -746,7 +743,7 @@ impl ActivationsFinder {
     #[inline]
     pub unsafe fn new(topmost_optimized_code: Tagged<GcSafeCode>, safe_to_deopt_topmost_optimized_code: bool) -> Self {
         let mut this = Self { base: ThreadVisitor::new() };
-        this.base.vptr = &raw const ACTIVATIONS_FINDER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ACTIVATIONS_FINDER_VTABLE);
         this
     }
 
@@ -835,13 +832,12 @@ impl Deoptimizer {
     /// (via code->set_marked_for_deoptimization) and unlinks all functions that
     /// refer to that code.
     /// Replace pc on the stack for codes marked for deoptimization.
-    /// static
     pub unsafe fn deoptimize_marked_code(isolate: *mut Isolate) {
         let topmost_optimized_code = <Tagged<GcSafeCode>>::new();
         let safe_to_deopt_topmost_optimized_code = false;
         let mut visitor = ActivationsFinder::new(topmost_optimized_code, safe_to_deopt_topmost_optimized_code);
         // Iterate over the stack of this thread.
-        ActivationsFinder::visit_thread(&raw mut visitor, isolate, Isolate::thread_local_top(isolate));
+        ActivationsFinder::visit_thread(&raw mut visitor, isolate, Isolate::thread_local_top_mut(isolate));
         // In addition to iterate over the stack of this thread, we also
         // need to consider all the other threads as they may also use
         // the code currently beings deoptimized.
@@ -877,7 +873,7 @@ impl Deoptimizer {
         JSFunction::reset_if_code_flushed(
             function.arrow(),
             isolate,
-            &mut rt::scoped(optional_2::<function_106, OptionalMoveBaseFnFunction_20>::from_nullopt_t(NULLOPT)).0,
+            &mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0,
         );
         if code_kind_can_deoptimize(Code::kind(code.arrow())) {
             // Mark the code for deoptimization and unlink any functions that also
@@ -936,7 +932,7 @@ impl Deoptimizer {
         // TODO(42201233): We should make sure everything here we use for validation
         // (builtins array, code object, and offset values) are not writable.
         let builtins = Isolate::builtins(isolate);
-        let heap = Isolate::heap(isolate);
+        let heap = Isolate::heap_mut(isolate);
         if Code::instruction_start(Builtins::code(builtins, builtin::InterpreterEnterAtBytecode).arrow())
             .wrapping_add(Heap::deopt_pc_offset_after_adapt_shadow_stack(heap).value() as usize)
             .wrapping_sub(*ADAPT_SHADOW_STACK_OFFSET_TO_SUBTRACT.p() as usize)
@@ -1006,12 +1002,12 @@ impl Deoptimizer {
         if Code::instruction_start(Builtins::code(builtins, builtin::NotifyDeoptimized).arrow()) == address {
             return address;
         }
-        if (*V8_FLAGS.p()).wasm_growable_stacks.to_bool()
+        if V8_FLAGS.wasm_growable_stacks.to_bool()
             && Builtins::EntryOf(builtin::WasmReturnFromSegment, isolate) == address
         {
             return address;
         }
-        if (*V8_FLAGS.p()).wasm_deopt.to_bool()
+        if V8_FLAGS.wasm_deopt.to_bool()
             && !WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, address).is_null()
         {
             // TODO(42204618): This does not check for the PC being a valid "deopt
@@ -1066,10 +1062,10 @@ impl Deoptimizer {
         (*this).deopt_info = DeoptimizerDeoptInfo::new();
         (*this).code_validity = CodeValidity::Unknown;
         TranslatedState::construct(&raw mut (*this).translated_state);
-        (*this).values_to_materialize = VectorValueToMaterialize::new();
-        (*this).feedback_vector_to_materialize = VectorValueToMaterialize::new();
+        (*this).values_to_materialize = vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::new();
+        (*this).feedback_vector_to_materialize = vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::new();
         (*this).disallow_sandbox_access = optional::<DisallowSandboxAccess>::new();
-        (*this).trace_scope = if (*V8_FLAGS.p()).trace_deopt.to_bool() {
+        (*this).trace_scope = if V8_FLAGS.trace_deopt.to_bool() {
             rt::new_at(
                 rt::operator_new(size_of::<CodeTracerScope>()) as *mut CodeTracerScope,
                 CodeTracerScope::new(Isolate::get_code_tracer(isolate)),
@@ -1100,15 +1096,14 @@ impl Deoptimizer {
                 rt::literal(b"No sandbox access during deopt\0"),
             );
         }
-        if (*V8_FLAGS.p()).wasm_deopt.to_bool() && function.base.is_null() {
+        if V8_FLAGS.wasm_deopt.to_bool() && function.base.is_null() {
             let code = WasmCodeManager::lookup_code_isolate(get_wasm_code_manager(), isolate, from);
             (*this).compiled_optimized_wasm_code = code;
             let _cmp = cmp_eq_impl_wasm_code_kind(WasmCode::kind(code), WasmCodeKind::WasmFunction);
             rt::check!(_cmp, v8_fatal, c"code->kind() == wasm::WasmCode::kWasmFunction");
             let deopt_view = WasmDeoptView::new(WasmCode::deopt_data(code));
             let deopt_data = WasmDeoptView::get_deopt_data(&raw const deopt_view);
-            let _cmp = cmp_ge_impl_i32_usize(from, (*deopt_data).deopt_exit_start_offset);
-            rt::check!(_cmp, v8_fatal, c"from >= deopt_data.deopt_exit_start_offset");
+            check_ge_4!(from, (*deopt_data).deopt_exit_start_offset, c"from >= deopt_data.deopt_exit_start_offset");
             let deopt_exit_offset = from.wrapping_sub(WasmCode::instruction_start(code));
             // All eager deopt exits are calls "at the end" of the code to the builtin
             // generated by DeoptimizationEntry_Eager. These calls have a fixed
@@ -1129,7 +1124,7 @@ impl Deoptimizer {
             // pointers as well as the incoming parameter stack slots are going to be
             // copied into the outgoing FrameDescription which will "push" them back
             // onto the stack. (This is consistent with how JS handles this.)
-            let sig = (*VectorWasmFunction::index_const(
+            let sig = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
                 &raw const (*NativeModule::module(WasmCode::native_module(code))).functions,
                 WasmCode::index(code) as usize,
             ))
@@ -1144,7 +1139,7 @@ impl Deoptimizer {
             (*this).input = FrameDescription::create(input_frame_size, parameter_stack_slots, (*this).isolate);
             return;
         }
-        (*this).compiled_code = Heap::find_code_for_inner_pointer(Isolate::heap((*this).isolate), from);
+        (*this).compiled_code = Heap::find_code_for_inner_pointer(Isolate::heap_mut((*this).isolate), from);
         check!(
             code_kind_can_deoptimize(Code::kind((*this).compiled_code.arrow())),
             c"CodeKindCanDeoptimize(compiled_code_->kind())"
@@ -1209,8 +1204,10 @@ impl Deoptimizer {
             CodeTracerScope::destroy((*this).trace_scope);
             rt::operator_delete((*this).trace_scope as *mut rt::c_void);
         }
-        VectorValueToMaterialize::destroy(&raw mut (*this).feedback_vector_to_materialize);
-        VectorValueToMaterialize::destroy(&raw mut (*this).values_to_materialize);
+        vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::destroy(
+            &raw mut (*this).feedback_vector_to_materialize,
+        );
+        vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::destroy(&raw mut (*this).values_to_materialize);
         TranslatedState::destroy(&raw mut (*this).translated_state);
     }
 
@@ -1229,7 +1226,7 @@ impl Deoptimizer {
             i += 1;
         }
         if !(*this).output.is_null() {
-            rt::operator_delete((*this).output as *mut rt::c_void);
+            rt::operator_delete_array((*this).output as *mut rt::c_void);
         }
         (*this).input = std::ptr::null_mut::<FrameDescription>();
         (*this).output = std::ptr::null_mut::<*mut FrameDescription>();
@@ -1319,7 +1316,7 @@ impl Deoptimizer {
             rt::object!(outstr = OFStream::construct(file));
             SourcePosition::print_code(
                 &Self::get_deopt_info(this).position,
-                outstr as *mut basic_ostream,
+                outstr as *mut ostream,
                 (*this).compiled_code,
             );
             print_f_io_file(file, c"\n".as_ptr(), rt::va!());
@@ -1354,12 +1351,12 @@ impl Deoptimizer {
         if matches!(Code::kind(code.arrow()), CodeKind::BASELINE) {
             return;
         }
-        if !(*V8_FLAGS.p()).trace_deopt.to_bool() && !(*V8_FLAGS.p()).log_deopt.to_bool() {
+        if !V8_FLAGS.trace_deopt.to_bool() && !V8_FLAGS.log_deopt.to_bool() {
             return;
         }
         let deopt_data = Code::deoptimization_data(code.arrow());
         rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
-        if (*V8_FLAGS.p()).trace_deopt.to_bool() {
+        if V8_FLAGS.trace_deopt.to_bool() {
             print_f_io_file(CodeTracerScope::file(&raw const scope), c"[marking dependent code ".as_ptr(), rt::va!());
             tagged_impl::short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
                 code.base.base,
@@ -1378,7 +1375,7 @@ impl Deoptimizer {
                 ),
             );
         }
-        if !(*V8_FLAGS.p()).log_deopt.to_bool() {
+        if !V8_FLAGS.log_deopt.to_bool() {
             return;
         }
         Logger::code_dependency_change_event(
@@ -1394,7 +1391,7 @@ impl Deoptimizer {
         sfi: Tagged<SharedFunctionInfo>,
         reason: *const i8,
     ) {
-        if !(*V8_FLAGS.p()).trace_deopt_verbose.to_bool() {
+        if !V8_FLAGS.trace_deopt_verbose.to_bool() {
             return;
         }
         rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
@@ -1411,7 +1408,7 @@ impl Deoptimizer {
     }
 
     pub unsafe fn trace_deopt_all(isolate: *mut Isolate) {
-        if !(*V8_FLAGS.p()).trace_deopt_verbose.to_bool() {
+        if !V8_FLAGS.trace_deopt_verbose.to_bool() {
             return;
         }
         rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
@@ -1428,23 +1425,23 @@ pub unsafe fn compile_with_liftoff_and_get_deopt_info(
     function_index: i32,
     deopt_point: BytecodeOffset,
     is_topmost: bool,
-) -> pair<*mut WasmCode, UniquePtrLiftoffFrameDescriptionForDeopt> {
+) -> PairWasmCode {
     rt::scoped!(CompilationEnv, env = CompilationEnv::for_module(native_module));
     // We only deopt after the NativeModule is finished, hence wire bytes do not
     // change any more. We can thus hold a non-owning vector here.
     let wire_bytes = NativeModule::wire_bytes(native_module);
-    let function = VectorWasmFunction::index_const(&raw const (*env.module).functions, function_index as usize);
+    let function = vector::<WasmFunction, allocator<WasmFunction>>::index(
+        &raw const (*env.module).functions,
+        function_index as usize,
+    );
     let body = FunctionBody::new(
         (*function).sig,
         (*function).code.offset(),
         wire_bytes.begin().offset((*function).code.offset() as isize),
         wire_bytes.begin().offset((*function).code.end_offset() as isize),
     );
-    let for_debugging: ForDebugging = if (*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
-        ForDebugging::ForDebugging
-    } else {
-        ForDebugging::NotForDebugging
-    };
+    let for_debugging: ForDebugging =
+        if V8_FLAGS.wasm_code_coverage.to_bool() { ForDebugging::ForDebugging } else { ForDebugging::NotForDebugging };
     rt::object!(
         WasmCompilationResult,
         result = execute_liftoff_compilation(
@@ -1457,7 +1454,7 @@ pub unsafe fn compile_with_liftoff_and_get_deopt_info(
                 detected_features: std::ptr::null_mut::<WasmDetectedFeatures>(),
                 breakpoints: ConstVector::<i32>::new(),
                 dead_breakpoints: ConstVector::<i32>::new(),
-                debug_sidetable: std::ptr::null_mut::<UniquePtrDebugSideTable>(),
+                debug_sidetable: std::ptr::null_mut::<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(),
                 max_steps: std::ptr::null_mut::<i32>(),
                 deopt_info_bytecode_offset: deopt_point.to_int() as u32,
                 deopt_location_kind: if is_topmost {
@@ -1478,18 +1475,18 @@ pub unsafe fn compile_with_liftoff_and_get_deopt_info(
     // might have taken different inlining decisions.
     // TODO(mliedtke): The code cache should also be invalidated.
     let wasm_code: *mut WasmCode = {
-        rt::temp!(t, VectorWasmCodePtrAllocator);
+        rt::temp!(t, vector<*mut WasmCode, allocator<*mut WasmCode>>);
         CompilationState::publish_code(
             t.p(),
             NativeModule::compilation_state(native_module),
             vector_of_with_size::<*mut UnpublishedWasmCode, Vector<UnpublishedWasmCode>>(&raw mut compiled_code, 1),
         );
-        *VectorWasmCodePtrAllocator::index(t.live(), 0)
+        *vector::<*mut WasmCode, allocator<*mut WasmCode>>::index_mut(t.live(), 0)
     };
-    pair::<*mut WasmCode, UniquePtrLiftoffFrameDescriptionForDeopt>::with_u1_3::<
-        UniquePtrLiftoffFrameDescriptionForDeopt,
-        false,
+    PairWasmCode::with_u1_4::<
+        *mut unique_ptr<LiftoffFrameDescriptionForDeopt, default_delete<LiftoffFrameDescriptionForDeopt>>,
         (),
+        false,
         (),
         (),
     >(wasm_code, &raw mut (*result).liftoff_frame_descriptions)
@@ -1502,7 +1499,7 @@ impl Deoptimizer {
         native_module: *mut NativeModule,
         wasm_trusted_instance: Tagged<WasmTrustedInstanceData>,
         frame_index: i32,
-        shadow_stack: *mut StackIsize,
+        shadow_stack: *mut stack<isize, deque<isize>>,
     ) -> *mut FrameDescription {
         // Given inlined frames where function a calls b, b is considered the topmost
         // because b is on top of the call stack! This is aligned with the names used
@@ -1515,7 +1512,7 @@ impl Deoptimizer {
         // need to compute the deopt information. Can we avoid some of the extra work
         // here?
         rt::scoped!(
-            pair<*mut WasmCode, UniquePtrLiftoffFrameDescriptionForDeopt>,
+            PairWasmCode,
             parts = compile_with_liftoff_and_get_deopt_info(
                 native_module,
                 TranslatedFrame::wasm_function_index(frame),
@@ -1527,7 +1524,7 @@ impl Deoptimizer {
         let liftoff_description = &raw mut parts.second;
         let mut parameter_stack_slots: i32 = 0;
         let mut return_stack_slots: i32 = 0;
-        let sig = (*VectorWasmFunction::index_const(
+        let sig = (*vector::<WasmFunction, allocator<WasmFunction>>::index(
             &raw const (*NativeModule::module(native_module)).functions,
             TranslatedFrame::wasm_function_index(frame) as usize,
         ))
@@ -1539,15 +1536,15 @@ impl Deoptimizer {
             .wrapping_add(parameter_stack_slots.wrapping_mul(SYSTEM_POINTER_SIZE) as u32)
             .wrapping_add(CommonFrameConstants::FIXED_FRAME_SIZE_ABOVE_FP as u32);
         if Self::verbose_tracing_enabled(this) {
-            rt::object!(outstream = basic_ostringstream::construct());
+            rt::object!(outstream = ostringstream::construct());
             print_i8(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
-                                basic_ostream::shl_i32(
+                                ostream::shl_i32(
                                     print_str(
-                                        outstream as *mut basic_ostream,
+                                        outstream as *mut ostream,
                                         c"  Liftoff stack & register state for function index ".as_ptr(),
                                     ),
                                     TranslatedFrame::wasm_function_index(frame),
@@ -1564,14 +1561,14 @@ impl Deoptimizer {
             );
             let mut index: usize = 0;
             let range = &raw mut (*(*liftoff_description).arrow()).var_state;
-            for state in rt::each(VectorLiftoffVarState::begin(range).__i, VectorLiftoffVarState::end(range).__i) {
+            for state in rt::each(
+                vector::<LiftoffVarState, allocator<LiftoffVarState>>::begin_mut(range).__i,
+                vector::<LiftoffVarState, allocator<LiftoffVarState>>::end_mut(range).__i,
+            ) {
                 print_i8(
                     print_liftoff_var_state(
                         print_str(
-                            basic_ostream::shl_usize(
-                                print_str(outstream as *mut basic_ostream, c"     ".as_ptr()),
-                                index,
-                            ),
+                            ostream::shl_usize(print_str(outstream as *mut ostream, c"     ".as_ptr()), index),
                             c": ".as_ptr(),
                         ),
                         *state,
@@ -1582,12 +1579,12 @@ impl Deoptimizer {
             }
             let file = CodeTracerScope::file(Self::trace_scope(this));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 print_f_io_file(
                     file,
                     c"%s".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str({
-                        basic_ostringstream::str(t.p(), outstream);
+                    rt::va!(string::c_str({
+                        ostringstream::str(t.p(), outstream);
                         t.live()
                     })),
                 );
@@ -1699,11 +1696,15 @@ impl Deoptimizer {
                 wasm_trusted_instance.base.base.ptr() as isize,
             );
         }
-        let mut liftoff_iter = VectorLiftoffVarState::begin(&raw mut (*(*liftoff_description).arrow()).var_state);
+        let mut liftoff_iter = vector::<LiftoffVarState, allocator<LiftoffVarState>>::begin_mut(
+            &raw mut (*(*liftoff_description).arrow()).var_state,
+        );
         // On 32 bit platforms int64s are represented as 2 values on Turbofan.
         // Liftoff on the other hand treats them as 1 value (a register pair).
-        let _cmp = cmp_eq_impl_13::<usize, i32>(
-            VectorLiftoffVarState::size(&raw const (*(*liftoff_description).arrow()).var_state),
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(
+            vector::<LiftoffVarState, allocator<LiftoffVarState>>::size(
+                &raw const (*(*liftoff_description).arrow()).var_state,
+            ),
             TranslatedFrame::get_value_count(frame),
         );
         rt::check!(_cmp, v8_fatal, c"liftoff_description->var_state.size() == frame.GetValueCount()");
@@ -1876,12 +1877,12 @@ impl Deoptimizer {
                         FrameDescription::set_liftoff_frame_slot64(
                             output_frame,
                             offset as u32,
-                            *array::<isize, 2>::index(&raw mut values, 0),
+                            *array::<isize, 2>::index_mut(&raw mut values, 0),
                         );
                         FrameDescription::set_liftoff_frame_slot64(
                             output_frame,
                             (offset as usize).wrapping_add(size_of::<isize>()) as u32,
-                            *array::<isize, 2>::index(&raw mut values, 1),
+                            *array::<isize, 2>::index_mut(&raw mut values, 1),
                         );
                     }
                     ValueKind::F64 => {
@@ -1914,7 +1915,7 @@ impl Deoptimizer {
                 },
             }
             if !skip_increase_liftoff_iter {
-                __wrap_iter::<*mut LiftoffVarState>::inc_2(&raw mut liftoff_iter);
+                __wrap_iter::<*mut LiftoffVarState>::inc(&raw mut liftoff_iter);
             }
             TranslatedFrameIterator::inc(&raw mut begin);
         }
@@ -1970,7 +1971,7 @@ impl Deoptimizer {
     /// FrameDescription objects representing the output frames to be "materialized"
     /// on the stack.
     pub unsafe fn do_compute_output_frames_wasm_impl(this: *mut Self) {
-        check_3!((*V8_FLAGS.p()).wasm_deopt, c"v8_flags.wasm_deopt");
+        check_3!(V8_FLAGS.wasm_deopt, c"v8_flags.wasm_deopt");
         let mut timer = ElapsedTimer::new();
         // Lookup the deopt info for the input frame.
         let code = (*this).compiled_optimized_wasm_code;
@@ -1980,8 +1981,8 @@ impl Deoptimizer {
             ElapsedTimer::start(&raw mut timer);
             let file = CodeTracerScope::file(Self::trace_scope(this));
             {
-                rt::temp!(t, basic_string<i8>);
-                print_f_io_file(file, c"[bailout (kind: %s, reason: %s, type: Wasm): begin. deoptimizing %s, function index %d, bytecode offset %d, deopt exit %d, FP to SP delta %d, pc 0x%012lx]\n".as_ptr(), rt::va!(Self::message_for((*this).deopt_kind), deoptimize_reason_to_string(DeoptimizeReason::WrongCallTarget), <basic_string<i8>>::c_str({
+                rt::temp!(t, string);
+                print_f_io_file(file, c"[bailout (kind: %s, reason: %s, type: Wasm): begin. deoptimizing %s, function index %d, bytecode offset %d, deopt exit %d, FP to SP delta %d, pc 0x%012lx]\n".as_ptr(), rt::va!(Self::message_for((*this).deopt_kind), deoptimize_reason_to_string(DeoptimizeReason::WrongCallTarget), string::c_str({
                     WasmCode::debug_name(t.p(), code);
                     t.live()
                 }), WasmCode::index(code), deopt_entry.bytecode_offset.to_int(), deopt_entry.translation_index, (*this).fp_to_sp_delta, (*this).from));
@@ -1992,8 +1993,8 @@ impl Deoptimizer {
             state_iterator = DeoptTranslationIterator::construct(off_heap_translations, deopt_entry.translation_index)
         );
         let native_module = WasmCode::native_module(code);
-        let parameter_count = checked_cast_u32_usize(Signature::<ValueType>::parameter_count(
-            (*VectorWasmFunction::index_const(
+        let parameter_count = checked_cast_u32_usize(FunctionSig::parameter_count(
+            (*vector::<WasmFunction, allocator<WasmFunction>>::index(
                 &raw const (*NativeModule::module(native_module)).functions,
                 WasmCode::index(code) as usize,
             ))
@@ -2001,7 +2002,7 @@ impl Deoptimizer {
         ));
         rt::local!(literals, DeoptimizationLiteralProvider);
         {
-            rt::temp!(t, VectorDeoptimizationLiteral);
+            rt::temp!(t, vector<DeoptimizationLiteral, allocator<DeoptimizationLiteral>>);
             WasmDeoptView::build_deoptimization_literal_array(t.p(), &raw mut deopt_view);
             DeoptimizationLiteralProvider::construct_from_deoptimization_literal(literals, t.live());
         }
@@ -2043,14 +2044,14 @@ impl Deoptimizer {
             <SmallVector<TranslatedFrame, 3>>::size(TranslatedState::frames(&raw mut (*this).translated_state));
         check_gt_3!(output_frames, 0, c"output_frames > 0");
         (*this).output_count = output_frames as i32;
-        let p =
-            rt::operator_new(rt::array_size::<*mut FrameDescription>(output_frames, 0)) as *mut *mut FrameDescription;
+        let p = rt::operator_new_array(rt::array_size::<*mut FrameDescription>(output_frames, 0))
+            as *mut *mut FrameDescription;
         rt::construct_array(p, output_frames, |e_4| *e_4 = std::ptr::null_mut::<FrameDescription>());
         (*this).output = p;
         // The top output function *should* be the same as the optimized function
         // with the deopt. However, this is not the case in case of inlined return
         // calls. The optimized function still needs to be invalidated.
-        if TranslatedFrame::wasm_function_index(<SmallVector<TranslatedFrame, 3>>::index(
+        if TranslatedFrame::wasm_function_index(<SmallVector<TranslatedFrame, 3>>::index_mut(
             TranslatedState::frames(&raw mut (*this).translated_state),
             0,
         )) != WasmCode::index((*this).compiled_optimized_wasm_code)
@@ -2061,7 +2062,7 @@ impl Deoptimizer {
                 deopt_entry.bytecode_offset,
                 false,
             ))
-            .0 as *mut pair<*mut WasmCode, UniquePtrLiftoffFrameDescriptionForDeopt>;
+            .0 as *mut PairWasmCode;
         }
         // Read the trusted instance data from the input frame.
         let wasm_trusted_instance =
@@ -2076,11 +2077,11 @@ impl Deoptimizer {
                         .wrapping_sub(WasmLiftoffFrameConstants::INSTANCE_DATA_OFFSET as u32),
                 ) as usize),
             );
-        rt::scoped!(StackIsize, shadow_stack = StackIsize::new());
+        rt::scoped!(stack<isize, deque<isize>>, shadow_stack = stack::<isize, deque<isize>>::new());
         let mut total_output_frame_size: usize = 0;
         let mut i: i32 = 0;
         while i < (*this).output_count {
-            let frame = <SmallVector<TranslatedFrame, 3>>::index(
+            let frame = <SmallVector<TranslatedFrame, 3>>::index_mut(
                 TranslatedState::frames(&raw mut (*this).translated_state),
                 i as usize,
             );
@@ -2102,19 +2103,19 @@ impl Deoptimizer {
             // This is required to prevent deopt loops as new feedback is ignored
             // otherwise.
             let feedback = &raw mut (*(NativeModule::module(native_module) as *mut WasmModule)).type_feedback;
-            let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*feedback).mutex));
+            let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*feedback).mutex));
             for frame in rt::each(
                 TranslatedState::begin(&raw mut (*this).translated_state),
                 TranslatedState::end(&raw mut (*this).translated_state),
             ) {
                 let index = TranslatedFrame::wasm_function_index(frame);
-                let iter = UnorderedMapFunctionTypeFeedback::find_u32(
+                let iter = UnorderedMapFunctionTypeFeedback::find_mut_u32(
                     &raw mut (*feedback).feedback_for_function,
                     &(index as u32),
                 );
                 if !eq::<u32, FunctionTypeFeedback>(
                     iter,
-                    UnorderedMapFunctionTypeFeedback::end(&raw mut (*feedback).feedback_for_function),
+                    UnorderedMapFunctionTypeFeedback::end_mut(&raw mut (*feedback).feedback_for_function),
                 ) {
                     (*iter.arrow()).second.set_needs_reprocessing_after_deopt(true);
                 }
@@ -2123,7 +2124,7 @@ impl Deoptimizer {
             // be taken into account if the tierup_priority is a power of two (to
             // prevent a hot function being enqueued too many times into the compilation
             // queue.)
-            (*UnorderedMapFunctionTypeFeedback::index_move(
+            (*UnorderedMapFunctionTypeFeedback::index(
                 &raw mut (*feedback).feedback_for_function,
                 &mut (WasmCode::index(code) as u32),
             ))
@@ -2133,8 +2134,7 @@ impl Deoptimizer {
                 let mut t = rt::room!(u32);
                 Histogram::add_sample(Counters::wasm_deopts_per_function(Isolate::counters(Self::isolate(this))), {
                     t = WasmCode::index(code) as u32;
-                    let p_2 =
-                        UnorderedMapU32U32::index_move_u32(&raw mut (*feedback).deopt_count_for_function, &raw mut t);
+                    let p_2 = UnorderedMapU32U32::index_u32(&raw mut (*feedback).deopt_count_for_function, &raw mut t);
                     *p_2 = (*p_2).wrapping_add(1);
                     *p_2
                 }
@@ -2145,12 +2145,12 @@ impl Deoptimizer {
         let declared_func_index = declared_function_index(NativeModule::module(native_module), WasmCode::index(code));
         // We're running under a DisallowSandboxAccess scope, which also removes
         // write access into the sandbox.
-        AtomicBasePerThreadSynchState::store(
+        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
             &raw mut (*WasmTrustedInstanceData::tiering_budget_array(wasm_trusted_instance.arrow())
                 .offset(declared_func_index as isize))
             .base
             .base,
-            (*V8_FLAGS.p()).wasm_tiering_budget.to_i32() as u32,
+            V8_FLAGS.wasm_tiering_budget.to_i32() as u32,
             MEMORY_ORDER_RELAXED,
         );
         Histogram::add_sample(
@@ -2175,7 +2175,7 @@ impl Deoptimizer {
 
     pub unsafe fn get_wasm_stack_slots_counts(
         this: *mut Self,
-        sig: *const Signature<ValueType>,
+        sig: *const FunctionSig,
         parameter_stack_slots: *mut i32,
         return_stack_slots: *mut i32,
     ) {
@@ -2208,19 +2208,8 @@ impl GetWasmStackSlotsCountsDummyResultCollector {
     pub unsafe fn add_return_at(this: *mut Self, index: usize, location: LinkageLocation) {}
 }
 
-impl AddParamAt for GetWasmStackSlotsCountsDummyResultCollector {
-    #[inline(always)]
-    unsafe fn add_param_at(this: *mut Self, index: usize, location: LinkageLocation) {
-        GetWasmStackSlotsCountsDummyResultCollector::add_param_at(this, index, location)
-    }
-}
-
-impl AddReturnAt for GetWasmStackSlotsCountsDummyResultCollector {
-    #[inline(always)]
-    unsafe fn add_return_at(this: *mut Self, index: usize, location: LinkageLocation) {
-        GetWasmStackSlotsCountsDummyResultCollector::add_return_at(this, index, location)
-    }
-}
+rt::forward!(GetWasmStackSlotsCountsDummyResultCollector as AddParamAt: add_param_at(this: *mut Self, index: usize, location: LinkageLocation) = Self::add_param_at);
+rt::forward!(GetWasmStackSlotsCountsDummyResultCollector as AddReturnAt: add_return_at(this: *mut Self, index: usize, location: LinkageLocation) = Self::add_return_at);
 
 pub unsafe fn deoptimized_maglevved_code_early(
     isolate: *mut Isolate,
@@ -2249,10 +2238,10 @@ pub unsafe fn deoptimized_maglevved_code_early(
         ),
     );
     current_invocation_budget
-        >= (*V8_FLAGS.p())
+        >= V8_FLAGS
             .invocation_count_for_turbofan
             .to_i32()
-            .wrapping_sub((*V8_FLAGS.p()).invocation_count_for_maglev_with_delay.to_i32())
+            .wrapping_sub(V8_FLAGS.invocation_count_for_maglev_with_delay.to_i32())
 }
 
 impl Deoptimizer {
@@ -2264,7 +2253,7 @@ impl Deoptimizer {
         // stack is not iterable by the StackFrameIteratorForProfiler.
 
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).wasm_deopt.to_bool() && (*this).function.base.is_null() {
+        if V8_FLAGS.wasm_deopt.to_bool() && (*this).function.base.is_null() {
             Self::do_compute_output_frames_wasm_impl(this);
             return;
         }
@@ -2329,7 +2318,7 @@ impl Deoptimizer {
             (*this).actual_argument_count.wrapping_sub(kJSArgcReceiverSlots) as u32,
         );
         (*this).bytecode_offset_in_outermost_frame = TranslatedFrame::bytecode_offset(
-            <SmallVector<TranslatedFrame, 3>>::index(TranslatedState::frames(&raw mut (*this).translated_state), 0),
+            <SmallVector<TranslatedFrame, 3>>::index_mut(TranslatedState::frames(&raw mut (*this).translated_state), 0),
         );
         // Do the input frame to output frame(s) translation.
         let mut count =
@@ -2351,7 +2340,7 @@ impl Deoptimizer {
             {
                 (*this).catch_handler_pc_offset = lookup_catch_handler(
                     Self::isolate(this),
-                    <SmallVector<TranslatedFrame, 3>>::index(
+                    <SmallVector<TranslatedFrame, 3>>::index_mut(
                         TranslatedState::frames(&raw mut (*this).translated_state),
                         i,
                     ),
@@ -2365,7 +2354,7 @@ impl Deoptimizer {
             check_lt_3!(catch_handler_frame_index, count, c"catch_handler_frame_index < count");
             count = catch_handler_frame_index.wrapping_add(1);
         }
-        let p = rt::operator_new(rt::array_size::<*mut FrameDescription>(count, 0)) as *mut *mut FrameDescription;
+        let p = rt::operator_new_array(rt::array_size::<*mut FrameDescription>(count, 0)) as *mut *mut FrameDescription;
         rt::construct_array(p, count, |e_3| *e_3 = std::ptr::null_mut::<FrameDescription>());
         (*this).output = p;
         (*this).output_count = count as i32;
@@ -2374,8 +2363,10 @@ impl Deoptimizer {
         let mut total_output_frame_size: usize = 0;
         let mut i: usize = 0;
         while i < count {
-            let translated_frame =
-                <SmallVector<TranslatedFrame, 3>>::index(TranslatedState::frames(&raw mut (*this).translated_state), i);
+            let translated_frame = <SmallVector<TranslatedFrame, 3>>::index_mut(
+                TranslatedState::frames(&raw mut (*this).translated_state),
+                i,
+            );
             let handle_exception = (*this).deoptimizing_throw && i == count - 1;
             match TranslatedFrame::kind(translated_frame) {
                 TranslatedFrameKind::UnoptimizedFunction => {
@@ -2483,7 +2474,7 @@ impl Deoptimizer {
             }
             // Only invalidated code affects tiering decisions.
             if !matches!((*this).code_validity, CodeValidity::Unaffected) {
-                if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+                if V8_FLAGS.profile_guided_optimization.to_bool()
                     && !matches!(
                         SharedFunctionInfo::cached_tiering_decision(
                             JSFunction::shared((*this).function.arrow()).arrow()
@@ -2681,7 +2672,7 @@ impl Deoptimizer {
         // padding.
         let should_pad_arguments = !is_bottommost
             && !matches!(
-                TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(
+                TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index_mut(
                     TranslatedState::frames(&raw mut (*this).translated_state),
                     frame_index.wrapping_sub(1) as usize
                 )),
@@ -2720,10 +2711,7 @@ impl Deoptimizer {
                 c"  translating interpreted frame ".as_ptr(),
                 rt::va!(),
             );
-            rt::scoped!(
-                UniquePtrI8Array,
-                name = SharedFunctionInfo::debug_name_c_str(TranslatedFrame::raw_shared_info(translated_frame).arrow())
-            );
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = SharedFunctionInfo::debug_name_c_str(TranslatedFrame::raw_shared_info(translated_frame).arrow()));
             print_f_io_file(CodeTracerScope::file(Self::trace_scope(this)), c"%s".as_ptr(), rt::va!(name.get()));
             print_f_io_file(
                 CodeTracerScope::file(Self::trace_scope(this)),
@@ -2832,7 +2820,7 @@ impl Deoptimizer {
         let argc: i32 = if is_bottommost {
             (*this).actual_argument_count
         } else {
-            let previous_frame_kind = TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index(
+            let previous_frame_kind = TranslatedFrame::kind(<SmallVector<TranslatedFrame, 3>>::index_mut(
                 TranslatedState::frames(&raw mut (*this).translated_state),
                 (frame_index - 1) as usize,
             ));
@@ -2984,7 +2972,7 @@ impl Deoptimizer {
         rt::check!(_cmp, v8_fatal, c"translated_frame->end() == value_iterator");
         check_eq_2!(0, FrameWriter::top_offset(&raw const frame_writer), c"0u == frame_writer.top_offset()");
         let pc = (Code::instruction_start(dispatch_builtin.arrow()) as isize).wrapping_add(
-            Heap::deopt_pc_offset_after_adapt_shadow_stack(Isolate::heap(Self::isolate(this))).value() as isize,
+            Heap::deopt_pc_offset_after_adapt_shadow_stack(Isolate::heap_mut(Self::isolate(this))).value() as isize,
         );
         if is_topmost {
             // Only the pc of the topmost frame needs to be signed since it is
@@ -3201,7 +3189,7 @@ impl Deoptimizer {
         // Compute this frame's PC.
         let construct_stub = Builtins::code(Isolate::builtins((*this).isolate), builtin::JSConstructStubGeneric);
         let start = Code::instruction_start(construct_stub.arrow());
-        let pc_offset = Heap::construct_stub_create_deopt_pc_offset(Isolate::heap((*this).isolate)).value();
+        let pc_offset = Heap::construct_stub_create_deopt_pc_offset(Isolate::heap_mut((*this).isolate)).value();
         let pc_value = start.wrapping_add(pc_offset as usize) as isize;
         if is_topmost {
             // Only the pc of the topmost frame needs to be signed since it is
@@ -3322,7 +3310,7 @@ impl Deoptimizer {
         let construct_stub =
             Builtins::code(Isolate::builtins((*this).isolate), builtin::InterpreterPushArgsThenFastConstructFunction);
         let start = Code::instruction_start(construct_stub.arrow());
-        let pc_offset = Heap::construct_stub_invoke_deopt_pc_offset(Isolate::heap((*this).isolate)).value();
+        let pc_offset = Heap::construct_stub_invoke_deopt_pc_offset(Isolate::heap_mut((*this).isolate)).value();
         let pc_value = start.wrapping_add(pc_offset as usize) as isize;
         if is_topmost {
             // Only the pc of the topmost frame needs to be signed since it is
@@ -3512,7 +3500,6 @@ impl Deoptimizer {
     ///    +-------------------------+<- kNotifyDeopt ASM stub and moved to acc
     ///    |      result  value      |<- reg, as ContinueToBuiltin stub expects.
     ///    +-----needs-alignment-----+<- spreg
-    ///
     pub unsafe fn do_compute_builtin_continuation(
         this: *mut Self,
         translated_frame: *mut TranslatedFrame,
@@ -3562,7 +3549,7 @@ impl Deoptimizer {
             let code = continuation_descriptor.get_register_parameter(i).base.code() as i32;
             // Only tagged and int32 arguments are supported, and int32 only for the
             // arguments count and dispatch handle on JavaScript builtins.
-            if type_.op_eq(MachineType::Int32()) {
+            if type_.eq(MachineType::Int32()) {
                 check!(code == JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER.base.code() as i32 || code == JAVA_SCRIPT_CALL_DISPATCH_HANDLE_REGISTER.base.code() as i32, c"code == kJavaScriptCallArgCountRegister.code() || code == kJavaScriptCallDispatchHandleRegister.code()");
                 has_argc = true;
             } else {
@@ -3597,8 +3584,9 @@ impl Deoptimizer {
         // Get the possible JSFunction for the case that this is a
         // JavaScriptBuiltinContinuationFrame, which needs the JSFunction pointer
         // like a normal JavaScriptFrame.
-        let maybe_function =
-            TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow(&raw mut value_iterator)).base.ptr() as isize;
+        let maybe_function = TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow_mut(&raw mut value_iterator))
+            .base
+            .ptr() as isize;
         TranslatedFrameIterator::inc(&raw mut value_iterator);
         let roots = ReadOnlyRoots::from_isolate(Self::isolate(this));
         let padding =
@@ -3610,9 +3598,9 @@ impl Deoptimizer {
                 c"padding\n".as_ptr(),
             );
         }
-        rt::scoped!(VectorTranslatedFrameIterator, register_values = VectorTranslatedFrameIterator::new());
+        rt::scoped!(vector<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>, register_values = vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::new());
         let total_registers = RegisterConfiguration::num_general_registers(config);
-        VectorTranslatedFrameIterator::resize_with_x(
+        vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::resize_with_x(
             &raw mut register_values,
             total_registers as usize,
             &raw const value_iterator,
@@ -3625,7 +3613,10 @@ impl Deoptimizer {
             while i < register_parameter_count {
                 let code = continuation_descriptor.get_register_parameter(i).base.code() as i32;
                 TranslatedFrameIterator::assign(
-                    VectorTranslatedFrameIterator::index(&raw mut register_values, code as usize),
+                    vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::index_mut(
+                        &raw mut register_values,
+                        code as usize,
+                    ),
                     &raw const value_iterator,
                 );
                 i += 1;
@@ -3701,7 +3692,10 @@ impl Deoptimizer {
             while i < register_parameter_count {
                 let code = continuation_descriptor.get_register_parameter(i).base.code() as i32;
                 TranslatedFrameIterator::assign(
-                    VectorTranslatedFrameIterator::index(&raw mut register_values, code as usize),
+                    vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::index_mut(
+                        &raw mut register_values,
+                        code as usize,
+                    ),
                     &raw const value_iterator,
                 );
                 i += 1;
@@ -3713,11 +3707,14 @@ impl Deoptimizer {
         // sure that it's harvested from the translation and copied into the register
         // set (it was automatically added at the end of the FrameState by the
         // instruction selector).
-        let context = TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow(&raw mut value_iterator));
+        let context = TranslatedValue::get_raw_value(TranslatedFrameIterator::arrow_mut(&raw mut value_iterator));
         let value = context.base.ptr() as isize;
         let context_register_value = TranslatedFrameIterator::post_inc(&raw mut value_iterator, 0);
         TranslatedFrameIterator::assign(
-            VectorTranslatedFrameIterator::index(&raw mut register_values, CONTEXT_REGISTER.base.code() as usize),
+            vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::index_mut(
+                &raw mut register_values,
+                CONTEXT_REGISTER.base.code() as usize,
+            ),
             &raw const context_register_value,
         );
         FrameDescription::set_register(output_frame, CONTEXT_REGISTER.base.code() as u32, value);
@@ -3780,13 +3777,13 @@ impl Deoptimizer {
                     && code == JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER.base.code() as i32
                 {
                     sn_print_f(
-                        <span<i8>>::from_array::<array<i8, 128>, 128>(str_),
+                        <span<i8>>::from_array_mut::<array<i8, 128>, 128>(str_),
                         c"tagged argument count %s (will be untagged by continuation)\n".as_ptr(),
                         rt::va!(register_name(RegisterBase::<Register>::from_code(code as i8))),
                     );
                 } else {
                     sn_print_f(
-                        <span<i8>>::from_array::<array<i8, 128>, 128>(str_),
+                        <span<i8>>::from_array_mut::<array<i8, 128>, 128>(str_),
                         c"builtin register argument %s\n".as_ptr(),
                         rt::va!(register_name(RegisterBase::<Register>::from_code(code as i8))),
                     );
@@ -3794,8 +3791,11 @@ impl Deoptimizer {
             }
             FrameWriter::push_translated_value(
                 &raw mut frame_writer,
-                VectorTranslatedFrameIterator::index(&raw mut register_values, code as usize),
-                if Self::verbose_tracing_enabled(this) { array::<i8, 128>::data(str_) } else { rt::EMPTY.as_ptr() },
+                vector::<TranslatedFrameIterator, allocator<TranslatedFrameIterator>>::index_mut(
+                    &raw mut register_values,
+                    code as usize,
+                ),
+                if Self::verbose_tracing_enabled(this) { array::<i8, 128>::data_mut(str_) } else { rt::EMPTY.as_ptr() },
             );
         }
         // Some architectures must pad the stack frame with extra stack slots
@@ -3865,7 +3865,7 @@ impl Deoptimizer {
             ),
         );
         let pc = (Code::instruction_start(continue_to_builtin.arrow()) as isize).wrapping_add(
-            Heap::deopt_pc_offset_after_adapt_shadow_stack(Isolate::heap(Self::isolate(this))).value() as isize,
+            Heap::deopt_pc_offset_after_adapt_shadow_stack(Isolate::heap_mut(Self::isolate(this))).value() as isize,
         );
         if is_topmost {
             // Only the pc of the topmost frame needs to be signed since it is
@@ -3885,22 +3885,28 @@ impl Deoptimizer {
 
     pub unsafe fn materialize_heap_objects(this: *mut Self) {
         TranslatedState::prepare(&raw mut (*this).translated_state, (*this).stack_fp as usize);
-        if (*V8_FLAGS.p()).deopt_every_n_times.to_i32() > 0 {
+        if V8_FLAGS.deopt_every_n_times.to_i32() > 0 {
             // Doing a GC here will find problems with the deoptimized frames.
             Heap::collect_all_garbage(
-                Isolate::heap((*this).isolate),
-                <Flags<GCFlag, u8>>::from_flag_gc_flag(GCFlag::NoFlags),
+                Isolate::heap_mut((*this).isolate),
+                GCFlags::from_flag_gc_flag(GCFlag::NoFlags),
                 GarbageCollectionReason::Testing,
                 NO_GC_CALLBACK_FLAGS,
-                StrongAlias::<PerformHeapLimitCheckTag, bool>::from_move(true),
+                PerformHeapLimitCheck::new(true),
             );
         }
         for materialization in rt::each(
-            VectorValueToMaterialize::begin(&raw mut (*this).values_to_materialize).__i,
-            VectorValueToMaterialize::end(&raw mut (*this).values_to_materialize).__i,
+            vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::begin_mut(
+                &raw mut (*this).values_to_materialize,
+            )
+            .__i,
+            vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::end_mut(
+                &raw mut (*this).values_to_materialize,
+            )
+            .__i,
         ) {
             let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
-                TranslatedFrameIterator::arrow(&raw mut (*materialization).value),
+                TranslatedFrameIterator::arrow_mut(&raw mut (*materialization).value),
             ));
             sbxcheck!(is_heap_object(value.deref_object()), c"IsHeapObject(*value)");
             if Self::verbose_tracing_enabled(this) {
@@ -3915,11 +3921,17 @@ impl Deoptimizer {
             *((*materialization).output_slot_address as *mut usize) = value.deref_object().base.ptr();
         }
         for fbv_materialization in rt::each(
-            VectorValueToMaterialize::begin(&raw mut (*this).feedback_vector_to_materialize).__i,
-            VectorValueToMaterialize::end(&raw mut (*this).feedback_vector_to_materialize).__i,
+            vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::begin_mut(
+                &raw mut (*this).feedback_vector_to_materialize,
+            )
+            .__i,
+            vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::end_mut(
+                &raw mut (*this).feedback_vector_to_materialize,
+            )
+            .__i,
         ) {
             let closure = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
-                TranslatedFrameIterator::arrow(&raw mut (*fbv_materialization).value),
+                TranslatedFrameIterator::arrow_mut(&raw mut (*fbv_materialization).value),
             ));
             let feedback_vector = TaggedObject::from_tagged_impl(
                 FeedbackCell::value(
@@ -3946,7 +3958,7 @@ impl Deoptimizer {
             rt::object!(outstr = OFStream::construct(file));
             SourcePosition::print_code(
                 &Self::get_deopt_info(this).position,
-                outstr as *mut basic_ostream,
+                outstr as *mut ostream,
                 optimized_code.deref(),
             );
             print_f_io_file(
@@ -3964,7 +3976,7 @@ impl Deoptimizer {
         iterator: *const TranslatedFrameIterator,
     ) {
         if obj.base.eq(ReadOnlyRoots::from_isolate((*this).isolate).arguments_marker().base.base.base) {
-            VectorValueToMaterialize::push_back_move_move_2(
+            vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::push_back_move_4(
                 &raw mut (*this).values_to_materialize,
                 &mut ValueToMaterialize { output_slot_address: output_address, value: *iterator },
             );
@@ -3976,7 +3988,7 @@ impl Deoptimizer {
         output_address: usize,
         iterator: *const TranslatedFrameIterator,
     ) {
-        VectorValueToMaterialize::push_back_move_move_2(
+        vector::<ValueToMaterialize, allocator<ValueToMaterialize>>::push_back_move_4(
             &raw mut (*this).feedback_vector_to_materialize,
             &mut ValueToMaterialize { output_slot_address: output_address, value: *iterator },
         );
@@ -4092,7 +4104,7 @@ impl Deoptimizer {
             } else if matches!(RelocInfo::rmode(info), RelocInfoMode::DEOPT_ID) {
                 deopt_id = RelocInfo::data(info) as i32;
             } else if matches!(RelocInfo::rmode(info), RelocInfoMode::DEOPT_REASON) {
-                reason = DeoptimizeReason::deoptimize_reason(RelocInfo::data(info) as u8);
+                reason = DeoptimizeReason::from_raw(RelocInfo::data(info) as u8);
             }
             RelocIteratorBase::<RelocInfo>::next(it as *mut RelocIteratorBase<RelocInfo>);
         }
@@ -4105,3 +4117,9 @@ impl Deoptimizer {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/deoptimizer/deoptimizer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

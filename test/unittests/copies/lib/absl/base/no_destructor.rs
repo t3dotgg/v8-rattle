@@ -37,14 +37,21 @@ use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::base::no_destructor::{NoDestructor, PlacementImpl};
 use crate::lib::functional::equal_to;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapFn;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 
 impl PlacementImpl<FlatHashMapFn> {
     #[inline]
     pub unsafe fn construct_from_fast_type_id_type(this: *mut Self, args: *mut FlatHashMapFn) {
         rt::new_at(
             &raw mut (*this).space as *mut FlatHashMapFn,
-            FlatHashMapFn::new_move::<true, Hash<FastTypeIdType>, equal_to<FastTypeIdType>>(args),
+            FlatHashMapFn::new_move::<
+                true,
+                map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+                Hash<FastTypeIdType>,
+                equal_to<FastTypeIdType>,
+            >(args),
         );
     }
 }
@@ -56,5 +63,5 @@ impl NoDestructor<FlatHashMapFn> {
     }
 
     #[inline]
-    pub unsafe fn arrow(this: *const Self) -> *const FlatHashMapFn { Self::get_const(this) }
+    pub unsafe fn arrow(this: *const Self) -> *const FlatHashMapFn { Self::get(this) }
 }

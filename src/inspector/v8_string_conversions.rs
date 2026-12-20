@@ -5,8 +5,8 @@
 // From src/inspector/v8-string-conversions.cc
 
 use crate::lib::memory::allocator;
-use crate::lib::string::{BasicStringU16, __char_traits_base, basic_string};
-use crate::lib::vector::VectorU16Allocator;
+use crate::lib::string::{__char_traits_base, string, u16string};
+use crate::lib::vector::vector;
 
 pub unsafe fn is_ascii(c: u16) -> bool { (c as i32 & !0x7F) == 0 }
 
@@ -45,13 +45,13 @@ pub static FIRST_BYTE_MARK: rt::Const<[u8; 7]> = rt::Const::new([0, 0, 0xC0, 0xE
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ConversionResult {
     /// conversion successful
-    conversionOK,
+    ConversionOK,
     /// partial character in source, but hit end
-    sourceExhausted,
+    SourceExhausted,
     /// insuff. room in target for conversion
-    targetExhausted,
+    TargetExhausted,
     /// source sequence is illegal/malformed
-    sourceIllegal,
+    SourceIllegal,
 }
 
 pub unsafe fn convert_utf16_to_utf8(
@@ -61,7 +61,7 @@ pub unsafe fn convert_utf16_to_utf8(
     target_end: *mut i8,
     strict: bool,
 ) -> ConversionResult {
-    let mut result = ConversionResult::conversionOK;
+    let mut result = ConversionResult::ConversionOK;
     let mut source = *source_start;
     let mut target = *target_start;
     while source < source_end {
@@ -82,20 +82,20 @@ pub unsafe fn convert_utf16_to_utf8(
                 } else if strict {
                     // it's an unpaired high surrogate
                     source = source.sub(1); // return to the illegal value itself
-                    result = ConversionResult::sourceIllegal;
+                    result = ConversionResult::SourceIllegal;
                     break;
                 }
             } else {
                 // We don't have the 16 bits following the high surrogate.
                 source = source.sub(1); // return to the high surrogate
-                result = ConversionResult::sourceExhausted;
+                result = ConversionResult::SourceExhausted;
                 break;
             }
         } else if strict {
             // UTF-16 surrogate values are illegal in UTF-32
             if ch >= 0xDC00 && ch <= 0xDFFF {
                 source = source.sub(1); // return to the illegal value itself
-                result = ConversionResult::sourceIllegal;
+                result = ConversionResult::SourceIllegal;
                 break;
             }
         }
@@ -117,7 +117,7 @@ pub unsafe fn convert_utf16_to_utf8(
         if target > target_end {
             source = old_source; // Back up source pointer!
             target = target.offset((bytes_to_write as isize).wrapping_neg());
-            result = ConversionResult::targetExhausted;
+            result = ConversionResult::TargetExhausted;
             break;
         }
         match bytes_to_write {
@@ -155,32 +155,27 @@ pub unsafe fn convert_utf16_to_utf8(
     result
 }
 
-// *
 // Is this code point a BMP code point (U+0000..U+ffff)?
 // @param c 32-bit code point
 // @return TRUE or FALSE
 // @stable ICU 2.8
 
-// *
 // Is this code point a supplementary code point (U+010000..U+10FFFF)?
 // @param c 32-bit code point
 // @return TRUE or FALSE
 // @stable ICU 2.8
 
-// *
 // Is this code point a surrogate (U+d800..U+dfff)?
 // @param c 32-bit code point
 // @return TRUE or FALSE
 // @stable ICU 2.4
 
-// *
 // Get the lead surrogate (0xD800..0xDBFF) for a
 // supplementary code point (0x010000..0x10FFFF).
 // @param supplementary 32-bit code point (U+010000..U+10FFFF)
 // @return lead surrogate (U+D800..U+DBFF) for supplementary
 // @stable ICU 2.4
 
-// *
 // Get the trail surrogate (0xDC00..0xDFFF) for a
 // supplementary code point (0x010000..0x10FFFF).
 // @param supplementary 32-bit code point (U+010000..U+10FFFF)
@@ -342,25 +337,25 @@ pub unsafe fn convert_utf8_to_utf16(
     source_all_ascii: *mut bool,
     strict: bool,
 ) -> ConversionResult {
-    let mut result = ConversionResult::conversionOK;
+    let mut result = ConversionResult::ConversionOK;
     let mut source = *source_start;
     let mut target = *target_start;
     let mut or_all_data: u16 = 0;
     while source < source_end {
         let utf8_sequence_length = inline_utf8_sequence_length(*source);
         if rt::ptr_diff(source_end, source) < utf8_sequence_length as isize {
-            result = ConversionResult::sourceExhausted;
+            result = ConversionResult::SourceExhausted;
             break;
         }
         // Do this check whether lenient or strict
         if !is_legal_utf8(source as *const u8, utf8_sequence_length) {
-            result = ConversionResult::sourceIllegal;
+            result = ConversionResult::SourceIllegal;
             break;
         }
         let character = read_utf8_sequence(&raw mut source, utf8_sequence_length as usize);
         if target >= target_end {
             source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // Back up source pointer!
-            result = ConversionResult::targetExhausted;
+            result = ConversionResult::TargetExhausted;
             break;
         }
         if character <= 0xFFFF {
@@ -368,7 +363,7 @@ pub unsafe fn convert_utf8_to_utf16(
             if (character & 0xFFFFF800) == 0xD800 {
                 if strict {
                     source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // return to the illegal value itself
-                    result = ConversionResult::sourceIllegal;
+                    result = ConversionResult::SourceIllegal;
                     break;
                 }
                 let v = target;
@@ -385,7 +380,7 @@ pub unsafe fn convert_utf8_to_utf16(
             // target is a character in range 0xFFFF - 0x10FFFF
             if target.add(1) >= target_end {
                 source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // Back up source pointer!
-                result = ConversionResult::targetExhausted;
+                result = ConversionResult::TargetExhausted;
                 break;
             }
             let v = target;
@@ -397,7 +392,7 @@ pub unsafe fn convert_utf8_to_utf16(
             or_all_data = 0xFFFF;
         } else if strict {
             source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // return to the start
-            result = ConversionResult::sourceIllegal;
+            result = ConversionResult::SourceIllegal;
             // Bail out; shouldn't continue
             break;
         } else {
@@ -430,9 +425,9 @@ pub unsafe fn put_utf8_triple(buffer: *mut *mut i8, ch: u16) {
     *v_3 = ((ch & 0x3F) | 0x80) as i8;
 }
 
-pub unsafe fn utf16_to_utf8(ret: *mut basic_string<i8>, string_start: *const u16, length: usize) {
+pub unsafe fn utf16_to_utf8(ret: *mut string, string_start: *const u16, length: usize) {
     if string_start.is_null() || length == 0 {
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         return;
     }
     // Allocate a buffer big enough to hold all the characters
@@ -446,17 +441,17 @@ pub unsafe fn utf16_to_utf8(ret: *mut basic_string<i8>, string_start: *const u16
     //    have a good chance of being able to write the string into the
     //    buffer without reallocing (say, 1.5 x length).
     if length > (u32::MAX / 3) as usize {
-        <basic_string<i8>>::construct(ret);
+        *ret = string::new();
         return;
     }
-    <basic_string<i8>>::construct_with_n(ret, length * 3, 0, rt::zeroed!(allocator<i8>));
+    *ret = string::with_n(length * 3, 0, rt::zeroed!(allocator<i8>));
     let _output = rt::guard(ret);
     let mut characters = string_start;
     let characters_end = characters.add(length);
-    let mut buffer = <basic_string<i8>>::begin(ret).deref();
+    let mut buffer = string::begin_mut(ret).deref();
     // Dereferencing output.end() is not allowed in some STL libraries, like
     // Microsoft STL. Compute the end pointer without dereferencing.
-    let buffer_end = buffer.add(<basic_string<i8>>::size(ret));
+    let buffer_end = buffer.add(string::size(ret));
     while characters < characters_end {
         // Use strict conversion to detect unpaired surrogates.
         let result = convert_utf16_to_utf8(
@@ -469,27 +464,27 @@ pub unsafe fn utf16_to_utf8(ret: *mut basic_string<i8>, string_start: *const u16
         // Conversion fails when there is an unpaired surrogate.  Put
         // replacement character (U+FFFD) instead of the unpaired
         // surrogate.
-        if !matches!(result, ConversionResult::conversionOK) {
+        if !matches!(result, ConversionResult::ConversionOK) {
             // There should be room left, since one UChar hasn't been
             // converted.
             put_utf8_triple(&raw mut buffer, REPLACEMENT_CHARACTER);
             characters = characters.add(1);
         }
     }
-    <basic_string<i8>>::resize(ret, rt::ptr_diff(buffer, <basic_string<i8>>::data_mut(ret)) as usize);
+    string::resize(ret, rt::ptr_diff(buffer, string::data_mut(ret)) as usize);
     core::mem::forget(_output);
 }
 
 // Conversion routines between UT8 and UTF16, used by string-16.{h,cc}. You may
 // want to use string-16.h directly rather than these.
 
-pub unsafe fn utf8_to_utf16(ret: *mut BasicStringU16, string_start: *const i8, length: usize) {
+pub unsafe fn utf8_to_utf16(ret: *mut u16string, string_start: *const i8, length: usize) {
     if string_start.is_null() || length == 0 {
-        BasicStringU16::construct(ret);
+        *ret = u16string::new();
         return;
     }
-    rt::object!(buffer = VectorU16Allocator::construct(length));
-    let buffer_start = VectorU16Allocator::data(buffer);
+    rt::scoped!(vector<u16, allocator<u16>>, buffer = vector::<u16, allocator<u16>>::with_n(length));
+    let buffer_start = vector::<u16, allocator<u16>>::data_mut(&raw mut buffer);
     let mut buffer_current = buffer_start;
     let mut string_current = string_start;
     if !matches!(
@@ -497,18 +492,17 @@ pub unsafe fn utf8_to_utf16(ret: *mut BasicStringU16, string_start: *const i8, l
             &raw mut string_current,
             string_start.add(length),
             &raw mut buffer_current,
-            buffer_current.add(VectorU16Allocator::size(buffer)),
+            buffer_current.add(vector::<u16, allocator<u16>>::size(&raw const buffer)),
             std::ptr::null_mut::<bool>(),
             true
         ),
-        ConversionResult::conversionOK
+        ConversionResult::ConversionOK
     ) {
-        BasicStringU16::construct(ret);
+        *ret = u16string::new();
         return;
     }
     let utf16_length = rt::ptr_diff(buffer_current, buffer_start) as usize;
-    BasicStringU16::construct_with_first::<*mut u16, __char_traits_base<u16, u16>>(
-        ret,
+    *ret = u16string::with_first::<*mut u16, __char_traits_base<u16, u16>>(
         buffer_start,
         buffer_start.add(utf16_length),
         rt::zeroed!(allocator<u16>),

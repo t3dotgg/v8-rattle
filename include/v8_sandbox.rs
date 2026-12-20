@@ -5,15 +5,15 @@
 // From include/v8-sandbox.h
 
 use crate::include::v8_internal::{
-    CPP_HEAP_POINTER_PAYLOAD_SHIFT, CPP_HEAP_POINTER_TAG_SHIFT, EXTERNAL_POINTER_INDEX_SHIFT, Internals, TagRange,
+    CPP_HEAP_POINTER_PAYLOAD_SHIFT, CPP_HEAP_POINTER_TAG_SHIFT, CppHeapPointerTagRange, EXTERNAL_POINTER_INDEX_SHIFT,
+    Internals,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::atomic::{AtomicUsize, MEMORY_ORDER_RELAXED};
+use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, atomic};
 use crate::src::copies::lib::atomic::atomic_load_explicit;
 
-/// *
 /// A pointer tag used for wrapping and unwrapping `CppHeap` pointers as used
-/// with JS API wrapper objects that rely on `v8::Object::wrap()` and
+/// with JS API wrapper objects that rely on `v8::Object::Wrap()` and
 /// `v8::Object::Unwrap()`.
 ///
 /// The CppHeapPointers use a range-based type checking scheme, where on access
@@ -30,7 +30,6 @@ pub mod cpp_heap_pointer_tag {
     /// Subtypes of v8::Object::Wrappable [0x0001 .. 0x6fff]
     pub const FIRST_OBJECT_WRAPPABLE_TAG: u16 = 1;
     pub const FIRST_EMBEDDER_WRAPPABLE_TAG: u16 = FIRST_OBJECT_WRAPPABLE_TAG;
-    /// *
     /// The lower type ids are reserved for the embedder to assign. For that, the
     /// main requirement is that all (transitive) child classes of a given parent
     /// class have type ids in the same range, and that there are no unrelated
@@ -78,10 +77,9 @@ pub mod cpp_heap_pointer_tag {
     pub const LAST_TAG: u16 = 0x7fff;
 }
 
-pub const ANY_CPP_HEAP_POINTER: TagRange =
-    TagRange { first: cpp_heap_pointer_tag::FIRST_TAG, last: cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG };
+pub const ANY_CPP_HEAP_POINTER: CppHeapPointerTagRange =
+    CppHeapPointerTagRange { first: cpp_heap_pointer_tag::FIRST_TAG, last: cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG };
 
-/// *
 /// Hardware support for the V8 Sandbox.
 ///
 /// This is an experimental feature that may change or be removed without
@@ -104,7 +102,7 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
     isolate: *mut Isolate,
     heap_object_ptr: usize,
     offset: i32,
-    tag_range: TagRange,
+    tag_range: CppHeapPointerTagRange,
 ) -> *mut T {
     // This is a specialized version of the CppHeapPointerTable accessors
     // which (1) allows the code to be inlined into the callers for performance
@@ -114,7 +112,7 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
     let handle = Internals::read_raw_field::<u32>(heap_object_ptr, offset);
     let index = handle >> EXTERNAL_POINTER_INDEX_SHIFT;
     let table = get_cpp_heap_pointer_table_base(isolate) as *const usize;
-    let ptr = table.offset(index as isize) as *const AtomicUsize;
+    let ptr = table.offset(index as isize) as *const atomic<usize, AtomicBaseTrue<usize>>;
     let entry = atomic_load_explicit(ptr, MEMORY_ORDER_RELAXED);
     // Note: the cast to uint32_t is important here. Otherwise, the uint16_t's
     // would be promoted to int in the range check below, which would result in
@@ -162,4 +160,4 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
 /// checks for the external pointer table. See comment above
 /// external_pointer_can_be_empty(ExternalPointerTagRange) function for details.
 #[inline(always)]
-pub unsafe fn external_pointer_can_be_empty(tag_range: TagRange) -> bool { true }
+pub unsafe fn external_pointer_can_be_empty(tag_range: CppHeapPointerTagRange) -> bool { true }

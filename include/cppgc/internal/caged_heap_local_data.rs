@@ -81,3 +81,9 @@ impl CagedHeapLocalData {
         AgeTable::calculate_age_table_size_for_heap_size(heap_size)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/include/cppgc/internal/caged_heap_local_data.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

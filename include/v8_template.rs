@@ -32,15 +32,14 @@ pub enum Intrinsic {
 impl Intrinsic {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn intrinsic(number: u32) -> Self {
-        if !matches!(number, 0..=10) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::SetIteratorPrototype as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
 /// The superclass of object and function templates.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,8 +50,8 @@ pub struct Template {
 impl Intercepted {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn intercepted(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::No as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -73,7 +72,6 @@ pub enum ConstructorBehavior {
     Allow,
 }
 
-/// *
 /// A FunctionTemplate is used to create functions at runtime. There
 /// can only be one function created from a FunctionTemplate in a
 /// context.  The lifetime of the created function is equal to the
@@ -185,32 +183,25 @@ pub struct FunctionTemplate {
     pub _empty: u8,
 }
 
-/// *
 /// Configuration flags for v8::NamedPropertyHandlerConfiguration or
 /// v8::IndexedPropertyHandlerConfiguration.
 pub type PropertyHandlerFlags = i32;
 pub mod property_handler_flags {
-    /// *
     /// None.
     pub const NONE: i32 = 0;
-    /// *
     /// Will not call into interceptor for properties on the receiver or prototype
     /// chain, i.e., only call into interceptor for properties that do not exist.
     /// Currently only valid for named interceptors.
     pub const NON_MASKING: i32 = 1;
-    /// *
     /// Will not call into interceptor for symbol lookup.  Only meaningful for
     /// named interceptors.
     pub const ONLY_INTERCEPT_STRINGS: i32 = 1 << 1;
-    /// *
     /// The getter, query, enumerator callbacks do not produce side effects.
     pub const HAS_NO_SIDE_EFFECT: i32 = 1 << 2;
-    /// *
     /// The interceptor may return non-configurable (PropertyAttribute::DONT_DELETE)
     /// properties. When set on a global object's interceptor, it will be consulted
     /// during has_restricted_global_property checks for lexical declarations.
     pub const HAS_DONT_DELETE_PROPERTY: i32 = 1 << 3;
-    /// *
     /// This flag is used to distinguish which callbacks were provided -
     /// GenericNamedPropertyXXXCallback (old signature) or
     /// NamedPropertyXXXCallback (new signature).
@@ -219,6 +210,7 @@ pub mod property_handler_flags {
     pub const INTERNAL_NEW_CALLBACKS_SIGNATURES: i32 = 1 << 10;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamedPropertyHandlerConfiguration {
@@ -233,6 +225,7 @@ pub struct NamedPropertyHandlerConfiguration {
     pub flags: PropertyHandlerFlags,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl NamedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer_and_descriptor(
@@ -277,6 +270,7 @@ impl NamedPropertyHandlerConfiguration {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndexedPropertyHandlerConfiguration {
@@ -293,6 +287,7 @@ pub struct IndexedPropertyHandlerConfiguration {
     pub flags: PropertyHandlerFlags,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl IndexedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer_and_descriptor(
@@ -402,7 +397,6 @@ impl IndexedPropertyHandlerConfiguration {
     }
 }
 
-/// *
 /// An ObjectTemplate is used to create objects at runtime.
 ///
 /// Properties added to an ObjectTemplate are added to each object
@@ -413,7 +407,6 @@ pub struct ObjectTemplate {
     pub _empty: u8,
 }
 
-/// *
 /// A template to create dictionary objects at runtime.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -421,7 +414,6 @@ pub struct DictionaryTemplate {
     pub _empty: u8,
 }
 
-/// *
 /// A Signature specifies which receiver is valid for a function.
 ///
 /// A receiver matches a given signature if the receiver (or any of its
@@ -458,3 +450,9 @@ impl Template {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_template.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

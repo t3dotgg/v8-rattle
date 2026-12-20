@@ -6,35 +6,35 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::include::v8_locker::Construct;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
-use crate::lib::absl::functional::overload::{OverloadIsFastKeyClosure, OverloadSerializeJSPrimitiveWrapperClosure};
+use crate::include::v8_maybe::{Destroy, Maybe, NULL_MAYBE};
+use crate::lib::absl::functional::overload::{Overload255, OverloadSerializeJSPrimitiveWrapperClosure};
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::math::{isinf_f64, isnan_f64};
+use crate::lib::memory::ConstructWithIsolate_2;
 use crate::lib::optional::{
-    OptionalDestructBaseTrue, OptionalMoveBaseZone, OptionalStorageBaseZone, OptionalU16FastJsonStringifier,
-    OptionalU16VectorZoneList, OptionalU8VectorZoneList, __optional_move_base, optional_2,
+    OptionalDestructBaseTrue, OptionalMoveBaseU16FastJsonStringifier, OptionalMoveBaseU16ZoneList,
+    OptionalMoveBaseU8ZoneList, OptionalZone, __optional_destruct_base, __optional_move_base, __optional_storage_base,
+    optional_2,
 };
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::UnorderedSetUsize;
-use crate::lib::vector::VectorObjectHandlePairAllocator;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
-use crate::src::base::bounds::{is_in_range_3, is_in_range_u8_u8};
+use crate::lib::vector::VectorObjectPair;
+use crate::src::base::bounds::{is_in_range_2, is_in_range_u8_u8};
 use crate::src::base::logging::{check, cmp_lt_impl_lhs, unreachable, v8_fatal};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::memory::read_unaligned_value;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::base::vector::{ConstVector, Vector, array_vector, one_byte_vector_with_length, vector_of_array_ref};
 use crate::src::builtins::builtins::Builtin;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationHint, AllocationType, BITS_PER_BYTE, MAX_UINT32, NewJSObjectType, ShouldThrow, TAGGED_SIZE, WhereToStart,
+    AllocationHint, AllocationType, BITS_PER_BYTE, HeapObjectReferenceType, MAX_UINT32, NewJSObjectType, ShouldThrow,
+    TAGGED_SIZE, WhereToStart,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::copies::base::small_vector::INLINE_SIZE_16;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck, assign_return_on_exception};
 use crate::src::execution::messages::MessageLocation;
@@ -43,10 +43,11 @@ use crate::src::execution::stack_guard::{InterruptLevel, StackGuard};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, indirect_handle};
-use crate::src::heap::factory::{Factory, JSFunctionBuilder};
+use crate::src::heap::factory::{CopyChars, Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::{FactoryBase, NumberCacheMode};
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::local_heap::LocalHeap;
+use crate::src::json::json_parser;
 use crate::src::numbers::conversions::{
     DOUBLE_TO_RADIX_MAX_CHARS, double_to_radix_string_view, double_to_string_view, double_to_uint32, int_to_string_view,
 };
@@ -83,7 +84,7 @@ use crate::src::objects::object_predicates::{is_number, is_smi_object};
 use crate::src::objects::objects::{
     CastTraitsSharedFunctionInfo, Object, is_callable, is_callable_heap_object, is_custom_elements_receiver_map,
 };
-use crate::src::objects::oddball::{Null, Oddball, Undefined, is_boolean};
+use crate::src::objects::oddball::{Oddball, Undefined, is_boolean};
 use crate::src::objects::oddball_predicates::{
     is_exception_hole_object, is_the_hole_object, is_true_object, is_undefined_object,
 };
@@ -95,19 +96,18 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::memset_tagged;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
-    ConsString, ExternalOneByteString, ExternalTwoByteString, GetCharVector, GetChars, GetChars_2, InternalizedString,
-    SeqOneByteString, SeqTwoByteString, SlicedString, String, StringEncoding, ThinString,
+    CallWithStr, CallWithStrExternalTwoByteString, ConsString, ExternalOneByteString, ExternalTwoByteString,
+    InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String, StringEncoding, ThinString,
 };
-use crate::src::objects::tagged::{
-    Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedMaybeObject, TaggedObject, TaggedSmi, TaggedUnion,
-};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedField;
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt, UnionHeapNumberFixedArrayBase};
+use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::{JSAny, JSPrototype, MaybeObject, UnionStringFixedArrayBase};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::utils::allocation::{delete_array, new_array};
-use crate::src::utils::memcopy::{CopyChars, copy_chars_u16_u16, copy_chars_u8_u16_2, copy_chars_u8_u8};
+use crate::src::utils::memcopy::{copy_chars_u16_u16, copy_chars_u8_u16_2, copy_chars_u8_u8};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_list::ZoneList;
@@ -136,7 +136,7 @@ pub struct JsonStringifier {
     pub stack_nesting_level: i32,
     pub overflowed: bool,
     pub need_stack: bool,
-    pub stack: VectorObjectHandlePairAllocator,
+    pub stack: VectorObjectPair,
     pub key_cache: SimplePropertyKeyCache,
     pub one_byte_array: [u8; JsonStringifier::INITIAL_PART_LENGTH],
 }
@@ -178,7 +178,7 @@ impl<DestChar: Copy> NoExtendBuilder<DestChar> {
     }
 
     #[inline(always)]
-    pub unsafe fn append_string(this: *mut Self, str_: basic_string_view<i8, CharTraitsI8>)
+    pub unsafe fn append_string(this: *mut Self, str_: string_view)
     where
         *mut DestChar: CopyChars<u8>,
     {
@@ -259,6 +259,7 @@ pub struct SimplePropertyKeyCache {
 }
 
 impl SimplePropertyKeyCache {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
@@ -271,6 +272,7 @@ impl SimplePropertyKeyCache {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         LocalHeap::remove_gc_epilogue_callback(
@@ -308,12 +310,18 @@ impl SimplePropertyKeyCache {
 
     #[inline]
     pub unsafe fn maybe_compress(this: *mut Self, string: Tagged<String>) -> u32 {
-        V8HeapCompressionSchemeImpl::<MainCage>::compress_object(string.base.base.ptr())
+        V8HeapCompressionScheme::compress_object(string.base.base.ptr())
     }
 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
-        memset_tagged(&raw mut (*this).keys as *mut u32, TaggedMaybeObject::from_tagged_smi(Smi::zero()), Self::SIZE);
+        memset_tagged(
+            &raw mut (*this).keys as *mut u32,
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
+                Smi::zero(),
+            ),
+            Self::SIZE,
+        );
     }
 
     #[inline]
@@ -331,22 +339,22 @@ impl JsonStringifier {
     pub unsafe fn destroy(this: *mut Self) {
         if (*this).one_byte_ptr != &raw mut (*this).one_byte_array as *mut u8 {
             if !(*this).one_byte_ptr.is_null() {
-                rt::operator_delete((*this).one_byte_ptr as *mut rt::c_void);
+                rt::operator_delete_array((*this).one_byte_ptr as *mut rt::c_void);
             }
         }
         if !(*this).two_byte_ptr.is_null() {
             if !(*this).two_byte_ptr.is_null() {
-                rt::operator_delete((*this).two_byte_ptr as *mut rt::c_void);
+                rt::operator_delete_array((*this).two_byte_ptr as *mut rt::c_void);
             }
         }
         delete_array::<u16>((*this).gap);
         SimplePropertyKeyCache::destroy(&raw mut (*this).key_cache);
-        VectorObjectHandlePairAllocator::destroy(&raw mut (*this).stack);
+        VectorObjectPair::destroy(&raw mut (*this).stack);
     }
 
     /// Entry point to serialize the object.
     #[inline(always)]
-    pub unsafe fn serialize_object(this: *mut Self, obj: Handle<UnionHeapNumberBigInt>) -> JsonStringifierResult {
+    pub unsafe fn serialize_object(this: *mut Self, obj: Handle<JSAny>) -> JsonStringifierResult {
         Self::serialize__no_deferred_string_key(
             this,
             obj,
@@ -363,7 +371,7 @@ impl JsonStringifier {
     pub unsafe fn serialize_element(
         this: *mut Self,
         isolate: *mut Isolate,
-        object: Handle<UnionHeapNumberBigInt>,
+        object: Handle<JSAny>,
         i: i32,
     ) -> JsonStringifierResult {
         Self::serialize__no_deferred_string_key(
@@ -380,7 +388,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn serialize_property(
         this: *mut Self,
-        object: Handle<UnionHeapNumberBigInt>,
+        object: Handle<JSAny>,
         deferred_comma: bool,
         deferred_key: Handle<String>,
     ) -> JsonStringifierResult {
@@ -529,7 +537,7 @@ impl JsonStringifier {
         slow_path_index: *mut u32,
     ) -> JsonStringifierResult
     where
-        Self: SerializeFixedArrayElement_2<T, KIND>,
+        Self: SerializeFixedArrayElementWithArray<T, KIND>,
     {
         let mut interrupt_check = StackLimitCheck::new((*this).isolate);
         let interrupt_length: u32 = 4000;
@@ -540,7 +548,7 @@ impl JsonStringifier {
         let mut i: u32 = 0;
         loop {
             while i < limit {
-                let result = <Self as SerializeFixedArrayElement_2<T, KIND>>::serialize_fixed_array_element(
+                let result = <Self as SerializeFixedArrayElementWithArray<T, KIND>>::serialize_fixed_array_element(
                     this,
                     cast::<Tagged<FixedArrayBase>, Tagged<T>, T, FixedArrayBase>(JSObject::elements(
                         array.arrow().arrow().arrow() as *const JSObject,
@@ -578,7 +586,7 @@ impl JsonStringifier {
         slow_path_index: *mut u32,
     ) -> JsonStringifierResult
     where
-        Self: SerializeFixedArrayElement_3<T, KIND>,
+        Self: SerializeFixedArrayElementWithArray_2<T, KIND>,
     {
         let mut interrupt_check = StackLimitCheck::new((*this).isolate);
         let interrupt_length: u32 = 4000;
@@ -589,7 +597,7 @@ impl JsonStringifier {
         let mut i: u32 = 0;
         loop {
             while i < limit {
-                <Self as SerializeFixedArrayElement_3<T, KIND>>::serialize_fixed_array_element(
+                <Self as SerializeFixedArrayElementWithArray_2<T, KIND>>::serialize_fixed_array_element(
                     this,
                     cast::<Tagged<FixedArrayBase>, Tagged<T>, T, FixedArrayBase>(JSObject::elements(
                         array.arrow().arrow().arrow() as *const JSObject,
@@ -642,7 +650,7 @@ impl JsonStringifier {
     pub unsafe fn serialize_string__u8<DestChar: Copy>(
         this: *mut Self,
         string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         Self: SerializeStringUnchecked<DestChar>,
@@ -731,7 +739,7 @@ impl JsonStringifier {
     pub unsafe fn serialize_string_<SrcChar: Copy, DestChar: Copy>(
         this: *mut Self,
         string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         String: GetCharVector<SrcChar>,
@@ -772,7 +780,7 @@ impl JsonStringifier {
             + SerializeString<u16, u16, RAW_JSON>,
     {
         object = String::flatten_isolate_string_handle((*this).isolate, object, AllocationType::Young);
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let string = object.deref();
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             if String::is_one_byte_representation_underneath(string) {
@@ -828,7 +836,7 @@ impl JsonStringifier {
     }
 
     #[inline(always)]
-    pub unsafe fn append_string(this: *mut Self, s: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn append_string(this: *mut Self, s: string_view) {
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             for c in rt::values(s.begin().__i, s.end().__i) {
                 Self::append_i8::<u8>(this, c);
@@ -865,7 +873,7 @@ impl JsonStringifier {
         this: *mut Self,
         string: Tagged<String>,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) {
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             if String::is_one_byte_representation_underneath(string) {
@@ -900,7 +908,7 @@ impl JsonStringifier {
 
     #[inline(never)]
     pub unsafe fn append_string_string(this: *mut Self, string_handle: Handle<String>) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let string = string_handle.deref();
         let representation_ok = matches!((*this).encoding, StringEncoding::TWO_BYTE_ENCODING)
             || (String::is_flat(string.arrow()) && String::is_one_byte_representation_underneath(string));
@@ -974,20 +982,13 @@ pub static JSON_DO_NOT_ESCAPE_FLAG_TABLE: rt::Const<[bool; 256]> = rt::Const::ne
     true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
 ]);
 
-pub trait DoNotEscape: Sized {
-    unsafe fn do_not_escape(c: Self) -> bool;
-}
-
 #[inline]
 pub unsafe fn do_not_escape(c: u8) -> bool {
     // https://tc39.es/ecma262/#table-json-single-character-escapes
     *(JSON_DO_NOT_ESCAPE_FLAG_TABLE.p() as *const bool).offset(c as isize)
 }
 
-impl DoNotEscape for u8 {
-    #[inline(always)]
-    unsafe fn do_not_escape(c: Self) -> bool { do_not_escape(c) }
-}
+rt::forward!(u8 as DoNotEscape: do_not_escape(c: Self) -> bool = do_not_escape);
 
 #[inline]
 pub unsafe fn do_not_escape_u16(c: u16) -> bool {
@@ -995,14 +996,7 @@ pub unsafe fn do_not_escape_u16(c: u16) -> bool {
     (c >= 0x20 && c <= 0x21) || (c >= 0x23 && c != 0x5C && (c < 0xD800 || c > 0xDFFF))
 }
 
-impl DoNotEscape for u16 {
-    #[inline(always)]
-    unsafe fn do_not_escape(c: Self) -> bool { do_not_escape_u16(c) }
-}
-
-pub trait NeedsEscape<SrcChar>: Sized {
-    unsafe fn needs_escape(input: Self) -> bool;
-}
+rt::forward!(u16 as DoNotEscape: do_not_escape(c: Self) -> bool = do_not_escape_u16);
 
 /// Checks if characters need escaping in a packed input.
 #[inline]
@@ -1048,19 +1042,12 @@ pub unsafe fn needs_escape_u16(input: usize) -> bool {
     result != 0
 }
 
-impl NeedsEscape<u8> for u32 {
-    #[inline(always)]
-    unsafe fn needs_escape(input: Self) -> bool { needs_escape_u8(input) }
-}
-
-impl NeedsEscape<u16> for usize {
-    #[inline(always)]
-    unsafe fn needs_escape(input: Self) -> bool { needs_escape_u16(input) }
-}
+rt::forward!(u32 as NeedsEscape<u8>: needs_escape(input: Self) -> bool = needs_escape_u8);
+rt::forward!(usize as NeedsEscape<u16>: needs_escape(input: Self) -> bool = needs_escape_u16);
 
 // LINT.ThenChange(/src/objects/string.cc:StringDoesNotContainEscapeCharacters)
 
-pub unsafe fn do_not_escape_str(chars: *const u8, length: usize, no_gc: PerThreadAssertScopeEmpty<false>) -> bool {
+pub unsafe fn do_not_escape_str(chars: *const u8, length: usize, no_gc: DisallowGarbageCollection) -> bool {
     let mut no_escape = true;
     let mut i: usize = 0;
     while i.wrapping_add(size_of::<u32>() - 1) < length {
@@ -1079,30 +1066,30 @@ pub unsafe fn do_not_escape_str(chars: *const u8, length: usize, no_gc: PerThrea
 
 pub const DO_NOT_ESCAPE_STRIDE: usize = size_of::<u32>();
 
-pub unsafe fn is_fast_key(key: Tagged<String>, no_gc: *const PerThreadAssertScopeEmpty<false>) -> bool {
+pub unsafe fn is_fast_key(key: Tagged<String>, no_gc: *const DisallowGarbageCollection) -> bool {
     let mut length = String::length(key.arrow());
     let extra_length: i32 = 4; // optional comma + 2x double quote + colon
     if length.wrapping_add(extra_length as u32) > String::MAX_LENGTH {
         return false;
     }
-    String::dispatch_to_specific_type::<OverloadIsFastKeyClosure, bool>(
+    String::dispatch_to_specific_type::<Overload255<IsFastKeyClosure, IsFastKeyClosure_3>, bool>(
         key.arrow(),
-        &mut OverloadIsFastKeyClosure::new(
-            IsFastKeyClosure_2 { no_gc, length: &raw mut length },
+        &mut Overload255::<IsFastKeyClosure, IsFastKeyClosure_3>::new_is_fast_key_closure(
+            IsFastKeyClosure { no_gc, length: &raw mut length },
             IsFastKeyClosure_3 { length: &raw mut length, no_gc },
-            IsFastKeyClosure { _empty: 0 },
+            IsFastKeyClosure_2 { _empty: 0 },
         ),
     )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsFastKeyClosure_2 {
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+pub struct IsFastKeyClosure {
+    pub no_gc: *const DisallowGarbageCollection,
     pub length: *mut u32,
 }
 
-impl IsFastKeyClosure_2 {
+impl IsFastKeyClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<SeqOneByteString>) -> bool {
         let chars = SeqOneByteString::get_chars(str_.arrow(), *(*this).no_gc) as *const u8;
@@ -1114,7 +1101,7 @@ impl IsFastKeyClosure_2 {
 #[derive(Clone, Copy)]
 pub struct IsFastKeyClosure_3 {
     pub length: *mut u32,
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *const DisallowGarbageCollection,
 }
 
 impl IsFastKeyClosure_3 {
@@ -1127,11 +1114,11 @@ impl IsFastKeyClosure_3 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsFastKeyClosure {
+pub struct IsFastKeyClosure_2 {
     pub _empty: u8,
 }
 
-impl IsFastKeyClosure {
+impl IsFastKeyClosure_2 {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<String>) -> bool { false }
 }
@@ -1178,7 +1165,7 @@ impl JsonStringifier {
         (*this).stack_nesting_level = 0;
         (*this).overflowed = false;
         (*this).need_stack = false;
-        (*this).stack = VectorObjectHandlePairAllocator::new();
+        (*this).stack = VectorObjectPair::new();
         SimplePropertyKeyCache::construct(&raw mut (*this).key_cache, isolate);
         (*this).one_byte_ptr = &raw mut (*this).one_byte_array as *mut u8;
         (*this).part_ptr = (*this).one_byte_ptr as *mut rt::c_void;
@@ -1186,8 +1173,8 @@ impl JsonStringifier {
 
     pub unsafe fn stringify(
         this: *mut Self,
-        object: Handle<UnionHeapNumberBigInt>,
-        replacer: Handle<UnionHeapNumberBigInt>,
+        object: Handle<JSAny>,
+        replacer: Handle<JSAny>,
         gap: Handle<Object>,
     ) -> MaybeDirectHandle<Object> {
         if !Self::initialize_replacer(this, replacer) {
@@ -1241,7 +1228,7 @@ impl JsonStringifier {
         MaybeDirectHandle::new()
     }
 
-    pub unsafe fn initialize_replacer(this: *mut Self, replacer: Handle<UnionHeapNumberBigInt>) -> bool {
+    pub unsafe fn initialize_replacer(this: *mut Self, replacer: Handle<JSAny>) -> bool {
         let is_array = Object::is_array(DirectHandle::<Object>::from_handle_js_any(replacer));
         if is_array.is_nothing() {
             return false;
@@ -1252,12 +1239,9 @@ impl JsonStringifier {
             let mut length_obj = DirectHandle::<Object>::new();
             if !Object::get_length_from_array_like(
                 (*this).isolate,
-                DirectHandle::<JSReceiver>::from_handle(cast::<
-                    Handle<UnionHeapNumberBigInt>,
-                    Handle<JSReceiver>,
-                    JSReceiver,
-                    UnionHeapNumberBigInt,
-                >(replacer)),
+                DirectHandle::<JSReceiver>::from_handle(cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(
+                    replacer,
+                )),
             )
             .to(&raw mut length_obj)
             {
@@ -1272,12 +1256,8 @@ impl JsonStringifier {
                 'next: {
                     let mut element = Handle::<Object>::new();
                     let mut key = Handle::<String>::new();
-                    if !Object::get_element(
-                        (*this).isolate,
-                        DirectHandle::<UnionHeapNumberBigInt>::from_handle(replacer),
-                        i,
-                    )
-                    .to(&raw mut element)
+                    if !Object::get_element((*this).isolate, DirectHandle::<JSAny>::from_handle(replacer), i)
+                        .to(&raw mut element)
                     {
                         return false;
                     }
@@ -1322,9 +1302,8 @@ impl JsonStringifier {
                 OrderedHashSet::convert_to_keys_array((*this).isolate, set, GetKeysConversion::KeepNumbers);
             (*this).property_list =
                 HandleScope::close_and_escape::<FixedArray>(&raw mut handle_scope, (*this).property_list);
-        } else if is_callable(replacer.deref_3().base) {
-            (*this).replacer_function =
-                cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(replacer);
+        } else if is_callable(replacer.deref_2().base) {
+            (*this).replacer_function = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(replacer);
         }
         true
     }
@@ -1379,9 +1358,9 @@ impl JsonStringifier {
 
     pub unsafe fn apply_to_json_function(
         this: *mut Self,
-        mut object: Handle<UnionHeapNumberBigInt>,
+        mut object: Handle<JSAny>,
         mut key: DirectHandle<Object>,
-    ) -> MaybeHandle<UnionHeapNumberBigInt> {
+    ) -> MaybeHandle<JSAny> {
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
         // Retrieve toJSON function. The LookupIterator automatically handles
         // the ToObject() equivalent ("GetRoot") if {object} is a BigInt.
@@ -1389,7 +1368,7 @@ impl JsonStringifier {
         rt::local!(
             it = LookupIterator::construct(
                 (*this).isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle(object),
+                DirectHandle::<JSAny>::from_handle(object),
                 DirectHandle::<Name>::from_handle_internalized_string(
                     FactoryBase::<Factory>::to_json_string::<Isolate>(Self::factory(this) as *mut FactoryBase<Factory>)
                 ),
@@ -1400,7 +1379,7 @@ impl JsonStringifier {
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
         if !is_callable(fun.deref_object()) {
-            return MaybeHandle::from_handle::<UnionHeapNumberBigInt>(object);
+            return MaybeHandle::from_handle::<JSAny>(object);
         }
         // Call toJSON function.
         if is_smi_object(key.deref_object()) {
@@ -1411,30 +1390,25 @@ impl JsonStringifier {
             ));
         }
         let mut args: [DirectHandle<Object>; 1] = [key];
-        if !cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-            Execution::call(
-                (*this).isolate,
-                fun,
-                DirectHandle::<Object>::from_handle_js_any(object),
-                vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
-            ),
-        )
+        if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Execution::call(
+            (*this).isolate,
+            fun,
+            DirectHandle::<Object>::from_handle_js_any(object),
+            vector_of_array_ref::<DirectHandle<Object>, 1>(&raw mut args).to_object_direct_handle_vector(),
+        ))
         .to(&raw mut object)
         {
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeHandle::from_handle::<UnionHeapNumberBigInt>(HandleScope::close_and_escape_js_any_handle(
-            &raw mut scope,
-            object,
-        ))
+        MaybeHandle::from_handle::<JSAny>(HandleScope::close_and_escape_js_any_handle(&raw mut scope, object))
     }
 
     pub unsafe fn apply_replacer_function(
         this: *mut Self,
-        mut value: Handle<UnionHeapNumberBigInt>,
+        mut value: Handle<JSAny>,
         mut key: DirectHandle<Object>,
         initial_holder: DirectHandle<Object>,
-    ) -> MaybeHandle<UnionHeapNumberBigInt> {
+    ) -> MaybeHandle<JSAny> {
         rt::scoped!(HandleScope, scope = HandleScope::new((*this).isolate));
         if is_smi_object(key.deref_object()) {
             key = DirectHandle::<Object>::from_handle_string(FactoryBase::<Factory>::smi_to_string(
@@ -1445,22 +1419,17 @@ impl JsonStringifier {
         }
         let mut args: [DirectHandle<Object>; 2] = [key, DirectHandle::<Object>::from_handle_js_any(value)];
         let holder = Self::current_holder(this, DirectHandle::<Object>::from_handle_js_any(value), initial_holder);
-        if !cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-            Execution::call(
-                (*this).isolate,
-                DirectHandle::<Object>::from_handle_js_receiver((*this).replacer_function),
-                DirectHandle::<Object>::from_direct_handle_js_receiver(holder),
-                vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector(),
-            ),
-        )
+        if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Execution::call(
+            (*this).isolate,
+            DirectHandle::<Object>::from_handle_js_receiver((*this).replacer_function),
+            DirectHandle::<Object>::from_direct_handle_js_receiver(holder),
+            vector_of_array_ref::<DirectHandle<Object>, 2>(&raw mut args).to_object_direct_handle_vector(),
+        ))
         .to(&raw mut value)
         {
             return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        MaybeHandle::from_handle::<UnionHeapNumberBigInt>(HandleScope::close_and_escape_js_any_handle(
-            &raw mut scope,
-            value,
-        ))
+        MaybeHandle::from_handle::<JSAny>(HandleScope::close_and_escape_js_any_handle(&raw mut scope, value))
     }
 
     pub unsafe fn current_holder(
@@ -1468,7 +1437,7 @@ impl JsonStringifier {
         value: DirectHandle<Object>,
         initial_holder: DirectHandle<Object>,
     ) -> DirectHandle<JSReceiver> {
-        if VectorObjectHandlePairAllocator::empty(&raw const (*this).stack) {
+        if VectorObjectPair::empty(&raw const (*this).stack) {
             let holder = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
                 Self::factory(this),
                 DirectHandle::<JSFunction>::from_handle(Isolate::object_function((*this).isolate)),
@@ -1488,7 +1457,7 @@ impl JsonStringifier {
         } else {
             DirectHandle::<JSReceiver>::with_object(
                 cast::<TaggedObject, Tagged<JSReceiver>, JSReceiver, Object>(
-                    (*VectorObjectHandlePairAllocator::back(&raw mut (*this).stack)).second.deref_object(),
+                    (*VectorObjectPair::back_mut(&raw mut (*this).stack)).second.deref_object(),
                 ),
                 (*this).isolate,
             )
@@ -1510,14 +1479,9 @@ impl JsonStringifier {
             return JsonStringifierResult::EXCEPTION;
         }
         let raw_obj = object.deref_object();
-        let size = VectorObjectHandlePairAllocator::size(&raw const (*this).stack);
+        let size = VectorObjectPair::size(&raw const (*this).stack);
         for i in 0..size {
-            if (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, i))
-                .second
-                .deref_object()
-                .base
-                .eq(raw_obj.base)
-            {
+            if (*VectorObjectPair::index_mut(&raw mut (*this).stack, i)).second.deref_object().base.eq(raw_obj.base) {
                 let circle_description =
                     Self::construct_circular_structure_error_message(this, DirectHandle::<Object>::from_handle(key), i);
                 let error = DirectHandle::<Object>::from_handle_js_object(Factory::new_type_error_with_args_string(
@@ -1529,12 +1493,11 @@ impl JsonStringifier {
                 return JsonStringifierResult::EXCEPTION;
             }
         }
-        VectorObjectHandlePairAllocator::emplace_back::<
-            Handle<Object>,
-            Handle<Object>,
-            *mut Handle<Object>,
-            *mut Handle<Object>,
-        >(&raw mut (*this).stack, key, object);
+        VectorObjectPair::emplace_back::<Handle<Object>, Handle<Object>, *mut Handle<Object>, *mut Handle<Object>>(
+            &raw mut (*this).stack,
+            key,
+            object,
+        );
         JsonStringifierResult::SUCCESS
     }
 
@@ -1543,7 +1506,7 @@ impl JsonStringifier {
             (*this).stack_nesting_level = (*this).stack_nesting_level.wrapping_sub(1);
             return;
         }
-        VectorObjectHandlePairAllocator::pop_back(&raw mut (*this).stack);
+        VectorObjectPair::pop_back(&raw mut (*this).stack);
     }
 }
 
@@ -1645,14 +1608,14 @@ impl CircularStructureMessageBuilder {
         const { assert!(Smi::MAX_VALUE <= i32::MAX) };
         const { assert!(Smi::MIN_VALUE as isize >= -2147483648) };
         // sizeof(string) includes \0.
-        rt::local!(chars, [i8; (size_of::<[i8; 12]>() - 1) as u32 as usize]);
+        rt::local!(chars, [i8; 11]);
         let buffer = Vector::<i8>::with_data(chars as *mut i8, BUFFER_SIZE as usize);
         IncrementalStringBuilder::append_string(&raw mut (*this).builder, int_to_string_view(smi.value(), buffer));
     }
 }
 
 /// sizeof(string) includes \0.
-pub const BUFFER_SIZE: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+pub const BUFFER_SIZE: u32 = (c"-2147483648".to_bytes_with_nul().len() - 1) as u32;
 
 pub static START_PREFIX: rt::Const<*const i8> = rt::Const::new(c"\n    --> ".as_ptr());
 
@@ -1671,14 +1634,12 @@ impl JsonStringifier {
         rt::local!(builder = CircularStructureMessageBuilder::construct((*this).isolate));
         // We track the index to be printed next for better readability.
         let mut index = start_index;
-        let stack_size = VectorObjectHandlePairAllocator::size(&raw const (*this).stack);
+        let stack_size = VectorObjectPair::size(&raw const (*this).stack);
         let v = index;
         index = v.wrapping_add(1);
         CircularStructureMessageBuilder::append_start_line(
             builder,
-            DirectHandle::<Object>::from_handle(
-                (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, v)).second,
-            ),
+            DirectHandle::<Object>::from_handle((*VectorObjectPair::index_mut(&raw mut (*this).stack, v)).second),
         );
         // Append a maximum of CIRCULAR_ERROR_MESSAGE_PREFIX_COUNT normal lines.
         let prefix_end = stack_size.min(index.wrapping_add(Self::CIRCULAR_ERROR_MESSAGE_PREFIX_COUNT as usize));
@@ -1686,10 +1647,10 @@ impl JsonStringifier {
             CircularStructureMessageBuilder::append_normal_line(
                 builder,
                 DirectHandle::<Object>::from_handle(
-                    (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, index)).first,
+                    (*VectorObjectPair::index_mut(&raw mut (*this).stack, index)).first,
                 ),
                 DirectHandle::<Object>::from_handle(
-                    (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, index)).second,
+                    (*VectorObjectPair::index_mut(&raw mut (*this).stack, index)).second,
                 ),
             );
             index = index.wrapping_add(1);
@@ -1706,10 +1667,10 @@ impl JsonStringifier {
             CircularStructureMessageBuilder::append_normal_line(
                 builder,
                 DirectHandle::<Object>::from_handle(
-                    (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, index)).first,
+                    (*VectorObjectPair::index_mut(&raw mut (*this).stack, index)).first,
                 ),
                 DirectHandle::<Object>::from_handle(
-                    (*VectorObjectHandlePairAllocator::index(&raw mut (*this).stack, index)).second,
+                    (*VectorObjectPair::index_mut(&raw mut (*this).stack, index)).second,
                 ),
             );
             index = index.wrapping_add(1);
@@ -1738,7 +1699,7 @@ pub unsafe fn may_have_interesting_properties(isolate: *mut Isolate, object: Tag
         while !PrototypeIterator::is_at_end(iter) {
             if Map::may_have_interesting_properties(
                 HeapObject::map(
-                    PrototypeIterator::get_current::<TaggedJSPrototype, Union<JSReceiver, Null>>(iter).base.arrow(),
+                    PrototypeIterator::get_current::<TaggedUnion<JSPrototype>, JSPrototype>(iter).base.arrow(),
                 )
                 .arrow(),
             ) {
@@ -1753,7 +1714,7 @@ pub unsafe fn may_have_interesting_properties(isolate: *mut Isolate, object: Tag
 impl JsonStringifier {
     pub unsafe fn serialize__no_deferred_string_key(
         this: *mut Self,
-        mut object: Handle<UnionHeapNumberBigInt>,
+        mut object: Handle<JSAny>,
         comma: bool,
         key: Handle<Object>,
     ) -> JsonStringifierResult {
@@ -1766,29 +1727,19 @@ impl JsonStringifier {
         {
             return JsonStringifierResult::EXCEPTION;
         }
-        let initial_value = DirectHandle::<UnionHeapNumberBigInt>::from_handle(object);
-        if !is_smi_object(object.deref_3().base) {
+        let initial_value = DirectHandle::<JSAny>::from_handle(object);
+        if !is_smi_object(object.deref_2().base) {
             let instance_type = Map::instance_type(
                 HeapObject::map(
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        TaggedHeapObject,
-                        HeapObject,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3())
-                    .arrow(),
+                    cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object.deref_2())
+                        .arrow(),
                 )
                 .arrow(),
             );
             if (is_js_receiver(instance_type)
                 && may_have_interesting_properties(
                     (*this).isolate,
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        Tagged<JSReceiver>,
-                        JSReceiver,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3()),
+                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSReceiver>, JSReceiver, JSAny>(object.deref_2()),
                 ))
                 || is_bigint(instance_type)
             {
@@ -1817,35 +1768,24 @@ impl JsonStringifier {
                 return JsonStringifierResult::EXCEPTION;
             }
         }
-        if is_smi_object(object.deref_3().base) {
+        if is_smi_object(object.deref_2().base) {
             return Self::serialize_smi(
                 this,
-                cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, TaggedSmi, Smi, UnionHeapNumberBigInt>(
-                    object.deref_3(),
-                ),
+                cast::<TaggedUnion<JSAny, TaggedObject>, TaggedSmi, Smi, JSAny>(object.deref_2()),
             );
         }
         let instance_type = Map::instance_type(
             HeapObject::map(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    TaggedHeapObject,
-                    HeapObject,
-                    UnionHeapNumberBigInt,
-                >(object.deref_3())
-                .arrow(),
+                cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object.deref_2()).arrow(),
             )
             .arrow(),
         );
         match instance_type {
             instance_types::HEAP_NUMBER_TYPE => Self::serialize_heap_number(
                 this,
-                DirectHandle::<HeapNumber>::from_handle(cast::<
-                    Handle<UnionHeapNumberBigInt>,
-                    Handle<HeapNumber>,
-                    HeapNumber,
-                    UnionHeapNumberBigInt,
-                >(object)),
+                DirectHandle::<HeapNumber>::from_handle(cast::<Handle<JSAny>, Handle<HeapNumber>, HeapNumber, JSAny>(
+                    object,
+                )),
             ),
             instance_types::BIGINT_TYPE => {
                 Isolate::throw(
@@ -1861,36 +1801,26 @@ impl JsonStringifier {
                 );
                 JsonStringifierResult::EXCEPTION
             }
-            instance_types::ODDBALL_TYPE => {
-                match Oddball::kind(
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        Tagged<Oddball>,
-                        Oddball,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3())
-                    .arrow(),
-                ) {
-                    Oddball::FALSE => {
-                        Self::append_c_string_literal::<6>(this, rt::literal(b"false\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    Oddball::TRUE => {
-                        Self::append_c_string_literal::<5>(this, rt::literal(b"true\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    Oddball::NULL => {
-                        Self::append_c_string_literal::<5>(this, rt::literal(b"null\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    _ => JsonStringifierResult::UNCHANGED,
+            instance_types::ODDBALL_TYPE => match Oddball::kind(
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<Oddball>, Oddball, JSAny>(object.deref_2()).arrow(),
+            ) {
+                Oddball::FALSE => {
+                    Self::append_c_string_literal::<6>(this, rt::literal(b"false\0"));
+                    JsonStringifierResult::SUCCESS
                 }
+                Oddball::TRUE => {
+                    Self::append_c_string_literal::<5>(this, rt::literal(b"true\0"));
+                    JsonStringifierResult::SUCCESS
+                }
+                Oddball::NULL => {
+                    Self::append_c_string_literal::<5>(this, rt::literal(b"null\0"));
+                    JsonStringifierResult::SUCCESS
+                }
+                _ => JsonStringifierResult::UNCHANGED,
+            },
+            instance_types::JS_ARRAY_TYPE => {
+                Self::serialize_js_array(this, cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(object), key)
             }
-            instance_types::JS_ARRAY_TYPE => Self::serialize_js_array(
-                this,
-                cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArray>, JSArray, UnionHeapNumberBigInt>(object),
-                key,
-            ),
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
                 if !(*this).need_stack {
                     (*this).need_stack = true;
@@ -1898,23 +1828,16 @@ impl JsonStringifier {
                 }
                 Self::serialize_js_primitive_wrapper(
                     this,
-                    cast::<
-                        Handle<UnionHeapNumberBigInt>,
-                        Handle<JSPrimitiveWrapper>,
-                        JSPrimitiveWrapper,
-                        UnionHeapNumberBigInt,
-                    >(object),
+                    cast::<Handle<JSAny>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSAny>(object),
                     key,
                 )
             }
             instance_types::SYMBOL_TYPE => JsonStringifierResult::UNCHANGED,
             instance_types::JS_RAW_JSON_TYPE => {
-                let raw_json_obj = DirectHandle::<JSRawJson>::from_handle(cast::<
-                    Handle<UnionHeapNumberBigInt>,
-                    Handle<JSRawJson>,
-                    JSRawJson,
-                    UnionHeapNumberBigInt,
-                >(object));
+                let raw_json_obj =
+                    DirectHandle::<JSRawJson>::from_handle(cast::<Handle<JSAny>, Handle<JSRawJson>, JSRawJson, JSAny>(
+                        object,
+                    ));
                 let raw_json: Handle<String> =
                     if JSRawJson::has_initial_layout(raw_json_obj.arrow().arrow().arrow(), (*this).isolate) {
                         // Fast path: the object returned by JSON.rawJSON has its initial map
@@ -1954,22 +1877,19 @@ impl JsonStringifier {
             | instance_types::WASM_ARRAY_TYPE => JsonStringifierResult::UNCHANGED,
             _ => {
                 if instance_type::is_string(instance_type) {
-                    Self::serialize_string::<false>(
-                        this,
-                        cast::<Handle<UnionHeapNumberBigInt>, Handle<String>, String, UnionHeapNumberBigInt>(object),
-                    );
+                    Self::serialize_string::<false>(this, cast::<Handle<JSAny>, Handle<String>, String, JSAny>(object));
                     JsonStringifierResult::SUCCESS
                 } else {
                     // Make sure that we have a JSReceiver before we cast it to one.
                     // If we ever leak an internal object that is not a JSReceiver it could
                     // end up here and lead to a type confusion.
-                    check!(heap_object::is_js_receiver(object.deref_3().base), c"IsJSReceiver(*object)");
+                    check!(heap_object::is_js_receiver(object.deref_2().base), c"IsJSReceiver(*object)");
                     if is_callable_heap_object(cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+                        TaggedUnion<JSAny, TaggedObject>,
                         TaggedHeapObject,
                         HeapObject,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3()))
+                        JSAny,
+                    >(object.deref_2()))
                     {
                         return JsonStringifierResult::UNCHANGED;
                     }
@@ -1977,18 +1897,14 @@ impl JsonStringifier {
                     if is_js_proxy(instance_type) {
                         return Self::serialize_js_proxy(
                             this,
-                            cast::<Handle<UnionHeapNumberBigInt>, Handle<JSProxy>, JSProxy, UnionHeapNumberBigInt>(
-                                object,
-                            ),
+                            cast::<Handle<JSAny>, Handle<JSProxy>, JSProxy, JSAny>(object),
                             key,
                         );
                     }
                     // WASM_{STRUCT,ARRAY}_TYPE are handled in `case:` blocks above.
                     Self::serialize_js_object(
                         this,
-                        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                            object,
-                        ),
+                        cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(object),
                         key,
                     )
                 }
@@ -1998,7 +1914,7 @@ impl JsonStringifier {
 
     pub unsafe fn serialize__deferred_string_key(
         this: *mut Self,
-        mut object: Handle<UnionHeapNumberBigInt>,
+        mut object: Handle<JSAny>,
         comma: bool,
         key: Handle<Object>,
     ) -> JsonStringifierResult {
@@ -2011,29 +1927,19 @@ impl JsonStringifier {
         {
             return JsonStringifierResult::EXCEPTION;
         }
-        let initial_value = DirectHandle::<UnionHeapNumberBigInt>::from_handle(object);
-        if !is_smi_object(object.deref_3().base) {
+        let initial_value = DirectHandle::<JSAny>::from_handle(object);
+        if !is_smi_object(object.deref_2().base) {
             let instance_type = Map::instance_type(
                 HeapObject::map(
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        TaggedHeapObject,
-                        HeapObject,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3())
-                    .arrow(),
+                    cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object.deref_2())
+                        .arrow(),
                 )
                 .arrow(),
             );
             if (is_js_receiver(instance_type)
                 && may_have_interesting_properties(
                     (*this).isolate,
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        Tagged<JSReceiver>,
-                        JSReceiver,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3()),
+                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSReceiver>, JSReceiver, JSAny>(object.deref_2()),
                 ))
                 || is_bigint(instance_type)
             {
@@ -2062,24 +1968,16 @@ impl JsonStringifier {
                 return JsonStringifierResult::EXCEPTION;
             }
         }
-        if is_smi_object(object.deref_3().base) {
+        if is_smi_object(object.deref_2().base) {
             Self::serialize_deferred_key(this, comma, key);
             return Self::serialize_smi(
                 this,
-                cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, TaggedSmi, Smi, UnionHeapNumberBigInt>(
-                    object.deref_3(),
-                ),
+                cast::<TaggedUnion<JSAny, TaggedObject>, TaggedSmi, Smi, JSAny>(object.deref_2()),
             );
         }
         let instance_type = Map::instance_type(
             HeapObject::map(
-                cast::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                    TaggedHeapObject,
-                    HeapObject,
-                    UnionHeapNumberBigInt,
-                >(object.deref_3())
-                .arrow(),
+                cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object.deref_2()).arrow(),
             )
             .arrow(),
         );
@@ -2088,12 +1986,9 @@ impl JsonStringifier {
                 Self::serialize_deferred_key(this, comma, key);
                 Self::serialize_heap_number(
                     this,
-                    DirectHandle::<HeapNumber>::from_handle(cast::<
-                        Handle<UnionHeapNumberBigInt>,
-                        Handle<HeapNumber>,
-                        HeapNumber,
-                        UnionHeapNumberBigInt,
-                    >(object)),
+                    DirectHandle::<HeapNumber>::from_handle(
+                        cast::<Handle<JSAny>, Handle<HeapNumber>, HeapNumber, JSAny>(object),
+                    ),
                 )
             }
             instance_types::BIGINT_TYPE => {
@@ -2110,41 +2005,29 @@ impl JsonStringifier {
                 );
                 JsonStringifierResult::EXCEPTION
             }
-            instance_types::ODDBALL_TYPE => {
-                match Oddball::kind(
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        Tagged<Oddball>,
-                        Oddball,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3())
-                    .arrow(),
-                ) {
-                    Oddball::FALSE => {
-                        Self::serialize_deferred_key(this, comma, key);
-                        Self::append_c_string_literal::<6>(this, rt::literal(b"false\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    Oddball::TRUE => {
-                        Self::serialize_deferred_key(this, comma, key);
-                        Self::append_c_string_literal::<5>(this, rt::literal(b"true\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    Oddball::NULL => {
-                        Self::serialize_deferred_key(this, comma, key);
-                        Self::append_c_string_literal::<5>(this, rt::literal(b"null\0"));
-                        JsonStringifierResult::SUCCESS
-                    }
-                    _ => JsonStringifierResult::UNCHANGED,
+            instance_types::ODDBALL_TYPE => match Oddball::kind(
+                cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<Oddball>, Oddball, JSAny>(object.deref_2()).arrow(),
+            ) {
+                Oddball::FALSE => {
+                    Self::serialize_deferred_key(this, comma, key);
+                    Self::append_c_string_literal::<6>(this, rt::literal(b"false\0"));
+                    JsonStringifierResult::SUCCESS
                 }
-            }
+                Oddball::TRUE => {
+                    Self::serialize_deferred_key(this, comma, key);
+                    Self::append_c_string_literal::<5>(this, rt::literal(b"true\0"));
+                    JsonStringifierResult::SUCCESS
+                }
+                Oddball::NULL => {
+                    Self::serialize_deferred_key(this, comma, key);
+                    Self::append_c_string_literal::<5>(this, rt::literal(b"null\0"));
+                    JsonStringifierResult::SUCCESS
+                }
+                _ => JsonStringifierResult::UNCHANGED,
+            },
             instance_types::JS_ARRAY_TYPE => {
                 Self::serialize_deferred_key(this, comma, key);
-                Self::serialize_js_array(
-                    this,
-                    cast::<Handle<UnionHeapNumberBigInt>, Handle<JSArray>, JSArray, UnionHeapNumberBigInt>(object),
-                    key,
-                )
+                Self::serialize_js_array(this, cast::<Handle<JSAny>, Handle<JSArray>, JSArray, JSAny>(object), key)
             }
             instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
                 if !(*this).need_stack {
@@ -2154,24 +2037,17 @@ impl JsonStringifier {
                 Self::serialize_deferred_key(this, comma, key);
                 Self::serialize_js_primitive_wrapper(
                     this,
-                    cast::<
-                        Handle<UnionHeapNumberBigInt>,
-                        Handle<JSPrimitiveWrapper>,
-                        JSPrimitiveWrapper,
-                        UnionHeapNumberBigInt,
-                    >(object),
+                    cast::<Handle<JSAny>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, JSAny>(object),
                     key,
                 )
             }
             instance_types::SYMBOL_TYPE => JsonStringifierResult::UNCHANGED,
             instance_types::JS_RAW_JSON_TYPE => {
                 Self::serialize_deferred_key(this, comma, key);
-                let raw_json_obj = DirectHandle::<JSRawJson>::from_handle(cast::<
-                    Handle<UnionHeapNumberBigInt>,
-                    Handle<JSRawJson>,
-                    JSRawJson,
-                    UnionHeapNumberBigInt,
-                >(object));
+                let raw_json_obj =
+                    DirectHandle::<JSRawJson>::from_handle(cast::<Handle<JSAny>, Handle<JSRawJson>, JSRawJson, JSAny>(
+                        object,
+                    ));
                 let raw_json: Handle<String> =
                     if JSRawJson::has_initial_layout(raw_json_obj.arrow().arrow().arrow(), (*this).isolate) {
                         // Fast path: the object returned by JSON.rawJSON has its initial map
@@ -2212,22 +2088,19 @@ impl JsonStringifier {
             _ => {
                 if instance_type::is_string(instance_type) {
                     Self::serialize_deferred_key(this, comma, key);
-                    Self::serialize_string::<false>(
-                        this,
-                        cast::<Handle<UnionHeapNumberBigInt>, Handle<String>, String, UnionHeapNumberBigInt>(object),
-                    );
+                    Self::serialize_string::<false>(this, cast::<Handle<JSAny>, Handle<String>, String, JSAny>(object));
                     JsonStringifierResult::SUCCESS
                 } else {
                     // Make sure that we have a JSReceiver before we cast it to one.
                     // If we ever leak an internal object that is not a JSReceiver it could
                     // end up here and lead to a type confusion.
-                    check!(heap_object::is_js_receiver(object.deref_3().base), c"IsJSReceiver(*object)");
+                    check!(heap_object::is_js_receiver(object.deref_2().base), c"IsJSReceiver(*object)");
                     if is_callable_heap_object(cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+                        TaggedUnion<JSAny, TaggedObject>,
                         TaggedHeapObject,
                         HeapObject,
-                        UnionHeapNumberBigInt,
-                    >(object.deref_3()))
+                        JSAny,
+                    >(object.deref_2()))
                     {
                         return JsonStringifierResult::UNCHANGED;
                     }
@@ -2236,18 +2109,14 @@ impl JsonStringifier {
                     if is_js_proxy(instance_type) {
                         return Self::serialize_js_proxy(
                             this,
-                            cast::<Handle<UnionHeapNumberBigInt>, Handle<JSProxy>, JSProxy, UnionHeapNumberBigInt>(
-                                object,
-                            ),
+                            cast::<Handle<JSAny>, Handle<JSProxy>, JSProxy, JSAny>(object),
                             key,
                         );
                     }
                     // WASM_{STRUCT,ARRAY}_TYPE are handled in `case:` blocks above.
                     Self::serialize_js_object(
                         this,
-                        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(
-                            object,
-                        ),
+                        cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(object),
                         key,
                     )
                 }
@@ -2311,7 +2180,7 @@ impl JsonStringifier {
         const { assert!(Smi::MAX_VALUE <= i32::MAX) };
         const { assert!(Smi::MIN_VALUE as isize >= -2147483648) };
         // sizeof(string) includes \0.
-        rt::local!(chars, [i8; (size_of::<[i8; 12]>() - 1) as u32 as usize]);
+        rt::local!(chars, [i8; 11]);
         let buffer = Vector::<i8>::with_data(chars as *mut i8, SERIALIZE_SMI_BUFFER_SIZE as usize);
         Self::append_string(this, int_to_string_view(object.value(), buffer));
         JsonStringifierResult::SUCCESS
@@ -2319,7 +2188,7 @@ impl JsonStringifier {
 }
 
 /// sizeof(string) includes \0.
-pub const SERIALIZE_SMI_BUFFER_SIZE: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+pub const SERIALIZE_SMI_BUFFER_SIZE: u32 = (c"-2147483648".to_bytes_with_nul().len() - 1) as u32;
 
 impl JsonStringifier {
     pub unsafe fn serialize_double(this: *mut Self, number: f64) -> JsonStringifierResult {
@@ -2432,7 +2301,29 @@ impl JsonStringifier {
         Self::stack_pop(this);
         JsonStringifierResult::SUCCESS
     }
+}
 
+pub trait SerializeFixedArrayElementWithArray<T, const KIND: u8>: Sized {
+    unsafe fn serialize_fixed_array_element(
+        this: *mut JsonStringifier,
+        elements: Tagged<T>,
+        i: u32,
+        array: Tagged<JSArray>,
+        bailout_on_hole: bool,
+    ) -> JsonStringifierResult;
+}
+
+pub trait SerializeFixedArrayElementWithArray_2<T, const KIND: u8>: Sized {
+    unsafe fn serialize_fixed_array_element(
+        this: *mut JsonStringifier,
+        elements: Tagged<T>,
+        i: u32,
+        array: Tagged<JSArray>,
+        bailout_on_hole: bool,
+    ) -> JsonStringifierResult;
+}
+
+impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn serialize_fixed_array_with_possible_transitions_holey_elements(
         this: *mut Self,
@@ -2480,13 +2371,8 @@ impl JsonStringifier {
                 let result = Self::serialize_element(
                     this,
                     (*this).isolate,
-                    handle::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt>(
-                        cast::<
-                            TaggedObject,
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            UnionHeapNumberBigInt,
-                            Object,
-                        >(current_element),
+                    handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                        cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(current_element),
                         (*this).isolate,
                     ),
                     i as i32,
@@ -2549,13 +2435,8 @@ impl JsonStringifier {
                 let result = Self::serialize_element(
                     this,
                     (*this).isolate,
-                    handle::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt>(
-                        cast::<
-                            TaggedObject,
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            UnionHeapNumberBigInt,
-                            Object,
-                        >(current_element),
+                    handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
+                        cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(current_element),
                         (*this).isolate,
                     ),
                     i as i32,
@@ -2569,19 +2450,7 @@ impl JsonStringifier {
         }
         JsonStringifierResult::SUCCESS
     }
-}
 
-pub trait SerializeFixedArrayElement_2<T, const KIND: u8>: Sized {
-    unsafe fn serialize_fixed_array_element(
-        this: *mut JsonStringifier,
-        elements: Tagged<T>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult;
-}
-
-impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn serialize_fixed_array_element_holey_double_elements(
         this: *mut Self,
@@ -2629,19 +2498,7 @@ impl JsonStringifier {
         );
         JsonStringifierResult::SUCCESS
     }
-}
 
-pub trait SerializeFixedArrayElement_3<T, const KIND: u8>: Sized {
-    unsafe fn serialize_fixed_array_element(
-        this: *mut JsonStringifier,
-        elements: Tagged<T>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult;
-}
-
-impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn serialize_fixed_array_element_packed_double_elements(
         this: *mut Self,
@@ -2675,59 +2532,10 @@ impl JsonStringifier {
     }
 }
 
-impl SerializeFixedArrayElement_2<FixedDoubleArray, { ElementsKind::HOLEY_DOUBLE_ELEMENTS as u8 }> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedDoubleArray>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult {
-        JsonStringifier::serialize_fixed_array_element_holey_double_elements(this, elements, i, array, bailout_on_hole)
-    }
-}
-
-impl SerializeFixedArrayElement_2<FixedArray, { ElementsKind::HOLEY_SMI_ELEMENTS as u8 }> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult {
-        JsonStringifier::serialize_fixed_array_element_holey_smi_elements(this, elements, i, array, bailout_on_hole)
-    }
-}
-
-impl SerializeFixedArrayElement_3<FixedDoubleArray, { ElementsKind::PACKED_DOUBLE_ELEMENTS as u8 }>
-    for JsonStringifier
-{
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedDoubleArray>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult {
-        JsonStringifier::serialize_fixed_array_element_packed_double_elements(this, elements, i, array, bailout_on_hole)
-    }
-}
-
-impl SerializeFixedArrayElement_3<FixedArray, { ElementsKind::PACKED_SMI_ELEMENTS as u8 }> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        array: Tagged<JSArray>,
-        bailout_on_hole: bool,
-    ) -> JsonStringifierResult {
-        JsonStringifier::serialize_fixed_array_element_packed_smi_elements(this, elements, i, array, bailout_on_hole)
-    }
-}
+rt::forward!(JsonStringifier as SerializeFixedArrayElementWithArray<FixedDoubleArray, { ElementsKind::HOLEY_DOUBLE_ELEMENTS as u8 }>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedDoubleArray>, i: u32, array: Tagged<JSArray>, bailout_on_hole: bool) -> JsonStringifierResult = Self::serialize_fixed_array_element_holey_double_elements);
+rt::forward!(JsonStringifier as SerializeFixedArrayElementWithArray<FixedArray, { ElementsKind::HOLEY_SMI_ELEMENTS as u8 }>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, array: Tagged<JSArray>, bailout_on_hole: bool) -> JsonStringifierResult = Self::serialize_fixed_array_element_holey_smi_elements);
+rt::forward!(JsonStringifier as SerializeFixedArrayElementWithArray_2<FixedDoubleArray, { ElementsKind::PACKED_DOUBLE_ELEMENTS as u8 }>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedDoubleArray>, i: u32, array: Tagged<JSArray>, bailout_on_hole: bool) -> JsonStringifierResult = Self::serialize_fixed_array_element_packed_double_elements);
+rt::forward!(JsonStringifier as SerializeFixedArrayElementWithArray_2<FixedArray, { ElementsKind::PACKED_SMI_ELEMENTS as u8 }>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, array: Tagged<JSArray>, bailout_on_hole: bool) -> JsonStringifierResult = Self::serialize_fixed_array_element_packed_smi_elements);
 
 impl JsonStringifier {
     pub unsafe fn serialize_array_like_slow(
@@ -2760,7 +2568,7 @@ impl JsonStringifier {
             let result = Self::serialize_element(
                 this,
                 (*this).isolate,
-                cast::<Handle<Object>, Handle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(element),
+                cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(element),
                 i as i32,
             );
             if matches!(result, JsonStringifierResult::SUCCESS) {
@@ -2835,7 +2643,7 @@ impl JsonStringifier {
         while begin.ne(end) {
             'next: {
                 let i = InternalIndex::deref(&raw mut begin);
-                let mut details = PropertyDetails::empty(PropertyCellType::NoCell);
+                let mut details = PropertyDetails::empty(PropertyCellType::NO_CELL);
                 let descriptors = Map::instance_descriptors(map.arrow().arrow().arrow());
                 let name = DescriptorArray::get_key(descriptors.arrow(), i);
                 // TODO(rossberg): Should this throw?
@@ -2850,7 +2658,7 @@ impl JsonStringifier {
                 if details.is_dont_enum() {
                     break 'next;
                 }
-                let mut property = Handle::<UnionHeapNumberBigInt>::new();
+                let mut property = Handle::<JSAny>::new();
                 if matches!(details.location(), PropertyLocation::Field)
                     && map.deref().base.base.eq(HeapObject::map(object.arrow().arrow() as *const HeapObject).base.base)
                 {
@@ -2858,7 +2666,7 @@ impl JsonStringifier {
                     if (*this).replacer_function.base.is_null() {
                         // If there's no replacer function, read the raw property to avoid
                         // reboxing doubles in mutable boxes.
-                        property = handle::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt>(
+                        property = handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
                             JSObject::raw_fast_property_at(object.arrow().arrow(), field_index),
                             (*this).isolate,
                         );
@@ -2877,13 +2685,11 @@ impl JsonStringifier {
                         (*this).need_stack = true;
                         return JsonStringifierResult::NEED_STACK;
                     }
-                    if !cast::<MaybeHandle<Object>, MaybeHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                        Object::get_property_or_element(
-                            (*this).isolate,
-                            DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_object(object),
-                            DirectHandle::<Name>::from_handle_string(key_name),
-                        ),
-                    )
+                    if !cast::<MaybeHandle<Object>, MaybeHandle<JSAny>, JSAny, Object>(Object::get_property_or_element(
+                        (*this).isolate,
+                        DirectHandle::<JSAny>::from_handle_js_object(object),
+                        DirectHandle::<Name>::from_handle_string(key_name),
+                    ))
                     .to(&raw mut property)
                     {
                         return JsonStringifierResult::EXCEPTION;
@@ -2896,7 +2702,7 @@ impl JsonStringifier {
                     let mut closure_infos = <Tagged<PrototypeSharedClosureInfo>>::new();
                     if Map::try_get_prototype_shared_closure_info(map.arrow().arrow().arrow(), &raw mut closure_infos) {
                         let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-                            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+                            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                                 PrototypeSharedClosureInfo::closure_feedback_cell_array(closure_infos.arrow()).arrow()
                                     as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                                 SharedFunctionInfo::feedback_slot(shared.arrow().arrow()) as u32,
@@ -2914,12 +2720,12 @@ impl JsonStringifier {
                                     ))
                                 )
                             );
-                            property = Handle::<UnionHeapNumberBigInt>::from_handle::<JSFunction>(
-                                JSFunctionBuilder::build(JSFunctionBuilder::set_allocation_type(
+                            property = Handle::<JSAny>::from_handle::<JSFunction>(JSFunctionBuilder::build(
+                                JSFunctionBuilder::set_allocation_type(
                                     JSFunctionBuilder::set_feedback_cell(t, feedback_cell),
                                     AllocationType::Young,
-                                )),
-                            );
+                                ),
+                            ));
                         }
                     } else {
                         unreachable!();
@@ -2967,7 +2773,7 @@ impl JsonStringifier {
         Self::append_character(this, b'{');
         Self::indent(this);
         let mut comma = false;
-        let contents_len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let contents_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             contents.arrow().arrow().arrow() as *const FixedArrayBase,
         ));
         for i in 0..contents_len {
@@ -2981,7 +2787,7 @@ impl JsonStringifier {
             let mut property = Handle::<Object>::new();
             if !Object::get_property_or_element(
                 (*this).isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
                 DirectHandle::<Name>::from_handle_string(key),
             )
             .to(&raw mut property)
@@ -2990,7 +2796,7 @@ impl JsonStringifier {
             }
             let result = Self::serialize_property(
                 this,
-                cast::<Handle<Object>, Handle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(property),
+                cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(property),
                 comma,
                 key,
             );
@@ -3074,13 +2880,7 @@ impl JsonStringifier {
         Self::stack_pop(this);
         JsonStringifierResult::SUCCESS
     }
-}
 
-pub trait SerializeStringUnchecked<DestChar>: Sized {
-    unsafe fn serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<DestChar>) -> bool;
-}
-
-impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn serialize_string_unchecked__u8_u8(src: ConstVector<u8>, dest: *mut NoExtendBuilder<u8>) -> bool {
         // Assert that base::uc16 character is not truncated down to 8 bit.
@@ -3225,7 +3025,7 @@ impl JsonStringifier {
         while i < src.size() {
             let c = *src.index(i);
             if !do_not_escape_u16(c) {
-                if size_of::<u16>() != 1 && is_in_range_3(c, 0xD800, 0xDFFF) {
+                if size_of::<u16>() != 1 && is_in_range_2(c, 0xD800, 0xDFFF) {
                     // The current character is a surrogate.
                     required_escaping = true;
                     NoExtendBuilder::<u16>::append_substring::<u16>(dest, src.data(), uncopied_src_index, i);
@@ -3236,7 +3036,7 @@ impl JsonStringifier {
                         if i.wrapping_add(1) < src.size() {
                             // There is a next character.
                             let next = *src.index(i.wrapping_add(1));
-                            if is_in_range_3(next, 0xDC00, 0xDFFF) {
+                            if is_in_range_2(next, 0xDC00, 0xDFFF) {
                                 // The next character is a trailing surrogate, meaning this is a
                                 // surrogate pair.
                                 NoExtendBuilder::<u16>::append(dest, c);
@@ -3283,26 +3083,11 @@ impl JsonStringifier {
     }
 }
 
-impl SerializeStringUnchecked<u8> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<u8>) -> bool {
-        JsonStringifier::serialize_string_unchecked__u8_u8(src, dest)
-    }
-}
+rt::forward!(JsonStringifier as SerializeStringUnchecked<u8>: serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<u8>) -> bool = Self::serialize_string_unchecked__u8_u8);
+rt::forward!(JsonStringifier as SerializeStringUnchecked<u16>: serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<u16>) -> bool = Self::serialize_string_unchecked__u8_u16);
 
-impl SerializeStringUnchecked<u16> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<u16>) -> bool {
-        JsonStringifier::serialize_string_unchecked__u8_u16(src, dest)
-    }
-}
-
-pub trait SerializeString<SrcChar, DestChar, const RAW_JSON: bool>: Sized {
-    unsafe fn serialize_string_(
-        this: *mut JsonStringifier,
-        string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> bool;
+pub trait SerializeStringUnchecked<DestChar>: Sized {
+    unsafe fn serialize_string_unchecked_(src: ConstVector<u8>, dest: *mut NoExtendBuilder<DestChar>) -> bool;
 }
 
 impl JsonStringifier {
@@ -3310,7 +3095,7 @@ impl JsonStringifier {
     pub unsafe fn serialize_string__u16(
         this: *mut Self,
         string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         let mut required_escaping = false;
         Self::append::<u16>(this, b'"');
@@ -3332,7 +3117,7 @@ impl JsonStringifier {
             while i < vector.size() {
                 let c = *vector.at(i);
                 if !do_not_escape_u16(c) {
-                    if size_of::<u16>() != 1 && is_in_range_3(c, 0xD800, 0xDFFF) {
+                    if size_of::<u16>() != 1 && is_in_range_2(c, 0xD800, 0xDFFF) {
                         // The current character is a surrogate.
                         required_escaping = true;
                         Self::append_substring::<u16>(this, vector.data(), uncopied_src_index, i);
@@ -3343,7 +3128,7 @@ impl JsonStringifier {
                             if i.wrapping_add(1) < vector.size() {
                                 // There is a next character.
                                 let next = *vector.at(i.wrapping_add(1));
-                                if is_in_range_3(next, 0xDC00, 0xDFFF) {
+                                if is_in_range_2(next, 0xDC00, 0xDFFF) {
                                     // The next character is a trailing surrogate, meaning this is a
                                     // surrogate pair.
                                     Self::append_u16::<u16>(this, c);
@@ -3392,6 +3177,10 @@ impl JsonStringifier {
     }
 }
 
+pub trait GetCharVector<Char>: Sized {
+    unsafe fn get_char_vector(this: *mut String, no_gc: *const DisallowGarbageCollection) -> ConstVector<Char>;
+}
+
 impl<DestChar: Copy> SerializeString<u8, DestChar, false> for JsonStringifier
 where
     Self: SerializeStringUnchecked<DestChar>,
@@ -3400,7 +3189,7 @@ where
     unsafe fn serialize_string_(
         this: *mut Self,
         string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         JsonStringifier::serialize_string__u8::<DestChar>(this, string, no_gc)
     }
@@ -3417,22 +3206,13 @@ where
     unsafe fn serialize_string_(
         this: *mut Self,
         string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         JsonStringifier::serialize_string_::<SrcChar, DestChar>(this, string, no_gc)
     }
 }
 
-impl SerializeString<u16, u16, false> for JsonStringifier {
-    #[inline(always)]
-    unsafe fn serialize_string_(
-        this: *mut Self,
-        string: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> bool {
-        JsonStringifier::serialize_string__u16(this, string, no_gc)
-    }
-}
+rt::forward!(JsonStringifier as SerializeString<u16, u16, false>: serialize_string_(this: *mut Self, string: Tagged<String>, no_gc: *const DisallowGarbageCollection) -> bool = Self::serialize_string__u16);
 
 impl JsonStringifier {
     /// Tries to do fast-path serialization for a property key, and returns whether
@@ -3440,7 +3220,7 @@ impl JsonStringifier {
     pub unsafe fn try_serialize_simple_property_key_u8(
         this: *mut Self,
         key: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         let roots = ReadOnlyRoots::from_isolate((*this).isolate);
         if HeapObject::map(key.arrow() as *const HeapObject).base.base.ne(roots
@@ -3493,7 +3273,7 @@ impl JsonStringifier {
     pub unsafe fn try_serialize_simple_property_key_u16(
         this: *mut Self,
         key: Tagged<String>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         let roots = ReadOnlyRoots::from_isolate((*this).isolate);
         if HeapObject::map(key.arrow() as *const HeapObject).base.base.ne(roots
@@ -3568,7 +3348,7 @@ impl JsonStringifier {
     pub unsafe fn serialize_deferred_key(this: *mut Self, deferred_comma: bool, deferred_key: Handle<Object>) {
         Self::separator(this, !deferred_comma);
         let string_key = cast::<Handle<Object>, Handle<String>, String, Object>(deferred_key);
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let wrote_simple: bool = if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
             Self::try_serialize_simple_property_key_u8(this, string_key.deref(), &raw const no_gc)
         } else {
@@ -3585,7 +3365,17 @@ impl JsonStringifier {
             Self::append_character(this, b' ');
         }
     }
+}
 
+pub trait SerializeString<SrcChar, DestChar, const RAW_JSON: bool>: Sized {
+    unsafe fn serialize_string_(
+        this: *mut JsonStringifier,
+        string: Tagged<String>,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool;
+}
+
+impl JsonStringifier {
     #[inline(never)]
     pub unsafe fn extend(this: *mut Self) {
         if (*this).part_length >= String::MAX_LENGTH as usize {
@@ -3596,24 +3386,24 @@ impl JsonStringifier {
         }
         (*this).part_length = (*this).part_length.wrapping_mul(Self::PART_LENGTH_GROWTH_FACTOR);
         if matches!((*this).encoding, StringEncoding::ONE_BYTE_ENCODING) {
-            let tmp_ptr = rt::operator_new(rt::array_size::<u8>((*this).part_length, 0)) as *mut u8;
+            let tmp_ptr = rt::operator_new_array(rt::array_size::<u8>((*this).part_length, 0)) as *mut u8;
             rt::memcpy(tmp_ptr as *mut rt::c_void, (*this).one_byte_ptr as *const rt::c_void, (*this).current_index);
             if (*this).one_byte_ptr != &raw mut (*this).one_byte_array as *mut u8 {
                 if !(*this).one_byte_ptr.is_null() {
-                    rt::operator_delete((*this).one_byte_ptr as *mut rt::c_void);
+                    rt::operator_delete_array((*this).one_byte_ptr as *mut rt::c_void);
                 }
             }
             (*this).one_byte_ptr = tmp_ptr;
             (*this).part_ptr = (*this).one_byte_ptr as *mut rt::c_void;
         } else {
-            let tmp_ptr = rt::operator_new(rt::array_size::<u16>((*this).part_length, 0)) as *mut u16;
+            let tmp_ptr = rt::operator_new_array(rt::array_size::<u16>((*this).part_length, 0)) as *mut u16;
             let mut i: u32 = 0;
             while (i as usize) < (*this).current_index {
                 *tmp_ptr.offset(i as isize) = *(*this).two_byte_ptr.offset(i as isize);
                 i = i.wrapping_add(1);
             }
             if !(*this).two_byte_ptr.is_null() {
-                rt::operator_delete((*this).two_byte_ptr as *mut rt::c_void);
+                rt::operator_delete_array((*this).two_byte_ptr as *mut rt::c_void);
             }
             (*this).two_byte_ptr = tmp_ptr;
             (*this).part_ptr = (*this).two_byte_ptr as *mut rt::c_void;
@@ -3623,7 +3413,7 @@ impl JsonStringifier {
     #[inline(never)]
     pub unsafe fn change_encoding(this: *mut Self) {
         (*this).encoding = StringEncoding::TWO_BYTE_ENCODING;
-        (*this).two_byte_ptr = rt::operator_new(rt::array_size::<u16>((*this).part_length, 0)) as *mut u16;
+        (*this).two_byte_ptr = rt::operator_new_array(rt::array_size::<u16>((*this).part_length, 0)) as *mut u16;
         let mut i: u32 = 0;
         while (i as usize) < (*this).current_index {
             *(*this).two_byte_ptr.offset(i as isize) = *(*this).one_byte_ptr.offset(i as isize) as u16;
@@ -3632,7 +3422,7 @@ impl JsonStringifier {
         (*this).part_ptr = (*this).two_byte_ptr as *mut rt::c_void;
         if (*this).one_byte_ptr != &raw mut (*this).one_byte_array as *mut u8 {
             if !(*this).one_byte_ptr.is_null() {
-                rt::operator_delete((*this).one_byte_ptr as *mut rt::c_void);
+                rt::operator_delete_array((*this).one_byte_ptr as *mut rt::c_void);
             }
         }
         (*this).one_byte_ptr = std::ptr::null_mut::<u8>();
@@ -3647,7 +3437,7 @@ pub struct OutBuffer<Char> {
     pub stack_buffer_size: usize,
     pub cur: *mut Char,
     pub segment_end: *mut Char,
-    pub zone: optional_2<Zone, OptionalMoveBaseZone>,
+    pub zone: OptionalZone,
     pub segments: optional_2<
         ZoneList<Vector<Char>>,
         __optional_move_base<ZoneList<Vector<Char>>, OptionalDestructBaseTrue<ZoneList<Vector<Char>>>>,
@@ -3656,12 +3446,12 @@ pub struct OutBuffer<Char> {
 
 impl<Char: Copy> OutBuffer<Char> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { optional_2::<Zone, OptionalMoveBaseZone>::destroy(&raw mut (*this).zone); }
+    pub unsafe fn destroy(this: *mut Self) { OptionalZone::destroy(&raw mut (*this).zone); }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, allocator: *mut AccountingAllocator) {
         (*this).allocator = allocator;
-        (*this).zone = optional_2::<Zone, OptionalMoveBaseZone>::new();
+        (*this).zone = OptionalZone::new();
         (*this).segments = optional_2::<
             ZoneList<Vector<Char>>,
             __optional_move_base<ZoneList<Vector<Char>>, OptionalDestructBaseTrue<ZoneList<Vector<Char>>>>,
@@ -3806,7 +3596,9 @@ impl<Char: Copy> OutBuffer<Char> {
 
     #[inline(always)]
     pub unsafe fn zone_used(this: *const Self) -> bool {
-        OptionalStorageBaseZone::has_value_2(&raw const (*this).zone.base.base.base.base.base)
+        __optional_storage_base::<Zone, __optional_destruct_base<Zone>>::has_value(
+            &raw const (*this).zone.base.base.base.base.base,
+        )
     }
 }
 
@@ -3822,38 +3614,46 @@ impl OutBuffer<u8> {
     pub unsafe fn extend(this: *mut Self, min_size: usize) {
         if Self::zone_used(this) {
             Vector::<u8>::truncate(
-                ZoneList::<Vector<u8>>::last(OptionalU8VectorZoneList::arrow_mut_2(&raw mut (*this).segments)),
+                ZoneList::<Vector<u8>>::last(
+                    optional_2::<ZoneList<Vector<u8>>, OptionalMoveBaseU8ZoneList>::arrow_mut_2(
+                        &raw mut (*this).segments,
+                    ),
+                ),
                 Self::cur_segment_length(this),
             );
         } else {
             (*this).stack_buffer_size = Self::stack_buffer_length(this);
-            optional_2::<Zone, OptionalMoveBaseZone>::emplace_accounting_allocator(
+            OptionalZone::emplace_accounting_allocator(
                 &raw mut (*this).zone,
                 &raw mut (*this).allocator,
                 JSON_STRINGIFIER_ZONE_NAME.p(),
             );
-            OptionalU8VectorZoneList::emplace_0_2::<i32, *mut Zone, i32, *mut Zone>(
+            optional_2::<ZoneList<Vector<u8>>, OptionalMoveBaseU8ZoneList>::emplace_0::<i32, *mut Zone, i32, *mut Zone>(
                 &raw mut (*this).segments,
                 &mut 1,
-                &mut optional_2::<Zone, OptionalMoveBaseZone>::value_mut_2(&raw mut (*this).zone),
+                &mut OptionalZone::value_mut_2(&raw mut (*this).zone),
             );
         }
         let new_segment_size = min_size.max(Self::segment_capacity(
             this,
-            ZoneList::<Vector<u8>>::length(OptionalU8VectorZoneList::arrow_mut_2(&raw mut (*this).segments)) as usize,
+            ZoneList::<Vector<u8>>::length(optional_2::<ZoneList<Vector<u8>>, OptionalMoveBaseU8ZoneList>::arrow_mut_2(
+                &raw mut (*this).segments,
+            )) as usize,
         ));
         ZoneList::<Vector<u8>>::add(
-            OptionalU8VectorZoneList::arrow_mut_2(&raw mut (*this).segments),
-            &Zone::allocate_vector_2::<u8>(
-                optional_2::<Zone, OptionalMoveBaseZone>::arrow_mut(&raw mut (*this).zone),
-                new_segment_size,
-            ),
-            optional_2::<Zone, OptionalMoveBaseZone>::value_mut_2(&raw mut (*this).zone),
+            optional_2::<ZoneList<Vector<u8>>, OptionalMoveBaseU8ZoneList>::arrow_mut_2(&raw mut (*this).segments),
+            &Zone::allocate_vector_2::<u8>(OptionalZone::arrow_mut(&raw mut (*this).zone), new_segment_size),
+            OptionalZone::value_mut_2(&raw mut (*this).zone),
         );
-        (*this).cur =
-            (*ZoneList::<Vector<u8>>::last(OptionalU8VectorZoneList::arrow_mut_2(&raw mut (*this).segments))).begin();
-        (*this).segment_end =
-            (*ZoneList::<Vector<u8>>::last(OptionalU8VectorZoneList::arrow_mut_2(&raw mut (*this).segments))).end();
+        (*this).cur = (*ZoneList::<Vector<u8>>::last(
+            optional_2::<ZoneList<Vector<u8>>, OptionalMoveBaseU8ZoneList>::arrow_mut_2(&raw mut (*this).segments),
+        ))
+        .begin();
+        (*this).segment_end = (*ZoneList::<Vector<u8>>::last(optional_2::<
+            ZoneList<Vector<u8>>,
+            OptionalMoveBaseU8ZoneList,
+        >::arrow_mut_2(&raw mut (*this).segments)))
+        .end();
     }
 }
 
@@ -3876,38 +3676,48 @@ impl OutBuffer<u16> {
     pub unsafe fn extend(this: *mut Self, min_size: usize) {
         if Self::zone_used(this) {
             Vector::<u16>::truncate(
-                ZoneList::<Vector<u16>>::last(OptionalU16VectorZoneList::arrow_mut_2(&raw mut (*this).segments)),
+                ZoneList::<Vector<u16>>::last(
+                    optional_2::<ZoneList<Vector<u16>>, OptionalMoveBaseU16ZoneList>::arrow_mut_2(
+                        &raw mut (*this).segments,
+                    ),
+                ),
                 Self::cur_segment_length(this),
             );
         } else {
             (*this).stack_buffer_size = Self::stack_buffer_length(this);
-            optional_2::<Zone, OptionalMoveBaseZone>::emplace_accounting_allocator(
+            OptionalZone::emplace_accounting_allocator(
                 &raw mut (*this).zone,
                 &raw mut (*this).allocator,
                 JSON_STRINGIFIER_ZONE_NAME.p(),
             );
-            OptionalU16VectorZoneList::emplace_0_2::<i32, *mut Zone, i32, *mut Zone>(
+            optional_2::<ZoneList<Vector<u16>>, OptionalMoveBaseU16ZoneList>::emplace_0::<i32, *mut Zone, i32, *mut Zone>(
                 &raw mut (*this).segments,
                 &mut 1,
-                &mut optional_2::<Zone, OptionalMoveBaseZone>::value_mut_2(&raw mut (*this).zone),
+                &mut OptionalZone::value_mut_2(&raw mut (*this).zone),
             );
         }
         let new_segment_size = min_size.max(Self::segment_capacity(
             this,
-            ZoneList::<Vector<u16>>::length(OptionalU16VectorZoneList::arrow_mut_2(&raw mut (*this).segments)) as usize,
+            ZoneList::<Vector<u16>>::length(
+                optional_2::<ZoneList<Vector<u16>>, OptionalMoveBaseU16ZoneList>::arrow_mut_2(
+                    &raw mut (*this).segments,
+                ),
+            ) as usize,
         ));
         ZoneList::<Vector<u16>>::add(
-            OptionalU16VectorZoneList::arrow_mut_2(&raw mut (*this).segments),
-            &Zone::allocate_vector::<u16>(
-                optional_2::<Zone, OptionalMoveBaseZone>::arrow_mut(&raw mut (*this).zone),
-                new_segment_size,
-            ),
-            optional_2::<Zone, OptionalMoveBaseZone>::value_mut_2(&raw mut (*this).zone),
+            optional_2::<ZoneList<Vector<u16>>, OptionalMoveBaseU16ZoneList>::arrow_mut_2(&raw mut (*this).segments),
+            &Zone::allocate_vector::<u16>(OptionalZone::arrow_mut(&raw mut (*this).zone), new_segment_size),
+            OptionalZone::value_mut_2(&raw mut (*this).zone),
         );
-        (*this).cur =
-            (*ZoneList::<Vector<u16>>::last(OptionalU16VectorZoneList::arrow_mut_2(&raw mut (*this).segments))).begin();
-        (*this).segment_end =
-            (*ZoneList::<Vector<u16>>::last(OptionalU16VectorZoneList::arrow_mut_2(&raw mut (*this).segments))).end();
+        (*this).cur = (*ZoneList::<Vector<u16>>::last(
+            optional_2::<ZoneList<Vector<u16>>, OptionalMoveBaseU16ZoneList>::arrow_mut_2(&raw mut (*this).segments),
+        ))
+        .begin();
+        (*this).segment_end = (*ZoneList::<Vector<u16>>::last(optional_2::<
+            ZoneList<Vector<u16>>,
+            OptionalMoveBaseU16ZoneList,
+        >::arrow_mut_2(&raw mut (*this).segments)))
+        .end();
     }
 }
 
@@ -3917,38 +3727,16 @@ pub const MAX_SEGMENT_SIZE_HIGHEST_BIT: u8 = 15;
 
 pub const STACK_BUFFER_SIZE: usize = 256;
 
-pub trait AppendCharacter<SrcChar>: Sized {
-    unsafe fn append_character(this: *mut Self, c: SrcChar);
-}
-
-impl AppendCharacter<i8> for OutBuffer<u8> {
-    #[inline(always)]
-    unsafe fn append_character(this: *mut Self, c: i8) { OutBuffer::<u8>::append_character_i8(this, c) }
-}
-
-impl AppendCharacter<i8> for OutBuffer<u16> {
-    #[inline(always)]
-    unsafe fn append_character(this: *mut Self, c: i8) { OutBuffer::<u16>::append_character_i8(this, c) }
-}
-
-impl AppendCharacter<u16> for OutBuffer<u16> {
-    #[inline(always)]
-    unsafe fn append_character(this: *mut Self, c: u16) { OutBuffer::<u16>::append_character_u16(this, c) }
-}
+rt::forward!(OutBuffer<u8> as AppendCharacter<i8>: append_character(this: *mut Self, c: i8) = OutBuffer::<u8>::append_character_i8);
+rt::forward!(OutBuffer<u16> as AppendCharacter<i8>: append_character(this: *mut Self, c: i8) = OutBuffer::<u16>::append_character_i8);
+rt::forward!(OutBuffer<u16> as AppendCharacter<u16>: append_character(this: *mut Self, c: u16) = OutBuffer::<u16>::append_character_u16);
 
 pub trait Extend: Sized {
     unsafe fn extend(this: *mut Self, min_size: usize);
 }
 
-impl Extend for OutBuffer<u8> {
-    #[inline(always)]
-    unsafe fn extend(this: *mut Self, min_size: usize) { OutBuffer::<u8>::extend(this, min_size) }
-}
-
-impl Extend for OutBuffer<u16> {
-    #[inline(always)]
-    unsafe fn extend(this: *mut Self, min_size: usize) { OutBuffer::<u16>::extend(this, min_size) }
-}
+rt::forward!(OutBuffer<u8> as Extend: extend(this: *mut Self, min_size: usize) = OutBuffer::<u8>::extend);
+rt::forward!(OutBuffer<u16> as Extend: extend(this: *mut Self, min_size: usize) = OutBuffer::<u16>::extend);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -3978,7 +3766,7 @@ pub enum FastJsonStringifierObjectKeyResult {
 #[derive(Clone, Copy)]
 pub struct ContinuationRecord {
     pub type_: ContinuationRecordType,
-    pub object: TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+    pub object: TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
     pub bytes: [u64; 2],
 }
 
@@ -4049,8 +3837,8 @@ pub struct ContinuationRecordStruct_3 {
 impl ContinuationRecordType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn type_(number: u32) -> Self {
-        if !matches!(number, 0..=10) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::ObjectKey as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -4059,39 +3847,30 @@ impl ContinuationRecordType {
 
 impl ContinuationRecord {
     #[inline]
-    pub unsafe fn for_simple_object(obj: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>) -> Self {
+    pub unsafe fn for_simple_object(obj: TaggedUnion<JSAny, TaggedObject>) -> Self {
         Self::with_index(
             ContinuationRecordType::SimpleObject,
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                obj,
-            ),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged_union::<JSAny>(obj),
             0,
             0,
         )
     }
 
     #[inline]
-    pub unsafe fn for_js_any(
-        obj: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        result: FastJsonStringifierResult,
-    ) -> Self {
+    pub unsafe fn for_js_any(obj: TaggedUnion<JSAny, TaggedObject>, result: FastJsonStringifierResult) -> Self {
         Self::with_index(
             Self::continuation_type_from_result(result),
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                obj,
-            ),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged_union::<JSAny>(obj),
             0,
             0,
         )
     }
 
     #[inline]
-    pub unsafe fn for_js_array(obj: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>) -> Self {
+    pub unsafe fn for_js_array(obj: TaggedUnion<JSAny, TaggedObject>) -> Self {
         Self::with_index(
             ContinuationRecordType::Array,
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                obj,
-            ),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged_union::<JSAny>(obj),
             0,
             0,
         )
@@ -4100,8 +3879,8 @@ impl ContinuationRecord {
     #[inline]
     pub unsafe fn for_js_array_resume<const N: u32>(obj: Tagged<FixedArrayBase>, index: u32, length: u32) -> Self {
         Self::with_index(
-            ContinuationRecordType::type_(N),
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged::<FixedArrayBase>(obj),
+            ContinuationRecordType::from_raw(N),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged::<FixedArrayBase>(obj),
             index,
             length,
         )
@@ -4109,7 +3888,7 @@ impl ContinuationRecord {
 
     #[inline]
     pub unsafe fn for_js_object_resume<const FAST_ITERABLE_STATE: u8>(
-        obj: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+        obj: TaggedUnion<JSAny, TaggedObject>,
         descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
@@ -4117,7 +3896,7 @@ impl ContinuationRecord {
         descriptors: Tagged<DescriptorArray>,
     ) -> Self {
         let mut type_ = ContinuationRecordType::Object;
-        match FastIterableState::fast_iterable_state(FAST_ITERABLE_STATE) {
+        match FastIterableState::from_raw(FAST_ITERABLE_STATE) {
             FastIterableState::JsonFast => {
                 type_ = ContinuationRecordType::ObjectResume_FastIterable;
             }
@@ -4130,9 +3909,7 @@ impl ContinuationRecord {
         }
         Self::with_descriptor_idx(
             type_,
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                obj,
-            ),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged_union::<JSAny>(obj),
             descriptor_idx,
             nof_descriptors,
             in_object_properties,
@@ -4142,12 +3919,10 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn for_js_object(obj: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>) -> Self {
+    pub unsafe fn for_js_object(obj: TaggedUnion<JSAny, TaggedObject>) -> Self {
         Self::with_descriptor_idx(
             ContinuationRecordType::Object,
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged_union_2::<UnionHeapNumberBigInt>(
-                obj,
-            ),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged_union::<JSAny>(obj),
             0,
             0,
             0,
@@ -4160,7 +3935,7 @@ impl ContinuationRecord {
     pub unsafe fn for_object_key(key: Tagged<String>, comma: bool) -> Self {
         Self::new(
             ContinuationRecordType::ObjectKey,
-            TaggedUnion::<UnionHeapNumberFixedArrayBase, TaggedObject>::from_tagged::<String>(key),
+            TaggedUnion::<UnionStringFixedArrayBase, TaggedObject>::from_tagged::<String>(key),
             comma,
         )
     }
@@ -4169,58 +3944,50 @@ impl ContinuationRecord {
     pub unsafe fn type_(this: *const Self) -> ContinuationRecordType { (*this).type_ }
 
     #[inline]
-    pub unsafe fn object(this: *const Self) -> TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject> {
-        (*this).object
-    }
+    pub unsafe fn object(this: *const Self) -> TaggedUnion<UnionStringFixedArrayBase, TaggedObject> { (*this).object }
 
     #[inline]
-    pub unsafe fn simple_object(this: *const Self) -> TaggedUnion<UnionHeapNumberBigInt, TaggedObject> {
+    pub unsafe fn simple_object(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> {
         cast::<
-            TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
-            UnionHeapNumberFixedArrayBase,
+            TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
+            TaggedUnion<JSAny, TaggedObject>,
+            JSAny,
+            UnionStringFixedArrayBase,
         >((*this).object)
     }
 
     #[inline]
     pub unsafe fn js_array(this: *const Self) -> Tagged<JSArray> {
-        cast::<
-            TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
-            Tagged<JSArray>,
-            JSArray,
-            UnionHeapNumberFixedArrayBase,
-        >((*this).object)
+        cast::<TaggedUnion<UnionStringFixedArrayBase, TaggedObject>, Tagged<JSArray>, JSArray, UnionStringFixedArrayBase>(
+            (*this).object,
+        )
     }
 
     #[inline]
     pub unsafe fn array_elements(this: *const Self) -> Tagged<FixedArrayBase> {
         cast::<
-            TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+            TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
             Tagged<FixedArrayBase>,
             FixedArrayBase,
-            UnionHeapNumberFixedArrayBase,
+            UnionStringFixedArrayBase,
         >((*this).object)
     }
 
     #[inline]
     pub unsafe fn js_object(this: *const Self) -> Tagged<JSObject> {
         cast::<
-            TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+            TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
             Tagged<JSObject>,
             JSObject,
-            UnionHeapNumberFixedArrayBase,
+            UnionStringFixedArrayBase,
         >((*this).object)
     }
 
     #[inline]
     pub unsafe fn object_key(this: *const Self) -> Tagged<String> {
-        cast::<
-            TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
-            Tagged<String>,
-            String,
-            UnionHeapNumberFixedArrayBase,
-        >((*this).object)
+        cast::<TaggedUnion<UnionStringFixedArrayBase, TaggedObject>, Tagged<String>, String, UnionStringFixedArrayBase>(
+            (*this).object,
+        )
     }
 
     #[inline]
@@ -4256,7 +4023,7 @@ impl ContinuationRecord {
     #[inline]
     pub unsafe fn with_index(
         type_: ContinuationRecordType,
-        obj: TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+        obj: TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
         index: u32,
         length: u32,
     ) -> Self {
@@ -4268,7 +4035,7 @@ impl ContinuationRecord {
     #[inline]
     pub unsafe fn with_descriptor_idx(
         type_: ContinuationRecordType,
-        obj: TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+        obj: TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
         descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
@@ -4289,7 +4056,7 @@ impl ContinuationRecord {
     #[inline]
     pub unsafe fn new(
         type_: ContinuationRecordType,
-        obj: TaggedUnion<UnionHeapNumberFixedArrayBase, TaggedObject>,
+        obj: TaggedUnion<UnionStringFixedArrayBase, TaggedObject>,
         comma: bool,
     ) -> Self {
         let mut this = Self { type_, object: obj, bytes: [0; 2] };
@@ -4301,7 +4068,7 @@ impl ContinuationRecord {
     pub unsafe fn continuation_type_from_result(result: FastJsonStringifierResult) -> ContinuationRecordType {
         const { assert!(FastJsonStringifierResult::JS_OBJECT as i32 - 1 == ContinuationRecordType::Object as i32) };
         const { assert!(FastJsonStringifierResult::JS_ARRAY as i32 - 1 == ContinuationRecordType::Array as i32) };
-        ContinuationRecordType::type_((result as i32).wrapping_sub(1) as u32)
+        ContinuationRecordType::from_raw((result as i32).wrapping_sub(1) as u32)
     }
 }
 
@@ -4431,7 +4198,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     }
 
     #[inline(always)]
-    pub unsafe fn append_string(this: *mut Self, str_: basic_string_view<i8, CharTraitsI8>) -> FastJsonStringifierResult
+    pub unsafe fn append_string(this: *mut Self, str_: string_view) -> FastJsonStringifierResult
     where
         OutBuffer<Char>: Extend,
         *mut Char: CopyChars<u8>,
@@ -4442,7 +4209,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         (*this).isolate = isolate;
         OutBuffer::<Char>::construct(&raw mut (*this).buffer, Isolate::allocator(isolate));
-        <SmallVector<ContinuationRecord, 16>>::construct(&raw mut (*this).stack);
+        <SmallVector<ContinuationRecord, 16>>::construct::<{ INLINE_SIZE_16 }>(&raw mut (*this).stack);
         (*this).initial_jsobject_proto = TaggedHeapObject::new();
         (*this).initial_jsarray_proto = TaggedHeapObject::new();
     }
@@ -4477,14 +4244,14 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         Self::append_string(this, str_);
     }
 
-    pub unsafe fn serialize_object_key_no_escaping_2<StringT: Copy, T: Copy, U: Copy, const N: usize>(
+    pub unsafe fn serialize_object_key_no_escaping<StringT: Copy, T: Copy, U: Copy, const N: usize>(
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult
     where
-        StringT: GetChars_2<T>,
+        StringT: GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         Self: AppendStringSimd<T> + AppendEscapedChar<T>,
         U: NeedsEscape<T>,
@@ -4492,7 +4259,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         *mut Char: CopyChars<T>,
     {
         let string = cast::<Tagged<String>, Tagged<StringT>, StringT, String>(obj);
-        let chars = <StringT as GetChars_2<T>>::get_chars(string.arrow());
+        let chars = <StringT as GetChars<T>>::get_chars(string.arrow());
         let length = String::length(string.arrow() as *const String);
         let mut max_length = max_escaped_string_length(length as usize);
         max_length = max_length.wrapping_add(4);
@@ -4517,15 +4284,15 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult
     where
-        StringT: GetChars_2<T>,
+        StringT: GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         *mut Char: CopyChars<T>,
     {
         let string = cast::<Tagged<String>, Tagged<StringT>, StringT, String>(obj);
-        let chars = <StringT as GetChars_2<T>>::get_chars(string.arrow());
+        let chars = <StringT as GetChars<T>>::get_chars(string.arrow());
         let length = String::length(string.arrow() as *const String);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
@@ -4546,10 +4313,10 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult
     where
-        StringT: GetChars<T>,
+        StringT: json_parser::GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         Self: AppendStringSimd<T> + AppendEscapedChar<T>,
         U: NeedsEscape<T>,
@@ -4557,7 +4324,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         *mut Char: CopyChars<T>,
     {
         let string = cast::<Tagged<String>, Tagged<StringT>, StringT, String>(obj);
-        let chars: *const T = <StringT as GetChars<T>>::get_chars(string.arrow(), *no_gc);
+        let chars: *const T = <StringT as json_parser::GetChars<T>>::get_chars(string.arrow(), *no_gc);
         let length = String::length(string.arrow() as *const String);
         let mut max_length = max_escaped_string_length(length as usize);
         max_length = max_length.wrapping_add(4);
@@ -4582,15 +4349,15 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult
     where
-        StringT: GetChars<T>,
+        StringT: json_parser::GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         *mut Char: CopyChars<T>,
     {
         let string = cast::<Tagged<String>, Tagged<StringT>, StringT, String>(obj);
-        let chars: *const T = <StringT as GetChars<T>>::get_chars(string.arrow(), *no_gc);
+        let chars: *const T = <StringT as json_parser::GetChars<T>>::get_chars(string.arrow(), *no_gc);
         let length = String::length(string.arrow() as *const String);
         let mut max_length = length as usize;
         max_length = max_length.wrapping_add(4);
@@ -4611,10 +4378,10 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     pub unsafe fn serialize_string<StringT: Copy, T: Copy, U: Copy, const N: usize>(
         this: *mut Self,
         obj: TaggedHeapObject,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult
     where
-        StringT: GetChars_2<T>,
+        StringT: GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         Self: AppendStringSimd<T> + AppendEscapedChar<T>,
         U: NeedsEscape<T>,
@@ -4622,7 +4389,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         *mut Char: CopyChars<T>,
     {
         let string = cast::<TaggedHeapObject, Tagged<StringT>, StringT, HeapObject>(obj);
-        let chars = <StringT as GetChars_2<T>>::get_chars(string.arrow());
+        let chars = <StringT as GetChars<T>>::get_chars(string.arrow());
         let length = String::length(string.arrow() as *const String);
         // 2x double quote
         let max_length = max_escaped_string_length(length as usize).wrapping_add(2);
@@ -4636,13 +4403,13 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     }
 
     #[inline(always)]
-    pub unsafe fn serialize_string_3<StringT: Copy, T: Copy, U: Copy, const N: usize>(
+    pub unsafe fn serialize_string_2<StringT: Copy, T: Copy, U: Copy, const N: usize>(
         this: *mut Self,
         obj: TaggedHeapObject,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult
     where
-        StringT: GetChars<T>,
+        StringT: json_parser::GetChars<T>,
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         Self: AppendStringSimd<T> + AppendEscapedChar<T>,
         U: NeedsEscape<T>,
@@ -4650,7 +4417,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         *mut Char: CopyChars<T>,
     {
         let string = cast::<TaggedHeapObject, Tagged<StringT>, StringT, HeapObject>(obj);
-        let chars: *const T = <StringT as GetChars<T>>::get_chars(string.arrow(), *no_gc);
+        let chars: *const T = <StringT as json_parser::GetChars<T>>::get_chars(string.arrow(), *no_gc);
         let length = String::length(string.arrow() as *const String);
         // 2x double quote
         let max_length = max_escaped_string_length(length as usize).wrapping_add(2);
@@ -4667,13 +4434,13 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     pub unsafe fn serialize_js_primitive_wrapper(
         this: *mut Self,
         obj: Tagged<JSPrimitiveWrapper>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult
     where
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         *mut Char: CopyChars<u8>,
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure<Char>: Call,
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>: Call_2,
+        FastJsonStringifierSerializeJSPrimitiveWrapperClosure<Char>: CallWithStr,
+        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>: CallWithStrExternalTwoByteString,
     {
         // TODO(pthier): Consider extending IsStringWrapperToPrimitive to also cover
         // toString() and all JSPrimitiveWrappers to avoid some of the checks here.
@@ -4724,22 +4491,17 @@ impl<Char: Copy> FastJsonStringifier<Char> {
             {
                 return FastJsonStringifierResult::SLOW_PATH;
             }
-            let mut string = cast::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                Tagged<String>,
-                String,
-                UnionHeapNumberBigInt,
-            >(raw);
+            let mut string = cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<String>, String, JSAny>(raw);
             loop {
                 let result = String::dispatch_to_specific_type::<
                     OverloadSerializeJSPrimitiveWrapperClosure<
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char>,
                     >,
                     FastJsonStringifierResult,
                 >(
@@ -4747,25 +4509,25 @@ impl<Char: Copy> FastJsonStringifier<Char> {
                     &mut OverloadSerializeJSPrimitiveWrapperClosure::<
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>,
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char>,
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char>,
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char>,
                     >::new(
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3::<Char> { no_gc, this_: this },
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure::<Char> { no_gc, this_: this },
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6::<Char> { no_gc, this_: this },
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4::<Char> { no_gc, this_: this },
                         FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2::<Char> { no_gc, this_: this },
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7::<Char> {
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5::<Char> {
                             string: &raw mut string,
                             _of: std::marker::PhantomData,
                         },
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4::<Char> {
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6::<Char> {
                             _empty: 0,
                             _of: std::marker::PhantomData,
                         },
-                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5::<Char> {
+                        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7::<Char> {
                             _empty: 0,
                             _of: std::marker::PhantomData,
                         },
@@ -4792,24 +4554,13 @@ impl<Char: Copy> FastJsonStringifier<Char> {
                 return FastJsonStringifierResult::SLOW_PATH;
             }
             if is_smi_object(raw.base) {
-                Self::serialize_smi(
-                    this,
-                    cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, TaggedSmi, Smi, UnionHeapNumberBigInt>(
-                        raw,
-                    ),
-                );
+                Self::serialize_smi(this, cast::<TaggedUnion<JSAny, TaggedObject>, TaggedSmi, Smi, JSAny>(raw));
                 return FastJsonStringifierResult::SUCCESS;
             }
             Self::serialize_double(
                 this,
                 HeapNumber::value(
-                    cast::<
-                        TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                        Tagged<HeapNumber>,
-                        HeapNumber,
-                        UnionHeapNumberBigInt,
-                    >(raw)
-                    .arrow(),
+                    cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<HeapNumber>, HeapNumber, JSAny>(raw).arrow(),
                 ),
             );
             return FastJsonStringifierResult::SUCCESS;
@@ -4830,7 +4581,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     pub unsafe fn serialize_js_object(
         this: *mut Self,
         obj: Tagged<JSObject>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult
     where
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
@@ -5152,7 +4903,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
     pub unsafe fn serialize_object_continuation_record(
         this: *mut Self,
         mut cont: ContinuationRecord,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult
     where
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
@@ -5271,7 +5022,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
             if <SmallVector<ContinuationRecord, 16>>::empty(&raw const (*this).stack) {
                 return FastJsonStringifierResult::SUCCESS;
             }
-            cont = *<SmallVector<ContinuationRecord, 16>>::back(&raw mut (*this).stack);
+            cont = *<SmallVector<ContinuationRecord, 16>>::back_mut(&raw mut (*this).stack);
             <SmallVector<ContinuationRecord, 16>>::pop_back(&raw mut (*this).stack, 1);
         }
     }
@@ -5304,7 +5055,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         let mut i: u32 = 0;
         while (i as usize) < <SmallVector<ContinuationRecord, 16>>::size(&raw const (*this).stack) {
             'next: {
-                let rec = *<SmallVector<ContinuationRecord, 16>>::index(&raw mut (*this).stack, i as usize);
+                let rec = *<SmallVector<ContinuationRecord, 16>>::index_mut(&raw mut (*this).stack, i as usize);
                 if matches!(ContinuationRecord::type_(&raw const rec), ContinuationRecordType::ObjectKey)
                     || matches!(ContinuationRecord::type_(&raw const rec), ContinuationRecordType::SimpleObject)
                 {
@@ -5312,8 +5063,8 @@ impl<Char: Copy> FastJsonStringifier<Char> {
                 }
                 let obj = ContinuationRecord::object(&raw const rec).base;
                 if ne_hash_const_iterator::<usize, usize>(
-                    UnorderedSetUsize::find(&raw mut set, &obj.base.ptr()),
-                    UnorderedSetUsize::end(&raw mut set),
+                    UnorderedSetUsize::find_mut(&raw mut set, &obj.base.ptr()),
+                    UnorderedSetUsize::end_mut(&raw mut set),
                 ) {
                     return true;
                 }
@@ -5329,7 +5080,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         chars: *const SrcChar,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         Self: AppendStringSimd<SrcChar> + AppendEscapedChar<SrcChar>,
@@ -5349,7 +5100,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         chars: *const SrcChar,
         length: usize,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) where
         *mut Char: CopyChars<SrcChar>,
     {
@@ -5388,7 +5139,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         length: usize,
         start: usize,
         mut uncopied_src_index: usize,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) -> bool
     where
         SrcChar: DoNotEscape,
@@ -5425,7 +5176,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         length: usize,
         start: usize,
         uncopied_src_index: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         T: NeedsEscape<SrcChar>,
@@ -5478,7 +5229,7 @@ impl<Char: Copy> FastJsonStringifier<Char> {
         this: *mut Self,
         chars: *const u8,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool
     where
         *mut Char: CopyChars<u8>,
@@ -5536,34 +5287,26 @@ impl<Char: Copy> Destroy<(), (), (), 0, 0, 0> for FastJsonStringifier<Char> {
 
 impl FastJsonStringifier<u16> {
     #[inline(always)]
-    pub unsafe fn append_string_unchecked(this: *mut Self, str_: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn append_string_unchecked(this: *mut Self, str_: string_view) {
         Self::append_c_string_unchecked_with_len(this, str_.data(), str_.length());
     }
 
     pub unsafe fn try_serialize_simple_object(
         this: *mut Self,
-        object: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+        object: TaggedUnion<JSAny, TaggedObject>,
     ) -> FastJsonStringifierResult {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         // GCMole doesn't handle NoGC interrupts correctly.
         if is_smi_object(object.base) {
-            Self::serialize_smi(
-                this,
-                cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, TaggedSmi, Smi, UnionHeapNumberBigInt>(object),
-            );
+            Self::serialize_smi(this, cast::<TaggedUnion<JSAny, TaggedObject>, TaggedSmi, Smi, JSAny>(object));
             return FastJsonStringifierResult::SUCCESS;
         }
-        let obj = cast::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            TaggedHeapObject,
-            HeapObject,
-            UnionHeapNumberBigInt,
-        >(object);
+        let obj = cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object);
         let map = HeapObject::map(obj.arrow());
         let instance_type = Map::instance_type(map.arrow());
         match instance_type {
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-                Self::serialize_string_3::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+                Self::serialize_string_2::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
                     this,
                     obj,
                     &raw const no_gc,
@@ -5589,7 +5332,7 @@ impl FastJsonStringifier<u16> {
                         &raw const no_gc,
                     )
                 } else {
-                    Self::serialize_string_3::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+                    Self::serialize_string_2::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
                         this,
                         actual.base,
                         &raw const no_gc,
@@ -5597,7 +5340,7 @@ impl FastJsonStringifier<u16> {
                 }
             }
             instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-                Self::serialize_string_3::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
+                Self::serialize_string_2::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
                     this,
                     obj,
                     &raw const no_gc,
@@ -5623,7 +5366,7 @@ impl FastJsonStringifier<u16> {
                         &raw const no_gc,
                     )
                 } else {
-                    Self::serialize_string_3::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
+                    Self::serialize_string_2::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
                         this,
                         actual.base,
                         &raw const no_gc,
@@ -5678,7 +5421,7 @@ impl FastJsonStringifier<u16> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -5694,20 +5437,16 @@ impl FastJsonStringifier<u16> {
                 // avoiding the need to read the property details.
                 let mut property_index = descriptor_idx as i32;
                 let is_inobject = property_index < in_object_properties as i32;
-                let property: TaggedUnion<UnionHeapNumberBigInt, TaggedObject> = if is_inobject {
+                let property: TaggedUnion<JSAny, TaggedObject> = if is_inobject {
                     let offset =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(TAGGED_SIZE);
-                    <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
-                        obj.base, offset,
-                    )
+                    <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
-                    cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-                        PropertyArray::get(
-                            JSReceiver::property_array(obj.arrow() as *const JSReceiver).arrow(),
-                            property_index,
-                        ),
-                    )
+                    cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(PropertyArray::get(
+                        JSReceiver::property_array(obj.arrow() as *const JSReceiver).arrow(),
+                        property_index,
+                    ))
                 };
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
@@ -5728,7 +5467,7 @@ impl FastJsonStringifier<u16> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonFast as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -5764,7 +5503,7 @@ impl FastJsonStringifier<u16> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -5793,9 +5532,7 @@ impl FastJsonStringifier<u16> {
                     storage = JSReceiver::property_array(obj.arrow() as *const JSReceiver).base;
                 }
                 let offset = details.field_offset() as i32 * TAGGED_SIZE;
-                let property = <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                >(storage, offset);
+                let property = <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(storage, offset);
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
                     break 'next;
@@ -5827,7 +5564,7 @@ impl FastJsonStringifier<u16> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonSlow as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -5863,7 +5600,7 @@ impl FastJsonStringifier<u16> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -5894,9 +5631,7 @@ impl FastJsonStringifier<u16> {
                     storage = JSReceiver::property_array(obj.arrow() as *const JSReceiver).base;
                 }
                 let offset = details.field_offset() as i32 * TAGGED_SIZE;
-                let property = <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                >(storage, offset);
+                let property = <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(storage, offset);
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
                     // Even if we don't serialize the key, check if it is fast iterable to
@@ -5933,7 +5668,7 @@ impl FastJsonStringifier<u16> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::Unknown as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -5983,12 +5718,13 @@ impl FastJsonStringifier<u16> {
             return FastJsonStringifierResult::SUCCESS;
         }
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -6009,15 +5745,10 @@ impl FastJsonStringifier<u16> {
                     ),
                 );
                 if matches!(result, FastJsonStringifierResult::JS_OBJECT) {
-                    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                    let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::serialize_js_object(
                         this,
-                        cast::<
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            Tagged<JSObject>,
-                            JSObject,
-                            UnionHeapNumberBigInt,
-                        >(obj),
+                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(obj),
                         &raw const no_gc,
                     );
                     if matches!(obj_result, FastJsonStringifierResult::SUCCESS) {
@@ -6054,12 +5785,13 @@ impl FastJsonStringifier<u16> {
             return FastJsonStringifierResult::SUCCESS;
         }
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -6099,12 +5831,13 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -6125,15 +5858,10 @@ impl FastJsonStringifier<u16> {
                     ),
                 );
                 if matches!(result, FastJsonStringifierResult::JS_OBJECT) {
-                    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                    let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::serialize_js_object(
                         this,
-                        cast::<
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            Tagged<JSObject>,
-                            JSObject,
-                            UnionHeapNumberBigInt,
-                        >(obj),
+                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(obj),
                         &raw const no_gc,
                     );
                     if matches!(obj_result, FastJsonStringifierResult::SUCCESS) {
@@ -6161,12 +5889,13 @@ impl FastJsonStringifier<u16> {
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -6202,12 +5931,12 @@ impl FastJsonStringifier<u16> {
     pub unsafe fn resume_from(
         this: *mut Self,
         old_stringifier: *mut FastJsonStringifier<u8>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         (*this).initial_jsobject_proto = (*old_stringifier).initial_jsobject_proto;
         (*this).initial_jsarray_proto = (*old_stringifier).initial_jsarray_proto;
         <SmallVector<ContinuationRecord, 16>>::assign(&raw mut (*this).stack, &raw const (*old_stringifier).stack);
-        let mut cont = *<SmallVector<ContinuationRecord, 16>>::back(&raw mut (*this).stack);
+        let mut cont = *<SmallVector<ContinuationRecord, 16>>::back_mut(&raw mut (*this).stack);
         <SmallVector<ContinuationRecord, 16>>::pop_back(&raw mut (*this).stack, 1);
         if matches!(ContinuationRecord::type_(&raw const cont), ContinuationRecordType::ObjectKey) {
             // Serializing an object key caused an encoding change.
@@ -6229,7 +5958,7 @@ impl FastJsonStringifier<u16> {
             // Resuming due to encoding change of an object key guarantees that there
             // are at least two other objects on the stack (the value for that key, and
             // the continuation record for the object the key is a member of).
-            cont = *<SmallVector<ContinuationRecord, 16>>::back(&raw mut (*this).stack);
+            cont = *<SmallVector<ContinuationRecord, 16>>::back_mut(&raw mut (*this).stack);
             <SmallVector<ContinuationRecord, 16>>::pop_back(&raw mut (*this).stack, 1);
             // Check that we have the object's continuation record.
         }
@@ -6244,7 +5973,7 @@ impl FastJsonStringifier<u16> {
             if <SmallVector<ContinuationRecord, 16>>::empty(&raw const (*this).stack) {
                 return result;
             }
-            cont = *<SmallVector<ContinuationRecord, 16>>::back(&raw mut (*this).stack);
+            cont = *<SmallVector<ContinuationRecord, 16>>::back_mut(&raw mut (*this).stack);
             <SmallVector<ContinuationRecord, 16>>::pop_back(&raw mut (*this).stack, 1);
         }
         Self::serialize_object_continuation_record(this, cont, no_gc)
@@ -6264,12 +5993,12 @@ impl FastJsonStringifier<u16> {
             chars.add(uncopied_src_index),
             i.wrapping_sub(uncopied_src_index),
         );
-        if is_in_range_3(c, 0xD800, 0xDFFF) {
+        if is_in_range_2(c, 0xD800, 0xDFFF) {
             rt::local!(double_to_radix_chars, [i8; DOUBLE_TO_RADIX_MAX_CHARS as usize]);
             let double_to_radix_buffer = array_vector::<i8, 2200>(double_to_radix_chars);
             if c <= 0xDBFF && i.wrapping_add(1) < length {
                 let next = *chars.add(i.wrapping_add(1));
-                if is_in_range_3(next, 0xDC00, 0xDFFF) {
+                if is_in_range_2(next, 0xDC00, 0xDFFF) {
                     // The current and next characters form a surrogate pair.
                     Self::append_character_unchecked::<u16>(this, c);
                     Self::append_character_unchecked::<u16>(this, next);
@@ -6296,7 +6025,7 @@ impl FastJsonStringifier<u16> {
         this: *mut Self,
         chars: *const u16,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         let mut needs_escaping = false;
         let mut uncopied_src_index: usize = 0; // Index of first char not copied yet.
@@ -6354,55 +6083,55 @@ pub const GLOBAL_INTERRUPT_BUDGET: u32 = 200000;
 pub const ARRAY_INTERRUPT_LENGTH: u32 = 4000;
 
 /// sizeof(string) includes \0.
-pub const FAST_JSON_STRINGIFIER_SERIALIZE_SMI_BUFFER_SIZE: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+pub const FAST_JSON_STRINGIFIER_SERIALIZE_SMI_BUFFER_SIZE: u32 = (c"-2147483648".to_bytes_with_nul().len() - 1) as u32;
 
 pub const FAST_JSON_STRINGIFIER_SERIALIZE_DOUBLE_BUFFER_SIZE: u32 = 100;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<Char> {
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *const DisallowGarbageCollection,
     pub this_: *mut FastJsonStringifier<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure<Char> {
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *const DisallowGarbageCollection,
     pub this_: *mut FastJsonStringifier<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char> {
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char> {
+    pub no_gc: *const DisallowGarbageCollection,
     pub this_: *mut FastJsonStringifier<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<Char> {
-    pub no_gc: *const PerThreadAssertScopeEmpty<false>,
+    pub no_gc: *const DisallowGarbageCollection,
     pub this_: *mut FastJsonStringifier<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char> {
+pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char> {
     pub string: *mut Tagged<String>,
     pub _of: std::marker::PhantomData<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char> {
+pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Char>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char> {
+pub struct FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Char>,
 }
@@ -6411,13 +6140,17 @@ pub const APPEND_STRING_SWAR_STRIDE_U8: usize = size_of::<u32>() / size_of::<u8>
 
 pub const APPEND_STRING_SWAR_STRIDE_U16: usize = size_of::<usize>() / size_of::<u16>();
 
-pub const APPEND_STRING_SIMD_STRIDE_U8: usize = 16;
+pub const APPEND_STRING_SIMD_STRIDE_U8: usize = Simd::<u8, 16>::PRIVATE_LANES;
 
-pub const APPEND_STRING_SIMD_STRIDE_U16: usize = 8;
+pub const APPEND_STRING_SIMD_STRIDE_U16: usize = Simd::<u16, 8>::PRIVATE_LANES;
 
 impl rt::Destroy for FastJsonStringifier<u8> {
     #[inline(always)]
     unsafe fn destroy(this: *mut FastJsonStringifier<u8>) { FastJsonStringifier::<u8>::destroy(this) }
+}
+
+pub trait AppendCharacter<SrcChar>: Sized {
+    unsafe fn append_character(this: *mut Self, c: SrcChar);
 }
 
 #[inline(always)]
@@ -6467,7 +6200,7 @@ pub unsafe fn can_fast_serialize_js_object_fast_path(
     proto.base.eq(initial_proto.base)
 }
 
-impl<Char: Copy> Construct<Isolate> for FastJsonStringifier<Char> {
+impl<Char: Copy> ConstructWithIsolate_2<Isolate> for FastJsonStringifier<Char> {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
         FastJsonStringifier::<Char>::construct(this, isolate)
@@ -6475,11 +6208,11 @@ impl<Char: Copy> Construct<Isolate> for FastJsonStringifier<Char> {
 }
 
 impl FastJsonStringifier<u8> {
-    pub unsafe fn serialize_object_key_no_no_escaping(
+    pub unsafe fn serialize_object_key(
         this: *mut Self,
         key: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult {
         // This is slightly faster than the switch over instance types.
         let roots = ReadOnlyRoots::from_isolate((*this).isolate);
@@ -6494,7 +6227,7 @@ impl FastJsonStringifier<u8> {
         } else if map.base.base.eq(roots.external_internalized_one_byte_string_map().base.base.base)
             || map.base.base.eq(roots.uncached_external_internalized_one_byte_string_map().base.base.base)
         {
-            Self::serialize_object_key_no_escaping_2::<ExternalOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+            Self::serialize_object_key_no_escaping::<ExternalOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
                 this, key, comma, no_gc,
             )
         } else {
@@ -6503,11 +6236,11 @@ impl FastJsonStringifier<u8> {
         }
     }
 
-    pub unsafe fn serialize_object_key_no_escaping(
+    pub unsafe fn serialize_object_key_u8(
         this: *mut Self,
         key: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult {
         // This is slightly faster than the switch over instance types.
         let roots = ReadOnlyRoots::from_isolate((*this).isolate);
@@ -6526,28 +6259,20 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn try_serialize_simple_object(
         this: *mut Self,
-        object: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
+        object: TaggedUnion<JSAny, TaggedObject>,
     ) -> FastJsonStringifierResult {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         // GCMole doesn't handle NoGC interrupts correctly.
         if is_smi_object(object.base) {
-            Self::serialize_smi(
-                this,
-                cast::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, TaggedSmi, Smi, UnionHeapNumberBigInt>(object),
-            );
+            Self::serialize_smi(this, cast::<TaggedUnion<JSAny, TaggedObject>, TaggedSmi, Smi, JSAny>(object));
             return FastJsonStringifierResult::SUCCESS;
         }
-        let obj = cast::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            TaggedHeapObject,
-            HeapObject,
-            UnionHeapNumberBigInt,
-        >(object);
+        let obj = cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object);
         let map = HeapObject::map(obj.arrow());
         let instance_type = Map::instance_type(map.arrow());
         match instance_type {
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-                Self::serialize_string_3::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+                Self::serialize_string_2::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
                     this,
                     obj,
                     &raw const no_gc,
@@ -6573,7 +6298,7 @@ impl FastJsonStringifier<u8> {
                         &raw const no_gc,
                     )
                 } else {
-                    Self::serialize_string_3::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+                    Self::serialize_string_2::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
                         this,
                         actual.base,
                         &raw const no_gc,
@@ -6581,12 +6306,12 @@ impl FastJsonStringifier<u8> {
                 }
             }
             instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-                Self::serialize_string_2(this, obj, no_gc)
+                Self::serialize_string_3(this, obj, no_gc)
             }
             instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
             | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
             | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE
-            | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => Self::serialize_string_2(this, obj, no_gc),
+            | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => Self::serialize_string_3(this, obj, no_gc),
             instance_types::THIN_TWO_BYTE_STRING_TYPE => FastJsonStringifierResult::CHANGE_ENCODING,
             instance_types::HEAP_NUMBER_TYPE => {
                 Self::serialize_double(
@@ -6636,7 +6361,7 @@ impl FastJsonStringifier<u8> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -6652,27 +6377,23 @@ impl FastJsonStringifier<u8> {
                 // avoiding the need to read the property details.
                 let mut property_index = descriptor_idx as i32;
                 let is_inobject = property_index < in_object_properties as i32;
-                let property: TaggedUnion<UnionHeapNumberBigInt, TaggedObject> = if is_inobject {
+                let property: TaggedUnion<JSAny, TaggedObject> = if is_inobject {
                     let offset =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(TAGGED_SIZE);
-                    <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<TaggedUnion<UnionHeapNumberBigInt, TaggedObject>>(
-                        obj.base, offset,
-                    )
+                    <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
-                    cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-                        PropertyArray::get(
-                            JSReceiver::property_array(obj.arrow() as *const JSReceiver).arrow(),
-                            property_index,
-                        ),
-                    )
+                    cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(PropertyArray::get(
+                        JSReceiver::property_array(obj.arrow() as *const JSReceiver).arrow(),
+                        property_index,
+                    ))
                 };
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
                     break 'next;
                 }
                 let mut key_result = FastJsonStringifierObjectKeyResult::Success;
-                key_result = Self::serialize_object_key_no_escaping(this, key_name, comma, no_gc);
+                key_result = Self::serialize_object_key_u8(this, key_name, comma, no_gc);
                 // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
                 // serialize_js_primitive_wrapper for explanation.
                 let mut result = FastJsonStringifierResult::SUCCESS;
@@ -6686,7 +6407,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonFast as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6704,7 +6425,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonFast as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6737,7 +6458,7 @@ impl FastJsonStringifier<u8> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -6766,15 +6487,13 @@ impl FastJsonStringifier<u8> {
                     storage = JSReceiver::property_array(obj.arrow() as *const JSReceiver).base;
                 }
                 let offset = details.field_offset() as i32 * TAGGED_SIZE;
-                let property = <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                >(storage, offset);
+                let property = <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(storage, offset);
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
                     break 'next;
                 }
                 let mut key_result = FastJsonStringifierObjectKeyResult::Success;
-                key_result = Self::serialize_object_key_no_no_escaping(this, key_name, comma, no_gc);
+                key_result = Self::serialize_object_key(this, key_name, comma, no_gc);
                 if !matches!(key_result, FastJsonStringifierObjectKeyResult::Success) {
                     DescriptorArray::set_fast_iterable(descriptors.arrow(), FastIterableState::JsonSlow);
                     if matches!(key_result, FastJsonStringifierObjectKeyResult::SlowPath) {
@@ -6784,7 +6503,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::emplace_back(
                             &raw mut (*this).stack,
                             &mut ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonSlow as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6828,7 +6547,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonSlow as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6846,7 +6565,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::JsonSlow as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6879,7 +6598,7 @@ impl FastJsonStringifier<u8> {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         mut comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         let mut range = InternalIndexRange::with_max(start_descriptor_idx as usize, nof_descriptors as usize);
         let mut begin = InternalIndexRange::begin(&raw mut range);
@@ -6910,9 +6629,7 @@ impl FastJsonStringifier<u8> {
                     storage = JSReceiver::property_array(obj.arrow() as *const JSReceiver).base;
                 }
                 let offset = details.field_offset() as i32 * TAGGED_SIZE;
-                let property = <TaggedField<UnionHeapNumberBigInt>>::relaxed_load::<
-                    TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                >(storage, offset);
+                let property = <TaggedField<JSAny>>::relaxed_load::<TaggedUnion<JSAny, TaggedObject>>(storage, offset);
                 let key_name = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
                 if is_undefined_object(property.base) || is_symbol(property.base) {
                     // Even if we don't serialize the key, check if it is fast iterable to
@@ -6923,7 +6640,7 @@ impl FastJsonStringifier<u8> {
                     break 'next;
                 }
                 let mut key_result = FastJsonStringifierObjectKeyResult::Success;
-                key_result = Self::serialize_object_key_no_no_escaping(this, key_name, comma, no_gc);
+                key_result = Self::serialize_object_key(this, key_name, comma, no_gc);
                 if !matches!(key_result, FastJsonStringifierObjectKeyResult::Success) {
                     DescriptorArray::set_fast_iterable(descriptors.arrow(), FastIterableState::JsonSlow);
                     if matches!(key_result, FastJsonStringifierObjectKeyResult::SlowPath) {
@@ -6933,7 +6650,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::emplace_back(
                             &raw mut (*this).stack,
                             &mut ContinuationRecord::for_js_object_resume::<{ FastIterableState::Unknown as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6977,7 +6694,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::Unknown as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -6995,7 +6712,7 @@ impl FastJsonStringifier<u8> {
                         <SmallVector<ContinuationRecord, 16>>::push_back(
                             &raw mut (*this).stack,
                             ContinuationRecord::for_js_object_resume::<{ FastIterableState::Unknown as u8 }>(
-                                TaggedUnion::<UnionHeapNumberBigInt, TaggedObject>::from_tagged::<JSObject>(obj),
+                                TaggedUnion::<JSAny, TaggedObject>::from_tagged::<JSObject>(obj),
                                 descriptor_idx.wrapping_add(1),
                                 nof_descriptors,
                                 in_object_properties,
@@ -7042,12 +6759,13 @@ impl FastJsonStringifier<u8> {
             return FastJsonStringifierResult::SUCCESS;
         }
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -7082,15 +6800,10 @@ impl FastJsonStringifier<u8> {
                     ),
                 );
                 if matches!(result, FastJsonStringifierResult::JS_OBJECT) {
-                    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                    let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::serialize_js_object(
                         this,
-                        cast::<
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            Tagged<JSObject>,
-                            JSObject,
-                            UnionHeapNumberBigInt,
-                        >(obj),
+                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(obj),
                         &raw const no_gc,
                     );
                     if matches!(obj_result, FastJsonStringifierResult::SUCCESS) {
@@ -7127,12 +6840,13 @@ impl FastJsonStringifier<u8> {
             return FastJsonStringifierResult::SUCCESS;
         }
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -7186,12 +6900,13 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -7226,15 +6941,10 @@ impl FastJsonStringifier<u8> {
                     ),
                 );
                 if matches!(result, FastJsonStringifierResult::JS_OBJECT) {
-                    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+                    let no_gc = DisallowGarbageCollection::new();
                     let obj_result = Self::serialize_js_object(
                         this,
-                        cast::<
-                            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                            Tagged<JSObject>,
-                            JSObject,
-                            UnionHeapNumberBigInt,
-                        >(obj),
+                        cast::<TaggedUnion<JSAny, TaggedObject>, Tagged<JSObject>, JSObject, JSAny>(obj),
                         &raw const no_gc,
                     );
                     if matches!(obj_result, FastJsonStringifierResult::SUCCESS) {
@@ -7262,12 +6972,13 @@ impl FastJsonStringifier<u8> {
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::separator(this, i > 0);
-        let obj = cast::<TaggedObject, TaggedUnion<UnionHeapNumberBigInt, TaggedObject>, UnionHeapNumberBigInt, Object>(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                i,
-            ),
-        );
+        let obj = cast::<TaggedObject, TaggedUnion<JSAny, TaggedObject>, JSAny, Object>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::get(
+            elements.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+            i,
+        ));
         // try_serialize_simple_object won't trigger GCs. See DisableGCMole scopes in
         // serialize_js_primitive_wrapper for explanation.
         let mut result = FastJsonStringifierResult::SUCCESS;
@@ -7316,17 +7027,12 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn serialize_object(
         this: *mut Self,
-        object: TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        object: TaggedUnion<JSAny, TaggedObject>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         // Initial checks if using the fast-path is possible in general.
         if !object.base.base.is_smi() && (is_js_object(object.base) || is_js_array(object.base)) {
-            let obj = cast::<
-                TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-                TaggedHeapObject,
-                HeapObject,
-                UnionHeapNumberBigInt,
-            >(object);
+            let obj = cast::<TaggedUnion<JSAny, TaggedObject>, TaggedHeapObject, HeapObject, JSAny>(object);
             // Load initial JSObject/JSArray prototypes from native context.
             let meta_map = HeapObject::map(HeapObject::map(obj.arrow()).arrow() as *const HeapObject);
             // Don't deal with context-less meta maps.
@@ -7375,7 +7081,7 @@ impl FastJsonStringifier<u16> {
         this: *mut Self,
         key: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult
     where
         Self: SerializeObjectKey_2<SeqOneByteString, NO_ESCAPING, u8, T, N>
@@ -7411,16 +7117,12 @@ impl FastJsonStringifier<u16> {
     }
 }
 
-/// The worst case length of an escaped character is 6. Shifting the string
-/// length left by 3 is a more pessimistic estimate, but faster to calculate.
-pub unsafe fn max_escaped_string_length(length: usize) -> usize { length << 3 }
-
 pub trait SerializeObjectKey<StringT, const NO_ESCAPING: bool, T, U, const N: usize>: Sized {
     unsafe fn serialize_object_key(
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult;
 }
 
@@ -7429,49 +7131,19 @@ pub trait SerializeObjectKey_2<StringT, const NO_ESCAPING: bool, T, U, const N: 
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult;
 }
 
+/// The worst case length of an escaped character is 6. Shifting the string
+/// length left by 3 is a more pessimistic estimate, but faster to calculate.
+pub unsafe fn max_escaped_string_length(length: usize) -> usize { length << 3 }
+
+pub trait GetChars<T>: Sized {
+    unsafe fn get_chars(this: *const Self) -> *const T;
+}
+
 impl<StringT: Copy, Char: Copy, T: Copy, U: Copy, const N: usize> SerializeObjectKey<StringT, false, T, U, N>
-    for FastJsonStringifier<Char>
-where
-    StringT: GetChars_2<T>,
-    OutBuffer<Char>: Extend + AppendCharacter<i8>,
-    Self: AppendStringSimd<T> + AppendEscapedChar<T>,
-    U: NeedsEscape<T>,
-    T: DoNotEscape,
-    *mut Char: CopyChars<T>,
-{
-    #[inline(always)]
-    unsafe fn serialize_object_key(
-        this: *mut Self,
-        obj: Tagged<String>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierObjectKeyResult {
-        FastJsonStringifier::<Char>::serialize_object_key_no_escaping_2::<StringT, T, U, N>(this, obj, comma, no_gc)
-    }
-}
-
-impl<StringT: Copy, Char: Copy, T: Copy> SerializeObjectKey<StringT, true, T, (), 0> for FastJsonStringifier<Char>
-where
-    StringT: GetChars_2<T>,
-    OutBuffer<Char>: Extend + AppendCharacter<i8>,
-    *mut Char: CopyChars<T>,
-{
-    #[inline(always)]
-    unsafe fn serialize_object_key(
-        this: *mut Self,
-        obj: Tagged<String>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierObjectKeyResult {
-        FastJsonStringifier::<Char>::serialize_object_key_no_escaping_no_escaping::<StringT, T>(this, obj, comma, no_gc)
-    }
-}
-
-impl<StringT: Copy, Char: Copy, T: Copy, U: Copy, const N: usize> SerializeObjectKey_2<StringT, false, T, U, N>
     for FastJsonStringifier<Char>
 where
     StringT: GetChars<T>,
@@ -7486,7 +7158,45 @@ where
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        FastJsonStringifier::<Char>::serialize_object_key_no_escaping::<StringT, T, U, N>(this, obj, comma, no_gc)
+    }
+}
+
+impl<StringT: Copy, Char: Copy, T: Copy> SerializeObjectKey<StringT, true, T, (), 0> for FastJsonStringifier<Char>
+where
+    StringT: GetChars<T>,
+    OutBuffer<Char>: Extend + AppendCharacter<i8>,
+    *mut Char: CopyChars<T>,
+{
+    #[inline(always)]
+    unsafe fn serialize_object_key(
+        this: *mut Self,
+        obj: Tagged<String>,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        FastJsonStringifier::<Char>::serialize_object_key_no_escaping_no_escaping::<StringT, T>(this, obj, comma, no_gc)
+    }
+}
+
+impl<StringT: Copy, Char: Copy, T: Copy, U: Copy, const N: usize> SerializeObjectKey_2<StringT, false, T, U, N>
+    for FastJsonStringifier<Char>
+where
+    StringT: json_parser::GetChars<T>,
+    OutBuffer<Char>: Extend + AppendCharacter<i8>,
+    Self: AppendStringSimd<T> + AppendEscapedChar<T>,
+    U: NeedsEscape<T>,
+    T: DoNotEscape,
+    *mut Char: CopyChars<T>,
+{
+    #[inline(always)]
+    unsafe fn serialize_object_key(
+        this: *mut Self,
+        obj: Tagged<String>,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult {
         FastJsonStringifier::<Char>::serialize_object_key_no_escaping_no_no_escaping::<StringT, T, U, N>(
             this, obj, comma, no_gc,
@@ -7496,7 +7206,7 @@ where
 
 impl<StringT: Copy, Char: Copy, T: Copy> SerializeObjectKey_2<StringT, true, T, (), 0> for FastJsonStringifier<Char>
 where
-    StringT: GetChars<T>,
+    StringT: json_parser::GetChars<T>,
     OutBuffer<Char>: Extend + AppendCharacter<i8>,
     *mut Char: CopyChars<T>,
 {
@@ -7505,7 +7215,7 @@ where
         this: *mut Self,
         obj: Tagged<String>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierObjectKeyResult {
         FastJsonStringifier::<Char>::serialize_object_key_no_escaping_no_escaping_2::<StringT, T>(
             this, obj, comma, no_gc,
@@ -7515,10 +7225,10 @@ where
 
 impl FastJsonStringifier<u8> {
     #[inline(always)]
-    pub unsafe fn serialize_string_2(
+    pub unsafe fn serialize_string_3(
         this: *mut Self,
         obj: TaggedHeapObject,
-        no_gc: PerThreadAssertScopeEmpty<false>,
+        no_gc: DisallowGarbageCollection,
     ) -> FastJsonStringifierResult {
         FastJsonStringifierResult::CHANGE_ENCODING
     }
@@ -7530,9 +7240,9 @@ pub unsafe fn get_builtin(isolate: *mut Isolate, obj: Tagged<JSObject>, name: Di
     rt::local!(
         it = LookupIterator::construct_with_lookup_start_object(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(obj_handle),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(obj_handle),
             name,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(obj_handle),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(obj_handle),
             LookupIteratorConfiguration::DEFAULT
         )
     );
@@ -7542,10 +7252,7 @@ pub unsafe fn get_builtin(isolate: *mut Isolate, obj: Tagged<JSObject>, name: Di
     if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
         return builtin::NoBuiltinId;
     }
-    let fun = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(
-        it,
-        StrongAlias::<AllowAllocationTag, bool>::from_move(false),
-    ));
+    let fun = DirectHandle::<Object>::from_handle(LookupIterator::get_data_value(it, AllowAllocation::new(false)));
     if !is_js_function(fun.deref_object()) {
         return builtin::NoBuiltinId;
     }
@@ -7565,7 +7272,7 @@ impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<Char> {
         OutBuffer<Char>: Extend + AppendCharacter<i8>,
         *mut Char: CopyChars<u8>,
     {
-        FastJsonStringifier::<Char>::serialize_string_3::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
+        FastJsonStringifier::<Char>::serialize_string_2::<SeqOneByteString, u8, u32, { APPEND_STRING_SWAR_STRIDE_U8 }>(
             (*this).this_,
             str_.base,
             (*this).no_gc,
@@ -7576,14 +7283,14 @@ impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_3<Char> {
 impl FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u8> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_string_2((*this).this_, str_.base, *(*this).no_gc)
+        FastJsonStringifier::<u8>::serialize_string_3((*this).this_, str_.base, *(*this).no_gc)
     }
 }
 
 impl FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u16> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::serialize_string_3::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
+        FastJsonStringifier::<u16>::serialize_string_2::<SeqTwoByteString, u16, usize, { APPEND_STRING_SWAR_STRIDE_U16 }>(
             (*this).this_,
             str_.base,
             (*this).no_gc,
@@ -7591,7 +7298,7 @@ impl FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u16> {
     }
 }
 
-impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char> {
+impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<ExternalOneByteString>) -> FastJsonStringifierResult
     where
@@ -7609,7 +7316,7 @@ impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char> {
 impl FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u8> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_string_2((*this).this_, str_.base, *(*this).no_gc)
+        FastJsonStringifier::<u8>::serialize_string_3((*this).this_, str_.base, *(*this).no_gc)
     }
 }
 
@@ -7625,7 +7332,7 @@ impl FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u16> {
     }
 }
 
-impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char> {
+impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<ThinString>) -> FastJsonStringifierResult {
         <Tagged<String>>::assign::<Tagged<InternalizedString>, InternalizedString>(
@@ -7638,55 +7345,24 @@ impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char> {
     }
 }
 
-impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_4<Char> {
+impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_6<Char> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<ConsString>) -> FastJsonStringifierResult {
         FastJsonStringifierResult::SLOW_PATH
     }
 }
 
-impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_5<Char> {
+impl<Char: Copy> FastJsonStringifierSerializeJSPrimitiveWrapperClosure_7<Char> {
     #[inline]
     pub unsafe fn call(this: *const Self, str_: Tagged<SlicedString>) -> FastJsonStringifierResult {
         FastJsonStringifierResult::SLOW_PATH
     }
 }
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult;
-}
-
-impl Call for FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure::<u8>::call(this, str_)
-    }
-}
-
-impl Call for FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure::<u16>::call(this, str_)
-    }
-}
-
-pub trait Call_2: Sized {
-    unsafe fn call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult;
-}
-
-impl Call_2 for FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u8> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2::<u8>::call(this, str_)
-    }
-}
-
-impl Call_2 for FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u16> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult {
-        FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2::<u16>::call(this, str_)
-    }
-}
+rt::forward!(FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u8> as CallWithStr: call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult = FastJsonStringifierSerializeJSPrimitiveWrapperClosure::<u8>::call);
+rt::forward!(FastJsonStringifierSerializeJSPrimitiveWrapperClosure<u16> as CallWithStr: call(this: *const Self, str_: Tagged<SeqTwoByteString>) -> FastJsonStringifierResult = FastJsonStringifierSerializeJSPrimitiveWrapperClosure::<u16>::call);
+rt::forward!(FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u8> as CallWithStrExternalTwoByteString: call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult = FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2::<u8>::call);
+rt::forward!(FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2<u16> as CallWithStrExternalTwoByteString: call(this: *const Self, str_: Tagged<ExternalTwoByteString>) -> FastJsonStringifierResult = FastJsonStringifierSerializeJSPrimitiveWrapperClosure_2::<u16>::call);
 
 pub trait ResumeJsObject: Sized {
     unsafe fn resume_js_object(
@@ -7698,7 +7374,7 @@ pub trait ResumeJsObject: Sized {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult;
 }
 
@@ -7712,7 +7388,7 @@ pub trait ResumeJsObject_2: Sized {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult;
 }
 
@@ -7726,171 +7402,16 @@ pub trait ResumeJsObject_3: Sized {
         in_object_properties_start: u8,
         descriptors: Tagged<DescriptorArray>,
         comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> FastJsonStringifierResult;
 }
 
-impl ResumeJsObject for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::resume_js_object_json_fast(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
-
-impl ResumeJsObject_2 for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::resume_js_object_json_slow(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
-
-impl ResumeJsObject_3 for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::resume_js_object_unknown(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
-
-impl ResumeJsObject for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::resume_js_object_json_fast(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
-
-impl ResumeJsObject_2 for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::resume_js_object_json_slow(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
-
-impl ResumeJsObject_3 for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn resume_js_object(
-        this: *mut Self,
-        obj: Tagged<JSObject>,
-        start_descriptor_idx: u16,
-        nof_descriptors: u16,
-        in_object_properties: u8,
-        in_object_properties_start: u8,
-        descriptors: Tagged<DescriptorArray>,
-        comma: bool,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::resume_js_object_unknown(
-            this,
-            obj,
-            start_descriptor_idx,
-            nof_descriptors,
-            in_object_properties,
-            in_object_properties_start,
-            descriptors,
-            comma,
-            no_gc,
-        )
-    }
-}
+rt::forward!(FastJsonStringifier<u8> as ResumeJsObject: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::resume_js_object_json_fast);
+rt::forward!(FastJsonStringifier<u8> as ResumeJsObject_2: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::resume_js_object_json_slow);
+rt::forward!(FastJsonStringifier<u8> as ResumeJsObject_3: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::resume_js_object_unknown);
+rt::forward!(FastJsonStringifier<u16> as ResumeJsObject: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::resume_js_object_json_fast);
+rt::forward!(FastJsonStringifier<u16> as ResumeJsObject_2: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::resume_js_object_json_slow);
+rt::forward!(FastJsonStringifier<u16> as ResumeJsObject_3: resume_js_object(this: *mut Self, obj: Tagged<JSObject>, start_descriptor_idx: u16, nof_descriptors: u16, in_object_properties: u8, in_object_properties_start: u8, descriptors: Tagged<DescriptorArray>, comma: bool, no_gc: *const DisallowGarbageCollection) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::resume_js_object_unknown);
 
 pub trait SerializeFixedArrayElement<T, const KIND: u8, const WITH_INTERRUPT_CHECKS: bool>: Sized {
     unsafe fn serialize_fixed_array_element(
@@ -7919,33 +7440,8 @@ where
     }
 }
 
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, false> for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_fixed_array_element_holey_elements_no_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
-
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, true> for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_fixed_array_element_holey_elements_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
+rt::forward!(FastJsonStringifier<u8> as SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, false>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::serialize_fixed_array_element_holey_elements_no_with_interrupt_checks);
+rt::forward!(FastJsonStringifier<u8> as SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, true>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::serialize_fixed_array_element_holey_elements_with_interrupt_checks);
 
 impl<const N: bool, Char: Copy> SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_SMI_ELEMENTS as u8 }, N>
     for FastJsonStringifier<Char>
@@ -7982,35 +7478,8 @@ where
     }
 }
 
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, false>
-    for FastJsonStringifier<u8>
-{
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_fixed_array_element_packed_elements_no_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
-
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, true> for FastJsonStringifier<u8> {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u8>::serialize_fixed_array_element_packed_elements_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
+rt::forward!(FastJsonStringifier<u8> as SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, false>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::serialize_fixed_array_element_packed_elements_no_with_interrupt_checks);
+rt::forward!(FastJsonStringifier<u8> as SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, true>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u8>::serialize_fixed_array_element_packed_elements_with_interrupt_checks);
 
 impl<const N: bool, Char: Copy> SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_SMI_ELEMENTS as u8 }, N>
     for FastJsonStringifier<Char>
@@ -8029,76 +7498,18 @@ where
     }
 }
 
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, false>
-    for FastJsonStringifier<u16>
-{
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::serialize_fixed_array_element_holey_elements_no_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
+rt::forward!(FastJsonStringifier<u16> as SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, false>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::serialize_fixed_array_element_holey_elements_no_with_interrupt_checks);
+rt::forward!(FastJsonStringifier<u16> as SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, true>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::serialize_fixed_array_element_holey_elements_with_interrupt_checks);
+rt::forward!(FastJsonStringifier<u16> as SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, false>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::serialize_fixed_array_element_packed_elements_no_with_interrupt_checks);
+rt::forward!(FastJsonStringifier<u16> as SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, true>: serialize_fixed_array_element(this: *mut Self, elements: Tagged<FixedArray>, i: u32, length: u32) -> FastJsonStringifierResult = FastJsonStringifier::<u16>::serialize_fixed_array_element_packed_elements_with_interrupt_checks);
 
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::HOLEY_ELEMENTS as u8 }, true> for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::serialize_fixed_array_element_holey_elements_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
-
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, false>
-    for FastJsonStringifier<u16>
-{
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::serialize_fixed_array_element_packed_elements_no_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
-
-impl SerializeFixedArrayElement<FixedArray, { ElementsKind::PACKED_ELEMENTS as u8 }, true>
-    for FastJsonStringifier<u16>
-{
-    #[inline(always)]
-    unsafe fn serialize_fixed_array_element(
-        this: *mut Self,
-        elements: Tagged<FixedArray>,
-        i: u32,
-        length: u32,
-    ) -> FastJsonStringifierResult {
-        FastJsonStringifier::<u16>::serialize_fixed_array_element_packed_elements_with_interrupt_checks(
-            this, elements, i, length,
-        )
-    }
-}
-
-pub trait AppendEscapedChar<SrcChar>: Sized {
-    unsafe fn append_escaped_char(
+pub trait AppendStringSimd<SrcChar>: Sized {
+    unsafe fn append_string_simd(
         this: *mut Self,
         chars: *const SrcChar,
         length: usize,
-        i: usize,
-        uncopied_src_index: usize,
-    ) -> usize;
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool;
 }
 
 impl<Char: Copy> AppendEscapedChar<u8> for FastJsonStringifier<Char>
@@ -8117,26 +7528,24 @@ where
     }
 }
 
-impl AppendEscapedChar<u16> for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn append_escaped_char(
-        this: *mut Self,
-        chars: *const u16,
-        length: usize,
-        i: usize,
-        uncopied_src_index: usize,
-    ) -> usize {
-        FastJsonStringifier::<u16>::append_escaped_char_u16(this, chars, length, i, uncopied_src_index)
-    }
+rt::forward!(FastJsonStringifier<u16> as AppendEscapedChar<u16>: append_escaped_char(this: *mut Self, chars: *const u16, length: usize, i: usize, uncopied_src_index: usize) -> usize = FastJsonStringifier::<u16>::append_escaped_char_u16);
+
+pub trait DoNotEscape: Sized {
+    unsafe fn do_not_escape(c: Self) -> bool;
 }
 
-pub trait AppendStringSimd<SrcChar>: Sized {
-    unsafe fn append_string_simd(
+pub trait AppendEscapedChar<SrcChar>: Sized {
+    unsafe fn append_escaped_char(
         this: *mut Self,
         chars: *const SrcChar,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> bool;
+        i: usize,
+        uncopied_src_index: usize,
+    ) -> usize;
+}
+
+pub trait NeedsEscape<SrcChar>: Sized {
+    unsafe fn needs_escape(input: Self) -> bool;
 }
 
 impl<Char: Copy> AppendStringSimd<u8> for FastJsonStringifier<Char>
@@ -8148,48 +7557,40 @@ where
         this: *mut Self,
         chars: *const u8,
         length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
+        no_gc: *const DisallowGarbageCollection,
     ) -> bool {
         FastJsonStringifier::<Char>::append_string_simd(this, chars, length, no_gc)
     }
 }
 
-impl AppendStringSimd<u16> for FastJsonStringifier<u16> {
-    #[inline(always)]
-    unsafe fn append_string_simd(
-        this: *mut Self,
-        chars: *const u16,
-        length: usize,
-        no_gc: *const PerThreadAssertScopeEmpty<false>,
-    ) -> bool {
-        FastJsonStringifier::<u16>::append_string_simd_u16(this, chars, length, no_gc)
-    }
-}
+rt::forward!(FastJsonStringifier<u16> as AppendStringSimd<u16>: append_string_simd(this: *mut Self, chars: *const u16, length: usize, no_gc: *const DisallowGarbageCollection) -> bool = FastJsonStringifier::<u16>::append_string_simd_u16);
 
-pub unsafe fn can_use_fast_stringifier(
-    replacer: DirectHandle<UnionHeapNumberBigInt>,
-    gap: DirectHandle<Object>,
-) -> bool {
+pub unsafe fn can_use_fast_stringifier(replacer: DirectHandle<JSAny>, gap: DirectHandle<Object>) -> bool {
     // TODO(pthier): Support gap on fast-path.
-    (*V8_FLAGS.p()).json_stringify_fast_path.to_bool()
-        && is_undefined_object(replacer.deref_3().base)
+    V8_FLAGS.json_stringify_fast_path.to_bool()
+        && is_undefined_object(replacer.deref_2().base)
         && is_undefined_object(gap.deref_object())
 }
 
-pub unsafe fn fast_json_stringify(
-    mut isolate: *mut Isolate,
-    object: Handle<UnionHeapNumberBigInt>,
-) -> MaybeDirectHandle<Object> {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+pub unsafe fn fast_json_stringify(mut isolate: *mut Isolate, object: Handle<JSAny>) -> MaybeDirectHandle<Object> {
+    let no_gc = DisallowGarbageCollection::new();
     rt::object!(one_byte_stringifier = FastJsonStringifier::<u8>::construct(isolate));
-    rt::object!(two_byte_stringifier = OptionalU16FastJsonStringifier::construct());
+    rt::object!(
+        two_byte_stringifier =
+            optional_2::<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>::construct()
+    );
     let mut result =
-        FastJsonStringifier::<u8>::serialize_object(one_byte_stringifier, object.deref_3(), &raw const no_gc);
+        FastJsonStringifier::<u8>::serialize_object(one_byte_stringifier, object.deref_2(), &raw const no_gc);
     let mut result_is_one_byte = true;
     if matches!(result, FastJsonStringifierResult::CHANGE_ENCODING) {
-        OptionalU16FastJsonStringifier::emplace_isolate_ptr_ref(two_byte_stringifier, &raw mut isolate);
+        optional_2::<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>::emplace_isolate_ptr_ref(
+            two_byte_stringifier,
+            &raw mut isolate,
+        );
         result = FastJsonStringifier::<u16>::resume_from(
-            OptionalU16FastJsonStringifier::arrow_mut(two_byte_stringifier),
+            optional_2::<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>::arrow_mut(
+                two_byte_stringifier,
+            ),
             one_byte_stringifier,
             &raw const no_gc,
         );
@@ -8225,9 +7626,11 @@ pub unsafe fn fast_json_stringify(
             return MaybeDirectHandle::from_direct_handle_seq_one_byte_string(ret_);
         } else {
             let one_byte_length = FastJsonStringifier::<u8>::result_length(one_byte_stringifier);
-            let two_byte_length = FastJsonStringifier::<u16>::result_length(OptionalU16FastJsonStringifier::arrow_mut(
-                two_byte_stringifier,
-            ));
+            let two_byte_length =
+                FastJsonStringifier::<u16>::result_length(optional_2::<
+                    FastJsonStringifier<u16>,
+                    OptionalMoveBaseU16FastJsonStringifier,
+                >::arrow_mut(two_byte_stringifier));
             let total_length = one_byte_length.wrapping_add(two_byte_length);
             let mut ret_ = DirectHandle::<SeqTwoByteString>::new();
             if total_length > String::MAX_LENGTH as usize {
@@ -8254,7 +7657,9 @@ pub unsafe fn fast_json_stringify(
                 FastJsonStringifier::<u8>::copy_result_to::<u16>(one_byte_stringifier, chars);
             }
             FastJsonStringifier::<u16>::copy_result_to::<u16>(
-                OptionalU16FastJsonStringifier::arrow_mut(two_byte_stringifier),
+                optional_2::<FastJsonStringifier<u16>, OptionalMoveBaseU16FastJsonStringifier>::arrow_mut(
+                    two_byte_stringifier,
+                ),
                 chars.add(one_byte_length),
             );
             return MaybeDirectHandle::from_direct_handle_seq_two_byte_string(ret_);
@@ -8267,14 +7672,14 @@ pub unsafe fn fast_json_stringify(
     } else if matches!(result, FastJsonStringifierResult::SLOW_PATH) {
         // TODO(pthier): Resume instead of restarting.
         rt::object!(stringifier = JsonStringifier::construct(isolate));
-        let undefined = Handle::<UnionHeapNumberBigInt>::from_handle::<Undefined>(
-            FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-        );
+        let undefined = Handle::<JSAny>::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        ));
         return JsonStringifier::stringify(
             stringifier,
             object,
             undefined,
-            Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(undefined),
+            Handle::<Object>::from_handle::<JSAny>(undefined),
         );
     }
     check!(Isolate::has_exception(isolate), c"isolate->has_exception()");
@@ -8283,17 +7688,21 @@ pub unsafe fn fast_json_stringify(
 
 pub unsafe fn json_stringify(
     isolate: *mut Isolate,
-    object: Handle<UnionHeapNumberBigInt>,
-    replacer: Handle<UnionHeapNumberBigInt>,
+    object: Handle<JSAny>,
+    replacer: Handle<JSAny>,
     gap: Handle<Object>,
 ) -> MaybeDirectHandle<Object> {
-    if can_use_fast_stringifier(
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle(replacer),
-        DirectHandle::<Object>::from_handle(gap),
-    ) {
+    if can_use_fast_stringifier(DirectHandle::<JSAny>::from_handle(replacer), DirectHandle::<Object>::from_handle(gap))
+    {
         fast_json_stringify(isolate, object)
     } else {
         rt::object!(stringifier = JsonStringifier::construct(isolate));
         JsonStringifier::stringify(stringifier, object, replacer, gap)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/json/json_stringifier.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -17,9 +17,11 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_symbol;
 use crate::src::objects::name::Symbol;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_undefined, is_undefined_object};
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::union::Union;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 
 // -----------------------------------------------------------------------------
@@ -61,9 +63,12 @@ pub unsafe fn builtin_impl_symbol_constructor(args: BuiltinArguments, isolate: *
         }
         Symbol::set_description(
             result.arrow().arrow().arrow(),
-            TaggedStringUnion::from_tagged::<String>(cast::<TaggedObject, Tagged<String>, String, Object>(
-                description.deref_object(),
-            )),
+            <TaggedUnion<Union<String, Undefined>>>::from_tagged::<String>(cast::<
+                TaggedObject,
+                Tagged<String>,
+                String,
+                Object,
+            >(description.deref_object())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }

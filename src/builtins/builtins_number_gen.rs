@@ -5,74 +5,74 @@
 // From src/builtins/builtins-number-gen.cc
 
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::minimize_command;
-use crate::experimental::redline::commands::selftest_selection::Call;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_102, function_2, function_52};
+use crate::lib::functional::{__policy_storage, function, function_2, function_3};
 use crate::lib::source_location::source_location;
+use crate::lib::type_traits::{Call, CallWithSeed};
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1002_VALUE, SOURCE_LOCATION_IMPL_1007_VALUE, SOURCE_LOCATION_IMPL_1014_VALUE,
-    SOURCE_LOCATION_IMPL_101_VALUE, SOURCE_LOCATION_IMPL_1026_VALUE, SOURCE_LOCATION_IMPL_102_VALUE,
-    SOURCE_LOCATION_IMPL_1050_VALUE, SOURCE_LOCATION_IMPL_1054_VALUE, SOURCE_LOCATION_IMPL_1065_VALUE,
-    SOURCE_LOCATION_IMPL_1069_VALUE, SOURCE_LOCATION_IMPL_1072_VALUE, SOURCE_LOCATION_IMPL_1075_VALUE,
-    SOURCE_LOCATION_IMPL_1078_VALUE, SOURCE_LOCATION_IMPL_1096_VALUE, SOURCE_LOCATION_IMPL_1097_VALUE,
-    SOURCE_LOCATION_IMPL_1123_VALUE, SOURCE_LOCATION_IMPL_1132_VALUE, SOURCE_LOCATION_IMPL_1151_VALUE,
-    SOURCE_LOCATION_IMPL_1170_VALUE, SOURCE_LOCATION_IMPL_1171_VALUE, SOURCE_LOCATION_IMPL_117_VALUE,
-    SOURCE_LOCATION_IMPL_1184_VALUE, SOURCE_LOCATION_IMPL_1210_VALUE, SOURCE_LOCATION_IMPL_1256_VALUE,
-    SOURCE_LOCATION_IMPL_1276_VALUE, SOURCE_LOCATION_IMPL_127_VALUE, SOURCE_LOCATION_IMPL_1309_VALUE,
-    SOURCE_LOCATION_IMPL_130_VALUE, SOURCE_LOCATION_IMPL_1316_VALUE, SOURCE_LOCATION_IMPL_1317_VALUE,
-    SOURCE_LOCATION_IMPL_1343_VALUE, SOURCE_LOCATION_IMPL_1353_VALUE, SOURCE_LOCATION_IMPL_1363_VALUE,
-    SOURCE_LOCATION_IMPL_1371_VALUE, SOURCE_LOCATION_IMPL_1395_VALUE, SOURCE_LOCATION_IMPL_139_VALUE,
+    SOURCE_LOCATION_IMPL_1002_VALUE, SOURCE_LOCATION_IMPL_1009_VALUE, SOURCE_LOCATION_IMPL_101_VALUE,
+    SOURCE_LOCATION_IMPL_1022_VALUE, SOURCE_LOCATION_IMPL_102_VALUE, SOURCE_LOCATION_IMPL_1046_VALUE,
+    SOURCE_LOCATION_IMPL_1050_VALUE, SOURCE_LOCATION_IMPL_1061_VALUE, SOURCE_LOCATION_IMPL_1065_VALUE,
+    SOURCE_LOCATION_IMPL_1070_VALUE, SOURCE_LOCATION_IMPL_1073_VALUE, SOURCE_LOCATION_IMPL_1076_VALUE,
+    SOURCE_LOCATION_IMPL_1094_VALUE, SOURCE_LOCATION_IMPL_1095_VALUE, SOURCE_LOCATION_IMPL_1121_VALUE,
+    SOURCE_LOCATION_IMPL_1130_VALUE, SOURCE_LOCATION_IMPL_1149_VALUE, SOURCE_LOCATION_IMPL_1167_VALUE,
+    SOURCE_LOCATION_IMPL_1168_VALUE, SOURCE_LOCATION_IMPL_117_VALUE, SOURCE_LOCATION_IMPL_1181_VALUE,
+    SOURCE_LOCATION_IMPL_1207_VALUE, SOURCE_LOCATION_IMPL_1253_VALUE, SOURCE_LOCATION_IMPL_1273_VALUE,
+    SOURCE_LOCATION_IMPL_127_VALUE, SOURCE_LOCATION_IMPL_1306_VALUE, SOURCE_LOCATION_IMPL_130_VALUE,
+    SOURCE_LOCATION_IMPL_1313_VALUE, SOURCE_LOCATION_IMPL_1314_VALUE, SOURCE_LOCATION_IMPL_1340_VALUE,
+    SOURCE_LOCATION_IMPL_1350_VALUE, SOURCE_LOCATION_IMPL_1360_VALUE, SOURCE_LOCATION_IMPL_1368_VALUE,
+    SOURCE_LOCATION_IMPL_1392_VALUE, SOURCE_LOCATION_IMPL_139_VALUE, SOURCE_LOCATION_IMPL_1403_VALUE,
     SOURCE_LOCATION_IMPL_1406_VALUE, SOURCE_LOCATION_IMPL_1409_VALUE, SOURCE_LOCATION_IMPL_1412_VALUE,
-    SOURCE_LOCATION_IMPL_1415_VALUE, SOURCE_LOCATION_IMPL_1426_VALUE, SOURCE_LOCATION_IMPL_1435_VALUE,
-    SOURCE_LOCATION_IMPL_1440_VALUE, SOURCE_LOCATION_IMPL_1444_VALUE, SOURCE_LOCATION_IMPL_1446_VALUE,
-    SOURCE_LOCATION_IMPL_1448_VALUE, SOURCE_LOCATION_IMPL_1459_VALUE, SOURCE_LOCATION_IMPL_1469_VALUE,
-    SOURCE_LOCATION_IMPL_1472_VALUE, SOURCE_LOCATION_IMPL_1473_VALUE, SOURCE_LOCATION_IMPL_1477_VALUE,
-    SOURCE_LOCATION_IMPL_148_VALUE, SOURCE_LOCATION_IMPL_1496_VALUE, SOURCE_LOCATION_IMPL_1498_VALUE,
-    SOURCE_LOCATION_IMPL_1499_VALUE, SOURCE_LOCATION_IMPL_1506_VALUE, SOURCE_LOCATION_IMPL_1525_VALUE,
-    SOURCE_LOCATION_IMPL_152_VALUE, SOURCE_LOCATION_IMPL_154_VALUE, SOURCE_LOCATION_IMPL_1575_VALUE,
-    SOURCE_LOCATION_IMPL_1585_VALUE, SOURCE_LOCATION_IMPL_1605_VALUE, SOURCE_LOCATION_IMPL_1633_VALUE,
-    SOURCE_LOCATION_IMPL_1637_VALUE, SOURCE_LOCATION_IMPL_1654_VALUE, SOURCE_LOCATION_IMPL_1662_VALUE,
-    SOURCE_LOCATION_IMPL_1667_VALUE, SOURCE_LOCATION_IMPL_1679_VALUE, SOURCE_LOCATION_IMPL_1690_VALUE,
-    SOURCE_LOCATION_IMPL_1699_VALUE, SOURCE_LOCATION_IMPL_1715_VALUE, SOURCE_LOCATION_IMPL_1752_VALUE,
-    SOURCE_LOCATION_IMPL_1761_VALUE, SOURCE_LOCATION_IMPL_1762_VALUE, SOURCE_LOCATION_IMPL_176_VALUE,
-    SOURCE_LOCATION_IMPL_1770_VALUE, SOURCE_LOCATION_IMPL_1786_VALUE, SOURCE_LOCATION_IMPL_1824_VALUE,
-    SOURCE_LOCATION_IMPL_1829_VALUE, SOURCE_LOCATION_IMPL_1843_VALUE, SOURCE_LOCATION_IMPL_1847_VALUE,
-    SOURCE_LOCATION_IMPL_1850_VALUE, SOURCE_LOCATION_IMPL_1867_VALUE, SOURCE_LOCATION_IMPL_1884_VALUE,
-    SOURCE_LOCATION_IMPL_1887_VALUE, SOURCE_LOCATION_IMPL_1888_VALUE, SOURCE_LOCATION_IMPL_1891_VALUE,
-    SOURCE_LOCATION_IMPL_1899_VALUE, SOURCE_LOCATION_IMPL_1900_VALUE, SOURCE_LOCATION_IMPL_1929_VALUE,
-    SOURCE_LOCATION_IMPL_1933_VALUE, SOURCE_LOCATION_IMPL_1954_VALUE, SOURCE_LOCATION_IMPL_1964_VALUE,
-    SOURCE_LOCATION_IMPL_1978_VALUE, SOURCE_LOCATION_IMPL_1984_VALUE, SOURCE_LOCATION_IMPL_1990_VALUE,
-    SOURCE_LOCATION_IMPL_2012_VALUE, SOURCE_LOCATION_IMPL_2029_VALUE, SOURCE_LOCATION_IMPL_216_VALUE,
-    SOURCE_LOCATION_IMPL_222_VALUE, SOURCE_LOCATION_IMPL_225_VALUE, SOURCE_LOCATION_IMPL_228_VALUE,
-    SOURCE_LOCATION_IMPL_247_VALUE, SOURCE_LOCATION_IMPL_259_VALUE, SOURCE_LOCATION_IMPL_261_VALUE,
-    SOURCE_LOCATION_IMPL_267_VALUE, SOURCE_LOCATION_IMPL_268_VALUE, SOURCE_LOCATION_IMPL_271_VALUE,
-    SOURCE_LOCATION_IMPL_27_VALUE, SOURCE_LOCATION_IMPL_293_VALUE, SOURCE_LOCATION_IMPL_296_VALUE,
-    SOURCE_LOCATION_IMPL_309_VALUE, SOURCE_LOCATION_IMPL_321_VALUE, SOURCE_LOCATION_IMPL_324_VALUE,
-    SOURCE_LOCATION_IMPL_325_VALUE, SOURCE_LOCATION_IMPL_338_VALUE, SOURCE_LOCATION_IMPL_364_VALUE,
-    SOURCE_LOCATION_IMPL_371_VALUE, SOURCE_LOCATION_IMPL_378_VALUE, SOURCE_LOCATION_IMPL_380_VALUE,
-    SOURCE_LOCATION_IMPL_388_VALUE, SOURCE_LOCATION_IMPL_392_VALUE, SOURCE_LOCATION_IMPL_395_VALUE,
-    SOURCE_LOCATION_IMPL_404_VALUE, SOURCE_LOCATION_IMPL_413_VALUE, SOURCE_LOCATION_IMPL_415_VALUE,
-    SOURCE_LOCATION_IMPL_421_VALUE, SOURCE_LOCATION_IMPL_424_VALUE, SOURCE_LOCATION_IMPL_427_VALUE,
-    SOURCE_LOCATION_IMPL_431_VALUE, SOURCE_LOCATION_IMPL_433_VALUE, SOURCE_LOCATION_IMPL_436_VALUE,
-    SOURCE_LOCATION_IMPL_443_VALUE, SOURCE_LOCATION_IMPL_469_VALUE, SOURCE_LOCATION_IMPL_47_VALUE,
-    SOURCE_LOCATION_IMPL_49_VALUE, SOURCE_LOCATION_IMPL_505_VALUE, SOURCE_LOCATION_IMPL_515_VALUE,
-    SOURCE_LOCATION_IMPL_520_VALUE, SOURCE_LOCATION_IMPL_529_VALUE, SOURCE_LOCATION_IMPL_545_VALUE,
-    SOURCE_LOCATION_IMPL_547_VALUE, SOURCE_LOCATION_IMPL_54_VALUE, SOURCE_LOCATION_IMPL_583_VALUE,
-    SOURCE_LOCATION_IMPL_586_VALUE, SOURCE_LOCATION_IMPL_588_VALUE, SOURCE_LOCATION_IMPL_609_VALUE,
-    SOURCE_LOCATION_IMPL_626_VALUE, SOURCE_LOCATION_IMPL_627_VALUE, SOURCE_LOCATION_IMPL_653_VALUE,
-    SOURCE_LOCATION_IMPL_660_VALUE, SOURCE_LOCATION_IMPL_694_VALUE, SOURCE_LOCATION_IMPL_69_VALUE,
-    SOURCE_LOCATION_IMPL_704_VALUE, SOURCE_LOCATION_IMPL_705_VALUE, SOURCE_LOCATION_IMPL_751_VALUE,
-    SOURCE_LOCATION_IMPL_78_VALUE, SOURCE_LOCATION_IMPL_791_VALUE, SOURCE_LOCATION_IMPL_793_VALUE,
-    SOURCE_LOCATION_IMPL_804_VALUE, SOURCE_LOCATION_IMPL_805_VALUE, SOURCE_LOCATION_IMPL_812_VALUE,
-    SOURCE_LOCATION_IMPL_815_VALUE, SOURCE_LOCATION_IMPL_829_VALUE, SOURCE_LOCATION_IMPL_835_VALUE,
-    SOURCE_LOCATION_IMPL_844_VALUE, SOURCE_LOCATION_IMPL_849_VALUE, SOURCE_LOCATION_IMPL_868_VALUE,
-    SOURCE_LOCATION_IMPL_869_VALUE, SOURCE_LOCATION_IMPL_888_VALUE, SOURCE_LOCATION_IMPL_896_VALUE,
-    SOURCE_LOCATION_IMPL_910_VALUE, SOURCE_LOCATION_IMPL_924_VALUE, SOURCE_LOCATION_IMPL_94_VALUE,
-    SOURCE_LOCATION_IMPL_952_VALUE, SOURCE_LOCATION_IMPL_964_VALUE, SOURCE_LOCATION_IMPL_978_VALUE,
-    SOURCE_LOCATION_IMPL_98_VALUE, SOURCE_LOCATION_IMPL_991_VALUE,
+    SOURCE_LOCATION_IMPL_1423_VALUE, SOURCE_LOCATION_IMPL_1432_VALUE, SOURCE_LOCATION_IMPL_1437_VALUE,
+    SOURCE_LOCATION_IMPL_1441_VALUE, SOURCE_LOCATION_IMPL_1443_VALUE, SOURCE_LOCATION_IMPL_1445_VALUE,
+    SOURCE_LOCATION_IMPL_1456_VALUE, SOURCE_LOCATION_IMPL_1466_VALUE, SOURCE_LOCATION_IMPL_1469_VALUE,
+    SOURCE_LOCATION_IMPL_1470_VALUE, SOURCE_LOCATION_IMPL_1474_VALUE, SOURCE_LOCATION_IMPL_148_VALUE,
+    SOURCE_LOCATION_IMPL_1494_VALUE, SOURCE_LOCATION_IMPL_1496_VALUE, SOURCE_LOCATION_IMPL_1497_VALUE,
+    SOURCE_LOCATION_IMPL_1504_VALUE, SOURCE_LOCATION_IMPL_1522_VALUE, SOURCE_LOCATION_IMPL_152_VALUE,
+    SOURCE_LOCATION_IMPL_154_VALUE, SOURCE_LOCATION_IMPL_1572_VALUE, SOURCE_LOCATION_IMPL_1583_VALUE,
+    SOURCE_LOCATION_IMPL_1603_VALUE, SOURCE_LOCATION_IMPL_1631_VALUE, SOURCE_LOCATION_IMPL_1635_VALUE,
+    SOURCE_LOCATION_IMPL_1652_VALUE, SOURCE_LOCATION_IMPL_1660_VALUE, SOURCE_LOCATION_IMPL_1665_VALUE,
+    SOURCE_LOCATION_IMPL_1677_VALUE, SOURCE_LOCATION_IMPL_1688_VALUE, SOURCE_LOCATION_IMPL_1697_VALUE,
+    SOURCE_LOCATION_IMPL_1713_VALUE, SOURCE_LOCATION_IMPL_1750_VALUE, SOURCE_LOCATION_IMPL_1759_VALUE,
+    SOURCE_LOCATION_IMPL_1760_VALUE, SOURCE_LOCATION_IMPL_1768_VALUE, SOURCE_LOCATION_IMPL_176_VALUE,
+    SOURCE_LOCATION_IMPL_1785_VALUE, SOURCE_LOCATION_IMPL_1824_VALUE, SOURCE_LOCATION_IMPL_1829_VALUE,
+    SOURCE_LOCATION_IMPL_1843_VALUE, SOURCE_LOCATION_IMPL_1847_VALUE, SOURCE_LOCATION_IMPL_1850_VALUE,
+    SOURCE_LOCATION_IMPL_1868_VALUE, SOURCE_LOCATION_IMPL_1885_VALUE, SOURCE_LOCATION_IMPL_1888_VALUE,
+    SOURCE_LOCATION_IMPL_1889_VALUE, SOURCE_LOCATION_IMPL_1891_VALUE, SOURCE_LOCATION_IMPL_1899_VALUE,
+    SOURCE_LOCATION_IMPL_1900_VALUE, SOURCE_LOCATION_IMPL_1929_VALUE, SOURCE_LOCATION_IMPL_1933_VALUE,
+    SOURCE_LOCATION_IMPL_1954_VALUE, SOURCE_LOCATION_IMPL_1964_VALUE, SOURCE_LOCATION_IMPL_1978_VALUE,
+    SOURCE_LOCATION_IMPL_1984_VALUE, SOURCE_LOCATION_IMPL_1990_VALUE, SOURCE_LOCATION_IMPL_2012_VALUE,
+    SOURCE_LOCATION_IMPL_2029_VALUE, SOURCE_LOCATION_IMPL_216_VALUE, SOURCE_LOCATION_IMPL_222_VALUE,
+    SOURCE_LOCATION_IMPL_225_VALUE, SOURCE_LOCATION_IMPL_227_VALUE, SOURCE_LOCATION_IMPL_246_VALUE,
+    SOURCE_LOCATION_IMPL_258_VALUE, SOURCE_LOCATION_IMPL_260_VALUE, SOURCE_LOCATION_IMPL_266_VALUE,
+    SOURCE_LOCATION_IMPL_267_VALUE, SOURCE_LOCATION_IMPL_270_VALUE, SOURCE_LOCATION_IMPL_27_VALUE,
+    SOURCE_LOCATION_IMPL_292_VALUE, SOURCE_LOCATION_IMPL_295_VALUE, SOURCE_LOCATION_IMPL_308_VALUE,
+    SOURCE_LOCATION_IMPL_321_VALUE, SOURCE_LOCATION_IMPL_324_VALUE, SOURCE_LOCATION_IMPL_325_VALUE,
+    SOURCE_LOCATION_IMPL_338_VALUE, SOURCE_LOCATION_IMPL_364_VALUE, SOURCE_LOCATION_IMPL_371_VALUE,
+    SOURCE_LOCATION_IMPL_378_VALUE, SOURCE_LOCATION_IMPL_380_VALUE, SOURCE_LOCATION_IMPL_389_VALUE,
+    SOURCE_LOCATION_IMPL_393_VALUE, SOURCE_LOCATION_IMPL_396_VALUE, SOURCE_LOCATION_IMPL_405_VALUE,
+    SOURCE_LOCATION_IMPL_414_VALUE, SOURCE_LOCATION_IMPL_416_VALUE, SOURCE_LOCATION_IMPL_422_VALUE,
+    SOURCE_LOCATION_IMPL_425_VALUE, SOURCE_LOCATION_IMPL_428_VALUE, SOURCE_LOCATION_IMPL_432_VALUE,
+    SOURCE_LOCATION_IMPL_434_VALUE, SOURCE_LOCATION_IMPL_437_VALUE, SOURCE_LOCATION_IMPL_443_VALUE,
+    SOURCE_LOCATION_IMPL_469_VALUE, SOURCE_LOCATION_IMPL_47_VALUE, SOURCE_LOCATION_IMPL_49_VALUE,
+    SOURCE_LOCATION_IMPL_505_VALUE, SOURCE_LOCATION_IMPL_515_VALUE, SOURCE_LOCATION_IMPL_520_VALUE,
+    SOURCE_LOCATION_IMPL_529_VALUE, SOURCE_LOCATION_IMPL_544_VALUE, SOURCE_LOCATION_IMPL_546_VALUE,
+    SOURCE_LOCATION_IMPL_54_VALUE, SOURCE_LOCATION_IMPL_581_VALUE, SOURCE_LOCATION_IMPL_584_VALUE,
+    SOURCE_LOCATION_IMPL_586_VALUE, SOURCE_LOCATION_IMPL_607_VALUE, SOURCE_LOCATION_IMPL_624_VALUE,
+    SOURCE_LOCATION_IMPL_625_VALUE, SOURCE_LOCATION_IMPL_650_VALUE, SOURCE_LOCATION_IMPL_657_VALUE,
+    SOURCE_LOCATION_IMPL_690_VALUE, SOURCE_LOCATION_IMPL_69_VALUE, SOURCE_LOCATION_IMPL_700_VALUE,
+    SOURCE_LOCATION_IMPL_701_VALUE, SOURCE_LOCATION_IMPL_747_VALUE, SOURCE_LOCATION_IMPL_787_VALUE,
+    SOURCE_LOCATION_IMPL_789_VALUE, SOURCE_LOCATION_IMPL_78_VALUE, SOURCE_LOCATION_IMPL_800_VALUE,
+    SOURCE_LOCATION_IMPL_801_VALUE, SOURCE_LOCATION_IMPL_808_VALUE, SOURCE_LOCATION_IMPL_811_VALUE,
+    SOURCE_LOCATION_IMPL_825_VALUE, SOURCE_LOCATION_IMPL_831_VALUE, SOURCE_LOCATION_IMPL_840_VALUE,
+    SOURCE_LOCATION_IMPL_845_VALUE, SOURCE_LOCATION_IMPL_864_VALUE, SOURCE_LOCATION_IMPL_865_VALUE,
+    SOURCE_LOCATION_IMPL_884_VALUE, SOURCE_LOCATION_IMPL_892_VALUE, SOURCE_LOCATION_IMPL_906_VALUE,
+    SOURCE_LOCATION_IMPL_921_VALUE, SOURCE_LOCATION_IMPL_949_VALUE, SOURCE_LOCATION_IMPL_94_VALUE,
+    SOURCE_LOCATION_IMPL_961_VALUE, SOURCE_LOCATION_IMPL_974_VALUE, SOURCE_LOCATION_IMPL_986_VALUE,
+    SOURCE_LOCATION_IMPL_98_VALUE, SOURCE_LOCATION_IMPL_997_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_SMI;
 use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, EmbeddedFeedbackTraitsCompareOperationFeedback};
@@ -93,7 +93,7 @@ use crate::src::common::globals::{
 };
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter, ScopedExceptionHandler,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, ScopedExceptionHandler,
     TypedCodeAssemblerVariable,
 };
 use crate::src::ic::binary_op_assembler::BinaryOpAssembler;
@@ -128,7 +128,7 @@ impl AddLhsIsStringConstantInternalizeWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_27_VALUE.p() }),
         );
         let mut feedback_vector = Self::parameter::<FeedbackVector>(
@@ -192,19 +192,8 @@ impl Generate {
     }
 }
 
-impl Call<TNode<FeedbackVector>, 0> for GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2::call(this)
-    }
-}
-
-impl Call<TNode<Context>, 0> for GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -282,7 +271,7 @@ impl AddRhsIsStringConstantInternalizeWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1824_VALUE.p() }),
         );
         let mut feedback_vector = Self::parameter::<FeedbackVector>(
@@ -346,19 +335,8 @@ impl Generate {
     }
 }
 
-impl Call<TNode<FeedbackVector>, 0> for GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2::call(this)
-    }
-}
-
-impl Call<TNode<Context>, 0> for GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -427,12 +405,12 @@ impl AddLhsIsStringConstantInternalizeBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpBaselineDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1446_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1443_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpBaselineDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1446_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1443_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter(this, BinaryOpBaselineDescriptorParameterIndices::Slot);
         rt::object!(
@@ -487,19 +465,8 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2::call(this)
-    }
-}
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddLhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -569,12 +536,12 @@ impl AddRhsIsStringConstantInternalizeBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpBaselineDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1575_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1572_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpBaselineDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1575_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1572_VALUE.p() }),
         );
         let slot = Self::unchecked_parameter(this, BinaryOpBaselineDescriptorParameterIndices::Slot);
         rt::object!(
@@ -629,19 +596,8 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure::call(this)
-    }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> {
-        GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2::call(this)
-    }
-}
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(GenerateAddRhsIsStringConstantInternalizeBaselineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -711,22 +667,22 @@ impl AddWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1466_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1466_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1466_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1466_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -735,7 +691,7 @@ impl AddWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateAddWithFeedbackImplClosure>(
                 t.p(),
                 GenerateAddWithFeedbackImplClosure { context: &raw mut context },
@@ -778,10 +734,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateAddWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateAddWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateAddWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -851,22 +804,22 @@ impl SubtractWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1075_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1073_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1075_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1073_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1075_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1073_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1075_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1073_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -875,7 +828,7 @@ impl SubtractWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateSubtractWithFeedbackImplClosure>(
                 t.p(),
                 GenerateSubtractWithFeedbackImplClosure { context: &raw mut context },
@@ -904,10 +857,7 @@ impl SubtractWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateSubtractWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateSubtractWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateSubtractWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -986,7 +936,7 @@ impl MultiplyWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_101_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -1001,7 +951,7 @@ impl MultiplyWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateMultiplyWithFeedbackImplClosure>(
                 t.p(),
                 GenerateMultiplyWithFeedbackImplClosure { context: &raw mut context },
@@ -1030,10 +980,7 @@ impl MultiplyWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateMultiplyWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateMultiplyWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateMultiplyWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1112,7 +1059,7 @@ impl DivideWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_47_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -1127,7 +1074,7 @@ impl DivideWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateDivideWithFeedbackImplClosure>(
                 t.p(),
                 GenerateDivideWithFeedbackImplClosure { context: &raw mut context },
@@ -1156,10 +1103,7 @@ impl DivideWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateDivideWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateDivideWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateDivideWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1238,7 +1182,7 @@ impl ModulusWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1933_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -1253,7 +1197,7 @@ impl ModulusWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateModulusWithFeedbackImplClosure>(
                 t.p(),
                 GenerateModulusWithFeedbackImplClosure { context: &raw mut context },
@@ -1282,10 +1226,7 @@ impl ModulusWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateModulusWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateModulusWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateModulusWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1355,22 +1296,22 @@ impl ExponentiateWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1096_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1094_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1096_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1094_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1096_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1094_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1096_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1094_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -1379,7 +1320,7 @@ impl ExponentiateWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateExponentiateWithFeedbackImplClosure>(
                 t.p(),
                 GenerateExponentiateWithFeedbackImplClosure { context: &raw mut context },
@@ -1408,10 +1349,7 @@ impl ExponentiateWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateExponentiateWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateExponentiateWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateExponentiateWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1467,22 +1405,22 @@ impl BitwiseOrWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1426_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1423_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1426_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1423_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1426_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1423_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1426_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1423_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -1491,7 +1429,7 @@ impl BitwiseOrWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseOrWithFeedbackImplClosure>(
                 t.p(),
                 GenerateBitwiseOrWithFeedbackImplClosure { context: &raw mut context },
@@ -1534,10 +1472,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseOrWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseOrWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseOrWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1593,22 +1528,22 @@ impl BitwiseXorWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_421_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_422_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_421_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_422_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_421_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_422_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_421_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_422_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -1617,7 +1552,7 @@ impl BitwiseXorWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseXorWithFeedbackImplClosure>(
                 t.p(),
                 GenerateBitwiseXorWithFeedbackImplClosure { context: &raw mut context },
@@ -1660,10 +1595,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseXorWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseXorWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseXorWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1719,22 +1651,22 @@ impl BitwiseAndWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_978_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_974_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_978_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_974_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_978_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_974_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_978_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_974_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -1743,7 +1675,7 @@ impl BitwiseAndWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseAndWithFeedbackImplClosure>(
                 t.p(),
                 GenerateBitwiseAndWithFeedbackImplClosure { context: &raw mut context },
@@ -1786,10 +1718,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseAndWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseAndWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseAndWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1859,22 +1788,22 @@ impl ShiftLeftWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1494_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1494_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1494_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1494_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -1883,7 +1812,7 @@ impl ShiftLeftWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftLeftWithFeedbackImplClosure>(
                 t.p(),
                 GenerateShiftLeftWithFeedbackImplClosure { context: &raw mut context },
@@ -1912,10 +1841,7 @@ impl ShiftLeftWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftLeftWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftLeftWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftLeftWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1994,7 +1920,7 @@ impl ShiftRightWithFeedbackAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_338_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -2009,7 +1935,7 @@ impl ShiftRightWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightWithFeedbackImplClosure>(
                 t.p(),
                 GenerateShiftRightWithFeedbackImplClosure { context: &raw mut context },
@@ -2038,10 +1964,7 @@ impl ShiftRightWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftRightWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftRightWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2114,22 +2037,22 @@ impl ShiftRightLogicalWithFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1752_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1750_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1752_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1750_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1752_VALUE.p() }),
+            BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1750_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1752_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1750_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, BinaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -2138,7 +2061,7 @@ impl ShiftRightLogicalWithFeedbackAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalWithFeedbackImplClosure>(
                 t.p(),
                 GenerateShiftRightLogicalWithFeedbackImplClosure { context: &raw mut context },
@@ -2167,10 +2090,7 @@ impl ShiftRightLogicalWithFeedbackAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightLogicalWithFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftRightLogicalWithFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftRightLogicalWithFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2228,12 +2148,12 @@ impl AddGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1065_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1061_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1065_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1061_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -2244,7 +2164,7 @@ impl AddGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateAddGenericBaselineImplClosure>(
                 t.p(),
                 GenerateAddGenericBaselineImplClosure { this_: this },
@@ -2287,10 +2207,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateAddGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateAddGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateAddGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2359,12 +2276,12 @@ impl SubtractGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_586_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_584_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_586_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_584_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -2375,7 +2292,7 @@ impl SubtractGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateSubtractGenericBaselineImplClosure>(
                 t.p(),
                 GenerateSubtractGenericBaselineImplClosure { this_: this },
@@ -2404,10 +2321,7 @@ impl SubtractGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateSubtractGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateSubtractGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateSubtractGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2492,7 +2406,7 @@ impl MultiplyGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateMultiplyGenericBaselineImplClosure>(
                 t.p(),
                 GenerateMultiplyGenericBaselineImplClosure { this_: this },
@@ -2521,10 +2435,7 @@ impl MultiplyGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateMultiplyGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateMultiplyGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateMultiplyGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2593,12 +2504,12 @@ impl DivideGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_424_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_425_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_424_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_425_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -2609,7 +2520,7 @@ impl DivideGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateDivideGenericBaselineImplClosure>(
                 t.p(),
                 GenerateDivideGenericBaselineImplClosure { this_: this },
@@ -2638,10 +2549,7 @@ impl DivideGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateDivideGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateDivideGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateDivideGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2710,12 +2618,12 @@ impl ModulusGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_547_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_546_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_547_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_546_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -2726,7 +2634,7 @@ impl ModulusGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateModulusGenericBaselineImplClosure>(
                 t.p(),
                 GenerateModulusGenericBaselineImplClosure { this_: this },
@@ -2755,10 +2663,7 @@ impl ModulusGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateModulusGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateModulusGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateModulusGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2830,12 +2735,12 @@ impl ExponentiateGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_791_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_787_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_791_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_787_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -2846,7 +2751,7 @@ impl ExponentiateGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateExponentiateGenericBaselineImplClosure>(
                 t.p(),
                 GenerateExponentiateGenericBaselineImplClosure { this_: this },
@@ -2875,10 +2780,7 @@ impl ExponentiateGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateExponentiateGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateExponentiateGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateExponentiateGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2951,7 +2853,7 @@ impl BitwiseOrGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseOrGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseOrGenericBaselineImplClosure { this_: this },
@@ -2997,10 +2899,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseOrGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseOrGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseOrGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3055,12 +2954,12 @@ impl BitwiseXorGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1690_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1688_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1690_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1688_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3071,7 +2970,7 @@ impl BitwiseXorGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseXorGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseXorGenericBaselineImplClosure { this_: this },
@@ -3117,10 +3016,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseXorGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseXorGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseXorGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3177,12 +3073,12 @@ impl BitwiseAndGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1887_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1888_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1887_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1888_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3193,7 +3089,7 @@ impl BitwiseAndGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseAndGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseAndGenericBaselineImplClosure { this_: this },
@@ -3239,10 +3135,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseAndGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseAndGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseAndGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3316,12 +3209,12 @@ impl ShiftLeftGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_271_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_270_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_271_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_270_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3332,7 +3225,7 @@ impl ShiftLeftGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftLeftGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftLeftGenericBaselineImplClosure { this_: this },
@@ -3361,10 +3254,7 @@ impl ShiftLeftGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftLeftGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftLeftGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftLeftGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3436,12 +3326,12 @@ impl ShiftRightGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1473_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1470_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1473_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1470_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3452,7 +3342,7 @@ impl ShiftRightGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftRightGenericBaselineImplClosure { this_: this },
@@ -3481,10 +3371,7 @@ impl ShiftRightGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftRightGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftRightGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3574,7 +3461,7 @@ impl ShiftRightLogicalGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftRightLogicalGenericBaselineImplClosure { this_: this },
@@ -3603,12 +3490,7 @@ impl ShiftRightLogicalGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightLogicalGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateShiftRightLogicalGenericBaselineImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateShiftRightLogicalGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3681,7 +3563,7 @@ impl AddSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateAddSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateAddSmiGenericBaselineImplClosure { this_: this },
@@ -3724,10 +3606,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateAddSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateAddSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateAddSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3799,12 +3678,12 @@ impl SubtractSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_415_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_416_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_415_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_416_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3815,7 +3694,7 @@ impl SubtractSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateSubtractSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateSubtractSmiGenericBaselineImplClosure { this_: this },
@@ -3844,10 +3723,7 @@ impl SubtractSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateSubtractSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateSubtractSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateSubtractSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3921,12 +3797,12 @@ impl MultiplySmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_660_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_657_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_660_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_657_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -3937,7 +3813,7 @@ impl MultiplySmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateMultiplySmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateMultiplySmiGenericBaselineImplClosure { this_: this },
@@ -3966,10 +3842,7 @@ impl MultiplySmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateMultiplySmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateMultiplySmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateMultiplySmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4043,12 +3916,12 @@ impl DivideSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1363_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1360_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1363_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1360_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -4059,7 +3932,7 @@ impl DivideSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateDivideSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateDivideSmiGenericBaselineImplClosure { this_: this },
@@ -4088,10 +3961,7 @@ impl DivideSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateDivideSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateDivideSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateDivideSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4163,12 +4033,12 @@ impl ModulusSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1459_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1456_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1459_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1456_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -4179,7 +4049,7 @@ impl ModulusSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateModulusSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateModulusSmiGenericBaselineImplClosure { this_: this },
@@ -4208,10 +4078,7 @@ impl ModulusSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateModulusSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateModulusSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateModulusSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4301,7 +4168,7 @@ impl ExponentiateSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateExponentiateSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateExponentiateSmiGenericBaselineImplClosure { this_: this },
@@ -4330,12 +4197,7 @@ impl ExponentiateSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateExponentiateSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateExponentiateSmiGenericBaselineImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateExponentiateSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4408,7 +4270,7 @@ impl BitwiseOrSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseOrSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseOrSmiGenericBaselineImplClosure { this_: this },
@@ -4454,10 +4316,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseOrSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseOrSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseOrSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4514,12 +4373,12 @@ impl BitwiseXorSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_829_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_825_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_829_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_825_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -4530,7 +4389,7 @@ impl BitwiseXorSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseXorSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseXorSmiGenericBaselineImplClosure { this_: this },
@@ -4576,10 +4435,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseXorSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseXorSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseXorSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4636,12 +4492,12 @@ impl BitwiseAndSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1072_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1070_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1072_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1070_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -4652,7 +4508,7 @@ impl BitwiseAndSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateBitwiseAndSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateBitwiseAndSmiGenericBaselineImplClosure { this_: this },
@@ -4698,10 +4554,7 @@ impl Generate {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateBitwiseAndSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateBitwiseAndSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateBitwiseAndSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4791,7 +4644,7 @@ impl ShiftLeftSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftLeftSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftLeftSmiGenericBaselineImplClosure { this_: this },
@@ -4820,10 +4673,7 @@ impl ShiftLeftSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftLeftSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftLeftSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftLeftSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4897,12 +4747,12 @@ impl ShiftRightSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1412_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1409_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1412_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1409_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -4913,7 +4763,7 @@ impl ShiftRightSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftRightSmiGenericBaselineImplClosure { this_: this },
@@ -4942,10 +4792,7 @@ impl ShiftRightSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateShiftRightSmiGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateShiftRightSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5019,12 +4866,12 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_991_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_986_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_991_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_986_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -5035,7 +4882,7 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
         );
         let result: TNode<Object> = {
             rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_102);
+            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             function_2::<TNode<Context>>::construct::<GenerateShiftRightLogicalSmiGenericBaselineImplClosure>(
                 t.p(),
                 GenerateShiftRightLogicalSmiGenericBaselineImplClosure { this_: this },
@@ -5064,12 +4911,7 @@ impl ShiftRightLogicalSmiGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateShiftRightLogicalSmiGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateShiftRightLogicalSmiGenericBaselineImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateShiftRightLogicalSmiGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5130,7 +4972,7 @@ impl BitwiseNotWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_225_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -5142,7 +4984,7 @@ impl BitwiseNotWithFeedbackAssembler {
             Self::unchecked_parameter(this, UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::make_embedded_feedback_updater(t.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::generate_bitwise_not_with_feedback(a, context, value, t.live())
         };
@@ -5228,7 +5070,7 @@ impl DecrementWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1978_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -5240,7 +5082,7 @@ impl DecrementWithFeedbackAssembler {
             Self::unchecked_parameter(this, UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::make_embedded_feedback_updater(t.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::generate_decrement_with_feedback(a, context, value, t.live())
         };
@@ -5310,7 +5152,7 @@ impl IncrementWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1891_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -5322,7 +5164,7 @@ impl IncrementWithFeedbackAssembler {
             Self::unchecked_parameter(this, UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::make_embedded_feedback_updater(t.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::generate_increment_with_feedback(a, context, value, t.live())
         };
@@ -5392,7 +5234,7 @@ impl NegateWithFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_216_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -5404,7 +5246,7 @@ impl NegateWithFeedbackAssembler {
             Self::unchecked_parameter(this, UnaryOpWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::make_embedded_feedback_updater(t.p(), a, bytecode_array, feedback_offset);
             UnaryOpAssembler::generate_negate_with_feedback(a, context, value, t.live())
         };
@@ -5456,7 +5298,7 @@ impl BitwiseNotGenericBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_583_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_581_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -5464,7 +5306,7 @@ impl BitwiseNotGenericBaselineAssembler {
         );
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::generate_bitwise_not_with_feedback(
                 a,
                 CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler),
@@ -5571,7 +5413,7 @@ impl DecrementGenericBaselineAssembler {
         );
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::generate_decrement_with_feedback(
                 a,
                 CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler),
@@ -5649,7 +5491,7 @@ impl IncrementGenericBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_805_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_801_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -5657,7 +5499,7 @@ impl IncrementGenericBaselineAssembler {
         );
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::generate_increment_with_feedback(
                 a,
                 CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler),
@@ -5740,7 +5582,7 @@ impl NegateGenericBaselineAssembler {
         );
         rt::object!(a = UnaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler)));
         let result: TNode<Object> = {
-            rt::temp!(t, function_102);
+            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
             UnaryOpAssembler::generate_negate_with_feedback(
                 a,
                 CodeStubAssembler::load_context_from_baseline(this as *mut CodeStubAssembler),
@@ -5818,22 +5660,22 @@ impl LessThanWithEmbeddedFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_896_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_892_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_896_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_892_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            CompareWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_896_VALUE.p() }),
+            CompareWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_892_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_896_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_892_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, CompareWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -5961,22 +5803,22 @@ impl LessThanOrEqualWithEmbeddedFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1761_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1759_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1761_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1759_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            CompareWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1761_VALUE.p() }),
+            CompareWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1759_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1761_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1759_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, CompareWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -6102,22 +5944,22 @@ impl GreaterThanWithEmbeddedFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_309_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_308_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_309_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_308_VALUE.p() }),
         );
         let context = Self::parameter::<Context>(
             this,
-            CompareWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_309_VALUE.p() }),
+            CompareWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_308_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_309_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_308_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, CompareWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -6254,7 +6096,7 @@ impl GreaterThanOrEqualWithEmbeddedFeedbackAssembler {
         );
         let context = Self::parameter::<Context>(
             this,
-            CompareWithEmbeddedFeedbackDescriptorParameterIndices::Context,
+            CompareWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_139_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
@@ -6383,12 +6225,12 @@ impl LessThanGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_436_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_437_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_436_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_437_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -6467,10 +6309,7 @@ impl LessThanGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateLessThanGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateLessThanGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateLessThanGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6542,12 +6381,12 @@ impl LessThanOrEqualGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1444_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1441_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1444_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1441_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -6626,12 +6465,7 @@ impl LessThanOrEqualGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateLessThanOrEqualGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateLessThanOrEqualGenericBaselineImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateLessThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6789,10 +6623,7 @@ impl GreaterThanGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateGreaterThanGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateGreaterThanGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateGreaterThanGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6866,12 +6697,12 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1498_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1498_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1496_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -6950,12 +6781,7 @@ impl GreaterThanOrEqualGenericBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl Call<TNode<Context>, 0> for GenerateGreaterThanOrEqualGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> {
-        GenerateGreaterThanOrEqualGenericBaselineImplClosure::call(this)
-    }
-}
+rt::forward!(GenerateGreaterThanOrEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7012,7 +6838,7 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         let left = Self::parameter::<String>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_888_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_884_VALUE.p() }),
         );
         let right = Self::parameter::<Object>(
             this,
@@ -7022,17 +6848,17 @@ impl AddLhsIsStringConstantInternalizeWithVectorAssembler {
         let slot = Self::parameter::<Smi>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_268_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_267_VALUE.p() }),
         );
         let mut vector = Self::parameter::<HeapObject>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Vector,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1409_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1406_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1184_VALUE.p() }),
+            AddStringConstantInternalizeWithVectorDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1181_VALUE.p() }),
         );
         rt::object!(
             binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -7139,15 +6965,8 @@ impl rt::Destroy for AddLhsIsStringConstantInternalizeWithVectorAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure::call(this) }
-}
-
-impl Call<TNode<HeapObject>, 0> for AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<HeapObject> { AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2::call(this) }
-}
+rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddLhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7160,7 +6979,7 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         let left = Self::parameter::<String>(
             this,
             AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1667_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1665_VALUE.p() }),
         );
         let right = Self::parameter::<Object>(
             this,
@@ -7170,12 +6989,12 @@ impl AddLhsIsStringConstantInternalizeTrampolineAssembler {
         let slot = Self::parameter::<Smi>(
             this,
             AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1309_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1306_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_228_VALUE.p() }),
+            AddStringConstantInternalizeTrampolineDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_227_VALUE.p() }),
         );
         rt::object!(
             binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -7284,15 +7103,8 @@ impl rt::Destroy for AddLhsIsStringConstantInternalizeTrampolineAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure::call(this) }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2::call(this) }
-}
+rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddLhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddLhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7305,17 +7117,17 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         let left = Self::parameter::<Object>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_869_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_865_VALUE.p() }),
         );
         let right = Self::parameter::<String>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1888_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1889_VALUE.p() }),
         );
         let slot = Self::parameter::<Smi>(
             this,
             AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_849_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_845_VALUE.p() }),
         );
         let mut vector = Self::parameter::<HeapObject>(
             this,
@@ -7324,7 +7136,7 @@ impl AddRhsIsStringConstantInternalizeWithVectorAssembler {
         );
         let mut context = Self::parameter::<Context>(
             this,
-            AddStringConstantInternalizeWithVectorDescriptorParameterIndices::Context,
+            AddStringConstantInternalizeWithVectorDescriptorParameterIndices::CONTEXT,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_222_VALUE.p() }),
         );
         rt::object!(
@@ -7432,15 +7244,8 @@ impl rt::Destroy for AddRhsIsStringConstantInternalizeWithVectorAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure::call(this) }
-}
-
-impl Call<TNode<HeapObject>, 0> for AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<HeapObject> { AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2::call(this) }
-}
+rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeWithVectorAssemblerGenerateAddRhsIsStringConstantInternalizeWithVectorImplClosure_2 as Call<TNode<HeapObject>, 0, (), ()>: call(this: *const Self) -> TNode<HeapObject> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7458,17 +7263,17 @@ impl AddRhsIsStringConstantInternalizeTrampolineAssembler {
         let right = Self::parameter::<String>(
             this,
             AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1069_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1065_VALUE.p() }),
         );
         let slot = Self::parameter::<Smi>(
             this,
             AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1395_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1392_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            AddStringConstantInternalizeTrampolineDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1123_VALUE.p() }),
+            AddStringConstantInternalizeTrampolineDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1121_VALUE.p() }),
         );
         rt::object!(
             binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -7577,15 +7382,8 @@ impl rt::Destroy for AddRhsIsStringConstantInternalizeTrampolineAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure::call(this) }
-}
-
-impl Call<TNode<FeedbackVector>, 0> for AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<FeedbackVector> { AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2::call(this) }
-}
+rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
+rt::forward!(AddRhsIsStringConstantInternalizeTrampolineAssemblerGenerateAddRhsIsStringConstantInternalizeTrampolineImplClosure_2 as Call<TNode<FeedbackVector>, 0, (), ()>: call(this: *const Self) -> TNode<FeedbackVector> = Self::call);
 
 impl Generate {
     pub unsafe fn Equal_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
@@ -7620,17 +7418,17 @@ impl EqualWithEmbeddedFeedbackAssembler {
         let rhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1132_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1130_VALUE.p() }),
         );
         let mut context = Self::parameter::<Context>(
             this,
-            CompareWithEmbeddedFeedbackDescriptorParameterIndices::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_812_VALUE.p() }),
+            CompareWithEmbeddedFeedbackDescriptorParameterIndices::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_808_VALUE.p() }),
         );
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1171_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1168_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, CompareWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -7743,10 +7541,7 @@ impl rt::Destroy for EqualWithEmbeddedFeedbackAssembler {
     }
 }
 
-impl Call<TNode<Context>, 0> for GenerateEqualWithEmbeddedFeedbackImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateEqualWithEmbeddedFeedbackImplClosure::call(this) }
-}
+rt::forward!(GenerateEqualWithEmbeddedFeedbackImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn StrictEqual_WithEmbeddedFeedback(state: *mut CodeAssemblerState) {
@@ -7776,7 +7571,7 @@ impl StrictEqualWithEmbeddedFeedbackAssembler {
         let lhs = Self::parameter::<Object>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_924_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_921_VALUE.p() }),
         );
         let rhs = Self::parameter::<Object>(
             this,
@@ -7786,7 +7581,7 @@ impl StrictEqualWithEmbeddedFeedbackAssembler {
         let bytecode_array = Self::parameter::<BytecodeArray>(
             this,
             CompareWithEmbeddedFeedbackDescriptorParameterIndices::BytecodeArray,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_844_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_840_VALUE.p() }),
         );
         let feedback_offset =
             Self::unchecked_parameter(this, CompareWithEmbeddedFeedbackDescriptorParameterIndices::FeedbackOffset);
@@ -7867,12 +7662,12 @@ impl EqualGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1210_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1207_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1014_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1009_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -7986,10 +7781,7 @@ impl rt::Destroy for EqualGenericBaselineAssembler {
     unsafe fn destroy(this: *mut EqualGenericBaselineAssembler) { EqualGenericBaselineAssembler::destroy(this) }
 }
 
-impl Call<TNode<Context>, 0> for GenerateEqualGenericBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateEqualGenericBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateEqualGenericBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn StrictEqual_Generic_Baseline(state: *mut CodeAssemblerState) {
@@ -8019,7 +7811,7 @@ impl StrictEqualGenericBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_815_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_811_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
@@ -8131,7 +7923,7 @@ impl IncrementAndTryPatchCodeAssembler {
         let value = Self::parameter(
             this,
             UnaryOpAndTryPatchCodeDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_804_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_800_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -8165,7 +7957,7 @@ impl IncrementNoneBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_293_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_292_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -8201,7 +7993,7 @@ impl IncrementSignedSmallBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_431_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_432_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -8361,7 +8153,7 @@ impl DecrementAndTryPatchCodeAssembler {
         let value = Self::parameter(
             this,
             UnaryOpAndTryPatchCodeDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1448_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1445_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -8431,7 +8223,7 @@ impl DecrementSignedSmallBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1054_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1050_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -8591,7 +8383,7 @@ impl NegateAndTryPatchCodeAssembler {
         let value = Self::parameter(
             this,
             UnaryOpAndTryPatchCodeDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_626_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_624_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -8625,7 +8417,7 @@ impl NegateNoneBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_392_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_393_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -8814,7 +8606,7 @@ impl BitwiseNotNoneBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1002_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_997_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9028,7 +8820,7 @@ impl NegateNumberBaselineAssembler {
         let value = Self::parameter(
             this,
             UnaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1343_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1340_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9156,12 +8948,12 @@ impl StrictEqualAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_259_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_258_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_259_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_258_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -9195,12 +8987,12 @@ impl StrictEqualNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1679_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1677_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1679_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1677_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9237,12 +9029,12 @@ impl StrictEqualNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_427_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_428_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_427_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_428_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9307,12 +9099,12 @@ impl StrictEqualStringBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1151_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1149_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1151_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1149_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9641,12 +9433,12 @@ impl EqualNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1637_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1635_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1637_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1635_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9676,12 +9468,12 @@ impl EqualSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_751_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_747_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_751_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_747_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9711,12 +9503,12 @@ impl EqualStringBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_395_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_396_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_395_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_396_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -9908,23 +9700,22 @@ impl StrictEqualSymbolBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_627_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_625_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_627_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_625_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
         {
-            rt::temp!(t, function_52);
-            function_52::construct_2::<GenerateStrictEqualSymbolBaselineImplClosure>(
-                t.p(),
-                GenerateStrictEqualSymbolBaselineImplClosure { this_: this },
-            );
+            rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
+                GenerateStrictEqualSymbolBaselineImplClosure,
+            >(t.p(), GenerateStrictEqualSymbolBaselineImplClosure { this_: this });
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -9944,14 +9735,7 @@ impl StrictEqualSymbolBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl minimize_command::Call<TNode<HeapObject>, TNode<BoolT>, 0, (), 0>
-    for GenerateStrictEqualSymbolBaselineImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
-        GenerateStrictEqualSymbolBaselineImplClosure::call(this, o)
-    }
-}
+rt::forward!(GenerateStrictEqualSymbolBaselineImplClosure as CallWithSeed<TNode<HeapObject>, TNode<BoolT>, 0, 0>: call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10040,11 +9824,10 @@ impl StrictEqualReceiverBaselineAssembler {
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
         {
-            rt::temp!(t, function_52);
-            function_52::construct_2::<GenerateStrictEqualReceiverBaselineImplClosure>(
-                t.p(),
-                GenerateStrictEqualReceiverBaselineImplClosure { this_: this },
-            );
+            rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
+                GenerateStrictEqualReceiverBaselineImplClosure,
+            >(t.p(), GenerateStrictEqualReceiverBaselineImplClosure { this_: this });
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -10064,14 +9847,7 @@ impl StrictEqualReceiverBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl minimize_command::Call<TNode<HeapObject>, TNode<BoolT>, 0, (), 0>
-    for GenerateStrictEqualReceiverBaselineImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
-        GenerateStrictEqualReceiverBaselineImplClosure::call(this, o)
-    }
-}
+rt::forward!(GenerateStrictEqualReceiverBaselineImplClosure as CallWithSeed<TNode<HeapObject>, TNode<BoolT>, 0, 0>: call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10159,11 +9935,10 @@ impl StrictEqualInternalizedStringBaselineAssembler {
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
         {
-            rt::temp!(t, function_52);
-            function_52::construct_2::<GenerateStrictEqualInternalizedStringBaselineImplClosure>(
-                t.p(),
-                GenerateStrictEqualInternalizedStringBaselineImplClosure { this_: this },
-            );
+            rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
+                GenerateStrictEqualInternalizedStringBaselineImplClosure,
+            >(t.p(), GenerateStrictEqualInternalizedStringBaselineImplClosure { this_: this });
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -10183,14 +9958,7 @@ impl StrictEqualInternalizedStringBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl minimize_command::Call<TNode<HeapObject>, TNode<BoolT>, 0, (), 0>
-    for GenerateStrictEqualInternalizedStringBaselineImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
-        GenerateStrictEqualInternalizedStringBaselineImplClosure::call(this, o)
-    }
-}
+rt::forward!(GenerateStrictEqualInternalizedStringBaselineImplClosure as CallWithSeed<TNode<HeapObject>, TNode<BoolT>, 0, 0>: call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10273,8 +10041,8 @@ impl EqualReceiverBaselineAssembler {
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
         {
-            rt::temp!(t, function_52);
-            function_52::construct_2::<GenerateEqualReceiverBaselineImplClosure>(
+            rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<GenerateEqualReceiverBaselineImplClosure>(
                 t.p(),
                 GenerateEqualReceiverBaselineImplClosure { this_: this },
             );
@@ -10297,12 +10065,7 @@ impl EqualReceiverBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl minimize_command::Call<TNode<HeapObject>, TNode<BoolT>, 0, (), 0> for GenerateEqualReceiverBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
-        GenerateEqualReceiverBaselineImplClosure::call(this, o)
-    }
-}
+rt::forward!(GenerateEqualReceiverBaselineImplClosure as CallWithSeed<TNode<HeapObject>, TNode<BoolT>, 0, 0>: call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10374,23 +10137,22 @@ impl EqualInternalizedStringBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1662_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1660_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1662_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1660_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::FeedbackOffset,
         );
         {
-            rt::temp!(t, function_52);
-            function_52::construct_2::<GenerateEqualInternalizedStringBaselineImplClosure>(
-                t.p(),
-                GenerateEqualInternalizedStringBaselineImplClosure { this_: this },
-            );
+            rt::temp!(t, function_3<*mut TNode<HeapObject>, TNode<BoolT>>);
+            function_3::<*mut TNode<HeapObject>, TNode<BoolT>>::construct_2::<
+                GenerateEqualInternalizedStringBaselineImplClosure,
+            >(t.p(), GenerateEqualInternalizedStringBaselineImplClosure { this_: this });
             CodeStubAssembler::generate_typed_tagged_equal(
                 this as *mut CodeStubAssembler,
                 lhs,
@@ -10410,14 +10172,7 @@ impl EqualInternalizedStringBaselineAssembler {
     pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
 }
 
-impl minimize_command::Call<TNode<HeapObject>, TNode<BoolT>, 0, (), 0>
-    for GenerateEqualInternalizedStringBaselineImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> {
-        GenerateEqualInternalizedStringBaselineImplClosure::call(this, o)
-    }
-}
+rt::forward!(GenerateEqualInternalizedStringBaselineImplClosure as CallWithSeed<TNode<HeapObject>, TNode<BoolT>, 0, 0>: call(this: *const Self, o: TNode<HeapObject>) -> TNode<BoolT> = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -10488,7 +10243,7 @@ impl StrictEqualAnyBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_868_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_864_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
@@ -10552,12 +10307,12 @@ impl EqualAnyBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1406_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1403_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_694_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_690_VALUE.p() }),
         );
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
@@ -10645,10 +10400,7 @@ impl rt::Destroy for EqualAnyBaselineAssembler {
     unsafe fn destroy(this: *mut EqualAnyBaselineAssembler) { EqualAnyBaselineAssembler::destroy(this) }
 }
 
-impl Call<TNode<Context>, 0> for GenerateEqualAnyBaselineImplClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Context> { GenerateEqualAnyBaselineImplClosure::call(this) }
-}
+rt::forward!(GenerateEqualAnyBaselineImplClosure as Call<TNode<Context>, 0, (), ()>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn LessThanAndTryPatchCode(state: *mut CodeAssemblerState) {
@@ -10753,12 +10505,12 @@ impl LessThanNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_835_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_831_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_835_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_831_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -10831,12 +10583,12 @@ impl LessThanSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_705_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_701_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_705_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_701_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11047,12 +10799,12 @@ impl LessThanOrEqualAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1276_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1273_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1276_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1273_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -11086,12 +10838,12 @@ impl LessThanOrEqualNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1353_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1350_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1353_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1350_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11383,12 +11135,12 @@ impl GreaterThanAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_952_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_949_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_952_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_949_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -11422,12 +11174,12 @@ impl GreaterThanNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1699_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1697_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1699_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1697_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11464,12 +11216,12 @@ impl GreaterThanNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1415_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1412_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1415_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1412_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11500,12 +11252,12 @@ impl GreaterThanSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1786_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1785_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1786_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1785_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11722,12 +11474,12 @@ impl GreaterThanOrEqualAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1440_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1437_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1440_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1437_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -11761,12 +11513,12 @@ impl GreaterThanOrEqualNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_910_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_906_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_910_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_906_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11839,12 +11591,12 @@ impl GreaterThanOrEqualSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1026_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1022_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             CompareWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1026_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1022_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -11999,12 +11751,12 @@ impl AddAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1506_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1504_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1506_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1504_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -12039,12 +11791,12 @@ impl AddNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_545_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_544_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_545_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_544_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12081,12 +11833,12 @@ impl AddNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1525_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1522_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1525_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1522_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12117,12 +11869,12 @@ impl AddSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_389_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_389_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12412,12 +12164,12 @@ impl SubtractNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_404_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_405_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_404_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_405_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12454,12 +12206,12 @@ impl SubtractNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1884_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1885_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1884_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1885_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12490,12 +12242,12 @@ impl SubtractSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1633_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1631_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1633_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1631_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12697,12 +12449,12 @@ impl MultiplyAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1371_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1368_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1371_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1368_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -12737,12 +12489,12 @@ impl MultiplyNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1256_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1253_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1256_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1253_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12779,12 +12531,12 @@ impl MultiplyNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_793_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_789_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_793_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_789_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -12815,12 +12567,12 @@ impl MultiplySignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1170_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1167_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1170_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1167_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13062,12 +12814,12 @@ impl DivideNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1472_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1472_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1469_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13104,12 +12856,12 @@ impl DivideNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_413_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_414_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_413_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_414_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13140,12 +12892,12 @@ impl DivideSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1313_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1316_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1313_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13347,12 +13099,12 @@ impl ModulusAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_267_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_266_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_267_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_266_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -13387,12 +13139,12 @@ impl ModulusNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_246_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_247_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_246_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13429,12 +13181,12 @@ impl ModulusNumberBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1317_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1314_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1317_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1314_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13619,12 +13371,12 @@ impl AddStringBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1499_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1497_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1078_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1076_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13708,12 +13460,12 @@ impl ExponentiateAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1605_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1603_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1715_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1713_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -13794,12 +13546,12 @@ impl ExponentiateNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1477_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1474_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1654_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1652_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13885,7 +13637,7 @@ impl ExponentiateNumberBaselineAssembler {
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_261_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_260_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -13945,12 +13697,12 @@ impl BitwiseOrAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1770_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1768_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1770_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1768_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -13985,12 +13737,12 @@ impl BitwiseOrNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_704_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_700_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_704_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_700_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14027,12 +13779,12 @@ impl BitwiseOrSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1435_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1432_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1435_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1432_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14193,12 +13945,12 @@ impl BitwiseXorAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_588_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_586_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_588_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_586_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -14233,12 +13985,12 @@ impl BitwiseXorNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1585_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1583_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1585_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1583_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14275,12 +14027,12 @@ impl BitwiseXorSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_609_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_607_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_609_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_607_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14443,12 +14195,12 @@ impl BitwiseAndAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1762_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1760_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1762_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1760_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -14483,12 +14235,12 @@ impl BitwiseAndNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1867_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1868_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1867_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1868_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14525,12 +14277,12 @@ impl BitwiseAndSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1097_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1095_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1097_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1095_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14816,12 +14568,12 @@ impl ShiftLeftSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_433_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_434_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_433_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_434_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -14982,12 +14734,12 @@ impl ShiftRightAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_964_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_961_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_964_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_961_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -15022,12 +14774,12 @@ impl ShiftRightNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1050_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1046_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1050_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1046_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -15240,12 +14992,12 @@ impl ShiftRightLogicalAndTryPatchCodeAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1007_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1002_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpAndTryPatchCodeDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1007_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1002_VALUE.p() }),
         );
         let current_feedback = Self::unchecked_parameter::<Int32T>(
             this,
@@ -15280,12 +15032,12 @@ impl ShiftRightLogicalNoneBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_296_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_295_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_296_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_295_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,
@@ -15322,12 +15074,12 @@ impl ShiftRightLogicalSignedSmallBaselineAssembler {
         let lhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Left,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_653_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_650_VALUE.p() }),
         );
         let rhs = Self::parameter(
             this,
             BinaryOpWithEmbeddedFeedbackOffsetDescriptorParameterIndices::Right,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_653_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_650_VALUE.p() }),
         );
         let feedback_offset = Self::unchecked_parameter(
             this,

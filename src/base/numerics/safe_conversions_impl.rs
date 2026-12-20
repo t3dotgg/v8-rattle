@@ -213,10 +213,10 @@ impl<Src: Copy> NarrowingRange<i32, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_2<const N: i32>() -> i32 { Self::adjust_i32::<N>(i32::MAX) }
+    pub unsafe fn max<const N: i32>() -> i32 { Self::adjust_i32::<N>(i32::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_2<const N: i32>() -> i32 { Self::adjust_i32::<N>(i32::MIN) }
+    pub unsafe fn lowest<const N: i32>() -> i32 { Self::adjust_i32::<N>(i32::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<isize, Src> {
@@ -226,10 +226,10 @@ impl<Src: Copy> NarrowingRange<isize, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_3<const N: i32>() -> isize { Self::adjust_isize::<N>(isize::MAX) }
+    pub unsafe fn max<const N: i32>() -> isize { Self::adjust_isize::<N>(isize::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_3<const N: i32>() -> isize { Self::adjust_isize::<N>(isize::MIN) }
+    pub unsafe fn lowest<const N: i32>() -> isize { Self::adjust_isize::<N>(isize::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<i16, Src> {
@@ -242,10 +242,10 @@ impl<Src: Copy> NarrowingRange<i16, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_4() -> i16 { Self::adjust_i16(i16::MAX) }
+    pub unsafe fn max() -> i16 { Self::adjust_i16(i16::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_4() -> i16 { Self::adjust_i16(i16::MIN) }
+    pub unsafe fn lowest() -> i16 { Self::adjust_i16(i16::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<i8, Src> {
@@ -258,10 +258,10 @@ impl<Src: Copy> NarrowingRange<i8, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_5() -> i8 { Self::adjust_i8(i8::MAX) }
+    pub unsafe fn max() -> i8 { Self::adjust_i8(i8::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_5() -> i8 { Self::adjust_i8(i8::MIN) }
+    pub unsafe fn lowest() -> i8 { Self::adjust_i8(i8::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<u8, Src> {
@@ -287,10 +287,10 @@ impl<Src: Copy> NarrowingRange<u32, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_6<const N: i32>() -> u32 { Self::adjust_u32::<N>(u32::MAX) }
+    pub unsafe fn max<const N: i32>() -> u32 { Self::adjust_u32::<N>(u32::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_6<const N: i32>() -> u32 { Self::adjust_u32::<N>(u32::MIN) }
+    pub unsafe fn lowest<const N: i32>() -> u32 { Self::adjust_u32::<N>(u32::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<usize, Src> {
@@ -301,10 +301,10 @@ impl<Src: Copy> NarrowingRange<usize, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_7<const N: i32>() -> usize { Self::adjust_usize::<N>(usize::MAX) }
+    pub unsafe fn max<const N: i32>() -> usize { Self::adjust_usize::<N>(usize::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_7<const N: i32>() -> usize { Self::adjust_usize::<N>(usize::MIN) }
+    pub unsafe fn lowest<const N: i32>() -> usize { Self::adjust_usize::<N>(usize::MIN) }
 }
 
 impl<Src: Copy> NarrowingRange<u16, Src> {
@@ -317,26 +317,26 @@ impl<Src: Copy> NarrowingRange<u16, Src> {
     }
 
     #[inline]
-    pub unsafe fn max_8() -> u16 { Self::adjust_u16(u16::MAX) }
+    pub unsafe fn max() -> u16 { Self::adjust_u16(u16::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_8() -> u16 { Self::adjust_u16(u16::MIN) }
+    pub unsafe fn lowest() -> u16 { Self::adjust_u16(u16::MIN) }
 }
 
 impl NarrowingRange<f64, f64> {
     #[inline]
-    pub unsafe fn max_f64() -> f64 { Self::adjust(f64::MAX) }
+    pub unsafe fn max() -> f64 { Self::adjust(f64::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_f64() -> f64 { Self::adjust(f64::MIN) }
+    pub unsafe fn lowest() -> f64 { Self::adjust(f64::MIN) }
 }
 
 impl NarrowingRange<f32, f64> {
     #[inline]
-    pub unsafe fn max_f32() -> f32 { Self::adjust(f32::MAX) }
+    pub unsafe fn max() -> f32 { Self::adjust(f32::MAX) }
 
     #[inline]
-    pub unsafe fn lowest_f32() -> f32 { Self::adjust(f32::MIN) }
+    pub unsafe fn lowest() -> f32 { Self::adjust(f32::MIN) }
 }
 
 // The following templates are for ranges that must be verified at runtime. We
@@ -356,8 +356,8 @@ impl DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i3
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            f64::MIN >= NarrowingRange::<f64, f64>::lowest_f64() || value >= NarrowingRange::<f64, f64>::lowest_f64(),
-            f64::MAX <= NarrowingRange::<f64, f64>::max_f64() || value <= NarrowingRange::<f64, f64>::max_f64(),
+            f64::MIN >= NarrowingRange::<f64, f64>::lowest() || value >= NarrowingRange::<f64, f64>::lowest(),
+            f64::MAX <= NarrowingRange::<f64, f64>::max() || value <= NarrowingRange::<f64, f64>::max(),
         )
     }
 }
@@ -366,10 +366,10 @@ impl DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i3
     #[inline]
     pub unsafe fn check(value: i32) -> RangeCheck {
         RangeCheck::new(
-            i32::MIN >= NarrowingRange::<i32, i32>::lowest_2::<{ NARROWING_RANGE_SHIFT }>()
-                || value >= NarrowingRange::<i32, i32>::lowest_2::<{ NARROWING_RANGE_SHIFT }>(),
-            i32::MAX <= NarrowingRange::<i32, i32>::max_2::<{ NARROWING_RANGE_SHIFT }>()
-                || value <= NarrowingRange::<i32, i32>::max_2::<{ NARROWING_RANGE_SHIFT }>(),
+            i32::MIN >= NarrowingRange::<i32, i32>::lowest::<{ NARROWING_RANGE_SHIFT }>()
+                || value >= NarrowingRange::<i32, i32>::lowest::<{ NARROWING_RANGE_SHIFT }>(),
+            i32::MAX <= NarrowingRange::<i32, i32>::max::<{ NARROWING_RANGE_SHIFT }>()
+                || value <= NarrowingRange::<i32, i32>::max::<{ NARROWING_RANGE_SHIFT }>(),
         )
     }
 }
@@ -378,10 +378,10 @@ impl DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as 
     #[inline]
     pub unsafe fn check(value: u32) -> RangeCheck {
         RangeCheck::new(
-            u32::MIN >= NarrowingRange::<u32, u32>::lowest_6::<{ NARROWING_RANGE_SHIFT }>()
-                || value >= NarrowingRange::<u32, u32>::lowest_6::<{ NARROWING_RANGE_SHIFT }>(),
-            u32::MAX <= NarrowingRange::<u32, u32>::max_6::<{ NARROWING_RANGE_SHIFT }>()
-                || value <= NarrowingRange::<u32, u32>::max_6::<{ NARROWING_RANGE_SHIFT }>(),
+            u32::MIN >= NarrowingRange::<u32, u32>::lowest::<{ NARROWING_RANGE_SHIFT }>()
+                || value >= NarrowingRange::<u32, u32>::lowest::<{ NARROWING_RANGE_SHIFT }>(),
+            u32::MAX <= NarrowingRange::<u32, u32>::max::<{ NARROWING_RANGE_SHIFT }>()
+                || value <= NarrowingRange::<u32, u32>::max::<{ NARROWING_RANGE_SHIFT }>(),
         )
     }
 }
@@ -390,31 +390,16 @@ impl DstRangeRelationToSrcRangeImpl_2<usize, { IntegerRepresentation::Unsigned a
     #[inline]
     pub unsafe fn check(value: usize) -> RangeCheck {
         RangeCheck::new(
-            usize::MIN >= NarrowingRange::<usize, usize>::lowest_7::<{ NARROWING_RANGE_SHIFT }>()
-                || value >= NarrowingRange::<usize, usize>::lowest_7::<{ NARROWING_RANGE_SHIFT }>(),
-            usize::MAX <= NarrowingRange::<usize, usize>::max_7::<{ NARROWING_RANGE_SHIFT }>()
-                || value <= NarrowingRange::<usize, usize>::max_7::<{ NARROWING_RANGE_SHIFT }>(),
+            usize::MIN >= NarrowingRange::<usize, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>()
+                || value >= NarrowingRange::<usize, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>(),
+            usize::MAX <= NarrowingRange::<usize, usize>::max::<{ NARROWING_RANGE_SHIFT }>()
+                || value <= NarrowingRange::<usize, usize>::max::<{ NARROWING_RANGE_SHIFT }>(),
         )
     }
 }
 
-pub trait Check<Src>: Sized {
-    unsafe fn check(value: Src) -> RangeCheck;
-}
-
-impl Check<f64> for DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i32 }> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck {
-        DstRangeRelationToSrcRangeImpl_2::<f64, { IntegerRepresentation::Signed as i32 }>::check(value)
-    }
-}
-
-impl Check<i32> for DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }> {
-    #[inline(always)]
-    unsafe fn check(value: i32) -> RangeCheck {
-        DstRangeRelationToSrcRangeImpl_2::<i32, { IntegerRepresentation::Signed as i32 }>::check(value)
-    }
-}
+rt::forward!(DstRangeRelationToSrcRangeImpl_2<f64, { IntegerRepresentation::Signed as i32 }> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl_2::<f64, { IntegerRepresentation::Signed as i32 }>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl_2<i32, { IntegerRepresentation::Signed as i32 }> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImpl_2::<i32, { IntegerRepresentation::Signed as i32 }>::check);
 
 impl Check<u32> for DstRangeRelationToSrcRangeImpl_2<u32, { IntegerRepresentation::Unsigned as i32 }> {
     #[inline(always)]
@@ -443,8 +428,8 @@ impl DstRangeRelationToSrcRangeImpl<f32, f64> {
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<f32, f64>::lowest_f32() as f64,
-            value <= NarrowingRange::<f32, f64>::max_f32() as f64,
+            value >= NarrowingRange::<f32, f64>::lowest() as f64,
+            value <= NarrowingRange::<f32, f64>::max() as f64,
         )
     }
 }
@@ -453,8 +438,8 @@ impl DstRangeRelationToSrcRangeImpl<i32, f64> {
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i32, f64>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() as f64,
-            value <= NarrowingRange::<i32, f64>::max_2::<{ NARROWING_RANGE_SHIFT }>() as f64,
+            value >= NarrowingRange::<i32, f64>::lowest::<{ NARROWING_RANGE_SHIFT }>() as f64,
+            value <= NarrowingRange::<i32, f64>::max::<{ NARROWING_RANGE_SHIFT }>() as f64,
         )
     }
 }
@@ -463,8 +448,8 @@ impl DstRangeRelationToSrcRangeImpl<i32, isize> {
     #[inline]
     pub unsafe fn check(value: isize) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i32, isize>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() as isize,
-            value <= NarrowingRange::<i32, isize>::max_2::<{ NARROWING_RANGE_SHIFT }>() as isize,
+            value >= NarrowingRange::<i32, isize>::lowest::<{ NARROWING_RANGE_SHIFT }>() as isize,
+            value <= NarrowingRange::<i32, isize>::max::<{ NARROWING_RANGE_SHIFT }>() as isize,
         )
     }
 }
@@ -473,8 +458,8 @@ impl DstRangeRelationToSrcRangeImpl<isize, f64> {
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<isize, f64>::lowest_3::<{ NARROWING_RANGE_SHIFT_ISIZE }>() as f64,
-            value <= NarrowingRange::<isize, f64>::max_3::<{ NARROWING_RANGE_SHIFT_ISIZE }>() as f64,
+            value >= NarrowingRange::<isize, f64>::lowest::<{ NARROWING_RANGE_SHIFT_ISIZE }>() as f64,
+            value <= NarrowingRange::<isize, f64>::max::<{ NARROWING_RANGE_SHIFT_ISIZE }>() as f64,
         )
     }
 }
@@ -483,8 +468,8 @@ impl DstRangeRelationToSrcRangeImpl<isize, f32> {
     #[inline]
     pub unsafe fn check(value: f32) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<isize, f32>::lowest_3::<{ NarrowingRange::<isize, f32>::SHIFT }>() as f32,
-            value <= NarrowingRange::<isize, f32>::max_3::<{ NarrowingRange::<isize, f32>::SHIFT }>() as f32,
+            value >= NarrowingRange::<isize, f32>::lowest::<{ NarrowingRange::<isize, f32>::SHIFT }>() as f32,
+            value <= NarrowingRange::<isize, f32>::max::<{ NarrowingRange::<isize, f32>::SHIFT }>() as f32,
         )
     }
 }
@@ -493,8 +478,8 @@ impl DstRangeRelationToSrcRangeImpl<i16, f64> {
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i16, f64>::lowest_4() as i32 as f64,
-            value <= NarrowingRange::<i16, f64>::max_4() as i32 as f64,
+            value >= NarrowingRange::<i16, f64>::lowest() as i32 as f64,
+            value <= NarrowingRange::<i16, f64>::max() as i32 as f64,
         )
     }
 }
@@ -503,8 +488,8 @@ impl DstRangeRelationToSrcRangeImpl<i16, i32> {
     #[inline]
     pub unsafe fn check(value: i32) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i16, i32>::lowest_4() as i32,
-            value <= NarrowingRange::<i16, i32>::max_4() as i32,
+            value >= NarrowingRange::<i16, i32>::lowest() as i32,
+            value <= NarrowingRange::<i16, i32>::max() as i32,
         )
     }
 }
@@ -513,8 +498,8 @@ impl DstRangeRelationToSrcRangeImpl<i16, isize> {
     #[inline]
     pub unsafe fn check(value: isize) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i16, isize>::lowest_4() as isize,
-            value <= NarrowingRange::<i16, isize>::max_4() as isize,
+            value >= NarrowingRange::<i16, isize>::lowest() as isize,
+            value <= NarrowingRange::<i16, isize>::max() as isize,
         )
     }
 }
@@ -523,8 +508,8 @@ impl DstRangeRelationToSrcRangeImpl<i8, f64> {
     #[inline]
     pub unsafe fn check(value: f64) -> RangeCheck {
         RangeCheck::new(
-            value >= NarrowingRange::<i8, f64>::lowest_5() as i32 as f64,
-            value <= NarrowingRange::<i8, f64>::max_5() as i32 as f64,
+            value >= NarrowingRange::<i8, f64>::lowest() as i32 as f64,
+            value <= NarrowingRange::<i8, f64>::max() as i32 as f64,
         )
     }
 }
@@ -533,16 +518,13 @@ impl DstRangeRelationToSrcRangeImpl<i8, i16> {
     #[inline]
     pub unsafe fn check(value: i16) -> RangeCheck {
         RangeCheck::new(
-            value as i32 >= NarrowingRange::<i8, i16>::lowest_5() as i32,
-            value as i32 <= NarrowingRange::<i8, i16>::max_5() as i32,
+            value as i32 >= NarrowingRange::<i8, i16>::lowest() as i32,
+            value as i32 <= NarrowingRange::<i8, i16>::max() as i32,
         )
     }
 }
 
-impl Check<f64> for DstRangeRelationToSrcRangeImpl<f32, f64> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<f32, f64>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImpl<f32, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<f32, f64>::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImpl<i32, f64> {
     #[inline(always)]
@@ -550,30 +532,16 @@ impl Check<f64> for DstRangeRelationToSrcRangeImpl<i32, f64> {
 }
 
 #[cfg(feature = "unittests")]
-impl Check<f32> for DstRangeRelationToSrcRangeImpl<i32, f32> {
-    #[inline(always)]
-    unsafe fn check(value: f32) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i32, f32>::check(value) }
-}
-
-impl Check<isize> for DstRangeRelationToSrcRangeImpl<i32, isize> {
-    #[inline(always)]
-    unsafe fn check(value: isize) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i32, isize>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImpl<i32, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i32, f32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i32, isize> as Check<isize>: check(value: isize) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i32, isize>::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImpl<isize, f64> {
     #[inline(always)]
     unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<isize, f64>::check(value) }
 }
 
-impl Check<f32> for DstRangeRelationToSrcRangeImpl<isize, f32> {
-    #[inline(always)]
-    unsafe fn check(value: f32) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<isize, f32>::check(value) }
-}
-
-impl Check<f64> for DstRangeRelationToSrcRangeImpl<i16, f64> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i16, f64>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImpl<isize, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<isize, f32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImpl<i16, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i16, f64>::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImpl<i16, i32> {
     #[inline(always)]
@@ -585,10 +553,7 @@ impl Check<isize> for DstRangeRelationToSrcRangeImpl<i16, isize> {
     unsafe fn check(value: isize) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i16, isize>::check(value) }
 }
 
-impl Check<f64> for DstRangeRelationToSrcRangeImpl<i8, f64> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImpl::<i8, f64>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImpl<i8, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImpl::<i8, f64>::check);
 
 impl Check<i16> for DstRangeRelationToSrcRangeImpl<i8, i16> {
     #[inline(always)]
@@ -618,22 +583,15 @@ impl DstRangeRelationToSrcRangeImplUnsignedUsize<u32> {
     #[inline]
     pub unsafe fn check(value: usize) -> RangeCheck {
         RangeCheck::new(
-            NarrowingRange::<u32, usize>::lowest_6::<{ NARROWING_RANGE_SHIFT }>() == 0
-                || value >= NarrowingRange::<u32, usize>::lowest_6::<{ NARROWING_RANGE_SHIFT }>() as usize,
-            value <= NarrowingRange::<u32, usize>::max_6::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            NarrowingRange::<u32, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() == 0
+                || value >= NarrowingRange::<u32, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            value <= NarrowingRange::<u32, usize>::max::<{ NARROWING_RANGE_SHIFT }>() as usize,
         )
     }
 }
 
-impl Check<usize> for DstRangeRelationToSrcRangeImplUnsignedUsize<u8> {
-    #[inline(always)]
-    unsafe fn check(value: usize) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsignedUsize::<u8>::check(value) }
-}
-
-impl Check<usize> for DstRangeRelationToSrcRangeImplUnsignedUsize<u32> {
-    #[inline(always)]
-    unsafe fn check(value: usize) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsignedUsize::<u32>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u8> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsignedUsize::<u8>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsignedUsize<u32> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsignedUsize::<u32>::check);
 
 /// Unsigned to signed: Only the upper bound can be exceeded for standard limits.
 #[repr(C)]
@@ -647,9 +605,9 @@ impl DstRangeRelationToSrcRangeImplSigned<i32, u32> {
     #[inline]
     pub unsafe fn check(value: u32) -> RangeCheck {
         RangeCheck::new(
-            NarrowingRange::<i32, u32>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() <= 0
-                || value >= NarrowingRange::<i32, u32>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() as u32,
-            value <= NarrowingRange::<i32, u32>::max_2::<{ NARROWING_RANGE_SHIFT }>() as u32,
+            NarrowingRange::<i32, u32>::lowest::<{ NARROWING_RANGE_SHIFT }>() <= 0
+                || value >= NarrowingRange::<i32, u32>::lowest::<{ NARROWING_RANGE_SHIFT }>() as u32,
+            value <= NarrowingRange::<i32, u32>::max::<{ NARROWING_RANGE_SHIFT }>() as u32,
         )
     }
 }
@@ -658,9 +616,9 @@ impl DstRangeRelationToSrcRangeImplSigned<i32, usize> {
     #[inline]
     pub unsafe fn check(value: usize) -> RangeCheck {
         RangeCheck::new(
-            NarrowingRange::<i32, usize>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() <= 0
-                || value >= NarrowingRange::<i32, usize>::lowest_2::<{ NARROWING_RANGE_SHIFT }>() as usize,
-            value <= NarrowingRange::<i32, usize>::max_2::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            NarrowingRange::<i32, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() <= 0
+                || value >= NarrowingRange::<i32, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            value <= NarrowingRange::<i32, usize>::max::<{ NARROWING_RANGE_SHIFT }>() as usize,
         )
     }
 }
@@ -669,9 +627,9 @@ impl DstRangeRelationToSrcRangeImplSigned<isize, usize> {
     #[inline]
     pub unsafe fn check(value: usize) -> RangeCheck {
         RangeCheck::new(
-            NarrowingRange::<isize, usize>::lowest_3::<{ NARROWING_RANGE_SHIFT }>() <= 0
-                || value >= NarrowingRange::<isize, usize>::lowest_3::<{ NARROWING_RANGE_SHIFT }>() as usize,
-            value <= NarrowingRange::<isize, usize>::max_3::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            NarrowingRange::<isize, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() <= 0
+                || value >= NarrowingRange::<isize, usize>::lowest::<{ NARROWING_RANGE_SHIFT }>() as usize,
+            value <= NarrowingRange::<isize, usize>::max::<{ NARROWING_RANGE_SHIFT }>() as usize,
         )
     }
 }
@@ -686,10 +644,7 @@ impl Check<usize> for DstRangeRelationToSrcRangeImplSigned<i32, usize> {
     unsafe fn check(value: usize) -> RangeCheck { DstRangeRelationToSrcRangeImplSigned::<i32, usize>::check(value) }
 }
 
-impl Check<usize> for DstRangeRelationToSrcRangeImplSigned<isize, usize> {
-    #[inline(always)]
-    unsafe fn check(value: usize) -> RangeCheck { DstRangeRelationToSrcRangeImplSigned::<isize, usize>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplSigned<isize, usize> as Check<usize>: check(value: usize) -> RangeCheck = DstRangeRelationToSrcRangeImplSigned::<isize, usize>::check);
 
 /// Signed to unsigned: The upper boundary may be exceeded for a narrower Dst,
 /// and any negative value exceeds the lower boundary for standard limits.
@@ -765,10 +720,10 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u32, f64> {
         let ge_zero = value > -1.0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<u32, f64>::lowest_6::<{ NARROWING_RANGE_SHIFT }>() == 0
-                    || rt::f64_to_u32(value) >= NarrowingRange::<u32, f64>::lowest_6::<{ NARROWING_RANGE_SHIFT }>()),
-            f64::MAX <= NarrowingRange::<u32, f64>::max_6::<{ NARROWING_RANGE_SHIFT }>() as f64
-                || value <= NarrowingRange::<u32, f64>::max_6::<{ NARROWING_RANGE_SHIFT }>() as f64,
+                && (NarrowingRange::<u32, f64>::lowest::<{ NARROWING_RANGE_SHIFT }>() == 0
+                    || rt::f64_to_u32(value) >= NarrowingRange::<u32, f64>::lowest::<{ NARROWING_RANGE_SHIFT }>()),
+            f64::MAX <= NarrowingRange::<u32, f64>::max::<{ NARROWING_RANGE_SHIFT }>() as f64
+                || value <= NarrowingRange::<u32, f64>::max::<{ NARROWING_RANGE_SHIFT }>() as f64,
         )
     }
 }
@@ -781,10 +736,10 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u32, i32> {
         let ge_zero = value >= 0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<u32, i32>::lowest_6::<{ NarrowingRange::<u32, i32>::SHIFT }>() == 0
-                    || value as u32 >= NarrowingRange::<u32, i32>::lowest_6::<{ NarrowingRange::<u32, i32>::SHIFT }>()),
-            i32::MAX as u32 <= NarrowingRange::<u32, i32>::max_6::<{ NarrowingRange::<u32, i32>::SHIFT }>()
-                || value as u32 <= NarrowingRange::<u32, i32>::max_6::<{ NarrowingRange::<u32, i32>::SHIFT }>(),
+                && (NarrowingRange::<u32, i32>::lowest::<{ NarrowingRange::<u32, i32>::SHIFT }>() == 0
+                    || value as u32 >= NarrowingRange::<u32, i32>::lowest::<{ NarrowingRange::<u32, i32>::SHIFT }>()),
+            i32::MAX as u32 <= NarrowingRange::<u32, i32>::max::<{ NarrowingRange::<u32, i32>::SHIFT }>()
+                || value as u32 <= NarrowingRange::<u32, i32>::max::<{ NarrowingRange::<u32, i32>::SHIFT }>(),
         )
     }
 }
@@ -797,11 +752,11 @@ impl DstRangeRelationToSrcRangeImplUnsigned<usize, f64> {
         let ge_zero = value > -1.0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<usize, f64>::lowest_7::<{ NARROWING_RANGE_SHIFT_USIZE }>() == 0
+                && (NarrowingRange::<usize, f64>::lowest::<{ NARROWING_RANGE_SHIFT_USIZE }>() == 0
                     || rt::f64_to_usize(value)
-                        >= NarrowingRange::<usize, f64>::lowest_7::<{ NARROWING_RANGE_SHIFT_USIZE }>()),
-            f64::MAX <= NarrowingRange::<usize, f64>::max_7::<{ NARROWING_RANGE_SHIFT_USIZE }>() as f64
-                || value <= NarrowingRange::<usize, f64>::max_7::<{ NARROWING_RANGE_SHIFT_USIZE }>() as f64,
+                        >= NarrowingRange::<usize, f64>::lowest::<{ NARROWING_RANGE_SHIFT_USIZE }>()),
+            f64::MAX <= NarrowingRange::<usize, f64>::max::<{ NARROWING_RANGE_SHIFT_USIZE }>() as f64
+                || value <= NarrowingRange::<usize, f64>::max::<{ NARROWING_RANGE_SHIFT_USIZE }>() as f64,
         )
     }
 }
@@ -814,11 +769,11 @@ impl DstRangeRelationToSrcRangeImplUnsigned<usize, f32> {
         let ge_zero = value > -1.0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<usize, f32>::lowest_7::<{ NarrowingRange::<usize, f32>::SHIFT }>() == 0
+                && (NarrowingRange::<usize, f32>::lowest::<{ NarrowingRange::<usize, f32>::SHIFT }>() == 0
                     || rt::f32_to_usize(value)
-                        >= NarrowingRange::<usize, f32>::lowest_7::<{ NarrowingRange::<usize, f32>::SHIFT }>()),
-            f32::MAX <= NarrowingRange::<usize, f32>::max_7::<{ NarrowingRange::<usize, f32>::SHIFT }>() as f32
-                || value <= NarrowingRange::<usize, f32>::max_7::<{ NarrowingRange::<usize, f32>::SHIFT }>() as f32,
+                        >= NarrowingRange::<usize, f32>::lowest::<{ NarrowingRange::<usize, f32>::SHIFT }>()),
+            f32::MAX <= NarrowingRange::<usize, f32>::max::<{ NarrowingRange::<usize, f32>::SHIFT }>() as f32
+                || value <= NarrowingRange::<usize, f32>::max::<{ NarrowingRange::<usize, f32>::SHIFT }>() as f32,
         )
     }
 }
@@ -831,11 +786,11 @@ impl DstRangeRelationToSrcRangeImplUnsigned<usize, i32> {
         let ge_zero = value >= 0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<usize, i32>::lowest_7::<{ NarrowingRange::<usize, i32>::SHIFT }>() == 0
+                && (NarrowingRange::<usize, i32>::lowest::<{ NarrowingRange::<usize, i32>::SHIFT }>() == 0
                     || value as usize
-                        >= NarrowingRange::<usize, i32>::lowest_7::<{ NarrowingRange::<usize, i32>::SHIFT }>()),
-            i32::MAX as usize <= NarrowingRange::<usize, i32>::max_7::<{ NarrowingRange::<usize, i32>::SHIFT }>()
-                || value as usize <= NarrowingRange::<usize, i32>::max_7::<{ NarrowingRange::<usize, i32>::SHIFT }>(),
+                        >= NarrowingRange::<usize, i32>::lowest::<{ NarrowingRange::<usize, i32>::SHIFT }>()),
+            i32::MAX as usize <= NarrowingRange::<usize, i32>::max::<{ NarrowingRange::<usize, i32>::SHIFT }>()
+                || value as usize <= NarrowingRange::<usize, i32>::max::<{ NarrowingRange::<usize, i32>::SHIFT }>(),
         )
     }
 }
@@ -848,10 +803,9 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u16, f64> {
         let ge_zero = value > -1.0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<u16, f64>::lowest_8() == 0
-                    || rt::f64_to_u16(value) >= NarrowingRange::<u16, f64>::lowest_8()),
-            f64::MAX <= NarrowingRange::<u16, f64>::max_8() as f64
-                || value <= NarrowingRange::<u16, f64>::max_8() as f64,
+                && (NarrowingRange::<u16, f64>::lowest() == 0
+                    || rt::f64_to_u16(value) >= NarrowingRange::<u16, f64>::lowest()),
+            f64::MAX <= NarrowingRange::<u16, f64>::max() as f64 || value <= NarrowingRange::<u16, f64>::max() as f64,
         )
     }
 }
@@ -864,28 +818,20 @@ impl DstRangeRelationToSrcRangeImplUnsigned<u16, i32> {
         let ge_zero = value >= 0;
         RangeCheck::new(
             ge_zero
-                && (NarrowingRange::<u16, i32>::lowest_8() == 0
-                    || value as u16 >= NarrowingRange::<u16, i32>::lowest_8()),
-            i32::MAX <= NarrowingRange::<u16, i32>::max_8() as i32
-                || value <= NarrowingRange::<u16, i32>::max_8() as i32,
+                && (NarrowingRange::<u16, i32>::lowest() == 0 || value as u16 >= NarrowingRange::<u16, i32>::lowest()),
+            i32::MAX <= NarrowingRange::<u16, i32>::max() as i32 || value <= NarrowingRange::<u16, i32>::max() as i32,
         )
     }
 }
 
-impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<u8, f64> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u8, f64>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u8, f64>::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<u8, i32> {
     #[inline(always)]
     unsafe fn check(value: i32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u8, i32>::check(value) }
 }
 
-impl Check<isize> for DstRangeRelationToSrcRangeImplUnsigned<u8, isize> {
-    #[inline(always)]
-    unsafe fn check(value: isize) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u8, isize>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u8, isize> as Check<isize>: check(value: isize) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u8, isize>::check);
 
 impl Check<i16> for DstRangeRelationToSrcRangeImplUnsigned<u8, i16> {
     #[inline(always)]
@@ -898,39 +844,25 @@ impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<u32, f64> {
 }
 
 #[cfg(feature = "unittests")]
-impl Check<f32> for DstRangeRelationToSrcRangeImplUnsigned<u32, f32> {
-    #[inline(always)]
-    unsafe fn check(value: f32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u32, f32>::check(value) }
-}
-
-impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<u32, i32> {
-    #[inline(always)]
-    unsafe fn check(value: i32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u32, i32>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u32, f32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u32, i32> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u32, i32>::check);
 
 impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<usize, f64> {
     #[inline(always)]
     unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<usize, f64>::check(value) }
 }
 
-impl Check<f32> for DstRangeRelationToSrcRangeImplUnsigned<usize, f32> {
-    #[inline(always)]
-    unsafe fn check(value: f32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<usize, f32>::check(value) }
-}
-
-impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<usize, i32> {
-    #[inline(always)]
-    unsafe fn check(value: i32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<usize, i32>::check(value) }
-}
-
-impl Check<f64> for DstRangeRelationToSrcRangeImplUnsigned<u16, f64> {
-    #[inline(always)]
-    unsafe fn check(value: f64) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u16, f64>::check(value) }
-}
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, f32> as Check<f32>: check(value: f32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<usize, f32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<usize, i32> as Check<i32>: check(value: i32) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<usize, i32>::check);
+rt::forward!(DstRangeRelationToSrcRangeImplUnsigned<u16, f64> as Check<f64>: check(value: f64) -> RangeCheck = DstRangeRelationToSrcRangeImplUnsigned::<u16, f64>::check);
 
 impl Check<i32> for DstRangeRelationToSrcRangeImplUnsigned<u16, i32> {
     #[inline(always)]
     unsafe fn check(value: i32) -> RangeCheck { DstRangeRelationToSrcRangeImplUnsigned::<u16, i32>::check(value) }
+}
+
+pub trait Check<Src>: Sized {
+    unsafe fn check(value: Src) -> RangeCheck;
 }
 
 #[inline]

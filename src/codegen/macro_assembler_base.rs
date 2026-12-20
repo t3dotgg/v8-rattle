@@ -5,21 +5,20 @@
 // From src/codegen/macro-assembler-base.cc, src/codegen/macro-assembler-base.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::memory::UniquePtrAssemblerBuffer;
-use crate::lib::variant::variant_2;
-use crate::opaque::CodeObjectRequiredTag;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::variant::{UnionZone, __traits_2, variant_2};
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::CodeObjectRequired;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::builtins::constants_table_builder::BuiltinsConstantsTableBuilder;
-use crate::src::codegen::assembler::{AssemblerBase, AssemblerOptions};
+use crate::src::codegen::assembler::{AssemblerBase, AssemblerBuffer, AssemblerOptions};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoder;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::Register;
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::handles::handles::Handle;
@@ -70,8 +69,8 @@ impl MacroAssemblerBase {
     pub unsafe fn construct(
         this: *mut Self,
         isolate: *mut Isolate,
-        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
-        mut buffer: UniquePtrAssemblerBuffer,
+        create_code_object: CodeObjectRequired,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Self::construct_with_options(
@@ -79,7 +78,7 @@ impl MacroAssemblerBase {
             isolate,
             &AssemblerOptions::default(isolate),
             create_code_object,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
     }
 
@@ -87,9 +86,9 @@ impl MacroAssemblerBase {
     pub unsafe fn construct_with_zone(
         this: *mut Self,
         isolate: *mut Isolate,
-        zone: variant_2<*mut Zone, *mut AccountingAllocator>,
-        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
-        mut buffer: UniquePtrAssemblerBuffer,
+        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
+        create_code_object: CodeObjectRequired,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Self::construct_with_zone_and_options(
@@ -98,7 +97,7 @@ impl MacroAssemblerBase {
             zone,
             AssemblerOptions::default(isolate),
             create_code_object,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
     }
 
@@ -106,10 +105,10 @@ impl MacroAssemblerBase {
     #[inline]
     pub unsafe fn construct_with_zone_and_zone(
         this: *mut Self,
-        zone: variant_2<*mut Zone, *mut AccountingAllocator>,
+        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         options: AssemblerOptions,
-        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
-        mut buffer: UniquePtrAssemblerBuffer,
+        create_code_object: CodeObjectRequired,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Self::construct_with_zone_and_options(
@@ -118,7 +117,7 @@ impl MacroAssemblerBase {
             zone,
             options,
             create_code_object,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
     }
 
@@ -244,36 +243,39 @@ impl MacroAssemblerBase {
         this: *mut Self,
         isolate: *mut Isolate,
         options: *const AssemblerOptions,
-        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
-        mut buffer: UniquePtrAssemblerBuffer,
+        create_code_object: CodeObjectRequired,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Self::construct_with_zone_and_options(
             this,
             isolate,
-            <variant_2<*mut Zone, *mut AccountingAllocator>>::new(Isolate::allocator(isolate)),
+            variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
+                *mut AccountingAllocator,
+                *mut AccountingAllocator,
+            >(Isolate::allocator(isolate)),
             *options,
             create_code_object,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
     }
 
     pub unsafe fn construct_with_zone_and_options(
         this: *mut Self,
         isolate: *mut Isolate,
-        zone: variant_2<*mut Zone, *mut AccountingAllocator>,
+        zone: variant_2<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>,
         options: AssemblerOptions,
-        create_code_object: StrongAlias<CodeObjectRequiredTag, bool>,
-        mut buffer: UniquePtrAssemblerBuffer,
+        create_code_object: CodeObjectRequired,
+        mut buffer: unique_ptr<AssemblerBuffer, default_delete<AssemblerBuffer>>,
     ) {
         let _buffer = rt::guard(&raw mut buffer);
         Assembler::construct_zone(
             this as *mut Assembler,
             &raw const zone,
             &raw const options,
-            UniquePtrAssemblerBuffer::new_move(&raw mut buffer),
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new_move(&raw mut buffer),
         );
-        (*this).base.base.vptr = &raw const MACRO_ASSEMBLER_BASE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(MACRO_ASSEMBLER_BASE_VTABLE);
         (*this).isolate = isolate;
         (*this).code_object = Handle::<HeapObject>::new();
         (*this).root_array_available = true;
@@ -282,7 +284,7 @@ impl MacroAssemblerBase {
         (*this).sandboxing_mode = CodeSandboxingMode::Sandboxed;
         (*this).maybe_builtin = builtin::NoBuiltinId;
         (*this).comment_depth = 0;
-        if *StrongAlias::<CodeObjectRequiredTag, bool>::to_bool(&raw const create_code_object) {
+        if *CodeObjectRequired::to_bool(&raw const create_code_object) {
             (*this).code_object = Handle::<HeapObject>::make_heap_object(
                 ReadOnlyRoots::from_isolate(isolate).self_reference_marker().base.base,
                 isolate,
@@ -420,7 +422,7 @@ impl MacroAssemblerBase {
     pub unsafe fn read_only_root_ptr_with_isolate(index: RootIndex, isolate: *mut Isolate) -> u32 {
         let obj = Isolate::root(isolate, index);
         check!(is_heap_object(obj), c"IsHeapObject(obj)");
-        V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj.base.ptr())
+        V8HeapCompressionScheme::compress_object(obj.base.ptr())
     }
 
     pub unsafe fn read_only_root_ptr(this: *mut Self, index: RootIndex) -> u32 {

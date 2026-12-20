@@ -5,13 +5,13 @@
 // From src/builtins/generate-bytecodes-builtins-list.cc
 
 use crate::imports::{cerr, exit};
-use crate::lib::fstream::basic_ofstream;
+use crate::lib::fstream::ofstream;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios_base;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::{check_eq, check_gt};
 use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandScale, operand_scale, print_operand_scale};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
@@ -21,7 +21,7 @@ pub const ILLEGAL_BYTECODE_HANDLER: i32 = -1;
 pub const ILLEGAL_BYTECODE_HANDLER_ENCODING: i32 = 255;
 
 pub unsafe fn write_bytecode(
-    out: *mut basic_ofstream,
+    out: *mut ofstream,
     bytecode: Bytecode,
     operand_scale: OperandScale,
     count: *mut i32,
@@ -31,25 +31,25 @@ pub unsafe fn write_bytecode(
 ) {
     if Bytecodes::bytecode_has_handler(bytecode, operand_scale) {
         rt::object!(
-            basic_string<i8>,
+            string,
             name = Bytecodes::to_string_with_operand_scale(bytecode, operand_scale, rt::EMPTY.as_ptr())
         );
         // The handler for Star0 is used for all short star codes. Rename it to
         // something more generic.
         if matches!(bytecode, Bytecode::Star0) {
-            <basic_string<i8>>::assign_str_2(name, c"ShortStar".as_ptr());
+            string::assign_str_2(name, c"ShortStar".as_ptr());
         }
         if has_tsa_version {
-            print_str(out as *mut basic_ostream, c" \\\n  IF_TSA(V_TSA, V, ".as_ptr());
+            print_str(out as *mut ostream, c" \\\n  IF_TSA(V_TSA, V, ".as_ptr());
         } else {
-            print_str(out as *mut basic_ostream, c" \\\n  V(".as_ptr());
+            print_str(out as *mut ostream, c" \\\n  V(".as_ptr());
         }
         print_str(
             print_str(
                 print_str(
                     print_operand_scale(
                         print_str(
-                            print_string(out as *mut basic_ostream, name),
+                            print_string(out as *mut ostream, name),
                             c"Handler, interpreter::OperandScale::k".as_ptr(),
                         ),
                         &raw const operand_scale,
@@ -68,7 +68,7 @@ pub unsafe fn write_bytecode(
 }
 
 pub unsafe fn write_header(header_filename: *const i8) {
-    rt::object!(out = basic_ofstream::construct_with_s(header_filename, ios_base::OUT));
+    rt::object!(out = ofstream::construct_with_s(header_filename, ios_base::OUT));
     print_str(
         print_str(
             print_str(
@@ -79,7 +79,7 @@ pub unsafe fn write_header(header_filename: *const i8) {
                                 print_str(
                                     print_str(
                                         print_str(
-                                            out as *mut basic_ostream,
+                                            out as *mut ostream,
                                             c"// Automatically generated from interpreter/bytecodes.h\n".as_ptr(),
                                         ),
                                         c"// The following list macro is used to populate the builtins list\n".as_ptr(),
@@ -3987,20 +3987,20 @@ pub unsafe fn write_header(header_filename: *const i8) {
     );
     check_eq!(wide_count, extra_wide_count, c"wide_count == extra_wide_count");
     print_str(
-        basic_ostream::shl_i32(
+        ostream::shl_i32(
             print_str(
                 print_str(
                     print_str(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
                                     print_str(
-                                        basic_ostream::shl_i32(
+                                        ostream::shl_i32(
                                             print_str(
                                                 print_str(
-                                                    basic_ostream::shl_i32(
+                                                    ostream::shl_i32(
                                                         print_str(
-                                                            out as *mut basic_ostream,
+                                                            out as *mut ostream,
                                                             c"\n\nconstexpr int kNumberOfBytecodeHandlers = ".as_ptr(),
                                                         ),
                                                         single_count,
@@ -4036,11 +4036,11 @@ pub unsafe fn write_header(header_filename: *const i8) {
         } else {
             offset = offset.wrapping_sub(single_count);
         }
-        print_str(basic_ostream::shl_i32(out as *mut basic_ostream, offset), c", ".as_ptr());
+        print_str(ostream::shl_i32(out as *mut ostream, offset), c", ".as_ptr());
     }
     print_str(
         print_str(
-            print_str(print_str(out as *mut basic_ostream, c"};\n\n".as_ptr()), c"}  // namespace internal\n".as_ptr()),
+            print_str(print_str(out as *mut ostream, c"};\n\n".as_ptr()), c"}  // namespace internal\n".as_ptr()),
             c"}  // namespace v8\n".as_ptr(),
         ),
         c"#endif  // V8_GEN_BUILTINS_GENERATED_BYTECODES_BUILTINS_LIST_H_\n".as_ptr(),
@@ -4050,14 +4050,14 @@ pub unsafe fn write_header(header_filename: *const i8) {
 /// The same list for Rust, for port/modules/builtin_definitions.rs: a handler's
 /// name, the scale of its operands and its bytecode.
 pub unsafe fn write_rust(filename: *const i8) {
-    rt::object!(out = basic_ofstream::construct_with_s(filename, ios_base::OUT));
-    print_str(out as *mut basic_ostream, c"//! The bytecode handlers. Written by bytecode_builtins_list_generator.\n\nmacro_rules! handler_list {\n    ([$($next:tt)+] $($before:tt)*) => { $($next)+! { $($before)*\n".as_ptr());
+    rt::object!(out = ofstream::construct_with_s(filename, ios_base::OUT));
+    print_str(out as *mut ostream, c"//! The bytecode handlers. Written by bytecode_builtins_list_generator.\n\nmacro_rules! handler_list {\n    ([$($next:tt)+] $($before:tt)*) => { $($next)+! { $($before)*\n".as_ptr());
     {
         let mut t = rt::room!([OperandScale; 3]);
         *(&raw mut t as *mut OperandScale) = operand_scale::SINGLE;
         *(&raw mut t as *mut OperandScale).add(1) = operand_scale::DOUBLE;
         *(&raw mut t as *mut OperandScale).add(2) = operand_scale::QUADRUPLE;
-        let range = initializer_list::<u8> { __begin: &raw mut t as *const OperandScale, __size: 3 };
+        let range = initializer_list::<u8>::of(&raw mut t);
         for scale in rt::values(range.begin(), range.end()) {
             for i in 0..Bytecodes::BYTECODE_COUNT {
                 let bytecode = Bytecodes::from_byte(i as u8);
@@ -4065,24 +4065,20 @@ pub unsafe fn write_rust(filename: *const i8) {
                     continue;
                 }
                 // The handler for Star0 is used for all short star codes.
-                let mut name = rt::room!(basic_string<i8>);
+                let mut name = rt::room!(string);
                 if matches!(bytecode, Bytecode::Star0) {
-                    <basic_string<i8>>::construct_with_s(
-                        &raw mut name,
-                        c"ShortStar".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
+                    name = string::with_s(c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     Bytecodes::to_string_with_operand_scale(&raw mut name, bytecode, scale, rt::EMPTY.as_ptr());
                 }
                 let _name = rt::guard(&raw mut name);
                 print_str(
-                    basic_ostream::shl_i32(
+                    ostream::shl_i32(
                         print_str(
-                            basic_ostream::shl_i32(
+                            ostream::shl_i32(
                                 print_str(
                                     print_string(
-                                        print_str(out as *mut basic_ostream, c"        BCH(".as_ptr()),
+                                        print_str(out as *mut ostream, c"        BCH(".as_ptr()),
                                         &raw const name,
                                     ),
                                     c"Handler, ".as_ptr(),
@@ -4098,7 +4094,7 @@ pub unsafe fn write_rust(filename: *const i8) {
             }
         }
     }
-    print_str(out as *mut basic_ostream, c"    } };\n}\npub(crate) use handler_list;\n".as_ptr());
+    print_str(out as *mut ostream, c"    } };\n}\npub(crate) use handler_list;\n".as_ptr());
 }
 
 pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
@@ -4106,7 +4102,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         print_str(print_str(print_str(cerr.p(), c"Usage: ".as_ptr()), *argv.add(0)), c" <output filename>\n".as_ptr());
         exit(1);
     }
-    if basic_string_view::<i8, CharTraitsI8>::from_s(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
+    if string_view::from_s(*argv.add(1)).ends_with_str(c".rs".as_ptr()) {
         write_rust(*argv.add(1));
     } else {
         write_header(*argv.add(1));

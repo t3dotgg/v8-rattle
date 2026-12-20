@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Unit.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Unit.hpp
 
-use crate::src::handles::maybe_handles::New;
+use crate::lib::optional::NewWithNullMaybeType;
 
 pub type CapiUnit = u32;
 pub const UNIT_AUTO: CapiUnit = 0;
@@ -50,10 +50,7 @@ impl Unit {
     pub unsafe fn to_unit_value(self) -> UnitValue { self.value }
 }
 
-impl New<UnitValue> for Unit {
-    #[inline(always)]
-    unsafe fn new(v: UnitValue) -> Self { Unit::new(v) }
-}
+rt::forward!(Unit as NewWithNullMaybeType<UnitValue>: new(v: UnitValue) -> Self = Self::new);
 
 impl Unit {
     #[inline]

@@ -15,7 +15,7 @@ use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::NodeVector;
 
 /// Propagates {Dead} control and {DeadValue} values through the graph and
 /// thereby removes dead code.
@@ -97,7 +97,7 @@ impl DeadCodeElimination {
         temp_zone: *mut Zone,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = &raw const DEAD_CODE_ELIMINATION_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(DEAD_CODE_ELIMINATION_VTABLE);
         (*this).graph = graph;
         (*this).common = common;
         (*this).dead = TFGraph::new_node_2(graph, CommonOperatorBuilder::dead(common));
@@ -218,7 +218,7 @@ impl DeadCodeElimination {
         if live_input_count == 0 {
             return AdvancedReducer::replace(Self::dead(this));
         } else if live_input_count == 1 {
-            let mut loop_exits = ZoneVector::<*mut Node>::new((*this).zone);
+            let mut loop_exits = NodeVector::new((*this).zone);
             // Due to compaction above, the live input is at offset 0.
             let range = Node::uses(node);
             let mut begin = range.begin();
@@ -235,16 +235,15 @@ impl DeadCodeElimination {
                     // Remember the loop exits so that we can mark their loop input dead.
                     // This has to be done after the use list iteration so that we do
                     // not mutate the use list while it is being iterated.
-                    ZoneVector::<*mut Node>::push_back(&raw mut loop_exits, &raw const use_);
+                    NodeVector::push_back_copy(&raw mut loop_exits, &raw const use_);
                 } else if matches!(Node::opcode(use_), IrOpcodeValue::Terminate) {
                     AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, use_, Self::dead(this));
                 }
                 UsesConstIterator::inc(&raw mut begin);
             }
-            for loop_exit in rt::values(
-                ZoneVector::<*mut Node>::begin(&raw mut loop_exits),
-                ZoneVector::<*mut Node>::end(&raw mut loop_exits),
-            ) {
+            for loop_exit in
+                rt::values(NodeVector::begin_mut(&raw mut loop_exits), NodeVector::end_mut(&raw mut loop_exits))
+            {
                 Node::replace_input(loop_exit, 1, Self::dead(this));
                 AdvancedReducer::revisit(this as *mut AdvancedReducer, loop_exit);
             }

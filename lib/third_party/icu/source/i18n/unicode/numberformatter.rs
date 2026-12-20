@@ -3,7 +3,7 @@
 //
 // From third_party/icu/source/i18n/unicode/numberformatter.h
 
-use crate::imports::{construct_3, construct_8, destroy_10, destroy_24, destroy_25, destroy_26, destroy_27, destroy_28};
+use crate::imports::{construct_3, construct_8, dispose_23, dispose_24, dispose_25, dispose_26, dispose_27, dispose_9};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::ucurr::UCurrencyUsage;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
@@ -23,14 +23,12 @@ use crate::lib::third_party::icu::source::i18n::unicode::unumberoptions::{
 use crate::opaque::{AffixPatternProvider, DecNum, DecimalFormatWarehouse, NumberFormatterImpl};
 
 /// can't be #ifndef U_HIDE_INTERNAL_API; needed for struct initialization
-/// *
 /// Use a default threshold of 3. This means that the third time .format() is called, the data structures get built
 /// using the "safe" code path. The first two calls to .format() will trigger the unsafe code path.
 ///
 /// @internal
 pub const INTERNAL_DEFAULT_THRESHOLD: i32 = 3;
 
-/// *
 /// A class that defines the notation style to be used when formatting numbers in NumberFormatter.
 ///
 /// @stable ICU 60
@@ -57,7 +55,7 @@ pub struct NotationUnion {
 
 impl NotationUnion {
     /// For NTN_SCIENTIFIC
-    /// * @internal (private)
+    /// @internal (private)
     #[inline(always)]
     pub unsafe fn scientific(&self) -> *mut ScientificSettings { &raw const self.bytes as *mut ScientificSettings }
 
@@ -71,17 +69,17 @@ impl NotationUnion {
 }
 
 /// For NTN_SCIENTIFIC
-/// * @internal (private)
+/// @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScientificSettings {
-    /// * @internal (private)
+    /// @internal (private)
     pub f_engineering_interval: i8,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_require_min_int: bool,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_min_exponent_digits: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_exponent_sign_display: UNumberSignDisplay,
 }
 
@@ -90,7 +88,6 @@ impl Notation {
     pub unsafe fn new() -> Self { Self { f_type: Self::NTN_SIMPLE, f_union: rt::zeroed!(NotationUnion) } }
 }
 
-/// *
 /// A class that defines the scientific notation style to be used when formatting numbers in NumberFormatter.
 ///
 /// <p>
@@ -103,7 +100,6 @@ pub struct ScientificNotation {
     pub base: Notation,
 }
 
-/// *
 /// A class that defines the rounding precision to be used when formatting numbers in NumberFormatter.
 ///
 /// <p>
@@ -140,12 +136,12 @@ impl Precision {
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct PrecisionUnion {
-    /// * @internal (private)
+    /// @internal (private)
     pub frac_sig: FractionSignificantSettings,
 }
 
 impl PrecisionUnion {
-    /// * @internal (private)
+    /// @internal (private)
     #[inline(always)]
     pub unsafe fn increment(&self) -> *mut IncrementSettings { &raw const self.frac_sig as *mut IncrementSettings }
 
@@ -158,39 +154,38 @@ impl PrecisionUnion {
     pub unsafe fn error_code(&self) -> *mut UErrorCode { &raw const self.frac_sig as *mut UErrorCode }
 }
 
-/// * @internal (private)
+/// @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FractionSignificantSettings {
     /// For RND_FRACTION, RND_SIGNIFICANT, and RND_FRACTION_SIGNIFICANT
-    /// * @internal (private)
+    /// @internal (private)
     pub f_min_frac: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_max_frac: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_min_sig: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_max_sig: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_priority: UNumberRoundingPriority,
-    /// *
     /// Whether to retain trailing zeros based on the looser strategy.
     /// @internal (private)
     pub f_retain: bool,
 }
 
-/// * @internal (private)
+/// @internal (private)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementSettings {
     /// For RND_INCREMENT, RND_INCREMENT_ONE, and RND_INCREMENT_FIVE
     /// Note: This is a union, so we shouldn't own memory, since
     /// the default destructor would leak it.
-    /// * @internal (private)
+    /// @internal (private)
     pub f_increment: usize,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_increment_magnitude: i16,
-    /// * @internal (private)
+    /// @internal (private)
     pub f_min_frac: i16,
 }
 
@@ -205,7 +200,6 @@ impl Precision {
     }
 }
 
-/// *
 /// A class that defines a rounding precision based on a number of fraction places and optionally significant digits to be
 /// used when formatting numbers in NumberFormatter.
 ///
@@ -219,7 +213,6 @@ pub struct FractionPrecision {
     pub base: Precision,
 }
 
-/// *
 /// A class that defines a rounding precision parameterized by a rounding increment to be used when formatting numbers in
 /// NumberFormatter.
 ///
@@ -233,7 +226,6 @@ pub struct IncrementPrecision {
     pub base: Precision,
 }
 
-/// *
 /// A class that defines the strategy for padding and truncating integers before the decimal separator.
 ///
 /// <p>
@@ -277,7 +269,6 @@ impl IntegerWidth {
     }
 }
 
-/// *
 /// A class that defines a quantity by which a number should be multiplied when formatting.
 ///
 /// <p>
@@ -301,12 +292,11 @@ impl Scale {
 
 impl rt::Destroy for Scale {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Scale) { destroy_25(this) }
+    unsafe fn destroy(this: *mut Scale) { dispose_24(this) }
 }
 
 /// Do not enclose entire StringProp with #ifndef U_HIDE_INTERNAL_API, needed for a protected field.
 /// And do not enclose its class boilerplate within #ifndef U_HIDE_INTERNAL_API.
-/// *
 /// Manages NumberFormatterSettings::usage()'s char* instance on the heap.
 /// @internal
 #[repr(C)]
@@ -323,7 +313,7 @@ impl StringProp {
 }
 
 /// Do not enclose entire SymbolsWrapper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
-/// * @internal
+/// @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SymbolsWrapper {
@@ -350,7 +340,7 @@ impl SymbolsWrapperUnion {
 }
 
 impl SymbolsWrapper {
-    /// * @internal
+    /// @internal
     #[inline]
     pub unsafe fn new() -> Self {
         Self { f_type: Self::SYMPTR_NONE, f_ptr: SymbolsWrapperUnion { dfs: std::ptr::null::<DecimalFormatSymbols>() } }
@@ -358,11 +348,10 @@ impl SymbolsWrapper {
 }
 
 /// Do not enclose entire Grouper with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
-/// * @internal
+/// @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Grouper {
-    /// *
     /// The grouping sizes, with the following special values:
     /// <ul>
     /// <li>-1 = no grouping
@@ -371,14 +360,12 @@ pub struct Grouper {
     /// </ul>
     pub f_grouping1: i16,
     pub f_grouping2: i16,
-    /// *
     /// The minimum grouping size, with the following special values:
     /// <ul>
     /// <li>-2 = needs locale data
     /// <li>-3 = no less than 2
     /// </ul>
     pub f_min_grouping: i16,
-    /// *
     /// The UNumberGroupingStrategy that was used to create this Grouper, or UNUM_GROUPING_COUNT if this
     /// was not created from a UNumberGroupingStrategy.
     pub f_strategy: UNumberGroupingStrategy,
@@ -390,7 +377,7 @@ impl Grouper {
 }
 
 /// Do not enclose entire Padder with #ifndef U_HIDE_INTERNAL_API, needed for a protected field
-/// * @internal
+/// @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Padder {
@@ -425,62 +412,62 @@ impl Padder {
 
 /// Do not enclose entire MacroProps with #ifndef U_HIDE_INTERNAL_API, needed for a protected field.
 /// U_I18N_API because intltest uses it.
-/// * @internal
+/// @internal
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroProps {
     pub _empty: [u8; 4],
-    /// * @internal
+    /// @internal
     pub notation: Notation,
-    /// * @internal
+    /// @internal
     /// = MeasureUnit();  (the base dimensionless unit)
     pub unit: MeasureUnit,
-    /// * @internal
+    /// @internal
     /// = MeasureUnit();  (the base dimensionless unit)
     pub per_unit: MeasureUnit,
-    /// * @internal
+    /// @internal
     /// = Precision();  (bogus)
     pub precision: Precision,
-    /// * @internal
+    /// @internal
     pub rounding_mode: UNumberFormatRoundingMode,
-    /// * @internal
+    /// @internal
     /// = Grouper();  (bogus)
     pub grouper: Grouper,
-    /// * @internal
+    /// @internal
     /// = Padder();   (bogus)
     pub padder: Padder,
-    /// * @internal
+    /// @internal
     /// = IntegerWidth(); (bogus)
     pub integer_width: IntegerWidth,
-    /// * @internal
+    /// @internal
     pub symbols: SymbolsWrapper,
     // UNUM_XYZ_COUNT denotes null (bogus) values.
-    /// * @internal
+    /// @internal
     pub unit_width: UNumberUnitWidth,
-    /// * @internal
+    /// @internal
     pub sign: UNumberSignDisplay,
-    /// * @internal
+    /// @internal
     pub approximately: bool,
-    /// * @internal
+    /// @internal
     pub decimal: UNumberDecimalSeparatorDisplay,
-    /// * @internal
+    /// @internal
     /// = Scale();  (benign value)
     pub scale: Scale,
-    /// * @internal
+    /// @internal
     /// = StringProp();  (no usage)
     pub usage: StringProp,
-    /// * @internal
+    /// @internal
     /// = StringProp();  (nominative)
     pub unit_display_case: StringProp,
-    /// * @internal
+    /// @internal
     /// no ownership
     pub affix_provider: *const AffixPatternProvider,
-    /// * @internal
+    /// @internal
     /// no ownership
     pub rules: *const PluralRules,
-    /// * @internal
+    /// @internal
     pub threshold: i32,
-    /// * @internal
+    /// @internal
     pub locale: Locale,
 }
 
@@ -511,13 +498,13 @@ impl MacroProps {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        destroy_10(&raw mut (*this).locale);
-        destroy_26(&raw mut (*this).unit_display_case);
-        destroy_26(&raw mut (*this).usage);
-        destroy_25(&raw mut (*this).scale);
-        destroy_27(&raw mut (*this).symbols);
-        destroy_24(&raw mut (*this).per_unit);
-        destroy_24(&raw mut (*this).unit);
+        dispose_9(&raw mut (*this).locale);
+        dispose_25(&raw mut (*this).unit_display_case);
+        dispose_25(&raw mut (*this).usage);
+        dispose_24(&raw mut (*this).scale);
+        dispose_26(&raw mut (*this).symbols);
+        dispose_23(&raw mut (*this).per_unit);
+        dispose_23(&raw mut (*this).unit);
     }
 }
 
@@ -527,7 +514,6 @@ impl MacroProps {
 // fully defined. However, since each translation unit explicitly instantiates all the necessary template classes,
 // they will all be passed to the linker, and the linker will still find and export all the class members.
 
-/// *
 /// An abstract base class for specifying settings related to number formatting. This class is implemented by
 /// {@link UnlocalizedNumberFormatter} and {@link LocalizedNumberFormatter}. This class is not intended for
 /// public subclassing.
@@ -548,7 +534,6 @@ impl NumberFormatterSettings<UnlocalizedNumberFormatter> {
     pub unsafe fn construct(this: *mut Self) { MacroProps::construct(&raw mut (*this).f_macros); }
 }
 
-/// *
 /// A NumberFormatter that does not yet have a locale. In order to format numbers, a locale must be specified.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -568,7 +553,6 @@ impl UnlocalizedNumberFormatter {
         NumberFormatterSettings::<Self>::destroy(this as *mut NumberFormatterSettings<Self>);
     }
 
-    /// *
     /// Default constructor: puts the formatter into a valid but undefined state.
     ///
     /// @stable ICU 62
@@ -583,7 +567,6 @@ impl rt::Destroy for UnlocalizedNumberFormatter {
     unsafe fn destroy(this: *mut UnlocalizedNumberFormatter) { UnlocalizedNumberFormatter::destroy(this) }
 }
 
-/// *
 /// A NumberFormatter that has a locale associated with it; this means .format() methods are available.
 ///
 /// Instances of this class are immutable and thread-safe.
@@ -606,12 +589,11 @@ pub struct LocalizedNumberFormatter {
 
 impl rt::Destroy for LocalizedNumberFormatter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocalizedNumberFormatter) { destroy_28(this) }
+    unsafe fn destroy(this: *mut LocalizedNumberFormatter) { dispose_27(this) }
 }
 
 // Warning 4661.
 
-/// *
 /// See the main description in numberformatter.h for documentation and examples.
 ///
 /// @stable ICU 60

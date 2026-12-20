@@ -10,7 +10,7 @@ use crate::lib::memory::{
     UniquePtrDiamondTestDiamondNestedFalseTest, UniquePtrDiamondTestDiamondNestedTrueTest,
     UniquePtrDiamondTestDiamondPhisTest, UniquePtrDiamondTestSimpleDiamondTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::MachineRepresentation;
@@ -24,7 +24,7 @@ use crate::test_::unittests::compiler::node_test_utils::{is_branch, is_if_false,
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_branch_hint;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_diamond_test;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -34,7 +34,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -51,7 +51,7 @@ impl DiamondTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         GraphTest::construct(this as *mut GraphTest, 5);
-        *(this as *mut *const rt::Table) = &raw const DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_VTABLE);
     }
 }
 
@@ -126,7 +126,7 @@ impl DiamondTestSimpleDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d.branch".as_ptr(), &raw const d.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -164,7 +164,7 @@ impl DiamondTestSimpleDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d.if_true".as_ptr(), &raw const d.if_true);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -202,7 +202,7 @@ impl DiamondTestSimpleDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d.if_false".as_ptr(), &raw const d.if_false);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -248,7 +248,7 @@ impl DiamondTestSimpleDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d.merge".as_ptr(), &raw const d.merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -276,31 +276,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestSimpleDiamondTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SimpleDiamond".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    25,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                25,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -310,12 +299,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 25,
             ),
-            UniquePtrDiamondTestSimpleDiamondTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestSimpleDiamondTest>>(
-                    TestFactoryImplVtable::<DiamondTestSimpleDiamondTest>::new_diamond_test_simple_diamond_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestSimpleDiamondTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestSimpleDiamondTest>,
+                    UniquePtrDiamondTestSimpleDiamondTest,
+                >(
+                    TestFactoryImpl::<DiamondTestSimpleDiamondTest>::new_diamond_test_simple_diamond_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -324,8 +316,7 @@ impl DiamondTestSimpleDiamondTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_SIMPLE_DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_SIMPLE_DIAMOND_TEST_VTABLE);
     }
 
     #[inline]
@@ -410,7 +401,7 @@ impl DiamondTestDiamondChainDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -459,7 +450,7 @@ impl DiamondTestDiamondChainDiamondTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -487,31 +478,20 @@ pub static DIAMOND_TEST_DIAMOND_CHAIN_DIAMOND_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_diamond_test_diamond_chain_diamond_test_test_info() {
     *DIAMOND_TEST_DIAMOND_CHAIN_DIAMOND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondChainDiamondTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondChainDiamond".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                35,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -521,10 +501,16 @@ pub unsafe fn start_diamond_test_diamond_chain_diamond_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 35,
             ),
-            UniquePtrDiamondTestDiamondChainDiamondTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondChainDiamondTest>>(TestFactoryImplVtable::<DiamondTestDiamondChainDiamondTest>::new_diamond_test_diamond_chain_diamond_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondChainDiamondTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondChainDiamondTest>,
+                    UniquePtrDiamondTestDiamondChainDiamondTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondChainDiamondTest>::new_diamond_test_diamond_chain_diamond_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -533,8 +519,7 @@ impl DiamondTestDiamondChainDiamondTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_CHAIN_DIAMOND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_CHAIN_DIAMOND_TEST_VTABLE);
     }
 
     #[inline]
@@ -616,7 +601,7 @@ impl DiamondTestDiamondChainNodeTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -644,31 +629,20 @@ pub static DIAMOND_TEST_DIAMOND_CHAIN_NODE_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_diamond_test_diamond_chain_node_test_test_info() {
     *DIAMOND_TEST_DIAMOND_CHAIN_NODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondChainNodeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondChainNode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                46,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -678,13 +652,15 @@ pub unsafe fn start_diamond_test_diamond_chain_node_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 46,
             ),
-            UniquePtrDiamondTestDiamondChainNodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondChainNodeTest>>(
-                    TestFactoryImplVtable::<DiamondTestDiamondChainNodeTest>::new_diamond_test_diamond_chain_node_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondChainNodeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondChainNodeTest>,
+                    UniquePtrDiamondTestDiamondChainNodeTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondChainNodeTest>::new_diamond_test_diamond_chain_node_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -693,8 +669,7 @@ impl DiamondTestDiamondChainNodeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_CHAIN_NODE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_CHAIN_NODE_TEST_VTABLE);
     }
 
     #[inline]
@@ -818,7 +793,7 @@ impl DiamondTestDiamondChainNTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(
                         &raw mut gtest_ar,
                         t_4.live(),
@@ -852,31 +827,20 @@ pub static DIAMOND_TEST_DIAMOND_CHAIN_N_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_diamond_test_diamond_chain_n_test_test_info() {
     *DIAMOND_TEST_DIAMOND_CHAIN_N_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondChainNTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondChainN".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    55,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                55,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -886,12 +850,15 @@ pub unsafe fn start_diamond_test_diamond_chain_n_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 55,
             ),
-            UniquePtrDiamondTestDiamondChainNTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondChainNTest>>(
-                    TestFactoryImplVtable::<DiamondTestDiamondChainNTest>::new_diamond_test_diamond_chain_n_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondChainNTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondChainNTest>,
+                    UniquePtrDiamondTestDiamondChainNTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondChainNTest>::new_diamond_test_diamond_chain_n_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -900,8 +867,7 @@ impl DiamondTestDiamondChainNTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_CHAIN_N_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_CHAIN_N_TEST_VTABLE);
     }
 
     #[inline]
@@ -989,7 +955,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1027,7 +993,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d0.if_true".as_ptr(), &raw const d0.if_true);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1065,7 +1031,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d0.if_false".as_ptr(), &raw const d0.if_false);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1111,7 +1077,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d0.merge".as_ptr(), &raw const d0.merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1157,7 +1123,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1195,7 +1161,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d1.if_true".as_ptr(), &raw const d1.if_true);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1233,7 +1199,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d1.if_false".as_ptr(), &raw const d1.if_false);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1279,7 +1245,7 @@ impl DiamondTestDiamondNestedTrueTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.merge".as_ptr(), &raw const d1.merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1307,31 +1273,20 @@ pub static DIAMOND_TEST_DIAMOND_NESTED_TRUE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_diamond_test_diamond_nested_true_test_test_info() {
     *DIAMOND_TEST_DIAMOND_NESTED_TRUE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondNestedTrueTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondNested_true".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    71,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                71,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -1341,10 +1296,15 @@ pub unsafe fn start_diamond_test_diamond_nested_true_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 71,
             ),
-            UniquePtrDiamondTestDiamondNestedTrueTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondNestedTrueTest>>(TestFactoryImplVtable::<DiamondTestDiamondNestedTrueTest>::new_diamond_test_diamond_nested_true_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondNestedTrueTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondNestedTrueTest>,
+                    UniquePtrDiamondTestDiamondNestedTrueTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondNestedTrueTest>::new_diamond_test_diamond_nested_true_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1353,8 +1313,7 @@ impl DiamondTestDiamondNestedTrueTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_NESTED_TRUE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_NESTED_TRUE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1443,7 +1402,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d0.branch".as_ptr(), &raw const d0.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1481,7 +1440,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d0.if_true".as_ptr(), &raw const d0.if_true);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1519,7 +1478,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d0.if_false".as_ptr(), &raw const d0.if_false);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1565,7 +1524,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d0.merge".as_ptr(), &raw const d0.merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1611,7 +1570,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.branch".as_ptr(), &raw const d1.branch);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1649,7 +1608,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d1.if_true".as_ptr(), &raw const d1.if_true);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1687,7 +1646,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"d1.if_false".as_ptr(), &raw const d1.if_false);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1733,7 +1692,7 @@ impl DiamondTestDiamondNestedFalseTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"d1.merge".as_ptr(), &raw const d1.merge);
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1761,31 +1720,20 @@ pub static DIAMOND_TEST_DIAMOND_NESTED_FALSE_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_diamond_test_diamond_nested_false_test_test_info() {
     *DIAMOND_TEST_DIAMOND_NESTED_FALSE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondNestedFalseTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondNested_false".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    91,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                91,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -1795,10 +1743,15 @@ pub unsafe fn start_diamond_test_diamond_nested_false_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 91,
             ),
-            UniquePtrDiamondTestDiamondNestedFalseTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondNestedFalseTest>>(TestFactoryImplVtable::<DiamondTestDiamondNestedFalseTest>::new_diamond_test_diamond_nested_false_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondNestedFalseTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondNestedFalseTest>,
+                    UniquePtrDiamondTestDiamondNestedFalseTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondNestedFalseTest>::new_diamond_test_diamond_nested_false_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1807,8 +1760,7 @@ impl DiamondTestDiamondNestedFalseTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_NESTED_FALSE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_NESTED_FALSE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1894,7 +1846,7 @@ impl DiamondTestDiamondPhisTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_4.live(), c"d.branch".as_ptr(), &raw const d.branch);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1932,7 +1884,7 @@ impl DiamondTestDiamondPhisTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_3.live(), c"d.if_true".as_ptr(), &raw const d.if_true);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1970,7 +1922,7 @@ impl DiamondTestDiamondPhisTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_3.live(), c"d.if_false".as_ptr(), &raw const d.if_false);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2016,7 +1968,7 @@ impl DiamondTestDiamondPhisTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_4.live(), c"d.merge".as_ptr(), &raw const d.merge);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2075,7 +2027,7 @@ impl DiamondTestDiamondPhisTest {
                         *mut Node,
                         *mut Node,
                         0,
-                        MatcherCastImplNodePtrMatcherNode,
+                        MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                     >(&raw mut gtest_ar, t_6.live(), c"phi".as_ptr(), &raw const phi);
                 }
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2105,31 +2057,20 @@ pub static DIAMOND_TEST_DIAMOND_PHIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_diamond_test_diamond_phis_test_test_info() {
     *DIAMOND_TEST_DIAMOND_PHIS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDiamondTestDiamondPhisTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DiamondPhis".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    111,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                111,
+            ))
+            .0,
             get_type_id_diamond_test(),
             SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
@@ -2139,12 +2080,15 @@ pub unsafe fn start_diamond_test_diamond_phis_test_test_info() {
                 c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
                 111,
             ),
-            UniquePtrDiamondTestDiamondPhisTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestDiamondPhisTest>>(
-                    TestFactoryImplVtable::<DiamondTestDiamondPhisTest>::new_diamond_test_diamond_phis_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDiamondTestDiamondPhisTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestDiamondPhisTest>,
+                    UniquePtrDiamondTestDiamondPhisTest,
+                >(
+                    TestFactoryImpl::<DiamondTestDiamondPhisTest>::new_diamond_test_diamond_phis_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2153,8 +2097,7 @@ impl DiamondTestDiamondPhisTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_DIAMOND_PHIS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_DIAMOND_PHIS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2230,58 +2173,48 @@ impl DiamondTestBranchHintTest {
 pub static DIAMOND_TEST_BRANCH_HINT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_diamond_test_branch_hint_test_test_info() {
-    *DIAMOND_TEST_BRANCH_HINT_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrDiamondTestBranchHintTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"BranchHint".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        132,
-                    );
-                    t_2.live()
-                },
-                get_type_id_diamond_test(),
-                SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
+    *DIAMOND_TEST_BRANCH_HINT_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"DiamondTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"BranchHint".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                    132,
-                ),
-                SuiteApiResolver::<DiamondTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
-                    132,
-                ),
-                UniquePtrDiamondTestBranchHintTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<DiamondTestBranchHintTest>>(
-                        TestFactoryImplVtable::<DiamondTestBranchHintTest>::new_diamond_test_branch_hint_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                132,
+            ))
+            .0,
+            get_type_id_diamond_test(),
+            SuiteApiResolver::<DiamondTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                132,
+            ),
+            SuiteApiResolver::<DiamondTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/compiler/diamond-unittest.cc".as_ptr(),
+                132,
+            ),
+            UniquePtrDiamondTestBranchHintTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DiamondTestBranchHintTest>,
+                    UniquePtrDiamondTestBranchHintTest,
+                >(
+                    TestFactoryImpl::<DiamondTestBranchHintTest>::new_diamond_test_branch_hint_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl DiamondTestBranchHintTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DiamondTest::construct(this as *mut DiamondTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DIAMOND_TEST_BRANCH_HINT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DIAMOND_TEST_BRANCH_HINT_TEST_VTABLE);
     }
 
     #[inline]

@@ -5,7 +5,7 @@
 // From include/v8-object.h
 
 use crate::include::v8_handle_base::IndirectHandleBase;
-use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
+use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::PersistentBase;
@@ -44,7 +44,6 @@ impl Object {
         )
     }
 
-    /// *
     /// Sets a pointer to a GarbageCollected object in an internal field. To
     /// retrieve such a field, get_pointer_from_internal_field must be used, everything
     /// else leads to undefined behavior.
@@ -58,7 +57,6 @@ impl Object {
         Self::set_pointer_in_internal_field_internal(this, index, value as *mut rt::c_void, tag);
     }
 
-    /// *
     /// Gets a pointer to a GarbageCollected object from an internal field. This
     /// field must have been set by set_pointer_in_internal_field, everything else
     /// leads to undefined behavior.
@@ -81,7 +79,7 @@ impl Object {
                 isolate,
                 obj,
                 offset,
-                TagRange::with_last(tag, tag),
+                CppHeapPointerTagRange::with_last(tag, tag),
             );
         }
         Self::slow_get_pointer_from_internal_field(this, isolate, index, tag) as *mut TestGarbagedCollectedData

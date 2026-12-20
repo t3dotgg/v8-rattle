@@ -5,9 +5,10 @@
 //
 // From src/bigint/bigint-inl.h, src/bigint/bigint.h
 
-use crate::experimental::fuzztests::modules_fuzztest::AssignMove;
-use crate::lib::memory::{UniquePtrArray, UniquePtrPlatform_2};
-use crate::lib::utility::{pair, swap_ref_3};
+use crate::include::v8_maybe::AssignMove;
+use crate::lib::memory::{CallWithPtr, Delete, UniquePtrArray, default_delete, unique_ptr};
+use crate::lib::utility::{pair, swap_mut_3};
+use crate::src::numbers::conversions::Parse;
 
 /// 64-bit platform.
 pub const LOG2_DIGIT_BITS: i32 = 6;
@@ -28,25 +29,22 @@ pub struct Digits {
 
 impl Digits {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).digits = (*p1).digits;
-        (*this).len = (*p1).len;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).digits = (*other).digits;
+        (*this).len = (*other).len;
         this
     }
 }
 
-impl AssignMove<*mut Digits, (), ()> for Digits {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { Digits::assign_move(this, p1) }
-}
+rt::forward!(Digits as AssignMove<*mut Digits, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
 
 impl Digits {
     /// This is the constructor intended for public consumption.
     #[inline]
-    pub unsafe fn with_mem(mem: *const usize, len: u32) -> Self { Self::with_mem_2(mem as *mut usize, len) }
+    pub unsafe fn with_mem(mem: *const usize, len: u32) -> Self { Self::with_mem_mut(mem as *mut usize, len) }
 
     #[inline]
-    pub unsafe fn with_mem_2(mem: *mut usize, len: u32) -> Self {
+    pub unsafe fn with_mem_mut(mem: *mut usize, len: u32) -> Self {
         // Require 4-byte alignment (even on 64-bit platforms).
         // TODO(jkummerow): See if we can tighten BigInt alignment in V8 to
         // system pointer size, and raise this requirement to that.
@@ -65,12 +63,12 @@ impl Digits {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_mem_2(std::ptr::null_mut::<usize>(), 0) }
+    pub unsafe fn new() -> Self { Self::with_mem_mut(std::ptr::null_mut::<usize>(), 0) }
 
     /// Alternative way to get a "slice" view into another Digits object.
     #[inline]
     pub unsafe fn add(this: *mut Self, i: u32) -> Self {
-        Self::with_mem_2((*this).digits.offset(i as isize), (*this).len.wrapping_sub(i))
+        Self::with_mem_mut((*this).digits.offset(i as isize), (*this).len.wrapping_sub(i))
     }
 
     /// Provides access to individual digits.
@@ -160,7 +158,7 @@ impl WritableDigitReference {
 
 impl RWDigits {
     #[inline]
-    pub unsafe fn new(mem: *mut usize, len: u32) -> Self { Self { base: Digits::with_mem_2(mem, len) } }
+    pub unsafe fn new(mem: *mut usize, len: u32) -> Self { Self { base: Digits::with_mem_mut(mem, len) } }
 
     #[inline]
     pub unsafe fn with_src(src: Self, offset: u32, len: u32) -> Self {
@@ -197,7 +195,7 @@ pub struct Platform {
 
 impl Platform {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const PLATFORM_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PLATFORM_VTABLE) } }
 }
 
 #[repr(C)]
@@ -211,14 +209,33 @@ impl PlatformDeleter {
     pub unsafe fn new(platform: *mut Platform) -> Self { Self { platform } }
 
     #[inline]
-    pub unsafe fn call(self, ptr: *mut usize) {
-        ((**(self.platform as *const *const PlatformVtable)).free)(self.platform, ptr);
-    }
+    pub unsafe fn call(self, ptr: *mut usize) { Platform::free(self.platform, ptr); }
 }
 
 impl Platform {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PlatformVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    /// Embedders can choose their own allocator for temporary buffers.
+    #[inline(always)]
+    pub unsafe fn allocate(this: *mut Self, count: usize) -> *mut usize {
+        ((**(this as *const *const PlatformVtable)).allocate)(this, count)
+    }
+
+    #[inline(always)]
+    pub unsafe fn free(this: *mut Self, ptr: *mut usize) {
+        ((**(this as *const *const PlatformVtable)).free)(this, ptr)
+    }
+
+    /// This method will be queried every now and then by long-running operations,
+    /// giving embedders the ability to interrupt such operations.
+    #[inline(always)]
+    pub unsafe fn interrupt_requested(this: *mut Self) -> bool {
+        ((**(this as *const *const PlatformVtable)).interrupt_requested)(this)
+    }
 }
 
 #[repr(C)]
@@ -246,6 +263,8 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
     },
 },));
 
+rt::forward!(Platform as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultPlatform {
@@ -256,7 +275,7 @@ impl DefaultPlatform {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Platform::new() };
-        this.base.vptr = &raw const DEFAULT_PLATFORM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(DEFAULT_PLATFORM_VTABLE);
         this
     }
 
@@ -265,13 +284,13 @@ impl DefaultPlatform {
 
     #[inline]
     pub unsafe fn allocate(this: *mut Self, count: usize) -> *mut usize {
-        rt::operator_new(rt::array_size::<usize>(count, 0)) as *mut usize
+        rt::operator_new_array(rt::array_size::<usize>(count, 0)) as *mut usize
     }
 
     #[inline]
     pub unsafe fn free(this: *mut Self, ptr: *mut usize) {
         if !ptr.is_null() {
-            rt::operator_delete(ptr as *mut rt::c_void);
+            rt::operator_delete_array(ptr as *mut rt::c_void);
         }
     }
 
@@ -328,7 +347,7 @@ pub enum Status {
 #[derive(Clone, Copy)]
 pub struct Processor {
     /// TODO(jkummerow): Consider merging ProcessorImpl and Processor.
-    pub platform: UniquePtrPlatform_2,
+    pub platform: unique_ptr<Platform, default_delete<Platform>>,
     pub status: Status,
     pub work_estimate: usize,
     pub small_scratch: UniquePtrArray<PlatformDeleter, usize>,
@@ -350,7 +369,7 @@ pub struct ProcessorDestroyer {
 
 impl ProcessorDestroyer {
     #[inline]
-    pub unsafe fn call(this: *mut Self, proc: *mut Processor) { Processor::destroy_2(proc); }
+    pub unsafe fn call(this: *mut Self, proc: *mut Processor) { Processor::dispose(proc); }
 }
 
 impl Processor {
@@ -395,14 +414,14 @@ impl Processor {
     #[inline]
     pub unsafe fn new(platform: *mut Platform) -> Self {
         Self {
-            platform: UniquePtrPlatform_2::with_p(platform),
+            platform: unique_ptr::<Platform, default_delete<Platform>>::with_p(platform),
             status: Status::Ok,
             work_estimate: 0,
-            small_scratch: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid_platform_deleter(
+            small_scratch: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
                 PlatformDeleter::new(platform),
             ),
-            cached_inverse_storage: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid_platform_deleter(
+            cached_inverse_storage: UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(
                 std::ptr::null_mut::<rt::c_void>(),
                 PlatformDeleter::new(platform),
             ),
@@ -419,7 +438,7 @@ impl Processor {
     pub unsafe fn destroy(this: *mut Self) {
         UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).cached_inverse_storage);
         UniquePtrArray::<PlatformDeleter, usize>::destroy_2(&raw mut (*this).small_scratch);
-        UniquePtrPlatform_2::destroy::<(), (), ()>(&raw mut (*this).platform);
+        unique_ptr::<Platform, default_delete<Platform>>::destroy::<(), (), ()>(&raw mut (*this).platform);
     }
 
     /// Number of digits to keep around, to reduce the number of allocations.
@@ -431,10 +450,9 @@ impl Processor {
     #[inline]
     pub unsafe fn get_small_scratch(this: *mut Self) -> RWDigits {
         if !(*this).small_scratch.to_bool() {
-            let object = (*this).platform.arrow();
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr_usize(
+            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
                 &raw mut (*this).small_scratch,
-                ((**(object as *const *const PlatformVtable)).allocate)(object, Self::SMALL_SCRATCH_SIZE as usize),
+                Platform::allocate((*this).platform.arrow(), Self::SMALL_SCRATCH_SIZE as usize),
             );
         }
         RWDigits::new((*this).small_scratch.get(), Self::SMALL_SCRATCH_SIZE)
@@ -457,14 +475,7 @@ impl Processor {
     }
 }
 
-pub trait Call<T>: Sized {
-    unsafe fn call(this: *mut Self, ptr: *mut T);
-}
-
-impl Call<Processor> for ProcessorDestroyer {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self, proc: *mut Processor) { ProcessorDestroyer::call(this, proc) }
-}
+rt::forward!(ProcessorDestroyer as CallWithPtr<Processor>: call(this: *mut Self, proc: *mut Processor) = Self::call);
 
 #[inline]
 pub unsafe fn add_result_length(x_length: u32, y_length: u32) -> u32 { x_length.max(y_length).wrapping_add(1) }
@@ -557,13 +568,13 @@ impl GrowableDigitsVector {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).data.is_null() {
-            ((**((*this).platform as *const *const PlatformVtable)).free)((*this).platform, (*this).data);
+            Platform::free((*this).platform, (*this).data);
         }
     }
 
     #[inline]
     pub unsafe fn init(this: *mut Self, capacity: usize) {
-        (*this).end = ((**((*this).platform as *const *const PlatformVtable)).allocate)((*this).platform, capacity);
+        (*this).end = Platform::allocate((*this).platform, capacity);
         (*this).data = (*this).end;
         (*this).capacity = (*this).data.add(capacity);
     }
@@ -573,16 +584,13 @@ impl GrowableDigitsVector {
         if (*this).end == (*this).capacity {
             // Grow by 2x.
             let capacity = rt::ptr_diff((*this).capacity, (*this).data) as usize;
-            let new_data: *mut usize = ((**((*this).platform as *const *const PlatformVtable)).allocate)(
-                (*this).platform,
-                2usize.wrapping_mul(capacity),
-            );
+            let new_data = Platform::allocate((*this).platform, 2usize.wrapping_mul(capacity));
             rt::memcpy(
                 new_data as *mut rt::c_void,
                 (*this).data as *const rt::c_void,
                 capacity.wrapping_mul(size_of::<usize>()),
             );
-            ((**((*this).platform as *const *const PlatformVtable)).free)((*this).platform, (*this).data);
+            Platform::free((*this).platform, (*this).data);
             (*this).data = new_data;
             (*this).capacity = (*this).data.add(2usize.wrapping_mul(capacity));
             (*this).end = (*this).data.add(capacity);
@@ -798,13 +806,7 @@ impl FromStringAccumulator {
         (*this).last_multiplier = bits_left as usize;
         current
     }
-}
 
-pub trait Parse<T, CharIt>: Sized {
-    unsafe fn parse(this: *mut FromStringAccumulator, start: CharIt, end: CharIt, radix: usize) -> CharIt;
-}
-
-impl FromStringAccumulator {
     /// Step 2: Call this method to read all characters.
     /// {CharIt} should be a forward iterator and
     /// std::iterator_traits<CharIt>::value_type shall be a character type, such as
@@ -904,19 +906,8 @@ impl FromStringAccumulator {
     }
 }
 
-impl Parse<u8, *const u8> for FromStringAccumulator {
-    #[inline(always)]
-    unsafe fn parse(this: *mut Self, start: *const u8, end: *const u8, radix: usize) -> *const u8 {
-        FromStringAccumulator::parse_str_2(this, start, end, radix)
-    }
-}
-
-impl Parse<u16, *const u16> for FromStringAccumulator {
-    #[inline(always)]
-    unsafe fn parse(this: *mut Self, start: *const u16, end: *const u16, radix: usize) -> *const u16 {
-        FromStringAccumulator::parse_u16(this, start, end, radix)
-    }
-}
+rt::forward!(FromStringAccumulator as Parse<u8, *const u8>: parse(this: *mut Self, start: *const u8, end: *const u8, radix: usize) -> *const u8 = Self::parse_str_2);
+rt::forward!(FromStringAccumulator as Parse<u16, *const u16>: parse(this: *mut Self, start: *const u16, end: *const u16, radix: usize) -> *const u16 = Self::parse_u16);
 
 /// The max supported radix is 36, and Math.log2(36) == 5.169..., so we
 /// need at most 5.17 bits per char.
@@ -1340,7 +1331,7 @@ pub unsafe fn multiply_small(z: *mut RWDigits, x: *mut Digits, y: *mut Digits) -
         return pair::with_u1_i32(true, 0);
     }
     if Digits::len(x) < Digits::len(y) {
-        swap_ref_3::<Digits>(x, y);
+        swap_mut_3::<Digits>(x, y);
     }
     if Digits::len(y) == 1 {
         let top = multiply_single(*z, *x, Digits::index(y, 0));
@@ -1749,7 +1740,7 @@ pub unsafe fn bitwise_or_pos_neg(mut z: RWDigits, mut x: Digits, mut y: Digits) 
 pub unsafe fn bitwise_xor_pos_pos(mut z: RWDigits, mut x: Digits, mut y: Digits) {
     let mut pairs = Digits::len(&raw mut x);
     if Digits::len(&raw mut y) < Digits::len(&raw mut x) {
-        swap_ref_3::<Digits>(&raw mut x, &raw mut y);
+        swap_mut_3::<Digits>(&raw mut x, &raw mut y);
         pairs = Digits::len(&raw mut x);
     }
     let mut i: u32 = 0;

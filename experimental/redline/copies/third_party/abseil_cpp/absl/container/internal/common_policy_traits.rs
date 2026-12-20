@@ -15,19 +15,19 @@
 // From third_party/abseil-cpp/absl/container/internal/common_policy_traits.h
 
 use crate::experimental::redline::fast::ast::Node;
-use crate::experimental::redline::fast::scope::Scope;
-use crate::lib::memory::{AllocatorNodePtrPair, AllocatorScopeStringView, allocator};
-use crate::lib::type_traits::integral_constant;
-use crate::lib::utility::PairStringViewBasicStringViewConstBinding;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBinding};
+use crate::experimental::redline::fast::scope::{Binding, Scope};
+use crate::lib::memory::allocator;
+use crate::lib::string_view::string_view;
+use crate::lib::type_traits::false_type;
+use crate::lib::utility::pair;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    CommonPolicyTraitsNode, CommonPolicyTraitsRank2, CommonPolicyTraitsRank2Node, CommonPolicyTraitsRank2StringView,
-    CommonPolicyTraitsStringView, common_policy_traits,
+    CommonPolicyTraitsRank2, common_policy_traits,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{MapSlotTypeBinding, map_slot_type};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 
-impl CommonPolicyTraitsNode {
+impl common_policy_traits<FlatHashMapPolicy<*const Node, *mut Node>> {
     /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
     /// allocator inside `old_slot` to `new_slot` can be transferred.
     ///
@@ -41,7 +41,7 @@ impl CommonPolicyTraitsNode {
     ///                UNINITIALIZED
     #[inline]
     pub unsafe fn transfer_node(
-        alloc_: *mut AllocatorNodePtrPair,
+        alloc_: *mut allocator<pair<*const Node, *mut Node>>,
         new_slot: *mut map_slot_type<*const Node, *mut Node>,
         old_slot: *mut map_slot_type<*const Node, *mut Node>,
     ) {
@@ -49,7 +49,10 @@ impl CommonPolicyTraitsNode {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2Node { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<*const Node, *mut Node>> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
@@ -58,19 +61,19 @@ impl CommonPolicyTraitsNode {
     /// node_slot_policy).
     #[inline]
     pub unsafe fn transfer_impl_node(
-        alloc_: *mut AllocatorNodePtrPair,
+        alloc_: *mut allocator<pair<*const Node, *mut Node>>,
         new_slot: *mut map_slot_type<*const Node, *mut Node>,
         old_slot: *mut map_slot_type<*const Node, *mut Node>,
-        p4: CommonPolicyTraitsRank2Node,
-    ) -> integral_constant<bool> {
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<*const Node, *mut Node>>,
+    ) -> false_type {
         FlatHashMapPolicy::<*const Node, *mut Node>::transfer_node(alloc_, new_slot, old_slot)
     }
 }
 
-impl CommonPolicyTraitsStringView {
+impl common_policy_traits<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> {
     #[inline]
     pub unsafe fn transfer_scope(
-        alloc_: *mut AllocatorScopeStringView,
+        alloc_: *mut allocator<pair<*mut Scope, FlatHashSetStringView>>,
         new_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
         old_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
     ) {
@@ -78,43 +81,49 @@ impl CommonPolicyTraitsStringView {
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2StringView { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
     #[inline]
     pub unsafe fn transfer_impl_scope(
-        alloc_: *mut AllocatorScopeStringView,
+        alloc_: *mut allocator<pair<*mut Scope, FlatHashSetStringView>>,
         new_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
         old_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
-        p4: CommonPolicyTraitsRank2StringView,
-    ) -> integral_constant<bool> {
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>,
+    ) -> false_type {
         FlatHashMapPolicy::<*mut Scope, FlatHashSetStringView>::transfer_scope(alloc_, new_slot, old_slot)
     }
 }
 
-impl common_policy_traits<FlatHashMapPolicyBinding> {
+impl common_policy_traits<FlatHashMapPolicy<string_view, *mut Binding>> {
     #[inline]
     pub unsafe fn transfer_string_view(
-        alloc_: *mut allocator<PairStringViewBasicStringViewConstBinding>,
-        new_slot: *mut MapSlotTypeBinding,
-        old_slot: *mut MapSlotTypeBinding,
+        alloc_: *mut allocator<pair<string_view, *mut Binding>>,
+        new_slot: *mut map_slot_type<string_view, *mut Binding>,
+        old_slot: *mut map_slot_type<string_view, *mut Binding>,
     ) {
         Self::transfer_impl_string_view(
             alloc_,
             new_slot,
             old_slot,
-            CommonPolicyTraitsRank2::<FlatHashMapPolicyBinding> { _empty: 0, _of: std::marker::PhantomData },
+            CommonPolicyTraitsRank2::<FlatHashMapPolicy<string_view, *mut Binding>> {
+                _empty: 0,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
     #[inline]
     pub unsafe fn transfer_impl_string_view(
-        alloc_: *mut allocator<PairStringViewBasicStringViewConstBinding>,
-        new_slot: *mut MapSlotTypeBinding,
-        old_slot: *mut MapSlotTypeBinding,
-        p4: CommonPolicyTraitsRank2<FlatHashMapPolicyBinding>,
-    ) -> integral_constant<bool> {
-        FlatHashMapPolicyBinding::transfer_string_view(alloc_, new_slot, old_slot)
+        alloc_: *mut allocator<pair<string_view, *mut Binding>>,
+        new_slot: *mut map_slot_type<string_view, *mut Binding>,
+        old_slot: *mut map_slot_type<string_view, *mut Binding>,
+        p4: CommonPolicyTraitsRank2<FlatHashMapPolicy<string_view, *mut Binding>>,
+    ) -> false_type {
+        FlatHashMapPolicy::<string_view, *mut Binding>::transfer_string_view(alloc_, new_slot, old_slot)
     }
 }

@@ -5,7 +5,7 @@
 //
 // From src/handles/handles-inl.h, src/handles/handles.h
 
-use crate::lib::vector::VectorJSObjectDirectHandleUncheckedAllocator;
+use crate::lib::vector::VectorJSObjectDirectHandleUnchecked;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked, DirectHandleVector, Handle, HandleBase};
 use crate::src::heap::local_heap::LocalHeap;
@@ -22,16 +22,19 @@ use crate::src::objects::oddball::Boolean;
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, SmallOrderedHashMap, SmallOrderedHashSet};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, ExternalString, InternalizedString, String};
-use crate::src::objects::tagged::{ReadOnly, TaggedFixedArrayReadOnly, TaggedInternalizedString, TaggedSmi};
+use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly, TaggedSmi};
 use crate::src::objects::transitions::TransitionArray;
-use crate::src::objects::union::UnionHeapNumberHoleUninitializedHeapNumber;
+use crate::src::objects::union::UnionStringHoleUninitializedHeapNumber;
 use crate::src::wasm::wasm_objects::{WasmCustomMap, WasmTableObject};
 
 impl DirectHandle<ReadOnly<FixedArray>> {
     #[inline(always)]
-    pub unsafe fn with_object_fixed_array(object: TaggedFixedArrayReadOnly, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_fixed_array(
+        object: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
+        isolate: *mut Isolate,
+    ) -> Self {
         Self {
-            handle: Handle::<ReadOnly<FixedArray>>::with_object_read_only_tagged(object, isolate),
+            handle: Handle::<ReadOnly<FixedArray>>::with_object_read_only(object, isolate),
             _of: std::marker::PhantomData,
         }
     }
@@ -39,9 +42,12 @@ impl DirectHandle<ReadOnly<FixedArray>> {
 
 impl DirectHandle<ReadOnly<InternalizedString>> {
     #[inline(always)]
-    pub unsafe fn with_object_internalized_string(object: TaggedInternalizedString, isolate: *mut Isolate) -> Self {
+    pub unsafe fn with_object_internalized_string(
+        object: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
+        isolate: *mut Isolate,
+    ) -> Self {
         Self {
-            handle: Handle::<ReadOnly<InternalizedString>>::with_object_read_only_tagged(object, isolate),
+            handle: Handle::<ReadOnly<InternalizedString>>::with_object_read_only(object, isolate),
             _of: std::marker::PhantomData,
         }
     }
@@ -114,9 +120,9 @@ impl DirectHandle<Object> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_handle_smi_union_3(handle: Handle<UnionHeapNumberHoleUninitializedHeapNumber>) -> Self {
+    pub unsafe fn from_handle_smi_union_3(handle: Handle<UnionStringHoleUninitializedHeapNumber>) -> Self {
         Self {
-            handle: Handle::<Object>::from_handle::<UnionHeapNumberHoleUninitializedHeapNumber>(handle),
+            handle: Handle::<Object>::from_handle::<UnionStringHoleUninitializedHeapNumber>(handle),
             _of: std::marker::PhantomData,
         }
     }
@@ -184,7 +190,7 @@ impl DirectHandle<Map> {
 impl DirectHandleVector<JSObject> {
     #[inline]
     pub unsafe fn emplace_back_js_object(this: *mut Self, args: Handle<JSObject>) {
-        VectorJSObjectDirectHandleUncheckedAllocator::push_back_move_move(
+        VectorJSObjectDirectHandleUnchecked::push_back_move(
             &raw mut (*this).backing,
             DirectHandleUnchecked::<JSObject>::from_direct_handle(DirectHandle::<JSObject>::from_handle(args)),
         );

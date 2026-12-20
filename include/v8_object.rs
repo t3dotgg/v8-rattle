@@ -9,7 +9,7 @@ use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_data::Data;
 use crate::include::v8_handle_base::IndirectHandleBase;
-use crate::include::v8_internal::{Internals, TagRange, ValueHelper};
+use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_persistent_handle::PersistentBase;
@@ -19,7 +19,6 @@ use crate::src::api::api::PropertyDescriptorPrivateData;
 
 pub const EMBEDDER_DATA_TYPE_TAG_DEFAULT: u16 = 0;
 
-/// *
 /// A private symbol
 ///
 /// This is an experimental feature. Use at your own risk.
@@ -29,7 +28,6 @@ pub struct Private {
     pub _empty: u8,
 }
 
-/// *
 /// An instance of a Property Descriptor, see Ecma-262 6.2.4.
 ///
 /// Properties in a descriptor are present or absent. If you do not set
@@ -72,19 +70,17 @@ impl rt::Destroy for PropertyDescriptor {
     unsafe fn destroy(this: *mut PropertyDescriptor) { PropertyDescriptor::destroy(this) }
 }
 
-/// *
 /// PropertyAttribute.
 pub type PropertyAttribute = u32;
-/// * None. *
+/// None.
 pub const NONE: PropertyAttribute = 0;
-/// * ReadOnly, i.e., not writable. *
+/// ReadOnly, i.e., not writable.
 pub const READ_ONLY: PropertyAttribute = 1 << 0;
-/// * DONT_ENUM, i.e., not enumerable. *
+/// DontEnum, i.e., not enumerable.
 pub const DONT_ENUM: PropertyAttribute = 1 << 1;
-/// * DONT_DELETE, i.e., not configurable. *
+/// DontDelete, i.e., not configurable.
 pub const DONT_DELETE: PropertyAttribute = 1 << 2;
 
-/// *
 /// Property filter bits. They can be or'ed to build a composite filter.
 pub type PropertyFilter = u32;
 pub const ALL_PROPERTIES: PropertyFilter = 0;
@@ -94,7 +90,6 @@ pub const ONLY_CONFIGURABLE: PropertyFilter = 4;
 pub const SKIP_STRINGS: PropertyFilter = 8;
 pub const SKIP_SYMBOLS: PropertyFilter = 16;
 
-/// *
 /// Options for marking whether callbacks may trigger JS-observable side effects.
 /// Side-effect-free callbacks are allowlisted during debug evaluation with
 /// throwOnSideEffect. It applies when calling a Function, FunctionTemplate,
@@ -114,15 +109,15 @@ pub enum SideEffectType {
 impl SideEffectType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn side_effect_type(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::HasSideEffect as i32 || number > Self::HasSideEffectToReceiver as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Keys/Properties filter enums:
 ///
 /// KeyCollectionMode limits the range of collected properties. OwnOnly limits
@@ -135,7 +130,7 @@ pub enum KeyCollectionMode {
     IncludePrototypes,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// kIncludesIndices allows for integer indices to be collected, while
 /// SkipIndices will exclude integer indices from being collected.
 #[repr(i32)]
@@ -145,7 +140,7 @@ pub enum IndexFilter {
     SkipIndices,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// ConvertToString will convert integer indices to strings.
 /// KeepNumbers will return numbers for integer indices.
 #[repr(i32)]
@@ -156,7 +151,7 @@ pub enum KeyConversionMode {
     NoNumbers,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Integrity level for objects.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -165,7 +160,6 @@ pub enum IntegrityLevel {
     Sealed,
 }
 
-/// *
 /// A JavaScript object (ECMA-262, 4.3.3)
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -174,7 +168,7 @@ pub struct Object {
 }
 
 /// Type information for a Wrappable object that got wrapped with
-/// `v8::Object::wrap()`.
+/// `v8::Object::Wrap()`.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectWrapperTypeInfo {
@@ -182,7 +176,7 @@ pub struct ObjectWrapperTypeInfo {
 }
 
 /// v8::Object::Wrappable serves as the base class for all C++ objects that can
-/// be wrapped by a JavaScript object using `v8::Object::wrap()`.
+/// be wrapped by a JavaScript object using `v8::Object::Wrap()`.
 ///
 /// Note that v8::Object::Wrappable` inherits from `NameProvider` and provides
 /// `get_wrapper_type_info` to allow subclasses to have smaller object sizes.
@@ -205,6 +199,7 @@ impl ObjectWrappable {
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectWrappableVtable {
@@ -216,13 +211,13 @@ pub struct ObjectWrappableVtable {
 }
 
 impl Object {
-    /// * Same as above, but works for PersistentBase.
+    /// Same as above, but works for PersistentBase.
     #[inline(always)]
     pub unsafe fn internal_field_count_with_object(object: *const PersistentBase<Self>) -> i32 {
         Self::internal_field_count(IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase))
     }
 
-    /// * Same as above, but works for PersistentBase.
+    /// Same as above, but works for PersistentBase.
     #[inline(always)]
     pub unsafe fn get_aligned_pointer_from_internal_field_object(
         object: *const PersistentBase<Self>,
@@ -241,7 +236,7 @@ impl ObjectWrappable {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new() };
-        this.base.vptr = &raw const OBJECT_WRAPPABLE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(OBJECT_WRAPPABLE_VTABLE);
         this
     }
 
@@ -249,6 +244,7 @@ impl ObjectWrappable {
     pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -267,7 +263,6 @@ pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>
 impl Object {
     // --- Implementation ---
 
-    /// *
     /// Gets the data from an internal field.
     /// To cast the return value into v8::Value subtypes, it needs to be
     /// casted to a v8::Value first. For example, to cast it into v8::External:
@@ -307,7 +302,6 @@ impl Object {
         Self::slow_get_aligned_pointer_from_internal_field_isolate(this, isolate, index, tag)
     }
 
-    /// *
     /// Gets a 2-byte-aligned native pointer from an internal field. This field
     /// must have been set by set_aligned_pointer_in_internal_field, everything else
     /// leads to undefined behavior.
@@ -316,23 +310,28 @@ impl Object {
         Self::slow_get_aligned_pointer_from_internal_field(this, index, tag)
     }
 
-    /// *
     /// Unwraps a JS wrapper object.
     ///
     /// \param tag The tag for retrieving the wrappable instance. Must match the
-    /// tag that has been used for a previous `wrap()` operation.
+    /// tag that has been used for a previous `Wrap()` operation.
     /// \param isolate The Isolate for the `wrapper` object.
     /// \param wrapper The JS wrapper object that should be unwrapped.
     /// \returns the C++ wrappable instance, or nullptr if the JS object has never
     /// been wrapped.
     #[inline(always)]
-    pub unsafe fn unwrap<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
-        let tag_range = TagRange::with_last(TAG, TAG);
+    pub unsafe fn unwrap_2<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+        let tag_range = CppHeapPointerTagRange::with_last(TAG, TAG);
         let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
         read_cpp_heap_pointer_field::<T>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
     }
 
-    /// *
+    #[inline(always)]
+    pub unsafe fn unwrap<T: Copy, const TAG: u16>(isolate: *mut Isolate, wrapper: *const Local<Self>) -> *mut T {
+        let tag_range = CppHeapPointerTagRange::with_last(TAG, TAG);
+        let obj = ValueHelper::value_as_address::<Self>(Local::<Self>::deref(wrapper));
+        read_cpp_heap_pointer_field::<T>(isolate, obj, Internals::JS_OBJECT_HEADER_SIZE, tag_range)
+    }
+
     /// Wraps a JS wrapper with a C++ instance.
     ///
     /// \param tag The pointer tag that should be used for storing this object.
@@ -353,3 +352,9 @@ impl Object {
     #[inline(always)]
     pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_object.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

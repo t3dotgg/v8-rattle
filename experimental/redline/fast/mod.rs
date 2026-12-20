@@ -1,15 +1,8 @@
-#[cfg(feature = "redline")]
 pub mod arena;
-#[cfg(feature = "redline")]
 pub mod ast;
-#[cfg(feature = "redline")]
 pub mod ast_visit;
-#[cfg(feature = "redline")]
 pub mod lexer;
-#[cfg(feature = "redline")]
 pub mod parser;
-#[cfg(feature = "redline")]
 pub mod printer;
 pub mod scope;
-#[cfg(feature = "redline")]
 pub mod tree;

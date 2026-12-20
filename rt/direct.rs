@@ -14,9 +14,9 @@ unsafe extern "C" {
 /// machine code has, and tools/layout makes `call [rip + word]` of a call, which is what C has for a function of another library.
 #[cfg(all(feature = "rattle", not(any(feature = "swap", feature = "interpret"))))]
 macro_rules! direct {
-    ($($number:literal $name:ident($($given:ident: $type:ty),*) -> $result:ty = $of:ident;)*) => {
+    ($($(#[$when:meta])? $number:literal $name:ident($($given:ident: $type:ty),*) -> $result:ty = $of:ident;)*) => {
         mod words {
-            $(pub static $name: crate::Global<usize> = crate::Global::new(0);)*
+            $($(#[$when])? pub static $name: crate::Global<usize> = crate::Global::new(0);)*
         }
 
         /// Finds the functions. `prepare_thread` calls it, which is the first thing that a program does.
@@ -24,12 +24,13 @@ macro_rules! direct {
             unsafe {
                 if *words::malloc.p() == 0 {
                     let found = rt_direct_functions();
-                    $(*words::$name.p() = *found.add($number);)*
+                    $($(#[$when])? { *words::$name.p() = *found.add($number); })*
                 }
             }
         }
 
         $(
+            $(#[$when])?
             #[inline(always)]
             pub unsafe fn $name($($given: $type),*) -> $result {
                 crate::plain::transmute::<*const usize, unsafe fn($($type),*) -> $result>(crate::Pointer::address(words::$name.p()).cast_const().add(1))($($given),*)
@@ -41,10 +42,11 @@ macro_rules! direct {
 /// rustc has no adapters, and the build with `swap` finds its functions in another way.
 #[cfg(any(feature = "swap", feature = "interpret", not(feature = "rattle")))]
 macro_rules! direct {
-    ($($number:literal $name:ident($($given:ident: $type:ty),*) -> $result:ty = $of:ident;)*) => {
+    ($($(#[$when:meta])? $number:literal $name:ident($($given:ident: $type:ty),*) -> $result:ty = $of:ident;)*) => {
         pub(crate) fn prepare() {}
 
         $(
+            $(#[$when])?
             #[inline(always)]
             pub unsafe fn $name($($given: $type),*) -> $result {
                 $of::$name($($given),*)
@@ -71,8 +73,14 @@ direct! {
     14 new(size: usize) -> *mut c_void = alloc;
     15 new_aligned(size: usize, align: usize) -> *mut c_void = alloc;
     16 delete(room: *mut c_void) -> () = alloc;
-    17 delete_aligned(room: *mut c_void) -> () = alloc;
+    17 delete_aligned(room: *mut c_void, align: usize) -> () = alloc;
     18 malloc_usable_size(room: *mut c_void) -> usize = libc;
+    #[cfg(not(feature = "heap"))] 19 operator_new_array(size: usize) -> *mut c_void = alloc;
+    #[cfg(not(feature = "heap"))] 20 operator_new_array_aligned(size: usize, align: usize) -> *mut c_void = alloc;
+    #[cfg(not(feature = "heap"))] 21 operator_new_array_nothrow(size: usize) -> *mut c_void = alloc;
+    #[cfg(not(feature = "heap"))] 22 operator_new_array_aligned_nothrow(size: usize, align: usize) -> *mut c_void = alloc;
+    #[cfg(not(feature = "heap"))] 23 operator_delete_array(room: *mut c_void) -> () = alloc;
+    #[cfg(not(feature = "heap"))] 24 operator_delete_array_aligned(room: *mut c_void, align: usize) -> () = alloc;
 }
 
 #[cfg(any(feature = "swap", feature = "interpret", not(feature = "rattle")))]

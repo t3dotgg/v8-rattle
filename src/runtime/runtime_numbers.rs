@@ -4,8 +4,8 @@
 //
 // From src/runtime/runtime-numbers.cc
 
-use crate::src::common::globals::{AllocationType, ArgumentsType};
-use crate::src::execution::arguments::Arguments;
+use crate::src::common::globals::AllocationType;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
@@ -20,32 +20,26 @@ use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 pub unsafe fn runtime_string_to_number(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_to_number_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_to_number_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_to_number_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let subject = args.at::<String>(0);
-    String::to_number_handle(isolate, subject).deref_3().base
+    String::to_number_handle(isolate, subject).deref_2().base
 }
 
 /// ES6 18.2.5 parseInt(string, radix) slow path
 pub unsafe fn runtime_string_parse_int(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES6 18.2.5 parseInt(string, radix) slow path
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_parse_int_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_parse_int_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_parse_int_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let string = args.at::<Object>(0);
     let mut radix = args.at::<Object>(1);
@@ -67,40 +61,34 @@ pub unsafe fn runtime_string_parse_int_impl(
     }
     let result = string_to_int(isolate, DirectHandle::<String>::from_handle(subject), radix32);
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, result)
-        .deref_3()
+        .deref_2()
         .base
 }
 
 /// ES6 18.2.4 parseFloat(string)
 pub unsafe fn runtime_string_parse_float(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
     // ES6 18.2.4 parseFloat(string)
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_string_parse_float_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_string_parse_float_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_string_parse_float_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
     let subject = DirectHandle::<String>::from_handle(args.at::<String>(0));
     let value = string_to_double_isolate(isolate, subject, ConversionFlag::ALLOW_TRAILING_JUNK, f64::NAN);
     FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
-        .deref_3()
+        .deref_2()
         .base
 }
 
 pub unsafe fn runtime_number_to_string_slow(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_number_to_string_slow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_number_to_string_slow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_number_to_string_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     TaggedObject::from_tagged_impl(
         FactoryBase::<Factory>::number_to_string_with_number(
@@ -119,15 +107,12 @@ pub unsafe fn runtime_float64_to_string_slow(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_float64_to_string_slow_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_float64_to_string_slow_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_float64_to_string_slow_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // Don't try to canonicalize values. CSA::Float64ToString() machinery
     // does not check the SmiStringCache, so returning values from there
@@ -147,28 +132,22 @@ pub unsafe fn runtime_float64_to_string_slow_impl(
 }
 
 pub unsafe fn runtime_max_smi(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_max_smi_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_max_smi_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_max_smi_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     TaggedObject::from_tagged_impl(Smi::from_int(Smi::MAX_VALUE).base)
 }
 
 pub unsafe fn runtime_is_smi(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_is_smi_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_is_smi_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_is_smi_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let obj = args.index(0);
     TaggedObject::from_tagged_impl(
         ReadOnlyRoots::from_isolate(isolate).boolean_value(is_smi_object(obj)).base.base.base,

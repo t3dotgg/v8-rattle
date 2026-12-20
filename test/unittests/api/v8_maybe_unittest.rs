@@ -4,10 +4,10 @@
 //
 // From test/unittests/api/v8-maybe-unittest.cc
 
-use crate::include::v8_maybe::{Maybe, just_move, nothing_7};
+use crate::include::v8_maybe::{Maybe, just, nothing_3};
 use crate::lib::memory::{UniquePtrMaybeTestAllowMovableTypesTest, allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -17,7 +17,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -37,7 +37,7 @@ pub struct MaybeTestAllowMovableTypesTest {
 
 impl MaybeTestAllowMovableTypesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let m1 = just_move::<Movable>(rt::zeroed!(Movable));
+        let m1 = just::<Movable>(rt::zeroed!(Movable));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -49,20 +49,16 @@ impl MaybeTestAllowMovableTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-maybe-unittest.cc"),
                         28,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -77,7 +73,7 @@ impl MaybeTestAllowMovableTypesTest {
                 }
             }
         }
-        let m2 = just_move::<Movable>(rt::zeroed!(Movable));
+        let m2 = just::<Movable>(rt::zeroed!(Movable));
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -89,20 +85,16 @@ impl MaybeTestAllowMovableTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-maybe-unittest.cc"),
                         31,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -117,7 +109,7 @@ impl MaybeTestAllowMovableTypesTest {
                 }
             }
         }
-        let m3 = nothing_7::<Movable>();
+        let m3 = nothing_3::<Movable>();
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -129,20 +121,16 @@ impl MaybeTestAllowMovableTypesTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/api/v8-maybe-unittest.cc"),
                         34,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -157,8 +145,8 @@ impl MaybeTestAllowMovableTypesTest {
                 }
             }
         }
-        let mut m4 = just_move::<Movable>(rt::zeroed!(Movable));
-        Maybe::<Movable>::from_just_mut(&raw mut m4);
+        let mut m4 = just::<Movable>(rt::zeroed!(Movable));
+        Maybe::<Movable>::from_just_move(&raw mut m4);
     }
 }
 
@@ -166,31 +154,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaybeTestAllowMovableTypesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaybeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaybeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"AllowMovableTypes".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                26,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
@@ -200,12 +177,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
                 26,
             ),
-            UniquePtrMaybeTestAllowMovableTypesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaybeTestAllowMovableTypesTest>>(
-                    TestFactoryImplVtable::<MaybeTestAllowMovableTypesTest>::new_maybe_test_allow_movable_types_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaybeTestAllowMovableTypesTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaybeTestAllowMovableTypesTest>,
+                    UniquePtrMaybeTestAllowMovableTypesTest,
+                >(
+                    TestFactoryImpl::<MaybeTestAllowMovableTypesTest>::new_maybe_test_allow_movable_types_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -214,7 +194,7 @@ impl MaybeTestAllowMovableTypesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const MAYBE_TEST_ALLOW_MOVABLE_TYPES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(MAYBE_TEST_ALLOW_MOVABLE_TYPES_TEST_VTABLE);
     }
 
     #[inline]

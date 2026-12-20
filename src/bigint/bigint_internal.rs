@@ -4,15 +4,15 @@
 //
 // From src/bigint/bigint-internal.cc, src/bigint/bigint-internal.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::{abort, cerr};
+use crate::include::v8_maybe::Destroy;
 use crate::lib::memory::UniquePtrArray;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::utility::swap_ref_3;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::utility::swap_mut_3;
 use crate::src::bigint::bigint::{
     BARRETT_THRESHOLD, BURNIKEL_THRESHOLD, DIGIT_BITS, Digits, FFT_THRESHOLD, KARATSUBA_THRESHOLD, Platform,
-    PlatformDeleter, PlatformVtable, Processor, RWDigits, Status, TOOM_THRESHOLD, WritableDigitReference, add,
-    divide_result_length, multiply_schoolbook, multiply_single,
+    PlatformDeleter, Processor, RWDigits, Status, TOOM_THRESHOLD, WritableDigitReference, add, divide_result_length,
+    multiply_schoolbook, multiply_single,
 };
 
 #[repr(C)]
@@ -37,8 +37,7 @@ impl ProcessorImpl {
         (*this).base.work_estimate = (*this).base.work_estimate.wrapping_add(estimate);
         if (*this).base.work_estimate >= Self::WORK_ESTIMATE_THRESHOLD {
             (*this).base.work_estimate = 0;
-            let object = (*this).base.platform.arrow();
-            if ((**(object as *const *const PlatformVtable)).interrupt_requested)(object) {
+            if Platform::interrupt_requested((*this).base.platform.arrow()) {
                 (*this).base.status = Status::Interrupted;
             }
         }
@@ -62,17 +61,14 @@ impl Storage {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for Storage {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Storage::destroy(this) }
-}
+rt::forward!(Storage as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Storage {
     #[inline]
     pub unsafe fn new(count: u32, platform: *mut Platform) -> Self {
         Self {
             ptr: UniquePtrArray::<PlatformDeleter, usize>::with_ptr(
-                ((**(platform as *const *const PlatformVtable)).allocate)(platform, count as usize),
+                Platform::allocate(platform, count as usize),
                 PlatformDeleter::new(platform),
             ),
         }
@@ -123,7 +119,7 @@ impl ProcessorImpl {
 
 impl Processor {
     /// When not using std::unique_ptr, call this to delete the instance.
-    pub unsafe fn destroy_2(this: *mut Self) {
+    pub unsafe fn dispose(this: *mut Self) {
         if !this.is_null() {
             Self::destroy(this);
             rt::operator_delete(this as *mut rt::c_void);
@@ -140,7 +136,7 @@ impl ProcessorImpl {
             return;
         }
         if Digits::len(&raw mut x) < Digits::len(&raw mut y) {
-            swap_ref_3::<Digits>(&raw mut x, &raw mut y);
+            swap_mut_3::<Digits>(&raw mut x, &raw mut y);
         }
         if Digits::len(&raw mut y) == 1 {
             multiply_single(z, x, Digits::index(&raw mut y, 0));
@@ -158,7 +154,7 @@ impl ProcessorImpl {
     pub unsafe fn multiply_large(this: *mut Self, z: *mut RWDigits, x: *mut Digits, y: *mut Digits) {
         if !(Digits::len(x) <= MAX_NUM_DIGITS) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(cerr.p(), c"../../src/bigint/bigint-internal.cc".as_ptr()), c":".as_ptr()),
                     51,
                 ),
@@ -197,7 +193,7 @@ impl Processor {
         }
         if !(Digits::len(a) <= MAX_NUM_DIGITS) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(cerr.p(), c"../../src/bigint/bigint-internal.cc".as_ptr()), c":".as_ptr()),
                     77,
                 ),
@@ -225,7 +221,7 @@ impl Processor {
         }
         if !(Digits::len(a) < MAX_NUM_DIGITS) {
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(cerr.p(), c"../../src/bigint/bigint-internal.cc".as_ptr()), c":".as_ptr()),
                     101,
                 ),
@@ -249,10 +245,9 @@ impl Processor {
         let inverse_len = divisor_len.wrapping_add(1);
         let len = divisor_len.wrapping_add(inverse_len);
         if len > (*this).cached_inverse_allocated_length {
-            let object = (*this).platform.arrow();
-            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr_usize(
+            UniquePtrArray::<PlatformDeleter, usize>::reset_with_ptr(
                 &raw mut (*this).cached_inverse_storage,
-                ((**(object as *const *const PlatformVtable)).allocate)(object, len as usize),
+                Platform::allocate((*this).platform.arrow(), len as usize),
             );
             (*this).cached_inverse_allocated_length = len;
         }
@@ -279,7 +274,7 @@ impl ProcessorImpl {
         if !(Digits::msd(cached_b) != 0) {
             // {B} must have been canonicalized.
             print_str(
-                basic_ostream::shl_i32(
+                ostream::shl_i32(
                     print_str(print_str(cerr.p(), c"../../src/bigint/bigint-internal.cc".as_ptr()), c":".as_ptr()),
                     137,
                 ),

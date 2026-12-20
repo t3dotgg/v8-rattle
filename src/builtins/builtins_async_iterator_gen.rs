@@ -6,16 +6,17 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::{minimize_command, selftest_selection};
 use crate::gen_::torque_generated::csa_types::TorqueStructIteratorRecord;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{function_2, function_58, function_94};
+use crate::lib::functional::{function_2, function_3, function_37};
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::lib::tuple::{TupleBooleanTNodeRef, tie};
-use crate::lib::utility::{PairObjectTNodeBoolean, make_pair};
+use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::type_traits::{Call, CallWithNativeContext, CallWithSeed};
+use crate::lib::utility::{make_pair, pair};
 use crate::src::builtins::builtins::Generate;
+use crate::src::builtins::builtins_array_gen::Parameter;
 use crate::src::builtins::builtins_async_gen::AsyncBuiltinsAssembler;
 use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_41,
@@ -24,8 +25,8 @@ use crate::src::builtins::builtins_descriptors::{
     BuiltinArrayIncludesInterfaceDescriptorParameterIndices_74,
 };
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1084_VALUE, SOURCE_LOCATION_IMPL_1198_VALUE, SOURCE_LOCATION_IMPL_1241_VALUE,
-    SOURCE_LOCATION_IMPL_1339_VALUE, SOURCE_LOCATION_IMPL_1536_VALUE, SOURCE_LOCATION_IMPL_1583_VALUE,
+    SOURCE_LOCATION_IMPL_1082_VALUE, SOURCE_LOCATION_IMPL_1195_VALUE, SOURCE_LOCATION_IMPL_1238_VALUE,
+    SOURCE_LOCATION_IMPL_1336_VALUE, SOURCE_LOCATION_IMPL_1533_VALUE, SOURCE_LOCATION_IMPL_1580_VALUE,
     SOURCE_LOCATION_IMPL_1817_VALUE, SOURCE_LOCATION_IMPL_1916_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler};
@@ -37,7 +38,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{BranchHint, GotoHint, int31_t};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, Parameter,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
     ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate::Isolate;
@@ -54,7 +55,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, True, Undefined};
 use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::ReadOnly;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapObject, UnionObject};
+use crate::src::objects::union::{JSAny, MaybeObject, UnionHeapObject};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
@@ -110,7 +111,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         iterator: TNode<Object>,
         sent_value: TNode<Object>,
         name: Handle<String>,
-        if_method_undefined: *const function_94,
+        if_method_undefined: *const function_37,
         operation_name: *const i8,
         close_on_rejection: CloseOnRejectionOption,
         reject_label_type: CodeAssemblerLabelType,
@@ -119,11 +120,10 @@ impl AsyncFromSyncBuiltinsAssembler {
         let get_method =
             AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure { this_: this, context, name };
         {
-            rt::temp!(t, function_58);
-            function_58::construct_2::<AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure>(
-                t.p(),
-                get_method,
-            );
+            rt::temp!(t, function_3<*mut TNode<JSReceiver>, TNode<Object>>);
+            function_3::<*mut TNode<JSReceiver>, TNode<Object>>::construct_2::<
+                AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure,
+            >(t.p(), get_method);
             Self::generate_async_from_sync_iterator_method_fn(
                 this,
                 args,
@@ -151,24 +151,17 @@ pub struct AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClos
 
 impl AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, sync_iterator: TNode<JSReceiver>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn call(this: *const Self, sync_iterator: TNode<JSReceiver>) -> TNode<JSAny> {
         CodeStubAssembler::get_property(
             &raw mut (*(*this).this_).base.base.base,
             (*this).context,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_receiver(sync_iterator),
+            TNode::<JSAny>::from_t_node_js_receiver(sync_iterator),
             Handle::<Name>::from_handle::<String>((*this).name),
         )
     }
 }
 
-impl minimize_command::Call<TNode<JSReceiver>, TNode<UnionHeapNumberBigInt>, 0, (), 0>
-    for AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, sync_iterator: TNode<JSReceiver>) -> TNode<UnionHeapNumberBigInt> {
-        AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure::call(this, sync_iterator)
-    }
-}
+rt::forward!(AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure as CallWithSeed<TNode<JSReceiver>, TNode<JSAny>, 0, 0>: call(this: *const Self, sync_iterator: TNode<JSReceiver>) -> TNode<JSAny> = Self::call);
 
 impl AsyncFromSyncBuiltinsAssembler {
     /// This implements common steps found in various AsyncFromSyncIterator prototype
@@ -182,8 +175,8 @@ impl AsyncFromSyncBuiltinsAssembler {
         context: TNode<Context>,
         iterator: TNode<Object>,
         sent_value: TNode<Object>,
-        get_method: *const function_58,
-        if_method_undefined: *const function_94,
+        get_method: *const function_3<*mut TNode<JSReceiver>, TNode<Object>>,
+        if_method_undefined: *const function_37,
         operation_name: *const i8,
         close_on_rejection: CloseOnRejectionOption,
         reject_label_type: CodeAssemblerLabelType,
@@ -240,13 +233,13 @@ impl AsyncFromSyncBuiltinsAssembler {
                 rt::EMPTY.as_ptr(),
             ),
         );
-        let sync_iterator = CodeStubAssembler::load_object_field_js_receiver(
+        let sync_iterator = CodeStubAssembler::load_object_field_as_js_receiver(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::from_t_node_js_async_from_sync_iterator(async_iterator),
             offset_of!(JSAsyncFromSyncIterator, sync_iterator) as i32,
         );
-        let method = function_58::call_2(get_method, sync_iterator);
-        if function_94::to_bool(if_method_undefined) {
+        let method = function_3::<*mut TNode<JSReceiver>, TNode<Object>>::call_2(get_method, sync_iterator);
+        if function_37::to_bool(if_method_undefined) {
             rt::object!(
                 if_isnotundefined = CodeAssemblerLabel::construct(
                     &raw mut (*this).base.base.base.base_code_assembler,
@@ -262,7 +255,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                 if_isnotundefined,
                 GotoHint::None,
             );
-            function_94::call_native_context(
+            function_37::call_fn(
                 if_method_undefined,
                 native_context,
                 promise,
@@ -272,8 +265,8 @@ impl AsyncFromSyncBuiltinsAssembler {
             bind_3!(this, if_isnotundefined);
         }
         rt::object!(
-            TypedCodeAssemblerVariable<UnionHeapNumberBigInt>,
-            iter_result = TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::construct::<
+            TypedCodeAssemblerVariable<JSAny>,
+            iter_result = TypedCodeAssemblerVariable::<JSAny>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 },
             >(&raw mut (*this).base.base.base.base_code_assembler)
         );
@@ -318,7 +311,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                 BranchHint::None,
             );
             bind_3!(this, has_sent_value);
-            TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::assign(
+            TypedCodeAssemblerVariable::<JSAny>::assign(
                 iter_result,
                 CodeStubAssembler::call::<Object>(
                     &raw mut (*this).base.base.base,
@@ -330,7 +323,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             );
             CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, merge);
             bind_3!(this, no_sent_value);
-            TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::assign(
+            TypedCodeAssemblerVariable::<JSAny>::assign(
                 iter_result,
                 CodeStubAssembler::call_object(&raw mut (*this).base.base.base, context, method, sync_iterator),
             );
@@ -343,12 +336,15 @@ impl AsyncFromSyncBuiltinsAssembler {
             this,
             context,
             native_context,
-            TypedCodeAssemblerVariable::<UnionHeapNumberBigInt>::value(iter_result),
+            TypedCodeAssemblerVariable::<JSAny>::value(iter_result),
             maybe_close_sync_then_reject_promise,
             var_exception,
         );
-        TupleBooleanTNodeRef::assign_pair(
-            &mut tie::<*mut TNode<Object>, *mut TNode<Boolean>>(&raw mut value, &raw mut done),
+        tuple_2::<*mut TNode<Object>, *mut TNode<Boolean>>::assign_pair(
+            &mut tie::<*mut TNode<Object>, *mut TNode<Boolean>, tuple_2<*mut TNode<Object>, *mut TNode<Boolean>>>(
+                &raw mut value,
+                &raw mut done,
+            ),
             &raw mut t,
         );
         let promise_fun =
@@ -396,7 +392,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                     CodeStubAssembler::is_true(
                         &raw mut (*this).base.base.base,
                         TNode::<Object>::from_t_node_boolean(done),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1241_VALUE.p() }),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1238_VALUE.p() }),
                     ),
                     {
                         function_2::<TNode<Object>>::construct::<
@@ -432,7 +428,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         //     onFulfilled, onRejected, promiseCapability).
         CodeStubArguments::pop_and_return(
             args,
-            CodeAssembler::call_builtin_t_node_builtin::<Object, JSFunction, Object, JSPromise, UnionHeapNumberBigInt>(
+            CodeAssembler::call_builtin_t_node_builtin::<Object, JSFunction, Object, JSPromise, JSAny>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 builtin::PerformPromiseThen,
                 TNode::<Object>::from_t_node_context(context),
@@ -455,7 +451,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_false(
                     &raw mut (*this).base.base.base,
                     TNode::<Object>::from_t_node_boolean(done),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1084_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1082_VALUE.p() }),
                 )),
                 maybe_close_sync_then_reject_promise,
                 GotoHint::None,
@@ -469,7 +465,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             //   a. Set valueWrapper to Completion(IteratorClose(syncIteratorRecord,
             //      valueWrapper)).
             let sync_iterator_record =
-                TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<UnionHeapNumberBigInt>::new() };
+                TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<JSAny>::new() };
             TorqueGeneratedExportedMacrosAssembler::IteratorCloseOnException(
                 &raw mut (*this).base.base.base.base_torque_generated_exported_macros_assembler,
                 context,
@@ -487,7 +483,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             exception,
             CodeStubAssembler::true_constant(&raw mut (*this).base.base.base),
         );
-        CodeStubArguments::pop_and_return(args, TNode::<UnionHeapNumberBigInt>::from_t_node_js_promise(promise));
+        CodeStubArguments::pop_and_return(args, TNode::<JSAny>::from_t_node_js_promise(promise));
     }
 }
 
@@ -523,23 +519,8 @@ impl AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2 
     }
 }
 
-impl selftest_selection::Call<TNode<ReadOnly<Undefined>>, 0>
-    for AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<ReadOnly<Undefined>> {
-        AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3::call(this)
-    }
-}
-
-impl selftest_selection::Call<TNode<JSFunction>, 0>
-    for AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<JSFunction> {
-        AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2::call(this)
-    }
-}
+rt::forward!(AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_3 as Call<TNode<ReadOnly<Undefined>>, 0, (), ()>: call(this: *const Self) -> TNode<ReadOnly<Undefined>> = Self::call);
+rt::forward!(AsyncFromSyncBuiltinsAssemblerGenerateAsyncFromSyncIteratorMethodClosure_2 as Call<TNode<JSFunction>, 0, (), ()>: call(this: *const Self) -> TNode<JSFunction> = Self::call);
 
 impl AsyncFromSyncBuiltinsAssembler {
     /// Load "value" and "done" from an iterator result object. If an exception
@@ -553,10 +534,10 @@ impl AsyncFromSyncBuiltinsAssembler {
         this: *mut Self,
         context: TNode<Context>,
         native_context: TNode<NativeContext>,
-        iter_result: TNode<UnionHeapNumberBigInt>,
+        iter_result: TNode<JSAny>,
         if_exception: *mut CodeAssemblerLabel,
         var_exception: *mut TypedCodeAssemblerVariable<Object>,
-    ) -> PairObjectTNodeBoolean {
+    ) -> pair<TNode<Object>, TNode<Boolean>> {
         rt::object!(
             if_fastpath = CodeAssemblerLabel::construct(
                 &raw mut (*this).base.base.base.base_code_assembler,
@@ -597,20 +578,18 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_js_any(iter_result),
+                TNode::<MaybeObject>::from_t_node_js_any(iter_result),
             )),
             if_notanobject,
             GotoHint::None,
         );
         let iter_result_map = CodeStubAssembler::load_map(
             &raw mut (*this).base.base.base,
-            <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_heap_object_t_node(
-                &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
-                    &raw mut (*this).base.base.base.base_code_assembler,
-                    iter_result,
-                    rt::EMPTY.as_ptr(),
-                ),
-            ),
+            <CodeAssemblerCheckedNode<JSAny, true>>::to_heap_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
+                &raw mut (*this).base.base.base.base_code_assembler,
+                iter_result,
+                rt::EMPTY.as_ptr(),
+            )),
         );
         CodeAssembler::goto_if_not(
             &raw mut (*this).base.base.base.base_code_assembler,
@@ -642,8 +621,8 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_equal(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionObject>::from_t_node_map(iter_result_map),
-                TNode::<UnionObject>::from_t_node_object(fast_iter_result_map),
+                TNode::<UnionHeapObject>::from_t_node_map(iter_result_map),
+                TNode::<UnionHeapObject>::from_t_node_object(fast_iter_result_map),
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1817_VALUE.p() }),
             )),
             if_fastpath,
@@ -651,13 +630,12 @@ impl AsyncFromSyncBuiltinsAssembler {
             BranchHint::None,
         );
         bind_3!(this, if_fastpath);
-        let fast_iter_result = <CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true>>::to_js_object_t_node(
-            &mut CodeAssembler::cast_t_node::<UnionHeapNumberBigInt>(
+        let fast_iter_result =
+            <CodeAssemblerCheckedNode<JSAny, true>>::to_js_object_t_node(&mut CodeAssembler::cast_t_node::<JSAny>(
                 &raw mut (*this).base.base.base.base_code_assembler,
                 iter_result,
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         TypedCodeAssemblerVariable::<Object>::assign(
             var_done,
             CodeStubAssembler::load_object_field(
@@ -727,7 +705,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_code_assembler,
             TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                 &raw mut (*this).base.base.base,
-                TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_done)),
+                TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_done)),
             )),
             to_boolean,
             GotoHint::None,
@@ -758,7 +736,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         TypedCodeAssemblerVariable::<Object>::assign(var_done, result);
         CodeAssembler::goto(&raw mut (*this).base.base.base.base_code_assembler, done);
         bind_3!(this, done);
-        PairObjectTNodeBoolean::from_pair_move_object(&mut make_pair::<
+        pair::<TNode<Object>, TNode<Boolean>>::from_pair(&mut make_pair::<
             TNode<Object>,
             CodeAssemblerCheckedNode<Object, true>,
         >(
@@ -831,13 +809,15 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_72::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1583_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1580_VALUE.p() }),
         );
         let get_method = GenerateAsyncFromSyncIteratorPrototypeNextImplClosure { this_: this, iterator };
         {
-            rt::temp!(t, function_58);
-            rt::temp!(t_2, function_94);
-            function_58::construct_2::<GenerateAsyncFromSyncIteratorPrototypeNextImplClosure>(t.p(), get_method);
+            rt::temp!(t, function_3<*mut TNode<JSReceiver>, TNode<Object>>);
+            rt::temp!(t_2, function_37);
+            function_3::<*mut TNode<JSReceiver>, TNode<Object>>::construct_2::<
+                GenerateAsyncFromSyncIteratorPrototypeNextImplClosure,
+            >(t.p(), get_method);
             AsyncFromSyncBuiltinsAssembler::generate_async_from_sync_iterator_method_fn(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
                 args,
@@ -846,7 +826,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler {
                 value,
                 t.live(),
                 {
-                    *t_2.p() = function_94::new();
+                    *t_2.p() = function_37::new();
                     t_2.live()
                 },
                 c"[Async-from-Sync Iterator].prototype.next".as_ptr(),
@@ -940,14 +920,7 @@ impl rt::Destroy for AsyncFromSyncIteratorPrototypeNextAssembler {
     }
 }
 
-impl minimize_command::Call<TNode<JSReceiver>, TNode<Object>, 0, (), 0>
-    for GenerateAsyncFromSyncIteratorPrototypeNextImplClosure
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, unused: TNode<JSReceiver>) -> TNode<Object> {
-        GenerateAsyncFromSyncIteratorPrototypeNextImplClosure::call(this, unused)
-    }
-}
+rt::forward!(GenerateAsyncFromSyncIteratorPrototypeNextImplClosure as CallWithSeed<TNode<JSReceiver>, TNode<Object>, 0, 0>: call(this: *const Self, unused: TNode<JSReceiver>) -> TNode<Object> = Self::call);
 
 /// https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.return
 #[repr(C)]
@@ -974,12 +947,12 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_73::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1536_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1533_VALUE.p() }),
         );
         let if_return_undefined =
             GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure { this_: this, args, context, value };
         {
-            rt::temp!(t, function_94);
+            rt::temp!(t, function_37);
             AsyncFromSyncBuiltinsAssembler::generate_async_from_sync_iterator_method(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
                 args,
@@ -991,7 +964,7 @@ impl AsyncFromSyncIteratorPrototypeReturnAssembler {
                         as *mut FactoryBase<Factory>,
                 )),
                 {
-                    function_94::construct::<GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure>(
+                    function_37::construct::<GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure>(
                         t.p(),
                         if_return_undefined,
                     );
@@ -1068,10 +1041,7 @@ impl GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure {
             promise,
             iter_result,
         );
-        CodeStubArguments::pop_and_return(
-            (*this).args,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_promise(promise),
-        );
+        CodeStubArguments::pop_and_return((*this).args, TNode::<JSAny>::from_t_node_js_promise(promise));
     }
 }
 
@@ -1112,34 +1082,7 @@ impl rt::Destroy for AsyncFromSyncIteratorPrototypeReturnAssembler {
     }
 }
 
-pub trait Call: Sized {
-    unsafe fn call(
-        this: *const Self,
-        native_context: TNode<NativeContext>,
-        promise: TNode<JSPromise>,
-        sync_iterator: TNode<JSReceiver>,
-        if_exception: *mut CodeAssemblerLabel,
-    );
-}
-
-impl Call for GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        native_context: TNode<NativeContext>,
-        promise: TNode<JSPromise>,
-        sync_iterator: TNode<JSReceiver>,
-        if_exception: *mut CodeAssemblerLabel,
-    ) {
-        GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure::call(
-            this,
-            native_context,
-            promise,
-            sync_iterator,
-            if_exception,
-        )
-    }
-}
+rt::forward!(GenerateAsyncFromSyncIteratorPrototypeReturnImplClosure as CallWithNativeContext: call(this: *const Self, native_context: TNode<NativeContext>, promise: TNode<JSPromise>, sync_iterator: TNode<JSReceiver>, if_exception: *mut CodeAssemblerLabel) = Self::call);
 
 /// https://tc39.es/ecma262/#sec-%asyncfromsynciteratorprototype%.throw
 #[repr(C)]
@@ -1166,12 +1109,12 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
         let context = Self::parameter(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_74::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1198_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1195_VALUE.p() }),
         );
         // 8. If throw is undefined, then
         let if_throw_undefined = GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure { this_: this, args, context };
         {
-            rt::temp!(t, function_94);
+            rt::temp!(t, function_37);
             AsyncFromSyncBuiltinsAssembler::generate_async_from_sync_iterator_method(
                 this as *mut AsyncFromSyncBuiltinsAssembler,
                 args,
@@ -1183,7 +1126,7 @@ impl AsyncFromSyncIteratorPrototypeThrowAssembler {
                         as *mut FactoryBase<Factory>,
                 )),
                 {
-                    function_94::construct::<GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure>(
+                    function_37::construct::<GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure>(
                         t.p(),
                         if_throw_undefined,
                     );
@@ -1264,7 +1207,7 @@ impl GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure {
                 )
             );
             let sync_iterator_record =
-                TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<UnionHeapNumberBigInt>::new() };
+                TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<JSAny>::new() };
             TorqueGeneratedExportedMacrosAssembler::IteratorClose(
                 &raw mut (*(*this).this_).base.base.base.base.base_torque_generated_exported_macros_assembler,
                 (*this).context,
@@ -1298,10 +1241,7 @@ impl GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure {
             TypedCodeAssemblerVariable::<Object>::value(var_reject_value),
             CodeStubAssembler::true_constant(&raw mut (*(*this).this_).base.base.base.base),
         );
-        CodeStubArguments::pop_and_return(
-            (*this).args,
-            TNode::<UnionHeapNumberBigInt>::from_t_node_js_promise(promise),
-        );
+        CodeStubArguments::pop_and_return((*this).args, TNode::<JSAny>::from_t_node_js_promise(promise));
     }
 }
 
@@ -1342,24 +1282,7 @@ impl rt::Destroy for AsyncFromSyncIteratorPrototypeThrowAssembler {
     }
 }
 
-impl Call for GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure {
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        native_context: TNode<NativeContext>,
-        promise: TNode<JSPromise>,
-        sync_iterator: TNode<JSReceiver>,
-        if_exception: *mut CodeAssemblerLabel,
-    ) {
-        GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure::call(
-            this,
-            native_context,
-            promise,
-            sync_iterator,
-            if_exception,
-        )
-    }
-}
+rt::forward!(GenerateAsyncFromSyncIteratorPrototypeThrowImplClosure as CallWithNativeContext: call(this: *const Self, native_context: TNode<NativeContext>, promise: TNode<JSPromise>, sync_iterator: TNode<JSReceiver>, if_exception: *mut CodeAssemblerLabel) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1386,7 +1309,7 @@ impl AsyncFromSyncIteratorCloseSyncAndRethrowAssembler {
         let context = Self::parameter::<Context>(
             this,
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_41::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1339_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1336_VALUE.p() }),
         );
         let sync_iterator =
             <CodeAssemblerCheckedNode<Object, true>>::to_js_receiver_t_node(&mut CodeAssembler::cast_t_node::<Object>(
@@ -1399,8 +1322,7 @@ impl AsyncFromSyncIteratorCloseSyncAndRethrowAssembler {
                 rt::EMPTY.as_ptr(),
             ));
         // iterator.next field is not used by IteratorCloseOnException.
-        let sync_iterator_record =
-            TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<UnionHeapNumberBigInt>::new() };
+        let sync_iterator_record = TorqueStructIteratorRecord { object: sync_iterator, next: TNode::<JSAny>::new() };
         TorqueGeneratedExportedMacrosAssembler::IteratorCloseOnException(
             &raw mut (*this).base.base.base.base.base_torque_generated_exported_macros_assembler,
             context,

@@ -4,36 +4,35 @@
 //
 // From src/compiler/backend/instruction-selector.cc, src/compiler/backend/instruction-selector.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, is64};
+use crate::include::v8_maybe::New;
 use crate::lib::algorithm::{fill, reverse, rotate};
 use crate::lib::array::array;
 use crate::lib::functional::equal_to;
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
+use crate::lib::iterator::{ne, reverse_iterator};
 use crate::lib::map::MapI32U32;
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseBitVector, OptionalMoveBaseUseMap, optional, optional_2};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::string::basic_string;
-use crate::lib::tree::TreeNodeI32U32;
-use crate::lib::tuple::{TupleAny, make_tuple};
-use crate::lib::utility::{IntegerSequence0, make_pair_2, pair, swap_ref};
-use crate::lib::vector::VectorCaseInfo;
-use crate::opaque::LazyDeoptOnThrowTag;
+use crate::lib::memory::allocator;
+use crate::lib::optional::{NULLOPT, OptionalBitVector, OptionalUseMap, optional};
+use crate::lib::ostream::ostream;
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleVV, make_tuple_2, tuple_2_2};
+use crate::lib::utility::{integer_sequence_2, make_pair_2, pair, swap_mut};
+use crate::lib::vector::vector;
 use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_25, BIT_FIELD_SHIFT_5, BitFieldArchOpcode,
-    BitFieldFlagsCondition, BitFieldFlagsMode, BitFieldI32_0_5_2, BitFieldI32_23_2, BitFieldI32_23_9, BitFieldI32_25,
-    BitFieldI32_5_5, BitFieldMemoryAccessMode,
+    AccessModeField, ArchOpcodeField, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_23, BIT_FIELD_SHIFT_25, BIT_FIELD_SHIFT_5,
+    BitField, FlagsConditionField, FlagsModeField,
 };
 use crate::src::base::build_config::RETURN_ADDRESS_STACK_SLOT_COUNT;
-use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::{Flags, FlagsFooEnum, bitand_4};
+use crate::src::base::container_utils::contains_op_index;
+use crate::src::base::enum_set::CpuFeatureSet;
+use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::iterator::{iterator_range, reversed, reversed_iterator_range};
 use crate::src::base::logging::{
     UNIMPLEMENTED_CODE_MESSAGE, check_ge, fatal, fatal_no_security_impact, unimplemented, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::LazyDeoptOnThrow;
 use crate::src::base::vector::{ConstVector, Vector};
 use crate::src::codegen::bailout_reason::BailoutReason;
 use crate::src::codegen::cpu_features::CpuFeature;
@@ -76,7 +75,7 @@ use crate::src::compiler::machine_operator::StoreRepresentation;
 use crate::src::compiler::turboshaft::representations;
 use crate::src::compiler::turboshaft::deopt_data::{FrameStateData, FrameStateDataInstr, FrameStateDataIterator};
 use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator};
-use crate::src::compiler::turboshaft::index::{Any, EagerFrameState, OpIndex, OptionalOpIndex, OptionalV, V, VAnyOrNone};
+use crate::src::compiler::turboshaft::index::{Any, AnyOrNone, EagerFrameState, OpIndex, OptionalOpIndex, V};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
     AtomicRMWOp, AtomicRMWOpBinOp, AtomicWord32PairOp, AtomicWord32PairOpKind, BranchOp, CallOp, ChangeOp,
@@ -85,19 +84,19 @@ use crate::src::compiler::turboshaft::operations::{
     FloatBinopOpKind, FloatUnaryOp, FloatUnaryOpKind, FrameConstantOp, FrameConstantOpKind, FrameStateOp, GotoOp,
     INPUT_COUNT_2, LoadOp, LoadOpKind, LoadTrustedPointerOp, OPERATION_T_OPCODE, OP_MASK_T_MASK_1095216660735,
     OP_MASK_T_MASK_281470681743615, OP_MASK_T_VALUE_4294967378, OP_MASK_T_VALUE_75, OP_MASK_T_VALUE_82, OpEffects,
-    OpMaskT17179869248, OpMaskT21474836544, OpMaskT79, OpMaskT8589934631, Opcode, Operation, OperationT, OsrValueOp,
-    OverflowCheckedBinopOp, OverflowCheckedBinopOpKind, OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind,
-    ParameterOp, PhiOp, ProjectionOp, RetainOp, ReturnOp, SelectOp, ShiftOp, ShiftOpKind, Simd128BinopOp,
-    Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp, Simd128ExtractLaneOpKind, Simd128LaneMemoryOp,
-    Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp, Simd128LoadTransformOp, Simd128MoveLaneOp, Simd128ReduceOp,
-    Simd128ReduceOpKind, Simd128ReplaceLaneOp, Simd128ReplaceLaneOpKind, Simd128ShiftOp, Simd128ShiftOpKind,
-    Simd128ShuffleOp, Simd128ShuffleOpKind, Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind,
-    Simd128TestOp, Simd128TestOpKind, Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind,
-    Simd256ConstantOp, Simd256LoadTransformOp, Simd256ShiftOp, Simd256ShiftOpKind, Simd256SplatOp, Simd256SplatOpKind,
-    Simd256TernaryOp, Simd256TernaryOpKind, Simd256UnaryOp, Simd256UnaryOpKind, StaticAssertOp, StoreOp, SwitchOp,
-    SwitchOpCase, TaggedBitcastOp, TaggedBitcastOpKind, TailCallOp, TrapIfOp, TryChangeOp, TryChangeOpKind, WasmTrapOp,
-    Word32PairBinopOp, Word32PairBinopOpKind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOpKind,
-    Word64MulWideOp, Word64MulWideOpKind, WordBinopOp, WordBinopOpKind, WordUnaryOp, WordUnaryOpKind, print_operation,
+    OpMaskT, Opcode, Operation, OperationT, OsrValueOp, OverflowCheckedBinopOp, OverflowCheckedBinopOpKind,
+    OverflowCheckedUnaryOp, OverflowCheckedUnaryOpKind, ParameterOp, PhiOp, ProjectionOp, RetainOp, ReturnOp, SelectOp,
+    ShiftOp, ShiftOpKind, Simd128BinopOp, Simd128BinopOpKind, Simd128ConstantOp, Simd128ExtractLaneOp,
+    Simd128ExtractLaneOpKind, Simd128LaneMemoryOp, Simd128LaneMemoryOpMode, Simd128LoadPairDeinterleaveOp,
+    Simd128LoadTransformOp, Simd128MoveLaneOp, Simd128ReduceOp, Simd128ReduceOpKind, Simd128ReplaceLaneOp,
+    Simd128ReplaceLaneOpKind, Simd128ShiftOp, Simd128ShiftOpKind, Simd128ShuffleOp, Simd128ShuffleOpKind,
+    Simd128SplatOp, Simd128SplatOpKind, Simd128TernaryOp, Simd128TernaryOpKind, Simd128TestOp, Simd128TestOpKind,
+    Simd128UnaryOp, Simd128UnaryOpKind, Simd256BinopOp, Simd256BinopOpKind, Simd256ConstantOp, Simd256LoadTransformOp,
+    Simd256ShiftOp, Simd256ShiftOpKind, Simd256SplatOp, Simd256SplatOpKind, Simd256TernaryOp, Simd256TernaryOpKind,
+    Simd256UnaryOp, Simd256UnaryOpKind, StaticAssertOp, StoreOp, SwitchOp, SwitchOpCase, TaggedBitcastOp,
+    TaggedBitcastOpKind, TailCallOp, TrapIfOp, TryChangeOp, TryChangeOpKind, WasmTrapOp, Word32PairBinopOp,
+    Word32PairBinopOpKind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOpKind, Word64MulWideOp,
+    Word64MulWideOpKind, WordBinopOp, WordBinopOpKind, WordUnaryOp, WordUnaryOpKind, print_operation,
     should_skip_operation,
 };
 use crate::src::compiler::turboshaft::representations::{
@@ -108,8 +107,8 @@ use crate::src::compiler::turboshaft::use_map::UseMap;
 use crate::src::compiler::turboshaft::utils::{
     MultiSwitchIntegral, any_of, eq, multi, multi_2, multi_bool, should_skip_optimization_step,
 };
-use crate::src::copies::base::container_utils::contains_op_index;
 use crate::src::copies::base::logging::{cmp_eq_impl_bin_op, cmp_eq_impl_f64, cmp_eq_impl_register_representation};
+use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::copies::lib::algorithm::find_instruction_operand;
 use crate::src::copies::lib::iterator::ne_op_index_iterator;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
@@ -124,16 +123,17 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMapU32U32, ZoneUnorderedMapCachedStateValues, ZoneVector, ZoneVectorI32PairI32,
-    ZoneVectorOpIndexPairI32, ZoneVectorOpIndexPairInstructionOperand,
+    InstructionOperandVector, Instructions, IntVector, ZoneAbslFlatHashMapU32U32, ZoneUnorderedMap, ZoneVector,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorU32FlatHashMapPolicyU32, RawHashSetU32PairZoneAllocator,
+    RawHashSetIteratorU32FlatHashMapPolicyU32, RawHashSetU32U32FlatHashMapPolicy,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::index::OptionalV;
 
 /// The flags continuation is a way to combine a branch or a materialization
 /// of a boolean value with an instruction that sets the flags register.
@@ -392,9 +392,9 @@ impl FlagsContinuation {
     /// Encodes this flags continuation into the given opcode.
     #[inline]
     pub unsafe fn encode(this: *mut Self, mut opcode: u32) -> u32 {
-        opcode |= BitFieldFlagsMode::encode_flags_mode((*this).mode);
+        opcode |= FlagsModeField::encode((*this).mode);
         if !matches!((*this).mode, FlagsMode::Flags_none) {
-            opcode |= BitFieldFlagsCondition::encode_flags_condition((*this).condition);
+            opcode |= FlagsConditionField::encode((*this).condition);
         }
         opcode
     }
@@ -488,10 +488,7 @@ impl FlagsContinuation {
     }
 }
 
-impl New for ConditionalCompare {
-    #[inline(always)]
-    unsafe fn new() -> Self { ConditionalCompare::new() }
-}
+rt::forward!(ConditionalCompare as New: new() -> Self = Self::new);
 
 /// This struct connects nodes of parameters which are going to be pushed on the
 /// call stack with their parameter index in the call descriptor of the callee.
@@ -509,20 +506,20 @@ pub struct PushParameter {
 
 impl PushParameter {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        (*this).node = (*p1).node;
-        (*this).location = (*p1).location;
-        (*this).op = (*p1).op;
-        (*this).needs_decompression = (*p1).needs_decompression;
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        (*this).node = (*other).node;
+        (*this).location = (*other).location;
+        (*this).op = (*other).op;
+        (*this).needs_decompression = (*other).needs_decompression;
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).node = (*p1).node;
-        (*this).location = (*p1).location;
-        (*this).op = (*p1).op;
-        (*this).needs_decompression = (*p1).needs_decompression;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).node = (*other).node;
+        (*this).location = (*other).location;
+        (*this).op = (*other).op;
+        (*this).needs_decompression = (*other).needs_decompression;
         this
     }
 
@@ -550,27 +547,28 @@ pub struct InstructionSelector {
     pub sequence: *mut InstructionSequence,
     pub source_positions: *mut GrowingOpIndexSidetable<SourcePosition>,
     pub source_position_mode: SourcePositionMode,
-    pub features: EnumSet<CpuFeature, u32>,
+    pub features: CpuFeatureSet,
     pub schedule: *mut Graph,
     pub current_block: *const Block,
-    pub instructions: ZoneVector<*mut Instruction>,
-    pub continuation_inputs: ZoneVector<InstructionOperand>,
-    pub continuation_outputs: ZoneVector<InstructionOperand>,
-    pub continuation_temps: ZoneVector<InstructionOperand>,
+    pub instructions: Instructions,
+    pub continuation_inputs: InstructionOperandVector,
+    pub continuation_outputs: InstructionOperandVector,
+    pub continuation_temps: InstructionOperandVector,
     pub defined: BitVector,
     pub used: BitVector,
-    pub effect_level: ZoneVector<i32>,
+    pub effect_level: IntVector,
     pub current_effect_level: i32,
-    pub virtual_registers: ZoneVector<i32>,
-    pub virtual_register_rename: ZoneVector<i32>,
+    pub virtual_registers: IntVector,
+    pub virtual_register_rename: IntVector,
     pub scheduler: *mut InstructionScheduler,
     pub enable_scheduling: EnableScheduling,
     pub enable_roots_relative_addressing: EnableRootsRelativeAddressing,
     pub enable_switch_jump_table: EnableSwitchJumpTable,
-    pub state_values_cache: ZoneUnorderedMapCachedStateValues,
+    pub state_values_cache:
+        ZoneUnorderedMap<FrameStateInput, *mut CachedStateValues, FrameStateInputHash, FrameStateInputEqual>,
     pub frame: *mut Frame,
     pub instruction_selection_failed: bool,
-    pub instr_origins: ZoneVectorI32PairI32,
+    pub instr_origins: ZoneVector<pair<i32, i32>>,
     pub trace_turbo: EnableTraceTurboJson,
     pub ensure_deterministic_nan: EnsureDeterministicNan,
     pub tick_counter: *mut TickCounter,
@@ -582,23 +580,25 @@ pub struct InstructionSelector {
     pub max_unoptimized_frame_height: *mut usize,
     pub max_pushed_argument_count: *mut usize,
     /// Turboshaft-adapter only.
-    pub turboshaft_use_map: optional_2<UseMap, OptionalMoveBaseUseMap>,
-    pub trapping_loads_to_remove: optional_2<BitVector, OptionalMoveBaseBitVector>,
-    pub additional_trapping_instructions: optional_2<BitVector, OptionalMoveBaseBitVector>,
+    pub turboshaft_use_map: OptionalUseMap,
+    pub trapping_loads_to_remove: OptionalBitVector,
+    pub additional_trapping_instructions: OptionalBitVector,
     pub node_count: usize,
     /// Holds lazily-computed results for whether phi nodes guarantee their upper
     /// 32 bits to be zero. Indexed by node ID; nobody reads or writes the values
     /// for non-phi nodes.
     pub phi_states: ZoneVector<Upper32BitsState>,
-    pub params_to_decompress: ZoneVectorOpIndexPairI32,
+    pub params_to_decompress: ZoneVector<pair<OpIndex, i32>>,
     pub param_instructions_start: i32,
 }
 
 impl InstructionSelector {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        optional_2::<UseMap, OptionalMoveBaseUseMap>::destroy_8(&raw mut (*this).turboshaft_use_map);
-        ZoneUnorderedMapCachedStateValues::destroy(&raw mut (*this).state_values_cache);
+        OptionalUseMap::destroy_2(&raw mut (*this).turboshaft_use_map);
+        ZoneUnorderedMap::<FrameStateInput, *mut CachedStateValues, FrameStateInputHash, FrameStateInputEqual>::destroy(
+            &raw mut (*this).state_values_cache,
+        );
     }
 }
 
@@ -662,14 +662,15 @@ impl LoadView {
         (*this).load_transform256 = std::ptr::null::<Simd256LoadTransformOp>();
         match (*Graph::get_mut(graph, (*this).node)).opcode {
             Opcode::Load => {
-                (*this).load = Operation::cast::<LoadOp>(Graph::get_mut(graph, (*this).node));
+                (*this).load = Operation::cast_mut::<LoadOp>(Graph::get_mut(graph, (*this).node));
             }
             Opcode::Simd128LoadTransform => {
-                (*this).load_transform = Operation::cast::<Simd128LoadTransformOp>(Graph::get_mut(graph, (*this).node));
+                (*this).load_transform =
+                    Operation::cast_mut::<Simd128LoadTransformOp>(Graph::get_mut(graph, (*this).node));
             }
             Opcode::Simd256LoadTransform => {
                 (*this).load_transform256 =
-                    Operation::cast::<Simd256LoadTransformOp>(Graph::get_mut(graph, (*this).node));
+                    Operation::cast_mut::<Simd256LoadTransformOp>(Graph::get_mut(graph, (*this).node));
             }
             _ => {
                 unreachable!();
@@ -724,7 +725,7 @@ impl StoreView {
     #[inline]
     pub unsafe fn new(graph: *mut Graph, node: OpIndex) -> Self {
         let mut this = Self { node, op: std::ptr::null::<StoreOp>() };
-        this.op = Operation::cast::<StoreOp>(Graph::get_mut(graph, this.node));
+        this.op = Operation::cast_mut::<StoreOp>(Graph::get_mut(graph, this.node));
         this
     }
 
@@ -793,8 +794,8 @@ impl SimdShuffleView {
     #[inline]
     pub unsafe fn construct(this: *mut Self, graph: *const Graph, node: OpIndex) {
         (*this).node = node;
-        <SmallVector<i32, 2>>::construct_2(&raw mut (*this).input_mapping);
-        (*this).op128 = Operation::cast_const::<Simd128ShuffleOp>(Graph::get(graph, node));
+        <SmallVector<i32, 2>>::construct::<{ INLINE_SIZE_2 }>(&raw mut (*this).input_mapping);
+        (*this).op128 = Operation::cast::<Simd128ShuffleOp>(Graph::get(graph, node));
         // Initialize input mapping.
         let mut i: i32 = 0;
         while i < INPUT_COUNT_2 as i32 {
@@ -804,31 +805,29 @@ impl SimdShuffleView {
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 {
-        array::<u8, 16>::data_const(&raw const (*(*this).op128).shuffle)
-    }
+    pub unsafe fn data(this: *const Self) -> *const u8 { array::<u8, 16>::data(&raw const (*(*this).op128).shuffle) }
 
     #[inline]
     pub unsafe fn input(this: *const Self, index: i32) -> OpIndex {
-        OperationT::<Simd128ShuffleOp>::input_const_usize_3(
+        OperationT::<Simd128ShuffleOp>::input(
             &raw const (*(*this).op128).base.base,
-            *<SmallVector<i32, 2>>::index_const(&raw const (*this).input_mapping, index as usize) as usize,
+            *<SmallVector<i32, 2>>::index(&raw const (*this).input_mapping, index as usize) as usize,
         )
         .base
     }
 
     #[inline]
     pub unsafe fn swap_inputs(this: *mut Self) {
-        swap_ref::<i32>(
-            <SmallVector<i32, 2>>::index(&raw mut (*this).input_mapping, 0),
-            <SmallVector<i32, 2>>::index(&raw mut (*this).input_mapping, 1),
+        swap_mut::<i32>(
+            <SmallVector<i32, 2>>::index_mut(&raw mut (*this).input_mapping, 0),
+            <SmallVector<i32, 2>>::index_mut(&raw mut (*this).input_mapping, 1),
         );
     }
 
     #[inline]
     pub unsafe fn duplicate_first_input(this: *mut Self) {
-        *<SmallVector<i32, 2>>::index(&raw mut (*this).input_mapping, 1) =
-            *<SmallVector<i32, 2>>::index(&raw mut (*this).input_mapping, 0);
+        *<SmallVector<i32, 2>>::index_mut(&raw mut (*this).input_mapping, 1) =
+            *<SmallVector<i32, 2>>::index_mut(&raw mut (*this).input_mapping, 0);
     }
 
     #[inline]
@@ -881,7 +880,7 @@ impl InstructionSelector {
     // ===========================================================================
 
     #[inline]
-    pub unsafe fn is_supported(this: *const Self, f: CpuFeature) -> bool { (*this).features.contains_cpu_feature(f) }
+    pub unsafe fn is_supported(this: *const Self, f: CpuFeature) -> bool { (*this).features.contains(f) }
 
     /// Checks if {node} is currently live.
     #[inline]
@@ -900,16 +899,20 @@ impl InstructionSelector {
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate { InstructionSequence::isolate(Self::sequence(this)) }
 
     #[inline]
-    pub unsafe fn inputs(this: *mut Self, node: OpIndex) -> TupleAny {
-        let op = (*this).base.cast::<WordBinopOp>(VAnyOrNone::from_op_index(node));
-        Self::inputs_impl(this, op, rt::zeroed!(IntegerSequence0<usize>))
+    pub unsafe fn inputs(this: *mut Self, node: OpIndex) -> TupleVV<V<Any>> {
+        let op = (*this).base.cast::<WordBinopOp>(V::<AnyOrNone>::from_op_index(node));
+        Self::inputs_impl(this, op, rt::zeroed!(integer_sequence_2<usize>))
     }
 
     #[inline]
-    pub unsafe fn inputs_impl(this: *mut Self, op: *const WordBinopOp, p2: IntegerSequence0<usize>) -> TupleAny {
-        make_tuple::<V<Any>, V<Any>, TupleAny, V<Any>, V<Any>>(
-            OperationT::<WordBinopOp>::input_const_usize_3(op as *const OperationT<WordBinopOp>, 0),
-            OperationT::<WordBinopOp>::input_const_usize_3(op as *const OperationT<WordBinopOp>, 1),
+    pub unsafe fn inputs_impl(
+        this: *mut Self,
+        op: *const WordBinopOp,
+        p2: integer_sequence_2<usize>,
+    ) -> TupleVV<V<Any>> {
+        make_tuple_2::<V<Any>, V<Any>, TupleVV<V<Any>>, V<Any>, V<Any>>(
+            OperationT::<WordBinopOp>::input(op as *const OperationT<WordBinopOp>, 0),
+            OperationT::<WordBinopOp>::input(op as *const OperationT<WordBinopOp>, 1),
         )
     }
 
@@ -917,10 +920,7 @@ impl InstructionSelector {
     /// though it has a required_when_unused effect.
     #[inline]
     pub unsafe fn set_trapping_load_to_remove(this: *mut Self, node: OpIndex) {
-        BitVector::add(
-            optional_2::<BitVector, OptionalMoveBaseBitVector>::arrow_mut_2(&raw mut (*this).trapping_loads_to_remove),
-            node.id() as i32,
-        );
+        BitVector::add(OptionalBitVector::arrow_mut_2(&raw mut (*this).trapping_loads_to_remove), node.id() as i32);
     }
 
     /// Records that this node embeds a trapping_load as operand, and so it is
@@ -929,9 +929,7 @@ impl InstructionSelector {
     #[inline]
     pub unsafe fn mark_as_trapping_instruction(this: *mut Self, node: OpIndex) {
         BitVector::add(
-            optional_2::<BitVector, OptionalMoveBaseBitVector>::arrow_mut_2(
-                &raw mut (*this).additional_trapping_instructions,
-            ),
+            OptionalBitVector::arrow_mut_2(&raw mut (*this).additional_trapping_instructions),
             node.id() as i32,
         );
     }
@@ -949,7 +947,7 @@ impl InstructionSelector {
     pub unsafe fn block(this: *const Self, schedule: *mut Graph, node: OpIndex) -> *mut Block {
         // TODO(nicohartmann@): This might be too slow and we should consider
         // precomputing.
-        Graph::get_block_index(schedule, Graph::block_of(schedule, node))
+        Graph::get_block_index_mut(schedule, Graph::block_of(schedule, node))
     }
 
     #[inline]
@@ -969,7 +967,7 @@ impl InstructionSelector {
     pub unsafe fn predecessor_at(this: *const Self, block: *const Block, index: usize) -> *mut Block {
         rt::temp!(t, SmallVector<*mut Block, 8>);
         Block::predecessors(t.p(), block);
-        *<SmallVector<*mut Block, 8>>::index(t.live(), index)
+        *<SmallVector<*mut Block, 8>>::index_mut(t.live(), index)
     }
 
     #[inline]
@@ -980,7 +978,7 @@ impl InstructionSelector {
     #[inline]
     pub unsafe fn is_heap_constant(this: *const Self, node: OpIndex) -> bool {
         let constant =
-            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
         if constant.is_null() {
             return false;
         }
@@ -990,7 +988,7 @@ impl InstructionSelector {
     #[inline]
     pub unsafe fn is_external_constant(this: *const Self, node: OpIndex) -> bool {
         let constant =
-            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
         if constant.is_null() {
             return false;
         }
@@ -1000,13 +998,13 @@ impl InstructionSelector {
     #[inline]
     pub unsafe fn is_relocatable_wasm_constant(this: *const Self, node: OpIndex) -> bool {
         let constant =
-            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+            (*this).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
         if constant.is_null() {
             return false;
         }
         eq::<ConstantOpKind>(
             (*constant).kind,
-            any_of::<ConstantOpKind>::new(
+            any_of::<tuple_2_2<*const ConstantOpKind, *const ConstantOpKind>>::new(
                 &ConstantOpKind::RelocatableWasmCall,
                 &ConstantOpKind::RelocatableWasmStubCall,
             ),
@@ -1015,12 +1013,12 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn is_load_or_load_immutable(this: *const Self, node: OpIndex) -> bool {
-        matches!((*(*this).base.get(VAnyOrNone::from_op_index(node))).opcode, Opcode::Load)
+        matches!((*(*this).base.get(V::<AnyOrNone>::from_op_index(node))).opcode, Opcode::Load)
     }
 
     #[inline]
     pub unsafe fn is_load(this: *const Self, node: OpIndex) -> bool {
-        let op = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         Operation::is::<{ OperationT::<LoadOp>::OPCODE as u8 }>(op)
             || Operation::is::<{ OperationT::<Simd128LoadTransformOp>::OPCODE as u8 }>(op)
             || Operation::is::<{ OperationT::<Simd256LoadTransformOp>::OPCODE as u8 }>(op)
@@ -1136,7 +1134,7 @@ impl InstructionSelector {
 
     #[inline]
     pub unsafe fn turboshaft_uses(this: *const Self, node: OpIndex) -> ConstVector<OpIndex> {
-        UseMap::uses(optional_2::<UseMap, OptionalMoveBaseUseMap>::arrow_2(&raw const (*this).turboshaft_use_map), node)
+        UseMap::uses(OptionalUseMap::arrow_2(&raw const (*this).turboshaft_use_map), node)
     }
 
     #[inline]
@@ -1173,7 +1171,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: SourcePositionMode,
-        features: EnumSet<CpuFeature, u32>,
+        features: CpuFeatureSet,
         enable_scheduling: EnableScheduling,
         enable_roots_relative_addressing: EnableRootsRelativeAddressing,
         trace_turbo: EnableTraceTurboJson,
@@ -1188,57 +1186,53 @@ impl InstructionSelector {
         (*this).features = features;
         (*this).schedule = schedule;
         (*this).current_block = std::ptr::null::<Block>();
-        (*this).instructions = ZoneVector::<*mut Instruction>::new(zone);
-        (*this).continuation_inputs = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
-        (*this).continuation_outputs = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
-        (*this).continuation_temps = ZoneVector::<InstructionOperand>::new(InstructionSequence::zone(sequence));
+        (*this).instructions = Instructions::new(zone);
+        (*this).continuation_inputs = InstructionOperandVector::new(InstructionSequence::zone(sequence));
+        (*this).continuation_outputs = InstructionOperandVector::new(InstructionSequence::zone(sequence));
+        (*this).continuation_temps = InstructionOperandVector::new(InstructionSequence::zone(sequence));
         BitVector::construct_with_length(&raw mut (*this).defined, node_count as i32, zone);
         BitVector::construct_with_length(&raw mut (*this).used, node_count as i32, zone);
-        (*this).effect_level = ZoneVector::<i32>::with_size_and_def(node_count, 0, zone);
+        (*this).effect_level = IntVector::with_size_and_def(node_count, 0, zone);
         (*this).virtual_registers =
-            ZoneVector::<i32>::with_size_and_def(node_count, InstructionOperand::INVALID_VIRTUAL_REGISTER, zone);
-        (*this).virtual_register_rename = ZoneVector::<i32>::new(zone);
+            IntVector::with_size_and_def(node_count, InstructionOperand::INVALID_VIRTUAL_REGISTER, zone);
+        (*this).virtual_register_rename = IntVector::new(zone);
         (*this).scheduler = std::ptr::null_mut::<InstructionScheduler>();
         (*this).enable_scheduling = enable_scheduling;
         (*this).enable_roots_relative_addressing = enable_roots_relative_addressing;
         (*this).enable_switch_jump_table = enable_switch_jump_table;
-        ZoneUnorderedMapCachedStateValues::construct(&raw mut (*this).state_values_cache, zone, 0);
+        ZoneUnorderedMap::<FrameStateInput, *mut CachedStateValues, FrameStateInputHash, FrameStateInputEqual>::construct(&raw mut (*this).state_values_cache, zone, 0);
         (*this).frame = frame;
         (*this).instruction_selection_failed = false;
-        (*this).instr_origins = ZoneVectorI32PairI32::new(InstructionSequence::zone(sequence));
+        (*this).instr_origins = ZoneVector::<pair<i32, i32>>::new(InstructionSequence::zone(sequence));
         (*this).trace_turbo = trace_turbo;
         (*this).ensure_deterministic_nan = ensure_deterministic_nan;
         (*this).tick_counter = tick_counter;
         (*this).broker = broker;
         (*this).max_unoptimized_frame_height = max_unoptimized_frame_height;
         (*this).max_pushed_argument_count = max_pushed_argument_count;
-        (*this).turboshaft_use_map = optional_2::<UseMap, OptionalMoveBaseUseMap>::new();
-        (*this).trapping_loads_to_remove = optional_2::<BitVector, OptionalMoveBaseBitVector>::new();
-        (*this).additional_trapping_instructions = optional_2::<BitVector, OptionalMoveBaseBitVector>::new();
+        (*this).turboshaft_use_map = OptionalUseMap::new();
+        (*this).trapping_loads_to_remove = OptionalBitVector::new();
+        (*this).additional_trapping_instructions = OptionalBitVector::new();
         (*this).node_count = node_count;
         (*this).phi_states = ZoneVector::<Upper32BitsState>::new(zone);
-        (*this).params_to_decompress = ZoneVectorOpIndexPairI32::new(zone);
+        (*this).params_to_decompress = ZoneVector::<pair<OpIndex, i32>>::new(zone);
         (*this).param_instructions_start = -1;
-        optional_2::<UseMap, OptionalMoveBaseUseMap>::emplace_graph(
-            &raw mut (*this).turboshaft_use_map,
-            (*this).schedule,
-            &raw mut zone,
-        );
-        optional_2::<BitVector, OptionalMoveBaseBitVector>::emplace_0_2::<i32, *mut Zone, i32, *mut *mut Zone>(
+        OptionalUseMap::emplace_graph(&raw mut (*this).turboshaft_use_map, (*this).schedule, &raw mut zone);
+        OptionalBitVector::emplace_0::<i32, *mut Zone, i32, *mut *mut Zone>(
             &raw mut (*this).trapping_loads_to_remove,
             &mut (node_count as i32),
             &raw mut zone,
         );
-        optional_2::<BitVector, OptionalMoveBaseBitVector>::emplace_0_2::<i32, *mut Zone, i32, *mut *mut Zone>(
+        OptionalBitVector::emplace_0::<i32, *mut Zone, i32, *mut *mut Zone>(
             &raw mut (*this).additional_trapping_instructions,
             &mut (node_count as i32),
             &raw mut zone,
         );
-        ZoneVector::<*mut Instruction>::reserve(&raw mut (*this).instructions, node_count);
-        ZoneVector::<InstructionOperand>::reserve(&raw mut (*this).continuation_inputs, 5);
-        ZoneVector::<InstructionOperand>::reserve(&raw mut (*this).continuation_outputs, 2);
+        Instructions::reserve(&raw mut (*this).instructions, node_count);
+        InstructionOperandVector::reserve(&raw mut (*this).continuation_inputs, 5);
+        InstructionOperandVector::reserve(&raw mut (*this).continuation_outputs, 2);
         if !matches!((*this).trace_turbo, EnableTraceTurboJson::DisableTraceTurboJson) {
-            ZoneVectorI32PairI32::assign_i32(
+            ZoneVector::<pair<i32, i32>>::assign_i32(
                 &raw mut (*this).instr_origins,
                 node_count,
                 &pair::<i32, i32>::with_u1(-1, 0),
@@ -1250,7 +1244,7 @@ impl InstructionSelector {
     pub unsafe fn select_instructions(this: *mut Self) -> optional<BailoutReason> {
         // Mark the inputs of all phis in loop headers as used.
         rt::local!(blocks = ZoneVector::<*mut Block>::construct_copy(Self::rpo_order(this, Self::schedule(this))));
-        for at_1 in rt::each(ZoneVector::<*mut Block>::begin(blocks), ZoneVector::<*mut Block>::end(blocks)) {
+        for at_1 in rt::each(ZoneVector::<*mut Block>::begin_mut(blocks), ZoneVector::<*mut Block>::end_mut(blocks)) {
             let block = *at_1 as *const Block;
             if !Self::is_loop_header(this, block) {
                 continue;
@@ -1263,12 +1257,12 @@ impl InstructionSelector {
                     let node = begin.deref();
                     let phi = (*this)
                         .base
-                        .try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+                        .try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
                     if phi.is_null() {
                         break 'next;
                     }
                     // Mark all inputs as used.
-                    let range_2 = OperationT::<PhiOp>::inputs_const(phi as *const OperationT<PhiOp>);
+                    let range_2 = OperationT::<PhiOp>::inputs_2(phi as *const OperationT<PhiOp>);
                     for input in rt::values(range_2.begin(), range_2.end()) {
                         Self::mark_as_used(this, input);
                     }
@@ -1281,23 +1275,23 @@ impl InstructionSelector {
             reversed::<*mut ZoneVector<*mut Block>, reverse_iterator<*mut *mut Block>, ZoneVector<*mut Block>>(blocks);
         let mut begin = range.begin();
         let end_2 = range.end();
-        while ne_ptr::<*mut Block>(begin, end_2) {
+        while ne::<*mut Block>(begin, end_2) {
             let block = *begin.deref() as *const Block;
             Self::visit_block(this, block);
             if Self::instruction_selection_failed(this) {
                 return optional::from_v(BailoutReason::TurbofanCodeGenerationFailed);
             }
-            reverse_iterator::<*mut *mut Block>::inc_3(&raw mut begin);
+            reverse_iterator::<*mut *mut Block>::inc(&raw mut begin);
         }
         // Schedule the selected instructions.
         if Self::use_instruction_scheduling(this) {
             (*this).scheduler =
                 Zone::make_instruction_scheduler(Self::zone(this), Self::zone(this), Self::sequence(this));
         }
-        for at_5 in rt::each(ZoneVector::<*mut Block>::begin(blocks), ZoneVector::<*mut Block>::end(blocks)) {
+        for at_5 in rt::each(ZoneVector::<*mut Block>::begin_mut(blocks), ZoneVector::<*mut Block>::end_mut(blocks)) {
             let block = *at_5 as *const Block;
             let instruction_block =
-                InstructionSequence::instruction_block_at(Self::sequence(this), Self::rpo_number(this, block));
+                InstructionSequence::instruction_block_at_mut(Self::sequence(this), Self::rpo_number(this, block));
             let mut i: usize = 0;
             while i < ZoneVector::<*mut PhiInstruction>::size(InstructionBlock::phis(instruction_block)) {
                 Self::update_renames_in_phi(this, InstructionBlock::phi_at(instruction_block, i));
@@ -1313,18 +1307,12 @@ impl InstructionSelector {
                     v
                 } > end.wrapping_add(1)
                 {
-                    Self::update_renames(
-                        this,
-                        *ZoneVector::<*mut Instruction>::index(&raw mut (*this).instructions, start),
-                    );
-                    Self::add_instruction(
-                        this,
-                        *ZoneVector::<*mut Instruction>::index(&raw mut (*this).instructions, start),
-                    );
+                    Self::update_renames(this, *Instructions::index_mut(&raw mut (*this).instructions, start));
+                    Self::add_instruction(this, *Instructions::index_mut(&raw mut (*this).instructions, start));
                 }
-                Self::update_renames(this, *ZoneVector::<*mut Instruction>::index(&raw mut (*this).instructions, end));
+                Self::update_renames(this, *Instructions::index_mut(&raw mut (*this).instructions, end));
             }
-            let terminator = *ZoneVector::<*mut Instruction>::index(&raw mut (*this).instructions, end);
+            let terminator = *Instructions::index_mut(&raw mut (*this).instructions, end);
             Self::end_block(this, Self::rpo_number(this, block), terminator);
         }
         optional::<BailoutReason>::from_nullopt_t_bailout_reason(NULLOPT)
@@ -1581,7 +1569,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn emit(this: *mut Self, instr: *mut Instruction) -> *mut Instruction {
-        ZoneVector::<*mut Instruction>::push_back(&raw mut (*this).instructions, &raw const instr);
+        Instructions::push_back_copy(&raw mut (*this).instructions, &raw const instr);
         instr
     }
 
@@ -1613,7 +1601,7 @@ impl InstructionSelector {
         // address reassociation peeking through an intermediate operation). Check
         // this even for pure nodes, since covering a pure node can in turn cover an
         // effectful input such as a load.
-        let op = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         if !(*op).saturated_use_count.is(1) || Self::is_really_used(this, node) {
             return false;
         }
@@ -1626,14 +1614,16 @@ impl InstructionSelector {
         // 4. {user} must hold that single use edge, either directly or through an
         // implicitly folded intermediate operation (e.g. truncate_word64_to_word32,
         // bitwise and) that {user} can also cover.
-        let user_op = (*this).base.get(VAnyOrNone::from_op_index(user));
+        let user_op = (*this).base.get(V::<AnyOrNone>::from_op_index(user));
         if contains_op_index(Operation::inputs(user_op), &raw const node) {
             return true;
         }
         let range = Operation::inputs(user_op);
         for input in rt::values(range.begin(), range.end()) {
-            if contains_op_index(Operation::inputs((*this).base.get(VAnyOrNone::from_op_index(input))), &raw const node)
-            {
+            if contains_op_index(
+                Operation::inputs((*this).base.get(V::<AnyOrNone>::from_op_index(input))),
+                &raw const node,
+            ) {
                 return Self::can_cover(this, user, input);
             }
         }
@@ -1736,8 +1726,8 @@ impl InstructionSelector {
 
     pub unsafe fn update_renames_in_phi(this: *mut Self, phi: *mut PhiInstruction) {
         let mut i: usize = 0;
-        while i < ZoneVector::<i32>::size(PhiInstruction::operands(phi)) {
-            let vreg = *ZoneVector::<i32>::index_const(PhiInstruction::operands(phi), i);
+        while i < IntVector::size(PhiInstruction::operands(phi)) {
+            let vreg = *IntVector::index(PhiInstruction::operands(phi), i);
             let renamed = Self::get_rename(this, vreg);
             if vreg != renamed {
                 PhiInstruction::rename_input(phi, i, renamed);
@@ -1749,10 +1739,10 @@ impl InstructionSelector {
     pub unsafe fn get_rename(this: *mut Self, virtual_register: i32) -> i32 {
         let mut rename = virtual_register;
         loop {
-            if rename as usize >= ZoneVector::<i32>::size(&raw const (*this).virtual_register_rename) {
+            if rename as usize >= IntVector::size(&raw const (*this).virtual_register_rename) {
                 break;
             }
-            let next = *ZoneVector::<i32>::index(&raw mut (*this).virtual_register_rename, rename as usize);
+            let next = *IntVector::index_mut(&raw mut (*this).virtual_register_rename, rename as usize);
             if next == InstructionOperand::INVALID_VIRTUAL_REGISTER {
                 break;
             }
@@ -1765,7 +1755,7 @@ impl InstructionSelector {
         if !(*op).is_unallocated() {
             return;
         }
-        let unalloc = UnallocatedOperand::cast(op);
+        let unalloc = UnallocatedOperand::cast_mut(op);
         let vreg = (*unalloc).virtual_register();
         let rename = Self::get_rename(this, vreg);
         if rename != vreg {
@@ -1775,24 +1765,24 @@ impl InstructionSelector {
 
     pub unsafe fn set_rename(this: *mut Self, node: OpIndex, rename: OpIndex) {
         let vreg = Self::get_virtual_register(this, node);
-        if vreg as usize >= ZoneVector::<i32>::size(&raw const (*this).virtual_register_rename) {
+        if vreg as usize >= IntVector::size(&raw const (*this).virtual_register_rename) {
             let invalid = InstructionOperand::INVALID_VIRTUAL_REGISTER;
-            ZoneVector::<i32>::resize_with_value(
+            IntVector::resize_with_value(
                 &raw mut (*this).virtual_register_rename,
                 vreg.wrapping_add(1) as usize,
                 &raw const invalid,
             );
         }
-        *ZoneVector::<i32>::index(&raw mut (*this).virtual_register_rename, vreg as usize) =
+        *IntVector::index_mut(&raw mut (*this).virtual_register_rename, vreg as usize) =
             Self::get_virtual_register(this, rename);
     }
 
     pub unsafe fn get_virtual_register(this: *mut Self, node: OpIndex) -> i32 {
         let id = node.id() as usize;
-        let mut virtual_register = *ZoneVector::<i32>::index(&raw mut (*this).virtual_registers, id);
+        let mut virtual_register = *IntVector::index_mut(&raw mut (*this).virtual_registers, id);
         if virtual_register == InstructionOperand::INVALID_VIRTUAL_REGISTER {
             virtual_register = InstructionSequence::next_virtual_register(Self::sequence(this));
-            *ZoneVector::<i32>::index(&raw mut (*this).virtual_registers, id) = virtual_register;
+            *IntVector::index_mut(&raw mut (*this).virtual_registers, id) = virtual_register;
         }
         virtual_register
     }
@@ -1801,17 +1791,14 @@ impl InstructionSelector {
         MapI32U32::construct(ret);
         let _virtual_registers = rt::guard(ret);
         let mut n: usize = 0;
-        while n < ZoneVector::<i32>::size(&raw const (*this).virtual_registers) {
-            if *ZoneVector::<i32>::index_const(&raw const (*this).virtual_registers, n)
+        while n < IntVector::size(&raw const (*this).virtual_registers) {
+            if *IntVector::index(&raw const (*this).virtual_registers, n)
                 != InstructionOperand::INVALID_VIRTUAL_REGISTER
             {
                 let id = n as u32;
-                MapI32U32::insert_pair::<TreeNodeI32U32, ()>(
+                MapI32U32::insert_pair(
                     ret,
-                    &mut make_pair_2::<u32, i32>(
-                        id,
-                        *ZoneVector::<i32>::index_const(&raw const (*this).virtual_registers, n),
-                    ),
+                    &mut make_pair_2::<u32, i32>(id, *IntVector::index(&raw const (*this).virtual_registers, n)),
                 );
             }
             n += 1;
@@ -1833,11 +1820,12 @@ impl InstructionSelector {
     /// Checks if {node} has any uses, and therefore code has to be generated for
     /// it. Always returns {true} if the node has effect IsRequiredWhenUnused.
     pub unsafe fn is_used(this: *const Self, node: OpIndex) -> bool {
-        if !should_skip_optimization_step() && should_skip_operation((*this).base.get(VAnyOrNone::from_op_index(node)))
+        if !should_skip_optimization_step()
+            && should_skip_operation((*this).base.get(V::<AnyOrNone>::from_op_index(node)))
         {
             return false;
         }
-        if Operation::is_required_when_unused((*this).base.get(VAnyOrNone::from_op_index(node))) {
+        if Operation::is_required_when_unused((*this).base.get(V::<AnyOrNone>::from_op_index(node))) {
             return true;
         }
         BitVector::contains(&raw const (*this).used, node.id() as i32)
@@ -1846,7 +1834,8 @@ impl InstructionSelector {
     /// Checks if {node} has any uses, and therefore code has to be generated for
     /// it. Ignores the IsRequiredWhenUnused effect.
     pub unsafe fn is_really_used(this: *const Self, node: OpIndex) -> bool {
-        if !should_skip_optimization_step() && should_skip_operation((*this).base.get(VAnyOrNone::from_op_index(node)))
+        if !should_skip_optimization_step()
+            && should_skip_operation((*this).base.get(V::<AnyOrNone>::from_op_index(node)))
         {
             return false;
         }
@@ -1862,7 +1851,7 @@ impl InstructionSelector {
     /// Gets the effect level of {node}.
     pub unsafe fn get_effect_level(this: *const Self, node: OpIndex) -> i32 {
         let id = node.id() as usize;
-        *ZoneVector::<i32>::index_const(&raw const (*this).effect_level, id)
+        *IntVector::index(&raw const (*this).effect_level, id)
     }
 
     /// Gets the effect level of {node}, appropriately adjusted based on
@@ -1881,7 +1870,7 @@ impl InstructionSelector {
     /// Sets the effect level of {node}.
     pub unsafe fn set_effect_level(this: *mut Self, node: OpIndex, effect_level: i32) {
         let id = node.id() as usize;
-        *ZoneVector::<i32>::index(&raw mut (*this).effect_level, id) = effect_level;
+        *IntVector::index_mut(&raw mut (*this).effect_level, id) = effect_level;
     }
 
     /// Check if we can generate loads and stores of ExternalConstants relative
@@ -1986,12 +1975,13 @@ pub unsafe fn operand_for_deopt(
             }
         }
     } else {
-        let bitcast =
-            Operation::try_cast_op_mask_t::<TaggedBitcastOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT79::VALUE }>(
-                op,
-            );
+        let bitcast = Operation::try_cast_op_mask_t::<
+            TaggedBitcastOp,
+            { OP_MASK_T_MASK_1095216660735 },
+            { OpMaskT::<TaggedBitcastOp, 0xff000000ff, 79>::VALUE },
+        >(op);
         if !bitcast.is_null() {
-            let bitcast_input = (*g).base.get(VAnyOrNone::from_op_index(TaggedBitcastOp::input(bitcast)));
+            let bitcast_input = (*g).base.get(V::<AnyOrNone>::from_op_index(TaggedBitcastOp::input(bitcast)));
             let cst =
                 Operation::try_cast_op_mask_t::<ConstantOp, { OP_MASK_T_MASK_1095216660735 }, { OP_MASK_T_VALUE_82 }>(
                     bitcast_input,
@@ -2006,12 +1996,12 @@ pub unsafe fn operand_for_deopt(
                 if matches!(rep, MachineRepresentation::Word32) {
                     return OperandGenerator::use_immediate(
                         g,
-                        ConstantOp::word32(Operation::cast_const::<ConstantOp>(bitcast_input)) as i32,
+                        ConstantOp::word32(Operation::cast::<ConstantOp>(bitcast_input)) as i32,
                     );
                 } else {
                     return OperandGenerator::use_immediate64(
                         g,
-                        ConstantOp::word64(Operation::cast_const::<ConstantOp>(bitcast_input)) as isize,
+                        ConstantOp::word64(Operation::cast::<ConstantOp>(bitcast_input)) as isize,
                     );
                 }
             }
@@ -2061,7 +2051,7 @@ impl TurboshaftStateObjectDeduplicator {
     #[inline]
     pub unsafe fn get_object_id(this: *mut Self, old_id: u32, type_: ObjectType) -> usize {
         let ids_map = Self::get_map_for_type(this, type_);
-        let it = RawHashSetU32PairZoneAllocator::find::<u32, map_slot_type<u32, u32>, FlatHashMapPolicyBase>(
+        let it = RawHashSetU32U32FlatHashMapPolicy::find_mut::<u32, map_slot_type<u32, u32>, FlatHashMapPolicyBase>(
             &raw mut (*ids_map).base.base.base,
             &raw const old_id,
         );
@@ -2073,7 +2063,7 @@ impl TurboshaftStateObjectDeduplicator {
             map_slot_type<u32, u32>,
         >(
             &raw const it,
-            &RawHashSetU32PairZoneAllocator::end::<map_slot_type<u32, u32>>(&raw mut (*ids_map).base.base.base),
+            &RawHashSetU32U32FlatHashMapPolicy::end_mut::<map_slot_type<u32, u32>>(&raw mut (*ids_map).base.base.base),
         ) {
             return Self::NOT_DUPLICATED;
         }
@@ -2085,7 +2075,7 @@ impl TurboshaftStateObjectDeduplicator {
         let ids_map = Self::get_map_for_type(this, type_);
         let new_id = (*this).next_id;
         (*this).next_id = new_id.wrapping_add(1);
-        RawHashSetU32PairZoneAllocator::insert_move(
+        RawHashSetU32U32FlatHashMapPolicy::insert_move::<u32, FlatHashMapPolicyBase>(
             &raw mut (*ids_map).base.base.base,
             &mut pair::<u32, u32>::with_u1(old_id, new_id),
         );
@@ -2114,14 +2104,14 @@ impl rt::Destroy for TurboshaftStateObjectDeduplicator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CachedStateValues {
-    pub inputs: ZoneVector<InstructionOperand>,
+    pub inputs: InstructionOperandVector,
     pub values: StateValueListSlice,
 }
 
 pub unsafe fn add_operand_to_state_value_descriptor(
     selector: *mut InstructionSelector,
     values: *mut StateValueList,
-    inputs: *mut ZoneVector<InstructionOperand>,
+    inputs: *mut InstructionOperandVector,
     g: *mut OperandGenerator,
     deduplicator: *mut TurboshaftStateObjectDeduplicator,
     it: *mut FrameStateDataIterator,
@@ -2138,7 +2128,7 @@ pub unsafe fn add_operand_to_state_value_descriptor(
             let mut type_ = MachineType::new();
             let mut input = OpIndex::new();
             FrameStateDataIterator::consume_input(it, &raw mut type_, &raw mut input);
-            let op = (*selector).base.get(VAnyOrNone::from_op_index(input));
+            let op = (*selector).base.get(V::<AnyOrNone>::from_op_index(input));
             if representations::eq((*Operation::outputs_rep(op).index(0)).base, RegisterRepresentation::word64().base)
                 && matches!(type_.representation(), MachineRepresentation::Word32)
             {
@@ -2153,7 +2143,7 @@ pub unsafe fn add_operand_to_state_value_descriptor(
                 StateValueList::push_optimized_out(values, 1);
                 0
             } else {
-                ZoneVector::<InstructionOperand>::push_back(inputs, &raw const instr_op);
+                InstructionOperandVector::push_back_copy(inputs, &raw const instr_op);
                 StateValueList::push_plain(values, type_);
                 1
             }
@@ -2275,11 +2265,11 @@ impl InstructionSelector {
         state_node: OpIndex,
         g: *mut OperandGenerator,
         deduplicator: *mut TurboshaftStateObjectDeduplicator,
-        inputs: *mut ZoneVector<InstructionOperand>,
+        inputs: *mut InstructionOperandVector,
         kind: FrameStateInputKind,
         zone: *mut Zone,
     ) -> usize {
-        let state = Operation::cast::<FrameStateOp>(Graph::get_mut(Self::schedule(this), state_node));
+        let state = Operation::cast_mut::<FrameStateOp>(Graph::get_mut(Self::schedule(this), state_node));
         let mut it = FrameStateData::iterator((*state).data, FrameStateOp::state_values(state));
         let mut entries: usize = 0;
         // initial_size is only used for debug.
@@ -2490,32 +2480,34 @@ impl InstructionSelector {
     ) -> *mut Instruction {
         let mut g = OperandGenerator::new(this);
         opcode = FlagsContinuation::encode(cont, opcode);
-        ZoneVector::<InstructionOperand>::resize_usize_3(&raw mut (*this).continuation_inputs, 0);
+        InstructionOperandVector::resize_2(&raw mut (*this).continuation_inputs, 0);
         for i in 0..input_count {
-            ZoneVector::<InstructionOperand>::push_back(&raw mut (*this).continuation_inputs, inputs.add(i));
+            InstructionOperandVector::push_back_copy(&raw mut (*this).continuation_inputs, inputs.add(i));
         }
-        ZoneVector::<InstructionOperand>::resize_usize_3(&raw mut (*this).continuation_outputs, 0);
+        InstructionOperandVector::resize_2(&raw mut (*this).continuation_outputs, 0);
         for i in 0..output_count {
-            ZoneVector::<InstructionOperand>::push_back(&raw mut (*this).continuation_outputs, outputs.add(i));
+            InstructionOperandVector::push_back_copy(&raw mut (*this).continuation_outputs, outputs.add(i));
         }
-        ZoneVector::<InstructionOperand>::resize_usize_3(&raw mut (*this).continuation_temps, 0);
+        InstructionOperandVector::resize_2(&raw mut (*this).continuation_temps, 0);
         for i in 0..temp_count {
-            ZoneVector::<InstructionOperand>::push_back(&raw mut (*this).continuation_temps, temps.add(i));
+            InstructionOperandVector::push_back_copy(&raw mut (*this).continuation_temps, temps.add(i));
         }
         if FlagsContinuation::is_branch(cont) || FlagsContinuation::is_conditional_branch(cont) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*this).continuation_inputs,
                 &mut OperandGenerator::label(&raw mut g, FlagsContinuation::true_block(cont)),
             );
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*this).continuation_inputs,
                 &mut OperandGenerator::label(&raw mut g, FlagsContinuation::false_block(cont)),
             );
         } else if FlagsContinuation::is_deoptimize(cont) {
             let immediate_args_count: i32 = 0;
-            opcode |=
-                BitFieldI32_23_2::encode_i32::<{ BitFieldI32_23_2::MAX }, { BIT_FIELD_SHIFT_23 }>(immediate_args_count)
-                    | BitFieldI32_25::encode_i32::<{ BitFieldI32_25::MAX }, { BIT_FIELD_SHIFT_25 }>(input_count as i32);
+            opcode |= <BitField<i32, 23, 2>>::encode::<{ <BitField<i32, 23, 2>>::MAX }, { BIT_FIELD_SHIFT_23 }>(
+                immediate_args_count,
+            ) | <BitField<i32, 25, 7>>::encode::<{ <BitField<i32, 25, 7>>::MAX }, { BIT_FIELD_SHIFT_25 }>(
+                input_count as i32,
+            );
             Self::append_deoptimize_arguments(
                 this,
                 &raw mut (*this).continuation_inputs,
@@ -2526,7 +2518,7 @@ impl InstructionSelector {
                 DeoptimizeKind::Eager,
             );
         } else if FlagsContinuation::is_set(cont) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*this).continuation_outputs,
                 &mut OperandGenerator::define_as_register(&raw mut g, FlagsContinuation::result(cont)),
             );
@@ -2544,26 +2536,26 @@ impl InstructionSelector {
             );
         } else if FlagsContinuation::is_trap(cont) || FlagsContinuation::is_conditional_trap(cont) {
             let trap_id = FlagsContinuation::trap_id(cont);
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*this).continuation_inputs,
                 &mut OperandGenerator::use_immediate(&raw mut g, trap_id),
             );
         }
-        let emit_inputs_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_inputs);
+        let emit_inputs_size = InstructionOperandVector::size(&raw const (*this).continuation_inputs);
         let emit_inputs: *mut InstructionOperand = if emit_inputs_size != 0 {
-            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_inputs)
+            InstructionOperandVector::front_mut(&raw mut (*this).continuation_inputs)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
-        let emit_outputs_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_outputs);
+        let emit_outputs_size = InstructionOperandVector::size(&raw const (*this).continuation_outputs);
         let emit_outputs: *mut InstructionOperand = if emit_outputs_size != 0 {
-            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_outputs)
+            InstructionOperandVector::front_mut(&raw mut (*this).continuation_outputs)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
-        let emit_temps_size = ZoneVector::<InstructionOperand>::size(&raw const (*this).continuation_temps);
+        let emit_temps_size = InstructionOperandVector::size(&raw const (*this).continuation_temps);
         let emit_temps: *mut InstructionOperand = if emit_temps_size != 0 {
-            ZoneVector::<InstructionOperand>::front(&raw mut (*this).continuation_temps)
+            InstructionOperandVector::front_mut(&raw mut (*this).continuation_temps)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
@@ -2581,10 +2573,10 @@ impl InstructionSelector {
 
     /// TODO(manoskouk): Consider adding load_trusted_pointer.
     pub unsafe fn is_trapping_load(this: *const Self, node: OpIndex) -> bool {
-        if matches!((*(*this).base.get(VAnyOrNone::from_op_index(node))).opcode, Opcode::Simd128LoadTransform) {
+        if matches!((*(*this).base.get(V::<AnyOrNone>::from_op_index(node))).opcode, Opcode::Simd128LoadTransform) {
             return true;
         }
-        if matches!((*(*this).base.get(VAnyOrNone::from_op_index(node))).opcode, Opcode::Simd256LoadTransform) {
+        if matches!((*(*this).base.get(V::<AnyOrNone>::from_op_index(node))).opcode, Opcode::Simd256LoadTransform) {
             return true;
         }
         if !Self::is_load_or_load_immutable(this, node) {
@@ -2598,7 +2590,7 @@ impl InstructionSelector {
 
     pub unsafe fn append_deoptimize_arguments(
         this: *mut Self,
-        args: *mut ZoneVector<InstructionOperand>,
+        args: *mut InstructionOperandVector,
         reason: DeoptimizeReason,
         node_id: u32,
         feedback: *const FeedbackSource,
@@ -2615,10 +2607,7 @@ impl InstructionSelector {
             node_id,
             feedback,
         );
-        ZoneVector::<InstructionOperand>::push_back_move(
-            args,
-            &mut OperandGenerator::temp_immediate(&raw mut g, state_id),
-        );
+        InstructionOperandVector::push_back(args, &mut OperandGenerator::temp_immediate(&raw mut g, state_id));
         rt::object!(deduplicator = TurboshaftStateObjectDeduplicator::construct(Self::instruction_zone(this)));
         Self::add_inputs_to_frame_state_descriptor(
             this,
@@ -2642,8 +2631,8 @@ pub struct CallBuffer {
     pub descriptor: *const CallDescriptor,
     pub frame_state_descriptor: *mut FrameStateDescriptor,
     pub output_nodes: ZoneVector<PushParameter>,
-    pub outputs: ZoneVector<InstructionOperand>,
-    pub instruction_args: ZoneVector<InstructionOperand>,
+    pub outputs: InstructionOperandVector,
+    pub instruction_args: InstructionOperandVector,
     pub pushed_nodes: ZoneVector<PushParameter>,
 }
 
@@ -2658,19 +2647,16 @@ impl CallBuffer {
         (*this).descriptor = call_descriptor;
         (*this).frame_state_descriptor = frame_state;
         (*this).output_nodes = ZoneVector::<PushParameter>::new(zone);
-        (*this).outputs = ZoneVector::<InstructionOperand>::new(zone);
-        (*this).instruction_args = ZoneVector::<InstructionOperand>::new(zone);
+        (*this).outputs = InstructionOperandVector::new(zone);
+        (*this).instruction_args = InstructionOperandVector::new(zone);
         (*this).pushed_nodes = ZoneVector::<PushParameter>::new(zone);
         ZoneVector::<PushParameter>::reserve(
             &raw mut (*this).output_nodes,
             CallDescriptor::return_count(call_descriptor),
         );
-        ZoneVector::<InstructionOperand>::reserve(
-            &raw mut (*this).outputs,
-            CallDescriptor::return_count(call_descriptor),
-        );
+        InstructionOperandVector::reserve(&raw mut (*this).outputs, CallDescriptor::return_count(call_descriptor));
         ZoneVector::<PushParameter>::reserve(&raw mut (*this).pushed_nodes, Self::input_count(this));
-        ZoneVector::<InstructionOperand>::reserve(
+        InstructionOperandVector::reserve(
             &raw mut (*this).instruction_args,
             Self::input_count(this).wrapping_add(Self::frame_state_value_count(this)),
         );
@@ -2702,7 +2688,7 @@ impl InstructionSelector {
         this: *mut Self,
         node: OpIndex,
         buffer: *mut CallBuffer,
-        flags: FlagsFooEnum,
+        flags: Flags<u32, u32, u32>,
         callee: OpIndex,
         frame_state_opt: OptionalOpIndex,
         arguments: ConstVector<OpIndex>,
@@ -2716,25 +2702,26 @@ impl InstructionSelector {
             // Collect the projections that represent multiple outputs from this call.
             if ret_count == 1 {
                 let result = PushParameter::new(node, CallDescriptor::get_return_location((*buffer).descriptor, 0));
-                ZoneVector::<PushParameter>::push_back(&raw mut (*buffer).output_nodes, &raw const result);
+                ZoneVector::<PushParameter>::push_back_copy(&raw mut (*buffer).output_nodes, &raw const result);
             } else {
-                ZoneVector::<PushParameter>::resize_push_parameter(&raw mut (*buffer).output_nodes, ret_count);
+                ZoneVector::<PushParameter>::resize(&raw mut (*buffer).output_nodes, ret_count);
                 for i in 0..ret_count {
                     let mut location = CallDescriptor::get_return_location((*buffer).descriptor, i);
                     PushParameter::assign_move(
-                        ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i),
+                        ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i),
                         &mut PushParameter::new(OpIndex::new(), location),
                     );
                 }
                 let range = Self::turboshaft_uses(this, node);
                 for call_use in rt::values(range.begin(), range.end()) {
-                    let use_op = (*this).base.get(VAnyOrNone::from_op_index(call_use));
+                    let use_op = (*this).base.get(V::<AnyOrNone>::from_op_index(call_use));
                     if Operation::is::<{ OperationT::<DidntThrowOp>::OPCODE as u8 }>(use_op) {
                         let range_2 = Self::turboshaft_uses(this, call_use);
                         for use_ in rt::values(range_2.begin(), range_2.end()) {
-                            let projection = (*this).base.cast::<ProjectionOp>(VAnyOrNone::from_op_index(use_));
+                            let projection = (*this).base.cast::<ProjectionOp>(V::<AnyOrNone>::from_op_index(use_));
                             let mut index = (*projection).index as usize;
-                            (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, index)).node = use_;
+                            (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, index)).node =
+                                use_;
                         }
                     }
                 }
@@ -2753,17 +2740,17 @@ impl InstructionSelector {
             while i < ZoneVector::<PushParameter>::size(&raw const (*buffer).output_nodes) {
                 'next: {
                     let output_is_live =
-                        (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i)).node.valid()
+                        (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i)).node.valid()
                             || i < outputs_needed_by_framestate;
                     if output_is_live {
                         let mut location =
-                            (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i)).location;
+                            (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i)).location;
                         let mut rep = location.get_type().representation();
-                        let output = (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i)).node;
+                        let output = (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i)).node;
                         let mut is_wasm_tagged_return = false;
                         if !is_tail_call
                             && CallDescriptor::is_any_wasm_function_call((*buffer).descriptor)
-                            && location.get_type().op_eq(MachineType::AnyTagged())
+                            && location.get_type().eq(MachineType::AnyTagged())
                             && output.valid()
                         {
                             let mut out_rep = RegisterRepresentation::new();
@@ -2774,7 +2761,7 @@ impl InstructionSelector {
                                         DidntThrowOp,
                                         { OperationT::<DidntThrowOp>::OPCODE as u8 },
                                     >(
-                                        (*this).base.get(VAnyOrNone::from_op_index(call_use))
+                                        (*this).base.get(V::<AnyOrNone>::from_op_index(call_use))
                                     );
                                     if !didnt_throw.is_null() {
                                         if Self::is_really_used(this, call_use) {
@@ -2786,13 +2773,14 @@ impl InstructionSelector {
                                 }
                             } else if Self::is_really_used(this, output) {
                                 is_wasm_tagged_return = true;
-                                out_rep = (*(*this).base.cast::<ProjectionOp>(VAnyOrNone::from_op_index(output))).rep;
+                                out_rep =
+                                    (*(*this).base.cast::<ProjectionOp>(V::<AnyOrNone>::from_op_index(output))).rep;
                             }
                             if is_wasm_tagged_return {
                                 if representations::eq(out_rep.base, RegisterRepresentation::compressed().base) {
                                     rep = MachineRepresentation::Compressed;
                                 } else {
-                                    (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i))
+                                    (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i))
                                         .needs_decompression = true;
                                 }
                             }
@@ -2812,11 +2800,11 @@ impl InstructionSelector {
                                     location.get_type().representation(),
                                     &raw const temp_op,
                                 );
-                                ZoneVector::<InstructionOperand>::push_back(
+                                InstructionOperandVector::push_back_copy(
                                     &raw mut (*buffer).outputs,
                                     &raw const temp_op,
                                 );
-                                (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i)).op =
+                                (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i)).op =
                                     if location.is_register() {
                                         OperandGenerator::use_register_for_vreg(
                                             &raw mut g,
@@ -2828,8 +2816,8 @@ impl InstructionSelector {
                                     };
                                 break 'next;
                             }
-                            ZoneVector::<InstructionOperand>::push_back(&raw mut (*buffer).outputs, &raw const op);
-                            (*ZoneVector::<PushParameter>::index(&raw mut (*buffer).output_nodes, i)).node =
+                            InstructionOperandVector::push_back_copy(&raw mut (*buffer).outputs, &raw const op);
+                            (*ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).output_nodes, i)).node =
                                 OpIndex::new();
                         }
                     }
@@ -2845,7 +2833,7 @@ impl InstructionSelector {
         let mut deopt_kind = DeoptimizeKind::Lazy;
         match CallDescriptor::kind((*buffer).descriptor) {
             CallDescriptorKind::CallCodeObject => {
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_code_immediate && Self::is_heap_constant(this, callee) {
                         OperandGenerator::use_immediate_op_index(&raw mut g, callee)
@@ -2861,7 +2849,7 @@ impl InstructionSelector {
                 // the isolate to reflect that they are used for every direct call to C++
                 // and not just for fast API calls.
                 deopt_kind = DeoptimizeKind::LazyAfterFastCall;
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_address_immediate && Self::is_external_constant(this, callee) {
                         OperandGenerator::use_immediate_op_index(&raw mut g, callee)
@@ -2876,7 +2864,7 @@ impl InstructionSelector {
             | CallDescriptorKind::CallWasmFunction
             | CallDescriptorKind::CallWasmFunctionIndirect
             | CallDescriptorKind::CallWasmImportWrapper => {
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut if call_address_immediate && Self::is_relocatable_wasm_constant(this, callee) {
                         OperandGenerator::use_immediate_op_index(&raw mut g, callee)
@@ -2888,7 +2876,7 @@ impl InstructionSelector {
                 );
             }
             CallDescriptorKind::ResumeWasmContinuation => {
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::use_register(&raw mut g, callee),
                 );
@@ -2908,17 +2896,17 @@ impl InstructionSelector {
                 } else {
                     OperandGenerator::use_register(&raw mut g, callee)
                 };
-                ZoneVector::<InstructionOperand>::push_back(&raw mut (*buffer).instruction_args, &raw const op);
+                InstructionOperandVector::push_back_copy(&raw mut (*buffer).instruction_args, &raw const op);
             }
             CallDescriptorKind::CallJSFunction => 'switch: {
                 if Self::is_heap_constant(this, callee) {
-                    ZoneVector::<InstructionOperand>::push_back_move(
+                    InstructionOperandVector::push_back(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::use_immediate_op_index(&raw mut g, callee),
                     );
                     break 'switch;
                 }
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::use_location(
                         &raw mut g,
@@ -2941,7 +2929,7 @@ impl InstructionSelector {
             // or a tail caller frame.
             if is_tail_call {
                 frame_state = FrameStateOp::parent_frame_state(
-                    (*this).base.cast::<FrameStateOp>(VAnyOrNone::from_op_index(frame_state)),
+                    (*this).base.cast::<FrameStateOp>(V::<AnyOrNone>::from_op_index(frame_state)),
                 )
                 .base;
                 (*buffer).frame_state_descriptor = FrameStateDescriptor::outer_state((*buffer).frame_state_descriptor);
@@ -2952,7 +2940,7 @@ impl InstructionSelector {
                     )
                 {
                     frame_state = FrameStateOp::parent_frame_state(
-                        (*this).base.cast::<FrameStateOp>(VAnyOrNone::from_op_index(frame_state)),
+                        (*this).base.cast::<FrameStateOp>(V::<AnyOrNone>::from_op_index(frame_state)),
                     )
                     .base;
                     (*buffer).frame_state_descriptor =
@@ -2967,7 +2955,7 @@ impl InstructionSelector {
                 node.id(),
                 &FeedbackSource::new(),
             );
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::temp_immediate(&raw mut g, state_id),
             );
@@ -3004,14 +2992,14 @@ impl InstructionSelector {
                 // slots after stack_index to store the parameter.
                 if stack_index as usize >= ZoneVector::<PushParameter>::size(&raw const (*buffer).pushed_nodes) {
                     let num_slots = location.get_size_in_pointers();
-                    ZoneVector::<PushParameter>::resize_push_parameter(
+                    ZoneVector::<PushParameter>::resize(
                         &raw mut (*buffer).pushed_nodes,
                         stack_index.wrapping_add(num_slots) as usize,
                     );
                 }
                 let param = PushParameter::new(*iter, location);
                 PushParameter::assign(
-                    ZoneVector::<PushParameter>::index(&raw mut (*buffer).pushed_nodes, stack_index as usize),
+                    ZoneVector::<PushParameter>::index_mut(&raw mut (*buffer).pushed_nodes, stack_index as usize),
                     &raw const param,
                 );
                 pushed_count = pushed_count.wrapping_add(1);
@@ -3019,7 +3007,7 @@ impl InstructionSelector {
                 if location.is_null_register() {
                     Self::emit_move_fpr_to_param(this, &raw mut op, location);
                 }
-                ZoneVector::<InstructionOperand>::push_back(&raw mut (*buffer).instruction_args, &raw const op);
+                InstructionOperandVector::push_back_copy(&raw mut (*buffer).instruction_args, &raw const op);
             }
             iter = iter.add(1);
             index += 1;
@@ -3034,7 +3022,7 @@ impl InstructionSelector {
                 LinkageLocation::convert_to_tail_caller_location(saved_return_location, stack_param_delta),
                 saved_return_location,
             );
-            ZoneVector::<InstructionOperand>::push_back(&raw mut (*buffer).instruction_args, &raw const return_address);
+            InstructionOperandVector::push_back_copy(&raw mut (*buffer).instruction_args, &raw const return_address);
         }
     }
 
@@ -3042,7 +3030,7 @@ impl InstructionSelector {
         InstructionSequence::set_source_position(
             Self::sequence(this),
             instruction,
-            *GrowingOpIndexSidetable::<SourcePosition>::index((*this).source_positions, node),
+            *GrowingOpIndexSidetable::<SourcePosition>::index_mut((*this).source_positions, node),
         );
     }
 
@@ -3050,7 +3038,7 @@ impl InstructionSelector {
         if matches!((*this).source_position_mode, SourcePositionMode::AllSourcePositions) {
             return true;
         }
-        let operation = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let operation = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         // DidntThrow is where the actual call is generated.
         if Operation::is::<{ OperationT::<DidntThrowOp>::OPCODE as u8 }>(operation) {
             return true;
@@ -3104,9 +3092,7 @@ impl InstructionSelector {
             return (*dl).load_kind.with_trap_handler();
         }
         if BitVector::contains(
-            optional_2::<BitVector, OptionalMoveBaseBitVector>::arrow_mut_2(
-                &raw mut (*this).additional_trapping_instructions,
-            ),
+            OptionalBitVector::arrow_mut_2(&raw mut (*this).additional_trapping_instructions),
             node.id() as i32,
         ) {
             return true;
@@ -3115,7 +3101,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn is_commutative(this: *const Self, node: OpIndex) -> bool {
-        let op = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         let word_binop = Operation::try_cast::<WordBinopOp, { OperationT::<WordBinopOp>::OPCODE as u8 }>(op);
         if !word_binop.is_null() {
             return WordBinopOp::is_commutative_with_kind((*word_binop).kind);
@@ -3147,12 +3133,12 @@ impl InstructionSelector {
 pub unsafe fn increment_effect_level_for_node(selector: *mut InstructionSelector, node: OpIndex) -> bool {
     // We need to increment the effect level if the operation consumes any of the
     // dimensions of the {kTurboshaftEffectLevelMask}.
-    let op = (*selector).base.get(VAnyOrNone::from_op_index(node));
+    let op = (*selector).base.get(V::<AnyOrNone>::from_op_index(node));
     if Operation::is::<{ OperationT::<RetainOp>::OPCODE as u8 }>(op) {
         // Retain has CanWrite effect so that it's not reordered before the last
         // read it protects, but it shouldn't increment the effect level, since
-        // doing a load(x) after a Retain(x) is safe as long as there is not call
-        // (or something that can trigger GC) in between Retain(x) and load(x), and
+        // doing a Load(x) after a Retain(x) is safe as long as there is not call
+        // (or something that can trigger GC) in between Retain(x) and Load(x), and
         // if there were, then this call would increment the effect level, which
         // would prevent covering in the ISEL.
         return false;
@@ -3174,14 +3160,14 @@ impl InstructionSelector {
     /// Visit nodes in the given block and generate code.
     pub unsafe fn visit_block(this: *mut Self, block: *const Block) {
         (*this).current_block = block;
-        let mut current_num_instructions = InstructionSelectorVisitBlockClosure { this_: this };
-        let current_block_end = InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions);
+        let current_num_instructions = move || Instructions::size(&raw const (*this).instructions) as i32;
+        let current_block_end: i32 = current_num_instructions();
         let mut effect_level: i32 = 0;
         let range = Self::nodes(this, block);
         let mut begin = iterator_range::<OpIndexIterator>::begin_2(&raw const range);
         let end = iterator_range::<OpIndexIterator>::end_2(&raw const range);
         while begin.ne(end) {
-            let node = begin.deref();
+            let mut node = begin.deref();
             Self::set_effect_level(this, node, effect_level);
             if increment_effect_level_for_node(this, node) {
                 effect_level = effect_level.wrapping_add(1);
@@ -3195,18 +3181,50 @@ impl InstructionSelector {
             Self::set_effect_level(this, terminator, effect_level);
             (*this).current_effect_level = effect_level;
         }
-        let finish_emitted_instructions = InstructionSelectorVisitBlockClosure_2 {
-            this_: this,
-            current_num_instructions: &raw mut current_num_instructions,
+        let finish_emitted_instructions = move |mut node: OpIndex, instruction_start: i32| -> bool {
+            if Self::instruction_selection_failed(this) {
+                return false;
+            }
+            if current_num_instructions() == instruction_start {
+                return true;
+            }
+            reverse::<*mut *mut Instruction, 0>(
+                Instructions::begin_mut(&raw mut (*this).instructions).offset(instruction_start as isize),
+                Instructions::end_mut(&raw mut (*this).instructions),
+            );
+            if !node.valid() {
+                return true;
+            }
+            if (*this).source_positions.is_null() {
+                return true;
+            }
+            let mut source_position = SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED);
+            let op = (*this).base.try_cast_op_mask_t::<Simd128UnaryOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<Simd128UnaryOp, 0xff000000ff, 8589934631>::VALUE }>(V::<AnyOrNone>::from_op_index(node));
+            if !op.is_null() {
+                // On x64 there exists an optimization that folds
+                // `F64x2PromoteLowF32x4` and `S128Load64Zero` together into a single
+                // instruction. If the instruction causes an out-of-bounds memory
+                // access exception, then the stack trace has to show the source
+                // position of the `S128Load64Zero` and not of the
+                // `F64x2PromoteLowF32x4`.
+                if Self::can_optimize_f64x2_promote_low_f32x4(this, node) {
+                    node = Simd128UnaryOp::input(op).base;
+                }
+            }
+            source_position = *GrowingOpIndexSidetable::<SourcePosition>::index_mut((*this).source_positions, node);
+            if source_position.is_known() && Self::is_source_position_used(this, node) {
+                InstructionSequence::set_source_position(
+                    Self::sequence(this),
+                    *Instructions::back_mut(&raw mut (*this).instructions),
+                    source_position,
+                );
+            }
+            true
         };
         // Generate code for the block control "top down", but schedule the code
         // "bottom up".
         Self::visit_control(this, block);
-        if !InstructionSelectorVisitBlockClosure_2::call(
-            &raw const finish_emitted_instructions,
-            Self::block_terminator(this, block),
-            current_block_end,
-        ) {
+        if !finish_emitted_instructions(Self::block_terminator(this, block), current_block_end) {
             return;
         }
         // Visit code in reverse control flow order, because architecture-specific
@@ -3217,12 +3235,10 @@ impl InstructionSelector {
         let mut begin_2 = iterator_range::<reverse_iterator<OpIndexIterator>>::begin_2(&raw const range_2);
         let end_2 = iterator_range::<reverse_iterator<OpIndexIterator>>::end_2(&raw const range_2);
         while ne_op_index_iterator(begin_2, end_2) {
-            let node = begin_2.deref_op_index_iterator();
-            let current_node_end = InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions);
+            let mut node = begin_2.deref();
+            let current_node_end: i32 = current_num_instructions();
             if BitVector::contains(
-                optional_2::<BitVector, OptionalMoveBaseBitVector>::arrow_mut_2(
-                    &raw mut (*this).trapping_loads_to_remove,
-                ),
+                OptionalBitVector::arrow_mut_2(&raw mut (*this).trapping_loads_to_remove),
                 node.id() as i32,
             ) && !Self::is_really_used(this, node)
             {
@@ -3247,37 +3263,30 @@ impl InstructionSelector {
                 // (which is useful for instance when trying to cover inputs, like in
                 // `try_prepare_schedule_first_projection`).
                 Self::mark_as_defined(this, node);
-                if !InstructionSelectorVisitBlockClosure_2::call(
-                    &raw const finish_emitted_instructions,
-                    node,
-                    current_node_end,
-                ) {
+                if !finish_emitted_instructions(node, current_node_end) {
                     return;
                 }
             }
             if !matches!((*this).trace_turbo, EnableTraceTurboJson::DisableTraceTurboJson) {
                 pair::<i32, i32>::assign_move(
-                    ZoneVectorI32PairI32::index(&raw mut (*this).instr_origins, node.id() as usize),
-                    &mut pair::<i32, i32>::with_u1(
-                        InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions),
-                        current_node_end,
-                    ),
+                    ZoneVector::<pair<i32, i32>>::index_mut(&raw mut (*this).instr_origins, node.id() as usize),
+                    &mut pair::<i32, i32>::with_u1(current_num_instructions(), current_node_end),
                 );
             }
-            reverse_iterator::<OpIndexIterator>::inc(&raw mut begin_2);
+            reverse_iterator::<OpIndexIterator>::inc_2(&raw mut begin_2);
         }
-        if !ZoneVectorOpIndexPairI32::empty(&raw const (*this).params_to_decompress) {
+        if !ZoneVector::<pair<OpIndex, i32>>::empty(&raw const (*this).params_to_decompress) {
             let mut g = OperandGenerator::new(this);
-            let mut decompress_ops = ZoneVectorOpIndexPairInstructionOperand::new(Self::zone(this));
-            ZoneVectorOpIndexPairInstructionOperand::reserve_2(
+            let mut decompress_ops = ZoneVector::<pair<OpIndex, InstructionOperand>>::new(Self::zone(this));
+            ZoneVector::<pair<OpIndex, InstructionOperand>>::reserve_3(
                 &raw mut decompress_ops,
-                ZoneVectorOpIndexPairI32::size(&raw const (*this).params_to_decompress),
+                ZoneVector::<pair<OpIndex, i32>>::size(&raw const (*this).params_to_decompress),
             );
             for at_3 in rt::each(
-                ZoneVectorOpIndexPairI32::begin(&raw mut (*this).params_to_decompress),
-                ZoneVectorOpIndexPairI32::end(&raw mut (*this).params_to_decompress),
+                ZoneVector::<pair<OpIndex, i32>>::begin_mut(&raw mut (*this).params_to_decompress),
+                ZoneVector::<pair<OpIndex, i32>>::end_mut(&raw mut (*this).params_to_decompress),
             ) {
-                let pair { first: node, second: index } = *at_3;
+                let pair { first: mut node, second: index } = *at_3;
                 let location = Linkage::get_parameter_location(Self::linkage(this), index);
                 let temp_op = OperandGenerator::temp_location(&raw mut g, location);
                 Self::emit_u32(
@@ -3295,17 +3304,17 @@ impl InstructionSelector {
                 } else {
                     temp_op
                 };
-                ZoneVectorOpIndexPairInstructionOperand::push_back_move_3(
+                ZoneVector::<pair<OpIndex, InstructionOperand>>::push_back_2(
                     &raw mut decompress_ops,
                     &mut pair::<OpIndex, InstructionOperand>::with_u1(node, use_op),
                 );
             }
-            let nop_instructions_end = InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions);
+            let nop_instructions_end: i32 = current_num_instructions();
             for at_4 in rt::each(
-                ZoneVectorOpIndexPairInstructionOperand::begin(&raw mut decompress_ops),
-                ZoneVectorOpIndexPairInstructionOperand::end(&raw mut decompress_ops),
+                ZoneVector::<pair<OpIndex, InstructionOperand>>::begin_mut(&raw mut decompress_ops),
+                ZoneVector::<pair<OpIndex, InstructionOperand>>::end_mut(&raw mut decompress_ops),
             ) {
-                let pair { first: node, second: use_op } = *at_4;
+                let pair { first: mut node, second: use_op } = *at_4;
                 Self::emit_decompress_tagged_param(this, node, use_op);
             }
             // `instructions` is stored in reverse execution order (higher indices are
@@ -3314,104 +3323,29 @@ impl InstructionSelector {
             // entry), followed by all `emit_decompress_tagged_param` instructions, before
             // any physical parameter register can be reused as an output.
             rotate::<*mut Instruction>(
-                ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions)
+                Instructions::begin_mut(&raw mut (*this).instructions)
                     .offset((*this).param_instructions_start as isize),
-                ZoneVector::<*mut Instruction>::begin(&raw mut (*this).instructions)
-                    .offset(nop_instructions_end as isize),
-                ZoneVector::<*mut Instruction>::end(&raw mut (*this).instructions),
+                Instructions::begin_mut(&raw mut (*this).instructions).offset(nop_instructions_end as isize),
+                Instructions::end_mut(&raw mut (*this).instructions),
             );
-            ZoneVectorOpIndexPairI32::clear(&raw mut (*this).params_to_decompress);
+            ZoneVector::<pair<OpIndex, i32>>::clear(&raw mut (*this).params_to_decompress);
         }
         (*this).param_instructions_start = -1;
         // We're done with the block.
         let instruction_block =
-            InstructionSequence::instruction_block_at(Self::sequence(this), Self::rpo_number(this, block));
-        if InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions) == current_block_end {
+            InstructionSequence::instruction_block_at_mut(Self::sequence(this), Self::rpo_number(this, block));
+        if current_num_instructions() == current_block_end {
             // Avoid empty block: insert a {ArchNop} instruction.
             Self::emit(
                 this,
                 Instruction::make(InstructionSequence::zone(Self::sequence(this)), ArchOpcode::ArchNop as u32),
             );
         }
-        InstructionBlock::set_code_start(
-            instruction_block,
-            InstructionSelectorVisitBlockClosure::call(&raw const current_num_instructions),
-        );
+        InstructionBlock::set_code_start(instruction_block, current_num_instructions());
         InstructionBlock::set_code_end(instruction_block, current_block_end);
         (*this).current_block = std::ptr::null::<Block>();
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstructionSelectorVisitBlockClosure {
-    pub this_: *mut InstructionSelector,
-}
-
-impl InstructionSelectorVisitBlockClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> i32 {
-        ZoneVector::<*mut Instruction>::size(&raw const (*(*this).this_).instructions) as i32
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InstructionSelectorVisitBlockClosure_2 {
-    pub this_: *mut InstructionSelector,
-    pub current_num_instructions: *mut InstructionSelectorVisitBlockClosure,
-}
-
-impl InstructionSelectorVisitBlockClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut node: OpIndex, instruction_start: i32) -> bool {
-        if InstructionSelector::instruction_selection_failed((*this).this_) {
-            return false;
-        }
-        if InstructionSelectorVisitBlockClosure::call((*this).current_num_instructions) == instruction_start {
-            return true;
-        }
-        reverse::<*mut *mut Instruction, 0>(
-            ZoneVector::<*mut Instruction>::begin(&raw mut (*(*this).this_).instructions)
-                .offset(instruction_start as isize),
-            ZoneVector::<*mut Instruction>::end(&raw mut (*(*this).this_).instructions),
-        );
-        if !node.valid() {
-            return true;
-        }
-        if (*(*this).this_).source_positions.is_null() {
-            return true;
-        }
-        let mut source_position = SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED);
-        let op = (*(*this).this_)
-            .base
-            .try_cast_op_mask_t::<Simd128UnaryOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT8589934631::VALUE }>(
-                VAnyOrNone::from_op_index(node),
-            );
-        if !op.is_null() {
-            // On x64 there exists an optimization that folds
-            // `F64x2PromoteLowF32x4` and `S128Load64Zero` together into a single
-            // instruction. If the instruction causes an out-of-bounds memory
-            // access exception, then the stack trace has to show the source
-            // position of the `S128Load64Zero` and not of the
-            // `F64x2PromoteLowF32x4`.
-            if InstructionSelector::can_optimize_f64x2_promote_low_f32x4((*this).this_, node) {
-                node = Simd128UnaryOp::input(op).base;
-            }
-        }
-        source_position = *GrowingOpIndexSidetable::<SourcePosition>::index((*(*this).this_).source_positions, node);
-        if source_position.is_known() && InstructionSelector::is_source_position_used((*this).this_, node) {
-            InstructionSequence::set_source_position(
-                InstructionSelector::sequence((*this).this_),
-                *ZoneVector::<*mut Instruction>::back(&raw mut (*(*this).this_).instructions),
-                source_position,
-            );
-        }
-        true
-    }
-}
-
-impl InstructionSelector {
     pub unsafe fn get_comparison_flag_condition(this: *const Self, op: *const ComparisonOp) -> FlagsCondition {
         match (*op).kind {
             ComparisonOpKind::Equal => FlagsCondition::Equal,
@@ -3455,7 +3389,7 @@ impl InstructionSelector {
             let equal = (*this)
                 .base
                 .try_cast_op_mask_t::<ComparisonOp, { OP_MASK_T_MASK_1095216660735 }, { OP_MASK_T_VALUE_75 }>(
-                    VAnyOrNone::from_op_index(*value),
+                    V::<AnyOrNone>::from_op_index(*value),
                 );
             if equal.is_null() {
                 break;
@@ -3526,7 +3460,7 @@ impl InstructionSelector {
     pub unsafe fn visit_wasm_fx_arg_buffer(this: *mut Self, node: OpIndex) {
         let mut g = OperandGenerator::new(this);
         let arg_buffer = LinkageLocation::for_register(
-            StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::get_register_parameter_i32_3(2).base.code()
+            StaticCallInterfaceDescriptor::<WasmFXSuspendDescriptor>::get_register_parameter_i32_4(2).base.code()
                 as i32,
             MachineType::None_(),
         );
@@ -3646,14 +3580,13 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_load_trusted_pointer(this: *mut Self, node: OpIndex) {
-        let op = Operation::cast_const::<LoadTrustedPointerOp>((*this).base.get(VAnyOrNone::from_op_index(node)));
+        let op = Operation::cast::<LoadTrustedPointerOp>((*this).base.get(V::<AnyOrNone>::from_op_index(node)));
         let mut g = OperandGenerator::new(this);
         let mut access_mode = MemoryAccessMode::MemoryAccessDirect;
         if (*op).kind.with_trap_handler() {
             access_mode = MemoryAccessMode::MemoryAccessTrapping;
         }
-        let code = BitFieldArchOpcode::encode_arch_opcode(ArchOpcode::ArchLoadTrustedPointer)
-            | BitFieldMemoryAccessMode::encode_memory_access_mode(access_mode);
+        let code = ArchOpcodeField::encode(ArchOpcode::ArchLoadTrustedPointer) | AccessModeField::encode(access_mode);
         let mut inputs: [InstructionOperand; 5] = [
             OperandGenerator::use_unique_register(&raw mut g, LoadTrustedPointerOp::base(op).base),
             OperandGenerator::use_immediate(&raw mut g, (*op).offset.wrapping_sub(HEAP_OBJECT_TAG)),
@@ -3677,7 +3610,7 @@ impl InstructionSelector {
 
     pub unsafe fn mark_as_table_switch_target(this: *mut Self, block: *const Block) {
         InstructionBlock::set_table_switch_target(
-            InstructionSequence::instruction_block_at(Self::sequence(this), Self::rpo_number(this, block)),
+            InstructionSequence::instruction_block_at_mut(Self::sequence(this), Self::rpo_number(this, block)),
             true,
         );
     }
@@ -3694,7 +3627,7 @@ impl InstructionSelector {
             &raw const default_operand,
         );
         let range = SwitchInfo::cases_unsorted(sw);
-        for c in rt::each(ZoneVector::<CaseInfo>::begin_const(range), ZoneVector::<CaseInfo>::end_const(range)) {
+        for c in rt::each(ZoneVector::<CaseInfo>::begin(range), ZoneVector::<CaseInfo>::end(range)) {
             let value = (*c).value.wrapping_sub(SwitchInfo::min_value(sw)) as usize;
             *inputs.add(value.wrapping_add(2)) = OperandGenerator::label(&raw mut g, (*c).branch);
             Self::mark_as_table_switch_target(this, (*c).branch);
@@ -3728,12 +3661,12 @@ impl InstructionSelector {
         let inputs = Zone::allocate_array::<InstructionOperand>(Self::zone(this), input_count);
         *inputs.add(0) = *value_operand;
         *inputs.add(1) = OperandGenerator::label(&raw mut g, SwitchInfo::default_branch(sw));
-        let mut cases = rt::room!(VectorCaseInfo);
+        let mut cases = rt::room!(vector<CaseInfo, allocator<CaseInfo>>);
         SwitchInfo::cases_sorted_by_value(&raw mut cases, sw);
         let _cases = rt::guard(&raw mut cases);
         let mut index: usize = 0;
-        while index < VectorCaseInfo::size(&raw const cases) {
-            let c = VectorCaseInfo::index(&raw mut cases, index) as *const CaseInfo;
+        while index < vector::<CaseInfo, allocator<CaseInfo>>::size(&raw const cases) {
+            let c = vector::<CaseInfo, allocator<CaseInfo>>::index_mut(&raw mut cases, index) as *const CaseInfo;
             *inputs.add(index.wrapping_mul(2).wrapping_add(2)) =
                 OperandGenerator::temp_immediate(&raw mut g, (*c).value);
             *inputs.add(index.wrapping_mul(2).wrapping_add(2).wrapping_add(1)) =
@@ -3762,8 +3695,8 @@ impl InstructionSelector {
             OperandGenerator::define_same_as_first(&raw mut g, node),
             OperandGenerator::use_(
                 &raw mut g,
-                TaggedBitcastOp::input(Operation::cast_const::<TaggedBitcastOp>(
-                    (*this).base.get(VAnyOrNone::from_op_index(node)),
+                TaggedBitcastOp::input(Operation::cast::<TaggedBitcastOp>(
+                    (*this).base.get(V::<AnyOrNone>::from_op_index(node)),
                 )),
             ),
             0,
@@ -3916,14 +3849,13 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_parameter(this: *mut Self, node: OpIndex) {
-        let parameter = (*this).base.cast::<ParameterOp>(VAnyOrNone::from_op_index(node));
+        let parameter = (*this).base.cast::<ParameterOp>(V::<AnyOrNone>::from_op_index(node));
         let index = (*parameter).parameter_index;
         let mut g = OperandGenerator::new(this);
         if (*this).param_instructions_start == -1 {
             // ParameterOps are only present at the beginning of the entry block (and
             // thus visited last during the reverse iteration in `visit_block`).
-            (*this).param_instructions_start =
-                ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions) as i32;
+            (*this).param_instructions_start = Instructions::size(&raw const (*this).instructions) as i32;
         }
         if Linkage::get_parameter_location(Self::linkage(this), index).is_null_register() {
             Self::emit_move_param_to_fpr(this, node, index);
@@ -3938,7 +3870,7 @@ impl InstructionSelector {
                 && (representations::eq((*parameter).rep.base, RegisterRepresentation::tagged().base)
                     || representations::eq((*parameter).rep.base, RegisterRepresentation::compressed().base))
             {
-                ZoneVectorOpIndexPairI32::push_back_move_3(
+                ZoneVector::<pair<OpIndex, i32>>::push_back_2(
                     &raw mut (*this).params_to_decompress,
                     &mut pair::<OpIndex, i32>::with_u1(node, index),
                 );
@@ -3969,7 +3901,10 @@ pub unsafe fn exception_location() -> LinkageLocation {
 
 #[inline]
 pub unsafe fn encode_call_descriptor_flags(opcode: u32, flags: Flags<CallDescriptorFlag, u32>) -> u32 {
-    opcode | BitFieldI32_23_9::encode_i32::<{ BitFieldI32_23_9::MAX }, { BIT_FIELD_SHIFT_23 }>(flags.to_u32() as i32)
+    opcode
+        | <BitField<i32, 23, 9>>::encode::<{ <BitField<i32, 23, 9>>::MAX }, { BIT_FIELD_SHIFT_23 }>(
+            flags.to_u32() as i32
+        )
 }
 
 impl InstructionSelector {
@@ -3985,7 +3920,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_osr_value(this: *mut Self, node: OpIndex) {
-        let osr_value = (*this).base.cast::<OsrValueOp>(VAnyOrNone::from_op_index(node));
+        let osr_value = (*this).base.cast::<OsrValueOp>(V::<AnyOrNone>::from_op_index(node));
         let mut g = OperandGenerator::new(this);
         Self::emit_u32(
             this,
@@ -4001,7 +3936,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_phi(this: *mut Self, node: OpIndex) {
-        let op = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         if (*op).input_count == 1 {
             Self::emit_identity(this, node);
             return;
@@ -4013,7 +3948,7 @@ impl InstructionSelector {
             (*op).input_count as usize,
         );
         InstructionBlock::add_phi(
-            InstructionSequence::instruction_block_at(
+            InstructionSequence::instruction_block_at_mut(
                 Self::sequence(this),
                 Self::rpo_number(this, (*this).current_block),
             ),
@@ -4027,8 +3962,8 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_projection(this: *mut Self, node: OpIndex) {
-        let projection = Operation::cast_const::<ProjectionOp>((*this).base.get(VAnyOrNone::from_op_index(node)));
-        let value_op = (*this).base.get(VAnyOrNone::from_v_any(ProjectionOp::input(projection)));
+        let projection = Operation::cast::<ProjectionOp>((*this).base.get(V::<AnyOrNone>::from_op_index(node)));
+        let value_op = (*this).base.get(V::<AnyOrNone>::from_v::<Any>(ProjectionOp::input(projection)));
         if Operation::is::<{ OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(value_op)
             || Operation::is::<{ OperationT::<OverflowCheckedUnaryOp>::OPCODE as u8 }>(value_op)
             || Operation::is::<{ OperationT::<TryChangeOp>::OPCODE as u8 }>(value_op)
@@ -4070,7 +4005,7 @@ impl InstructionSelector {
         // Getting the 1st projection. Projections are always emitted right after the
         // operation, in ascending order.
         let projection0_index = Graph::next_index(graph, binop);
-        let projection0 = Operation::cast_const::<ProjectionOp>(Graph::get(graph, projection0_index));
+        let projection0 = Operation::cast::<ProjectionOp>(Graph::get(graph, projection0_index));
         if Self::is_defined(this, projection0_index) {
             // In Turboshaft, this can only happen if {projection0_index} has already
             // been eagerly scheduled somewhere else, like in
@@ -4097,8 +4032,9 @@ impl InstructionSelector {
             if !Self::in_current_block(this, use_) {
                 continue;
             }
-            if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>((*this).base.get(VAnyOrNone::from_op_index(use_)))
-            {
+            if Operation::is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(
+                (*this).base.get(V::<AnyOrNone>::from_op_index(use_)),
+            ) {
                 // If {projection0} is used by a Phi in the current block, then it has to
                 // be a loop phi, and {projection0} has to be its backedge value. This
                 // doesn't prevent scheduling {projection0} now, since anyways it
@@ -4138,7 +4074,7 @@ impl InstructionSelector {
         effect_handlers: Vector<EffectHandler>,
     ) {
         let mut g = OperandGenerator::new(this);
-        let call_op = (*this).base.cast::<CallOp>(VAnyOrNone::from_op_index(node));
+        let call_op = (*this).base.cast::<CallOp>(V::<AnyOrNone>::from_op_index(node));
         let call_descriptor = (*(*call_op).descriptor).descriptor;
         let mode: SaveFPRegsMode = if CallDescriptor::needs_caller_saved_fp_registers(call_descriptor) {
             SaveFPRegsMode::Save
@@ -4149,7 +4085,9 @@ impl InstructionSelector {
             Self::emit_u32(
                 this,
                 ArchOpcode::ArchSaveCallerRegisters as u32
-                    | BitFieldI32_23_9::encode_i32::<{ BitFieldI32_23_9::MAX }, { BIT_FIELD_SHIFT_23 }>(mode as i32),
+                    | <BitField<i32, 23, 9>>::encode::<{ <BitField<i32, 23, 9>>::MAX }, { BIT_FIELD_SHIFT_23 }>(
+                        mode as i32,
+                    ),
                 OperandGenerator::no_output(&raw mut g),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -4166,9 +4104,10 @@ impl InstructionSelector {
         // the code object in a register if there are multiple uses of it.
         // Improve constant pool and the heuristics in the register allocator
         // for where to emit constants.
-        let mut call_buffer_flags = FlagsFooEnum::with_mask(Self::CALL_CODE_IMMEDIATE | Self::CALL_ADDRESS_IMMEDIATE);
+        let mut call_buffer_flags =
+            Flags::<u32, u32, u32>::with_mask(Self::CALL_CODE_IMMEDIATE | Self::CALL_ADDRESS_IMMEDIATE);
         if bitand_4::<CallDescriptorFlag, u32>(flags, CallDescriptorFlag::FixedTargetRegister).to_u32() != 0 {
-            FlagsFooEnum::bitor_assign(&raw mut call_buffer_flags, Self::CALL_FIXED_TARGET_REGISTER);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut call_buffer_flags, Self::CALL_FIXED_TARGET_REGISTER);
         }
         Self::initialize_call_buffer(
             this,
@@ -4187,7 +4126,7 @@ impl InstructionSelector {
             ZoneVector::<PushParameter>::size(&raw const (*buffer).pushed_nodes),
         );
         if CallDescriptor::is_indirect_wasm_function_call(call_descriptor) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::use_immediate64(
                     &raw mut g,
@@ -4196,7 +4135,7 @@ impl InstructionSelector {
             );
         }
         if CallDescriptor::requires_entrypoint_tag_for_call(call_descriptor) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::temp_immediate(&raw mut g, CallDescriptor::shifted_tag(call_descriptor) as i32),
             );
@@ -4204,56 +4143,54 @@ impl InstructionSelector {
             // For JSFunctions we need to know the function's formal parameter count
             // used during code generation.
             let expected_parameter_count = CallDescriptor::expected_parameter_count(call_descriptor) as u32;
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::temp_immediate(&raw mut g, expected_parameter_count as i32),
             );
         }
         // Pass label of exception handler block.
-        let lazy_deopt_on_throw = *StrongAlias::<LazyDeoptOnThrowTag, bool>::value_const(
-            &raw const (*(*call_op).descriptor).lazy_deopt_on_throw,
-        );
+        let lazy_deopt_on_throw = *LazyDeoptOnThrow::value(&raw const (*(*call_op).descriptor).lazy_deopt_on_throw);
         if !exception_handler.is_null() {
             <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::HasExceptionHandler);
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::label(&raw mut g, exception_handler),
             );
         } else if lazy_deopt_on_throw {
             <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::HasExceptionHandler);
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::use_immediate(&raw mut g, LAZY_DEOPT_ON_THROW_SENTINEL),
             );
         }
         if !effect_handlers.empty() {
-            <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::HasEffectHandler);
+            <Flags<CallDescriptorFlag, u32>>::bitor_assign(&raw mut flags, CallDescriptorFlag::HAS_EFFECT_HANDLER);
             for handler in rt::each(effect_handlers.begin(), effect_handlers.end()) {
                 if !EffectHandler::is_switch(handler) {
-                    ZoneVector::<InstructionOperand>::push_back_move(
+                    InstructionOperandVector::push_back(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::label(&raw mut g, (*handler).block),
                     );
-                    ZoneVector::<InstructionOperand>::push_back_move(
+                    InstructionOperandVector::push_back(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::use_immediate(&raw mut g, (*handler).sig.base.index as i32),
                     );
                 } else {
-                    ZoneVector::<InstructionOperand>::push_back_move(
+                    InstructionOperandVector::push_back(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::use_immediate(&raw mut g, 0),
                     );
-                    ZoneVector::<InstructionOperand>::push_back_move(
+                    InstructionOperandVector::push_back(
                         &raw mut (*buffer).instruction_args,
                         &mut OperandGenerator::use_immediate(&raw mut g, 0),
                     );
                 }
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::use_immediate(&raw mut g, (*handler).tag_and_kind.raw_value() as i32),
                 );
             }
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::use_immediate(&raw mut g, effect_handlers.size() as i32),
             );
@@ -4262,7 +4199,7 @@ impl InstructionSelector {
             // cleared:
             <Flags<CallDescriptorFlag, u32>>::bitand_assign_flags(
                 &raw mut flags,
-                bitnot(CallDescriptorFlag::HasEffectHandler),
+                bitnot(CallDescriptorFlag::HAS_EFFECT_HANDLER),
             );
         }
         // Select the appropriate opcode based on the call type.
@@ -4272,13 +4209,13 @@ impl InstructionSelector {
                 let fp_param_count = CallDescriptor::fp_parameter_count(call_descriptor) as i32;
                 // We store the param counts as a separate input because they need too
                 // many bits to be encoded in the opcode.
-                ZoneVector::<InstructionOperand>::push_back_move(
+                InstructionOperandVector::push_back(
                     &raw mut (*buffer).instruction_args,
                     &mut OperandGenerator::use_immediate(
                         &raw mut g,
-                        (BitFieldI32_0_5_2::encode_i32::<{ BitFieldI32_0_5_2::MAX }, { BIT_FIELD_SHIFT_0 }>(
+                        (<BitField<i32, 0, 5>>::encode::<{ <BitField<i32, 0, 5>>::MAX }, { BIT_FIELD_SHIFT_0 }>(
                             gp_param_count,
-                        ) | BitFieldI32_5_5::encode_i32::<{ BitFieldI32_5_5::MAX }, { BIT_FIELD_SHIFT_5 }>(
+                        ) | <BitField<i32, 5, 5>>::encode::<{ <BitField<i32, 5, 5>>::MAX }, { BIT_FIELD_SHIFT_5 }>(
                             fp_param_count,
                         )) as i32,
                     ),
@@ -4308,9 +4245,9 @@ impl InstructionSelector {
             }
         };
         // Emit the call instruction.
-        let output_count = ZoneVector::<InstructionOperand>::size(&raw const (*buffer).outputs);
+        let output_count = InstructionOperandVector::size(&raw const (*buffer).outputs);
         let outputs: *mut InstructionOperand = if output_count != 0 {
-            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).outputs)
+            InstructionOperandVector::front_mut(&raw mut (*buffer).outputs)
         } else {
             std::ptr::null_mut::<InstructionOperand>()
         };
@@ -4319,8 +4256,8 @@ impl InstructionSelector {
             opcode,
             output_count,
             outputs,
-            ZoneVector::<InstructionOperand>::size(&raw const (*buffer).instruction_args),
-            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).instruction_args),
+            InstructionOperandVector::size(&raw const (*buffer).instruction_args),
+            InstructionOperandVector::front_mut(&raw mut (*buffer).instruction_args),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -4333,7 +4270,9 @@ impl InstructionSelector {
             Self::emit_u32(
                 this,
                 ArchOpcode::ArchRestoreCallerRegisters as u32
-                    | BitFieldI32_23_9::encode_i32::<{ BitFieldI32_23_9::MAX }, { BIT_FIELD_SHIFT_23 }>(mode as i32),
+                    | <BitField<i32, 23, 9>>::encode::<{ <BitField<i32, 23, 9>>::MAX }, { BIT_FIELD_SHIFT_23 }>(
+                        mode as i32,
+                    ),
                 OperandGenerator::no_output(&raw mut g),
                 0,
                 std::ptr::null_mut::<InstructionOperand>(),
@@ -4343,7 +4282,7 @@ impl InstructionSelector {
 
     pub unsafe fn visit_tail_call(this: *mut Self, node: OpIndex) {
         let mut g = OperandGenerator::new(this);
-        let call_op = (*this).base.cast::<TailCallOp>(VAnyOrNone::from_op_index(node));
+        let call_op = (*this).base.cast::<TailCallOp>(V::<AnyOrNone>::from_op_index(node));
         let caller = Linkage::get_incoming_descriptor(Self::linkage(this));
         let callee = (*(*call_op).descriptor).descriptor;
         let stack_param_delta = CallDescriptor::get_stack_parameter_delta(callee, caller);
@@ -4351,15 +4290,15 @@ impl InstructionSelector {
             buffer = CallBuffer::construct(Self::zone(this), callee, std::ptr::null_mut::<FrameStateDescriptor>())
         );
         // Compute InstructionOperands for inputs and outputs.
-        let mut flags = FlagsFooEnum::with_mask(Self::CALL_CODE_IMMEDIATE | Self::CALL_TAIL);
+        let mut flags = Flags::<u32, u32, u32>::with_mask(Self::CALL_CODE_IMMEDIATE | Self::CALL_TAIL);
         if Self::is_tail_call_address_immediate(this) {
-            FlagsFooEnum::bitor_assign(&raw mut flags, Self::CALL_ADDRESS_IMMEDIATE);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut flags, Self::CALL_ADDRESS_IMMEDIATE);
         }
         if bitand_4::<CallDescriptorFlag, u32>(CallDescriptor::flags(callee), CallDescriptorFlag::FixedTargetRegister)
             .to_u32()
             != 0
         {
-            FlagsFooEnum::bitor_assign(&raw mut flags, Self::CALL_FIXED_TARGET_REGISTER);
+            Flags::<u32, u32, u32>::bitor_assign(&raw mut flags, Self::CALL_FIXED_TARGET_REGISTER);
         }
         Self::initialize_call_buffer(
             this,
@@ -4376,7 +4315,7 @@ impl InstructionSelector {
             Self::update_max_pushed_argument_count(this, stack_param_delta as usize);
         }
         // Select the appropriate opcode based on the call type.
-        let mut temps = ZoneVector::<InstructionOperand>::new(Self::zone(this));
+        let mut temps = InstructionOperandVector::new(Self::zone(this));
         let mut opcode: u32 = match CallDescriptor::kind(callee) {
             CallDescriptorKind::CallCodeObject => ArchOpcode::ArchTailCallCodeObject as u32,
             CallDescriptorKind::CallAddress => ArchOpcode::ArchTailCallAddress as u32,
@@ -4393,13 +4332,13 @@ impl InstructionSelector {
             std::ptr::null_mut::<InstructionOperand>(),
         );
         if CallDescriptor::is_indirect_wasm_function_call(callee) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::use_immediate64(&raw mut g, CallDescriptor::signature_hash(callee) as isize),
             );
         }
         if CallDescriptor::requires_entrypoint_tag_for_call(callee) {
-            ZoneVector::<InstructionOperand>::push_back_move(
+            InstructionOperandVector::push_back(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::temp_immediate(&raw mut g, CallDescriptor::shifted_tag(callee) as i32),
             );
@@ -4409,12 +4348,12 @@ impl InstructionSelector {
         // check whether a padding slot is present and to zero that slot above the
         // parameters (and above any return address on the stack).
         let unpadded_stack_param_slots = CallDescriptor::get_offset_to_first_unused_stack_slot(callee).wrapping_sub(1);
-        ZoneVector::<InstructionOperand>::push_back_move(
+        InstructionOperandVector::push_back(
             &raw mut (*buffer).instruction_args,
             &mut OperandGenerator::temp_immediate(&raw mut g, unpadded_stack_param_slots),
         );
         let first_unused_slot_offset = RETURN_ADDRESS_STACK_SLOT_COUNT.wrapping_add(stack_param_delta);
-        ZoneVector::<InstructionOperand>::push_back_move(
+        InstructionOperandVector::push_back(
             &raw mut (*buffer).instruction_args,
             &mut OperandGenerator::temp_immediate(&raw mut g, first_unused_slot_offset),
         );
@@ -4424,13 +4363,13 @@ impl InstructionSelector {
             opcode,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            ZoneVector::<InstructionOperand>::size(&raw const (*buffer).instruction_args),
-            ZoneVector::<InstructionOperand>::front(&raw mut (*buffer).instruction_args),
-            ZoneVector::<InstructionOperand>::size(&raw const temps),
-            if ZoneVector::<InstructionOperand>::empty(&raw const temps) {
+            InstructionOperandVector::size(&raw const (*buffer).instruction_args),
+            InstructionOperandVector::front_mut(&raw mut (*buffer).instruction_args),
+            InstructionOperandVector::size(&raw const temps),
+            if InstructionOperandVector::empty(&raw const temps) {
                 std::ptr::null_mut::<InstructionOperand>()
             } else {
-                ZoneVector::<InstructionOperand>::front(&raw mut temps)
+                InstructionOperandVector::front_mut(&raw mut temps)
             },
         );
     }
@@ -4449,7 +4388,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_return(this: *mut Self, node: OpIndex) {
-        let ret_ = Operation::cast::<ReturnOp>(Graph::get_mut(Self::schedule(this), node)) as *const ReturnOp;
+        let ret_ = Operation::cast_mut::<ReturnOp>(Graph::get_mut(Self::schedule(this), node)) as *const ReturnOp;
         let mut g = OperandGenerator::new(this);
         let return_count = CallDescriptor::return_count(Linkage::get_incoming_descriptor(Self::linkage(this)));
         let input_count: i32 =
@@ -4482,7 +4421,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_branch(this: *mut Self, branch_node: OpIndex, tbranch: *mut Block, fbranch: *mut Block) {
-        let branch = (*this).base.cast::<BranchOp>(VAnyOrNone::from_op_index(branch_node));
+        let branch = (*this).base.cast::<BranchOp>(V::<AnyOrNone>::from_op_index(branch_node));
         Self::try_prepare_schedule_first_projection(this, BranchOp::condition(branch).base);
         let mut cont = FlagsContinuation::for_hinted_branch(FlagsCondition::NotEqual, tbranch, fbranch, (*branch).hint);
         Self::visit_word_compare_zero(this, branch_node, BranchOp::condition(branch).base, &raw mut cont);
@@ -4513,7 +4452,7 @@ impl InstructionSelector {
     pub unsafe fn try_prepare_schedule_first_projection(this: *mut Self, maybe_projection: OpIndex) {
         // The DeoptimizeIf/Branch condition is not a projection.
         let projection = (*this).base.try_cast::<ProjectionOp, { OperationT::<ProjectionOp>::OPCODE as u8 }>(
-            VAnyOrNone::from_op_index(maybe_projection),
+            V::<AnyOrNone>::from_op_index(maybe_projection),
         );
         if projection.is_null() {
             return;
@@ -4531,11 +4470,11 @@ impl InstructionSelector {
         }
         let binop =
             (*this).base.try_cast::<OverflowCheckedBinopOp, { OperationT::<OverflowCheckedBinopOp>::OPCODE as u8 }>(
-                VAnyOrNone::from_op_index(node),
+                V::<AnyOrNone>::from_op_index(node),
             );
         let unop =
             (*this).base.try_cast::<OverflowCheckedUnaryOp, { OperationT::<OverflowCheckedUnaryOp>::OPCODE as u8 }>(
-                VAnyOrNone::from_op_index(node),
+                V::<AnyOrNone>::from_op_index(node),
             );
         if binop.is_null() && unop.is_null() {
             return;
@@ -4562,7 +4501,7 @@ impl InstructionSelector {
         for use_ in rt::values(range.begin(), range.end()) {
             if !Self::is_defined(this, use_)
                 && Self::in_current_block(this, use_)
-                && !(*this).base.is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(VAnyOrNone::from_op_index(use_))
+                && !(*this).base.is::<{ OperationT::<PhiOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(use_))
             {
                 return;
             }
@@ -4579,7 +4518,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_deoptimize_if(this: *mut Self, node: OpIndex) {
-        let deopt = (*this).base.cast::<DeoptimizeIfOp>(VAnyOrNone::from_op_index(node));
+        let deopt = (*this).base.cast::<DeoptimizeIfOp>(V::<AnyOrNone>::from_op_index(node));
         Self::try_prepare_schedule_first_projection(this, DeoptimizeIfOp::condition(deopt).base);
         let mut cont = FlagsContinuation::for_deoptimize(
             if (*deopt).negated { FlagsCondition::Equal } else { FlagsCondition::NotEqual },
@@ -4592,7 +4531,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_select(this: *mut Self, node: OpIndex) {
-        let select = (*this).base.cast::<SelectOp>(VAnyOrNone::from_op_index(node));
+        let select = (*this).base.cast::<SelectOp>(V::<AnyOrNone>::from_op_index(node));
         let mut cont = FlagsContinuation::for_select(
             FlagsCondition::NotEqual,
             node,
@@ -4603,7 +4542,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_wasm_trap(this: *mut Self, node: OpIndex) {
-        let trap = (*this).base.cast::<WasmTrapOp>(VAnyOrNone::from_op_index(node));
+        let trap = (*this).base.cast::<WasmTrapOp>(V::<AnyOrNone>::from_op_index(node));
         let mut g = OperandGenerator::new(this);
         let mut input = OperandGenerator::temp_immediate(&raw mut g, (*trap).trap_id);
         Self::emit_u32_usize(
@@ -4619,7 +4558,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_trap_if(this: *mut Self, node: OpIndex) {
-        let trap_if = (*this).base.cast::<TrapIfOp>(VAnyOrNone::from_op_index(node));
+        let trap_if = (*this).base.cast::<TrapIfOp>(V::<AnyOrNone>::from_op_index(node));
         // FrameStates are only used for wasm traps inlined in JS. In that case the
         // trap node will be lowered (replaced) before instruction selection.
         // Therefore any trap_if node has only one input.
@@ -4634,7 +4573,7 @@ impl InstructionSelector {
         Self::emit_identity_with_input(
             this,
             node,
-            Operation::input((*this).base.get(VAnyOrNone::from_op_index(node)), 0),
+            Operation::input((*this).base.get(V::<AnyOrNone>::from_op_index(node)), 0),
         );
     }
 
@@ -4651,7 +4590,7 @@ impl InstructionSelector {
         feedback: *const FeedbackSource,
         frame_state: OpIndex,
     ) {
-        let mut args = ZoneVector::<InstructionOperand>::new(Self::instruction_zone(this));
+        let mut args = InstructionOperandVector::new(Self::instruction_zone(this));
         Self::append_deoptimize_arguments(
             this,
             &raw mut args,
@@ -4666,8 +4605,8 @@ impl InstructionSelector {
             ArchOpcode::ArchDeoptimize as u32,
             0,
             std::ptr::null_mut::<InstructionOperand>(),
-            ZoneVector::<InstructionOperand>::size(&raw const args),
-            ZoneVector::<InstructionOperand>::front(&raw mut args),
+            InstructionOperandVector::size(&raw const args),
+            InstructionOperandVector::front_mut(&raw mut args),
             0,
             std::ptr::null_mut::<InstructionOperand>(),
         );
@@ -4696,17 +4635,17 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_static_assert(this: *mut Self, node: OpIndex) {
-        let op = (*this).base.cast::<StaticAssertOp>(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.cast::<StaticAssertOp>(V::<AnyOrNone>::from_op_index(node));
         let asserted = StaticAssertOp::condition(op).base;
         rt::object!(scope = UnparkedScopeIfNeeded::construct((*this).broker, true));
         rt::object!(os = StdoutStream::construct());
-        print_operation(os as *mut basic_ostream, (*this).base.get(VAnyOrNone::from_op_index(asserted)));
+        print_operation(os as *mut ostream, (*this).base.get(V::<AnyOrNone>::from_op_index(asserted)));
         fatal!(c"Expected Turbofan static assert to hold, but got non-true input:\n  %s".as_ptr(), (*op).source)
     }
 
     pub unsafe fn visit_comment(this: *mut Self, node: OpIndex) {
         let comment =
-            Operation::cast::<CommentOp>(Graph::get_mut(Self::turboshaft_graph(this), node)) as *const CommentOp;
+            Operation::cast_mut::<CommentOp>(Graph::get_mut(Self::turboshaft_graph(this), node)) as *const CommentOp;
         let mut operand = InstructionSequence::add_immediate(
             Self::sequence(this),
             &Constant::new((*comment).message as usize as isize),
@@ -4738,7 +4677,7 @@ impl InstructionSelector {
     }
 
     pub unsafe fn visit_retain(this: *mut Self, node: OpIndex) {
-        let retain = (*this).base.cast::<RetainOp>(VAnyOrNone::from_op_index(node));
+        let retain = (*this).base.cast::<RetainOp>(V::<AnyOrNone>::from_op_index(node));
         let mut g = OperandGenerator::new(this);
         Self::emit_u32_instruction_operand(
             this,
@@ -4753,12 +4692,12 @@ impl InstructionSelector {
     /// Visit the node for the control flow at the end of the block, generating
     /// code if necessary.
     pub unsafe fn visit_control(this: *mut Self, block: *const Block) {
-        let op = Block::last_operation_ref(block, Self::schedule(this)) as *const Operation;
+        let op = Block::last_operation_mut(block, Self::schedule(this)) as *const Operation;
         let node = Graph::index(Self::schedule(this), op);
-        let instruction_end = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions) as i32;
+        let instruction_end = Instructions::size(&raw const (*this).instructions) as i32;
         match (*op).opcode {
             Opcode::Goto => {
-                Self::visit_goto(this, (*Operation::cast_const::<GotoOp>(op)).destination);
+                Self::visit_goto(this, (*Operation::cast::<GotoOp>(op)).destination);
             }
             Opcode::Return => {
                 Self::visit_return(this, node);
@@ -4767,7 +4706,7 @@ impl InstructionSelector {
                 Self::visit_tail_call(this, node);
             }
             Opcode::Deoptimize => {
-                let deoptimize = Operation::cast_const::<DeoptimizeOp>(op);
+                let deoptimize = Operation::cast::<DeoptimizeOp>(op);
                 Self::visit_deoptimize(
                     this,
                     DeoptimizeParameters::reason((*deoptimize).parameters),
@@ -4777,7 +4716,7 @@ impl InstructionSelector {
                 );
             }
             Opcode::Branch => {
-                let branch = Operation::cast_const::<BranchOp>(op);
+                let branch = Operation::cast::<BranchOp>(op);
                 let tbranch = (*branch).if_true;
                 let fbranch = (*branch).if_false;
                 if tbranch == fbranch {
@@ -4788,14 +4727,14 @@ impl InstructionSelector {
                 }
             }
             Opcode::Switch => {
-                let swtch = Operation::cast_const::<SwitchOp>(op);
+                let swtch = Operation::cast::<SwitchOp>(op);
                 let mut min_value: i32 = i32::MAX;
                 let mut max_value: i32 = i32::MIN;
                 let mut cases = ZoneVector::<CaseInfo>::with_size_usize_zone_2((*swtch).cases.size(), Self::zone(this));
                 let mut i: usize = 0;
                 while i < (*swtch).cases.size() {
                     let c = (*swtch).cases.index(i) as *const SwitchOpCase;
-                    *ZoneVector::<CaseInfo>::index(&raw mut cases, i) =
+                    *ZoneVector::<CaseInfo>::index_mut(&raw mut cases, i) =
                         CaseInfo { value: (*c).value, order: 0, branch: (*c).destination };
                     if min_value > (*c).value {
                         min_value = (*c).value;
@@ -4810,7 +4749,7 @@ impl InstructionSelector {
                 return;
             }
             Opcode::CheckException => {
-                let check = Operation::cast_const::<CheckExceptionOp>(op);
+                let check = Operation::cast::<CheckExceptionOp>(op);
                 Self::visit_call(
                     this,
                     CheckExceptionOp::throwing_operation(check).base,
@@ -4833,18 +4772,15 @@ impl InstructionSelector {
                 return;
             }
             _ => {
-                rt::object!(basic_string<i8>, op_string = Operation::to_string(op));
-                print_f(
-                    c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str(op_string)),
-                );
-                fatal!(c"Unexpected operation #%d:%s".as_ptr(), node.id(), <basic_string<i8>>::c_str(op_string));
+                rt::object!(string, op_string = Operation::to_string(op));
+                print_f(c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(), rt::va!(string::c_str(op_string)));
+                v8_fatal(c"Unexpected operation #%d:%s".as_ptr(), rt::va!(node.id(), string::c_str(op_string)));
             }
         }
         if !matches!((*this).trace_turbo, EnableTraceTurboJson::DisableTraceTurboJson) {
-            let instruction_start = ZoneVector::<*mut Instruction>::size(&raw const (*this).instructions) as i32;
+            let instruction_start = Instructions::size(&raw const (*this).instructions) as i32;
             pair::<i32, i32>::assign_move(
-                ZoneVectorI32PairI32::index(&raw mut (*this).instr_origins, node.id() as usize),
+                ZoneVector::<pair<i32, i32>>::index_mut(&raw mut (*this).instr_origins, node.id() as usize),
                 &mut pair::<i32, i32>::with_u1(instruction_start, instruction_end),
             );
         }
@@ -4853,7 +4789,7 @@ impl InstructionSelector {
     /// Visit the node and generate code, if any.
     pub unsafe fn visit_node(this: *mut Self, node: OpIndex) {
         TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
-        let op = (*this).base.get(VAnyOrNone::from_op_index(node));
+        let op = (*this).base.get(V::<AnyOrNone>::from_op_index(node));
         match (*op).opcode {
             Opcode::Branch
             | Opcode::Goto
@@ -4870,11 +4806,11 @@ impl InstructionSelector {
                 // Parameters should always be scheduled to the first block.
                 let type_ = Linkage::get_parameter_type(
                     Self::linkage(this),
-                    (*Operation::cast_const::<ParameterOp>(op)).parameter_index,
+                    (*Operation::cast::<ParameterOp>(op)).parameter_index,
                 );
                 let mut rep = type_.representation();
                 if representations::eq(
-                    (*Operation::cast_const::<ParameterOp>(op)).rep.base,
+                    (*Operation::cast::<ParameterOp>(op)).rep.base,
                     RegisterRepresentation::compressed().base,
                 ) {
                     rep = MachineRepresentation::Compressed;
@@ -4883,7 +4819,7 @@ impl InstructionSelector {
                 Self::visit_parameter(this, node);
             }
             Opcode::Change => {
-                let change = Operation::cast_const::<ChangeOp>(op);
+                let change = Operation::cast::<ChangeOp>(op);
                 Self::mark_as_representation_machine_representation_op_index(
                     this,
                     (*change).to.base.machine_representation(),
@@ -4965,7 +4901,7 @@ impl InstructionSelector {
                         }
                     }
                     ChangeOpKind::UnsignedToFloat => {
-                        match multi_2::<
+                        match multi::<
                             RegisterRepresentation,
                             RegisterRepresentation,
                             MultiSwitch<RegisterRepresentation>,
@@ -5007,7 +4943,7 @@ impl InstructionSelector {
                         Self::visit_truncate_int64_to_int32(this, node);
                     }
                     ChangeOpKind::Bitcast => {
-                        match multi_2::<
+                        match multi::<
                             RegisterRepresentation,
                             RegisterRepresentation,
                             MultiSwitch<RegisterRepresentation>,
@@ -5035,14 +4971,14 @@ impl InstructionSelector {
                 }
             }
             Opcode::TryChange => {
-                let try_change = Operation::cast_const::<TryChangeOp>(op);
+                let try_change = Operation::cast::<TryChangeOp>(op);
                 Self::mark_as_representation_machine_representation_op_index(
                     this,
                     (*try_change).to.base.base.machine_representation(),
                     node,
                 );
                 let is_signed = matches!((*try_change).kind, TryChangeOpKind::SignedFloatTruncateOverflowUndefined);
-                match multi::<
+                match multi_2::<
                     FloatRepresentation,
                     WordRepresentation,
                     bool,
@@ -5075,7 +5011,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Constant => {
-                let constant = Operation::cast_const::<ConstantOp>(op);
+                let constant = Operation::cast::<ConstantOp>(op);
                 match (*constant).kind {
                     ConstantOpKind::Word32
                     | ConstantOpKind::Word64
@@ -5108,7 +5044,7 @@ impl InstructionSelector {
                 Self::visit_constant(this, node);
             }
             Opcode::WordUnary => {
-                let unop = Operation::cast_const::<WordUnaryOp>(op);
+                let unop = Operation::cast::<WordUnaryOp>(op);
                 if representations::eq((*unop).rep.base.base, WordRepresentation::word32().base.base) {
                     Self::mark_as_word32(this, node);
                     match (*unop).kind {
@@ -5156,7 +5092,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::WordBinop => {
-                let binop = Operation::cast_const::<WordBinopOp>(op);
+                let binop = Operation::cast::<WordBinopOp>(op);
                 if representations::eq((*binop).rep.base.base, WordRepresentation::word32().base.base) {
                     Self::mark_as_word32(this, node);
                     match (*binop).kind {
@@ -5240,7 +5176,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::FloatUnary => {
-                let unop = Operation::cast_const::<FloatUnaryOp>(op);
+                let unop = Operation::cast::<FloatUnaryOp>(op);
                 if representations::eq((*unop).rep.base.base, RegisterRepresentation::float32().base) {
                     Self::mark_as_float32(this, node);
                     match (*unop).kind {
@@ -5377,7 +5313,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::FloatBinop => {
-                let binop = Operation::cast_const::<FloatBinopOp>(op);
+                let binop = Operation::cast::<FloatBinopOp>(op);
                 if representations::eq((*binop).rep.base.base, RegisterRepresentation::float32().base) {
                     Self::mark_as_float32(this, node);
                     match (*binop).kind {
@@ -5437,7 +5373,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Word64AddSub128Binop => {
-                let wideop = Operation::cast_const::<Word64AddSub128BinopOp>(op);
+                let wideop = Operation::cast::<Word64AddSub128BinopOp>(op);
                 Self::mark_pair_projections_as_word64(this, node);
                 match (*wideop).kind {
                     Word64AddSub128BinopOpKind::Add => {
@@ -5453,7 +5389,7 @@ impl InstructionSelector {
                 Self::visit_uint64_add3_with_carry(this, node);
             }
             Opcode::Word64MulWide => {
-                let wideop = Operation::cast_const::<Word64MulWideOp>(op);
+                let wideop = Operation::cast::<Word64MulWideOp>(op);
                 Self::mark_pair_projections_as_word64(this, node);
                 match (*wideop).kind {
                     Word64MulWideOpKind::Signed => {
@@ -5465,7 +5401,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::OverflowCheckedBinop => {
-                let binop = Operation::cast_const::<OverflowCheckedBinopOp>(op);
+                let binop = Operation::cast::<OverflowCheckedBinopOp>(op);
                 if representations::eq((*binop).rep.base.base, WordRepresentation::word32().base.base) {
                     Self::mark_as_word32(this, node);
                     match (*binop).kind {
@@ -5495,7 +5431,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::OverflowCheckedUnary => {
-                let unop = Operation::cast_const::<OverflowCheckedUnaryOp>(op);
+                let unop = Operation::cast::<OverflowCheckedUnaryOp>(op);
                 if representations::eq((*unop).rep.base.base, WordRepresentation::word32().base.base) {
                     Self::mark_as_word32(this, node);
                     match (*unop).kind {
@@ -5513,7 +5449,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Shift => {
-                let shift = Operation::cast_const::<ShiftOp>(op);
+                let shift = Operation::cast::<ShiftOp>(op);
                 if representations::eq((*shift).rep.base.base, RegisterRepresentation::word32().base) {
                     Self::mark_as_word32(this, node);
                     match (*shift).kind {
@@ -5565,7 +5501,7 @@ impl InstructionSelector {
                 } else {
                     Self::visit_call(
                         this,
-                        DidntThrowOp::throwing_operation(Operation::cast_const::<DidntThrowOp>(op)),
+                        DidntThrowOp::throwing_operation(Operation::cast::<DidntThrowOp>(op)),
                         std::ptr::null_mut::<Block>(),
                         Vector::<EffectHandler>::new(),
                     );
@@ -5573,7 +5509,7 @@ impl InstructionSelector {
                 Self::emit_identity(this, node);
             }
             Opcode::FrameConstant => {
-                let constant = Operation::cast_const::<FrameConstantOp>(op);
+                let constant = Operation::cast::<FrameConstantOp>(op);
                 let mut g = OperandGenerator::new(this);
                 match (*constant).kind {
                     FrameConstantOpKind::StackCheckOffset => {
@@ -5609,8 +5545,8 @@ impl InstructionSelector {
                 Self::visit_stack_pointer_greater_than(this, node);
             }
             Opcode::Comparison => {
-                let comparison = Operation::cast_const::<ComparisonOp>(op);
-                match multi_2::<
+                let comparison = Operation::cast::<ComparisonOp>(op);
+                match multi::<
                     ComparisonOpKind,
                     RegisterRepresentation,
                     MultiSwitch<RegisterRepresentation>,
@@ -5675,7 +5611,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Load => {
-                let load = Operation::cast_const::<LoadOp>(op);
+                let load = Operation::cast::<LoadOp>(op);
                 let loaded_type = LoadOp::machine_type(load);
                 Self::mark_as_representation_machine_representation_op_index(this, loaded_type.representation(), node);
                 if (*load).kind.maybe_unaligned_bit() {
@@ -5719,7 +5655,7 @@ impl InstructionSelector {
                 Self::visit_load_trusted_pointer(this, node);
             }
             Opcode::Store => {
-                let store = Operation::cast_const::<StoreOp>(op);
+                let store = Operation::cast::<StoreOp>(op);
                 let mut rep = (*store).stored_rep.to_machine_type().representation();
                 if (*store).kind.maybe_unaligned_bit() {
                     if matches!(rep, MachineRepresentation::Word8)
@@ -5746,8 +5682,8 @@ impl InstructionSelector {
                 }
             }
             Opcode::TaggedBitcast => {
-                let cast = Operation::cast_const::<TaggedBitcastOp>(op);
-                match multi_2::<
+                let cast = Operation::cast::<TaggedBitcastOp>(op);
+                match multi::<
                     RegisterRepresentation,
                     RegisterRepresentation,
                     MultiSwitch<RegisterRepresentation>,
@@ -5790,7 +5726,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Phi => {
-                Self::mark_as_representation(this, (*Operation::cast_const::<PhiOp>(op)).rep, node);
+                Self::mark_as_representation(this, (*Operation::cast::<PhiOp>(op)).rep, node);
                 Self::visit_phi(this, node);
             }
             Opcode::Projection => {
@@ -5837,14 +5773,14 @@ impl InstructionSelector {
                 Self::visit_abort_csa_dcheck(this, node);
             }
             Opcode::Select => {
-                let select = Operation::cast_const::<SelectOp>(op);
+                let select = Operation::cast::<SelectOp>(op);
                 // If there is a Select, then it should only be one that is supported by
                 // the machine, and it should be meant to be implementation with cmove.
                 Self::mark_as_representation(this, (*select).rep, node);
                 Self::visit_select(this, node);
             }
             Opcode::Word32PairBinop => {
-                let binop = Operation::cast_const::<Word32PairBinopOp>(op);
+                let binop = Operation::cast::<Word32PairBinopOp>(op);
                 Self::mark_pair_projections_as_word32(this, node);
                 match (*binop).kind {
                     Word32PairBinopOpKind::Add => {
@@ -5868,7 +5804,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::AtomicWord32Pair => {
-                let atomic_op = Operation::cast_const::<AtomicWord32PairOp>(op);
+                let atomic_op = Operation::cast::<AtomicWord32PairOp>(op);
                 if !matches!((*atomic_op).kind, AtomicWord32PairOpKind::Store) {
                     Self::mark_pair_projections_as_word32(this, node);
                 }
@@ -5907,7 +5843,7 @@ impl InstructionSelector {
                 Self::visit_bitcast_word32_pair_to_float64(this, node);
             }
             Opcode::AtomicRMW => {
-                let atomic_op = Operation::cast_const::<AtomicRMWOp>(op);
+                let atomic_op = Operation::cast::<AtomicRMWOp>(op);
                 Self::mark_as_representation(this, (*atomic_op).memory_rep.to_register_representation(), node);
                 if representations::eq((*atomic_op).in_out_rep.base, RegisterRepresentation::word32().base) {
                     match (*atomic_op).bin_op {
@@ -5988,7 +5924,7 @@ impl InstructionSelector {
                 Self::visit_comment(this, node);
             }
             Opcode::Simd128Constant => {
-                let constant = Operation::cast_const::<Simd128ConstantOp>(op);
+                let constant = Operation::cast::<Simd128ConstantOp>(op);
                 Self::mark_as_simd128(this, node);
                 if Simd128ConstantOp::is_zero(constant) {
                     Self::visit_s128_zero(this, node);
@@ -5997,7 +5933,7 @@ impl InstructionSelector {
                 Self::visit_s128_const(this, node);
             }
             Opcode::Simd128Unary => {
-                let unary = Operation::cast_const::<Simd128UnaryOp>(op);
+                let unary = Operation::cast::<Simd128UnaryOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*unary).kind {
                     Simd128UnaryOpKind::S128Not => {
@@ -6210,7 +6146,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Reduce => {
-                let reduce = Operation::cast_const::<Simd128ReduceOp>(op);
+                let reduce = Operation::cast::<Simd128ReduceOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*reduce).kind {
                     Simd128ReduceOpKind::I8x16AddReduce => {
@@ -6234,7 +6170,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Binop => {
-                let binop = Operation::cast_const::<Simd128BinopOp>(op);
+                let binop = Operation::cast::<Simd128BinopOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*binop).kind {
                     Simd128BinopOpKind::I8x16Eq => {
@@ -6609,7 +6545,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Shift => {
-                let shift = Operation::cast_const::<Simd128ShiftOp>(op);
+                let shift = Operation::cast::<Simd128ShiftOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*shift).kind {
                     Simd128ShiftOpKind::I8x16Shl => {
@@ -6651,7 +6587,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Test => {
-                let test = Operation::cast_const::<Simd128TestOp>(op);
+                let test = Operation::cast::<Simd128TestOp>(op);
                 Self::mark_as_word32(this, node);
                 match (*test).kind {
                     Simd128TestOpKind::V128AnyTrue => {
@@ -6684,7 +6620,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Splat => {
-                let splat = Operation::cast_const::<Simd128SplatOp>(op);
+                let splat = Operation::cast::<Simd128SplatOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*splat).kind {
                     Simd128SplatOpKind::I8x16 => {
@@ -6712,7 +6648,7 @@ impl InstructionSelector {
             }
             Opcode::Simd128Shuffle => {
                 Self::mark_as_simd128(this, node);
-                let shuffle = Operation::cast_const::<Simd128ShuffleOp>(op);
+                let shuffle = Operation::cast::<Simd128ShuffleOp>(op);
                 match (*shuffle).kind {
                     Simd128ShuffleOpKind::I8x1 => {
                         Self::visit_i8x1_shuffle(this, node);
@@ -6732,7 +6668,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128ReplaceLane => {
-                let replace = Operation::cast_const::<Simd128ReplaceLaneOp>(op);
+                let replace = Operation::cast::<Simd128ReplaceLaneOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*replace).kind {
                     Simd128ReplaceLaneOpKind::I8x16 => {
@@ -6759,7 +6695,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128MoveLane => {
-                let move_ = Operation::cast_const::<Simd128MoveLaneOp>(op);
+                let move_ = Operation::cast::<Simd128MoveLaneOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*move_).kind {
                     Simd128ReplaceLaneOpKind::I8x16 => {
@@ -6786,7 +6722,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128ExtractLane => {
-                let extract = Operation::cast_const::<Simd128ExtractLaneOp>(op);
+                let extract = Operation::cast::<Simd128ExtractLaneOp>(op);
                 match (*extract).kind {
                     Simd128ExtractLaneOpKind::I8x16S => {
                         Self::mark_as_word32(this, node);
@@ -6831,7 +6767,7 @@ impl InstructionSelector {
                 Self::visit_load_transform(this, node);
             }
             Opcode::Simd128LaneMemory => {
-                let memory = Operation::cast_const::<Simd128LaneMemoryOp>(op);
+                let memory = Operation::cast::<Simd128LaneMemoryOp>(op);
                 Self::mark_as_simd128(this, node);
                 if matches!((*memory).mode, Simd128LaneMemoryOpMode::Load) {
                     Self::visit_load_lane(this, node);
@@ -6840,7 +6776,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd128Ternary => {
-                let ternary = Operation::cast_const::<Simd128TernaryOp>(op);
+                let ternary = Operation::cast::<Simd128TernaryOp>(op);
                 Self::mark_as_simd128(this, node);
                 match (*ternary).kind {
                     Simd128TernaryOpKind::S128Select => {
@@ -6890,7 +6826,7 @@ impl InstructionSelector {
             }
             // SIMD256
             Opcode::Simd256Constant => {
-                let constant = Operation::cast_const::<Simd256ConstantOp>(op);
+                let constant = Operation::cast::<Simd256ConstantOp>(op);
                 Self::mark_as_simd256(this, node);
                 if Simd256ConstantOp::is_zero(constant) {
                     Self::visit_s256_zero(this, node);
@@ -6907,7 +6843,7 @@ impl InstructionSelector {
                 Self::visit_simd256_load_transform(this, node);
             }
             Opcode::Simd256Unary => {
-                let unary = Operation::cast_const::<Simd256UnaryOp>(op);
+                let unary = Operation::cast::<Simd256UnaryOp>(op);
                 Self::mark_as_simd256(this, node);
                 match (*unary).kind {
                     Simd256UnaryOpKind::S256Not => {
@@ -7012,7 +6948,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd256Binop => {
-                let binop = Operation::cast_const::<Simd256BinopOp>(op);
+                let binop = Operation::cast::<Simd256BinopOp>(op);
                 Self::mark_as_simd256(this, node);
                 match (*binop).kind {
                     Simd256BinopOpKind::I8x32Eq => {
@@ -7315,7 +7251,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd256Shift => {
-                let shift = Operation::cast_const::<Simd256ShiftOp>(op);
+                let shift = Operation::cast::<Simd256ShiftOp>(op);
                 Self::mark_as_simd256(this, node);
                 match (*shift).kind {
                     Simd256ShiftOpKind::I16x16Shl => {
@@ -7345,7 +7281,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd256Ternary => {
-                let ternary = Operation::cast_const::<Simd256TernaryOp>(op);
+                let ternary = Operation::cast::<Simd256TernaryOp>(op);
                 Self::mark_as_simd256(this, node);
                 match (*ternary).kind {
                     Simd256TernaryOpKind::S256Select => {
@@ -7381,7 +7317,7 @@ impl InstructionSelector {
                 }
             }
             Opcode::Simd256Splat => {
-                let splat = Operation::cast_const::<Simd256SplatOp>(op);
+                let splat = Operation::cast::<Simd256SplatOp>(op);
                 Self::mark_as_simd256(this, node);
                 match (*splat).kind {
                     Simd256SplatOpKind::I8x32 => {
@@ -7558,7 +7494,7 @@ impl InstructionSelector {
         // large functions.
         let max_recursion_depth: i32 = 100;
         let phi =
-            (*this).base.try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(VAnyOrNone::from_op_index(node));
+            (*this).base.try_cast::<PhiOp, { OperationT::<PhiOp>::OPCODE as u8 }>(V::<AnyOrNone>::from_op_index(node));
         if !phi.is_null() {
             if recursion_depth == 0 {
                 if ZoneVector::<Upper32BitsState>::empty(&raw const (*this).phi_states) {
@@ -7574,7 +7510,7 @@ impl InstructionSelector {
                     );
                 }
             }
-            let current = *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, node.id() as usize);
+            let current = *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, node.id() as usize);
             if !matches!(current, Upper32BitsState::NotYetChecked) {
                 return matches!(current, Upper32BitsState::Zero);
             }
@@ -7586,10 +7522,10 @@ impl InstructionSelector {
             // Optimistically mark the current node as zero-extended so that we skip it
             // if we recursively visit it again due to a cycle. If this optimistic guess
             // is wrong, it will be corrected in mark_node_as_not_zero_extended.
-            *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, node.id() as usize) =
+            *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, node.id() as usize) =
                 Upper32BitsState::Zero;
             for i in 0..(*phi).base.base.input_count as i32 {
-                let input = OperationT::<PhiOp>::input_const_usize_2(phi as *const OperationT<PhiOp>, i as usize).base;
+                let input = OperationT::<PhiOp>::input_usize_4(phi as *const OperationT<PhiOp>, i as usize).base;
                 if !Self::zero_extends_word32_to_word64(this, input, recursion_depth + 1) {
                     Self::mark_node_as_not_zero_extended(this, node);
                     return false;
@@ -7602,29 +7538,29 @@ impl InstructionSelector {
 
     pub unsafe fn mark_node_as_not_zero_extended(this: *mut Self, mut node: OpIndex) {
         if matches!(
-            *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, node.id() as usize),
+            *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, node.id() as usize),
             Upper32BitsState::MayBeNonZero
         ) {
             return;
         }
-        *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, node.id() as usize) =
+        *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, node.id() as usize) =
             Upper32BitsState::MayBeNonZero;
         let mut worklist = ZoneVector::<OpIndex>::new((*this).zone);
-        ZoneVector::<OpIndex>::push_back(&raw mut worklist, &raw const node);
+        ZoneVector::<OpIndex>::push_back_copy(&raw mut worklist, &raw const node);
         while !ZoneVector::<OpIndex>::empty(&raw const worklist) {
-            node = *ZoneVector::<OpIndex>::back(&raw mut worklist);
+            node = *ZoneVector::<OpIndex>::back_mut(&raw mut worklist);
             ZoneVector::<OpIndex>::pop_back(&raw mut worklist);
             // We may have previously marked some uses of this node as zero-extended,
             // but that optimistic guess was proven incorrect.
             let range = Self::turboshaft_uses(this, node);
             for use_ in rt::values(range.begin(), range.end()) {
                 if matches!(
-                    *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, use_.id() as usize),
+                    *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, use_.id() as usize),
                     Upper32BitsState::Zero
                 ) {
-                    *ZoneVector::<Upper32BitsState>::index(&raw mut (*this).phi_states, use_.id() as usize) =
+                    *ZoneVector::<Upper32BitsState>::index_mut(&raw mut (*this).phi_states, use_.id() as usize) =
                         Upper32BitsState::MayBeNonZero;
-                    ZoneVector::<OpIndex>::push_back(&raw mut worklist, &raw const use_);
+                    ZoneVector::<OpIndex>::push_back_copy(&raw mut worklist, &raw const use_);
                 }
             }
         }
@@ -7646,7 +7582,7 @@ pub unsafe fn get_frame_state_descriptor_internal(
         outer_state = get_frame_state_descriptor_internal(
             zone,
             graph,
-            Operation::cast::<FrameStateOp>(Graph::get_mut(graph, FrameStateOp::parent_frame_state(state).base)),
+            Operation::cast_mut::<FrameStateOp>(Graph::get_mut(graph, FrameStateOp::parent_frame_state(state).base)),
         );
     }
     if matches!(FrameStateInfo::type_(state_info), FrameStateType::JSToWasmBuiltinContinuation) {
@@ -7685,8 +7621,8 @@ pub unsafe fn get_frame_state_descriptor_internal(
 
 impl InstructionSelector {
     pub unsafe fn get_frame_state_descriptor(this: *mut Self, node: OpIndex) -> *mut FrameStateDescriptor {
-        let state =
-            Operation::cast::<FrameStateOp>(Graph::get_mut(Self::turboshaft_graph(this), node)) as *const FrameStateOp;
+        let state = Operation::cast_mut::<FrameStateOp>(Graph::get_mut(Self::turboshaft_graph(this), node))
+            as *const FrameStateOp;
         let desc =
             get_frame_state_descriptor_internal(Self::instruction_zone(this), Self::turboshaft_graph(this), state);
         // Include the maximum stack size needed by each parent frame in the deopt
@@ -7723,7 +7659,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: SourcePositionMode,
-        features: EnumSet<CpuFeature, u32>,
+        features: CpuFeatureSet,
         enable_scheduling: EnableScheduling,
         enable_roots_relative_addressing: EnableRootsRelativeAddressing,
         trace_turbo: EnableTraceTurboJson,
@@ -7764,7 +7700,7 @@ pub unsafe fn get_flags_condition(
     supports_float_cmp: bool,
 ) -> optional<FlagsCondition> {
     let comparison = Operation::try_cast::<ComparisonOp, { OperationT::<ComparisonOp>::OPCODE as u8 }>(
-        (*selector).base.get(VAnyOrNone::from_op_index(node)),
+        (*selector).base.get(V::<AnyOrNone>::from_op_index(node)),
     );
     if !comparison.is_null() {
         if representations::eq((*comparison).rep.base, RegisterRepresentation::word32().base)
@@ -7839,11 +7775,17 @@ pub unsafe fn find_compare_chain(
     supports_float_cmp: bool,
     supports_test_pattern: bool,
 ) -> optional<*mut CompareChainNode> {
-    let op = (*selector).base.get(VAnyOrNone::from_op_index(node));
-    if Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT17179869248::VALUE }>(op)
-        || Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT21474836544::VALUE }>(op)
+    let op = (*selector).base.get(V::<AnyOrNone>::from_op_index(node));
+    if Operation::is_op_mask_t::<
+        { OP_MASK_T_MASK_281470681743615 },
+        { OpMaskT::<WordBinopOp, 0xffff000000ff, 17179869248>::VALUE },
+    >(op)
+        || Operation::is_op_mask_t::<
+            { OP_MASK_T_MASK_281470681743615 },
+            { OpMaskT::<WordBinopOp, 0xffff000000ff, 21474836544>::VALUE },
+        >(op)
     {
-        let binop = Operation::cast_const::<WordBinopOp>(op);
+        let binop = Operation::cast::<WordBinopOp>(op);
         let mut maybe_lhs = find_compare_chain(
             node,
             WordBinopOp::left(binop).base,
@@ -7867,22 +7809,22 @@ pub unsafe fn find_compare_chain(
             let rhs = *optional::<*mut CompareChainNode>::value_mut(&raw mut maybe_rhs);
             // Ensure we don't try to combine a logic operation with two logic inputs.
             if CompareChainNode::is_flag_setting(lhs) || CompareChainNode::is_flag_setting(rhs) {
-                ZoneVector::<*mut CompareChainNode>::push_back_move(
+                ZoneVector::<*mut CompareChainNode>::push_back(
                     nodes,
                     &mut Zone::make_compare_chain_node(zone, node, lhs, rhs),
                 );
-                return optional::from_v_ref(*ZoneVector::<*mut CompareChainNode>::back(nodes));
+                return optional::from_v_ref(*ZoneVector::<*mut CompareChainNode>::back_mut(nodes));
             }
         }
         // Ensure we remove any valid sub-trees that now cannot be used.
         ZoneVector::<*mut CompareChainNode>::clear(nodes);
-        return optional::from_nullopt_t_nullopt_t_3(NULLOPT);
+        return optional::<*mut CompareChainNode>::from_nullopt_t_nullopt_t(NULLOPT);
     } else if user.valid() && InstructionSelector::can_cover(selector, user, node) {
         let mut user_condition = get_flags_condition(node, selector, supports_float_cmp);
         if !user_condition.base.base.base.base.base.has_value() {
-            return optional::from_nullopt_t_nullopt_t_3(NULLOPT);
+            return optional::<*mut CompareChainNode>::from_nullopt_t_nullopt_t(NULLOPT);
         }
-        let comparison = (*selector).base.cast::<ComparisonOp>(VAnyOrNone::from_op_index(node));
+        let comparison = (*selector).base.cast::<ComparisonOp>(V::<AnyOrNone>::from_op_index(node));
         if matches!((*comparison).kind, ComparisonOpKind::Equal)
             && (*selector).base.match_integral_zero(ComparisonOp::right::<Any>(comparison))
         {
@@ -7891,9 +7833,12 @@ pub unsafe fn find_compare_chain(
             // BitwiseAnd (which would be treated as a logical combiner).
             // Only architectures with a TEST-style conditional compare (x64's ctest)
             // may do this; others fall through to the negation path below.
-            let left_op = (*selector).base.get(VAnyOrNone::from_v_any(ComparisonOp::left::<Any>(comparison)));
+            let left_op = (*selector).base.get(V::<AnyOrNone>::from_v::<Any>(ComparisonOp::left::<Any>(comparison)));
             if supports_test_pattern
-                && Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT17179869248::VALUE }>(left_op)
+                && Operation::is_op_mask_t::<
+                    { OP_MASK_T_MASK_281470681743615 },
+                    { OpMaskT::<WordBinopOp, 0xffff000000ff, 17179869248>::VALUE },
+                >(left_op)
                 && InstructionSelector::can_cover(selector, node, ComparisonOp::left::<Any>(comparison).base)
             {
                 return optional::from_v(Zone::make::<CompareChainNode>(
@@ -7921,7 +7866,7 @@ pub unsafe fn find_compare_chain(
             CompareChainNode::new(node, *optional::<FlagsCondition>::value_mut(&raw mut user_condition), false),
         ));
     }
-    optional::from_nullopt_t_nullopt_t_3(NULLOPT)
+    optional::<*mut CompareChainNode>::from_nullopt_t_nullopt_t(NULLOPT)
 }
 
 /// Extract the operands for a flag-setting node. For TEST nodes,
@@ -7935,12 +7880,12 @@ pub unsafe fn get_flag_setting_operands(
     out_rep: *mut RegisterRepresentation,
 ) {
     let cmp = CompareChainNode::node(node);
-    let cmp_op = (*selector).base.cast::<ComparisonOp>(VAnyOrNone::from_op_index(cmp));
+    let cmp_op = (*selector).base.cast::<ComparisonOp>(V::<AnyOrNone>::from_op_index(cmp));
     if CompareChainNode::is_test(node) {
         // TEST pattern: Equal(BitwiseAnd(x, mask), 0)
         // Operands are the BitwiseAnd's inputs.
-        let and_op = Operation::cast_const::<WordBinopOp>(
-            (*selector).base.get(VAnyOrNone::from_v_any(ComparisonOp::left::<Any>(cmp_op))),
+        let and_op = Operation::cast::<WordBinopOp>(
+            (*selector).base.get(V::<AnyOrNone>::from_v::<Any>(ComparisonOp::left::<Any>(cmp_op))),
         );
         *out_lhs = WordBinopOp::left(and_op).base;
         *out_rhs = WordBinopOp::right(and_op).base;
@@ -8038,7 +7983,6 @@ pub unsafe fn get_flag_setting_operands(
 ///   ccmpB not(condB), condA
 ///   ccmpC condC, not(condB)
 ///   cset condC
-///
 pub unsafe fn combine_flag_setting_ops(
     logic_node: *mut CompareChainNode,
     selector: *mut InstructionSelector,
@@ -8067,9 +8011,10 @@ pub unsafe fn combine_flag_setting_ops(
         let opcode: u32 = rt::known(get_opcode)(rt::same_bytes(lhs_rep), CompareChainNode::is_test(lhs));
         CompareSequence::initial_compare(sequence, CompareChainNode::node(lhs), lhs_l, lhs_r, opcode);
     }
-    let is_logical_or = Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OpMaskT21474836544::VALUE }>(
-        (*selector).base.get(VAnyOrNone::from_op_index(CompareChainNode::node(logic_node))),
-    );
+    let is_logical_or = Operation::is_op_mask_t::<
+        { OP_MASK_T_MASK_281470681743615 },
+        { OpMaskT::<WordBinopOp, 0xffff000000ff, 21474836544>::VALUE },
+    >((*selector).base.get(V::<AnyOrNone>::from_op_index(CompareChainNode::node(logic_node))));
     let ccmp_condition: FlagsCondition = if is_logical_or {
         negate_flags_condition(CompareChainNode::user_condition(lhs))
     } else {
@@ -8161,12 +8106,13 @@ pub unsafe fn try_build_conditional_compare_chain(
     if ZoneVector::<*mut CompareChainNode>::size(&raw const logic_nodes) > FlagsContinuation::MAX_COMPARE_CHAIN_SIZE {
         return false;
     }
-    if !CompareChainNode::is_legal_first_combine(*ZoneVector::<*mut CompareChainNode>::front(&raw mut logic_nodes)) {
+    if !CompareChainNode::is_legal_first_combine(*ZoneVector::<*mut CompareChainNode>::front_mut(&raw mut logic_nodes))
+    {
         return false;
     }
     for logic_node in rt::values(
-        ZoneVector::<*mut CompareChainNode>::begin(&raw mut logic_nodes),
-        ZoneVector::<*mut CompareChainNode>::end(&raw mut logic_nodes),
+        ZoneVector::<*mut CompareChainNode>::begin_mut(&raw mut logic_nodes),
+        ZoneVector::<*mut CompareChainNode>::end_mut(&raw mut logic_nodes),
     ) {
         combine_flag_setting_ops(
             logic_node,
@@ -8177,7 +8123,8 @@ pub unsafe fn try_build_conditional_compare_chain(
             adjust_ccmp_operands,
         );
     }
-    let final_cond = CompareChainNode::user_condition(*ZoneVector::<*mut CompareChainNode>::back(&raw mut logic_nodes));
+    let final_cond =
+        CompareChainNode::user_condition(*ZoneVector::<*mut CompareChainNode>::back_mut(&raw mut logic_nodes));
     *condition = if matches!(FlagsContinuation::condition(cont), FlagsCondition::NotEqual) {
         final_cond
     } else {

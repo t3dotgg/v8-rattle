@@ -8,8 +8,8 @@ use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceDescriptor, TraceTraitImpl};
-use crate::include::cppgc::visitor::{RootVisitor, Visitor, VisitorKey, VisitorVtable};
+use crate::include::cppgc::trace_trait::TraceDescriptor;
+use crate::include::cppgc::visitor::{RootVisitor, Visitor, VisitorKey};
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -17,6 +17,8 @@ use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::trace_trait::{GetTraceDescriptor, TraceTraitImpl};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,6 +40,7 @@ pub struct VisitorBase {
 }
 
 impl VisitorBase {
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_raw_for_testing<T: Copy>(visitor: *mut Visitor, t: *const T)
     where
@@ -49,7 +52,7 @@ impl VisitorBase {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Visitor::new(VisitorFactory::create_key()) };
-        this.base.vptr = &raw const VISITOR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(VISITOR_BASE_VTABLE);
         this
     }
 
@@ -57,6 +60,7 @@ impl VisitorBase {
     pub unsafe fn destroy(this: *mut Self) { Visitor::destroy(this as *mut Visitor); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VisitorBaseVtable {
@@ -95,6 +99,7 @@ pub struct VisitorBaseVtable {
         unsafe fn(*mut VisitorBase, *const rt::c_void, usize, Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<VisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -135,7 +140,7 @@ impl RootVisitorBase {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: RootVisitor::new(VisitorFactory::create_key()) };
-        this.base.vptr = &raw const ROOT_VISITOR_BASE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(ROOT_VISITOR_BASE_VTABLE);
         this
     }
 
@@ -143,6 +148,7 @@ impl RootVisitorBase {
     pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootVisitorBaseVtable {
@@ -159,6 +165,7 @@ pub struct RootVisitorBaseVtable {
     ),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ROOT_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<RootVisitorBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -190,6 +197,27 @@ pub struct ConservativeTracingVisitor {
 impl ConservativeTracingVisitor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_trace_conservatively_if_needed(this: *mut Self, p1: *const rt::c_void) {
+        ((**(this as *const *const ConservativeTracingVisitorVtable)).trace_conservatively_if_needed)(this, p1)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_visit_fully_constructed_conservatively(this: *mut Self, p1: *mut HeapObjectHeader) {
+        ((**(this as *const *const ConservativeTracingVisitorVtable)).visit_fully_constructed_conservatively)(this, p1)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_visit_in_construction_conservatively(
+        this: *mut Self,
+        p1: *mut HeapObjectHeader,
+        p2: Option<unsafe fn(*mut Self, *const HeapObjectHeader)>,
+    ) {
+        ((**(this as *const *const ConservativeTracingVisitorVtable)).visit_in_construction_conservatively)(
+            this, p1, p2,
+        )
+    }
 
     #[inline]
     pub unsafe fn visit_in_construction_conservatively(
@@ -237,7 +265,7 @@ impl ConservativeTracingVisitor {
         page_backend: *mut PageBackend,
         visitor: *mut Visitor,
     ) {
-        (*this).vptr = &raw const CONSERVATIVE_TRACING_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).vptr = rt::table!(CONSERVATIVE_TRACING_VISITOR_VTABLE);
         (*this).heap = heap;
         (*this).page_backend = page_backend;
         (*this).visitor = visitor;
@@ -258,53 +286,23 @@ impl ConservativeTracingVisitor {
                 if maybe_full_ptr <= SentinelPointer::SENTINEL_VALUE as usize {
                     break 'next;
                 }
-                CompressedPointer::visit_possible_pointers::<TraceConservativelyClosure>(
+                CompressedPointer::visit_possible_pointers(
                     maybe_full_ptr as *mut rt::c_void,
-                    TraceConservativelyClosure { this_: this },
+                    move |raw_pointer: *const rt::c_void| {
+                        Self::dyn_trace_conservatively_if_needed(this, raw_pointer);
+                    },
                 );
                 // We must also trace full pointers here as the conservative tracing visitor
                 // may be overridden to find pointers to other areas conservatively as well.
                 // E.g., v8::TracedReference points into a different memory region and is
                 // scanned conservatively when the GCed object is in construction. See
                 // `UnifiedHeapConservativeMarkingVisitor::trace_conservatively_if_needed()`.
-                ((**(this as *const *const ConservativeTracingVisitorVtable)).trace_conservatively_if_needed)(
-                    this,
-                    maybe_full_ptr as *mut rt::c_void,
-                );
+                Self::dyn_trace_conservatively_if_needed(this, maybe_full_ptr as *mut rt::c_void);
             }
             i += 1;
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TraceConservativelyClosure {
-    pub this_: *mut ConservativeTracingVisitor,
-}
-
-impl TraceConservativelyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, raw_pointer: *const rt::c_void) {
-        ((**((*this).this_ as *const *const ConservativeTracingVisitorVtable)).trace_conservatively_if_needed)(
-            (*this).this_,
-            raw_pointer,
-        );
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, raw_pointer: *const rt::c_void);
-}
-
-impl Call for TraceConservativelyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, raw_pointer: *const rt::c_void) {
-        TraceConservativelyClosure::call(this, raw_pointer)
-    }
-}
-
-impl ConservativeTracingVisitor {
     pub unsafe fn try_trace_pointer_conservatively(this: *mut Self, address: *const u8) {
         // TODO(chromium:1056170): Add support for SIMD in stack scanning.
         if !CagedHeapBase::is_within_cage(address as *const rt::c_void) {
@@ -314,8 +312,8 @@ impl ConservativeTracingVisitor {
         if page.is_null() {
             return;
         }
-        let header = BasePage::try_object_header_from_inner_address_2(page, address as *const rt::c_void)
-            as *mut HeapObjectHeader;
+        let header =
+            BasePage::try_object_header_from_inner_address(page, address as *const rt::c_void) as *mut HeapObjectHeader;
         if header.is_null() {
             return;
         }
@@ -327,79 +325,28 @@ impl ConservativeTracingVisitor {
         if address as *const u8 <= SentinelPointer::SENTINEL_VALUE as usize as *const u8 {
             return;
         }
-        CompressedPointer::visit_possible_pointers::<ConservativeTracingVisitorTraceConservativelyIfNeededClosure>(
-            address,
-            ConservativeTracingVisitorTraceConservativelyIfNeededClosure { this_: this },
-        );
+        CompressedPointer::visit_possible_pointers(address, move |raw_pointer: *const rt::c_void| {
+            Self::try_trace_pointer_conservatively(this, raw_pointer as *const u8);
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConservativeTracingVisitorTraceConservativelyIfNeededClosure {
-    pub this_: *mut ConservativeTracingVisitor,
-}
-
-impl ConservativeTracingVisitorTraceConservativelyIfNeededClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, raw_pointer: *const rt::c_void) {
-        ConservativeTracingVisitor::try_trace_pointer_conservatively((*this).this_, raw_pointer as *const u8);
-    }
-}
-
-impl Call for ConservativeTracingVisitorTraceConservativelyIfNeededClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, raw_pointer: *const rt::c_void) {
-        ConservativeTracingVisitorTraceConservativelyIfNeededClosure::call(this, raw_pointer)
-    }
-}
-
-impl ConservativeTracingVisitor {
     pub unsafe fn trace_conservatively_if_needed_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) {
         if !HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
-            ((**(this as *const *const ConservativeTracingVisitorVtable)).visit_fully_constructed_conservatively)(
-                this, header,
-            );
+            Self::dyn_visit_fully_constructed_conservatively(this, header);
         } else {
-            ((**(this as *const *const ConservativeTracingVisitorVtable)).visit_in_construction_conservatively)(
+            Self::dyn_visit_in_construction_conservatively(
                 this,
                 header,
-                ConservativeTracingVisitorTraceConservativelyIfNeededClosure_2::to_fn(
-                    &ConservativeTracingVisitorTraceConservativelyIfNeededClosure_2 { _empty: 0 },
-                ),
+                Some(|v: *mut Self, header: *const HeapObjectHeader| {
+                    Self::trace_conservatively(v, header);
+                }),
             );
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ConservativeTracingVisitorTraceConservativelyIfNeededClosure_2 {
-    pub _empty: u8,
-}
-
-impl ConservativeTracingVisitorTraceConservativelyIfNeededClosure_2 {
-    #[inline]
-    pub unsafe fn __invoke(v: *mut ConservativeTracingVisitor, header: *const HeapObjectHeader) {
-        Self::call(std::ptr::null::<Self>(), v, header);
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, v: *mut ConservativeTracingVisitor, header: *const HeapObjectHeader) {
-        ConservativeTracingVisitor::trace_conservatively(v, header);
-    }
-}
-
-impl ConservativeTracingVisitor {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn visit_fully_constructed_conservatively(this: *mut Self, header: *mut HeapObjectHeader) {
-        ((**((*this).visitor as *const *const VisitorVtable)).visit)(
+        Visitor::dyn_visit(
             (*this).visitor,
             HeapObjectHeader::object_start(header) as *const rt::c_void,
             TraceDescriptor {
@@ -412,3 +359,9 @@ impl ConservativeTracingVisitor {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/visitor.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

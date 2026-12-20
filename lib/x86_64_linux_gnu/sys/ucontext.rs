@@ -20,6 +20,32 @@
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::stack_t::stack_t;
 
+/// Number of each register in the `gregset_t' array.
+pub type Enum = u32;
+pub const REG_R8: Enum = 0;
+pub const REG_R9: Enum = 1;
+pub const REG_R10: Enum = 2;
+pub const REG_R11: Enum = 3;
+pub const REG_R12: Enum = 4;
+pub const REG_R13: Enum = 5;
+pub const REG_R14: Enum = 6;
+pub const REG_R15: Enum = 7;
+pub const REG_RDI: Enum = 8;
+pub const REG_RSI: Enum = 9;
+pub const REG_RBP: Enum = 10;
+pub const REG_RBX: Enum = 11;
+pub const REG_RDX: Enum = 12;
+pub const REG_RAX: Enum = 13;
+pub const REG_RCX: Enum = 14;
+pub const REG_RSP: Enum = 15;
+pub const REG_RIP: Enum = 16;
+pub const REG_EFL: Enum = 17;
+pub const REG_CSGSFS: Enum = 18;
+pub const REG_ERR: Enum = 19;
+pub const REG_TRAPNO: Enum = 20;
+pub const REG_OLDMASK: Enum = 21;
+pub const REG_CR2: Enum = 22;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct _libc_fpxreg {

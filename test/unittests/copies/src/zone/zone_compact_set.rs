@@ -5,7 +5,7 @@
 // From src/zone/zone-compact-set.h
 
 use crate::lib::algorithm::{binary_search, copy, lower_bound};
-use crate::src::base::pointer_with_payload::{PointerWithPayloadVoidZoneCompactSetTag, eq};
+use crate::src::base::pointer_with_payload::{PointerWithPayload, eq};
 use crate::src::base::vector::Vector;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetTag};
@@ -35,7 +35,7 @@ impl ZoneCompactSet<HandleLike> {
     pub unsafe fn insert(this: *mut Self, handle: HandleLike, zone: *mut Zone) {
         let value = ZoneCompactSetTraitsHandleLike::handle_to_pointer(handle);
         if (*this).is_empty() {
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 value as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -51,7 +51,7 @@ impl ZoneCompactSet<HandleLike> {
                 *(*list).index(0) = value;
                 *(*list).index(1) = (*this).singleton::<i32>();
             }
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -79,7 +79,7 @@ impl ZoneCompactSet<HandleLike> {
             new_it = v.add(1);
             *v = value;
             new_it = copy::<*mut *mut i32, *mut *mut i32, *mut *mut i32>(it, (*current_list).end(), new_it);
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 new_list as *mut rt::c_void,
                 ZoneCompactSetTag::ListTag,
             );
@@ -160,7 +160,7 @@ impl ZoneCompactSet<HandleLike> {
         if (*current_list).size() == 2 {
             let other_value: *mut i32 =
                 if found_it == (*current_list).begin() { *(*current_list).at(1) } else { *(*current_list).at(0) };
-            (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+            (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
                 other_value as *mut rt::c_void,
                 ZoneCompactSetTag::SingletonTag,
             );
@@ -172,16 +172,14 @@ impl ZoneCompactSet<HandleLike> {
         let mut new_it = (*new_list).begin();
         new_it = copy::<*mut *mut i32, *mut *mut i32, *mut *mut i32>((*current_list).begin(), found_it, new_it);
         new_it = copy::<*mut *mut i32, *mut *mut i32, *mut *mut i32>(found_it.add(1), (*current_list).end(), new_it);
-        (*this).data = PointerWithPayloadVoidZoneCompactSetTag::with_pointer_and_payload::<*mut rt::c_void>(
+        (*this).data = PointerWithPayload::<(), ZoneCompactSetTag, 2>::with_pointer_and_payload::<*mut rt::c_void>(
             new_list as *mut rt::c_void,
             ZoneCompactSetTag::ListTag,
         );
     }
 
     #[inline]
-    pub unsafe fn is_singleton(self) -> bool {
-        matches!(self.data.get_payload_zone_compact_set_tag(), ZoneCompactSetTag::SingletonTag)
-    }
+    pub unsafe fn is_singleton(self) -> bool { matches!(self.data.get_payload(), ZoneCompactSetTag::SingletonTag) }
 
     #[inline]
     pub unsafe fn list(self) -> *const Vector<*mut i32> {
@@ -192,8 +190,8 @@ impl ZoneCompactSet<HandleLike> {
 impl ZoneCompactSetTag {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn tag_handle_like(number: u32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw_handle_like(number: u32) -> Self {
+        if number > Self::ListTag as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

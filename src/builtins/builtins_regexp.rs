@@ -9,7 +9,7 @@ use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
 use crate::src::base::vector::{ConstVector, array_vector};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{
@@ -31,7 +31,7 @@ use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::string::{FlatContent, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::regexp::regexp_utils::Utils;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::char_predicates::{is_alpha_numeric, is_ascii, is_white_space_or_line_terminator};
@@ -46,11 +46,11 @@ use crate::src::strings::unicode::Utf16;
 
 pub unsafe fn builtin_impl_regexp_prototype_to_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_receiver(args.receiver().deref_3().base) {
+    if !is_js_receiver(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -68,8 +68,7 @@ pub unsafe fn builtin_impl_regexp_prototype_to_string(args: BuiltinArguments, is
             false,
         );
     }
-    let recv =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(args.receiver());
+    let recv = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(args.receiver());
     if recv.deref().base.base.eq(JSFunction::prototype(Isolate::regexp_function(isolate).arrow().arrow()).base.base) {
         Isolate::count_usage(isolate, UseCounterFeature::RegExpPrototypeToString);
     }
@@ -514,7 +513,7 @@ pub unsafe fn regexp_escape_impl_u8(
     // 4. For each code point c of cpList, do
     // (Done below.)
 
-    let first_c = *UniqueArray::<u8, *const u8>::index_2(source, 0);
+    let first_c = *UniqueArray::<u8, *const u8>::index(source, 0);
     let start: usize;
     if is_alpha_numeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
@@ -567,7 +566,7 @@ pub unsafe fn regexp_escape_impl_u8(
 
     let mut i = start;
     while i < UniqueArray::<u8, *const u8>::size(source) {
-        let cu = *UniqueArray::<u8, *const u8>::index_2(source, i);
+        let cu = *UniqueArray::<u8, *const u8>::index(source, i);
         let cp = cu as u32;
         let mut cmd = NO_ESCAPE;
         if is_ascii(cu as u32) {
@@ -587,7 +586,7 @@ pub unsafe fn regexp_escape_impl_u8(
                 IncrementalStringBuilder::append::<u8>(escaped_builder, cu);
                 IncrementalStringBuilder::append::<u8>(
                     escaped_builder,
-                    *UniqueArray::<u8, *const u8>::index_2(source, i),
+                    *UniqueArray::<u8, *const u8>::index(source, i),
                 );
             }
         } else if cmd == ESCAPE_TO_HEX {
@@ -621,7 +620,7 @@ pub unsafe fn regexp_escape_impl_u16(
     // 4. For each code point c of cpList, do
     // (Done below.)
 
-    let first_c = *UniqueArray::<u16, *const u16>::index_2(source, 0);
+    let first_c = *UniqueArray::<u16, *const u16>::index(source, 0);
     let start: usize;
     if is_alpha_numeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
@@ -674,7 +673,7 @@ pub unsafe fn regexp_escape_impl_u16(
 
     let mut i = start;
     while i < UniqueArray::<u16, *const u16>::size(source) {
-        let cu = *UniqueArray::<u16, *const u16>::index_2(source, i);
+        let cu = *UniqueArray::<u16, *const u16>::index(source, i);
         let mut cp = cu as u32;
         let mut cmd = NO_ESCAPE;
         if is_ascii(cu as u32) {
@@ -683,13 +682,13 @@ pub unsafe fn regexp_escape_impl_u16(
             if Utf16::is_lead_surrogate(cu as i32) {
                 if i.wrapping_add(1) < UniqueArray::<u16, *const u16>::size(source)
                     && Utf16::is_trail_surrogate(
-                        *UniqueArray::<u16, *const u16>::index_2(source, i.wrapping_add(1)) as i32
+                        *UniqueArray::<u16, *const u16>::index(source, i.wrapping_add(1)) as i32
                     )
                 {
                     // Surrogate pair. Combine them.
                     cp = Utf16::combine_surrogate_pair(
                         cu as u32,
-                        *UniqueArray::<u16, *const u16>::index_2(source, i.wrapping_add(1)) as u32,
+                        *UniqueArray::<u16, *const u16>::index(source, i.wrapping_add(1)) as u32,
                     ) as u32;
                     i += 1;
                 } else {
@@ -714,7 +713,7 @@ pub unsafe fn regexp_escape_impl_u16(
                 IncrementalStringBuilder::append_u16(escaped_builder, cu);
                 IncrementalStringBuilder::append_u16(
                     escaped_builder,
-                    *UniqueArray::<u16, *const u16>::index_2(source, i),
+                    *UniqueArray::<u16, *const u16>::index(source, i),
                 );
             }
         } else if cmd == ESCAPE_TO_HEX {
@@ -754,7 +753,7 @@ pub unsafe fn builtin_impl_regexp_escape(args: BuiltinArguments, isolate: *mut I
     str_ = String::flatten_isolate_string_handle(isolate, str_, AllocationType::Young);
     if String::is_one_byte_representation_underneath(str_.deref()) {
         rt::scoped!(UniqueArray<u8, *const u8>, copy = UniqueArray::<u8, *const u8>::new());
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         {
             let mut t = rt::room!(FlatContent);
             rt::temp!(t_2, UniqueArray<u8>);
@@ -776,7 +775,7 @@ pub unsafe fn builtin_impl_regexp_escape(args: BuiltinArguments, isolate: *mut I
         }
     } else {
         rt::scoped!(UniqueArray<u16, *const u16>, copy = UniqueArray::<u16, *const u16>::new());
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         {
             let mut t = rt::room!(FlatContent);
             rt::temp!(t_2, UniqueArray<u16>);

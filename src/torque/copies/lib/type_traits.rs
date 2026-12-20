@@ -10,13 +10,11 @@
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
 use crate::lib::algorithm::__equal_to;
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_void_return_wrapper};
 use crate::src::torque::ast::ClassFieldExpression;
 use crate::src::torque::declarable::{Macro, Method};
-use crate::src::torque::implementation_visitor::{
-    GenerateArrayLengthClosure, ImplementationVisitorVisitClosure, LocationReference,
-};
+use crate::src::torque::implementation_visitor::{GenerateArrayLengthClosure, LocationReference, VisitClosure};
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::torque_parser::MakeClassDeclarationClosure;
 use crate::src::torque::types::{MethodsClosure, Type};
@@ -31,8 +29,8 @@ pub unsafe fn __invoke_generate_array_length_closure(
 }
 
 #[inline]
-pub unsafe fn __invoke_visit_closure(__args: *mut ImplementationVisitorVisitClosure, __args_2: *mut basic_ostream) {
-    rt::ok!(ImplementationVisitorVisitClosure::call(__args, __args_2));
+pub unsafe fn __invoke_visit_closure(__args: *mut VisitClosure, __args_2: *mut ostream) {
+    rt::ok!(VisitClosure::call(__args, __args_2));
 }
 
 #[inline]
@@ -50,7 +48,7 @@ pub unsafe fn __invoke_methods_closure(__args: *mut MethodsClosure, __args_2: *m
 
 #[inline]
 pub unsafe fn __invoke_usize(__args: *mut HashKeyUsizePair, __args_2: usize) -> usize {
-    HashKeyUsizePair::call_usize_pair_hash(__args, __args_2)
+    HashKeyUsizePair::call_usize(__args, __args_2)
 }
 
 #[inline]
@@ -60,13 +58,7 @@ pub unsafe fn __invoke_equal_to(__args: __equal_to, __args_2: *const Type, __arg
 
 #[inline]
 pub unsafe fn __invoke_fn(__args: Option<unsafe fn(*mut JsonValue)>, __args_2: *mut JsonValue) {
-    {
-        rt::temp!(t, JsonValue);
-        rt::known(__args)({
-            JsonValue::construct_move(t.p(), __args_2);
-            t.live()
-        });
-    }
+    rt::known(__args)(&mut rt::scoped(JsonValue::new_move(__args_2)).0);
 }
 
 impl __invoke_void_return_wrapper<LocationReference> {
@@ -78,7 +70,7 @@ impl __invoke_void_return_wrapper<LocationReference> {
 
 impl InvokeVoidReturnWrapperVoid {
     #[inline]
-    pub unsafe fn __call_ostream(__args: *mut ImplementationVisitorVisitClosure, __args_2: *mut basic_ostream) {
+    pub unsafe fn __call_ostream(__args: *mut VisitClosure, __args_2: *mut ostream) {
         rt::ok!(__invoke_visit_closure(__args, __args_2));
     }
 
@@ -97,7 +89,7 @@ pub unsafe fn __invoke_r_generate_array_length_closure(
 }
 
 #[inline]
-pub unsafe fn __invoke_r_visit_closure(__args: *mut ImplementationVisitorVisitClosure, __args_2: *mut basic_ostream) {
+pub unsafe fn __invoke_r_visit_closure(__args: *mut VisitClosure, __args_2: *mut ostream) {
     rt::ok!(InvokeVoidReturnWrapperVoid::__call_ostream(__args, __args_2));
 }
 

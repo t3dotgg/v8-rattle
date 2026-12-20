@@ -6,11 +6,12 @@
 
 use crate::lib::bit;
 #[cfg(feature = "v8")]
-use crate::src::codegen::tnode::TNode;
-#[cfg(feature = "v8")]
 use crate::src::copies::base::macros::{
     round_down_1048576, round_down_16, round_down_2, round_down_4294967296, round_down_64_usize, round_down_8,
 };
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::codegen::tnode::TNode;
 
 // The arraysize(arr) macro returns the # of elements in an array arr.
 // The expression is a compile-time constant, and therefore can be
@@ -109,10 +110,6 @@ pub unsafe fn round_down_usize(x: usize, m: isize) -> usize {
     x & m.wrapping_neg() as usize
 }
 
-pub trait RoundDown<const M: isize>: Sized {
-    unsafe fn round_down(x: usize) -> usize;
-}
-
 #[inline]
 pub unsafe fn round_down<const N: i32>(x: i32) -> i32 {
     // m must be a power of two.
@@ -120,45 +117,26 @@ pub unsafe fn round_down<const N: i32>(x: i32) -> i32 {
 }
 
 #[cfg(feature = "v8")]
-impl RoundDown<1048576> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_1048576(x) }
-}
-
+rt::forward!(usize as RoundDown<1048576>: round_down(x: Self) -> Self = round_down_1048576);
 #[cfg(feature = "v8")]
-impl RoundDown<16> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_16(x) }
-}
-
+rt::forward!(usize as RoundDown<16>: round_down(x: Self) -> Self = round_down_16);
 #[cfg(feature = "v8")]
-impl RoundDown<2> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_2(x) }
-}
-
+rt::forward!(usize as RoundDown<2>: round_down(x: Self) -> Self = round_down_2);
 #[cfg(feature = "v8")]
-impl RoundDown<4294967296> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_4294967296(x) }
-}
-
+rt::forward!(usize as RoundDown<4294967296>: round_down(x: Self) -> Self = round_down_4294967296);
 #[cfg(feature = "v8")]
-impl RoundDown<64> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_64_usize(x) }
-}
-
+rt::forward!(usize as RoundDown<64>: round_down(x: Self) -> Self = round_down_64_usize);
 #[cfg(feature = "v8")]
-impl RoundDown<8> for usize {
-    #[inline(always)]
-    unsafe fn round_down(x: Self) -> Self { round_down_8(x) }
-}
+rt::forward!(usize as RoundDown<8>: round_down(x: Self) -> Self = round_down_8);
 
 /// Return the smallest multiple of m which is >= x.
 #[inline]
 pub unsafe fn round_up_usize(x: usize, m: isize) -> usize {
     round_down_usize(x.wrapping_add(m.wrapping_sub(1) as usize), m)
+}
+
+pub trait RoundDown<const M: isize>: Sized {
+    unsafe fn round_down(x: usize) -> usize;
 }
 
 #[inline]

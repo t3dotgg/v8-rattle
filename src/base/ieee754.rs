@@ -148,7 +148,6 @@ pub unsafe fn exp(x: f64) -> f64 { exp_double_eval::exp(x) }
 /// atanh(x) is NaN if |x| > 1 with signal;
 /// atanh(NaN) is that NaN with no signal;
 /// atanh(+-1) is +-INF with signal.
-///
 pub unsafe fn atanh(mut x: f64) -> f64 {
     let mut hx: i32 = 0;
     let mut lx: u32 = 0;

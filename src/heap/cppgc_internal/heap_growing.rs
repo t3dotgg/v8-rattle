@@ -4,14 +4,14 @@
 //
 // From src/heap/cppgc-internal/heap-growing.cc, src/heap/cppgc-internal/heap-growing.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap::{HeapMarkingType, HeapResourceConstraints, HeapSweepingType};
-use crate::lib::memory::UniquePtrHeapGrowingImpl;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::copies::lib::memory::make_unique_heap_growing_impl;
 use crate::src::heap::base::incremental_marking_schedule::ESTIMATED_MARKING_TIME_STATIC;
-use crate::src::heap::cppgc_internal::garbage_collector::{GarbageCollector, GarbageCollectorVtable};
+use crate::src::heap::cppgc_internal::garbage_collector::GarbageCollector;
 use crate::src::heap::cppgc_internal::globals::{MB, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap_config::{CollectionType, FreeMemoryHandling, GCConfig, IsForcedGC};
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
@@ -26,7 +26,7 @@ use crate::src::heap::cppgc_internal::task_handle::{NonEmptyTag, SingleThreadedH
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapGrowing {
-    pub impl_: UniquePtrHeapGrowingImpl,
+    pub impl_: unique_ptr<HeapGrowingImpl, default_delete<HeapGrowingImpl>>,
 }
 
 impl HeapGrowing {
@@ -117,7 +117,7 @@ impl HeapGrowingImpl {
         sweeping_support: HeapSweepingType,
     ) {
         *(this as *mut StatsCollectorAllocationObserver) = StatsCollectorAllocationObserver::new();
-        (*this).base.vptr = &raw const HEAP_GROWING_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HEAP_GROWING_IMPL_VTABLE);
         (*this).collector = collector;
         (*this).stats_collector = stats_collector;
         (*this).initial_heap_size = 1 * MB;
@@ -141,10 +141,7 @@ impl HeapGrowingImpl {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for HeapGrowingImpl {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { HeapGrowingImpl::destroy(this) }
-}
+rt::forward!(HeapGrowingImpl as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl HeapGrowingImpl {
     pub unsafe fn allocated_object_size_increased(this: *mut Self, p1: usize) {
@@ -153,7 +150,7 @@ impl HeapGrowingImpl {
         }
         let allocated_object_size = StatsCollector::allocated_object_size((*this).stats_collector);
         if allocated_object_size > (*this).limit_for_atomic_gc {
-            ((**((*this).collector as *const *const GarbageCollectorVtable)).collect_garbage)(
+            GarbageCollector::collect_garbage(
                 (*this).collector,
                 GCConfig {
                     collection_type: CollectionType::Major,
@@ -168,7 +165,7 @@ impl HeapGrowingImpl {
             if matches!((*this).marking_support, HeapMarkingType::Atomic) {
                 return;
             }
-            ((**((*this).collector as *const *const GarbageCollectorVtable)).start_incremental_garbage_collection)(
+            GarbageCollector::start_incremental_garbage_collection(
                 (*this).collector,
                 GCConfig {
                     collection_type: CollectionType::Major,
@@ -234,7 +231,9 @@ impl HeapGrowing {
             make_unique_heap_growing_impl(collector, stats_collector, constraints, marking_support, sweeping_support);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrHeapGrowingImpl::destroy_2::<()>(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<HeapGrowingImpl, default_delete<HeapGrowingImpl>>::destroy_2::<()>(&raw mut (*this).impl_);
+    }
 
     pub unsafe fn limit_for_atomic_gc(this: *const Self) -> usize {
         HeapGrowingImpl::limit_for_atomic_gc((*this).impl_.arrow())

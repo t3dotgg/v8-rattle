@@ -6,14 +6,17 @@
 
 use crate::lib::algorithm::FILL;
 use crate::src::base::bit_field::BIT_FIELD_SHIFT_2;
+use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::logging::counters::{Counters, StatsCounter};
 use crate::src::objects::casting::cast;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
-use crate::src::objects::tagged::{Tagged, TaggedMaybeObject, TaggedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::tagged_value::{StrongTaggedValue, TaggedValue};
+use crate::src::objects::union::MaybeObject;
 
 // The stub cache is used for megamorphic property accesses.
 // It maps (map, name, type) to property access handlers. The cache does not
@@ -41,6 +44,13 @@ pub struct StubCache {
     pub secondary: [StubCacheEntry; StubCache::SECONDARY_TABLE_SIZE as usize],
     pub isolate: *mut Isolate,
 }
+const _: () = assert!(
+    StubCache::PRIMARY_TABLE_SIZE > 0 && (StubCache::PRIMARY_TABLE_SIZE & (StubCache::PRIMARY_TABLE_SIZE - 1)) == 0
+);
+const _: () = assert!(
+    StubCache::SECONDARY_TABLE_SIZE > 0
+        && (StubCache::SECONDARY_TABLE_SIZE & (StubCache::SECONDARY_TABLE_SIZE - 1)) == 0
+);
 
 /// An entry is either empty (all fields zero, i.e. Smi::zero()) or holds a
 /// valid name, handler and map. Generated code and Get() only read {value}
@@ -75,8 +85,8 @@ impl StubCacheEntry {
 impl StubCacheTable {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn table(number: u32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::Secondary as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -209,13 +219,18 @@ impl StubCache {
     }
 
     /// Access cache for entry hash(name, map).
-    pub unsafe fn set(this: *mut Self, name: Tagged<Name>, map: Tagged<Map>, handler: TaggedMaybeObject) {
+    pub unsafe fn set(
+        this: *mut Self,
+        name: Tagged<Name>,
+        map: Tagged<Map>,
+        handler: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ) {
         // Compute the primary entry.
         let primary_offset = Self::primary_offset(name, map);
         let primary = Self::entry(&raw mut (*this).primary as *mut StubCacheEntry, primary_offset);
         // If the primary entry has useful data in it, we retire it to the
         // secondary cache before overwriting it.
-        if !(*primary).map.base.is_smi_strong() {
+        if !(*primary).map.base.is_smi() {
             let old_map = cast::<TaggedObject, Tagged<Map>, Map, Object>(StrongTaggedValue::to_object(
                 Self::isolate(this),
                 (*primary).map,
@@ -235,18 +250,22 @@ impl StubCache {
         StatsCounter::increment(Counters::megamorphic_stub_cache_updates(Isolate::counters(Self::isolate(this))), 1);
     }
 
-    pub unsafe fn get(this: *mut Self, name: Tagged<Name>, map: Tagged<Map>) -> TaggedMaybeObject {
+    pub unsafe fn get(
+        this: *mut Self,
+        name: Tagged<Name>,
+        map: Tagged<Map>,
+    ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         let primary_offset = Self::primary_offset(name, map);
         let primary = Self::entry(&raw mut (*this).primary as *mut StubCacheEntry, primary_offset);
-        if (*primary).key.base.eq_strong(name.base.base) && (*primary).map.base.eq_strong(map.base.base) {
+        if (*primary).key.base.eq(name.base.base) && (*primary).map.base.eq(map.base.base) {
             return TaggedValue::to_maybe_object(Self::isolate(this), (*primary).value);
         }
         let secondary_offset = Self::secondary_offset(name, map);
         let secondary = Self::entry(&raw mut (*this).secondary as *mut StubCacheEntry, secondary_offset);
-        if (*secondary).key.base.eq_strong(name.base.base) && (*secondary).map.base.eq_strong(map.base.base) {
+        if (*secondary).key.base.eq(name.base.base) && (*secondary).map.base.eq(map.base.base) {
             return TaggedValue::to_maybe_object(Self::isolate(this), (*secondary).value);
         }
-        TaggedMaybeObject::new()
+        TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::new()
     }
 
     /// Clear the lookup table (@ mark compact collection).

@@ -35,44 +35,47 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/string.h, third_party/libc++/src/include/__string/char_traits.h, third_party/libc++/src/include/__string/constexpr_c_functions.h, third_party/libc++/src/include/string
 
 use crate::imports;
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{__hash_memory, __libcpp_verbose_abort};
-use crate::include::v8_local_handle::{Data, Size};
+use crate::include::v8_maybe::{AssignMove, Destroy, New, NewWithZone};
 use crate::lib::iterator;
+use crate::lib::absl::types::internal::span::Data;
 use crate::lib::algorithm::{__find_end_classic, __find_first_of_ce, __find_ptr_4, fill_n};
 use crate::lib::compare::strong_ordering;
 use crate::lib::cwchar::{__constexpr_wcslen, __constexpr_wcslen_2, __constexpr_wmemchr_i32, __constexpr_wmemcmp};
 use crate::lib::functional::__identity;
 use crate::lib::iterator::{
-    Distance, __wrap_iter, distance, distance_4, istreambuf_iterator, sub_wrap_iter_ptr_ptr___wrap_iter,
+    PushBack, __wrap_iter, distance, distance_2, istreambuf_iterator, sub_wrap_iter_ptr_ptr,
     sub_wrap_iter_ptr_wrap_iter,
 };
 use crate::lib::memory::{
-    Call, __allocate_at_least_i32, __allocate_at_least_i8, __allocation_result, __to_address, allocator,
-    allocator_traits, pointer_traits,
+    __allocate_at_least_i32, __allocate_at_least_i8, __allocation_result, __to_address, allocator, allocator_traits,
+    pointer_traits,
 };
 use crate::lib::stdexcept::{__throw_length_error, __throw_out_of_range};
-use crate::lib::string_view::{__assume_valid, basic_string_view, cmp_i8};
-use crate::lib::type_traits::integral_constant;
+use crate::lib::string_view::{__assume_valid, cmp_i8, string_view, wstring_view};
+use crate::lib::type_traits::false_type;
 use crate::lib::utility::{
-    __element_count, __exception_guard_exceptions, __exception_guard_noexceptions, __is_pointer_in_range,
+    Call, __element_count, __exception_guard_exceptions, __exception_guard_noexceptions, __is_pointer_in_range,
     __is_pointer_in_range_str, __make_exception_guard, __make_scope_guard, __scope_guard, __uninitialized_tag,
-    swap_ref,
+    swap_mut,
 };
-use crate::lib::vector::{Erase, Insert_5};
-use crate::src::base::small_vector::{Begin, End, PushBack};
-#[cfg(feature = "testing")]
-use crate::test_::common::copies::lib::string;
+use crate::src::base::small_vector::Distance;
+use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{
+    Erase, InsertWithPos, Size,
+};
+use crate::third_party::googletest::src::googletest::src::gtest_printers::Length;
+use crate::third_party::libc__::src::src::string::Resize;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::string::__str_rfind_u16;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithX;
 
 #[inline(always)]
-pub unsafe fn memchr(__s: *mut rt::c_void, __c: i32, __n: usize) -> *mut rt::c_void { rt::memchr(__s, __c, __n) }
+pub unsafe fn memchr_mut(__s: *mut rt::c_void, __c: i32, __n: usize) -> *mut rt::c_void { rt::memchr(__s, __c, __n) }
 
 #[inline(always)]
-pub unsafe fn memchr_2(__s: *const rt::c_void, __c: i32, __n: usize) -> *const rt::c_void { rt::memchr(__s, __c, __n) }
+pub unsafe fn memchr(__s: *const rt::c_void, __c: i32, __n: usize) -> *const rt::c_void { rt::memchr(__s, __c, __n) }
 
 #[cfg(feature = "v8")]
 #[inline(always)]
@@ -235,71 +238,14 @@ impl CharTraitsI8 {
     pub unsafe fn eof_2() -> i32 { -1 }
 }
 
-pub trait Eq<T>: Sized {
-    unsafe fn eq(__lhs: T, __rhs: T) -> bool;
-}
-
-impl Eq<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn eq(__c1: i8, __c2: i8) -> bool { CharTraitsI8::eq_2(__c1, __c2) }
-}
-
-pub trait Compare<T>: Sized {
-    unsafe fn compare(__s1: *const T, __s2: *const T, __n: usize) -> i32;
-}
-
-impl Compare<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn compare(__lhs: *const i8, __rhs: *const i8, __count: usize) -> i32 {
-        CharTraitsI8::compare_2(__lhs, __rhs, __count)
-    }
-}
-
-pub trait Length<T>: Sized {
-    unsafe fn length(__s: *const T) -> usize;
-}
-
-impl Length<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn length(__s: *const i8) -> usize { CharTraitsI8::length_2(__s) }
-}
-
-pub trait Find<T>: Sized {
-    unsafe fn find(__s: *const T, __n: usize, __a: T) -> *const T;
-}
-
+rt::forward!(CharTraitsI8 as Eq<i8>: eq(__c1: i8, __c2: i8) -> bool = Self::eq_2);
+rt::forward!(CharTraitsI8 as Compare<i8>: compare(__lhs: *const i8, __rhs: *const i8, __count: usize) -> i32 = Self::compare_2);
+rt::forward!(CharTraitsI8 as Length<i8>: length(__s: *const i8) -> usize = Self::length_2);
 #[cfg(feature = "v8")]
-impl Find<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn find(__s: *const i8, __n: usize, __a: i8) -> *const i8 { CharTraitsI8::find_2(__s, __n, __a) }
-}
-
-pub trait Move<T>: Sized {
-    unsafe fn move_(__dest: *mut T, __src: *const T, __n: usize) -> *mut T;
-}
-
-impl Move<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn move_(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 { CharTraitsI8::move_(__s1, __s2, __n) }
-}
-
-pub trait Copy_<T>: Sized {
-    unsafe fn copy(__dest: *mut T, __src: *const T, __n: usize) -> *mut T;
-}
-
-impl Copy_<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn copy(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 { CharTraitsI8::copy(__s1, __s2, __n) }
-}
-
-pub trait Assign<T>: Sized {
-    unsafe fn assign(__str: *mut T, __n: usize, __fill_char: T) -> *mut T;
-}
-
-impl Assign<i8> for CharTraitsI8 {
-    #[inline(always)]
-    unsafe fn assign(__s: *mut i8, __n: usize, __a: i8) -> *mut i8 { CharTraitsI8::assign_ptr(__s, __n, __a) }
-}
+rt::forward!(CharTraitsI8 as Find<i8>: find(__s: *const i8, __n: usize, __a: i8) -> *const i8 = Self::find_2);
+rt::forward!(CharTraitsI8 as Move<i8>: move_(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 = Self::move_);
+rt::forward!(CharTraitsI8 as Copy_<i8>: copy(__s1: *mut i8, __s2: *const i8, __n: usize) -> *mut i8 = Self::copy);
+rt::forward!(CharTraitsI8 as Assign<i8>: assign(__s: *mut i8, __n: usize, __a: i8) -> *mut i8 = Self::assign_ptr);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -335,17 +281,8 @@ impl __char_traits_base<i32, u32> {
     }
 }
 
-impl Eq<i32> for __char_traits_base<i32, u32> {
-    #[inline(always)]
-    unsafe fn eq(__lhs: i32, __rhs: i32) -> bool { __char_traits_base::<i32, u32>::eq(__lhs, __rhs) }
-}
-
-impl Move<i32> for __char_traits_base<i32, u32> {
-    #[inline(always)]
-    unsafe fn move_(__dest: *mut i32, __src: *const i32, __n: usize) -> *mut i32 {
-        __char_traits_base::<i32, u32>::move_(__dest, __src, __n)
-    }
-}
+rt::forward!(__char_traits_base<i32, u32> as Eq<i32>: eq(__lhs: i32, __rhs: i32) -> bool = __char_traits_base::<i32, u32>::eq);
+rt::forward!(__char_traits_base<i32, u32> as Move<i32>: move_(__dest: *mut i32, __src: *const i32, __n: usize) -> *mut i32 = __char_traits_base::<i32, u32>::move_);
 
 impl<_CharT: Copy, _IntT: Copy> Copy_<_CharT> for __char_traits_base<_CharT, _IntT> {
     #[inline(always)]
@@ -354,12 +291,7 @@ impl<_CharT: Copy, _IntT: Copy> Copy_<_CharT> for __char_traits_base<_CharT, _In
     }
 }
 
-impl Assign<i32> for __char_traits_base<i32, u32> {
-    #[inline(always)]
-    unsafe fn assign(__str: *mut i32, __n: usize, __fill_char: i32) -> *mut i32 {
-        __char_traits_base::<i32, u32>::assign_i32(__str, __n, __fill_char)
-    }
-}
+rt::forward!(__char_traits_base<i32, u32> as Assign<i32>: assign(__str: *mut i32, __n: usize, __fill_char: i32) -> *mut i32 = __char_traits_base::<i32, u32>::assign_i32);
 
 // char_traits<wchar_t>
 
@@ -388,20 +320,9 @@ impl CharTraitsI32 {
     pub unsafe fn find(__s: *const i32, __n: usize, __a: i32) -> *const i32 { __constexpr_wmemchr_i32(__s, __a, __n) }
 }
 
-impl Compare<i32> for CharTraitsI32 {
-    #[inline(always)]
-    unsafe fn compare(__s1: *const i32, __s2: *const i32, __n: usize) -> i32 { CharTraitsI32::compare(__s1, __s2, __n) }
-}
-
-impl Length<i32> for CharTraitsI32 {
-    #[inline(always)]
-    unsafe fn length(__s: *const i32) -> usize { CharTraitsI32::length(__s) }
-}
-
-impl Find<i32> for CharTraitsI32 {
-    #[inline(always)]
-    unsafe fn find(__s: *const i32, __n: usize, __a: i32) -> *const i32 { CharTraitsI32::find(__s, __n, __a) }
-}
+rt::forward!(CharTraitsI32 as Compare<i32>: compare(__s1: *const i32, __s2: *const i32, __n: usize) -> i32 = Self::compare);
+rt::forward!(CharTraitsI32 as Length<i32>: length(__s: *const i32) -> usize = Self::length);
+rt::forward!(CharTraitsI32 as Find<i32>: find(__s: *const i32, __n: usize, __a: i32) -> *const i32 = Self::find);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -409,17 +330,17 @@ pub struct CharTraitsU8 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl CharTraitsU8 {
     #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn length(__str: *const u8) -> usize { string::__constexpr_strlen(__str) }
+    pub unsafe fn length(__str: *const u8) -> usize {
+        crate::test_::common::copies::lib::string::__constexpr_strlen(__str)
+    }
 }
 
 #[cfg(feature = "testing")]
-impl Length<u8> for CharTraitsU8 {
-    #[inline(always)]
-    unsafe fn length(__str: *const u8) -> usize { CharTraitsU8::length(__str) }
-}
+rt::forward!(CharTraitsU8 as Length<u8>: length(__str: *const u8) -> usize = Self::length);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -441,10 +362,7 @@ impl CharTraitsU16 {
 }
 
 #[cfg(feature = "v8")]
-impl Find<u16> for CharTraitsU16 {
-    #[inline(always)]
-    unsafe fn find(__s: *const u16, __n: usize, __a: u16) -> *const u16 { CharTraitsU16::find(__s, __n, __a) }
-}
+rt::forward!(CharTraitsU16 as Find<u16>: find(__s: *const u16, __n: usize, __a: u16) -> *const u16 = Self::find);
 
 impl CharTraitsU16 {
     #[cfg(feature = "v8")]
@@ -466,10 +384,7 @@ impl CharTraitsU16 {
 }
 
 #[cfg(feature = "v8")]
-impl Compare<u16> for CharTraitsU16 {
-    #[inline(always)]
-    unsafe fn compare(__s1: *const u16, __s2: *const u16, __n: usize) -> i32 { CharTraitsU16::compare(__s1, __s2, __n) }
-}
+rt::forward!(CharTraitsU16 as Compare<u16>: compare(__s1: *const u16, __s2: *const u16, __n: usize) -> i32 = Self::compare);
 
 impl CharTraitsU16 {
     #[cfg(feature = "v8")]
@@ -485,10 +400,7 @@ impl CharTraitsU16 {
 }
 
 #[cfg(feature = "v8")]
-impl Length<u16> for CharTraitsU16 {
-    #[inline(always)]
-    unsafe fn length(__s: *const u16) -> usize { CharTraitsU16::length(__s) }
-}
+rt::forward!(CharTraitsU16 as Length<u16>: length(__s: *const u16) -> usize = Self::length);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -496,6 +408,7 @@ pub struct CharTraitsU32 {
     pub _empty: u8,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl CharTraitsU32 {
     #[cfg(feature = "testing")]
     #[inline]
@@ -510,13 +423,10 @@ impl CharTraitsU32 {
 }
 
 #[cfg(feature = "testing")]
-impl Length<u32> for CharTraitsU32 {
-    #[inline(always)]
-    unsafe fn length(__s: *const u32) -> usize { CharTraitsU32::length(__s) }
-}
+rt::forward!(CharTraitsU32 as Length<u32>: length(__s: *const u32) -> usize = Self::length);
 
-pub trait StrFind_2<_CharT, _Traits>: Sized {
-    unsafe fn __str_find(__p: Self, __sz: usize, __c: _CharT, __pos: usize) -> usize;
+pub trait Find<T>: Sized {
+    unsafe fn find(__s: *const T, __n: usize, __a: T) -> *const T;
 }
 
 // helper fns for basic_string and string_view
@@ -566,18 +476,11 @@ pub unsafe fn __str_find_i32(__p: *const i32, __sz: usize, __c: i32, __pos: usiz
     rt::ptr_diff(r, __p) as usize
 }
 
-impl StrFind_2<i8, CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_find(__p: Self, __sz: usize, __c: i8, __pos: usize) -> usize {
-        __str_find_i8(__p, __sz, __c, __pos)
-    }
-}
+rt::forward!(*const i8 as StrFind<i8, CharTraitsI8>: __str_find(__p: Self, __sz: usize, __c: i8, __pos: usize) -> usize = __str_find_i8);
+rt::forward!(*const i32 as StrFind<i32, CharTraitsI32>: __str_find(__p: Self, __sz: usize, __c: i32, __pos: usize) -> usize = __str_find_i32);
 
-impl StrFind_2<i32, CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_find(__p: Self, __sz: usize, __c: i32, __pos: usize) -> usize {
-        __str_find_i32(__p, __sz, __c, __pos)
-    }
+pub trait Compare<T>: Sized {
+    unsafe fn compare(__s1: *const T, __s2: *const T, __n: usize) -> i32;
 }
 
 #[inline]
@@ -667,10 +570,6 @@ where
     }
 }
 
-pub trait StrFind<_Traits>: Sized {
-    unsafe fn __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
-}
-
 #[inline]
 pub unsafe fn __str_find_with_n_i8(__p: *const i8, __sz: usize, __s: *const i8, __pos: usize, __n: usize) -> usize {
     if __pos > __sz {
@@ -728,18 +627,11 @@ pub unsafe fn __str_find_with_n_i32(__p: *const i32, __sz: usize, __s: *const i3
     rt::ptr_diff(r, __p) as usize
 }
 
-impl StrFind<CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_with_n_i8(__p, __sz, __s, __pos, __n)
-    }
-}
+rt::forward!(*const i8 as StrFindWithS<CharTraitsI8>: __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_with_n_i8);
+rt::forward!(*const i32 as StrFindWithS<CharTraitsI32>: __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_with_n_i32);
 
-impl StrFind<CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_with_n_i32(__p, __sz, __s, __pos, __n)
-    }
+pub trait Eq<T>: Sized {
+    unsafe fn eq(__lhs: T, __rhs: T) -> bool;
 }
 
 // __str_rfind
@@ -792,10 +684,6 @@ where
     usize::MAX
 }
 
-pub trait StrRfind<_Traits>: Sized {
-    unsafe fn __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
-}
-
 #[inline]
 pub unsafe fn __str_rfind_with_n_i8(
     __p: *const i8,
@@ -839,31 +727,10 @@ pub unsafe fn __str_rfind_with_n_i32(
     rt::ptr_diff(r, __p) as usize
 }
 
-impl StrRfind<CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_rfind_with_n_i8(__p, __sz, __s, __pos, __n)
-    }
-}
-
+rt::forward!(*const i8 as StrRfind<CharTraitsI8>: __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_rfind_with_n_i8);
 #[cfg(feature = "v8")]
-impl StrRfind<CharTraitsU16> for *const u16 {
-    #[inline(always)]
-    unsafe fn __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_rfind_u16(__p, __sz, __s, __pos, __n)
-    }
-}
-
-impl StrRfind<CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_rfind_with_n_i32(__p, __sz, __s, __pos, __n)
-    }
-}
-
-pub trait StrFindFirstOf<_Traits>: Sized {
-    unsafe fn __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
-}
+rt::forward!(*const u16 as StrRfind<CharTraitsU16>: __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_rfind_u16);
+rt::forward!(*const i32 as StrRfind<CharTraitsI32>: __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_rfind_with_n_i32);
 
 /// __str_find_first_of
 #[inline]
@@ -903,23 +770,8 @@ pub unsafe fn __str_find_first_of_i32(
     rt::ptr_diff(r, __p) as usize
 }
 
-impl StrFindFirstOf<CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_first_of_i8(__p, __sz, __s, __pos, __n)
-    }
-}
-
-impl StrFindFirstOf<CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_first_of_i32(__p, __sz, __s, __pos, __n)
-    }
-}
-
-pub trait StrFindLastOf<_Traits>: Sized {
-    unsafe fn __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
-}
+rt::forward!(*const i8 as StrFindFirstOf<CharTraitsI8>: __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_first_of_i8);
+rt::forward!(*const i32 as StrFindFirstOf<CharTraitsI32>: __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_first_of_i32);
 
 /// __str_find_last_of
 #[inline]
@@ -974,19 +826,8 @@ pub unsafe fn __str_find_last_of_i32(
     usize::MAX
 }
 
-impl StrFindLastOf<CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_last_of_i8(__p, __sz, __s, __pos, __n)
-    }
-}
-
-impl StrFindLastOf<CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_last_of_i32(__p, __sz, __s, __pos, __n)
-    }
-}
+rt::forward!(*const i8 as StrFindLastOf<CharTraitsI8>: __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_last_of_i8);
+rt::forward!(*const i32 as StrFindLastOf<CharTraitsI32>: __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_last_of_i32);
 
 /// __str_find_first_not_of
 #[inline]
@@ -1032,10 +873,6 @@ where
         }
     }
     usize::MAX
-}
-
-pub trait StrFindLastNotOf<_Traits>: Sized {
-    unsafe fn __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
 }
 
 /// __str_find_last_not_of
@@ -1085,19 +922,8 @@ pub unsafe fn __str_find_last_not_of_i32(
     usize::MAX
 }
 
-impl StrFindLastNotOf<CharTraitsI8> for *const i8 {
-    #[inline(always)]
-    unsafe fn __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_last_not_of_i8(__p, __sz, __s, __pos, __n)
-    }
-}
-
-impl StrFindLastNotOf<CharTraitsI32> for *const i32 {
-    #[inline(always)]
-    unsafe fn __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize {
-        __str_find_last_not_of_i32(__p, __sz, __s, __pos, __n)
-    }
-}
+rt::forward!(*const i8 as StrFindLastNotOf<CharTraitsI8>: __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_last_not_of_i8);
+rt::forward!(*const i32 as StrFindLastNotOf<CharTraitsI32>: __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize = __str_find_last_not_of_i32);
 
 #[inline]
 pub unsafe fn __do_string_hash(__p: *const i8, __e: *const i8) -> usize {
@@ -1161,7 +987,7 @@ pub unsafe fn __constexpr_memmove<_Tp: Copy>(__dest: *mut _Tp, __src: *mut _Tp, 
 }
 
 #[inline]
-pub unsafe fn __constexpr_memmove_2<_Tp: Copy>(__dest: *mut _Tp, __src: *mut _Tp, __n: __element_count) -> *mut _Tp {
+pub unsafe fn __constexpr_memmove_3<_Tp: Copy>(__dest: *mut _Tp, __src: *mut _Tp, __n: __element_count) -> *mut _Tp {
     let count = __n;
     rt::memmove(__dest as *mut rt::c_void, __src as *const rt::c_void, count * size_of::<_Tp>());
     __dest
@@ -1196,7 +1022,7 @@ pub unsafe fn __constexpr_memmove_const_ptr_2<_Tp: Copy, const N: usize>(
 }
 
 #[inline]
-pub unsafe fn __constexpr_memmove_3<_Tp: Copy, const N: usize>(
+pub unsafe fn __constexpr_memmove_2<_Tp: Copy, const N: usize>(
     __dest: *mut _Tp,
     __src: *mut _Tp,
     __n: __element_count,
@@ -1237,9 +1063,11 @@ pub struct basic_string<_CharT, _Traits = CharTraitsI8, T = BasicStringShortI8> 
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-pub type BasicStringU16 = basic_string<u16, CharTraitsU16, BasicStringShortU16>;
+pub type string = basic_string<i8>;
 
-pub type BasicStringI32 = basic_string<i32, CharTraitsI32, BasicStringShortI32>;
+pub type u16string = basic_string<u16, CharTraitsU16, basic_string_short<u16, CharTraitsU16, 11, 1>>;
+
+pub type wstring = basic_string<i32, CharTraitsI32, basic_string_short<i32, CharTraitsI32, 5, 3>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1275,7 +1103,7 @@ impl<_CharT: Copy, _Traits: Copy> basic_string_long<_CharT, _Traits> {
 }
 
 pub type BasicStringEnumI8 = u32;
-impl basic_string<i8> {
+impl string {
     pub const MIN_CAP: BasicStringEnumI8 = if (size_of::<basic_string_long<i8>>() - 1) / size_of::<i8>() > 2 {
         ((size_of::<basic_string_long<i8>>() - 1) / size_of::<i8>()) as u32
     } else {
@@ -1284,7 +1112,7 @@ impl basic_string<i8> {
 }
 
 pub type BasicStringEnumI32 = u32;
-impl BasicStringI32 {
+impl wstring {
     pub const MIN_CAP: BasicStringEnumI32 =
         if (size_of::<basic_string_long<i32, CharTraitsI32>>() - 1) / size_of::<i32>() > 2 {
             ((size_of::<basic_string_long<i32, CharTraitsI32>>() - 1) / size_of::<i32>()) as u32
@@ -1371,12 +1199,12 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string_rep<_CharT, _Traits, T> 
 /// annotate the string with its size() at scope exit. The string has to be in a valid state at that point.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string_annotate_new_size<_CharT, _Traits = CharTraitsI8, T = BasicStringShortI8> {
+pub struct __annotate_new_size<_CharT, _Traits = CharTraitsI8, T = BasicStringShortI8> {
     pub __str: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string_annotate_new_size<_CharT, _Traits, T> {
+impl<_CharT: Copy, _Traits: Copy, T: Copy> __annotate_new_size<_CharT, _Traits, T> {
     #[inline]
     pub unsafe fn new(__str: *mut basic_string<_CharT, _Traits, T>) -> Self {
         Self { __str, _of: std::marker::PhantomData }
@@ -1387,23 +1215,25 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string_annotate_new_size<_CharT
 /// state at that point, so `size()` can be called safely.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string_annotation_guard<_CharT, _Traits = CharTraitsI8, T = BasicStringShortI8> {
+pub struct __annotation_guard<_CharT, _Traits = CharTraitsI8, T = BasicStringShortI8> {
     pub __str: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, T)>,
 }
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string_annotation_guard<_CharT, _Traits, T> {
+impl<_CharT: Copy, _Traits: Copy, T: Copy> __annotation_guard<_CharT, _Traits, T> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __str: *mut basic_string<_CharT, _Traits, T>) { (*this).__str = __str; }
+    pub unsafe fn new(__str: *mut basic_string<_CharT, _Traits, T>) -> Self {
+        Self { __str, _of: std::marker::PhantomData }
+    }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy> rt::Destroy for basic_string_annotation_guard<_CharT, _Traits, T> {
+impl<_CharT: Copy, _Traits: Copy, T: Copy> rt::Destroy for __annotation_guard<_CharT, _Traits, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_string_annotation_guard<_CharT, _Traits, T>) {
-        basic_string_annotation_guard::<_CharT, _Traits, T>::destroy(this)
+    unsafe fn destroy(this: *mut __annotation_guard<_CharT, _Traits, T>) {
+        __annotation_guard::<_CharT, _Traits, T>::destroy(this)
     }
 }
 
@@ -1412,15 +1242,18 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     /// don't initialize the characters. The contents of the string, including the null terminator, must be
     /// initialized separately.
     #[inline]
-    pub unsafe fn construct_with___uninitialized_size_tag<const N: u32>(
-        this: *mut Self,
+    pub unsafe fn with___uninitialized_size_tag<const N: u32>(
         p1: __uninitialized_size_tag,
         __size: usize,
         __a: allocator<_CharT>,
-    ) where
+    ) -> Self
+    where
         Self: InitInternalBuffer<_CharT, N>,
     {
-        <Self as InitInternalBuffer<_CharT, N>>::__init_internal_buffer(this, __size);
+        let mut this =
+            Self { __rep: rt::room::<basic_string_rep<_CharT, _Traits, T>>(), _of: std::marker::PhantomData };
+        <Self as InitInternalBuffer<_CharT, N>>::__init_internal_buffer(&raw mut this, __size);
+        this
     }
 
     #[inline]
@@ -1434,58 +1267,70 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { (*this).__rep = rt::zeroed::<basic_string_rep<_CharT, _Traits, T>>(); }
+    pub unsafe fn new() -> Self {
+        Self { __rep: rt::zeroed::<basic_string_rep<_CharT, _Traits, T>>(), _of: std::marker::PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, __str: *const Self)
+    pub unsafe fn new_copy(__str: *const Self) -> Self
     where
         Self: IsLong + InitCopyCtorExternal<_CharT>,
     {
+        let mut this =
+            Self { __rep: rt::room::<basic_string_rep<_CharT, _Traits, T>>(), _of: std::marker::PhantomData };
         _ = allocator_traits::<allocator<_CharT>>::select_on_container_copy_construction(allocator::<_CharT> {
             _empty: 0,
             _of: std::marker::PhantomData,
         });
         if !<Self as IsLong>::__is_long(__str) {
-            (*this).__rep = (*__str).__rep;
+            this.__rep = (*__str).__rep;
         } else {
             <Self as InitCopyCtorExternal<_CharT>>::__init_copy_ctor_external(
-                this,
-                Self::__get_long_pointer_const(__str),
+                &raw mut this,
+                Self::__get_long_pointer(__str),
                 Self::__get_long_size(__str),
             );
         }
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __str: *mut Self)
+    pub unsafe fn new_move(__str: *mut Self) -> Self
     where
         Self: IsLong,
     {
-        (*this).__rep = (*__str).__rep;
+        let this = Self { __rep: (*__str).__rep, _of: std::marker::PhantomData };
         (*__str).__rep = rt::zeroed::<basic_string_rep<_CharT, _Traits, T>>();
-        if !<Self as IsLong>::__is_long(this) {}
+        if !<Self as IsLong>::__is_long(&raw const this) {}
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_s_and_n(this: *mut Self, __s: *const _CharT, __n: usize, __a: allocator<_CharT>)
+    pub unsafe fn with_s_and_n(__s: *const _CharT, __n: usize, __a: allocator<_CharT>) -> Self
     where
         Self: Init<_CharT>,
     {
+        let mut this =
+            Self { __rep: rt::room::<basic_string_rep<_CharT, _Traits, T>>(), _of: std::marker::PhantomData };
         rt::check!(__n == 0 || !__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1024: libc++ Hardening assertion __n == 0 || __s != nullptr failed: basic_string(const char*, n, allocator) detected nullptr\n".as_ptr()));
-        <Self as Init<_CharT>>::__init(this, __s, __n);
+        <Self as Init<_CharT>>::__init(&raw mut this, __s, __n);
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_first<_InputIterator: Copy, U: Copy>(
-        this: *mut Self,
+    pub unsafe fn with_first<_InputIterator: Copy, U: Copy>(
         __first: _InputIterator,
         __last: _InputIterator,
         __a: allocator<_CharT>,
-    ) where
+    ) -> Self
+    where
         _InputIterator: Distance,
         Self: InitWithSize<_InputIterator, U>,
     {
-        Self::__init_last::<_InputIterator, U>(this, __first, __last);
+        let mut this =
+            Self { __rep: rt::room::<basic_string_rep<_CharT, _Traits, T>>(), _of: std::marker::PhantomData };
+        Self::__init_last::<_InputIterator, U>(&raw mut this, __first, __last);
+        this
     }
 
     /// TODO(boomanaiden154): Once we mark this in destructors as dead on return,
@@ -1507,32 +1352,32 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     where
         Self: MoveAssign,
     {
-        <Self as MoveAssign>::__move_assign(this, __str, rt::zeroed!(integral_constant<bool>));
+        <Self as MoveAssign>::__move_assign(this, __str, rt::zeroed!(false_type));
         this
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _CharT>
+    pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut _CharT>
     where
         Self: IsLong + GetShortPointer_2<_CharT>,
     {
-        Self::__make_iterator(this, Self::__get_pointer(this))
+        Self::__make_iterator(this, Self::__get_pointer_mut(this))
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> __wrap_iter<*const _CharT>
+    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const _CharT>
     where
         Self: IsLong + GetShortPointer<_CharT>,
     {
-        Self::__make_const_iterator(this, Self::__get_pointer_const(this))
+        Self::__make_const_iterator(this, Self::__get_pointer(this))
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> __wrap_iter<*const _CharT>
+    pub unsafe fn end(this: *const Self) -> __wrap_iter<*const _CharT>
     where
         Self: IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
-        Self::__make_const_iterator(this, Self::__get_pointer_const(this).add(Self::size(this)))
+        Self::__make_const_iterator(this, Self::__get_pointer(this).add(Self::size(this)))
     }
 
     #[inline]
@@ -1620,13 +1465,13 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
                     .as_ptr()
             )
         );
-        Self::__get_pointer(this).add(__pos)
+        Self::__get_pointer_mut(this).add(__pos)
     }
 
     #[inline]
     pub unsafe fn add_assign(this: *mut Self, __str: *const Self) -> *mut Self
     where
-        Self: Append<_CharT> + IsLong + GetShortPointer<_CharT> + GetShortSize,
+        Self: AppendStr<_CharT> + IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
         Self::append(this, __str)
     }
@@ -1634,17 +1479,17 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     #[inline]
     pub unsafe fn add_assign_2(this: *mut Self, __s: *const _CharT) -> *mut Self
     where
-        Self: Append_3<_CharT>,
+        Self: Append<_CharT>,
     {
-        <Self as Append_3<_CharT>>::append(this, __s)
+        <Self as Append<_CharT>>::append(this, __s)
     }
 
     #[inline]
     pub unsafe fn append(this: *mut Self, __str: *const Self) -> *mut Self
     where
-        Self: Append<_CharT> + IsLong + GetShortPointer<_CharT> + GetShortSize,
+        Self: AppendStr<_CharT> + IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
-        <Self as Append<_CharT>>::append(this, Self::data(__str), Self::size(__str))
+        <Self as AppendStr<_CharT>>::append(this, Self::data(__str), Self::size(__str))
     }
 
     // [string.ops]
@@ -1663,7 +1508,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     where
         Self: IsLong + GetShortPointer<_CharT>,
     {
-        Self::__get_pointer_const(this)
+        Self::__get_pointer(this)
     }
 
     #[inline]
@@ -1671,7 +1516,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     where
         Self: IsLong + GetShortPointer_2<_CharT>,
     {
-        Self::__get_pointer(this)
+        Self::__get_pointer_mut(this)
     }
 
     #[inline]
@@ -1679,7 +1524,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     where
         Self: IsLong + GetShortPointer_2<_CharT>,
     {
-        Self::__get_pointer(this)
+        Self::__get_pointer_mut(this)
     }
 
     #[inline]
@@ -1692,7 +1537,7 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     #[inline]
     pub unsafe fn find(this: *const Self, __str: *const Self, __pos: usize) -> usize
     where
-        *const _CharT: StrFind<_Traits>,
+        *const _CharT: StrFindWithS<_Traits>,
         Self: IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
         Self::find_with_n(this, Self::data(__str), __pos, Self::size(__str))
@@ -1701,20 +1546,20 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     #[inline]
     pub unsafe fn find_with_n(this: *const Self, __s: *const _CharT, __pos: usize, __n: usize) -> usize
     where
-        *const _CharT: StrFind<_Traits>,
+        *const _CharT: StrFindWithS<_Traits>,
         Self: IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
         rt::check!(__n == 0 || !__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1758: libc++ Hardening assertion __n == 0 || __s != nullptr failed: string::find(): received nullptr\n".as_ptr()));
-        <*const _CharT as StrFind<_Traits>>::__str_find(Self::data(this), Self::size(this), __s, __pos, __n)
+        <*const _CharT as StrFindWithS<_Traits>>::__str_find(Self::data(this), Self::size(this), __s, __pos, __n)
     }
 
     #[inline]
     pub unsafe fn find_2(this: *const Self, __c: _CharT, __pos: usize) -> usize
     where
-        *const _CharT: StrFind_2<_CharT, _Traits>,
+        *const _CharT: StrFind<_CharT, _Traits>,
         Self: IsLong + GetShortPointer<_CharT> + GetShortSize,
     {
-        <*const _CharT as StrFind_2<_CharT, _Traits>>::__str_find(Self::data(this), Self::size(this), __c, __pos)
+        <*const _CharT as StrFind<_CharT, _Traits>>::__str_find(Self::data(this), Self::size(this), __c, __pos)
     }
 
     // rfind
@@ -1825,30 +1670,30 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     pub unsafe fn __get_long_cap(this: *const Self) -> usize { (*this).__rep.__l.__cap() }
 
     #[inline]
-    pub unsafe fn __get_long_pointer(this: *mut Self) -> *mut _CharT { (*this).__rep.__l.__data }
+    pub unsafe fn __get_long_pointer_mut(this: *mut Self) -> *mut _CharT { (*this).__rep.__l.__data }
 
     #[inline]
-    pub unsafe fn __get_long_pointer_const(this: *const Self) -> *const _CharT { (*this).__rep.__l.__data }
+    pub unsafe fn __get_long_pointer(this: *const Self) -> *const _CharT { (*this).__rep.__l.__data }
 
     #[inline]
-    pub unsafe fn __get_pointer(this: *mut Self) -> *mut _CharT
+    pub unsafe fn __get_pointer_mut(this: *mut Self) -> *mut _CharT
     where
         Self: IsLong + GetShortPointer_2<_CharT>,
     {
         if <Self as IsLong>::__is_long(this) {
-            Self::__get_long_pointer(this)
+            Self::__get_long_pointer_mut(this)
         } else {
             <Self as GetShortPointer_2<_CharT>>::__get_short_pointer(this)
         }
     }
 
     #[inline]
-    pub unsafe fn __get_pointer_const(this: *const Self) -> *const _CharT
+    pub unsafe fn __get_pointer(this: *const Self) -> *const _CharT
     where
         Self: IsLong + GetShortPointer<_CharT>,
     {
         if <Self as IsLong>::__is_long(this) {
-            Self::__get_long_pointer_const(this)
+            Self::__get_long_pointer(this)
         } else {
             <Self as GetShortPointer<_CharT>>::__get_short_pointer(this)
         }
@@ -1861,9 +1706,9 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
         Self: IsLong,
     {
         if <Self as IsLong>::__is_long(this) {
-            allocator_traits::<allocator<_CharT>>::deallocate_allocator_ref(
+            allocator_traits::<allocator<_CharT>>::deallocate_allocator(
                 &raw mut (*this).__rep as *mut allocator<_CharT>,
-                Self::__get_long_pointer(this),
+                Self::__get_long_pointer_mut(this),
                 Self::__get_long_cap(this),
             );
         }
@@ -1895,11 +1740,11 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
 
     #[inline]
     pub unsafe fn __move_assign_alloc(this: *mut Self, __str: *mut Self) {
-        Self::__move_assign_alloc_with_true_type(this, __str, rt::zeroed!(integral_constant<bool>));
+        Self::__move_assign_alloc_with_true_type(this, __str, rt::zeroed!(false_type));
     }
 
     #[inline]
-    pub unsafe fn __move_assign_alloc_with_true_type(this: *mut Self, __c: *mut Self, p2: integral_constant<bool>) {}
+    pub unsafe fn __move_assign_alloc_with_true_type(this: *mut Self, __c: *mut Self, p2: false_type) {}
 
     /// Slow path for the (inlined) copy constructor for 'long' strings.
     /// Always externally instantiated and not inlined.
@@ -2011,10 +1856,10 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
         if <Self as IsLong>::__is_long(__str) {
             return <Self as AssignNoAlias_2<_CharT>>::__assign_no_alias(this, Self::data(__str), Self::size(__str));
         }
-        let mut guard = rt::room::<__scope_guard<basic_string_annotate_new_size<_CharT, _Traits, T>>>();
-        __make_scope_guard::<basic_string_annotate_new_size<_CharT, _Traits, T>>(
+        let mut guard = rt::room::<__scope_guard<__annotate_new_size<_CharT, _Traits, T>>>();
+        __make_scope_guard::<__annotate_new_size<_CharT, _Traits, T>>(
             &raw mut guard,
-            basic_string_annotate_new_size::<_CharT, _Traits, T>::new(this),
+            __annotate_new_size::<_CharT, _Traits, T>::new(this),
         );
         (*this).__rep = (*__str).__rep;
         this
@@ -2048,43 +1893,47 @@ impl<_CharT: Copy, _Traits: Copy, T: Copy> basic_string<_CharT, _Traits, T> {
     #[inline]
     pub unsafe fn resize_with_c(this: *mut Self, __n: usize, __c: _CharT)
     where
-        Self: IsLong + GetShortSize + Append_2<_CharT> + NullTerminateAt<_CharT> + GetShortPointer_2<_CharT>,
+        Self: IsLong + GetShortSize + AppendWithN<_CharT> + NullTerminateAt<_CharT> + GetShortPointer_2<_CharT>,
     {
         let sz: usize = Self::size(this);
         if __n > sz {
-            <Self as Append_2<_CharT>>::append(this, __n.wrapping_sub(sz), __c);
+            <Self as AppendWithN<_CharT>>::append(this, __n.wrapping_sub(sz), __c);
         } else {
             Self::__erase_to_end(this, __n);
         }
     }
 }
 
-impl basic_string<i8> {
+impl string {
     #[inline]
-    pub unsafe fn construct_with___init_with_sentinel_tag<_Iter: Copy>(
-        this: *mut Self,
+    pub unsafe fn with___init_with_sentinel_tag<_Iter: Copy>(
         p1: __init_with_sentinel_tag,
         __first: _Iter,
         __last: _Iter,
         __a: allocator<i8>,
-    ) where
+    ) -> Self
+    where
         Self: InitWithSentinel<_Iter>,
     {
-        <Self as InitWithSentinel<_Iter>>::__init_with_sentinel(this, __first, __last);
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        <Self as InitWithSentinel<_Iter>>::__init_with_sentinel(&raw mut this, __first, __last);
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_first_i8<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
+    pub unsafe fn with_first_i8<_InputIterator: Copy, T: Copy>(
         __first: _InputIterator,
         __last: _InputIterator,
         __a: allocator<i8>,
-    ) where
-        __exception_guard_exceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>: rt::Destroy,
+    ) -> Self
+    where
+        __exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>: rt::Destroy,
         _InputIterator: Distance,
         Self: CopyNonOverlappingRange<_InputIterator, i8, T>,
     {
-        Self::__init_last_2::<_InputIterator, T>(this, __first, __last);
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        Self::__init_last_2::<_InputIterator, T>(&raw mut this, __first, __last);
+        this
     }
 
     #[inline]
@@ -2096,7 +1945,7 @@ impl basic_string<i8> {
     where
         Self: AssignTrivial<T, __wrap_iter<*const T>>,
     {
-        let n = distance_4::<__wrap_iter<*const T>, *const T>(__first, __last) as usize;
+        let n = distance_2::<__wrap_iter<*const T>, *const T>(__first, __last) as usize;
         <Self as AssignTrivial<T, __wrap_iter<*const T>>>::__assign_trivial(this, __first, __last, n);
         this
     }
@@ -2129,7 +1978,7 @@ impl basic_string<i8> {
         Self: CopyNonOverlappingRange<_ForwardIterator, i8, ()>,
     {
         let mut sz = Self::size(this);
-        let cap = Self::capacity::<{ <basic_string<i8>>::MIN_CAP }>(this);
+        let cap = Self::capacity::<{ string::MIN_CAP }>(this);
         let p: *mut i8;
         if cap.wrapping_sub(sz) >= __n {
             p = Self::__data(this);
@@ -2138,16 +1987,8 @@ impl basic_string<i8> {
                 CharTraitsI8::move__2(p.add(__ip).add(__n), p.add(__ip), n_move);
             }
         } else {
-            <basic_string<i8>>::__grow_by_without_replace_i8(
-                this,
-                cap,
-                sz.wrapping_add(__n).wrapping_sub(cap),
-                sz,
-                __ip,
-                0,
-                __n,
-            );
-            p = Self::__get_long_pointer(this);
+            string::__grow_by_without_replace_i8(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __ip, 0, __n);
+            p = Self::__get_long_pointer_mut(this);
         }
         sz = sz.wrapping_add(__n);
         Self::__set_size(this, sz);
@@ -2157,7 +1998,7 @@ impl basic_string<i8> {
             __last,
             p.add(__ip),
         );
-        Self::begin(this).add(__ip as isize)
+        Self::begin_mut(this).add(__ip as isize)
     }
 
     #[inline]
@@ -2171,7 +2012,7 @@ impl basic_string<i8> {
         __first: _ForwardIterator,
         __last: _ForwardIterator,
     ) where
-        __exception_guard_exceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _ForwardIterator>>: rt::Destroy,
+        __exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, _ForwardIterator>>: rt::Destroy,
         _ForwardIterator: Distance,
         Self: CopyNonOverlappingRange<_ForwardIterator, i8, T>,
     {
@@ -2186,19 +2027,18 @@ impl basic_string<i8> {
         __last: _InputIterator,
         __sz: usize,
     ) where
-        __exception_guard_exceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>: rt::Destroy,
+        __exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>: rt::Destroy,
         Self: CopyNonOverlappingRange<_InputIterator, i8, T>,
     {
-        let p: *mut i8 = <basic_string<i8>>::__init_internal_buffer_i8(this, __sz);
-        let mut guard = rt::room::<
-            __exception_guard_exceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
-        >();
+        let p: *mut i8 = string::__init_internal_buffer_i8(this, __sz);
+        let mut guard =
+            rt::room::<__exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>>();
         __make_exception_guard::<
-            __exception_guard_exceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
-            BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>,
+            __exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
+            InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>,
         >(
             &raw mut guard,
-            BasicStringInitWithSizeClosure::<i8, CharTraitsI8, _InputIterator, BasicStringShortI8> {
+            InitWithSizeClosure::<i8, CharTraitsI8, _InputIterator, BasicStringShortI8> {
                 this_: this,
                 _of: std::marker::PhantomData,
             },
@@ -2207,7 +2047,7 @@ impl basic_string<i8> {
         let end: *mut i8 =
             <Self as CopyNonOverlappingRange<_InputIterator, i8, T>>::__copy_non_overlapping_range(__first, __last, p);
         CharTraitsI8::assign(end, 0);
-        __exception_guard_exceptions::<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>::__complete(
+        __exception_guard_exceptions::<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>::__complete(
             &raw mut guard,
         );
     }
@@ -2221,16 +2061,15 @@ impl basic_string<i8> {
     ) where
         Self: CopyNonOverlappingRange<_InputIterator, i8, ()>,
     {
-        let p = <basic_string<i8>>::__init_internal_buffer_i8(this, __sz);
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
-        >();
+        let p = string::__init_internal_buffer_i8(this, __sz);
+        let mut guard =
+            rt::room::<__exception_guard_noexceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>>();
         __make_exception_guard::<
-            __exception_guard_noexceptions<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
-            BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>,
+            __exception_guard_noexceptions<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>,
+            InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>,
         >(
             &raw mut guard,
-            BasicStringInitWithSizeClosure::<i8, CharTraitsI8, _InputIterator, BasicStringShortI8> {
+            InitWithSizeClosure::<i8, CharTraitsI8, _InputIterator, BasicStringShortI8> {
                 this_: this,
                 _of: std::marker::PhantomData,
             },
@@ -2238,7 +2077,7 @@ impl basic_string<i8> {
         let end =
             <Self as CopyNonOverlappingRange<_InputIterator, i8, ()>>::__copy_non_overlapping_range(__first, __last, p);
         CharTraitsI8::assign_2(end, 0);
-        __exception_guard_noexceptions::<BasicStringInitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>::__complete(
+        __exception_guard_noexceptions::<InitWithSizeClosure<i8, CharTraitsI8, _InputIterator>>::__complete(
             &raw mut guard,
         );
     }
@@ -2257,16 +2096,16 @@ impl basic_string<i8> {
             + CopyNonOverlappingRange<__wrap_iter<*const T>, i8, ()>
             + InitWithSentinel<__wrap_iter<*const T>>,
     {
-        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin(this)) as usize;
+        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin_mut(this)) as usize;
         if __n == 0 {
-            return Self::begin(this).add(ip as isize);
+            return Self::begin_mut(this).add(ip as isize);
         }
         if !<Self as AddrInRange<T>>::__addr_in_range(this, __first.deref()) {
             Self::__insert_from_safe_copy::<__wrap_iter<*const T>>(this, __n, ip, __first, __last)
         } else {
-            rt::object!(
+            rt::scoped!(
                 Self,
-                temp = Self::construct_with___init_with_sentinel_tag::<__wrap_iter<*const T>>(
+                temp = Self::with___init_with_sentinel_tag::<__wrap_iter<*const T>>(
                     rt::zeroed!(__init_with_sentinel_tag),
                     __first,
                     __last,
@@ -2277,8 +2116,8 @@ impl basic_string<i8> {
                 this,
                 __n,
                 ip,
-                Self::begin_const(temp),
-                Self::end_const(temp),
+                Self::begin(&raw const temp),
+                Self::end(&raw const temp),
             )
         }
     }
@@ -2286,31 +2125,30 @@ impl basic_string<i8> {
 
 pub const BASIC_STRING_NPOS: usize = usize::MAX;
 
-impl basic_string<i8> {
+impl string {
     #[inline]
-    pub unsafe fn construct_with_a(this: *mut Self, __a: allocator<i8>) {
-        (*this).__rep = rt::zeroed!(basic_string_rep<i8>);
+    pub unsafe fn with_a(__a: allocator<i8>) -> Self {
+        Self { __rep: rt::zeroed!(basic_string_rep<i8>), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn construct_with_s(this: *mut Self, __s: *const i8, __a: allocator<i8>) {
+    pub unsafe fn with_s(__s: *const i8, __a: allocator<i8>) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1012: libc++ Hardening assertion __s != nullptr failed: basic_string(const char*, allocator) detected nullptr\n".as_ptr()));
-        Self::__init(this, __s, CharTraitsI8::length(__s));
+        Self::__init(&raw mut this, __s, CharTraitsI8::length(__s));
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_n(this: *mut Self, __n: usize, __c: i8, __a: allocator<i8>) {
-        rt::ok!(Self::__init_usize(this, __n, __c));
+    pub unsafe fn with_n(__n: usize, __c: i8, __a: allocator<i8>) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        rt::ok!(Self::__init_usize(&raw mut this, __n, __c));
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_str_str(
-        this: *mut Self,
-        __str: *const Self,
-        __pos: usize,
-        __n: usize,
-        __a: allocator<i8>,
-    ) {
+    pub unsafe fn with_str_str(__str: *const Self, __pos: usize, __n: usize, __a: allocator<i8>) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
         let str_sz: usize = Self::size(__str);
         if __pos > str_sz {
             {
@@ -2318,45 +2156,47 @@ impl basic_string<i8> {
                 return rt::nothing();
             };
         }
-        Self::__init(this, Self::data(__str).add(__pos), __n.min(str_sz.wrapping_sub(__pos)));
+        Self::__init(&raw mut this, Self::data(__str).add(__pos), __n.min(str_sz.wrapping_sub(__pos)));
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_t(this: *mut Self, __t: basic_string_view<i8, CharTraitsI8>, __a: allocator<i8>) {
+    pub unsafe fn with_t(__t: string_view, __a: allocator<i8>) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
         let sv = __t;
-        Self::__init(this, sv.data(), sv.size());
+        Self::__init(&raw mut this, sv.data(), sv.size());
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_first_str(this: *mut Self, __first: *const i8, __last: *const i8, __a: allocator<i8>) {
-        rt::ok!(Self::__init_last_str(this, __first, __last));
+    pub unsafe fn with_first_str(__first: *const i8, __last: *const i8, __a: allocator<i8>) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        rt::ok!(Self::__init_last_str(&raw mut this, __first, __last));
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_first_i8_2(
-        this: *mut Self,
+    pub unsafe fn with_first_i8_2(
         __first: istreambuf_iterator,
         __last: istreambuf_iterator,
         __a: allocator<i8>,
-    ) {
-        Self::__init_i8(this, __first, __last);
+    ) -> Self {
+        let mut this = Self { __rep: rt::room!(basic_string_rep<i8>), _of: std::marker::PhantomData };
+        Self::__init_i8(&raw mut this, __first, __last);
+        this
     }
 
     #[inline]
-    pub unsafe fn to_string_view(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
-        basic_string_view::<i8, CharTraitsI8>::with___assume_valid(
-            rt::zeroed!(__assume_valid<i8>),
-            Self::data(this),
-            Self::size(this),
-        )
+    pub unsafe fn to_string_view(this: *const Self) -> string_view {
+        string_view::with___assume_valid(rt::zeroed!(__assume_valid<i8>), Self::data(this), Self::size(this))
     }
 
     #[inline]
     pub unsafe fn assign_str_2(this: *mut Self, __s: *const i8) -> *mut Self { Self::assign_str(this, __s) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut i8> {
-        Self::__make_iterator(this, Self::__get_pointer(this).add(Self::size(this)))
+    pub unsafe fn end_mut(this: *mut Self) -> __wrap_iter<*mut i8> {
+        Self::__make_iterator(this, Self::__get_pointer_mut(this).add(Self::size(this)))
     }
 
     #[inline]
@@ -2393,20 +2233,20 @@ impl basic_string<i8> {
             Self::__set_size(this, sz.wrapping_add(n));
             this
         } else {
-            rt::local!(temp, Self);
-            rt::ok!(Self::construct_with_first_str(
-                temp,
-                __first,
-                __last,
-                allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
-            ));
-            let _temp = rt::guard(temp);
-            rt::ok!(Self::append_with_n(this, Self::data(temp), Self::size(temp)))
+            rt::scoped!(
+                Self,
+                temp = rt::ok!(Self::with_first_str(
+                    __first,
+                    __last,
+                    allocator::<i8> { _empty: 0, _of: std::marker::PhantomData }
+                ))
+            );
+            rt::ok!(Self::append_with_n(this, Self::data(&raw const temp), Self::size(&raw const temp)))
         }
     }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut i8 {
+    pub unsafe fn back_mut(this: *mut Self) -> *mut i8 {
         rt::check!(
             !Self::empty(this),
             __libcpp_verbose_abort(
@@ -2414,7 +2254,7 @@ impl basic_string<i8> {
                 c"string:1410: libc++ Hardening assertion !empty() failed: string::back(): string is empty\n".as_ptr()
             )
         );
-        Self::__get_pointer(this).add(Self::size(this)).sub(1)
+        Self::__get_pointer_mut(this).add(Self::size(this)).sub(1)
     }
 
     #[inline]
@@ -2424,7 +2264,7 @@ impl basic_string<i8> {
 
     #[inline]
     pub unsafe fn substr(ret: *mut Self, this: *const Self, __pos: usize, __n: usize) {
-        rt::ok!(Self::construct_with_str_str(ret, this, __pos, __n, rt::zeroed!(allocator<i8>)));
+        *ret = rt::ok!(Self::with_str_str(this, __pos, __n, rt::zeroed!(allocator<i8>)));
     }
 
     #[inline]
@@ -2498,7 +2338,7 @@ impl basic_string<i8> {
         this: *const Self,
         __pos1: usize,
         __n1: usize,
-        __t: basic_string_view<i8, CharTraitsI8>,
+        __t: string_view,
         __pos2: usize,
         __n2: usize,
     ) -> i32 {
@@ -2535,18 +2375,14 @@ impl basic_string<i8> {
     // starts_with
 
     #[inline]
-    pub unsafe fn starts_with(this: *const Self, __sv: basic_string_view<i8, CharTraitsI8>) -> bool {
-        basic_string_view::<i8, CharTraitsI8>::with___assume_valid(
-            rt::zeroed!(__assume_valid<i8>),
-            Self::data(this),
-            Self::size(this),
-        )
-        .starts_with(__sv)
+    pub unsafe fn starts_with(this: *const Self, __sv: string_view) -> bool {
+        string_view::with___assume_valid(rt::zeroed!(__assume_valid<i8>), Self::data(this), Self::size(this))
+            .starts_with(__sv)
     }
 
     #[inline]
     pub unsafe fn starts_with_str(this: *const Self, __s: *const i8) -> bool {
-        Self::starts_with(this, basic_string_view::<i8, CharTraitsI8>::from_s_i8(__s))
+        Self::starts_with(this, string_view::from_s_i8(__s))
     }
 
     #[inline]
@@ -2563,7 +2399,7 @@ impl basic_string<i8> {
     }
 
     #[inline]
-    pub unsafe fn __copy_non_overlapping_range_i8_ptr___wrap_iter(
+    pub unsafe fn __copy_non_overlapping_range_i8_wrap_iter(
         __first: __wrap_iter<*mut i8>,
         __last: __wrap_iter<*mut i8>,
         __dest: *mut i8,
@@ -2571,9 +2407,9 @@ impl basic_string<i8> {
         CharTraitsI8::copy(
             __dest,
             __to_address::<*mut i8>(__first),
-            sub_wrap_iter_ptr_ptr___wrap_iter::<i8>(__last, __first) as usize,
+            sub_wrap_iter_ptr_ptr::<i8>(__last, __first) as usize,
         );
-        __dest.offset(sub_wrap_iter_ptr_ptr___wrap_iter::<i8>(__last, __first))
+        __dest.offset(sub_wrap_iter_ptr_ptr::<i8>(__last, __first))
     }
 
     // internal buffer accessors
@@ -2589,12 +2425,12 @@ impl basic_string<i8> {
     pub unsafe fn __get_short_size_i8(this: *const Self) -> usize { (*(*this).__rep.__s()).__size() as usize }
 
     #[inline]
-    pub unsafe fn __get_short_pointer_i8(this: *mut Self) -> *mut i8 {
+    pub unsafe fn __get_short_pointer_mut_i8(this: *mut Self) -> *mut i8 {
         pointer_traits::<*mut i8>::pointer_to(&raw mut (*(*this).__rep.__s()).__data[0])
     }
 
     #[inline]
-    pub unsafe fn __get_short_pointer_const_i8(this: *const Self) -> *const i8 {
+    pub unsafe fn __get_short_pointer_i8(this: *const Self) -> *const i8 {
         pointer_traits::<*const i8>::pointer_to(&raw const (*(*this).__rep.__s()).__data[0])
     }
 
@@ -2635,11 +2471,11 @@ impl basic_string<i8> {
         }
         if Self::__fits_in_sso::<{ Self::MIN_CAP }>(__size) {
             Self::__set_short_size_i8(this, __size);
-            Self::__get_short_pointer_i8(this)
+            Self::__get_short_pointer_mut_i8(this)
         } else {
             (*this).__rep.__l =
                 rt::ok!(Self::__allocate_long_buffer_i8(&raw mut (*this).__rep as *mut allocator<i8>, __size));
-            Self::__get_long_pointer(this)
+            Self::__get_long_pointer_mut(this)
         }
     }
 
@@ -2738,15 +2574,21 @@ impl basic_string<i8> {
     #[inline]
     pub unsafe fn __init_with_size_str(this: *mut Self, __first: *const i8, __last: *const i8, __sz: usize) {
         let p: *mut i8 = rt::ok!(Self::__init_internal_buffer_i8(this, __sz));
-        let mut guard = rt::room!(__exception_guard_exceptions<BasicStringInitWithSizeClosureStrI8_2>);
+        let mut guard = rt::room!(__exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, *const i8>>);
         __make_exception_guard::<
-            __exception_guard_exceptions<BasicStringInitWithSizeClosureStrI8_2>,
-            BasicStringInitWithSizeClosureStrI8_2,
-        >(&raw mut guard, BasicStringInitWithSizeClosureStrI8_2 { this_: this, _of: std::marker::PhantomData });
+            __exception_guard_exceptions<InitWithSizeClosure<i8, CharTraitsI8, *const i8>>,
+            InitWithSizeClosure<i8, CharTraitsI8, *const i8>,
+        >(
+            &raw mut guard,
+            InitWithSizeClosure::<i8, CharTraitsI8, *const i8, BasicStringShortI8> {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
+        );
         let _guard = rt::guard(&raw mut guard);
         let end: *mut i8 = Self::__copy_non_overlapping_range_str_i8(__first, __last, p);
         CharTraitsI8::assign(end, 0);
-        __exception_guard_exceptions::<BasicStringInitWithSizeClosureStrI8_2>::__complete(&raw mut guard);
+        __exception_guard_exceptions::<InitWithSizeClosure<i8, CharTraitsI8, *const i8>>::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -2766,11 +2608,8 @@ impl basic_string<i8> {
             rt::ok!(Self::__get_amortized_growth_capacity(this, __old_cap.wrapping_add(__delta_cap)))
         ));
         let old_p: *mut i8 = Self::__data(this);
-        let mut guard = rt::room!(__scope_guard<basic_string_annotate_new_size<i8>>);
-        __make_scope_guard::<basic_string_annotate_new_size<i8>>(
-            &raw mut guard,
-            <basic_string_annotate_new_size<i8>>::new(this),
-        );
+        let mut guard = rt::room!(__scope_guard<__annotate_new_size<i8>>);
+        __make_scope_guard::<__annotate_new_size<i8>>(&raw mut guard, <__annotate_new_size<i8>>::new(this));
         if __n_copy != 0 {
             CharTraitsI8::copy(buffer.__data, old_p, __n_copy);
         }
@@ -2828,11 +2667,8 @@ impl basic_string<i8> {
         __n_del: usize,
         __n_add: usize,
     ) {
-        let mut guard = rt::room!(__scope_guard<basic_string_annotate_new_size<i8>>);
-        __make_scope_guard::<basic_string_annotate_new_size<i8>>(
-            &raw mut guard,
-            <basic_string_annotate_new_size<i8>>::new(this),
-        );
+        let mut guard = rt::room!(__scope_guard<__annotate_new_size<i8>>);
+        __make_scope_guard::<__annotate_new_size<i8>>(&raw mut guard, <__annotate_new_size<i8>>::new(this));
         rt::ok!(Self::__grow_by(this, __old_cap, __delta_cap, __old_sz, __n_copy, __n_del, __n_add));
         // Due to the ABI of __grow_by we have to set the size after calling it.
         Self::__set_long_size(this, __old_sz.wrapping_sub(__n_del).wrapping_add(__n_add));
@@ -2858,12 +2694,9 @@ impl basic_string<i8> {
             );
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<basic_string_annotate_new_size<i8>>);
-        __make_scope_guard::<basic_string_annotate_new_size<i8>>(
-            &raw mut guard,
-            <basic_string_annotate_new_size<i8>>::new(this),
-        );
-        let p: *mut i8 = Self::__get_long_pointer(this);
+        let mut guard = rt::room!(__scope_guard<__annotate_new_size<i8>>);
+        __make_scope_guard::<__annotate_new_size<i8>>(&raw mut guard, <__annotate_new_size<i8>>::new(this));
+        let p: *mut i8 = Self::__get_long_pointer_mut(this);
         Self::__set_long_size(this, __n);
         CharTraitsI8::copy(p, __s, __n);
         CharTraitsI8::assign(p.add(__n), 0);
@@ -2878,12 +2711,9 @@ impl basic_string<i8> {
             Self::__grow_by_and_replace(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<basic_string_annotate_new_size<i8>>);
-        __make_scope_guard::<basic_string_annotate_new_size<i8>>(
-            &raw mut guard,
-            <basic_string_annotate_new_size<i8>>::new(this),
-        );
-        let p: *mut i8 = Self::__get_short_pointer_i8(this);
+        let mut guard = rt::room!(__scope_guard<__annotate_new_size<i8>>);
+        __make_scope_guard::<__annotate_new_size<i8>>(&raw mut guard, <__annotate_new_size<i8>>::new(this));
+        let p: *mut i8 = Self::__get_short_pointer_mut_i8(this);
         Self::__set_short_size_i8(this, __n);
         CharTraitsI8::copy(p, __s, __n);
         CharTraitsI8::assign(p.add(__n), 0);
@@ -2894,10 +2724,10 @@ impl basic_string<i8> {
     pub unsafe fn assign_c(this: *mut Self, __c: i8) -> *mut Self {
         let mut p: *mut i8;
         if Self::__is_long_i8(this) {
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
             Self::__set_long_size(this, 1);
         } else {
-            p = Self::__get_short_pointer_i8(this);
+            p = Self::__get_short_pointer_mut_i8(this);
             Self::__set_short_size_i8(this, 1);
         }
         CharTraitsI8::assign(p, __c);
@@ -2907,7 +2737,7 @@ impl basic_string<i8> {
     }
 
     #[inline]
-    pub unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: integral_constant<bool>) {
+    pub unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: false_type) {
         if Self::__is_long_i8(this) {
             Self::__reset_internal_buffer(this, <basic_string_rep<i8>>::new(rt::zeroed!(BasicStringShortI8)));
         }
@@ -2915,7 +2745,7 @@ impl basic_string<i8> {
         Self::__move_assign_alloc(this, __str);
         (*this).__rep = (*__str).__rep;
         Self::__set_short_size_i8(__str, 0);
-        CharTraitsI8::assign(Self::__get_short_pointer_i8(__str).add(0), 0);
+        CharTraitsI8::assign(Self::__get_short_pointer_mut_i8(__str).add(0), 0);
         if !(str_was_short && this != __str) {
             // ASan annotations: was long, so object memory is unpoisoned as new.
             // Or is same as *this, and __annotate_delete() was called.
@@ -3033,10 +2863,10 @@ impl basic_string<i8> {
         }
         let mut p: *mut i8;
         if is_short {
-            p = Self::__get_short_pointer_i8(this).add(sz);
+            p = Self::__get_short_pointer_mut_i8(this).add(sz);
             Self::__set_short_size_i8(this, sz.wrapping_add(1));
         } else {
-            p = Self::__get_long_pointer(this).add(sz);
+            p = Self::__get_long_pointer_mut(this).add(sz);
             Self::__set_long_size(this, sz.wrapping_add(1));
         }
         CharTraitsI8::assign(p, __c);
@@ -3126,7 +2956,7 @@ impl basic_string<i8> {
             }
         } else {
             Self::__grow_by_without_replace_i8(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __pos, 0, __n);
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         }
         CharTraitsI8::assign_ptr(p.add(__pos), __n, __c);
         sz = sz.wrapping_add(__n);
@@ -3168,13 +2998,13 @@ impl basic_string<i8> {
 
     #[inline]
     pub unsafe fn insert_wrap_iter(this: *mut Self, __pos: __wrap_iter<*const i8>, __c: i8) -> __wrap_iter<*mut i8> {
-        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin(this)) as usize;
+        let ip = sub_wrap_iter_ptr_wrap_iter::<i8>(__pos, Self::begin_mut(this)) as usize;
         let mut sz: usize = Self::size(this);
         let cap: usize = Self::capacity::<{ Self::MIN_CAP }>(this);
         let p: *mut i8;
         if cap == sz {
             Self::__grow_by_without_replace_i8(this, cap, 1, sz, ip, 0, 1);
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         } else {
             p = Self::__data(this);
             let n_move = sz.wrapping_sub(ip);
@@ -3186,7 +3016,7 @@ impl basic_string<i8> {
         sz = sz.wrapping_add(1);
         CharTraitsI8::assign(p.add(sz), 0);
         Self::__set_size(this, sz);
-        Self::begin(this).add(ip as isize)
+        Self::begin_mut(this).add(ip as isize)
     }
 
     // replace
@@ -3280,7 +3110,7 @@ impl basic_string<i8> {
                 __n1,
                 __n2,
             );
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         }
         CharTraitsI8::assign_ptr(p.add(__pos), __n2, __c);
         Self::__null_terminate_at(this, p, sz.wrapping_sub(__n1.wrapping_sub(__n2)))
@@ -3351,11 +3181,11 @@ impl basic_string<i8> {
         let old_size: usize;
         if Self::__is_long_i8(this) {
             old_size = Self::__get_long_size(this);
-            CharTraitsI8::assign(Self::__get_long_pointer(this), 0);
+            CharTraitsI8::assign(Self::__get_long_pointer_mut(this), 0);
             Self::__set_long_size(this, 0);
         } else {
             old_size = Self::__get_short_size_i8(this);
-            CharTraitsI8::assign(Self::__get_short_pointer_i8(this), 0);
+            CharTraitsI8::assign(Self::__get_short_pointer_mut_i8(this), 0);
             Self::__set_short_size_i8(this, 0);
         }
     }
@@ -3374,9 +3204,7 @@ impl basic_string<i8> {
         if __requested_capacity <= Self::capacity::<{ Self::MIN_CAP }>(this) {
             return;
         }
-        rt::local!(g, basic_string_annotation_guard<i8>);
-        <basic_string_annotation_guard<i8>>::construct(g, this);
-        let _g = rt::guard(g);
+        let _g = rt::scoped(<__annotation_guard<i8>>::new(this));
         let buffer: basic_string_long<i8> = Self::__allocate_long_buffer_with_min_capacity(
             &raw mut (*this).__rep as *mut allocator<i8>,
             Self::size(this),
@@ -3426,7 +3254,7 @@ impl basic_string<i8> {
     pub unsafe fn swap(this: *mut Self, __str: *mut Self) {
         if !Self::__is_long_i8(this) {}
         if this != __str && !Self::__is_long_i8(__str) {}
-        swap_ref::<basic_string_rep<i8>>(&raw mut (*this).__rep, &raw mut (*__str).__rep);
+        swap_mut::<basic_string_rep<i8>>(&raw mut (*this).__rep, &raw mut (*__str).__rep);
         if !Self::__is_long_i8(this) {}
         if this != __str && !Self::__is_long_i8(__str) {}
     }
@@ -3462,30 +3290,28 @@ impl basic_string<i8> {
     }
 }
 
-impl BasicStringI32 {
+impl wstring {
     #[inline]
-    pub unsafe fn construct_with_n(this: *mut Self, __n: usize, __c: i32, __a: allocator<i32>) {
-        Self::__init_usize(this, __n, __c);
+    pub unsafe fn with_n(__n: usize, __c: i32, __a: allocator<i32>) -> Self {
+        let mut this = Self { __rep: rt::room!(BasicStringRepI32), _of: std::marker::PhantomData };
+        Self::__init_usize(&raw mut this, __n, __c);
+        this
     }
 
     #[inline]
-    pub unsafe fn construct_with_str_str(
-        this: *mut Self,
-        __str: *const Self,
-        __pos: usize,
-        __n: usize,
-        __a: allocator<i32>,
-    ) {
+    pub unsafe fn with_str_str(__str: *const Self, __pos: usize, __n: usize, __a: allocator<i32>) -> Self {
+        let mut this = Self { __rep: rt::room!(BasicStringRepI32), _of: std::marker::PhantomData };
         let str_sz: usize = Self::size(__str);
         if __pos > str_sz {
             Self::__throw_out_of_range();
         }
-        Self::__init(this, Self::data(__str).add(__pos), __n.min(str_sz.wrapping_sub(__pos)));
+        Self::__init(&raw mut this, Self::data(__str).add(__pos), __n.min(str_sz.wrapping_sub(__pos)));
+        this
     }
 
     #[inline]
-    pub unsafe fn to_wstring_view(this: *const Self) -> basic_string_view<i32, CharTraitsI32> {
-        basic_string_view::<i32, CharTraitsI32>::with___assume_valid(
+    pub unsafe fn to_wstring_view(this: *const Self) -> wstring_view {
+        wstring_view::with___assume_valid(
             rt::zeroed!(__assume_valid<i32, CharTraitsI32>),
             Self::data(this),
             Self::size(this),
@@ -3523,15 +3349,12 @@ impl BasicStringI32 {
         this: *const Self,
         __pos1: usize,
         __n1: usize,
-        __t: basic_string_view<i32, CharTraitsI32>,
+        __t: wstring_view,
         __pos2: usize,
         __n2: usize,
     ) -> i32 {
         let sv = __t;
-        basic_string_view::<i32, CharTraitsI32>::compare_i32(
-            &Self::to_wstring_view(this).substr(__pos1, __n1),
-            sv.substr(__pos2, __n2),
-        )
+        wstring_view::compare_i32(&Self::to_wstring_view(this).substr(__pos1, __n1), sv.substr(__pos2, __n2))
     }
 
     #[inline]
@@ -3561,7 +3384,7 @@ impl BasicStringI32 {
     }
 
     #[inline]
-    pub unsafe fn __copy_non_overlapping_range_i8_ptr(
+    pub unsafe fn __copy_non_overlapping_range_i8(
         mut __first: *mut i8,
         __last: *mut i8,
         mut __dest: *mut i32,
@@ -3636,17 +3459,17 @@ impl BasicStringI32 {
     }
 
     #[inline]
-    pub unsafe fn __init_with_size_i8(this: *mut Self, __first: *mut i8, __last: *mut i8, __sz: usize) {
+    pub unsafe fn __init_with_size(this: *mut Self, __first: *mut i8, __last: *mut i8, __sz: usize) {
         let p: *mut i32 = Self::__init_internal_buffer::<{ Self::MIN_CAP }>(this, __sz);
-        let mut guard = rt::room!(__exception_guard_exceptions<BasicStringInitWithSizeClosureI8PtrI32>);
-        __make_exception_guard::<
-            __exception_guard_exceptions<BasicStringInitWithSizeClosureI8PtrI32>,
-            BasicStringInitWithSizeClosureI8PtrI32,
-        >(&raw mut guard, BasicStringInitWithSizeClosureI8PtrI32 { this_: this, _of: std::marker::PhantomData });
+        let mut guard = rt::room!(__exception_guard_exceptions<InitWithSizeClosureI8>);
+        __make_exception_guard::<__exception_guard_exceptions<InitWithSizeClosureI8>, InitWithSizeClosureI8>(
+            &raw mut guard,
+            InitWithSizeClosureI8 { this_: this, _of: std::marker::PhantomData },
+        );
         let _guard = rt::guard(&raw mut guard);
-        let end: *mut i32 = Self::__copy_non_overlapping_range_i8_ptr(__first, __last, p);
+        let end: *mut i32 = Self::__copy_non_overlapping_range_i8(__first, __last, p);
         __char_traits_base::<i32, u32>::assign(end, 0);
-        __exception_guard_exceptions::<BasicStringInitWithSizeClosureI8PtrI32>::__complete(&raw mut guard);
+        __exception_guard_exceptions::<InitWithSizeClosureI8>::__complete(&raw mut guard);
     }
 
     #[inline]
@@ -3666,8 +3489,8 @@ impl BasicStringI32 {
             Self::__get_amortized_growth_capacity(this, __old_cap.wrapping_add(__delta_cap)),
         );
         let old_p: *mut i32 = Self::__data(this);
-        let mut guard = rt::room!(__scope_guard<BasicStringAnnotateNewSizeI32>);
-        __make_scope_guard::<BasicStringAnnotateNewSizeI32>(&raw mut guard, BasicStringAnnotateNewSizeI32::new(this));
+        let mut guard = rt::room!(__scope_guard<AnnotateNewSizeI32>);
+        __make_scope_guard::<AnnotateNewSizeI32>(&raw mut guard, AnnotateNewSizeI32::new(this));
         if __n_copy != 0 {
             __char_traits_base::<i32, u32>::copy(buffer.__data, old_p, __n_copy);
         }
@@ -3737,9 +3560,9 @@ impl BasicStringI32 {
             );
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<BasicStringAnnotateNewSizeI32>);
-        __make_scope_guard::<BasicStringAnnotateNewSizeI32>(&raw mut guard, BasicStringAnnotateNewSizeI32::new(this));
-        let p: *mut i32 = Self::__get_long_pointer(this);
+        let mut guard = rt::room!(__scope_guard<AnnotateNewSizeI32>);
+        __make_scope_guard::<AnnotateNewSizeI32>(&raw mut guard, AnnotateNewSizeI32::new(this));
+        let p: *mut i32 = Self::__get_long_pointer_mut(this);
         Self::__set_long_size(this, __n);
         __char_traits_base::<i32, u32>::copy(p, __s, __n);
         __char_traits_base::<i32, u32>::assign(p.add(__n), 0);
@@ -3754,9 +3577,9 @@ impl BasicStringI32 {
             Self::__grow_by_and_replace(this, cap - 1, __n - cap + 1, size, 0, size, __n, __s);
             return this;
         }
-        let mut guard = rt::room!(__scope_guard<BasicStringAnnotateNewSizeI32>);
-        __make_scope_guard::<BasicStringAnnotateNewSizeI32>(&raw mut guard, BasicStringAnnotateNewSizeI32::new(this));
-        let p: *mut i32 = Self::__get_short_pointer(this);
+        let mut guard = rt::room!(__scope_guard<AnnotateNewSizeI32>);
+        __make_scope_guard::<AnnotateNewSizeI32>(&raw mut guard, AnnotateNewSizeI32::new(this));
+        let p: *mut i32 = Self::__get_short_pointer_mut(this);
         Self::__set_short_size(this, __n);
         __char_traits_base::<i32, u32>::copy(p, __s, __n);
         __char_traits_base::<i32, u32>::assign(p.add(__n), 0);
@@ -3767,10 +3590,10 @@ impl BasicStringI32 {
     pub unsafe fn assign_c(this: *mut Self, __c: i32) -> *mut Self {
         let mut p: *mut i32;
         if Self::__is_long(this) {
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
             Self::__set_long_size(this, 1);
         } else {
-            p = Self::__get_short_pointer(this);
+            p = Self::__get_short_pointer_mut(this);
             Self::__set_short_size(this, 1);
         }
         __char_traits_base::<i32, u32>::assign(p, __c);
@@ -3857,10 +3680,10 @@ impl BasicStringI32 {
         }
         let mut p: *mut i32;
         if is_short {
-            p = Self::__get_short_pointer(this).add(sz);
+            p = Self::__get_short_pointer_mut(this).add(sz);
             Self::__set_short_size(this, sz.wrapping_add(1));
         } else {
-            p = Self::__get_long_pointer(this).add(sz);
+            p = Self::__get_long_pointer_mut(this).add(sz);
             Self::__set_long_size(this, sz.wrapping_add(1));
         }
         __char_traits_base::<i32, u32>::assign(p, __c);
@@ -3926,7 +3749,7 @@ impl BasicStringI32 {
             }
         } else {
             Self::__grow_by_without_replace(this, cap, sz.wrapping_add(__n).wrapping_sub(cap), sz, __pos, 0, __n);
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         }
         __char_traits_base::<i32, u32>::assign_i32(p.add(__pos), __n, __c);
         sz = sz.wrapping_add(__n);
@@ -3965,13 +3788,13 @@ impl BasicStringI32 {
 
     #[inline]
     pub unsafe fn insert_wrap_iter(this: *mut Self, __pos: __wrap_iter<*const i32>, __c: i32) -> __wrap_iter<*mut i32> {
-        let ip = sub_wrap_iter_ptr_wrap_iter::<i32>(__pos, Self::begin(this)) as usize;
+        let ip = sub_wrap_iter_ptr_wrap_iter::<i32>(__pos, Self::begin_mut(this)) as usize;
         let mut sz: usize = Self::size(this);
         let cap: usize = Self::capacity::<{ Self::MIN_CAP }>(this);
         let p: *mut i32;
         if cap == sz {
             Self::__grow_by_without_replace(this, cap, 1, sz, ip, 0, 1);
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         } else {
             p = Self::__data(this);
             let n_move = sz.wrapping_sub(ip);
@@ -3983,7 +3806,7 @@ impl BasicStringI32 {
         sz = sz.wrapping_add(1);
         __char_traits_base::<i32, u32>::assign(p.add(sz), 0);
         Self::__set_size(this, sz);
-        Self::begin(this).add(ip as isize)
+        Self::begin_mut(this).add(ip as isize)
     }
 
     #[inline]
@@ -4069,7 +3892,7 @@ impl BasicStringI32 {
                 __n1,
                 __n2,
             );
-            p = Self::__get_long_pointer(this);
+            p = Self::__get_long_pointer_mut(this);
         }
         __char_traits_base::<i32, u32>::assign_i32(p.add(__pos), __n2, __c);
         Self::__null_terminate_at(this, p, sz.wrapping_sub(__n1.wrapping_sub(__n2)))
@@ -4121,9 +3944,7 @@ impl BasicStringI32 {
         if __requested_capacity <= Self::capacity::<{ Self::MIN_CAP }>(this) {
             return;
         }
-        rt::local!(g, BasicStringAnnotationGuardI32);
-        BasicStringAnnotationGuardI32::construct(g, this);
-        let _g = rt::guard(g);
+        let _g = rt::scoped(AnnotationGuardI32::new(this));
         let buffer: basic_string_long<i32, CharTraitsI32> = Self::__allocate_long_buffer_with_min_capacity(
             &raw mut (*this).__rep as *mut allocator<i32>,
             Self::size(this),
@@ -4202,12 +4023,12 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize>
     pub unsafe fn __get_short_size(this: *const Self) -> usize { (*(*this).__rep.__s()).__size() as usize }
 
     #[inline]
-    pub unsafe fn __get_short_pointer(this: *mut Self) -> *mut _CharT {
+    pub unsafe fn __get_short_pointer_mut(this: *mut Self) -> *mut _CharT {
         pointer_traits::<*mut _CharT>::pointer_to(&raw mut (*(*this).__rep.__s()).__data[0])
     }
 
     #[inline]
-    pub unsafe fn __get_short_pointer_const(this: *const Self) -> *const _CharT {
+    pub unsafe fn __get_short_pointer(this: *const Self) -> *const _CharT {
         pointer_traits::<*const _CharT>::pointer_to(&raw const (*(*this).__rep.__s()).__data[0])
     }
 
@@ -4232,10 +4053,10 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize>
         }
         if Self::__fits_in_sso::<K>(__size) {
             Self::__set_short_size(this, __size);
-            Self::__get_short_pointer(this)
+            Self::__get_short_pointer_mut(this)
         } else {
             (*this).__rep.__l = Self::__allocate_long_buffer(&raw mut (*this).__rep as *mut allocator<_CharT>, __size);
-            Self::__get_long_pointer(this)
+            Self::__get_long_pointer_mut(this)
         }
     }
 
@@ -4252,11 +4073,11 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize>
         Self: GrowBy,
     {
         let mut guard = rt::room::<
-            __scope_guard<basic_string_annotate_new_size<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>>,
+            __scope_guard<__annotate_new_size<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>>,
         >();
-        __make_scope_guard::<basic_string_annotate_new_size<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>>(
+        __make_scope_guard::<__annotate_new_size<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>>(
             &raw mut guard,
-            basic_string_annotate_new_size::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::new(this),
+            __annotate_new_size::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::new(this),
         );
         <Self as GrowBy>::__grow_by(this, __old_cap, __delta_cap, __old_sz, __n_copy, __n_del, __n_add);
         // Due to the ABI of __grow_by we have to set the size after calling it.
@@ -4266,7 +4087,7 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize>
     #[inline]
     pub unsafe fn append_2(this: *mut Self, __s: *const _CharT) -> *mut Self
     where
-        Self: Append<_CharT>,
+        Self: AppendStr<_CharT>,
         _Traits: Length<_CharT>,
     {
         rt::check!(
@@ -4277,150 +4098,113 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize>
                     .as_ptr()
             )
         );
-        <Self as Append<_CharT>>::append(this, __s, <_Traits as Length<_CharT>>::length(__s))
+        <Self as AppendStr<_CharT>>::append(this, __s, <_Traits as Length<_CharT>>::length(__s))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InitWithSentinelClosure<_InputIterator> {
-    pub this_: *mut basic_string<i8>,
+    pub this_: *mut string,
     pub _of: std::marker::PhantomData<_InputIterator>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicStringInitWithSizeClosure<_CharT, _Traits, _InputIterator, T = BasicStringShortI8> {
+pub struct InitWithSizeClosure<_CharT, _Traits, _InputIterator, T = BasicStringShortI8> {
     pub this_: *mut basic_string<_CharT, _Traits, T>,
     pub _of: std::marker::PhantomData<(_Traits, _InputIterator, T)>,
 }
 
-impl rt::Destroy for basic_string<i8> {
+impl rt::Destroy for string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_string<i8>) { <basic_string<i8>>::destroy(this) }
+    unsafe fn destroy(this: *mut string) { string::destroy(this) }
 }
 
-impl rt::Destroy for BasicStringI32 {
+impl rt::Destroy for wstring {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BasicStringI32) { BasicStringI32::destroy(this) }
+    unsafe fn destroy(this: *mut wstring) { wstring::destroy(this) }
 }
 
-pub type BasicStringShortU16 = basic_string_short<u16, CharTraitsU16, 11, 1>;
+pub type BasicStringRepU16 = basic_string_rep<u16, CharTraitsU16, basic_string_short<u16, CharTraitsU16, 11, 1>>;
 
-pub type BasicStringShortI32 = basic_string_short<i32, CharTraitsI32, 5, 3>;
+pub type BasicStringRepI32 = basic_string_rep<i32, CharTraitsI32, basic_string_short<i32, CharTraitsI32, 5, 3>>;
 
-pub type BasicStringRepU16 = basic_string_rep<u16, CharTraitsU16, BasicStringShortU16>;
+pub type AnnotateNewSizeU16 = __annotate_new_size<u16, CharTraitsU16, basic_string_short<u16, CharTraitsU16, 11, 1>>;
 
-pub type BasicStringRepI32 = basic_string_rep<i32, CharTraitsI32, BasicStringShortI32>;
+pub type AnnotateNewSizeI32 = __annotate_new_size<i32, CharTraitsI32, basic_string_short<i32, CharTraitsI32, 5, 3>>;
 
-pub type BasicStringAnnotateNewSizeU16 = basic_string_annotate_new_size<u16, CharTraitsU16, BasicStringShortU16>;
+pub trait InitInternalBuffer<_CharT, const N: u32>: Sized {
+    unsafe fn __init_internal_buffer(this: *mut Self, __size: usize) -> *mut _CharT;
+}
 
-pub type BasicStringAnnotateNewSizeI32 = basic_string_annotate_new_size<i32, CharTraitsI32, BasicStringShortI32>;
+pub trait InitWithSentinel<_InputIterator>: Sized {
+    unsafe fn __init_with_sentinel(this: *mut string, __first: _InputIterator, __last: _InputIterator);
+}
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy> json_parser::Construct for basic_string<_CharT, _Traits, T> {
+impl<_CharT: Copy, _Traits: Copy, T: Copy> New for basic_string<_CharT, _Traits, T> {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { basic_string::<_CharT, _Traits, T>::construct(this) }
+    unsafe fn new() -> Self { basic_string::<_CharT, _Traits, T>::new() }
+}
+
+pub trait IsLong: Sized {
+    unsafe fn __is_long(this: *const Self) -> bool;
+}
+
+pub trait InitCopyCtorExternal<_CharT>: Sized {
+    unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const _CharT, __sz: usize);
 }
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy>
-    ConstructCopy<*const basic_string<_CharT, _Traits, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
-    for basic_string<_CharT, _Traits, T>
+    NewWithZone<*const basic_string<_CharT, _Traits, T>, (), false, (), (), false> for basic_string<_CharT, _Traits, T>
 where
     Self: IsLong + InitCopyCtorExternal<_CharT>,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, __str: *const Self) {
-        basic_string::<_CharT, _Traits, T>::construct_copy(this, __str)
-    }
+    unsafe fn new(__str: *const Self) -> Self { basic_string::<_CharT, _Traits, T>::new_copy(__str) }
 }
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy>
-    ConstructCopy<*mut basic_string<_CharT, _Traits, T>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+impl<_CharT: Copy, _Traits: Copy, T: Copy> NewWithZone<*mut basic_string<_CharT, _Traits, T>, (), false, (), (), false>
     for basic_string<_CharT, _Traits, T>
 where
     Self: IsLong,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, __str: *mut Self) {
-        basic_string::<_CharT, _Traits, T>::construct_move(this, __str)
-    }
+    unsafe fn new(__str: *mut Self) -> Self { basic_string::<_CharT, _Traits, T>::new_move(__str) }
 }
 
-pub trait Construct<_InputIterator, _CharT, T>: Sized {
-    unsafe fn construct(this: *mut Self, __first: _InputIterator, __last: _InputIterator, __a: allocator<_CharT>);
+pub trait Init<_CharT>: Sized {
+    unsafe fn __init(this: *mut Self, __s: *const _CharT, __sz: usize);
 }
 
-impl Construct<*mut i8, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __first: *mut i8, __last: *mut i8, __a: allocator<i8>) {
-        <basic_string<i8>>::construct_with_first_i8::<*mut i8, CharTraitsI8>(this, __first, __last, __a)
-    }
-}
-
-impl Construct<__wrap_iter<*mut i8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        __first: __wrap_iter<*mut i8>,
-        __last: __wrap_iter<*mut i8>,
-        __a: allocator<i8>,
-    ) {
-        <basic_string<i8>>::construct_with_first_i8::<__wrap_iter<*mut i8>, ()>(this, __first, __last, __a)
-    }
-}
-
-impl Construct<*const i8, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __first: *const i8, __last: *const i8, __a: allocator<i8>) {
-        <basic_string<i8>>::construct_with_first_str(this, __first, __last, __a)
-    }
-}
-
+rt::forward!(string as crate::third_party::libc__::src::src::string::New<*mut i8, i8, ()>: new(__first: *mut i8, __last: *mut i8, __a: allocator<i8>) -> Self = Self::with_first_i8::<*mut i8, CharTraitsI8>);
+rt::forward!(string as crate::third_party::libc__::src::src::string::New<__wrap_iter<*mut i8>, i8, ()>: new(__first: __wrap_iter<*mut i8>, __last: __wrap_iter<*mut i8>, __a: allocator<i8>) -> Self = Self::with_first_i8::<__wrap_iter<*mut i8>, ()>);
+rt::forward!(string as crate::third_party::libc__::src::src::string::New<*const i8, i8, ()>: new(__first: *const i8, __last: *const i8, __a: allocator<i8>) -> Self = Self::with_first_str);
 #[cfg(feature = "v8")]
-impl Construct<*const u8, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, __first: *const u8, __last: *const u8, __a: allocator<i8>) {
-        <basic_string<i8>>::construct_with_first::<*const u8, ()>(this, __first, __last, __a)
-    }
-}
+rt::forward!(string as crate::third_party::libc__::src::src::string::New<*const u8, i8, ()>: new(__first: *const u8, __last: *const u8, __a: allocator<i8>) -> Self = Self::with_first::<*const u8, ()>);
 
-impl<T: Copy> Construct<__wrap_iter<*const T>, i8, ()> for basic_string<i8>
+impl<T: Copy> crate::third_party::libc__::src::src::string::New<__wrap_iter<*const T>, i8, ()> for string
 where
     Self: CopyNonOverlappingRange<__wrap_iter<*const T>, i8, ()>,
 {
     #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        __first: __wrap_iter<*const T>,
-        __last: __wrap_iter<*const T>,
-        __a: allocator<i8>,
-    ) {
-        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const T>, ()>(this, __first, __last, __a)
+    unsafe fn new(__first: __wrap_iter<*const T>, __last: __wrap_iter<*const T>, __a: allocator<i8>) -> Self {
+        string::with_first::<__wrap_iter<*const T>, ()>(__first, __last, __a)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Construct<__wrap_iter<*mut u8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn construct(
-        this: *mut Self,
-        __first: __wrap_iter<*mut u8>,
-        __last: __wrap_iter<*mut u8>,
-        __a: allocator<i8>,
-    ) {
-        <basic_string<i8>>::construct_with_first::<__wrap_iter<*mut u8>, ()>(this, __first, __last, __a)
-    }
-}
+rt::forward!(string as crate::third_party::libc__::src::src::string::New<__wrap_iter<*mut u8>, i8, ()>: new(__first: __wrap_iter<*mut u8>, __last: __wrap_iter<*mut u8>, __a: allocator<i8>) -> Self = Self::with_first::<__wrap_iter<*mut u8>, ()>);
 
-impl<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, W: Copy> Construct<T, U, W>
-    for basic_string<U, V, basic_string_short<U, V, N, M>>
+impl<T: Copy, U: Copy, V: Copy, const N: usize, const M: usize, W: Copy>
+    crate::third_party::libc__::src::src::string::New<T, U, W> for basic_string<U, V, basic_string_short<U, V, N, M>>
 where
     T: Distance,
     Self: InitWithSize<T, W>,
 {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self, __first: T, __last: T, __a: allocator<U>) {
-        basic_string::<U, V, basic_string_short<U, V, N, M>>::construct_with_first::<T, W>(this, __first, __last, __a)
+    unsafe fn new(__first: T, __last: T, __a: allocator<U>) -> Self {
+        basic_string::<U, V, basic_string_short<U, V, N, M>>::with_first::<T, W>(__first, __last, __a)
     }
 }
 
@@ -4432,7 +4216,11 @@ where
     unsafe fn destroy(this: *mut Self) { basic_string::<_CharT, _Traits, T>::destroy(this) }
 }
 
-impl<_CharT: Copy, _Traits: Copy, T: Copy> AssignMove<*mut basic_string<_CharT, _Traits, T>, (), ()>
+pub trait MoveAssign: Sized {
+    unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: false_type);
+}
+
+impl<_CharT: Copy, _Traits: Copy, T: Copy> AssignMove<*mut basic_string<_CharT, _Traits, T>, (), (), ()>
     for basic_string<_CharT, _Traits, T>
 where
     Self: MoveAssign,
@@ -4449,7 +4237,7 @@ where
     Self: IsLong + GetShortPointer_2<_CharT>,
 {
     #[inline(always)]
-    unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _CharT> { basic_string::<_CharT, _Traits, T>::begin(this) }
+    unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _CharT> { basic_string::<_CharT, _Traits, T>::begin_mut(this) }
 }
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy> Begin<*const basic_string<_CharT, _Traits, T>, __wrap_iter<*const _CharT>>
@@ -4458,15 +4246,10 @@ where
     Self: IsLong + GetShortPointer<_CharT>,
 {
     #[inline(always)]
-    unsafe fn begin(this: *const Self) -> __wrap_iter<*const _CharT> {
-        basic_string::<_CharT, _Traits, T>::begin_const(this)
-    }
+    unsafe fn begin(this: *const Self) -> __wrap_iter<*const _CharT> { basic_string::<_CharT, _Traits, T>::begin(this) }
 }
 
-impl End<*mut basic_string<i8>, __wrap_iter<*mut i8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn end(this: *mut Self) -> __wrap_iter<*mut i8> { <basic_string<i8>>::end(this) }
-}
+rt::forward!(string as End<*mut string, __wrap_iter<*mut i8>>: end(this: *mut Self) -> __wrap_iter<*mut i8> = Self::end_mut);
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy> End<*const basic_string<_CharT, _Traits, T>, __wrap_iter<*const _CharT>>
     for basic_string<_CharT, _Traits, T>
@@ -4474,9 +4257,11 @@ where
     Self: IsLong + GetShortPointer<_CharT> + GetShortSize,
 {
     #[inline(always)]
-    unsafe fn end(this: *const Self) -> __wrap_iter<*const _CharT> {
-        basic_string::<_CharT, _Traits, T>::end_const(this)
-    }
+    unsafe fn end(this: *const Self) -> __wrap_iter<*const _CharT> { basic_string::<_CharT, _Traits, T>::end(this) }
+}
+
+pub trait GetShortSize: Sized {
+    unsafe fn __get_short_size(this: *const Self) -> usize;
 }
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy> Size for basic_string<_CharT, _Traits, T>
@@ -4487,41 +4272,36 @@ where
     unsafe fn size(this: *const Self) -> usize { basic_string::<_CharT, _Traits, T>::size(this) }
 }
 
-pub trait MaxSize: Sized {
-    unsafe fn max_size(this: *const Self) -> usize;
-}
-
-impl MaxSize for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn max_size(this: *const Self) -> usize { <basic_string<i8>>::max_size(this) }
-}
-
-impl MaxSize for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn max_size(this: *const Self) -> usize { BasicStringI32::max_size(this) }
-}
-
+rt::forward!(string as MaxSize: max_size(this: *const Self) -> usize = Self::max_size);
+rt::forward!(wstring as MaxSize: max_size(this: *const Self) -> usize = Self::max_size);
 #[cfg(feature = "v8")]
-impl MaxSize for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn max_size(this: *const Self) -> usize { BasicStringU16::max_size_u16(this) }
+rt::forward!(u16string as MaxSize: max_size(this: *const Self) -> usize = Self::max_size_u16);
+rt::forward!(string as Resize: resize(this: *mut Self, __n: usize) = Self::resize);
+rt::forward!(wstring as Resize: resize(this: *mut Self, __n: usize) = Self::resize);
+
+pub trait Append<_CharT>: Sized {
+    unsafe fn append(this: *mut Self, __s: *const _CharT) -> *mut Self;
 }
 
-pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, __n: usize);
+pub trait AppendStr<_CharT>: Sized {
+    unsafe fn append(this: *mut Self, __s: *const _CharT, __n: usize) -> *mut Self;
 }
 
-impl Resize for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, __n: usize) { <basic_string<i8>>::resize(this, __n) }
+pub trait AssignTrivial<T, _Iterator>: Sized {
+    unsafe fn __assign_trivial(this: *mut string, __first: _Iterator, __last: _Iterator, __n: usize);
 }
 
-impl Resize for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, __n: usize) { BasicStringI32::resize(this, __n) }
+pub trait InsertWithSize<_Iterator>: Sized {
+    unsafe fn __insert_with_size(
+        this: *mut string,
+        __pos: __wrap_iter<*const i8>,
+        __first: _Iterator,
+        __last: _Iterator,
+        __n: usize,
+    ) -> __wrap_iter<*mut i8>;
 }
 
-impl<_ForwardIterator: Copy> Insert_5<i8, _ForwardIterator> for basic_string<i8>
+impl<_ForwardIterator: Copy> InsertWithPos<i8, _ForwardIterator> for string
 where
     _ForwardIterator: Distance,
     Self: InsertWithSize<_ForwardIterator>,
@@ -4533,7 +4313,7 @@ where
         __first: _ForwardIterator,
         __last: _ForwardIterator,
     ) -> __wrap_iter<*mut i8> {
-        <basic_string<i8>>::insert_str::<_ForwardIterator>(this, __pos, __first, __last)
+        string::insert_str::<_ForwardIterator>(this, __pos, __first, __last)
     }
 }
 
@@ -4555,14 +4335,31 @@ where
     unsafe fn data(this: *mut Self) -> *mut _CharT { basic_string::<_CharT, _Traits, T>::data_mut(this) }
 }
 
-pub trait IsLong: Sized {
-    unsafe fn __is_long(this: *const Self) -> bool;
+pub trait StrFindWithS<_Traits>: Sized {
+    unsafe fn __str_find(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
 }
 
-impl IsLong for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __is_long(this: *const Self) -> bool { <basic_string<i8>>::__is_long_i8(this) }
+pub trait StrFind<_CharT, _Traits>: Sized {
+    unsafe fn __str_find(__p: Self, __sz: usize, __c: _CharT, __pos: usize) -> usize;
 }
+
+pub trait StrRfind<_Traits>: Sized {
+    unsafe fn __str_rfind(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
+}
+
+pub trait StrFindFirstOf<_Traits>: Sized {
+    unsafe fn __str_find_first_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
+}
+
+pub trait StrFindLastOf<_Traits>: Sized {
+    unsafe fn __str_find_last_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
+}
+
+pub trait StrFindLastNotOf<_Traits>: Sized {
+    unsafe fn __str_find_last_not_of(__p: Self, __sz: usize, __s: Self, __pos: usize, __n: usize) -> usize;
+}
+
+rt::forward!(string as IsLong: __is_long(this: *const Self) -> bool = Self::__is_long_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> IsLong
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
@@ -4573,12 +4370,8 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> IsLong
     }
 }
 
-pub trait CopyNonOverlappingRange<_ForwardIter, _CharT, T>: Sized {
-    unsafe fn __copy_non_overlapping_range(
-        __first: _ForwardIter,
-        __last: _ForwardIter,
-        __dest: *mut _CharT,
-    ) -> *mut _CharT;
+pub trait Copy_<T>: Sized {
+    unsafe fn copy(__dest: *mut T, __src: *const T, __n: usize) -> *mut T;
 }
 
 impl<_CharT: Copy, _Traits: Copy, T: Copy, U: Copy> CopyNonOverlappingRange<*mut _CharT, _CharT, U>
@@ -4596,96 +4389,30 @@ where
     }
 }
 
-impl CopyNonOverlappingRange<*const i8, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(__first: *const i8, __last: *const i8, __dest: *mut i8) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_str_i8(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<*const i8, i8, ()>: __copy_non_overlapping_range(__first: *const i8, __last: *const i8, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_str_i8);
 #[cfg(feature = "v8")]
-impl CopyNonOverlappingRange<*const u8, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(__first: *const u8, __last: *const u8, __dest: *mut i8) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_str_i8_2(__first, __last, __dest)
-    }
-}
-
-impl CopyNonOverlappingRange<__wrap_iter<*mut i8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(
-        __first: __wrap_iter<*mut i8>,
-        __last: __wrap_iter<*mut i8>,
-        __dest: *mut i8,
-    ) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_i8_ptr___wrap_iter(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<*const u8, i8, ()>: __copy_non_overlapping_range(__first: *const u8, __last: *const u8, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_str_i8_2);
+rt::forward!(string as CopyNonOverlappingRange<__wrap_iter<*mut i8>, i8, ()>: __copy_non_overlapping_range(__first: __wrap_iter<*mut i8>, __last: __wrap_iter<*mut i8>, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_i8_wrap_iter);
 #[cfg(feature = "v8")]
-impl CopyNonOverlappingRange<__wrap_iter<*const i8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(
-        __first: __wrap_iter<*const i8>,
-        __last: __wrap_iter<*const i8>,
-        __dest: *mut i8,
-    ) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_str___wrap_iter(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<__wrap_iter<*const i8>, i8, ()>: __copy_non_overlapping_range(__first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_str_wrap_iter);
 #[cfg(feature = "unittests")]
-impl CopyNonOverlappingRange<__wrap_iter<*const i16>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(
-        __first: __wrap_iter<*const i16>,
-        __last: __wrap_iter<*const i16>,
-        __dest: *mut i8,
-    ) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_i16(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<__wrap_iter<*const i16>, i8, ()>: __copy_non_overlapping_range(__first: __wrap_iter<*const i16>, __last: __wrap_iter<*const i16>, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_i16);
 #[cfg(feature = "v8")]
-impl CopyNonOverlappingRange<__wrap_iter<*const u8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(
-        __first: __wrap_iter<*const u8>,
-        __last: __wrap_iter<*const u8>,
-        __dest: *mut i8,
-    ) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_str___wrap_iter_2(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<__wrap_iter<*const u8>, i8, ()>: __copy_non_overlapping_range(__first: __wrap_iter<*const u8>, __last: __wrap_iter<*const u8>, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_str_wrap_iter_2);
 #[cfg(feature = "unittests")]
-impl CopyNonOverlappingRange<__wrap_iter<*mut u8>, i8, ()> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(
-        __first: __wrap_iter<*mut u8>,
-        __last: __wrap_iter<*mut u8>,
-        __dest: *mut i8,
-    ) -> *mut i8 {
-        <basic_string<i8>>::__copy_non_overlapping_range_u8(__first, __last, __dest)
-    }
-}
-
+rt::forward!(string as CopyNonOverlappingRange<__wrap_iter<*mut u8>, i8, ()>: __copy_non_overlapping_range(__first: __wrap_iter<*mut u8>, __last: __wrap_iter<*mut u8>, __dest: *mut i8) -> *mut i8 = Self::__copy_non_overlapping_range_u8);
 #[cfg(feature = "v8")]
-impl CopyNonOverlappingRange<*const i8, u16, ()> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __copy_non_overlapping_range(__first: *const i8, __last: *const i8, __dest: *mut u16) -> *mut u16 {
-        BasicStringU16::__copy_non_overlapping_range_str_u16(__first, __last, __dest)
-    }
+rt::forward!(u16string as CopyNonOverlappingRange<*const i8, u16, ()>: __copy_non_overlapping_range(__first: *const i8, __last: *const i8, __dest: *mut u16) -> *mut u16 = Self::__copy_non_overlapping_range_str_u16);
+
+pub trait CopyNonOverlappingRange<_ForwardIter, _CharT, T>: Sized {
+    unsafe fn __copy_non_overlapping_range(
+        __first: _ForwardIter,
+        __last: _ForwardIter,
+        __dest: *mut _CharT,
+    ) -> *mut _CharT;
 }
 
-pub trait SetShortSize: Sized {
-    unsafe fn __set_short_size(this: *mut Self, __s: usize);
-}
-
-impl SetShortSize for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __set_short_size(this: *mut Self, __s: usize) { <basic_string<i8>>::__set_short_size_i8(this, __s) }
-}
+rt::forward!(string as SetShortSize: __set_short_size(this: *mut Self, __s: usize) = Self::__set_short_size_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> SetShortSize
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
@@ -4696,14 +4423,7 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> SetShortSize
     }
 }
 
-pub trait GetShortSize: Sized {
-    unsafe fn __get_short_size(this: *const Self) -> usize;
-}
-
-impl GetShortSize for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __get_short_size(this: *const Self) -> usize { <basic_string<i8>>::__get_short_size_i8(this) }
-}
+rt::forward!(string as GetShortSize: __get_short_size(this: *const Self) -> usize = Self::__get_short_size_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> GetShortSize
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
@@ -4714,43 +4434,43 @@ impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> GetShortSize
     }
 }
 
-pub trait GetShortPointer_2<_CharT>: Sized {
-    unsafe fn __get_short_pointer(this: *mut Self) -> *mut _CharT;
+pub trait SetShortSize: Sized {
+    unsafe fn __set_short_size(this: *mut Self, __s: usize);
 }
 
-impl GetShortPointer_2<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __get_short_pointer(this: *mut Self) -> *mut i8 { <basic_string<i8>>::__get_short_pointer_i8(this) }
-}
+rt::forward!(string as GetShortPointer_2<i8>: __get_short_pointer(this: *mut Self) -> *mut i8 = Self::__get_short_pointer_mut_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> GetShortPointer_2<_CharT>
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
 {
     #[inline(always)]
     unsafe fn __get_short_pointer(this: *mut Self) -> *mut _CharT {
-        basic_string::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::__get_short_pointer(this)
+        basic_string::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::__get_short_pointer_mut(this)
     }
 }
 
-pub trait GetShortPointer<_CharT>: Sized {
-    unsafe fn __get_short_pointer(this: *const Self) -> *const _CharT;
-}
-
-impl GetShortPointer<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __get_short_pointer(this: *const Self) -> *const i8 {
-        <basic_string<i8>>::__get_short_pointer_const_i8(this)
-    }
-}
+rt::forward!(string as GetShortPointer<i8>: __get_short_pointer(this: *const Self) -> *const i8 = Self::__get_short_pointer_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> GetShortPointer<_CharT>
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
 {
     #[inline(always)]
     unsafe fn __get_short_pointer(this: *const Self) -> *const _CharT {
-        basic_string::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::__get_short_pointer_const(this)
+        basic_string::<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>::__get_short_pointer(this)
     }
 }
+
+pub trait GetShortPointer_2<_CharT>: Sized {
+    unsafe fn __get_short_pointer(this: *mut Self) -> *mut _CharT;
+}
+
+pub trait GetShortPointer<_CharT>: Sized {
+    unsafe fn __get_short_pointer(this: *const Self) -> *const _CharT;
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(u16string as AllocateLongBuffer<u16, CharTraitsU16>: __allocate_long_buffer(__alloc: *mut allocator<u16>, __size: usize, __min_capacity: usize) -> basic_string_long<u16, CharTraitsU16> = Self::__allocate_long_buffer_with_min_capacity);
+rt::forward!(wstring as AllocateLongBuffer<i32, CharTraitsI32>: __allocate_long_buffer(__alloc: *mut allocator<i32>, __size: usize, __min_capacity: usize) -> basic_string_long<i32, CharTraitsI32> = Self::__allocate_long_buffer_with_min_capacity);
 
 pub trait AllocateLongBuffer<_CharT, _Traits>: Sized {
     unsafe fn __allocate_long_buffer(
@@ -4760,39 +4480,15 @@ pub trait AllocateLongBuffer<_CharT, _Traits>: Sized {
     ) -> basic_string_long<_CharT, _Traits>;
 }
 
-#[cfg(feature = "v8")]
-impl AllocateLongBuffer<u16, CharTraitsU16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __allocate_long_buffer(
-        __alloc: *mut allocator<u16>,
-        __size: usize,
-        __min_capacity: usize,
-    ) -> basic_string_long<u16, CharTraitsU16> {
-        BasicStringU16::__allocate_long_buffer_with_min_capacity(__alloc, __size, __min_capacity)
-    }
+pub trait MaxSize: Sized {
+    unsafe fn max_size(this: *const Self) -> usize;
 }
 
-impl AllocateLongBuffer<i32, CharTraitsI32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __allocate_long_buffer(
-        __alloc: *mut allocator<i32>,
-        __size: usize,
-        __min_capacity: usize,
-    ) -> basic_string_long<i32, CharTraitsI32> {
-        BasicStringI32::__allocate_long_buffer_with_min_capacity(__alloc, __size, __min_capacity)
-    }
+pub trait ThrowLengthError: Sized {
+    unsafe fn __throw_length_error() -> !;
 }
 
-pub trait InitInternalBuffer<_CharT, const N: u32>: Sized {
-    unsafe fn __init_internal_buffer(this: *mut Self, __size: usize) -> *mut _CharT;
-}
-
-impl InitInternalBuffer<i8, 0> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_internal_buffer(this: *mut Self, __size: usize) -> *mut i8 {
-        <basic_string<i8>>::__init_internal_buffer_i8(this, __size)
-    }
-}
+rt::forward!(string as InitInternalBuffer<i8, 0>: __init_internal_buffer(this: *mut Self, __size: usize) -> *mut i8 = Self::__init_internal_buffer_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize, const K: u32> InitInternalBuffer<_CharT, K>
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
@@ -4807,175 +4503,54 @@ where
     }
 }
 
-pub type BasicStringAnnotationGuardU16 = basic_string_annotation_guard<u16, CharTraitsU16, BasicStringShortU16>;
+pub type AnnotationGuardU16 = __annotation_guard<u16, CharTraitsU16, basic_string_short<u16, CharTraitsU16, 11, 1>>;
 
-pub type BasicStringAnnotationGuardI32 = basic_string_annotation_guard<i32, CharTraitsI32, BasicStringShortI32>;
+pub type AnnotationGuardI32 = __annotation_guard<i32, CharTraitsI32, basic_string_short<i32, CharTraitsI32, 5, 3>>;
 
 pub trait NullTerminateAt<_CharT>: Sized {
     unsafe fn __null_terminate_at(this: *mut Self, __p: *mut _CharT, __newsz: usize) -> *mut Self;
 }
 
-impl NullTerminateAt<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __null_terminate_at(this: *mut Self, __p: *mut i8, __newsz: usize) -> *mut Self {
-        <basic_string<i8>>::__null_terminate_at(this, __p, __newsz)
-    }
-}
-
-impl NullTerminateAt<i32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __null_terminate_at(this: *mut Self, __p: *mut i32, __newsz: usize) -> *mut Self {
-        BasicStringI32::__null_terminate_at(this, __p, __newsz)
-    }
-}
-
-pub trait AddrInRange<_Tp>: Sized {
-    unsafe fn __addr_in_range(this: *const basic_string<i8>, __v: *const _Tp) -> bool;
-}
-
-impl AddrInRange<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __addr_in_range(this: *const Self, __v: *const i8) -> bool {
-        <basic_string<i8>>::__addr_in_range_i8(this, __v)
-    }
-}
-
-impl AddrInRange<i16> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __addr_in_range(this: *const Self, __v: *const i16) -> bool {
-        <basic_string<i8>>::__addr_in_range::<i16>(this, __v)
-    }
-}
-
-impl AddrInRange<u8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __addr_in_range(this: *const Self, __v: *const u8) -> bool {
-        <basic_string<i8>>::__addr_in_range::<u8>(this, __v)
-    }
-}
-
-pub trait ThrowLengthError: Sized {
-    unsafe fn __throw_length_error() -> !;
-}
-
+rt::forward!(string as NullTerminateAt<i8>: __null_terminate_at(this: *mut Self, __p: *mut i8, __newsz: usize) -> *mut Self = Self::__null_terminate_at);
+rt::forward!(wstring as NullTerminateAt<i32>: __null_terminate_at(this: *mut Self, __p: *mut i32, __newsz: usize) -> *mut Self = Self::__null_terminate_at);
+rt::forward!(string as AddrInRange<i8>: __addr_in_range(this: *const Self, __v: *const i8) -> bool = Self::__addr_in_range_i8);
+rt::forward!(string as AddrInRange<i16>: __addr_in_range(this: *const Self, __v: *const i16) -> bool = Self::__addr_in_range::<i16>);
+rt::forward!(string as AddrInRange<u8>: __addr_in_range(this: *const Self, __v: *const u8) -> bool = Self::__addr_in_range::<u8>);
 #[cfg(feature = "v8")]
-impl ThrowLengthError for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __throw_length_error() -> ! { BasicStringU16::__throw_length_error() }
-}
-
-impl ThrowLengthError for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __throw_length_error() -> ! { BasicStringI32::__throw_length_error() }
-}
-
-pub trait Init<_CharT>: Sized {
-    unsafe fn __init(this: *mut Self, __s: *const _CharT, __sz: usize);
-}
-
-impl Init<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init(this: *mut Self, __s: *const i8, __sz: usize) { <basic_string<i8>>::__init(this, __s, __sz) }
-}
-
+rt::forward!(u16string as ThrowLengthError: __throw_length_error() -> ! = Self::__throw_length_error);
+rt::forward!(wstring as ThrowLengthError: __throw_length_error() -> ! = Self::__throw_length_error);
+rt::forward!(string as Init<i8>: __init(this: *mut Self, __s: *const i8, __sz: usize) = Self::__init);
 #[cfg(feature = "v8")]
-impl Init<u16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __init(this: *mut Self, __s: *const u16, __sz: usize) { BasicStringU16::__init(this, __s, __sz) }
-}
-
-pub trait InitCopyCtorExternal<_CharT>: Sized {
-    unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const _CharT, __sz: usize);
-}
-
-impl InitCopyCtorExternal<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const i8, __sz: usize) {
-        <basic_string<i8>>::__init_copy_ctor_external::<0, CharTraitsI8>(this, __s, __sz)
-    }
-}
-
-impl InitCopyCtorExternal<i32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const i32, __sz: usize) {
-        BasicStringI32::__init_copy_ctor_external::<{ BasicStringI32::MIN_CAP }, __char_traits_base<i32, u32>>(
-            this, __s, __sz,
-        )
-    }
-}
-
+rt::forward!(u16string as Init<u16>: __init(this: *mut Self, __s: *const u16, __sz: usize) = Self::__init);
+rt::forward!(string as InitCopyCtorExternal<i8>: __init_copy_ctor_external(this: *mut Self, __s: *const i8, __sz: usize) = Self::__init_copy_ctor_external::<0, CharTraitsI8>);
+rt::forward!(wstring as InitCopyCtorExternal<i32>: __init_copy_ctor_external(this: *mut Self, __s: *const i32, __sz: usize) = Self::__init_copy_ctor_external::<{ wstring::MIN_CAP }, __char_traits_base<i32, u32>>);
 #[cfg(feature = "v8")]
-impl InitCopyCtorExternal<u16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __init_copy_ctor_external(this: *mut Self, __s: *const u16, __sz: usize) {
-        BasicStringU16::__init_copy_ctor_external_u16(this, __s, __sz)
-    }
-}
-
-pub trait InitWithSentinel<_InputIterator>: Sized {
-    unsafe fn __init_with_sentinel(this: *mut basic_string<i8>, __first: _InputIterator, __last: _InputIterator);
-}
-
+rt::forward!(u16string as InitCopyCtorExternal<u16>: __init_copy_ctor_external(this: *mut Self, __s: *const u16, __sz: usize) = Self::__init_copy_ctor_external_u16);
 #[cfg(feature = "v8")]
-impl InitWithSentinel<*const i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_with_sentinel(this: *mut Self, __first: *const i8, __last: *const i8) {
-        <basic_string<i8>>::__init_with_sentinel_str(this, __first, __last)
-    }
-}
-
+rt::forward!(string as InitWithSentinel<*const i8>: __init_with_sentinel(this: *mut Self, __first: *const i8, __last: *const i8) = Self::__init_with_sentinel_str);
 #[cfg(feature = "v8")]
-impl InitWithSentinel<__wrap_iter<*mut i8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*mut i8>, __last: __wrap_iter<*mut i8>) {
-        <basic_string<i8>>::__init_with_sentinel_i8_ptr___wrap_iter(this, __first, __last)
-    }
-}
-
+rt::forward!(string as InitWithSentinel<__wrap_iter<*mut i8>>: __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*mut i8>, __last: __wrap_iter<*mut i8>) = Self::__init_with_sentinel_i8_ptr);
 #[cfg(feature = "v8")]
-impl InitWithSentinel<__wrap_iter<*const i8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) {
-        <basic_string<i8>>::__init_with_sentinel_str___wrap_iter(this, __first, __last)
-    }
-}
-
+rt::forward!(string as InitWithSentinel<__wrap_iter<*const i8>>: __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) = Self::__init_with_sentinel_str_wrap_iter);
 #[cfg(feature = "unittests")]
-impl InitWithSentinel<__wrap_iter<*const i16>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const i16>, __last: __wrap_iter<*const i16>) {
-        <basic_string<i8>>::__init_with_sentinel_i16(this, __first, __last)
-    }
-}
-
+rt::forward!(string as InitWithSentinel<__wrap_iter<*const i16>>: __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const i16>, __last: __wrap_iter<*const i16>) = Self::__init_with_sentinel_i16);
 #[cfg(feature = "v8")]
-impl InitWithSentinel<__wrap_iter<*const u8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const u8>, __last: __wrap_iter<*const u8>) {
-        <basic_string<i8>>::__init_with_sentinel_str___wrap_iter_2(this, __first, __last)
-    }
-}
+rt::forward!(string as InitWithSentinel<__wrap_iter<*const u8>>: __init_with_sentinel(this: *mut Self, __first: __wrap_iter<*const u8>, __last: __wrap_iter<*const u8>) = Self::__init_with_sentinel_str_wrap_iter_2);
 
 impl InitWithSentinelClosure<istreambuf_iterator> {
     #[inline]
     pub unsafe fn call(this: *const Self) {
-        <basic_string<i8>>::__reset_internal_buffer(
-            (*this).this_,
-            <basic_string_rep<i8>>::new(rt::zeroed!(BasicStringShortI8)),
-        );
+        string::__reset_internal_buffer((*this).this_, <basic_string_rep<i8>>::new(rt::zeroed!(BasicStringShortI8)));
     }
 }
 
-impl Call for InitWithSentinelClosure<istreambuf_iterator> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { InitWithSentinelClosure::<istreambuf_iterator>::call(this) }
-}
+rt::forward!(InitWithSentinelClosure<istreambuf_iterator> as Call: call(this: *const Self) = InitWithSentinelClosure::<istreambuf_iterator>::call);
 
 pub trait InitWithSize<_InputIterator, T>: Sized {
     unsafe fn __init_with_size(this: *mut Self, __first: _InputIterator, __last: _InputIterator, __sz: usize);
 }
 
-impl BasicStringU16 {
+impl u16string {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __init_with_size<_InputIterator: Copy, T: Copy>(
@@ -4986,20 +4561,20 @@ impl BasicStringU16 {
     ) where
         Self: CopyNonOverlappingRange<_InputIterator, u16, T>,
     {
-        let p = Self::__init_internal_buffer::<{ BasicStringU16::MIN_CAP }>(this, __sz);
+        let p = Self::__init_internal_buffer::<{ u16string::MIN_CAP }>(this, __sz);
         let mut guard = rt::room::<
             __exception_guard_noexceptions<
-                BasicStringInitWithSizeClosure<u16, CharTraitsU16, _InputIterator, BasicStringShortU16>,
+                InitWithSizeClosure<u16, CharTraitsU16, _InputIterator, basic_string_short<u16, CharTraitsU16, 11, 1>>,
             >,
         >();
         __make_exception_guard::<
             __exception_guard_noexceptions<
-                BasicStringInitWithSizeClosure<u16, CharTraitsU16, _InputIterator, BasicStringShortU16>,
+                InitWithSizeClosure<u16, CharTraitsU16, _InputIterator, basic_string_short<u16, CharTraitsU16, 11, 1>>,
             >,
-            BasicStringInitWithSizeClosure<u16, CharTraitsU16, _InputIterator, BasicStringShortU16>,
+            InitWithSizeClosure<u16, CharTraitsU16, _InputIterator, basic_string_short<u16, CharTraitsU16, 11, 1>>,
         >(
             &raw mut guard,
-            BasicStringInitWithSizeClosure::<u16, CharTraitsU16, _InputIterator, BasicStringShortU16> {
+            InitWithSizeClosure::<u16, CharTraitsU16, _InputIterator, basic_string_short<u16, CharTraitsU16, 11, 1>> {
                 this_: this,
                 _of: std::marker::PhantomData,
             },
@@ -5008,41 +4583,36 @@ impl BasicStringU16 {
             <Self as CopyNonOverlappingRange<_InputIterator, u16, T>>::__copy_non_overlapping_range(__first, __last, p);
         __char_traits_base::<u16, u16>::assign(end, 0);
         __exception_guard_noexceptions::<
-            BasicStringInitWithSizeClosure<u16, CharTraitsU16, _InputIterator, BasicStringShortU16>,
+            InitWithSizeClosure<u16, CharTraitsU16, _InputIterator, basic_string_short<u16, CharTraitsU16, 11, 1>>,
         >::__complete(&raw mut guard);
     }
 }
 
-impl<_InputIterator: Copy> InitWithSize<_InputIterator, ()> for basic_string<i8>
+impl<_InputIterator: Copy> InitWithSize<_InputIterator, ()> for string
 where
     Self: CopyNonOverlappingRange<_InputIterator, i8, ()>,
 {
     #[inline(always)]
     unsafe fn __init_with_size(this: *mut Self, __first: _InputIterator, __last: _InputIterator, __sz: usize) {
-        <basic_string<i8>>::__init_with_size::<_InputIterator>(this, __first, __last, __sz)
+        string::__init_with_size::<_InputIterator>(this, __first, __last, __sz)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<_InputIterator: Copy, T: Copy> InitWithSize<_InputIterator, T> for BasicStringU16
+impl<_InputIterator: Copy, T: Copy> InitWithSize<_InputIterator, T> for u16string
 where
     Self: CopyNonOverlappingRange<_InputIterator, u16, T>,
 {
     #[inline(always)]
     unsafe fn __init_with_size(this: *mut Self, __first: _InputIterator, __last: _InputIterator, __sz: usize) {
-        BasicStringU16::__init_with_size::<_InputIterator, T>(this, __first, __last, __sz)
+        u16string::__init_with_size::<_InputIterator, T>(this, __first, __last, __sz)
     }
 }
 
-impl InitWithSize<*mut i8, ()> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __init_with_size(this: *mut Self, __first: *mut i8, __last: *mut i8, __sz: usize) {
-        BasicStringI32::__init_with_size_i8(this, __first, __last, __sz)
-    }
-}
+rt::forward!(wstring as InitWithSize<*mut i8, ()>: __init_with_size(this: *mut Self, __first: *mut i8, __last: *mut i8, __sz: usize) = Self::__init_with_size);
 
 impl<_CharT: Copy, _Traits: Copy, _InputIterator: Copy, T: Copy>
-    BasicStringInitWithSizeClosure<_CharT, _Traits, _InputIterator, T>
+    InitWithSizeClosure<_CharT, _Traits, _InputIterator, T>
 {
     #[inline]
     pub unsafe fn call(this: *const Self)
@@ -5056,105 +4626,29 @@ impl<_CharT: Copy, _Traits: Copy, _InputIterator: Copy, T: Copy>
     }
 }
 
-pub type BasicStringInitWithSizeClosureI8PtrI32 =
-    BasicStringInitWithSizeClosure<i32, CharTraitsI32, *mut i8, BasicStringShortI32>;
+pub type InitWithSizeClosureI8 =
+    InitWithSizeClosure<i32, CharTraitsI32, *mut i8, basic_string_short<i32, CharTraitsI32, 5, 3>>;
 
-pub type BasicStringInitWithSizeClosureStrI8 = BasicStringInitWithSizeClosure<i8, CharTraitsI8, *const u8>;
+pub type InitWithSizeClosureU16 =
+    InitWithSizeClosure<u16, CharTraitsU16, *mut u16, basic_string_short<u16, CharTraitsU16, 11, 1>>;
 
-pub type BasicStringInitWithSizeClosureStrWrapIter =
-    BasicStringInitWithSizeClosure<i8, CharTraitsI8, __wrap_iter<*const i8>>;
-
-pub type BasicStringInitWithSizeClosureStrWrapIter_2 =
-    BasicStringInitWithSizeClosure<i8, CharTraitsI8, __wrap_iter<*const u8>>;
-
-pub type BasicStringInitWithSizeClosureU8 = BasicStringInitWithSizeClosure<i8, CharTraitsI8, __wrap_iter<*mut u8>>;
-
-pub type BasicStringInitWithSizeClosureStrI8_2 = BasicStringInitWithSizeClosure<i8, CharTraitsI8, *const i8>;
-
-pub type BasicStringInitWithSizeClosureI8PtrI8 = BasicStringInitWithSizeClosure<i8, CharTraitsI8, *mut i8>;
-
-pub type BasicStringInitWithSizeClosureI8PtrWrapIter =
-    BasicStringInitWithSizeClosure<i8, CharTraitsI8, __wrap_iter<*mut i8>>;
-
-pub type BasicStringInitWithSizeClosureU16 =
-    BasicStringInitWithSizeClosure<u16, CharTraitsU16, *mut u16, BasicStringShortU16>;
-
-pub type BasicStringInitWithSizeClosureStrU16 =
-    BasicStringInitWithSizeClosure<u16, CharTraitsU16, *const i8, BasicStringShortU16>;
+pub type InitWithSizeClosureStr =
+    InitWithSizeClosure<u16, CharTraitsU16, *const i8, basic_string_short<u16, CharTraitsU16, 11, 1>>;
 
 impl<_CharT: Copy, _Traits: Copy, _InputIterator: Copy, T: Copy> Call
-    for BasicStringInitWithSizeClosure<_CharT, _Traits, _InputIterator, T>
+    for InitWithSizeClosure<_CharT, _Traits, _InputIterator, T>
 where
     basic_string<_CharT, _Traits, T>: IsLong,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        BasicStringInitWithSizeClosure::<_CharT, _Traits, _InputIterator, T>::call(this)
-    }
+    unsafe fn call(this: *const Self) { InitWithSizeClosure::<_CharT, _Traits, _InputIterator, T>::call(this) }
 }
 
-pub trait GrowByAndReplace<_CharT>: Sized {
-    unsafe fn __grow_by_and_replace(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-        __p_new_stuff: *const _CharT,
-    );
-}
-
-impl GrowByAndReplace<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __grow_by_and_replace(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-        __p_new_stuff: *const i8,
-    ) {
-        <basic_string<i8>>::__grow_by_and_replace(
-            this,
-            __old_cap,
-            __delta_cap,
-            __old_sz,
-            __n_copy,
-            __n_del,
-            __n_add,
-            __p_new_stuff,
-        )
-    }
-}
-
-impl GrowByAndReplace<i32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __grow_by_and_replace(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-        __p_new_stuff: *const i32,
-    ) {
-        BasicStringI32::__grow_by_and_replace(
-            this,
-            __old_cap,
-            __delta_cap,
-            __old_sz,
-            __n_copy,
-            __n_del,
-            __n_add,
-            __p_new_stuff,
-        )
-    }
-}
+rt::forward!(string as GrowByAndReplace<i8>: __grow_by_and_replace(this: *mut Self, __old_cap: usize, __delta_cap: usize, __old_sz: usize, __n_copy: usize, __n_del: usize, __n_add: usize, __p_new_stuff: *const i8) = Self::__grow_by_and_replace);
+rt::forward!(wstring as GrowByAndReplace<i32>: __grow_by_and_replace(this: *mut Self, __old_cap: usize, __delta_cap: usize, __old_sz: usize, __n_copy: usize, __n_del: usize, __n_add: usize, __p_new_stuff: *const i32) = Self::__grow_by_and_replace);
+#[cfg(feature = "v8")]
+rt::forward!(u16string as GrowBy: __grow_by(this: *mut Self, __old_cap: usize, __delta_cap: usize, __old_sz: usize, __n_copy: usize, __n_del: usize, __n_add: usize) = Self::__grow_by);
+rt::forward!(wstring as GrowBy: __grow_by(this: *mut Self, __old_cap: usize, __delta_cap: usize, __old_sz: usize, __n_copy: usize, __n_del: usize, __n_add: usize) = Self::__grow_by);
 
 pub trait GrowBy: Sized {
     unsafe fn __grow_by(
@@ -5168,71 +4662,7 @@ pub trait GrowBy: Sized {
     );
 }
 
-#[cfg(feature = "v8")]
-impl GrowBy for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __grow_by(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-    ) {
-        BasicStringU16::__grow_by(this, __old_cap, __delta_cap, __old_sz, __n_copy, __n_del, __n_add)
-    }
-}
-
-impl GrowBy for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn __grow_by(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-    ) {
-        BasicStringI32::__grow_by(this, __old_cap, __delta_cap, __old_sz, __n_copy, __n_del, __n_add)
-    }
-}
-
-pub trait GrowByWithoutReplace: Sized {
-    unsafe fn __grow_by_without_replace(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-    );
-}
-
-impl GrowByWithoutReplace for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __grow_by_without_replace(
-        this: *mut Self,
-        __old_cap: usize,
-        __delta_cap: usize,
-        __old_sz: usize,
-        __n_copy: usize,
-        __n_del: usize,
-        __n_add: usize,
-    ) {
-        <basic_string<i8>>::__grow_by_without_replace_i8(
-            this,
-            __old_cap,
-            __delta_cap,
-            __old_sz,
-            __n_copy,
-            __n_del,
-            __n_add,
-        )
-    }
-}
+rt::forward!(string as GrowByWithoutReplace: __grow_by_without_replace(this: *mut Self, __old_cap: usize, __delta_cap: usize, __old_sz: usize, __n_copy: usize, __n_del: usize, __n_add: usize) = Self::__grow_by_without_replace_i8);
 
 impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> GrowByWithoutReplace
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
@@ -5261,6 +4691,46 @@ where
     }
 }
 
+rt::forward!(string as AssignNoAlias<i8>: __assign_no_alias(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self = Self::__assign_no_alias_i8_no___is_short);
+rt::forward!(string as AssignNoAlias_2<i8>: __assign_no_alias(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self = Self::__assign_no_alias_i8_is_short);
+#[cfg(feature = "v8")]
+rt::forward!(u16string as AssignNoAlias<u16>: __assign_no_alias(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self = Self::__assign_no_alias_u16_no___is_short);
+#[cfg(feature = "v8")]
+rt::forward!(u16string as AssignNoAlias_2<u16>: __assign_no_alias(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self = Self::__assign_no_alias_u16_is_short);
+
+pub trait Move<T>: Sized {
+    unsafe fn move_(__dest: *mut T, __src: *const T, __n: usize) -> *mut T;
+}
+
+pub trait GrowByAndReplace<_CharT>: Sized {
+    unsafe fn __grow_by_and_replace(
+        this: *mut Self,
+        __old_cap: usize,
+        __delta_cap: usize,
+        __old_sz: usize,
+        __n_copy: usize,
+        __n_del: usize,
+        __n_add: usize,
+        __p_new_stuff: *const _CharT,
+    );
+}
+
+pub trait Assign<T>: Sized {
+    unsafe fn assign(__str: *mut T, __n: usize, __fill_char: T) -> *mut T;
+}
+
+pub trait GrowByWithoutReplace: Sized {
+    unsafe fn __grow_by_without_replace(
+        this: *mut Self,
+        __old_cap: usize,
+        __delta_cap: usize,
+        __old_sz: usize,
+        __n_copy: usize,
+        __n_del: usize,
+        __n_add: usize,
+    );
+}
+
 pub trait AssignNoAlias<_CharT>: Sized {
     unsafe fn __assign_no_alias(this: *mut Self, __s: *const _CharT, __n: usize) -> *mut Self;
 }
@@ -5269,37 +4739,7 @@ pub trait AssignNoAlias_2<_CharT>: Sized {
     unsafe fn __assign_no_alias(this: *mut Self, __s: *const _CharT, __n: usize) -> *mut Self;
 }
 
-impl AssignNoAlias<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __assign_no_alias(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self {
-        <basic_string<i8>>::__assign_no_alias_i8_no___is_short(this, __s, __n)
-    }
-}
-
-impl AssignNoAlias_2<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __assign_no_alias(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self {
-        <basic_string<i8>>::__assign_no_alias_i8_is_short(this, __s, __n)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl AssignNoAlias<u16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __assign_no_alias(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self {
-        BasicStringU16::__assign_no_alias_u16_no___is_short(this, __s, __n)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl AssignNoAlias_2<u16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __assign_no_alias(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self {
-        BasicStringU16::__assign_no_alias_u16_is_short(this, __s, __n)
-    }
-}
-
-impl<_CharT: Copy, _Traits: Copy, T: Copy> AssignMove<*const basic_string<_CharT, _Traits, T>, (), ()>
+impl<_CharT: Copy, _Traits: Copy, T: Copy> AssignMove<*const basic_string<_CharT, _Traits, T>, (), (), ()>
     for basic_string<_CharT, _Traits, T>
 where
     Self: IsLong + AssignNoAlias<_CharT> + GetShortPointer<_CharT> + GetShortSize + AssignNoAlias_2<_CharT>,
@@ -5310,117 +4750,26 @@ where
     }
 }
 
-pub trait MoveAssign: Sized {
-    unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: integral_constant<bool>);
-}
-
-impl MoveAssign for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: integral_constant<bool>) {
-        <basic_string<i8>>::__move_assign(this, __str, p2)
-    }
-}
-
+rt::forward!(string as MoveAssign: __move_assign(this: *mut Self, __str: *mut Self, p2: false_type) = Self::__move_assign);
 #[cfg(feature = "v8")]
-impl MoveAssign for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn __move_assign(this: *mut Self, __str: *mut Self, p2: integral_constant<bool>) {
-        BasicStringU16::__move_assign(this, __str, p2)
-    }
-}
-
-pub trait AssignTrivial<T, _Iterator>: Sized {
-    unsafe fn __assign_trivial(this: *mut basic_string<i8>, __first: _Iterator, __last: _Iterator, __n: usize);
-}
-
+rt::forward!(u16string as MoveAssign: __move_assign(this: *mut Self, __str: *mut Self, p2: false_type) = Self::__move_assign);
 #[cfg(feature = "unittests")]
-impl AssignTrivial<i8, __wrap_iter<*const i8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __assign_trivial(
-        this: *mut Self,
-        __first: __wrap_iter<*const i8>,
-        __last: __wrap_iter<*const i8>,
-        __n: usize,
-    ) {
-        <basic_string<i8>>::__assign_trivial(this, __first, __last, __n)
-    }
-}
-
+rt::forward!(string as AssignTrivial<i8, __wrap_iter<*const i8>>: __assign_trivial(this: *mut Self, __first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>, __n: usize) = Self::__assign_trivial);
 #[cfg(feature = "unittests")]
-impl AssignTrivial<u8, __wrap_iter<*const u8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __assign_trivial(
-        this: *mut Self,
-        __first: __wrap_iter<*const u8>,
-        __last: __wrap_iter<*const u8>,
-        __n: usize,
-    ) {
-        <basic_string<i8>>::__assign_trivial_2(this, __first, __last, __n)
-    }
-}
-
-pub trait Append<_CharT>: Sized {
-    unsafe fn append(this: *mut Self, __s: *const _CharT, __n: usize) -> *mut Self;
-}
-
-impl Append<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self {
-        <basic_string<i8>>::append_with_n(this, __s, __n)
-    }
-}
-
+rt::forward!(string as AssignTrivial<u8, __wrap_iter<*const u8>>: __assign_trivial(this: *mut Self, __first: __wrap_iter<*const u8>, __last: __wrap_iter<*const u8>, __n: usize) = Self::__assign_trivial_2);
+rt::forward!(string as AppendStr<i8>: append(this: *mut Self, __s: *const i8, __n: usize) -> *mut Self = Self::append_with_n);
 #[cfg(feature = "v8")]
-impl Append<u16> for BasicStringU16 {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self {
-        BasicStringU16::append_with_n(this, __s, __n)
-    }
-}
+rt::forward!(u16string as AppendStr<u16>: append(this: *mut Self, __s: *const u16, __n: usize) -> *mut Self = Self::append_with_n);
+rt::forward!(wstring as AppendStr<i32>: append(this: *mut Self, __s: *const i32, __n: usize) -> *mut Self = Self::append_with_n);
+rt::forward!(string as AppendWithN<i8>: append(this: *mut Self, __n: usize, __c: i8) -> *mut Self = Self::append_usize);
+rt::forward!(wstring as AppendWithN<i32>: append(this: *mut Self, __n: usize, __c: i32) -> *mut Self = Self::append_usize);
+rt::forward!(string as PushBack<i8, 0>: push_back(this: *mut Self, __c: i8) = Self::push_back);
+rt::forward!(string as Append<i8>: append(this: *mut Self, __s: *const i8) -> *mut Self = Self::append_i8);
 
-impl Append<i32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __s: *const i32, __n: usize) -> *mut Self {
-        BasicStringI32::append_with_n(this, __s, __n)
-    }
-}
-
-pub trait Append_2<_CharT>: Sized {
-    unsafe fn append(this: *mut Self, __n: usize, __c: _CharT) -> *mut Self;
-}
-
-impl Append_2<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __n: usize, __c: i8) -> *mut Self {
-        <basic_string<i8>>::append_usize(this, __n, __c)
-    }
-}
-
-impl Append_2<i32> for BasicStringI32 {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __n: usize, __c: i32) -> *mut Self {
-        BasicStringI32::append_usize(this, __n, __c)
-    }
-}
-
-impl PushBack<i8, 0> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn push_back(this: *mut Self, __c: i8) { <basic_string<i8>>::push_back(this, __c) }
-}
-
-pub trait Append_3<_CharT>: Sized {
-    unsafe fn append(this: *mut Self, __s: *const _CharT) -> *mut Self;
-}
-
-impl Append_3<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn append(this: *mut Self, __s: *const i8) -> *mut Self { <basic_string<i8>>::append_i8(this, __s) }
-}
-
-impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> Append_3<_CharT>
+impl<_CharT: Copy, _Traits: Copy, const N: usize, const M: usize> Append<_CharT>
     for basic_string<_CharT, _Traits, basic_string_short<_CharT, _Traits, N, M>>
 where
-    Self: Append<_CharT>,
+    Self: AppendStr<_CharT>,
     _Traits: Length<_CharT>,
 {
     #[inline(always)]
@@ -5429,46 +4778,17 @@ where
     }
 }
 
-pub trait InsertWithSize<_Iterator>: Sized {
-    unsafe fn __insert_with_size(
-        this: *mut basic_string<i8>,
-        __pos: __wrap_iter<*const i8>,
-        __first: _Iterator,
-        __last: _Iterator,
-        __n: usize,
-    ) -> __wrap_iter<*mut i8>;
+pub trait AddrInRange<_Tp>: Sized {
+    unsafe fn __addr_in_range(this: *const string, __v: *const _Tp) -> bool;
 }
 
 #[cfg(feature = "v8")]
-impl InsertWithSize<*const i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __insert_with_size(
-        this: *mut Self,
-        __pos: __wrap_iter<*const i8>,
-        __first: *const i8,
-        __last: *const i8,
-        __n: usize,
-    ) -> __wrap_iter<*mut i8> {
-        <basic_string<i8>>::__insert_with_size_str(this, __pos, __first, __last, __n)
-    }
-}
+rt::forward!(string as InsertWithSize<*const i8>: __insert_with_size(this: *mut Self, __pos: __wrap_iter<*const i8>, __first: *const i8, __last: *const i8, __n: usize) -> __wrap_iter<*mut i8> = Self::__insert_with_size_str);
+#[cfg(feature = "v8")]
+rt::forward!(string as InsertWithSize<__wrap_iter<*mut i8>>: __insert_with_size(this: *mut Self, __pos: __wrap_iter<*const i8>, __first: __wrap_iter<*mut i8>, __last: __wrap_iter<*mut i8>, __n: usize) -> __wrap_iter<*mut i8> = Self::__insert_with_size_i8);
 
 #[cfg(feature = "v8")]
-impl InsertWithSize<__wrap_iter<*mut i8>> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn __insert_with_size(
-        this: *mut Self,
-        __pos: __wrap_iter<*const i8>,
-        __first: __wrap_iter<*mut i8>,
-        __last: __wrap_iter<*mut i8>,
-        __n: usize,
-    ) -> __wrap_iter<*mut i8> {
-        <basic_string<i8>>::__insert_with_size_i8(this, __pos, __first, __last, __n)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> InsertWithSize<__wrap_iter<*const T>> for basic_string<i8>
+impl<T: Copy> InsertWithSize<__wrap_iter<*const T>> for string
 where
     Self: AddrInRange<T>
         + CopyNonOverlappingRange<__wrap_iter<*const T>, i8, ()>
@@ -5482,63 +4802,49 @@ where
         __last: __wrap_iter<*const T>,
         __n: usize,
     ) -> __wrap_iter<*mut i8> {
-        <basic_string<i8>>::__insert_with_size::<T>(this, __pos, __first, __last, __n)
+        string::__insert_with_size::<T>(this, __pos, __first, __last, __n)
     }
 }
 
 #[cfg(feature = "v8")]
-impl Erase<i8> for basic_string<i8> {
-    #[inline(always)]
-    unsafe fn erase(
-        this: *mut Self,
-        __first: __wrap_iter<*const i8>,
-        __last: __wrap_iter<*const i8>,
-    ) -> __wrap_iter<*mut i8> {
-        <basic_string<i8>>::erase_with_last(this, __first, __last)
-    }
-}
+rt::forward!(string as Erase<i8>: erase(this: *mut Self, __first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) -> __wrap_iter<*mut i8> = Self::erase_with_last);
 
-pub trait Eq_2<T>: Sized {
-    unsafe fn eq(__lhs: *const basic_string<i8>, __rhs: *const T) -> bool;
+pub trait AppendWithN<_CharT>: Sized {
+    unsafe fn append(this: *mut Self, __n: usize, __c: _CharT) -> *mut Self;
 }
 
 // operator==
 
 #[inline]
-pub unsafe fn eq(__lhs: *const basic_string<i8>, __rhs: *const basic_string<i8>) -> bool {
-    let lhs_sz: usize = <basic_string<i8>>::size(__lhs);
-    lhs_sz == <basic_string<i8>>::size(__rhs)
-        && CharTraitsI8::compare(<basic_string<i8>>::data(__lhs), <basic_string<i8>>::data(__rhs), lhs_sz) == 0
+pub unsafe fn eq(__lhs: *const string, __rhs: *const string) -> bool {
+    let lhs_sz: usize = string::size(__lhs);
+    lhs_sz == string::size(__rhs) && CharTraitsI8::compare(string::data(__lhs), string::data(__rhs), lhs_sz) == 0
 }
 
-impl Eq_2<basic_string<i8>> for *const basic_string<i8> {
-    #[inline(always)]
-    unsafe fn eq(__lhs: Self, __rhs: Self) -> bool { eq(__lhs, __rhs) }
-}
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*const string as EqWithX<string, i8, CharTraitsI8, allocator<i8>, ()>: eq(__lhs: Self, __rhs: Self) -> bool = eq);
 
 #[inline]
-pub unsafe fn eq_str(__lhs: *const basic_string<i8>, __rhs: *const i8) -> bool {
+pub unsafe fn eq_str(__lhs: *const string, __rhs: *const i8) -> bool {
     rt::check!(!__rhs.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:3510: libc++ Hardening assertion __rhs != nullptr failed: operator==(basic_string, char*): received nullptr\n".as_ptr()));
     let rhs_len: usize = CharTraitsI8::length(__rhs);
-    if rhs_len != <basic_string<i8>>::size(__lhs) {
+    if rhs_len != string::size(__lhs) {
         return false;
     }
-    rt::ok!(<basic_string<i8>>::compare_usize_s_with_n2(__lhs, 0, usize::MAX, __rhs, rhs_len), rt::uncaught()) == 0
+    rt::ok!(string::compare_usize_s_with_n2(__lhs, 0, usize::MAX, __rhs, rhs_len), rt::uncaught()) == 0
 }
 
-impl Eq_2<i8> for *const basic_string<i8> {
-    #[inline(always)]
-    unsafe fn eq(__lhs: Self, __rhs: *const i8) -> bool { eq_str(__lhs, __rhs) }
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(*const string as EqWithX<i8, i8, CharTraitsI8, allocator<i8>, ()>: eq(__lhs: Self, __rhs: *const i8) -> bool = eq_str);
+
+#[inline]
+pub unsafe fn cmp(__lhs: *const string, __rhs: *const string) -> strong_ordering {
+    cmp_i8(string::to_string_view(__lhs), string::to_string_view(__rhs))
 }
 
 #[inline]
-pub unsafe fn cmp(__lhs: *const basic_string<i8>, __rhs: *const basic_string<i8>) -> strong_ordering {
-    cmp_i8(<basic_string<i8>>::to_string_view(__lhs), <basic_string<i8>>::to_string_view(__rhs))
-}
-
-#[inline]
-pub unsafe fn cmp_str(__lhs: *const basic_string<i8>, __rhs: *const i8) -> strong_ordering {
-    cmp_i8(<basic_string<i8>>::to_string_view(__lhs), basic_string_view::<i8, CharTraitsI8>::from_s_i8(__rhs))
+pub unsafe fn cmp_str(__lhs: *const string, __rhs: *const i8) -> strong_ordering {
+    cmp_i8(string::to_string_view(__lhs), string_view::from_s_i8(__rhs))
 }
 
 // basic_string
@@ -5547,19 +4853,18 @@ pub unsafe fn cmp_str(__lhs: *const basic_string<i8>, __rhs: *const i8) -> stron
 
 #[inline]
 pub unsafe fn __concatenate_strings(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     __alloc: allocator<i8>,
-    __str1: basic_string_view<i8, CharTraitsI8>,
-    __str2: basic_string_view<i8, CharTraitsI8>,
+    __str1: string_view,
+    __str2: string_view,
 ) {
-    <basic_string<i8>>::construct_with___uninitialized_size_tag::<0>(
-        ret,
+    *ret = string::with___uninitialized_size_tag::<0>(
         rt::zeroed!(__uninitialized_size_tag),
         __str1.size().wrapping_add(__str2.size()),
         allocator_traits::<allocator<i8>>::select_on_container_copy_construction(__alloc),
     );
     let _r = rt::guard(ret);
-    let ptr: *mut i8 = <basic_string<i8>>::__data(ret);
+    let ptr: *mut i8 = string::__data(ret);
     CharTraitsI8::copy(ptr, __str1.data(), __str1.size());
     CharTraitsI8::copy(ptr.add(__str1.size()), __str2.data(), __str2.size());
     CharTraitsI8::assign(ptr.add(__str1.size().wrapping_add(__str2.size())), 0);
@@ -5567,61 +4872,59 @@ pub unsafe fn __concatenate_strings(
 }
 
 #[inline]
-pub unsafe fn add(ret: *mut basic_string<i8>, __lhs: *const basic_string<i8>, __rhs: *const basic_string<i8>) {
+pub unsafe fn add_copy_copy(ret: *mut string, __lhs: *const string, __rhs: *const string) {
     __concatenate_strings(
         ret,
-        <basic_string<i8>>::get_allocator(__lhs),
-        <basic_string<i8>>::to_string_view(__lhs),
-        <basic_string<i8>>::to_string_view(__rhs),
+        string::get_allocator(__lhs),
+        string::to_string_view(__lhs),
+        string::to_string_view(__rhs),
     );
 }
 
 #[inline]
-pub unsafe fn add_str(ret: *mut basic_string<i8>, __lhs: *const i8, __rhs: *const basic_string<i8>) {
+pub unsafe fn add_str_copy(ret: *mut string, __lhs: *const i8, __rhs: *const string) {
     __concatenate_strings(
         ret,
-        <basic_string<i8>>::get_allocator(__rhs),
-        basic_string_view::<i8, CharTraitsI8>::from_s_i8(__lhs),
-        <basic_string<i8>>::to_string_view(__rhs),
+        string::get_allocator(__rhs),
+        string_view::from_s_i8(__lhs),
+        string::to_string_view(__rhs),
     );
 }
 
 #[inline]
-pub unsafe fn add_str_string(ret: *mut basic_string<i8>, __lhs: *const basic_string<i8>, __rhs: *const i8) {
+pub unsafe fn add_copy_copy_str(ret: *mut string, __lhs: *const string, __rhs: *const i8) {
     __concatenate_strings(
         ret,
-        <basic_string<i8>>::get_allocator(__lhs),
-        <basic_string<i8>>::to_string_view(__lhs),
-        basic_string_view::<i8, CharTraitsI8>::from_s_i8(__rhs),
+        string::get_allocator(__lhs),
+        string::to_string_view(__lhs),
+        string_view::from_s_i8(__rhs),
     );
 }
 
 #[inline]
-pub unsafe fn add_move(ret: *mut basic_string<i8>, __lhs: *mut basic_string<i8>, __rhs: *const basic_string<i8>) {
-    <basic_string<i8>>::construct_move(ret, <basic_string<i8>>::append(__lhs, __rhs));
+pub unsafe fn add_copy(ret: *mut string, __lhs: *mut string, __rhs: *const string) {
+    *ret = string::new_move(string::append(__lhs, __rhs));
 }
 
 #[inline]
-pub unsafe fn add_move_move(ret: *mut basic_string<i8>, __lhs: *mut basic_string<i8>, __rhs: *mut basic_string<i8>) {
-    <basic_string<i8>>::construct_move(ret, <basic_string<i8>>::append(__lhs, __rhs));
+pub unsafe fn add(ret: *mut string, __lhs: *mut string, __rhs: *mut string) {
+    *ret = string::new_move(string::append(__lhs, __rhs));
 }
 
 #[inline]
-pub unsafe fn add_str_move(ret: *mut basic_string<i8>, __lhs: *const i8, __rhs: *mut basic_string<i8>) {
-    <basic_string<i8>>::construct_move(ret, <basic_string<i8>>::insert_s(__rhs, 0, __lhs));
+pub unsafe fn add_str(ret: *mut string, __lhs: *const i8, __rhs: *mut string) {
+    *ret = string::new_move(string::insert_s(__rhs, 0, __lhs));
 }
 
 #[inline]
-pub unsafe fn add_move_str(ret: *mut basic_string<i8>, __lhs: *mut basic_string<i8>, __rhs: *const i8) {
-    <basic_string<i8>>::construct_move(ret, <basic_string<i8>>::append_i8(__lhs, __rhs));
+pub unsafe fn add_str_string(ret: *mut string, __lhs: *mut string, __rhs: *const i8) {
+    *ret = string::new_move(string::append_i8(__lhs, __rhs));
 }
 
 // swap
 
 #[inline]
-pub unsafe fn swap(__lhs: *mut basic_string<i8>, __rhs: *mut basic_string<i8>) {
-    <basic_string<i8>>::swap(__lhs, __rhs);
-}
+pub unsafe fn swap(__lhs: *mut string, __rhs: *mut string) { string::swap(__lhs, __rhs); }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5631,22 +4934,25 @@ pub struct __string_hash {
 
 impl __string_hash {
     #[inline]
-    pub unsafe fn call(self, __val: *const basic_string<i8>) -> usize {
-        __do_string_hash(
-            <basic_string<i8>>::data(__val),
-            <basic_string<i8>>::data(__val).add(<basic_string<i8>>::size(__val)),
-        )
+    pub unsafe fn call(self, __val: *const string) -> usize {
+        __do_string_hash(string::data(__val), string::data(__val).add(string::size(__val)))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashString {
+pub struct HashBasicString {
     pub _empty: u8,
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn lits(ret: *mut basic_string<i8>, __str: *const i8, __len: usize) {
-    <basic_string<i8>>::construct_with_s_and_n(ret, __str, __len, rt::zeroed!(allocator<i8>));
+pub unsafe fn lits(ret: *mut string, __str: *const i8, __len: usize) {
+    *ret = string::with_s_and_n(__str, __len, rt::zeroed!(allocator<i8>));
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/lib/string.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

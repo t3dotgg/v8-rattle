@@ -4,9 +4,12 @@
 //
 // From include/cppgc/internal/pointer-policies.h
 
-use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::member::{AssigningBarrier, AssigningBarrierWithValue};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -14,37 +17,12 @@ pub struct DijkstraWriteBarrierPolicy {
     pub _empty: u8,
 }
 
-pub trait AssigningBarrier_2: Sized {
-    unsafe fn assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void);
-}
-
 #[cfg(feature = "tests")]
-impl AssigningBarrier_2 for DijkstraWriteBarrierPolicy {
-    #[inline(always)]
-    unsafe fn assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void) {
-        DijkstraWriteBarrierPolicy::assigning_barrier_compressed(slot, value)
-    }
-}
-
-pub trait AssigningBarrier<T>: Sized {
-    unsafe fn assigning_barrier(slot: *const rt::c_void, storage: T);
-}
-
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrierWithValue: assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void) = Self::assigning_barrier_compressed);
 #[cfg(feature = "unittests")]
-impl AssigningBarrier<RawPointer> for DijkstraWriteBarrierPolicy {
-    #[inline(always)]
-    unsafe fn assigning_barrier(slot: *const rt::c_void, storage: RawPointer) {
-        DijkstraWriteBarrierPolicy::assigning_barrier_raw_pointer(slot, storage)
-    }
-}
-
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<RawPointer>: assigning_barrier(slot: *const rt::c_void, storage: RawPointer) = Self::assigning_barrier_raw_pointer);
 #[cfg(feature = "unittests")]
-impl AssigningBarrier<CompressedPointer> for DijkstraWriteBarrierPolicy {
-    #[inline(always)]
-    unsafe fn assigning_barrier(slot: *const rt::c_void, storage: CompressedPointer) {
-        DijkstraWriteBarrierPolicy::assigning_barrier_compressed_pointer(slot, storage)
-    }
-}
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<CompressedPointer>: assigning_barrier(slot: *const rt::c_void, storage: CompressedPointer) = Self::assigning_barrier_compressed_pointer);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

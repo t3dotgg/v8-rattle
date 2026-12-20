@@ -5,12 +5,13 @@
 // From src/strings/uri.cc, src/strings/uri.h
 
 use crate::include::v8_primitive;
-use crate::include::v8_local_handle::{Data, Size};
 use crate::include::v8_maybe::NULL_MAYBE;
-use crate::lib::vector::{VectorU16Allocator, VectorWasmType};
+use crate::lib::absl::types::internal::span::Data;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::strings::{hex_char_of_value, hex_value};
 use crate::src::base::vector::{ConstVector, static_one_byte_vector, vector_of, vector_of_ref};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
@@ -19,13 +20,16 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
+use crate::src::json::json_stringifier::GetCharVector;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::string::{FlatContent, GetCharVector, SeqOneByteString, SeqTwoByteString, String};
+use crate::src::objects::string::{FlatContent, SeqOneByteString, SeqTwoByteString, String};
 use crate::src::objects::tagged::TaggedObject;
+use crate::src::regexp::regexp::New;
 use crate::src::strings::char_predicates::is_alpha_numeric;
-use crate::src::strings::string_search::{New, StringSearch};
+use crate::src::strings::string_search::StringSearch;
 use crate::src::strings::unicode::{Utf16, Utf8};
 use crate::src::utils::memcopy::{copy_chars_u16_u16, copy_chars_u8_u16_2};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -81,17 +85,17 @@ pub unsafe fn is_replacement_character(octets: *const u8, length: i32) -> bool {
     true
 }
 
-pub unsafe fn decode_octets(octets: *const u8, length: i32, buffer: *mut VectorU16Allocator) -> bool {
+pub unsafe fn decode_octets(octets: *const u8, length: i32, buffer: *mut vector<u16, allocator<u16>>) -> bool {
     let mut cursor: usize = 0;
     let value = Utf8::value_of(octets, length as usize, &raw mut cursor);
     if value == Utf8::BAD_CHAR && !is_replacement_character(octets, length) {
         return false;
     }
     if value <= Utf16::MAX_NON_SURROGATE_CHAR_CODE {
-        VectorU16Allocator::push_back_move_move(buffer, value as u16);
+        vector::<u16, allocator<u16>>::push_back_move(buffer, value as u16);
     } else {
-        VectorU16Allocator::push_back_move_move(buffer, Utf16::lead_surrogate(value));
-        VectorU16Allocator::push_back_move_move(buffer, Utf16::trail_surrogate(value));
+        vector::<u16, allocator<u16>>::push_back_move(buffer, Utf16::lead_surrogate(value));
+        vector::<u16, allocator<u16>>::push_back_move(buffer, Utf16::trail_surrogate(value));
     }
     true
 }
@@ -119,16 +123,16 @@ pub unsafe fn add_to_buffer_u8(
     uri_content: *mut FlatContent,
     index: i32,
     is_uri: bool,
-    buffer: *mut VectorWasmType,
+    buffer: *mut vector<u8, allocator<u8>>,
 ) {
     if is_uri && is_reserved_predicate(decoded) {
-        VectorWasmType::push_back_move_move_4(buffer, b'%');
+        vector::<u8, allocator<u8>>::push_back_move_3(buffer, b'%');
         let first = FlatContent::get(uri_content, index.wrapping_add(1) as u32);
         let second = FlatContent::get(uri_content, index.wrapping_add(2) as u32);
-        VectorWasmType::push_back_move_move_4(buffer, first as u8);
-        VectorWasmType::push_back_move_move_4(buffer, second as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(buffer, first as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(buffer, second as u8);
     } else {
-        VectorWasmType::push_back_move_move_4(buffer, decoded as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(buffer, decoded as u8);
     }
 }
 
@@ -137,16 +141,16 @@ pub unsafe fn add_to_buffer_u16(
     uri_content: *mut FlatContent,
     index: i32,
     is_uri: bool,
-    buffer: *mut VectorU16Allocator,
+    buffer: *mut vector<u16, allocator<u16>>,
 ) {
     if is_uri && is_reserved_predicate(decoded) {
-        VectorU16Allocator::push_back_move_move(buffer, b'%' as u16);
+        vector::<u16, allocator<u16>>::push_back_move(buffer, b'%' as u16);
         let first = FlatContent::get(uri_content, index.wrapping_add(1) as u32);
         let second = FlatContent::get(uri_content, index.wrapping_add(2) as u32);
-        VectorU16Allocator::push_back(buffer, first);
-        VectorU16Allocator::push_back(buffer, second);
+        vector::<u16, allocator<u16>>::push_back_copy(buffer, first);
+        vector::<u16, allocator<u16>>::push_back_copy(buffer, second);
     } else {
-        VectorU16Allocator::push_back(buffer, decoded);
+        vector::<u16, allocator<u16>>::push_back_copy(buffer, decoded);
     }
 }
 
@@ -155,7 +159,7 @@ pub unsafe fn into_two_byte(
     is_uri: bool,
     uri_length: i32,
     uri_content: *mut FlatContent,
-    buffer: *mut VectorU16Allocator,
+    buffer: *mut vector<u16, allocator<u16>>,
 ) -> bool {
     let mut k = index;
     while k < uri_length {
@@ -211,7 +215,7 @@ pub unsafe fn into_two_byte(
                 add_to_buffer_u16(decoded, uri_content, k.wrapping_sub(2), is_uri, buffer);
             }
         } else {
-            VectorU16Allocator::push_back(buffer, code);
+            vector::<u16, allocator<u16>>::push_back_copy(buffer, code);
         }
         k = k.wrapping_add(1);
     }
@@ -221,10 +225,10 @@ pub unsafe fn into_two_byte(
 pub unsafe fn into_one_and_two_byte(
     uri: DirectHandle<String>,
     is_uri: bool,
-    one_byte_buffer: *mut VectorWasmType,
-    two_byte_buffer: *mut VectorU16Allocator,
+    one_byte_buffer: *mut vector<u8, allocator<u8>>,
+    two_byte_buffer: *mut vector<u16, allocator<u16>>,
 ) -> bool {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut uri_content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut uri_content, uri.arrow().arrow().arrow(), &raw const no_gc);
     let uri_length = String::length(uri.arrow().arrow().arrow()) as i32;
@@ -253,7 +257,7 @@ pub unsafe fn into_one_and_two_byte(
             if code as u32 > Utf8::MAX_ONE_BYTE_CHAR {
                 return into_two_byte(k, is_uri, uri_length, &raw mut uri_content, two_byte_buffer);
             }
-            VectorWasmType::push_back_move_move_4(one_byte_buffer, code as u8);
+            vector::<u8, allocator<u8>>::push_back_move_3(one_byte_buffer, code as u8);
         }
         k = k.wrapping_add(1);
     }
@@ -267,8 +271,8 @@ impl Uri {
         is_uri: bool,
     ) -> MaybeDirectHandle<String> {
         uri = String::flatten_isolate_string_direct_handle(isolate, uri, AllocationType::Young);
-        rt::scoped!(VectorWasmType, one_byte_buffer = VectorWasmType::new());
-        rt::scoped!(VectorU16Allocator, two_byte_buffer = VectorU16Allocator::new());
+        rt::scoped!(vector<u8, allocator<u8>>, one_byte_buffer = vector::<u8, allocator<u8>>::new());
+        rt::scoped!(vector<u16, allocator<u16>>, two_byte_buffer = vector::<u16, allocator<u16>>::new());
         if !into_one_and_two_byte(uri, is_uri, &raw mut one_byte_buffer, &raw mut two_byte_buffer) {
             Isolate::throw(
                 isolate,
@@ -287,16 +291,17 @@ impl Uri {
             );
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        if VectorU16Allocator::empty(&raw const two_byte_buffer) {
+        if vector::<u16, allocator<u16>>::empty(&raw const two_byte_buffer) {
             return MaybeDirectHandle::from_maybe_handle(FactoryBase::<Factory>::new_string_from_one_byte(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                vector_of::<VectorWasmType, u8>(&raw mut one_byte_buffer).to_u8_vector(),
+                vector_of::<vector<u8, allocator<u8>>, u8>(&raw mut one_byte_buffer).to_u8_vector(),
                 AllocationType::Young,
             ));
         }
         let mut result = DirectHandle::<SeqTwoByteString>::new();
-        let result_length = VectorWasmType::size(&raw const one_byte_buffer)
-            .wrapping_add(VectorU16Allocator::size(&raw const two_byte_buffer)) as u32;
+        let result_length =
+            vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer)
+                .wrapping_add(vector::<u16, allocator<u16>>::size(&raw const two_byte_buffer)) as u32;
         if !FactoryBase::<Factory>::new_raw_two_byte_string(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length,
@@ -307,21 +312,21 @@ impl Uri {
         {
             return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
         }
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let mut chars = SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc);
-        if !VectorWasmType::empty(&raw const one_byte_buffer) {
+        if !vector::<u8, allocator<u8>>::empty(&raw const one_byte_buffer) {
             copy_chars_u8_u16_2(
                 chars,
-                VectorWasmType::data(&raw mut one_byte_buffer),
-                VectorWasmType::size(&raw const one_byte_buffer),
+                vector::<u8, allocator<u8>>::data_mut(&raw mut one_byte_buffer),
+                vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer),
             );
-            chars = chars.add(VectorWasmType::size(&raw const one_byte_buffer));
+            chars = chars.add(vector::<u8, allocator<u8>>::size(&raw const one_byte_buffer));
         }
-        if !VectorU16Allocator::empty(&raw const two_byte_buffer) {
+        if !vector::<u16, allocator<u16>>::empty(&raw const two_byte_buffer) {
             copy_chars_u16_u16(
                 chars,
-                VectorU16Allocator::data(&raw mut two_byte_buffer),
-                VectorU16Allocator::size(&raw const two_byte_buffer),
+                vector::<u16, allocator<u16>>::data_mut(&raw mut two_byte_buffer),
+                vector::<u16, allocator<u16>>::size(&raw const two_byte_buffer),
             );
         }
         MaybeDirectHandle::from_direct_handle_seq_two_byte_string(result)
@@ -343,7 +348,7 @@ impl ResizableBuffer {
         // Check that `max_capacity` is not so large that `capacity * 2`
         // could overflow.
         Self {
-            data: rt::operator_new(rt::array_size::<u8>(initial_capacity, 0)) as *mut u8,
+            data: rt::operator_new_array(rt::array_size::<u8>(initial_capacity, 0)) as *mut u8,
             capacity: initial_capacity,
             size: 0,
             max_capacity,
@@ -353,7 +358,7 @@ impl ResizableBuffer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         if !(*this).data.is_null() {
-            rt::operator_delete((*this).data as *mut rt::c_void);
+            rt::operator_delete_array((*this).data as *mut rt::c_void);
         }
     }
 
@@ -428,10 +433,10 @@ impl ResizableBuffer {
         if new_capacity < minimum_capacity {
             return false;
         }
-        let new_data = rt::operator_new(rt::array_size::<u8>(new_capacity, 0)) as *mut u8;
+        let new_data = rt::operator_new_array(rt::array_size::<u8>(new_capacity, 0)) as *mut u8;
         rt::memcpy(new_data as *mut rt::c_void, (*this).data as *const rt::c_void, (*this).size * size_of::<u8>());
         if !(*this).data.is_null() {
-            rt::operator_delete((*this).data as *mut rt::c_void);
+            rt::operator_delete_array((*this).data as *mut rt::c_void);
         }
         (*this).data = new_data;
         (*this).capacity = new_capacity;
@@ -444,15 +449,8 @@ impl rt::Destroy for ResizableBuffer {
     unsafe fn destroy(this: *mut ResizableBuffer) { ResizableBuffer::destroy(this) }
 }
 
-impl Data<*const ResizableBuffer, *const u8> for ResizableBuffer {
-    #[inline(always)]
-    unsafe fn data(this: *const Self) -> *const u8 { ResizableBuffer::data(this) }
-}
-
-impl Size for ResizableBuffer {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { ResizableBuffer::size(this) }
-}
+rt::forward!(ResizableBuffer as Data<*const ResizableBuffer, *const u8>: data(this: *const Self) -> *const u8 = Self::data);
+rt::forward!(ResizableBuffer as Size: size(this: *const Self) -> usize = Self::size);
 
 pub unsafe fn is_unescape_predicate_in_uri_component(c: u16) -> bool {
     if is_alpha_numeric(c as u32) {
@@ -559,7 +557,7 @@ pub unsafe fn encode_helper_two_byte(
 }
 
 pub unsafe fn encode_helper(uri: DirectHandle<String>, is_uri: bool, buffer: *mut ResizableBuffer) -> EncodeStatus {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut uri_content = rt::room!(FlatContent);
     String::get_flat_content(&raw mut uri_content, uri.arrow().arrow().arrow(), &raw const no_gc);
     if FlatContent::is_one_byte(&raw const uri_content) {
@@ -622,10 +620,6 @@ impl Uri {
             }
         }
     }
-}
-
-pub trait UnescapeChar: Sized {
-    unsafe fn unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32;
 }
 
 pub unsafe fn unescape_char_u8(vector: ConstVector<u8>, i: i32, length: i32, step: *mut i32) -> i32 {
@@ -699,18 +693,11 @@ pub unsafe fn unescape_char_u16(vector: ConstVector<u16>, i: i32, length: i32, s
     }
 }
 
-impl UnescapeChar for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32 {
-        unescape_char_u8(vector, i, length, step)
-    }
-}
+rt::forward!(ConstVector<u8> as UnescapeChar: unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32 = unescape_char_u8);
+rt::forward!(ConstVector<u16> as UnescapeChar: unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32 = unescape_char_u16);
 
-impl UnescapeChar for ConstVector<u16> {
-    #[inline(always)]
-    unsafe fn unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32 {
-        unescape_char_u16(vector, i, length, step)
-    }
+pub trait UnescapeChar: Sized {
+    unsafe fn unescape_char(vector: Self, i: i32, length: i32, step: *mut i32) -> i32;
 }
 
 pub unsafe fn unescape_slow<Char: Copy>(
@@ -725,7 +712,7 @@ where
     let mut one_byte = true;
     let length = String::length(string.arrow().arrow().arrow());
     let mut unescaped_length: i32 = 0;
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let vector = <String as GetCharVector<Char>>::get_char_vector(string.arrow().arrow().arrow(), &raw const no_gc);
     let mut i = start_index as u32;
     while i < length {
@@ -748,7 +735,7 @@ where
             AllocationHint::new(),
         )
         .to_handle_checked();
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let vector = <String as GetCharVector<Char>>::get_char_vector(string.arrow().arrow().arrow(), &raw const no_gc);
         let mut i = start_index as u32;
         while i < length {
@@ -771,7 +758,7 @@ where
             AllocationHint::new(),
         )
         .to_handle_checked();
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let vector = <String as GetCharVector<Char>>::get_char_vector(string.arrow().arrow().arrow(), &raw const no_gc);
         let mut i = start_index as u32;
         while i < length {
@@ -812,7 +799,7 @@ where
     String: GetCharVector<Char>,
     ConstVector<Char>: UnescapeChar,
 {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let mut search =
         <StringSearch<u8, Char> as New<u8>>::new(isolate, static_one_byte_vector::<2>(rt::literal(b"%\0")));
     let index = StringSearch::<u8, Char>::search(
@@ -829,7 +816,7 @@ where
 pub unsafe fn escape_private_u8(isolate: *mut Isolate, string: Handle<String>) -> MaybeHandle<String> {
     let mut escaped_length: u32 = 0;
     let length = String::length(string.arrow().arrow());
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let vector = String::get_char_vector(string.arrow().arrow(), &raw const no_gc);
     for i in 0..length {
         let c = *vector.index(i as usize) as u16;
@@ -862,7 +849,7 @@ pub unsafe fn escape_private_u8(isolate: *mut Isolate, string: Handle<String>) -
         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
     }
     let mut dest_position: i32 = 0;
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let vector = String::get_char_vector(string.arrow().arrow(), &raw const no_gc);
     for i in 0..length {
         let c = *vector.index(i as usize) as u16;
@@ -918,7 +905,7 @@ pub unsafe fn escape_private_u8(isolate: *mut Isolate, string: Handle<String>) -
 pub unsafe fn escape_private_u16(isolate: *mut Isolate, string: Handle<String>) -> MaybeHandle<String> {
     let mut escaped_length: u32 = 0;
     let length = String::length(string.arrow().arrow());
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let vector = String::get_char_vector_u16(string.arrow().arrow(), &raw const no_gc);
     for i in 0..length {
         let c = *vector.index(i as usize);
@@ -951,7 +938,7 @@ pub unsafe fn escape_private_u16(isolate: *mut Isolate, string: Handle<String>) 
         return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
     }
     let mut dest_position: i32 = 0;
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     let vector = String::get_char_vector_u16(string.arrow().arrow(), &raw const no_gc);
     for i in 0..length {
         let c = *vector.index(i as usize);

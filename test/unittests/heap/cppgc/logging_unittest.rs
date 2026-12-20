@@ -6,11 +6,11 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
-    UniquePtrDeathTest, UniquePtrLoggingTestConstexprContextTest, UniquePtrLoggingTestDontReportUnusedTest,
-    UniquePtrLoggingTestFailTest, UniquePtrLoggingTestPassTest, allocator, make_unique,
+    UniquePtrLoggingTestConstexprContextTest, UniquePtrLoggingTestDontReportUnusedTest, UniquePtrLoggingTestFailTest,
+    UniquePtrLoggingTestPassTest, allocator, default_delete, make_unique, unique_ptr,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::heap::cppgc_internal::logging::fatal_impl;
 use crate::test_::unittests::copies::lib::source_location::{
     SOURCE_LOCATION_IMPL_276_VALUE, SOURCE_LOCATION_IMPL_415_VALUE,
@@ -22,10 +22,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     always_true, get_test_type_id, make_and_register_test_info,
@@ -55,31 +55,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoggingTestPassTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Pass".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    29,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                29,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
@@ -89,13 +78,12 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 29,
             ),
-            UniquePtrLoggingTestPassTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestPassTest>>(TestFactoryImplVtable::<
-                    LoggingTestPassTest,
-                >::new_logging_test_pass_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoggingTestPassTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestPassTest>, UniquePtrLoggingTestPassTest>(
+                    TestFactoryImpl::<LoggingTestPassTest>::new_logging_test_pass_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -104,7 +92,7 @@ impl LoggingTestPassTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const LOGGING_TEST_PASS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOGGING_TEST_PASS_TEST_VTABLE);
     }
 
     #[inline]
@@ -162,8 +150,9 @@ impl LoggingTestFailTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -218,31 +207,20 @@ pub static LOGGING_TEST_FAIL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_logging_test_fail_test_test_info() {
     *LOGGING_TEST_FAIL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoggingTestFailTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Fail".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    34,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                34,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
@@ -252,13 +230,12 @@ pub unsafe fn start_logging_test_fail_test_test_info() {
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 34,
             ),
-            UniquePtrLoggingTestFailTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestFailTest>>(TestFactoryImplVtable::<
-                    LoggingTestFailTest,
-                >::new_logging_test_fail_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoggingTestFailTest::release(
+                &mut rt::scoped(make_unique::<TestFactoryImpl<LoggingTestFailTest>, UniquePtrLoggingTestFailTest>(
+                    TestFactoryImpl::<LoggingTestFailTest>::new_logging_test_fail_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -267,7 +244,7 @@ impl LoggingTestFailTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const LOGGING_TEST_FAIL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOGGING_TEST_FAIL_TEST_VTABLE);
     }
 
     #[inline]
@@ -316,31 +293,20 @@ pub static LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_logging_test_dont_report_unused_test_test_info() {
     *LOGGING_TEST_DONT_REPORT_UNUSED_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoggingTestDontReportUnusedTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DontReportUnused".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    41,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                41,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
@@ -350,13 +316,15 @@ pub unsafe fn start_logging_test_dont_report_unused_test_test_info() {
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 41,
             ),
-            UniquePtrLoggingTestDontReportUnusedTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestDontReportUnusedTest>>(
-                    TestFactoryImplVtable::<LoggingTestDontReportUnusedTest>::new_logging_test_dont_report_unused_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoggingTestDontReportUnusedTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LoggingTestDontReportUnusedTest>,
+                    UniquePtrLoggingTestDontReportUnusedTest,
+                >(
+                    TestFactoryImpl::<LoggingTestDontReportUnusedTest>::new_logging_test_dont_report_unused_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -365,7 +333,7 @@ impl LoggingTestDontReportUnusedTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const LOGGING_TEST_DONT_REPORT_UNUSED_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOGGING_TEST_DONT_REPORT_UNUSED_TEST_VTABLE);
     }
 
     #[inline]
@@ -415,31 +383,20 @@ pub static LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_logging_test_constexpr_context_test_test_info() {
     *LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrLoggingTestConstexprContextTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ConstexprContext".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    47,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                47,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
@@ -449,12 +406,15 @@ pub unsafe fn start_logging_test_constexpr_context_test_test_info() {
                 c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                 47,
             ),
-            UniquePtrLoggingTestConstexprContextTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<LoggingTestConstexprContextTest>>(
-                    TestFactoryImplVtable::<LoggingTestConstexprContextTest>::new_logging_test_constexpr_context_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrLoggingTestConstexprContextTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<LoggingTestConstexprContextTest>,
+                    UniquePtrLoggingTestConstexprContextTest,
+                >(
+                    TestFactoryImpl::<LoggingTestConstexprContextTest>::new_logging_test_constexpr_context_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -463,7 +423,7 @@ impl LoggingTestConstexprContextTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOGGING_TEST_CONSTEXPR_CONTEXT_TEST_VTABLE);
     }
 
     #[inline]

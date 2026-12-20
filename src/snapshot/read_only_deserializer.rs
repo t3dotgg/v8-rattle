@@ -13,31 +13,29 @@ use crate::include::v8_internal::{
     API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG, API_NAMED_PROPERTY_DELETER_CALLBACK_TAG,
     API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG, API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG,
     API_NAMED_PROPERTY_GETTER_CALLBACK_TAG, API_NAMED_PROPERTY_QUERY_CALLBACK_TAG,
-    API_NAMED_PROPERTY_SETTER_CALLBACK_TAG, ExternalPointerTag, HEAP_OBJECT_TAG, NULL_ADDRESS, TagRange,
+    API_NAMED_PROPERTY_SETTER_CALLBACK_TAG, CppHeapPointerTagRange, ExternalPointerTag, HEAP_OBJECT_TAG, NULL_ADDRESS,
 };
-use crate::lib::split_buffer::__split_buffer;
-use crate::lib::vector::{
-    VectorExternalPointerRegistryEntry, VectorExternalPointerSlot, VectorReadOnlyPage,
-    VectorTrustedPointerRegistryEntry,
-};
-use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{check_eq_3, check_eq_4, check_le, fatal, unreachable, v8_fatal};
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
+use crate::src::base::logging::{check_eq_3, check_eq_4, check_le, cmp_le_impl_i32_lhs, fatal, unreachable, v8_fatal};
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::TAGGED_SIZE;
-use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
-use crate::src::copies::base::logging::{cmp_eq_impl_u8_2, cmp_le_impl_usize_3};
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::copies::base::logging::cmp_eq_impl_u8_bytecode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{HandleScope, direct_handle_tagged};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
-use crate::src::heap::read_only_spaces::{ReadOnlyArtifacts, ReadOnlyPage, ReadOnlySpace};
+use crate::src::heap::read_only_spaces::{
+    ExternalPointerRegistryEntry, ReadOnlyArtifacts, ReadOnlyPage, ReadOnlySpace, TrustedPointerRegistryEntry,
+};
 use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::NestedTimedHistogramScope;
 use crate::src::logging::log::V8FileLogger;
@@ -116,19 +114,19 @@ pub static READ_ONLY_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ReadOnlyDeserial
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 Deserializer::<Isolate>::visit_root_pointers::<V8FileLogger>(
                     p0 as *mut Deserializer<Isolate>,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::root(p1), p2, rt::same_bytes(p3))
+                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
                 RootVisitor::visit_compressed_root_pointers(
                     p0 as *mut RootVisitor,
-                    Root::root(p1),
+                    Root::from_raw(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
@@ -138,7 +136,7 @@ pub static READ_ONLY_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ReadOnlyDeserial
                 RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::sync_tag(p1))
+                Deserializer::<Isolate>::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
             },
             collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
         },
@@ -164,7 +162,7 @@ impl ReadOnlyHeapImageDeserializer {
     pub unsafe fn deserialize_impl(this: *mut Self) {
         loop {
             let bytecode_as_int = SnapshotByteSource::get((*this).source) as i32;
-            match Bytecode::bytecode(bytecode_as_int as u32) {
+            match Bytecode::from_raw(bytecode_as_int as u32) {
                 Bytecode::AllocatePage => {
                     Self::allocate_page(this, false);
                 }
@@ -228,7 +226,7 @@ impl ReadOnlyHeapImageDeserializer {
         SnapshotByteSource::copy_raw((*this).source, start as *mut rt::c_void, size_in_bytes as usize);
         if !true {
             let relocate_marker_bytecode = SnapshotByteSource::get((*this).source);
-            let _cmp = cmp_eq_impl_u8_2(relocate_marker_bytecode, Bytecode::RelocateSegment);
+            let _cmp = cmp_eq_impl_u8_bytecode(relocate_marker_bytecode, Bytecode::RelocateSegment);
             rt::check!(_cmp, v8_fatal, c"relocate_marker_bytecode == Bytecode::kRelocateSegment");
             let tagged_slots_size_in_bits = size_in_bytes / TAGGED_SIZE;
             // The const_cast is unfortunate, but we promise not to mutate data.
@@ -236,7 +234,7 @@ impl ReadOnlyHeapImageDeserializer {
                 SnapshotByteSource::data((*this).source).add(SnapshotByteSource::position((*this).source)) as *mut u8;
             rt::scoped!(BitSet, tagged_slots = BitSet::with_data(data, tagged_slots_size_in_bits as usize));
             Self::decode_tagged_slots(this, start, &raw const tagged_slots);
-            let _cmp = cmp_le_impl_usize_3(BitSet::size_in_bytes(&raw const tagged_slots), i32::MAX);
+            let _cmp = cmp_le_impl_i32_lhs::<usize>(BitSet::size_in_bytes(&raw const tagged_slots), i32::MAX);
             rt::check!(_cmp, v8_fatal, c"tagged_slots.size_in_bytes() <= std::numeric_limits<int>::max()");
             SnapshotByteSource::advance((*this).source, BitSet::size_in_bytes(&raw const tagged_slots) as i32);
         }
@@ -262,7 +260,7 @@ impl ReadOnlyHeapImageDeserializer {
                 let obj_addr = (*this).decode(EncodedTagged::from_address(slot_addr));
                 let obj_ptr = obj_addr.wrapping_add(HEAP_OBJECT_TAG as usize);
                 let dst = slot_addr as *mut u32;
-                *dst = V8HeapCompressionSchemeImpl::<MainCage>::compress_object(obj_ptr);
+                *dst = V8HeapCompressionScheme::compress_object(obj_ptr);
             }
             i += 1;
         }
@@ -270,7 +268,7 @@ impl ReadOnlyHeapImageDeserializer {
 
     #[inline]
     pub unsafe fn page_at(self, index: usize) -> *mut ReadOnlyPage {
-        *VectorReadOnlyPage::index_const(ReadOnlySpace::pages(self.ro_space()), index)
+        *vector::<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>::index(ReadOnlySpace::pages(self.ro_space()), index)
     }
 
     #[inline]
@@ -297,12 +295,12 @@ impl ReadOnlyDeserializer {
             can_rehash,
             SnapshotTrustLevel::Trusted,
         );
-        *(this as *mut *const rt::Table) = &raw const READ_ONLY_DESERIALIZER_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(READ_ONLY_DESERIALIZER_VTABLE);
     }
 
     pub unsafe fn deserialize_into_isolate(this: *mut Self) {
         let mut timer = ElapsedTimer::new();
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             ElapsedTimer::start(&raw mut timer);
         }
         rt::object!(
@@ -328,7 +326,7 @@ impl ReadOnlyDeserializer {
         if Deserializer::<Isolate>::should_rehash(this as *const Deserializer<Isolate>) {
             Deserializer::<Isolate>::rehash(this as *mut Deserializer<Isolate>);
         }
-        if (*V8_FLAGS.p()).profile_deserialization.to_bool() {
+        if V8_FLAGS.profile_deserialization.to_bool() {
             // ATTENTION: The Memory.json benchmark greps for this exact output. Do not
             // change it without also updating Memory.json.
             let bytes = SnapshotByteSource::length(Deserializer::<Isolate>::source(this as *mut Deserializer<Isolate>));
@@ -350,13 +348,13 @@ pub unsafe fn no_external_references_callback() {
 pub struct ObjectPostProcessor {
     pub isolate: *mut Isolate,
     pub embedded_data: EmbeddedData,
-    pub external_pointer_slots: VectorExternalPointerSlot,
+    pub external_pointer_slots: vector<ExternalPointerSlot, allocator<ExternalPointerSlot>>,
 }
 
 impl ObjectPostProcessor {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorExternalPointerSlot::destroy(&raw mut (*this).external_pointer_slots);
+        vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::destroy(&raw mut (*this).external_pointer_slots);
     }
 
     #[inline]
@@ -364,10 +362,10 @@ impl ObjectPostProcessor {
         let mut this = Self {
             isolate,
             embedded_data: rt::room!(EmbeddedData),
-            external_pointer_slots: rt::room!(VectorExternalPointerSlot),
+            external_pointer_slots: rt::room!(vector<ExternalPointerSlot, allocator<ExternalPointerSlot>>),
         };
         this.embedded_data = EmbeddedData::from_blob_with_isolate(this.isolate);
-        this.external_pointer_slots = VectorExternalPointerSlot::new();
+        this.external_pointer_slots = vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::new();
         this
     }
 
@@ -376,16 +374,28 @@ impl ObjectPostProcessor {
         if Builtins::kCodeObjectsAreInROSpace {
             Builtins::MarkInitialized(Isolate::builtins((*this).isolate));
         }
-        rt::scoped!(VectorExternalPointerRegistryEntry, registry = VectorExternalPointerRegistryEntry::new());
-        VectorExternalPointerRegistryEntry::reserve(
+        rt::scoped!(vector<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>, registry = vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::new());
+        vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::reserve(
             &raw mut registry,
-            VectorExternalPointerSlot::size(&raw const (*this).external_pointer_slots),
+            vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::size(
+                &raw const (*this).external_pointer_slots,
+            ),
         );
         for slot in rt::each(
-            VectorExternalPointerSlot::begin(&raw mut (*this).external_pointer_slots).__i,
-            VectorExternalPointerSlot::end(&raw mut (*this).external_pointer_slots).__i,
+            vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::begin_mut(
+                &raw mut (*this).external_pointer_slots,
+            )
+            .__i,
+            vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::end_mut(
+                &raw mut (*this).external_pointer_slots,
+            )
+            .__i,
         ) {
-            VectorExternalPointerRegistryEntry::emplace_back_21::<u32, usize, ExternalPointerTag>(
+            vector::<ExternalPointerRegistryEntry, allocator<ExternalPointerRegistryEntry>>::emplace_back_5::<
+                u32,
+                usize,
+                ExternalPointerTag,
+            >(
                 &raw mut registry,
                 (*slot).relaxed_load_handle(),
                 ExternalPointerSlot::load(slot, IsolateForSandbox::new::<Isolate>((*this).isolate)),
@@ -435,6 +445,7 @@ impl ObjectPostProcessor {
         // If we reach here, no postprocessing is needed for this object.
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_any_external_reference_at(this: *const Self, index: i32, is_api_reference: bool) -> usize {
         if is_api_reference {
@@ -457,7 +468,7 @@ impl ObjectPostProcessor {
         // should pass it along the entire callchain); but there's little point of
         // doing that here - all of the code in this file relies on GC being
         // disabled, and that's guarded at entry points.
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let encoded = EncodedExternalReference::from_uint32(
             ExternalPointerSlot::get_content_as_index_after_deserialization(&raw mut slot, no_gc),
         );
@@ -479,7 +490,7 @@ impl ObjectPostProcessor {
         //
         // We have to create a new ExternalPointerSlot here because the incoming
         // ExternalPointerSlot has a tag range, but here we need an exact tag.
-        VectorExternalPointerSlot::emplace_back_4::<__split_buffer<ExternalPointerSlot>>(
+        vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::emplace_back_13(
             &raw mut (*this).external_pointer_slots,
             ExternalPointerSlot::with_ptr(slot.base.address(), tag),
         );
@@ -495,7 +506,7 @@ impl ObjectPostProcessor {
         // should pass it along the entire callchain); but there's little point of
         // doing that here - all of the code in this file relies on GC being
         // disabled, and that's guarded at entry points.
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let encoded = EncodedExternalReference::from_uint32(
             ExternalPointerSlot::get_content_as_index_after_deserialization(&raw mut slot, no_gc),
         );
@@ -520,7 +531,7 @@ impl ObjectPostProcessor {
             //
             // We have to create a new ExternalPointerSlot here because the incoming
             // ExternalPointerSlot has a tag range, but here we need an exact tag.
-            VectorExternalPointerSlot::emplace_back_4::<__split_buffer<ExternalPointerSlot>>(
+            vector::<ExternalPointerSlot, allocator<ExternalPointerSlot>>::emplace_back_13(
                 &raw mut (*this).external_pointer_slots,
                 ExternalPointerSlot::with_ptr(slot.base.address(), tag),
             );
@@ -535,7 +546,7 @@ impl ObjectPostProcessor {
             HeapObject::raw_external_pointer_field(
                 o.arrow() as *const HeapObject,
                 offset_of!(AccessorInfo, setter) as i32,
-                TagRange::new(ACCESSOR_INFO_SETTER_TAG),
+                CppHeapPointerTagRange::new(ACCESSOR_INFO_SETTER_TAG),
             ),
         );
         Self::decode_external_pointer_slot(
@@ -544,7 +555,7 @@ impl ObjectPostProcessor {
             HeapObject::raw_external_pointer_field(
                 o.arrow() as *const HeapObject,
                 offset_of!(AccessorInfo, getter) as i32,
-                TagRange::new(ACCESSOR_INFO_GETTER_TAG),
+                CppHeapPointerTagRange::new(ACCESSOR_INFO_GETTER_TAG),
             ),
         );
         AccessorInfo::restore_callback_redirection_after_deserialization(
@@ -563,7 +574,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, getter) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_GETTER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -572,7 +583,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, setter) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_SETTER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -581,7 +592,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, query) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_QUERY_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -590,7 +601,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, descriptor) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -599,7 +610,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, deleter) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_DELETER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -608,7 +619,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, enumerator) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -617,7 +628,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, definer) as i32,
-                    TagRange::new(API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_NAMED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
             );
         } else {
@@ -627,7 +638,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, getter) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_GETTER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -636,7 +647,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, setter) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_SETTER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -645,7 +656,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, query) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_QUERY_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -654,7 +665,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, descriptor) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DESCRIPTOR_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -663,7 +674,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, deleter) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DELETER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -672,7 +683,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, enumerator) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_ENUMERATOR_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -681,7 +692,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, definer) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_DEFINER_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -690,7 +701,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, index_of) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_INDEX_OF_CALLBACK_TAG),
                 ),
             );
             Self::decode_lazily_initialized_external_pointer_slot(
@@ -699,7 +710,7 @@ impl ObjectPostProcessor {
                 HeapObject::raw_external_pointer_field(
                     o.arrow() as *const HeapObject,
                     offset_of!(InterceptorInfo, iterable_to_list) as i32,
-                    TagRange::new(API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG),
+                    CppHeapPointerTagRange::new(API_INDEXED_PROPERTY_ITERABLE_TO_LIST_CALLBACK_TAG),
                 ),
             );
         }
@@ -790,11 +801,8 @@ impl ReadOnlyDeserializer {
                 this as *const Deserializer<Isolate>
             )))
         );
-        rt::scoped!(
-            VectorTrustedPointerRegistryEntry,
-            trusted_pointer_entries = VectorTrustedPointerRegistryEntry::new()
-        );
-        VectorTrustedPointerRegistryEntry::reserve(
+        rt::scoped!(vector<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>, trusted_pointer_entries = vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::new());
+        vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::reserve(
             &raw mut trusted_pointer_entries,
             crate::builtin_definitions::COUNT as usize,
         );
@@ -822,7 +830,7 @@ impl ReadOnlyDeserializer {
                 }
                 ObjectPostProcessor::post_process_if_needed(&raw mut post_processor, o, instance_type);
                 if is_exposed_trusted_object(o) {
-                    let shared = StrongAlias::<SharedFlagTag, bool>::from_move(HeapLayout::in_any_shared_space(o));
+                    let shared = SharedFlag::new(HeapLayout::in_any_shared_space(o));
                     let tag = trusted_pointer_tag_from_instance_type(instance_type, shared);
                     let exposed = trusted_cast::<
                         TaggedHeapObject,
@@ -831,12 +839,11 @@ impl ReadOnlyDeserializer {
                         HeapObject,
                     >(o);
                     let handle = ExposedTrustedObject::self_trusted_pointer_handle(exposed.arrow());
-                    VectorTrustedPointerRegistryEntry::emplace_back_21::<u32, usize, TrustedPointerTag>(
-                        &raw mut trusted_pointer_entries,
-                        handle,
-                        exposed.base.base.ptr(),
-                        tag,
-                    );
+                    vector::<TrustedPointerRegistryEntry, allocator<TrustedPointerRegistryEntry>>::emplace_back_5::<
+                        u32,
+                        usize,
+                        TrustedPointerTag,
+                    >(&raw mut trusted_pointer_entries, handle, exposed.base.base.ptr(), tag);
                 }
             }
             o = ReadOnlyHeapObjectIterator::next(it);
@@ -848,3 +855,9 @@ impl ReadOnlyDeserializer {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/snapshot/read_only_deserializer.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

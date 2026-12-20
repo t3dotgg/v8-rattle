@@ -4,8 +4,7 @@
 //
 // From src/runtime/runtime-weak-refs.cc
 
-use crate::src::common::globals::ArgumentsType;
-use crate::src::execution::arguments::Arguments;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::heap::heap::Heap;
@@ -19,13 +18,13 @@ pub unsafe fn runtime_js_finalization_registry_register_weak_cell_with_unregiste
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_finalization_registry_register_weak_cell_with_unregister_token_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_finalization_registry_register_weak_cell_with_unregister_token_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -41,17 +40,17 @@ pub unsafe fn runtime_js_weak_ref_add_to_kept_objects(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_js_weak_ref_add_to_kept_objects_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_js_weak_ref_add_to_kept_objects_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<HeapObject>::from_handle(args.at::<HeapObject>(0));
-    Heap::keep_during_job(Isolate::heap(isolate), object);
+    Heap::keep_during_job(Isolate::heap_mut(isolate), object);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }

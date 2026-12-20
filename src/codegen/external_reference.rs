@@ -4,29 +4,24 @@
 //
 // From src/codegen/external-reference.cc, src/codegen/external-reference.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::cppgc::allocation::{AdditionalBytes, make_garbage_collected_with_additional_bytes};
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_fast_api_calls::CFunctionInfo;
 use crate::include::v8_function_callback::{FunctionCallbackInfo, PropertyCallbackInfo};
 use crate::include::v8_internal::{FAST_API_EXTERNAL_TYPE_TAG, NULL_ADDRESS};
+use crate::include::v8_maybe::New;
 use crate::include::v8_primitive::Boolean;
 use crate::include::v8_value::Value;
-use crate::lib::atomic::{AtomicIsize, AtomicUsize};
+use crate::lib::atomic::{AtomicBaseTrue, atomic};
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::stdio::printf_plain;
-use crate::lib::string::memchr;
-use crate::src::api::api::{
-    ApiFunction, invoke_accessor_getter_callback_plain, invoke_function_callback_generic,
-    invoke_function_callback_optimized, invoke_named_interceptor_getter_callback_plain,
-    invoke_named_interceptor_setter_callback_plain,
-};
+use crate::lib::string::memchr_mut;
+use crate::src::api::api::ApiFunction;
 use crate::src::base::atomicops;
 use crate::src::base::abort_mode::{AbortMode, G_ABORT_MODE};
-use crate::src::base::address_region::PrintOpcode;
 use crate::src::base::bits::{count_trailing_zeros, signed_mul_high64};
-use crate::src::base::hashing::{HashValue, hash};
+use crate::src::base::hashing::{HashValueWithId, hash};
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
@@ -34,9 +29,11 @@ use crate::src::base::ieee754::{
 use crate::src::base::logging::{check, check_not_null, unreachable};
 use crate::src::base::macros::bit_cast;
 use crate::src::base::platform::platform::OS;
+use crate::src::builtins::builtins_string_gen::SearchStringRaw;
 use crate::src::codegen::assembler::{CPU_FEATURES_SUPPORTED, SUPPORTS_CETSS, SUPPORTS_SIMD_128};
 use crate::src::codegen::bailout_reason::{AbortReason, get_abort_reason, is_valid_abort_reason};
 use crate::src::common::globals::{BinaryOperationFeedback, CallApiCallbackMode, CompareOperationFeedback, HOLE_NAN_INT64};
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::base::bits::{count_population_u32, count_population_usize, count_trailing_zeros_u32};
 use crate::src::copies::lib::atomic::{
     atomic_compare_exchange_strong, atomic_exchange, atomic_fetch_add, atomic_fetch_and, atomic_fetch_or,
@@ -148,6 +145,13 @@ use crate::src::wasm::wasm_external_refs::{
     wasm_int128_sub_wrapper, wasm_int64_mul_wide_s_wrapper, wasm_int64_mul_wide_u_wrapper, wasmfx_set_wasm_code,
     word32_rol_wrapper, word32_ror_wrapper, word64_rol_wrapper, word64_ror_wrapper,
 };
+use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::api::api::{
+    invoke_accessor_getter_callback_plain, invoke_function_callback_generic, invoke_function_callback_optimized,
+    invoke_named_interceptor_getter_callback_plain, invoke_named_interceptor_setter_callback_plain,
+};
+#[cfg(not(feature = "libv8.so"))]
 use crate::src::wasm::wasm_js::{
     web_assembly_compile, web_assembly_exception_get_arg, web_assembly_exception_get_stack, web_assembly_exception_is,
     web_assembly_global_get_value, web_assembly_global_set_value, web_assembly_global_value_of,
@@ -158,7 +162,6 @@ use crate::src::wasm::wasm_js::{
     web_assembly_module_imports, web_assembly_table_get, web_assembly_table_get_length, web_assembly_table_grow,
     web_assembly_table_set, web_assembly_validate,
 };
-use crate::third_party::fp16::src::include::fp16::fp16::fp16_ieee_to_fp32_value;
 
 /// An ExternalReference represents a C++ address used in the generated
 /// code. All references to C++ functions and variables must be encapsulated
@@ -241,8 +244,7 @@ impl ExternalReference {
 
     #[inline]
     pub unsafe fn get_isolate_field_id(self) -> IsolateFieldId {
-        let field_id =
-            IsolateFieldId::isolate_field_id(self.raw.wrapping_sub(Self::FIRST_ISOLATE_FIELD_ID_VALUE) as u8);
+        let field_id = IsolateFieldId::from_raw(self.raw.wrapping_sub(Self::FIRST_ISOLATE_FIELD_ID_VALUE) as u8);
         field_id
     }
 
@@ -286,10 +288,7 @@ impl ExternalReference {
     pub unsafe fn with_id(id: IsolateFieldId) -> Self { Self { raw: id as usize + Self::FIRST_ISOLATE_FIELD_ID_VALUE } }
 }
 
-impl New for ExternalReference {
-    #[inline(always)]
-    unsafe fn new() -> Self { ExternalReference::new() }
-}
+rt::forward!(ExternalReference as New: new() -> Self = Self::new);
 
 // -----------------------------------------------------------------------------
 // Common double constants.
@@ -610,7 +609,10 @@ impl ExternalReference {
     }
 
     pub unsafe fn create_runtime_function(f: *const RuntimeFunction) -> Self {
-        Self::with_address(Self::redirect((*f).entry, builtin_call_type_for_result_size((*f).result_size as i32)))
+        Self::with_address(Self::redirect(
+            (*f).entry as usize,
+            builtin_call_type_for_result_size((*f).result_size as i32),
+        ))
     }
 
     pub unsafe fn create_usize(address: usize, type_: ExternalReferenceType) -> Self {
@@ -817,7 +819,7 @@ impl ExternalReference {
 pub unsafe fn allocate_and_initialize_young_external_pointer_table_entry(isolate: *mut Isolate, pointer: usize) -> u32 {
     ExternalPointerTable::allocate_and_initialize_entry(
         Isolate::external_pointer_table(isolate),
-        Heap::young_external_pointer_space(Isolate::heap(isolate)),
+        Heap::young_external_pointer_space(Isolate::heap_mut(isolate)),
         pointer,
         FAST_API_EXTERNAL_TYPE_TAG,
     )
@@ -1592,126 +1594,150 @@ impl ExternalReference {
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_compile() -> Self {
         Self::with_address(rt::fn_address(web_assembly_compile as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_exception_get_arg() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_exception_get_arg as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_exception_get_stack() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_exception_get_stack as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_exception_is() -> Self {
         Self::with_address(rt::fn_address(web_assembly_exception_is as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_global_get_value() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_global_get_value as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_global_set_value() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_global_set_value as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_global_value_of() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_global_value_of as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_instance_get_exports() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_instance_get_exports as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_instantiate() -> Self {
         Self::with_address(rt::fn_address(web_assembly_instantiate as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_get_buffer() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_get_buffer as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_grow() -> Self {
         Self::with_address(rt::fn_address(web_assembly_memory_grow as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_map_descriptor() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_map_descriptor as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_map_descriptor_map() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_map_descriptor_map as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_map_descriptor_unmap() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_map_descriptor_unmap as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_to_fixed_length_buffer() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_to_fixed_length_buffer as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_memory_to_resizable_buffer() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_memory_to_resizable_buffer as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_module_custom_sections() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_module_custom_sections as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_module_exports() -> Self {
         Self::with_address(rt::fn_address(web_assembly_module_exports as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_module_imports() -> Self {
         Self::with_address(rt::fn_address(web_assembly_module_imports as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_table_get() -> Self {
         Self::with_address(rt::fn_address(web_assembly_table_get as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_table_get_length() -> Self {
         Self::with_address(rt::fn_address(
             web_assembly_table_get_length as unsafe fn(*const FunctionCallbackInfo<Value>),
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_table_grow() -> Self {
         Self::with_address(rt::fn_address(web_assembly_table_grow as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_table_set() -> Self {
         Self::with_address(rt::fn_address(web_assembly_table_set as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wasm_web_assembly_validate() -> Self {
         Self::with_address(rt::fn_address(web_assembly_validate as unsafe fn(*const FunctionCallbackInfo<Value>)))
     }
@@ -1731,7 +1757,7 @@ pub struct GCedBuffer {
 
 pub unsafe fn allocate_buffer_impl(isolate: *mut Isolate, size: u32) -> *mut rt::c_void {
     let result = make_garbage_collected_with_additional_bytes::<GCedBuffer>(
-        CppHeap::get_allocation_handle(Heap::cpp_heap(Isolate::heap(isolate))),
+        CppHeap::get_allocation_handle(Heap::cpp_heap(Isolate::heap_mut(isolate))),
         AdditionalBytes::new(size),
     ) as *mut rt::c_void;
     check_not_null!(result, c"(result) != nullptr");
@@ -1768,7 +1794,7 @@ impl ExternalReference {
     }
 
     pub unsafe fn heap_is_marking_flag_address(isolate: *mut Isolate) -> Self {
-        Self::with_address_void(Heap::is_marking_flag_address(Isolate::heap(isolate)) as *mut rt::c_void)
+        Self::with_address_void(Heap::is_marking_flag_address(Isolate::heap_mut(isolate)) as *mut rt::c_void)
     }
 
     pub unsafe fn is_shared_space_isolate_flag_address(isolate: *mut Isolate) -> Self {
@@ -1814,6 +1840,7 @@ impl ExternalReference {
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn abort_with_sandbox_violation() -> Self {
         Self::with_address(Self::redirect(
             rt::fn_address(abort_with_sandbox_violation as unsafe fn()),
@@ -1986,6 +2013,7 @@ impl ExternalReference {
         ))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn invoke_function_callback_generic() -> Self {
         let thunk_address: usize =
             rt::fn_address(invoke_function_callback_generic as unsafe fn(*const FunctionCallbackInfo<Value>));
@@ -1994,6 +2022,7 @@ impl ExternalReference {
         Self::create_api_function(&raw mut thunk_fun, thunk_type)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn invoke_function_callback_optimized() -> Self {
         let thunk_address: usize =
             rt::fn_address(invoke_function_callback_optimized as unsafe fn(*const FunctionCallbackInfo<Value>));
@@ -2010,6 +2039,7 @@ impl ExternalReference {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn invoke_accessor_getter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             invoke_accessor_getter_callback_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>),
@@ -2019,6 +2049,7 @@ impl ExternalReference {
         Self::create_api_function(&raw mut thunk_fun, thunk_type)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn invoke_named_interceptor_getter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             invoke_named_interceptor_getter_callback_plain
@@ -2029,6 +2060,7 @@ impl ExternalReference {
         Self::create_api_function(&raw mut thunk_fun, thunk_type)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn invoke_named_interceptor_setter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             invoke_named_interceptor_setter_callback_plain
@@ -2293,7 +2325,7 @@ impl ExternalReference {
 }
 
 pub unsafe fn libc_memchr(string: *mut rt::c_void, character: i32, search_length: usize) -> *mut rt::c_void {
-    memchr(string, character, search_length)
+    memchr_mut(string, character, search_length)
 }
 
 impl ExternalReference {
@@ -2376,13 +2408,7 @@ impl ExternalReference {
             ExternalReferenceType::BUILTIN_CALL,
         ))
     }
-}
 
-pub trait SearchStringRaw<SubjectChar, PatternChar>: Sized {
-    unsafe fn search_string_raw() -> ExternalReference;
-}
-
-impl ExternalReference {
     pub unsafe fn search_string_raw_u8_u8() -> Self {
         let f: Option<unsafe fn(*mut Isolate, *const u8, i32, *const u8, i32, i32) -> isize> =
             Some(search_string_raw_u8_u8);
@@ -2408,25 +2434,10 @@ impl ExternalReference {
     }
 }
 
-impl SearchStringRaw<u8, u8> for ExternalReference {
-    #[inline(always)]
-    unsafe fn search_string_raw() -> Self { ExternalReference::search_string_raw_u8_u8() }
-}
-
-impl SearchStringRaw<u8, u16> for ExternalReference {
-    #[inline(always)]
-    unsafe fn search_string_raw() -> Self { ExternalReference::search_string_raw_u8_u16() }
-}
-
-impl SearchStringRaw<u16, u8> for ExternalReference {
-    #[inline(always)]
-    unsafe fn search_string_raw() -> Self { ExternalReference::search_string_raw_u16_u8() }
-}
-
-impl SearchStringRaw<u16, u16> for ExternalReference {
-    #[inline(always)]
-    unsafe fn search_string_raw() -> Self { ExternalReference::search_string_raw_u16_u16() }
-}
+rt::forward!(ExternalReference as SearchStringRaw<u8, u8>: search_string_raw() -> Self = Self::search_string_raw_u8_u8);
+rt::forward!(ExternalReference as SearchStringRaw<u8, u16>: search_string_raw() -> Self = Self::search_string_raw_u8_u16);
+rt::forward!(ExternalReference as SearchStringRaw<u16, u8>: search_string_raw() -> Self = Self::search_string_raw_u16_u8);
+rt::forward!(ExternalReference as SearchStringRaw<u16, u16>: search_string_raw() -> Self = Self::search_string_raw_u16_u16);
 
 impl ExternalReference {
     pub unsafe fn jsarray_array_join_concat_to_sequential_string() -> Self {
@@ -2952,6 +2963,7 @@ pub unsafe fn invalidate_prototype_chains_wrapper(raw_map: usize) -> usize {
     JSObject::invalidate_prototype_chains(map).base.base.ptr()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl ExternalReference {
     pub unsafe fn invalidate_prototype_chains_function() -> Self {
         Self::with_address(Self::redirect(
@@ -2994,7 +3006,9 @@ impl ExternalReference {
     }
 }
 
-pub unsafe fn atomic_pair_load(address: isize) -> isize { atomic_load(address as usize as *mut AtomicIsize) }
+pub unsafe fn atomic_pair_load(address: isize) -> isize {
+    atomic_load(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>)
+}
 
 impl ExternalReference {
     pub unsafe fn atomic_pair_load_function() -> Self {
@@ -3007,7 +3021,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_store(address: isize, value_low: i32, value_high: i32) {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_store(address as usize as *mut AtomicIsize, value);
+    atomic_store(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value);
 }
 
 impl ExternalReference {
@@ -3021,7 +3035,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_add(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_fetch_add(address as usize as *mut AtomicIsize, value)
+    atomic_fetch_add(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3035,7 +3049,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_sub(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_fetch_sub(address as usize as *mut AtomicIsize, value)
+    atomic_fetch_sub(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3049,7 +3063,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_and(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_fetch_and(address as usize as *mut AtomicIsize, value)
+    atomic_fetch_and(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3063,7 +3077,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_or(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_fetch_or(address as usize as *mut AtomicIsize, value)
+    atomic_fetch_or(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3077,7 +3091,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_xor(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_fetch_xor(address as usize as *mut AtomicIsize, value)
+    atomic_fetch_xor(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3091,7 +3105,7 @@ impl ExternalReference {
 
 pub unsafe fn atomic_pair_exchange(address: isize, value_low: i32, value_high: i32) -> isize {
     let value = ((value_high as isize) << 32) | (value_low & -1) as u32 as isize;
-    atomic_exchange(address as usize as *mut AtomicIsize, value)
+    atomic_exchange(address as usize as *mut atomic<isize, AtomicBaseTrue<isize>>, value)
 }
 
 impl ExternalReference {
@@ -3112,7 +3126,11 @@ pub unsafe fn atomic_pair_compare_exchange(
 ) -> usize {
     let mut old_value = ((old_value_high as usize) << 32) | (old_value_low & -1) as u32 as usize;
     let new_value = ((new_value_high as usize) << 32) | (new_value_low & -1) as u32 as usize;
-    atomic_compare_exchange_strong(address as usize as *mut AtomicUsize, &raw mut old_value, new_value);
+    atomic_compare_exchange_strong(
+        address as usize as *mut atomic<usize, AtomicBaseTrue<usize>>,
+        &raw mut old_value,
+        new_value,
+    );
     old_value
 }
 
@@ -3140,21 +3158,12 @@ impl ExternalReference {
     }
 }
 
-pub trait Eq: Sized {
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool;
-}
-
 pub unsafe fn eq(lhs: ExternalReference, rhs: ExternalReference) -> bool { lhs.raw() == rhs.raw() }
-
-impl Eq for ExternalReference {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
-}
 
 pub unsafe fn ne(lhs: ExternalReference, rhs: ExternalReference) -> bool { !eq(lhs, rhs) }
 
 pub unsafe fn hash_value(reference: ExternalReference) -> usize {
-    if (*V8_FLAGS.p()).predictable.to_bool() {
+    if V8_FLAGS.predictable.to_bool() {
         // Avoid ASLR non-determinism in predictable mode. For this, just take the
         // lowest 12 bit corresponding to a 4K page size.
         return rt::zeroed!(hash<usize>).call(reference.raw() & 0xfff);
@@ -3162,10 +3171,7 @@ pub unsafe fn hash_value(reference: ExternalReference) -> usize {
     rt::zeroed!(hash<usize>).call(reference.raw())
 }
 
-impl HashValue for ExternalReference {
-    #[inline(always)]
-    unsafe fn hash_value(reference: Self) -> usize { hash_value(reference) }
-}
+rt::forward!(ExternalReference as HashValueWithId: hash_value(reference: Self) -> usize = hash_value);
 
 #[inline]
 pub unsafe fn get_name_of_isolate_field_id(id: IsolateFieldId) -> *const i8 {
@@ -3187,7 +3193,7 @@ pub unsafe fn get_name_of_isolate_field_id(id: IsolateFieldId) -> *const i8 {
         IsolateFieldId::NewAllocationInfo => c"new_allocation_info".as_ptr(),
         IsolateFieldId::OldAllocationInfo => c"old_allocation_info".as_ptr(),
         IsolateFieldId::LastYoungAllocation => c"last_young_allocation".as_ptr(),
-        IsolateFieldId::kkFastCCallAlignmentPaddingOffset => c"fast_c_call_alignment_padding".as_ptr(),
+        IsolateFieldId::KkFastCCallAlignmentPaddingOffset => c"fast_c_call_alignment_padding".as_ptr(),
         IsolateFieldId::FastCCallCallerPC => c"fast_c_call_caller_pc".as_ptr(),
         IsolateFieldId::FastCCallCallerFP => c"fast_c_call_caller_fp".as_ptr(),
         IsolateFieldId::FastApiCallTarget => c"fast_api_call_target".as_ptr(),
@@ -3262,8 +3268,8 @@ pub unsafe fn get_name_of_isolate_field_id(id: IsolateFieldId) -> *const i8 {
     }
 }
 
-pub unsafe fn print_external_reference(os: *mut basic_ostream, reference: ExternalReference) -> *mut basic_ostream {
-    basic_ostream::shl_void(os, reference.raw() as *const rt::c_void);
+pub unsafe fn print_external_reference(os: *mut ostream, reference: ExternalReference) -> *mut ostream {
+    ostream::shl_void(os, reference.raw() as *const rt::c_void);
     if reference.is_isolate_field_id() {
         print_str(
             print_str(print_str(os, c" <".as_ptr()), get_name_of_isolate_field_id(reference.get_isolate_field_id())),
@@ -3280,14 +3286,11 @@ pub unsafe fn print_external_reference(os: *mut basic_ostream, reference: Extern
     os
 }
 
-impl PrintOpcode<ExternalReference> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, reference: ExternalReference) -> Self { print_external_reference(os, reference) }
-}
+rt::forward!(*mut ostream as PrintOpcode<ExternalReference>: print_opcode(os: Self, reference: ExternalReference) -> Self = print_external_reference);
 
 pub unsafe fn abort_with_reason(reason: i32) {
     if is_valid_abort_reason(reason) {
-        let message = get_abort_reason(AbortReason::abort_reason(reason as u8));
+        let message = get_abort_reason(AbortReason::from_raw(reason as u8));
         OS::print_error(c"abort: %s\n".as_ptr(), rt::va!(message));
     } else {
         OS::print_error(c"abort: <unknown reason: %d>\n".as_ptr(), rt::va!(reason));
@@ -3306,3 +3309,9 @@ pub unsafe fn abort_with_sandbox_violation() {
     *G_ABORT_MODE.p() = AbortMode::Default;
     OS::abort()
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/codegen/external_reference.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

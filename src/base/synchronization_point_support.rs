@@ -4,19 +4,19 @@
 //
 // From src/base/synchronization-point-support.cc, src/base/synchronization-point-support.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Construct, Destroy};
-use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_RELAXED, atomic};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::compare::{CmpUnspecifiedParam, le_2};
-use crate::lib::map::{MapSyncPointState, __map_iterator, eq, ne};
-use crate::lib::memory::{UniquePtrSyncPointState, make_unique_3};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{TreeIteratorSyncPointState, __tree_node};
+use crate::lib::map::{MapIteratorSyncPointState, MapSyncPointState, eq, ne};
+use crate::lib::memory::{Construct, default_delete, make_unique_3, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tree::__tree_node;
 use crate::lib::tuple::{IGNORE_STATIC, __ignore_type};
-use crate::lib::utility::PairStringBasicStringConstSyncPointState;
+use crate::lib::utility::PairStringBasicStringSyncPointState;
 use crate::opaque::ValueTypeSyncPointState;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::base::thread_id::ThreadId;
@@ -31,7 +31,7 @@ use crate::src::base::thread_id::ThreadId;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SynchronizationPointSupport {
-    pub any_requested: atomic<bool, AtomicBaseBool>,
+    pub any_requested: AtomicBool,
     pub mutex: Mutex,
     pub states: MapSyncPointState,
 }
@@ -39,7 +39,7 @@ pub struct SynchronizationPointSupport {
 impl SynchronizationPointSupport {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        (*this).any_requested = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).any_requested = AtomicBool::from_d(false);
         Mutex::construct(&raw mut (*this).mutex);
         MapSyncPointState::construct(&raw mut (*this).states);
     }
@@ -66,8 +66,11 @@ impl SynchronizationPointSupport {
 
     /// Called when the synchronization point is reached; blocks if requested.
     #[inline(always)]
-    pub unsafe fn block_if_requested(this: *mut Self, synchronization_point: basic_string_view<i8, CharTraitsI8>) {
-        if !AtomicBaseBool::load(&raw const (*this).any_requested.base, MEMORY_ORDER_RELAXED) {
+    pub unsafe fn block_if_requested(this: *mut Self, synchronization_point: string_view) {
+        if !__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).any_requested.base,
+            MEMORY_ORDER_RELAXED,
+        ) {
             return;
         }
         Self::block_if_requested_slow(this, synchronization_point);
@@ -88,15 +91,8 @@ impl SyncPointState {
     pub unsafe fn destroy(this: *mut Self) { ConditionVariable::destroy(&raw mut (*this).cv); }
 }
 
-impl Construct for SyncPointState {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SyncPointState::construct(this) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for SyncPointState {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SyncPointState::destroy(this) }
-}
+rt::forward!(SyncPointState as Construct: construct(this: *mut Self) = Self::construct);
+rt::forward!(SyncPointState as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 // A synchronization point that allows a thread reaching it to be predictably
 // blocked and resumed by JS testing intrinsics (%block_at and %Resume).
@@ -109,6 +105,16 @@ macro_rules! synchronization_point {
     };
 }
 pub(crate) use synchronization_point;
+
+macro_rules! synchronization_point_test_only {
+    ($sync_point_name:expr) => {
+        crate::src::base::synchronization_point_support::SynchronizationPointSupport::block_if_requested(
+            crate::src::base::synchronization_point_support::SynchronizationPointSupport::get(),
+            $sync_point_name,
+        )
+    };
+}
+pub(crate) use synchronization_point_test_only;
 
 pub static SYNCHRONIZATION_POINT_SUPPORT_INSTANCE: rt::Global<*mut SynchronizationPointSupport> =
     rt::Global::new(std::ptr::null_mut::<SynchronizationPointSupport>());
@@ -125,12 +131,12 @@ impl SynchronizationPointSupport {
 
     /// Requests a block at the given synchronization point. When a thread reaches
     /// it, it will block for the specified timeout (or less, if it is resumed).
-    pub unsafe fn request_block_at(this: *mut Self, synchronization_point: *mut basic_string<i8>, timeout: TimeDelta) {
-        atomic::<bool, AtomicBaseBool>::assign(&raw mut (*this).any_requested, true);
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let state = MapSyncPointState::index_move_2(&raw mut (*this).states, synchronization_point);
+    pub unsafe fn request_block_at(this: *mut Self, synchronization_point: *mut string, timeout: TimeDelta) {
+        AtomicBool::assign(&raw mut (*this).any_requested, true);
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let state = MapSyncPointState::index(&raw mut (*this).states, synchronization_point);
         if !(*state).to_bool() {
-            UniquePtrSyncPointState::assign_move_unique_ptr_move(
+            unique_ptr::<SyncPointState, default_delete<SyncPointState>>::assign_move_unique_ptr(
                 state,
                 &mut rt::scoped(make_unique_3::<SyncPointState>()).0,
             );
@@ -142,19 +148,19 @@ impl SynchronizationPointSupport {
 
     /// Resumes a thread currently blocked at the given synchronization point.
     /// Returns false if a block wasn't requested.
-    pub unsafe fn resume(this: *mut Self, synchronization_point: basic_string_view<i8, CharTraitsI8>) -> bool {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = MapSyncPointState::find_less::<basic_string_view<i8, CharTraitsI8>>(
+    pub unsafe fn resume(this: *mut Self, synchronization_point: string_view) -> bool {
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = MapSyncPointState::find_mut_less::<string_view, ()>(
             &raw mut (*this).states,
             &raw const synchronization_point,
         );
         if ne::<
-            basic_string<i8>,
-            UniquePtrSyncPointState,
-            __tree_node<ValueTypeSyncPointState, PairStringBasicStringConstSyncPointState>,
-        >(it, MapSyncPointState::end(&raw mut (*this).states))
+            string,
+            unique_ptr<SyncPointState, default_delete<SyncPointState>>,
+            __tree_node<ValueTypeSyncPointState, PairStringBasicStringSyncPointState>,
+        >(it, MapSyncPointState::end_mut(&raw mut (*this).states))
         {
-            let state = (*__map_iterator::<TreeIteratorSyncPointState>::arrow(&raw const it)).second.get();
+            let state = (*MapIteratorSyncPointState::arrow(&raw const it)).second.get();
             if (*state).block_requested {
                 (*state).block_requested = false;
                 ConditionVariable::notify_all(&raw mut (*state).cv);
@@ -168,26 +174,22 @@ impl SynchronizationPointSupport {
     /// Waits until the given synchronization point is reached by some thread.
     /// Returns false if a block wasn't requested or on timeout. Note: this does
     /// not request a block; it must be requested first.
-    pub unsafe fn wait_until_blocked(
-        this: *mut Self,
-        synchronization_point: basic_string_view<i8, CharTraitsI8>,
-        timeout: TimeDelta,
-    ) -> bool {
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let it = MapSyncPointState::find_less::<basic_string_view<i8, CharTraitsI8>>(
+    pub unsafe fn wait_until_blocked(this: *mut Self, synchronization_point: string_view, timeout: TimeDelta) -> bool {
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let it = MapSyncPointState::find_mut_less::<string_view, ()>(
             &raw mut (*this).states,
             &raw const synchronization_point,
         );
         if eq::<
-            basic_string<i8>,
-            UniquePtrSyncPointState,
-            __tree_node<ValueTypeSyncPointState, PairStringBasicStringConstSyncPointState>,
-        >(it, MapSyncPointState::end(&raw mut (*this).states))
+            string,
+            unique_ptr<SyncPointState, default_delete<SyncPointState>>,
+            __tree_node<ValueTypeSyncPointState, PairStringBasicStringSyncPointState>,
+        >(it, MapSyncPointState::end_mut(&raw mut (*this).states))
         {
             OS::print_error(c"Synchronization point not armed\n".as_ptr(), rt::va!());
             return false;
         }
-        let state = (*__map_iterator::<TreeIteratorSyncPointState>::arrow(&raw const it)).second.get();
+        let state = (*MapIteratorSyncPointState::arrow(&raw const it)).second.get();
         let start = TimeTicks::now();
         while (*state).blocked_threads == 0 {
             if !(*state).block_requested {
@@ -208,24 +210,24 @@ impl SynchronizationPointSupport {
     }
 
     #[inline(never)]
-    pub unsafe fn block_if_requested_slow(this: *mut Self, synchronization_point: basic_string_view<i8, CharTraitsI8>) {
+    pub unsafe fn block_if_requested_slow(this: *mut Self, synchronization_point: string_view) {
         // Safe: map elements are never removed, so the pointer is stable.
         let state: *mut SyncPointState;
         {
-            let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-            let it = MapSyncPointState::find_less::<basic_string_view<i8, CharTraitsI8>>(
+            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+            let it = MapSyncPointState::find_mut_less::<string_view, ()>(
                 &raw mut (*this).states,
                 &raw const synchronization_point,
             );
             if eq::<
-                basic_string<i8>,
-                UniquePtrSyncPointState,
-                __tree_node<ValueTypeSyncPointState, PairStringBasicStringConstSyncPointState>,
-            >(it, MapSyncPointState::end(&raw mut (*this).states))
+                string,
+                unique_ptr<SyncPointState, default_delete<SyncPointState>>,
+                __tree_node<ValueTypeSyncPointState, PairStringBasicStringSyncPointState>,
+            >(it, MapSyncPointState::end_mut(&raw mut (*this).states))
             {
                 return;
             }
-            state = (*__map_iterator::<TreeIteratorSyncPointState>::arrow(&raw const it)).second.get();
+            state = (*MapIteratorSyncPointState::arrow(&raw const it)).second.get();
             if !(*state).block_requested {
                 return;
             }
@@ -239,7 +241,7 @@ impl SynchronizationPointSupport {
             }
         }
         let start = TimeTicks::now();
-        let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*state).blocked_threads = (*state).blocked_threads.wrapping_add(1);
         ConditionVariable::notify_all(&raw mut (*state).cv);
         while (*state).block_requested {

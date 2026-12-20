@@ -22,7 +22,6 @@ pub struct IsDroppable {
 }
 
 impl TracedReference<Value> {
-    /// *
     /// Construct a TracedReference from a Local.
     ///
     /// When the Local is non-empty, a new storage cell is created
@@ -46,7 +45,6 @@ impl TracedReference<Value> {
         );
     }
 
-    /// *
     /// Move constructor initializing TracedReference from an
     /// existing one.
     #[inline(always)]
@@ -56,17 +54,15 @@ impl TracedReference<Value> {
         Self::assign(this, other);
     }
 
-    /// *
     /// Copy constructor initializing TracedReference from an
     /// existing one.
     #[inline(always)]
-    pub unsafe fn construct_from_object(this: *mut Self, other: *const TracedReference<Object>) {
+    pub unsafe fn construct_from_copy(this: *mut Self, other: *const TracedReference<Object>) {
         *(this as *mut BasicTracedReference<Value>) = BasicTracedReference::<Value>::new();
         // Forward to operator=;
-        Self::assign_object(this, other);
+        Self::assign_copy(this, other);
     }
 
-    /// *
     /// Move assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
     pub unsafe fn assign(this: *mut Self, rhs: *mut TracedReference<Object>) -> *mut Self {
@@ -74,17 +70,15 @@ impl TracedReference<Value> {
         this
     }
 
-    /// *
     /// Copy assignment operator initializing TracedReference from an existing one.
     #[inline(always)]
-    pub unsafe fn assign_object(this: *mut Self, rhs: *const TracedReference<Object>) -> *mut Self {
+    pub unsafe fn assign_copy(this: *mut Self, rhs: *const TracedReference<Object>) -> *mut Self {
         Self::assign_rhs(this, TracedReference::<Object>::as_::<Value>(rhs));
         this
     }
 }
 
 impl TracedReference<Object> {
-    /// *
     /// Construct a droppable TracedReference from a Local. Droppable means that V8
     /// is free to reclaim the pointee if it is unmodified and otherwise
     /// unreachable
@@ -115,7 +109,6 @@ impl TracedReference<Object> {
         );
     }
 
-    /// *
     /// Move constructor initializing TracedReference from an
     /// existing one.
     #[inline(always)]
@@ -125,7 +118,6 @@ impl TracedReference<Object> {
         Self::assign_move(this, other);
     }
 
-    /// *
     /// Copy constructor initializing TracedReference from an
     /// existing one.
     #[inline(always)]

@@ -16,8 +16,8 @@ pub enum ExecutionTier {
 impl ExecutionTier {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn execution_tier(number: i8) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i8) -> Self {
+        if number < Self::None as i8 || number > Self::Turbofan as i8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -48,8 +48,8 @@ pub enum ForDebugging {
 impl ForDebugging {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn for_debugging(number: i8) -> Self {
-        if !matches!(number, 0..=3) {
+    pub const fn from_raw(number: i8) -> Self {
+        if number < Self::NotForDebugging as i8 || number > Self::ForStepping as i8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

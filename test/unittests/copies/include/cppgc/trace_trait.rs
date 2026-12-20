@@ -4,14 +4,11 @@
 //
 // From include/cppgc/trace-trait.h
 
-use crate::include::cppgc::garbage_collected::{GarbageCollectedMixin, GarbageCollectedMixinVtable};
+use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
-use crate::include::cppgc::trace_trait::{
-    TraceDescriptor, TraceTraitBase, TraceTraitBaseCompactableHolder1, TraceTraitBaseCompactableHolder10,
-    TraceTraitBaseCompactableHolder3, TraceTraitBaseLargeGCedWithInlinedArray, TraceTraitBaseSmallGCedWithInlinedArray,
-    TraceTraitImpl, TraceTraitImpl1, TraceTraitImpl10, TraceTraitImpl3, TraceTraitImplLarge, TraceTraitImplSmall,
-};
+use crate::include::cppgc::trace_trait::{TraceDescriptor, TraceTraitBase, TraceTraitImpl};
 use crate::include::cppgc::visitor::Visitor;
+use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
 use crate::test_::unittests::heap::cppgc::{
     allocation_unittest, concurrent_marking_unittest, cross_thread_persistent_unittest, custom_spaces_unittest,
@@ -31,7 +28,9 @@ use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
     ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable, WeakTableBacking,
     WeakTableHolder,
 };
-use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{Finalizable, NonFinalizable};
+use crate::test_::unittests::heap::cppgc::concurrent_sweeper_unittest::{
+    LargeFinalizable, LargeNonFinalizable, NormalFinalizable, NormalNonFinalizable,
+};
 use crate::test_::unittests::heap::cppgc::custom_spaces_unittest::{
     CustomGCed1, CustomGCed2, CustomGCedFinal1, CustomGCedFinal2, CustomGCedWithDoubleWordAlignment,
     DefaultCompactableGCed, NotCompactableGCed, RegularGCed,
@@ -43,7 +42,7 @@ use crate::test_::unittests::heap::cppgc::explicit_management_unittest::Dynamica
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::{
     CheckGCedWithMixinInConstructionBeforeInitializerList, CheckMixinInConstructionBeforeInitializerList,
     CheckObjectInConstructionBeforeInitializerList, GCedWithMixinWithPostConstructionCallback,
-    GCedWithPostConstructionCallback,
+    GCedWithPostConstructionCallback, UnmanagedMixinForcingVTable,
 };
 use crate::test_::unittests::heap::cppgc::gc_info_unittest::{
     BaseWithVirtualDestructor, BasicType, ChildOfBaseWithVirtualDestructor, OtherBasicType,
@@ -59,33 +58,33 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithInlinedArray, InConstructionWithYoungRef, NestedInConstructionWithYoungRef, SimpleGCedBase,
-    SimpleGCedVtable,
+    GCType, GCedWithInlinedArray, InConstructionWithYoungRef, Large, SimpleGCed, SimpleGCedBase, Small,
 };
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
+use crate::test_::unittests::heap::cppgc::object_size_trait_unittest::UnmanagedMixinWithDouble;
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
-    Child, DestructionCounter, GCed, GCedVtable, Parent, TraceCounter,
+    Child, DestructionCounter, GCed, Parent, TraceCounter,
 };
 use crate::test_::unittests::heap::cppgc::prefinalizer_unittest::{
     GCedBase, GCedInherited, GCedWithMixins, LinkedNode, MutatingPrefinalizer,
 };
 use crate::test_::unittests::heap::cppgc::sweeper_unittest::{AllocatingFinalizer, GCInDestructor};
 use crate::test_::unittests::heap::cppgc::visitor_unittest::{
-    Composite, GCedMixin, GCedMixinApplication, GCedMixinVtable, GCedWithComposite, GCedWithCompositeWithVtable,
+    Composite, GCedMixin, GCedMixinApplication, GCedWithComposite, GCedWithCompositeWithVtable,
     GCedWithCustomWeakCallback, GCedWithMultipleComposite, GCedWithMultipleCompositeUninitializedVtable,
     GCedWithMultipleMember, MixinInstanceWithoutTrace,
 };
 use crate::test_::unittests::heap::cppgc::weak_container_unittest::{NonTraceableGCed, TraceableGCed};
 use crate::test_::unittests::heap::cppgc::workloads_unittest::{
-    DynamicallySizedObject, PointsBack, SubClass, SubData, SuperClass, SuperClassVtable,
+    DynamicallySizedObject, PointsBack, SubClass, SubData, SuperClass,
 };
 use crate::test_::unittests::heap::cppgc::write_barrier_unittest::{InlinedObject, ParentWithMixinPointer};
 use crate::test_::unittests::heap::cppgc_js::{unified_heap_snapshot_unittest, unified_heap_unittest};
 use crate::test_::unittests::heap::cppgc_js::traced_reference_unittest::ResettingPreFinalizer;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{
-    BaseWithoutName, BaseWithoutNameVtable, EphemeronContainer, EphemeronContainerBacking, EphemeronKey,
-    EphemeronValue, ExternalData, ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName,
-    GCedWithJSRef, GCedWithTracedReference, GCedWithWeakMember, WrappedContext,
+    BaseWithoutName, EphemeronContainer, EphemeronContainerBacking, EphemeronKey, EphemeronValue, ExternalData,
+    ExternalDataWithJSRef, GCedWithCppHeapExternalJSRef, GCedWithDynamicName, GCedWithJSRef, GCedWithTracedReference,
+    GCedWithWeakMember, WrappedContext,
 };
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     GCedWithHeapRef, InConstructionObjectReferringToGlobalHandle, ResetReferenceInDestructorObject, WrappedData,
@@ -95,7 +94,6 @@ use crate::test_::unittests::heap::cppgc_js::young_unified_heap_unittest::Wrappa
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
 
 impl TraceTraitBase<Cloner> {
-    /// *
     /// Accessor for retrieving a TraceDescriptor to process an object of type T.
     ///
     /// \param self The object to be processed.
@@ -117,7 +115,6 @@ impl TraceTraitBase<Cloner> {
         TraceTraitImpl::<Cloner>::get_trace_descriptor_cloner_weak_cross_thread_persistent(self_)
     }
 
-    /// *
     /// Function invoking the tracing for an object of type T.
     ///
     /// \param visitor The visitor to dispatch to.
@@ -143,12 +140,12 @@ impl TraceTraitBase<GCed> {
 
     #[inline]
     pub unsafe fn trace_g_ced_const(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const GCedVtable)).trace)(self_ as *const GCed, visitor);
+        GCed::dyn_trace(self_ as *const GCed, visitor);
     }
 
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const GCedVtable)).trace)(self_ as *const GCed, visitor);
+        GCed::dyn_trace(self_ as *const GCed, visitor);
     }
 }
 
@@ -230,8 +227,8 @@ impl TraceTraitBase<CheckGCedWithMixinInConstructionBeforeInitializerList> {
         self_: *const rt::c_void,
     ) {
         CheckMixinInConstructionBeforeInitializerList::trace(
-            &raw const (*(self_ as *const CheckGCedWithMixinInConstructionBeforeInitializerList))
-                .base_check_mixin_in_construction_before_initializer_list,
+            (self_ as *const u8).add(size_of::<UnmanagedMixinForcingVTable>())
+                as *const CheckMixinInConstructionBeforeInitializerList,
             visitor,
         );
     }
@@ -282,21 +279,21 @@ impl TraceTraitBase<custom_spaces_unittest::CompactableGCed> {
     pub unsafe fn trace_compactable_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBaseCompactableHolder10 {
+impl TraceTraitBase<CompactableHolder<10, 10>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
         CompactableHolder::<10, 10>::trace(self_ as *const CompactableHolder<10, 10>, visitor);
     }
 }
 
-impl TraceTraitBaseCompactableHolder1 {
+impl TraceTraitBase<CompactableHolder<1, 1>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
         CompactableHolder::<1, 1>::trace(self_ as *const CompactableHolder<1, 1>, visitor);
     }
 }
 
-impl TraceTraitBaseCompactableHolder3 {
+impl TraceTraitBase<CompactableHolder<3, 3>> {
     #[inline]
     pub unsafe fn trace_compactable_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
         CompactableHolder::<3, 3>::trace(self_ as *const CompactableHolder<3, 3>, visitor);
@@ -415,17 +412,17 @@ impl TraceTraitBase<ExpectAtomicPause> {
     pub unsafe fn trace_expect_atomic_pause(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase<Finalizable<131072>> {
+impl TraceTraitBase<LargeFinalizable> {
     #[inline]
     pub unsafe fn trace_large_finalizable(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Finalizable::<131072>::trace(self_ as *const Finalizable<131072>, visitor);
+        LargeFinalizable::trace(self_ as *const LargeFinalizable, visitor);
     }
 }
 
-impl TraceTraitBase<Finalizable<32>> {
+impl TraceTraitBase<NormalFinalizable> {
     #[inline]
     pub unsafe fn trace_normal_finalizable(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Finalizable::<32>::trace(self_ as *const Finalizable<32>, visitor);
+        NormalFinalizable::trace(self_ as *const NormalFinalizable, visitor);
     }
 }
 
@@ -446,10 +443,10 @@ impl TraceTraitBase<sweeper_unittest::GCed<128>> {
     }
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<128>> {
+impl TraceTraitBase<heap_page_unittest::GCed<128>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<128>::trace(self_ as *const heap_page_unittest::GCedVtable<128>, visitor);
+        heap_page_unittest::GCed::<128>::trace(self_ as *const heap_page_unittest::GCed<128>, visitor);
     }
 }
 
@@ -465,13 +462,10 @@ impl TraceTraitBase<sweeper_unittest::GCed<131072>> {
     }
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<131072>> {
+impl TraceTraitBase<heap_page_unittest::GCed<131072>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<131072>::trace(
-            self_ as *const heap_page_unittest::GCedVtable<131072>,
-            visitor,
-        );
+        heap_page_unittest::GCed::<131072>::trace(self_ as *const heap_page_unittest::GCed<131072>, visitor);
     }
 }
 
@@ -480,10 +474,10 @@ impl TraceTraitBase<heap_unittest::GCed<131072>> {
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<1>> {
+impl TraceTraitBase<heap_page_unittest::GCed<1>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<1>::trace(self_ as *const heap_page_unittest::GCedVtable<1>, visitor);
+        heap_page_unittest::GCed::<1>::trace(self_ as *const heap_page_unittest::GCed<1>, visitor);
     }
 }
 
@@ -525,10 +519,10 @@ impl TraceTraitBase<sweeper_unittest::GCed<32>> {
     }
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<32>> {
+impl TraceTraitBase<heap_page_unittest::GCed<32>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<32>::trace(self_ as *const heap_page_unittest::GCedVtable<32>, visitor);
+        heap_page_unittest::GCed::<32>::trace(self_ as *const heap_page_unittest::GCed<32>, visitor);
     }
 }
 
@@ -544,10 +538,10 @@ impl TraceTraitBase<sweeper_unittest::GCed<64>> {
     }
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<64>> {
+impl TraceTraitBase<heap_page_unittest::GCed<64>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<64>::trace(self_ as *const heap_page_unittest::GCedVtable<64>, visitor);
+        heap_page_unittest::GCed::<64>::trace(self_ as *const heap_page_unittest::GCed<64>, visitor);
     }
 }
 
@@ -568,10 +562,10 @@ impl TraceTraitBase<sweeper_unittest::GCed<8>> {
     }
 }
 
-impl TraceTraitBase<heap_page_unittest::GCedVtable<8>> {
+impl TraceTraitBase<heap_page_unittest::GCed<8>> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        heap_page_unittest::GCedVtable::<8>::trace(self_ as *const heap_page_unittest::GCedVtable<8>, visitor);
+        heap_page_unittest::GCed::<8>::trace(self_ as *const heap_page_unittest::GCed<8>, visitor);
     }
 }
 
@@ -586,6 +580,20 @@ impl TraceTraitBase<marking_verifier_unittest::GCed> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
         marking_verifier_unittest::GCed::trace(self_ as *const marking_verifier_unittest::GCed, visitor);
+    }
+}
+
+impl TraceTraitBase<member_unittest::GCed> {
+    #[inline]
+    pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
+        member_unittest::GCed::dyn_trace(self_ as *const member_unittest::GCed, visitor);
+    }
+}
+
+impl TraceTraitBase<visitor_unittest::GCed> {
+    #[inline]
+    pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
+        visitor_unittest::GCed::dyn_trace(self_ as *const visitor_unittest::GCed, visitor);
     }
 }
 
@@ -607,26 +615,6 @@ impl TraceTraitBase<write_barrier_unittest::GCed> {
     #[inline]
     pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
         write_barrier_unittest::GCed::trace(self_ as *const write_barrier_unittest::GCed, visitor);
-    }
-}
-
-impl TraceTraitBase<member_unittest::GCed> {
-    #[inline]
-    pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const member_unittest::GCedVtable)).trace)(
-            self_ as *const member_unittest::GCed,
-            visitor,
-        );
-    }
-}
-
-impl TraceTraitBase<visitor_unittest::GCed> {
-    #[inline]
-    pub unsafe fn trace_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const visitor_unittest::GCedVtable)).trace)(
-            self_ as *const visitor_unittest::GCed,
-            visitor,
-        );
     }
 }
 
@@ -721,7 +709,7 @@ impl TraceTraitBase<GCedHolder<NotConcurrentlyTraceable>> {
 impl TraceTraitBase<GCedMixin> {
     #[inline]
     pub unsafe fn trace_g_ced_mixin(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const GCedMixinVtable)).trace)(self_ as *const GCedMixin, visitor);
+        GCedMixin::dyn_trace(self_ as *const GCedMixin, visitor);
     }
 }
 
@@ -816,23 +804,17 @@ impl TraceTraitBase<GCedWithInConstructionCallbackWithMember> {
     }
 }
 
-impl TraceTraitBaseLargeGCedWithInlinedArray {
+impl TraceTraitBase<GCedWithInlinedArray<Large>> {
     #[inline]
     pub unsafe fn trace_large_g_ced_with_inlined_array(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray::<SimpleGCedVtable<131072>>::trace(
-            self_ as *const GCedWithInlinedArray<SimpleGCedVtable<131072>>,
-            visitor,
-        );
+        GCedWithInlinedArray::<Large>::trace(self_ as *const GCedWithInlinedArray<Large>, visitor);
     }
 }
 
-impl TraceTraitBaseSmallGCedWithInlinedArray {
+impl TraceTraitBase<GCedWithInlinedArray<Small>> {
     #[inline]
     pub unsafe fn trace_small_g_ced_with_inlined_array(visitor: *mut Visitor, self_: *const rt::c_void) {
-        GCedWithInlinedArray::<SimpleGCedVtable<64>>::trace(
-            self_ as *const GCedWithInlinedArray<SimpleGCedVtable<64>>,
-            visitor,
-        );
+        GCedWithInlinedArray::<Small>::trace(self_ as *const GCedWithInlinedArray<Small>, visitor);
     }
 }
 
@@ -877,24 +859,21 @@ impl TraceTraitBase<concurrent_marking_unittest::GCedWithMixin> {
     }
 }
 
-impl TraceTraitBase<marking_visitor_unittest::GCedWithMixin> {
+impl TraceTraitBase<object_size_trait_unittest::GCedWithMixin> {
     #[inline]
     pub unsafe fn trace_g_ced_with_mixin(visitor: *mut Visitor, self_: *const rt::c_void) {
-        marking_visitor_unittest::GCedWithMixin::trace(
-            self_ as *const marking_visitor_unittest::GCedWithMixin,
+        GarbageCollectedMixin::dyn_trace(
+            (self_ as *const u8).add(size_of::<UnmanagedMixinWithDouble>()) as *const GarbageCollectedMixin,
             visitor,
         );
     }
 }
 
-impl TraceTraitBase<object_size_trait_unittest::GCedWithMixin> {
+impl TraceTraitBase<marking_visitor_unittest::GCedWithMixin> {
     #[inline]
     pub unsafe fn trace_g_ced_with_mixin(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(&raw const (*(self_ as *const object_size_trait_unittest::GCedWithMixin)).base_mixin
-            as *const *const GarbageCollectedMixinVtable))
-            .trace)(
-            &raw const (*(self_ as *const object_size_trait_unittest::GCedWithMixin)).base_mixin
-                as *const GarbageCollectedMixin,
+        marking_visitor_unittest::GCedWithMixin::trace(
+            self_ as *const marking_visitor_unittest::GCedWithMixin,
             visitor,
         );
     }
@@ -1000,7 +979,7 @@ impl TraceTraitBase<sweeper_unittest::Holder> {
 
 impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
     #[inline]
-    pub unsafe fn trace_in_construction_with_young_ref(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn trace_in_construction_with_young_ref_major(visitor: *mut Visitor, self_: *const rt::c_void) {
         InConstructionWithYoungRef::<{ GCType::Major as i32 }>::trace(
             self_ as *const InConstructionWithYoungRef<{ GCType::Major as i32 }>,
             visitor,
@@ -1010,7 +989,7 @@ impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
 
 impl TraceTraitBase<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
     #[inline]
-    pub unsafe fn trace_in_construction_with_young_ref(visitor: *mut Visitor, self_: *const rt::c_void) {
+    pub unsafe fn trace_in_construction_with_young_ref_minor(visitor: *mut Visitor, self_: *const rt::c_void) {
         InConstructionWithYoungRef::<{ GCType::Minor as i32 }>::trace(
             self_ as *const InConstructionWithYoungRef<{ GCType::Minor as i32 }>,
             visitor,
@@ -1090,17 +1069,17 @@ impl TraceTraitBase<NoName> {
     }
 }
 
-impl TraceTraitBase<NonFinalizable<131072>> {
+impl TraceTraitBase<LargeNonFinalizable> {
     #[inline]
     pub unsafe fn trace_large_non_finalizable(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NonFinalizable::<131072>::trace(self_ as *const NonFinalizable<131072>, visitor);
+        LargeNonFinalizable::trace(self_ as *const LargeNonFinalizable, visitor);
     }
 }
 
-impl TraceTraitBase<NonFinalizable<32>> {
+impl TraceTraitBase<NormalNonFinalizable> {
     #[inline]
     pub unsafe fn trace_normal_non_finalizable(visitor: *mut Visitor, self_: *const rt::c_void) {
-        NonFinalizable::<32>::trace(self_ as *const NonFinalizable<32>, visitor);
+        NormalNonFinalizable::trace(self_ as *const NormalNonFinalizable, visitor);
     }
 }
 
@@ -1173,21 +1152,21 @@ impl TraceTraitBase<SampledObject> {
     pub unsafe fn trace_sampled_object(visitor: *mut Visitor, self_: *const rt::c_void) {}
 }
 
-impl TraceTraitBase<SimpleGCedVtable<131072>> {
+impl TraceTraitBase<Large> {
     #[inline]
     pub unsafe fn trace_large_simple_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
         SimpleGCedBase::trace(self_ as *const SimpleGCedBase, visitor);
     }
 }
 
-impl TraceTraitBase<SimpleGCedVtable<16>> {
+impl TraceTraitBase<SimpleGCed<16>> {
     #[inline]
     pub unsafe fn trace_simple_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
         SimpleGCedBase::trace(self_ as *const SimpleGCedBase, visitor);
     }
 }
 
-impl TraceTraitBase<SimpleGCedVtable<64>> {
+impl TraceTraitBase<Small> {
     #[inline]
     pub unsafe fn trace_small_simple_g_ced(visitor: *mut Visitor, self_: *const rt::c_void) {
         SimpleGCedBase::trace(self_ as *const SimpleGCedBase, visitor);
@@ -1221,7 +1200,7 @@ impl TraceTraitBase<SubData> {
 impl TraceTraitBase<SuperClass> {
     #[inline]
     pub unsafe fn trace_super_class(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const SuperClassVtable)).trace)(self_ as *const SuperClass, visitor);
+        SuperClass::dyn_trace(self_ as *const SuperClass, visitor);
     }
 }
 
@@ -1273,7 +1252,7 @@ impl TraceTraitBase<ConsoleImpl> {
 impl TraceTraitBase<BaseWithoutName> {
     #[inline]
     pub unsafe fn trace_base_without_name(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ((**(self_ as *const *const BaseWithoutNameVtable)).trace)(self_ as *const BaseWithoutName, visitor);
+        BaseWithoutName::dyn_trace(self_ as *const BaseWithoutName, visitor);
     }
 }
 
@@ -1554,32 +1533,32 @@ impl TraceTraitImpl<CompactableGCed> {
     }
 }
 
-impl TraceTraitImpl10 {
+impl TraceTraitImpl<CompactableHolder<10, 10>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_compactable_holder(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBaseCompactableHolder10::trace_compactable_holder),
+            callback: Some(TraceTraitBase::<CompactableHolder<10, 10>>::trace_compactable_holder),
         }
     }
 }
 
-impl TraceTraitImpl1 {
+impl TraceTraitImpl<CompactableHolder<1, 1>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_compactable_holder(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBaseCompactableHolder1::trace_compactable_holder),
+            callback: Some(TraceTraitBase::<CompactableHolder<1, 1>>::trace_compactable_holder),
         }
     }
 }
 
-impl TraceTraitImpl3 {
+impl TraceTraitImpl<CompactableHolder<3, 3>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_compactable_holder(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBaseCompactableHolder3::trace_compactable_holder),
+            callback: Some(TraceTraitBase::<CompactableHolder<3, 3>>::trace_compactable_holder),
         }
     }
 }
@@ -1805,12 +1784,12 @@ impl TraceTraitImpl<write_barrier_unittest::GCed> {
     }
 }
 
-impl TraceTraitImpl<heap_page_unittest::GCedVtable<131072>> {
+impl TraceTraitImpl<heap_page_unittest::GCed<131072>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_g_ced(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<heap_page_unittest::GCedVtable<131072>>::trace_g_ced),
+            callback: Some(TraceTraitBase::<heap_page_unittest::GCed<131072>>::trace_g_ced),
         }
     }
 }
@@ -1855,12 +1834,12 @@ impl TraceTraitImpl<sweeper_unittest::GCed<256>> {
     }
 }
 
-impl TraceTraitImpl<heap_page_unittest::GCedVtable<8>> {
+impl TraceTraitImpl<heap_page_unittest::GCed<8>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_g_ced(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<heap_page_unittest::GCedVtable<8>>::trace_g_ced),
+            callback: Some(TraceTraitBase::<heap_page_unittest::GCed<8>>::trace_g_ced),
         }
     }
 }
@@ -2014,22 +1993,22 @@ impl TraceTraitImpl<GCedWithInConstructionCallback> {
     }
 }
 
-impl TraceTraitImplLarge {
+impl TraceTraitImpl<GCedWithInlinedArray<Large>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_large_g_ced_with_inlined_array(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBaseLargeGCedWithInlinedArray::trace_large_g_ced_with_inlined_array),
+            callback: Some(TraceTraitBase::<GCedWithInlinedArray<Large>>::trace_large_g_ced_with_inlined_array),
         }
     }
 }
 
-impl TraceTraitImplSmall {
+impl TraceTraitImpl<GCedWithInlinedArray<Small>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_small_g_ced_with_inlined_array(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBaseSmallGCedWithInlinedArray::trace_small_g_ced_with_inlined_array),
+            callback: Some(TraceTraitBase::<GCedWithInlinedArray<Small>>::trace_small_g_ced_with_inlined_array),
         }
     }
 }
@@ -2119,15 +2098,19 @@ impl TraceTraitImpl<Holder> {
 
 impl TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_in_construction_with_young_ref(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::trace_in_construction_with_young_ref) }
+    pub unsafe fn get_trace_descriptor_in_construction_with_young_ref_major(
+        self_: *const rt::c_void,
+    ) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Major as i32 }>>::trace_in_construction_with_young_ref_major) }
     }
 }
 
 impl TraceTraitImpl<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_in_construction_with_young_ref(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::trace_in_construction_with_young_ref) }
+    pub unsafe fn get_trace_descriptor_in_construction_with_young_ref_minor(
+        self_: *const rt::c_void,
+    ) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<InConstructionWithYoungRef<{ GCType::Minor as i32 }>>::trace_in_construction_with_young_ref_minor) }
     }
 }
 
@@ -2236,32 +2219,32 @@ impl TraceTraitImpl<PointsBack> {
     }
 }
 
-impl TraceTraitImpl<SimpleGCedVtable<131072>> {
+impl TraceTraitImpl<Large> {
     #[inline]
     pub unsafe fn get_trace_descriptor_large_simple_g_ced(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<SimpleGCedVtable<131072>>::trace_large_simple_g_ced),
+            callback: Some(TraceTraitBase::<Large>::trace_large_simple_g_ced),
         }
     }
 }
 
-impl TraceTraitImpl<SimpleGCedVtable<16>> {
+impl TraceTraitImpl<SimpleGCed<16>> {
     #[inline]
     pub unsafe fn get_trace_descriptor_simple_g_ced(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<SimpleGCedVtable<16>>::trace_simple_g_ced),
+            callback: Some(TraceTraitBase::<SimpleGCed<16>>::trace_simple_g_ced),
         }
     }
 }
 
-impl TraceTraitImpl<SimpleGCedVtable<64>> {
+impl TraceTraitImpl<Small> {
     #[inline]
     pub unsafe fn get_trace_descriptor_small_simple_g_ced(self_: *const rt::c_void) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<SimpleGCedVtable<64>>::trace_small_simple_g_ced),
+            callback: Some(TraceTraitBase::<Small>::trace_small_simple_g_ced),
         }
     }
 }

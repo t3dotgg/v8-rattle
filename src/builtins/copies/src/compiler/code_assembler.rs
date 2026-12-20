@@ -6,18 +6,14 @@
 
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::initializer_list::{InitializerListMachineType, initializer_list};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{basic_ostream, print_str, print_string};
-use crate::lib::sstream::{basic_ostringstream, basic_stringstream};
-use crate::lib::string::basic_string;
-use crate::lib::utility::{
-    PairMachineTypeExternalReference, PairMachineTypeInt32T, PairMachineTypeIntPtrT, PairMachineTypeIrRegExpData,
-    PairMachineTypeRawPtrT, PairMachineTypeString, pair,
-};
-use crate::opaque::JSDispatchHandleAliasTag;
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::string::string;
+use crate::lib::utility::pair;
 use crate::src::base::macros::{Use, implicit_cast, use_};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -25,20 +21,9 @@ use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::CallInterfaceDescriptor;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::tnode::{
-    Float16RawBitsT, Float32T, Float64T, Int16T, Int32T, Int8T, IntPtrT, JSDispatchHandleT, MachineTypeOfHeapObject,
-    MachineTypeOfObject, MachineTypeOfSmi, MachineTypeOf_2, RawPtrT, Simd128T, TNode, TNodeAccessCheckInfo,
-    TNodeArrayList, TNodeAsyncGeneratorRequest, TNodeByteArrayFixedArray, TNodeByteArraySmi, TNodeCellSmi,
-    TNodeCellUndefined, TNodeCode, TNodeCoverageInfo, TNodeCppGCManagedBase, TNodeDescriptorArray, TNodeFeedbackVector,
-    TNodeFixedArraySmi, TNodeFixedArrayUndefined, TNodeFixedDoubleArray, TNodeFunctionTemplateInfo,
-    TNodeFunctionTemplateRareData, TNodeHeapNumberSmi, TNodeHeapNumberUninitializedHeapNumber, TNodeInterceptorInfo,
-    TNodeJSArrayBuffer, TNodeJSFinalizationRegistry, TNodeJSFunctionSmi, TNodeJSFunctionUndefined,
-    TNodeJSModuleNamespace, TNodeJSObject, TNodeJSObjectOrUndefined, TNodeJSPromise, TNodeJSProxy, TNodeJSReceiver,
-    TNodeLoadHandler, TNodeMap, TNodeName, TNodeNullJSReceiver, TNodeNullWasmCustomMapWrapper, TNodeNumber,
-    TNodeObjectTemplateInfo, TNodePromiseReaction, TNodePrototypeSharedClosureInfo, TNodeScopeInfo,
-    TNodeScriptSharedFunctionInfo, TNodeScriptUndefined, TNodeSharedFunctionInfoSmi, TNodeSharedFunctionInfoUndefined,
-    TNodeSmiTheHole, TNodeSmiTrustedFixedArray, TNodeSmiUndefined, TNodeSmiWeakArrayList, TNodeSourceTextModule,
-    TNodeStackTraceInfo, TNodeString, TNodeTheHole, TNodeUndefinedWeakArrayList, TNodeUndefinedWeakCell,
-    TNodeWasmImportData, TNodeWeakArrayList, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, WordT,
+    Float16RawBitsT, Float32T, Float64T, Int16T, Int32T, Int8T, IntPtrT, JSDispatchHandleT, MachineTypeOf,
+    MachineTypeOfHeapObject, MachineTypeOfObject, MachineTypeOfSmi, RawPtrT, Simd128T, TNode, TNodeBigInt,
+    TNodeFixedArrayBase, TNodeJSReceiverTuple2, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, WordT,
 };
 use crate::src::common::globals::{
     AllocationAlignment, BinaryOperationFeedbackType, CompareOperationFeedbackType,
@@ -49,50 +34,57 @@ use crate::src::common::globals::{
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeObjectFromTyped,
-    CodeAssemblerCheckedNodeObjectNoFromTyped, CodeAssemblerCheckedNodeRegExpData, CodeAssemblerCheckedNodeSmi,
-    CodeAssemblerCheckedNodeTrustedObject, CodeAssemblerVariable, MessageWithSourceLocation,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerCheckedNodeSmi, CodeAssemblerVariable,
+    MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
 use crate::src::compiler::node::Node;
 use crate::src::flags::flags::FlagValues;
-use crate::src::ic::handler_configuration::StoreHandler;
+use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
 use crate::src::objects::allocation_site::AllocationSite;
-use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::api_callbacks::{AccessCheckInfo, AccessorInfo, InterceptorInfo};
 use crate::src::objects::arguments::JSArgumentsObject;
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
+use crate::src::objects::cell::Cell;
 use crate::src::objects::code::{Code, CodeWrapper};
 use crate::src::objects::contexts::{Context, ContextField, NativeContext, ScriptContextTable};
 use crate::src::objects::data_handler::DataHandler;
-use crate::src::objects::debug_objects::StackTraceInfo;
-use crate::src::objects::descriptor_array::EnumCache;
+use crate::src::objects::debug_objects::{BreakPoint, CoverageInfo, StackTraceInfo};
+use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::SimpleNameDictionary;
 use crate::src::objects::elements_kind::{ElementsKind, print_elements_kind};
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackSlotKind, FeedbackVector};
-use crate::src::objects::fixed_array::{FixedArray, TrustedFixedArray, WeakArrayList, WeakHomomorphicFixedArray};
+use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackSlotKind, FeedbackVector};
+use crate::src::objects::fixed_array::{
+    ArrayList, FixedArray, TrustedFixedArray, WeakArrayList, WeakFixedArray, WeakHomomorphicFixedArray,
+};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_table::{EphemeronHashTable, ObjectHashTable};
+use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
+use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_collection::{
     JSMap, JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap, JSWeakSet,
 };
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSWrappedFunction};
-use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSAsyncGeneratorObject, JSGeneratorObject, ResumeMode};
+use crate::src::objects::js_generator::{
+    AsyncGeneratorRequest, JSAsyncFunctionObject, JSAsyncGeneratorObject, JSGeneratorObject, ResumeMode,
+};
 use crate::src::objects::js_list_format::JSListFormat;
 use crate::src::objects::js_objects::{
-    JSAsyncFromSyncIterator, JSDate, JSGlobalObject, JSObject, JSPrimitiveWrapper, JSReceiver,
+    JSAsyncFromSyncIterator, JSDate, JSGlobalObject, JSMessageObject, JSObject, JSPrimitiveWrapper, JSReceiver,
 };
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_proxy::{AccessKind, JSProxy};
 use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, JSRegExp, JSRegExpFlag, RegExpData, RegExpDataType, RegExpDataWrapper,
 };
-use crate::src::objects::js_weak_refs::JSFinalizationRegistry;
+use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
 use crate::src::objects::literal_objects::{
-    ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
+    ArrayBoilerplateDescription, ObjectBoilerplateDescription, PrototypeSharedClosureInfo, RegExpBoilerplateDescription,
 };
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::map::Map;
@@ -102,10 +94,11 @@ use crate::src::objects::module::{JSModuleNamespace, Module};
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::objects::{Object, OnNonExistent};
-use crate::src::objects::oddball::{Boolean, Oddball, Undefined};
+use crate::src::objects::oddball::{Boolean, Null, Oddball, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
-use crate::src::objects::promise::PromiseCapability;
+use crate::src::objects::promise::{PromiseCapability, PromiseReaction};
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
+use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{PreparseData, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
@@ -113,23 +106,21 @@ use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{ExternalString, InternalizedString, String};
 use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::tagged_index::TaggedIndex;
+use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData, ObjectTemplateInfo};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::turbofan_types::TurbofanType;
 use crate::src::objects::union::{
-    Union, UnionBigInt_2, UnionBooleanNullFixedArray, UnionBooleanNullFunctionTemplateInfo,
-    UnionBooleanPromiseReaction, UnionBooleanSmiSourceTextModule, UnionBooleanSmiString,
-    UnionFeedbackVectorClosureFeedbackCellArray, UnionFixedArrayBreakPoint, UnionHeapNumberArrayList,
-    UnionHeapNumberBigInt, UnionHeapNumberSharedFunctionInfo, UnionHeapNumberSmi, UnionHeapNumberTheHole,
-    UnionHeapObject, UnionHeapObjectWeakHeapObject, UnionJSFunctionJSWrappedFunction, UnionJSFunctionUndefined,
-    UnionJSGeneratorObjectJSFunction, UnionMapTheHole, UnionPromiseCapability, UnionPropertyArrayFixedArrayBase,
-    UnionScopeInfo, UnionSharedFunctionInfo, UnionSmiFixedArray, UnionSmiForeign, UnionSmiInterceptorInfo,
-    UnionSmiScopeInfo, UnionSymbol,
+    HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, JSObjectOrUndefined, MaybeObject, Number,
+    Union, Union3, UnionHeapNumberFixedArray, UnionHeapNumberFunctionTemplateInfo, UnionJSObject,
+    UnionJSProxyUndefined, UnionJSReceiverSmi, UnionJSReceiverSourceTextModule, UnionJSReceiverString,
+    UnionStringArrayList, UnionStringTheHole,
 };
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 use crate::src::wasm::wasm_objects::{
-    WasmCustomMap, WasmExportedFunctionData, WasmFuncRef, WasmInternalFunction, WasmModuleObject, WasmStackObject,
+    WasmCustomMap, WasmCustomMapWrapper, WasmExportedFunctionData, WasmFuncRef, WasmImportData, WasmInternalFunction,
+    WasmModuleObject, WasmStackObject, WasmStruct, WasmTrustedInstanceData,
 };
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
@@ -334,31 +325,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_access_check_info_union_t_node(this: *mut Self) -> TNodeAccessCheckInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeAccessCheckInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_array_list_union_t_node(this: *mut Self) -> TNodeArrayList {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeArrayList::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_async_generator_request_union_t_node(this: *mut Self) -> TNodeAsyncGeneratorRequest {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeAsyncGeneratorRequest::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_bigint_union_t_node(this: *mut Self) -> TNode<UnionBooleanNullFixedArray> {
+    pub unsafe fn to_access_check_info_union_t_node(this: *mut Self) -> TNode<Union<AccessCheckInfo, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -366,7 +333,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_bigint_union_t_node_2(this: *mut Self) -> TNode<UnionBooleanNullFunctionTemplateInfo> {
+    pub unsafe fn to_array_list_union_t_node(this: *mut Self) -> TNode<Union<ArrayList, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -374,7 +341,9 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_bigint_union_t_node_3(this: *mut Self) -> TNode<UnionBooleanPromiseReaction> {
+    pub unsafe fn to_async_generator_request_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<AsyncGeneratorRequest, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -382,7 +351,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_bigint_union_t_node_4(this: *mut Self) -> TNode<UnionBooleanSmiSourceTextModule> {
+    pub unsafe fn to_bigint_union_t_node(this: *mut Self) -> TNode<UnionHeapNumberFixedArray> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -390,7 +359,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_bigint_union_t_node_5(this: *mut Self) -> TNode<UnionBooleanSmiString> {
+    pub unsafe fn to_bigint_union_t_node_2(this: *mut Self) -> TNode<UnionHeapNumberFunctionTemplateInfo> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -398,7 +367,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_bigint_union_t_node_6(this: *mut Self) -> TNode<UnionHeapNumberSmi> {
+    pub unsafe fn to_bigint_union_t_node_3(this: *mut Self) -> TNode<UnionJSReceiverSmi> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -406,7 +375,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_break_point_union_t_node(this: *mut Self) -> TNode<UnionFixedArrayBreakPoint> {
+    pub unsafe fn to_bigint_union_t_node_4(this: *mut Self) -> TNode<UnionJSReceiverSourceTextModule> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -414,41 +383,65 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_byte_array_union_t_node(this: *mut Self) -> TNodeByteArrayFixedArray {
+    pub unsafe fn to_bigint_union_t_node_5(this: *mut Self) -> TNode<UnionJSReceiverString> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeByteArrayFixedArray::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_byte_array_union_t_node_2(this: *mut Self) -> TNodeByteArraySmi {
+    pub unsafe fn to_bigint_union_t_node_6(this: *mut Self) -> TNodeBigInt {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeByteArraySmi::unchecked_cast((*this).node)
+        TNodeBigInt::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_cell_union_t_node(this: *mut Self) -> TNodeCellSmi {
+    pub unsafe fn to_break_point_union_t_node(this: *mut Self) -> TNode<Union3<BreakPoint, FixedArray, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeCellSmi::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_cell_union_t_node_2(this: *mut Self) -> TNodeCellUndefined {
+    pub unsafe fn to_byte_array_union_t_node(this: *mut Self) -> TNode<Union<ByteArray, FixedArray>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeCellUndefined::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_byte_array_union_t_node_2(this: *mut Self) -> TNode<Union<ByteArray, Smi>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_cell_union_t_node(this: *mut Self) -> TNode<Union<Cell, Smi>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_cell_union_t_node_2(this: *mut Self) -> TNode<Union<Cell, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
     pub unsafe fn to_closure_feedback_cell_array_union_t_node(
         this: *mut Self,
-    ) -> TNode<UnionFeedbackVectorClosureFeedbackCellArray> {
+    ) -> TNode<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -456,39 +449,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_code_union_t_node(this: *mut Self) -> TNodeCode {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeCode::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_coverage_info_union_t_node(this: *mut Self) -> TNodeCoverageInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeCoverageInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_cpp_gc_managed_base_union_t_node(this: *mut Self) -> TNodeCppGCManagedBase {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeCppGCManagedBase::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_descriptor_array_union_t_node(this: *mut Self) -> TNodeDescriptorArray {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeDescriptorArray::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_feedback_metadata_union_t_node(this: *mut Self) -> TNode<UnionScopeInfo> {
+    pub unsafe fn to_code_union_t_node(this: *mut Self) -> TNode<Union<Code, Smi>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -496,7 +457,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_fixed_array_union_t_node(this: *mut Self) -> TNode<UnionSharedFunctionInfo> {
+    pub unsafe fn to_coverage_info_union_t_node(this: *mut Self) -> TNode<Union<CoverageInfo, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -504,7 +465,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_fixed_array_union_t_node_2(this: *mut Self) -> TNode<UnionSmiFixedArray> {
+    pub unsafe fn to_cpp_gc_managed_base_union_t_node(this: *mut Self) -> TNode<Union<CppGCManagedBase, Smi>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -512,23 +473,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_fixed_array_union_t_node_3(this: *mut Self) -> TNodeFixedArraySmi {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeFixedArraySmi::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_fixed_array_union_t_node_4(this: *mut Self) -> TNodeFixedArrayUndefined {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeFixedArrayUndefined::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_fixed_array_base_union_t_node(this: *mut Self) -> TNode<UnionPropertyArrayFixedArrayBase> {
+    pub unsafe fn to_descriptor_array_union_t_node(this: *mut Self) -> TNode<Union<DescriptorArray, WasmStruct>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -536,15 +481,9 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_fixed_double_array_union_t_node(this: *mut Self) -> TNodeFixedDoubleArray {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeFixedDoubleArray::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_foreign_union_t_node(this: *mut Self) -> TNode<UnionSmiForeign> {
+    pub unsafe fn to_feedback_metadata_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union3<FeedbackMetadata, ScopeInfo, TheHole>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -552,31 +491,9 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_function_template_info_union_t_node(this: *mut Self) -> TNodeFunctionTemplateInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeFunctionTemplateInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_function_template_rare_data_union_t_node(this: *mut Self) -> TNodeFunctionTemplateRareData {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeFunctionTemplateRareData::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_heap_number_union_t_node(this: *mut Self) -> TNodeHeapNumberSmi {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeHeapNumberSmi::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_interceptor_info_union_t_node(this: *mut Self) -> TNode<UnionSmiInterceptorInfo> {
+    pub unsafe fn to_fixed_array_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union3<FixedArray, SharedFunctionInfo, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -584,23 +501,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_interceptor_info_union_t_node_2(this: *mut Self) -> TNodeInterceptorInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeInterceptorInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_array_buffer_union_t_node(this: *mut Self) -> TNodeJSArrayBuffer {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSArrayBuffer::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_bound_function_union_t_node(this: *mut Self) -> TNode<UnionJSFunctionJSWrappedFunction> {
+    pub unsafe fn to_fixed_array_union_t_node_2(this: *mut Self) -> TNode<Union3<FixedArray, Smi, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -608,7 +509,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_js_bound_function_union_t_node_2(this: *mut Self) -> TNode<UnionJSFunctionUndefined> {
+    pub unsafe fn to_fixed_array_union_t_node_3(this: *mut Self) -> TNode<Union<FixedArray, Smi>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -616,15 +517,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_js_finalization_registry_union_t_node(this: *mut Self) -> TNodeJSFinalizationRegistry {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSFinalizationRegistry::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_function_union_t_node(this: *mut Self) -> TNode<UnionJSGeneratorObjectJSFunction> {
+    pub unsafe fn to_fixed_array_union_t_node_4(this: *mut Self) -> TNode<Union<FixedArray, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -632,47 +525,15 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_js_function_union_t_node_2(this: *mut Self) -> TNodeJSFunctionSmi {
+    pub unsafe fn to_fixed_array_base_union_t_node(this: *mut Self) -> TNodeFixedArrayBase {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeJSFunctionSmi::unchecked_cast((*this).node)
+        TNodeFixedArrayBase::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_js_function_union_t_node_3(this: *mut Self) -> TNodeJSFunctionUndefined {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSFunctionUndefined::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_module_namespace_union_t_node(this: *mut Self) -> TNodeJSModuleNamespace {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSModuleNamespace::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_object_union_t_node(this: *mut Self) -> TNodeJSObject {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSObject::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_object_or_undefined_t_node(this: *mut Self) -> TNodeJSObjectOrUndefined {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSObjectOrUndefined::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_promise_union_t_node(this: *mut Self) -> TNode<UnionPromiseCapability> {
+    pub unsafe fn to_fixed_double_array_union_t_node(this: *mut Self) -> TNode<Union<FixedDoubleArray, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -680,23 +541,7 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_js_promise_union_t_node_2(this: *mut Self) -> TNodeJSPromise {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSPromise::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_proxy_union_t_node(this: *mut Self) -> TNodeJSProxy {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSProxy::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_receiver_union_t_node(this: *mut Self) -> TNode<UnionSymbol> {
+    pub unsafe fn to_foreign_union_t_node(this: *mut Self) -> TNode<Union3<Foreign, Smi, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -704,71 +549,9 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_js_receiver_union_t_node_2(this: *mut Self) -> TNodeJSReceiver {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeJSReceiver::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_load_handler_union_t_node(this: *mut Self) -> TNodeLoadHandler {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeLoadHandler::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_map_union_t_node(this: *mut Self) -> TNodeMap {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeMap::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_name_union_t_node(this: *mut Self) -> TNodeName {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeName::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_null_union_t_node(this: *mut Self) -> TNodeNullWasmCustomMapWrapper {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeNullWasmCustomMapWrapper::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_object_template_info_union_t_node(this: *mut Self) -> TNodeObjectTemplateInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeObjectTemplateInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_promise_reaction_union_t_node(this: *mut Self) -> TNodePromiseReaction {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodePromiseReaction::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_prototype_shared_closure_info_union_t_node(this: *mut Self) -> TNodePrototypeSharedClosureInfo {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodePrototypeSharedClosureInfo::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_scope_info_union_t_node(this: *mut Self) -> TNode<UnionSmiScopeInfo> {
+    pub unsafe fn to_function_template_info_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -776,115 +559,343 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 
     #[inline]
-    pub unsafe fn to_scope_info_union_t_node_2(this: *mut Self) -> TNodeScopeInfo {
+    pub unsafe fn to_function_template_rare_data_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<FunctionTemplateRareData, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeScopeInfo::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_script_union_t_node(this: *mut Self) -> TNodeScriptSharedFunctionInfo {
+    pub unsafe fn to_heap_number_union_t_node(this: *mut Self) -> TNode<Union<HeapNumber, Smi>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeScriptSharedFunctionInfo::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_script_union_t_node_2(this: *mut Self) -> TNodeScriptUndefined {
+    pub unsafe fn to_interceptor_info_union_t_node(this: *mut Self) -> TNode<Union3<InterceptorInfo, Smi, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeScriptUndefined::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_shared_function_info_union_t_node(this: *mut Self) -> TNodeSharedFunctionInfoSmi {
+    pub unsafe fn to_interceptor_info_union_t_node_2(this: *mut Self) -> TNode<Union<InterceptorInfo, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSharedFunctionInfoSmi::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_shared_function_info_union_t_node_2(this: *mut Self) -> TNodeSharedFunctionInfoUndefined {
+    pub unsafe fn to_js_array_buffer_union_t_node(this: *mut Self) -> TNode<Union<JSArrayBuffer, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSharedFunctionInfoUndefined::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNodeSmiTheHole {
+    pub unsafe fn to_js_bound_function_union_t_node(this: *mut Self) -> TNode<UnionJSObject> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSmiTheHole::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_smi_union_t_node_2(this: *mut Self) -> TNodeSmiUndefined {
+    pub unsafe fn to_js_bound_function_union_t_node_2(this: *mut Self) -> TNode<UnionJSProxyUndefined> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSmiUndefined::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_smi_union_t_node_3(this: *mut Self) -> TNodeSmiWeakArrayList {
+    pub unsafe fn to_js_finalization_registry_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<JSFinalizationRegistry, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSmiWeakArrayList::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_source_text_module_union_t_node(this: *mut Self) -> TNodeSourceTextModule {
+    pub unsafe fn to_js_function_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSourceTextModule::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_stack_trace_info_union_t_node(this: *mut Self) -> TNodeStackTraceInfo {
+    pub unsafe fn to_js_function_union_t_node_2(this: *mut Self) -> TNode<Union<JSFunction, Smi>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeStackTraceInfo::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_string_union_t_node(this: *mut Self) -> TNodeString {
+    pub unsafe fn to_js_function_union_t_node_3(this: *mut Self) -> TNode<Union<JSFunction, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeString::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_undefined_union_t_node(this: *mut Self) -> TNodeUndefinedWeakArrayList {
+    pub unsafe fn to_js_module_namespace_union_t_node(this: *mut Self) -> TNode<Union<JSModuleNamespace, Undefined>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeUndefinedWeakArrayList::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_undefined_union_t_node_2(this: *mut Self) -> TNodeUndefinedWeakCell {
+    pub unsafe fn to_js_object_union_t_node(this: *mut Self) -> TNode<Union<JSObject, TheHole>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeUndefinedWeakCell::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_weak_array_list_union_t_node(this: *mut Self) -> TNodeWeakArrayList {
+    pub unsafe fn to_js_object_or_undefined_t_node(this: *mut Self) -> TNode<JSObjectOrUndefined> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeWeakArrayList::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_js_promise_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union3<JSPromise, PromiseCapability, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_js_promise_union_t_node_2(this: *mut Self) -> TNode<Union<JSPromise, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_js_proxy_union_t_node(this: *mut Self) -> TNode<Union<JSProxy, Null>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_js_receiver_union_t_node(this: *mut Self) -> TNode<Union3<JSReceiver, Symbol, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_js_receiver_union_t_node_2(this: *mut Self) -> TNode<Union<JSReceiver, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_load_handler_union_t_node(this: *mut Self) -> TNode<Union<LoadHandler, Smi>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_map_union_t_node(this: *mut Self) -> TNode<Union<Map, WeakArrayList>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_name_union_t_node(this: *mut Self) -> TNode<Union<Name, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_null_union_t_node(this: *mut Self) -> TNode<Union<Null, WasmCustomMapWrapper>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_object_template_info_union_t_node(this: *mut Self) -> TNode<Union<ObjectTemplateInfo, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_promise_reaction_union_t_node(this: *mut Self) -> TNode<Union<PromiseReaction, Smi>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_prototype_shared_closure_info_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<PrototypeSharedClosureInfo, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_scope_info_union_t_node(this: *mut Self) -> TNode<Union3<ScopeInfo, Smi, String>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_scope_info_union_t_node_2(this: *mut Self) -> TNode<Union<ScopeInfo, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_script_union_t_node(this: *mut Self) -> TNode<Union<Script, SharedFunctionInfo>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_script_union_t_node_2(this: *mut Self) -> TNode<Union<Script, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_shared_function_info_union_t_node(this: *mut Self) -> TNode<Union<SharedFunctionInfo, Smi>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_shared_function_info_union_t_node_2(
+        this: *mut Self,
+    ) -> TNode<Union<SharedFunctionInfo, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNode<Union<Smi, TheHole>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_smi_union_t_node_2(this: *mut Self) -> TNode<Union<Smi, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_smi_union_t_node_3(this: *mut Self) -> TNode<Union<Smi, WeakArrayList>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_source_text_module_union_t_node(this: *mut Self) -> TNode<Union<SourceTextModule, TheHole>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_stack_trace_info_union_t_node(this: *mut Self) -> TNode<Union<StackTraceInfo, TheHole>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_string_union_t_node(this: *mut Self) -> TNode<Union<String, Undefined>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_undefined_union_t_node(this: *mut Self) -> TNode<Union<Undefined, WeakArrayList>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_undefined_union_t_node_2(this: *mut Self) -> TNode<Union<Undefined, WeakCell>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_weak_array_list_union_t_node(this: *mut Self) -> TNode<Union<WeakArrayList, WeakFixedArray>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
@@ -928,21 +939,23 @@ impl CodeAssemblerCheckedNode<Object, false> {
     }
 }
 
-impl CodeAssemblerCheckedNodeObjectNoFromTyped {
+impl CodeAssemblerCheckedNode<Object, false, true> {
     #[inline]
-    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNodeSmiTrustedFixedArray {
+    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNode<Union<Smi, TrustedFixedArray>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeSmiTrustedFixedArray::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_wasm_import_data_union_t_node(this: *mut Self) -> TNodeWasmImportData {
+    pub unsafe fn to_wasm_import_data_union_t_node(
+        this: *mut Self,
+    ) -> TNode<Union<WasmImportData, WasmTrustedInstanceData>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeWasmImportData::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
     }
 }
 
@@ -1068,15 +1081,7 @@ impl CodeAssemblerCheckedNode<Object, true> {
     }
 
     #[inline]
-    pub unsafe fn to_heap_number_union_t_node(this: *mut Self) -> TNodeHeapNumberUninitializedHeapNumber {
-        // TODO(olivf): Provide a safe sbx_cast like in C++.
-        // Trusted objects can only be cast with TrustedCast. But proceed with
-        // caution, there is no safety net!
-        TNodeHeapNumberUninitializedHeapNumber::unchecked_cast((*this).node)
-    }
-
-    #[inline]
-    pub unsafe fn to_js_receiver_union_t_node(this: *mut Self) -> TNode<UnionMapTheHole> {
+    pub unsafe fn to_heap_number_union_t_node(this: *mut Self) -> TNode<Union<HeapNumber, UninitializedHeapNumber>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -1084,15 +1089,15 @@ impl CodeAssemblerCheckedNode<Object, true> {
     }
 
     #[inline]
-    pub unsafe fn to_null_union_t_node(this: *mut Self) -> TNodeNullJSReceiver {
+    pub unsafe fn to_js_receiver_union_t_node(this: *mut Self) -> TNodeJSReceiverTuple2 {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeNullJSReceiver::unchecked_cast((*this).node)
+        TNodeJSReceiverTuple2::unchecked_cast((*this).node)
     }
 
     #[inline]
-    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNode<UnionHeapNumberArrayList> {
+    pub unsafe fn to_null_union_t_node(this: *mut Self) -> TNode<Union<Null, JSReceiver>> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -1100,9 +1105,7 @@ impl CodeAssemblerCheckedNode<Object, true> {
     }
 
     #[inline]
-    pub unsafe fn to_js_any_or_shared_function_info_t_node(
-        this: *mut Self,
-    ) -> TNode<UnionHeapNumberSharedFunctionInfo> {
+    pub unsafe fn to_smi_union_t_node(this: *mut Self) -> TNode<UnionStringArrayList> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -1110,7 +1113,7 @@ impl CodeAssemblerCheckedNode<Object, true> {
     }
 
     #[inline]
-    pub unsafe fn to_smi_union_t_node_2(this: *mut Self) -> TNode<UnionHeapNumberTheHole> {
+    pub unsafe fn to_js_any_or_shared_function_info_t_node(this: *mut Self) -> TNode<JSAnyOrSharedFunctionInfo> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -1118,15 +1121,23 @@ impl CodeAssemblerCheckedNode<Object, true> {
     }
 
     #[inline]
-    pub unsafe fn to_the_hole_union_t_node(this: *mut Self) -> TNodeTheHole {
+    pub unsafe fn to_smi_union_t_node_2(this: *mut Self) -> TNode<UnionStringTheHole> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
-        TNodeTheHole::unchecked_cast((*this).node)
+        TNode::unchecked_cast((*this).node)
+    }
+
+    #[inline]
+    pub unsafe fn to_the_hole_union_t_node(this: *mut Self) -> TNode<Union<TheHole, JSMessageObject>> {
+        // TODO(olivf): Provide a safe sbx_cast like in C++.
+        // Trusted objects can only be cast with TrustedCast. But proceed with
+        // caution, there is no safety net!
+        TNode::unchecked_cast((*this).node)
     }
 }
 
-impl CodeAssemblerCheckedNodeObjectFromTyped {
+impl CodeAssemblerCheckedNode<Object, true, true> {
     #[inline]
     pub unsafe fn to_trusted_object_t_node(this: *mut Self) -> TNode<TrustedObject> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
@@ -1136,7 +1147,7 @@ impl CodeAssemblerCheckedNodeObjectFromTyped {
     }
 }
 
-impl CodeAssemblerCheckedNodeRegExpData {
+impl CodeAssemblerCheckedNode<RegExpData, true, true> {
     #[inline]
     pub unsafe fn to_atom_regexp_data_t_node(this: *mut Self) -> TNode<AtomRegExpData> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
@@ -1164,7 +1175,7 @@ impl CodeAssemblerCheckedNode<String, true> {
     }
 }
 
-impl CodeAssemblerCheckedNodeTrustedObject {
+impl CodeAssemblerCheckedNode<TrustedObject, true, true> {
     #[inline]
     pub unsafe fn to_regexp_data_t_node(this: *mut Self) -> TNode<RegExpData> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
@@ -1182,7 +1193,7 @@ impl CodeAssemblerCheckedNodeTrustedObject {
     }
 }
 
-impl CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true> {
+impl CodeAssemblerCheckedNode<JSAny, true> {
     #[inline]
     pub unsafe fn to_js_map_t_node(this: *mut Self) -> TNode<JSMap> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
@@ -1216,7 +1227,7 @@ impl CodeAssemblerCheckedNode<UnionHeapNumberBigInt, true> {
     }
 }
 
-impl CodeAssemblerCheckedNode<UnionHeapObject, true> {
+impl CodeAssemblerCheckedNode<MaybeObject, true> {
     #[inline]
     pub unsafe fn to_mega_dom_handler_t_node(this: *mut Self) -> TNode<MegaDomHandler> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
@@ -1226,7 +1237,7 @@ impl CodeAssemblerCheckedNode<UnionHeapObject, true> {
     }
 
     #[inline]
-    pub unsafe fn to_heap_object_reference_t_node(this: *mut Self) -> TNode<UnionHeapObjectWeakHeapObject> {
+    pub unsafe fn to_heap_object_reference_t_node(this: *mut Self) -> TNode<HeapObjectReference> {
         // TODO(olivf): Provide a safe sbx_cast like in C++.
         // Trusted objects can only be cast with TrustedCast. But proceed with
         // caution, there is no safety net!
@@ -1252,7 +1263,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<AtomRegExpData> {
-        CodeAssemblerCheckedNodeRegExpData::to_atom_regexp_data_t_node(
+        CodeAssemblerCheckedNode::<RegExpData, true, true>::to_atom_regexp_data_t_node(
             &mut Self::trusted_cast_impl_t_node::<RegExpData>(this, value, location),
         )
     }
@@ -1264,9 +1275,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<BytecodeArray> {
-        CodeAssemblerCheckedNodeObjectFromTyped::to_bytecode_array_t_node(
-            &mut Self::trusted_cast_impl_t_node::<Object>(this, value, location),
-        )
+        CodeAssemblerCheckedNode::<Object, true, true>::to_bytecode_array_t_node(&mut Self::trusted_cast_impl_t_node::<
+            Object,
+        >(this, value, location))
     }
 
     #[inline]
@@ -1276,9 +1287,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<IrRegExpData> {
-        CodeAssemblerCheckedNodeRegExpData::to_ir_regexp_data_t_node(&mut Self::trusted_cast_impl_t_node::<RegExpData>(
-            this, value, location,
-        ))
+        CodeAssemblerCheckedNode::<RegExpData, true, true>::to_ir_regexp_data_t_node(
+            &mut Self::trusted_cast_impl_t_node::<RegExpData>(this, value, location),
+        )
     }
 
     #[inline]
@@ -1288,7 +1299,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<RegExpData> {
-        CodeAssemblerCheckedNodeTrustedObject::to_regexp_data_t_node(
+        CodeAssemblerCheckedNode::<TrustedObject, true, true>::to_regexp_data_t_node(
             &mut Self::trusted_cast_impl_t_node::<TrustedObject>(this, value, location),
         )
     }
@@ -1296,7 +1307,7 @@ impl CodeAssembler {
     #[inline]
     pub unsafe fn trusted_cast_trusted_fixed_array(
         this: *mut Self,
-        value: TNodeSmiTrustedFixedArray,
+        value: TNode<Union<Smi, TrustedFixedArray>>,
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<TrustedFixedArray> {
@@ -1312,9 +1323,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<TrustedObject> {
-        CodeAssemblerCheckedNodeObjectFromTyped::to_trusted_object_t_node(
-            &mut Self::trusted_cast_impl_t_node::<Object>(this, value, location),
-        )
+        CodeAssemblerCheckedNode::<Object, true, true>::to_trusted_object_t_node(&mut Self::trusted_cast_impl_t_node::<
+            Object,
+        >(this, value, location))
     }
 
     #[inline]
@@ -1324,7 +1335,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<WasmExportedFunctionData> {
-        CodeAssemblerCheckedNodeTrustedObject::to_wasm_exported_function_data_t_node(
+        CodeAssemblerCheckedNode::<TrustedObject, true, true>::to_wasm_exported_function_data_t_node(
             &mut Self::trusted_cast_impl_t_node::<TrustedObject>(this, value, location),
         )
     }
@@ -1336,9 +1347,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<WasmInternalFunction> {
-        CodeAssemblerCheckedNodeTrustedObject::to_wasm_internal_function_t_node(&mut Self::trusted_cast_impl_t_node::<
-            TrustedObject,
-        >(this, value, location))
+        CodeAssemblerCheckedNode::<TrustedObject, true, true>::to_wasm_internal_function_t_node(
+            &mut Self::trusted_cast_impl_t_node::<TrustedObject>(this, value, location),
+        )
     }
 
     #[inline]
@@ -1348,7 +1359,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<BytecodeArray> {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_bytecode_array_t_node(&mut Self::trusted_cast_impl(
+        CodeAssemblerCheckedNode::<Object, false, true>::to_bytecode_array_t_node(&mut Self::trusted_cast_impl(
             this, value, location,
         ))
     }
@@ -1360,7 +1371,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<Code> {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_code_t_node(&mut Self::trusted_cast_impl(this, value, location))
+        CodeAssemblerCheckedNode::<Object, false, true>::to_code_t_node(&mut Self::trusted_cast_impl(
+            this, value, location,
+        ))
     }
 
     #[inline]
@@ -1370,7 +1383,9 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<Smi> {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_smi_t_node(&mut Self::trusted_cast_impl(this, value, location))
+        CodeAssemblerCheckedNode::<Object, false, true>::to_smi_t_node(&mut Self::trusted_cast_impl(
+            this, value, location,
+        ))
     }
 
     #[inline]
@@ -1380,7 +1395,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<TrustedFixedArray> {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_trusted_fixed_array_t_node(&mut Self::trusted_cast_impl(
+        CodeAssemblerCheckedNode::<Object, false, true>::to_trusted_fixed_array_t_node(&mut Self::trusted_cast_impl(
             this, value, location,
         ))
     }
@@ -1391,8 +1406,8 @@ impl CodeAssembler {
         value: *mut Node,
         legitimation: *const i8,
         location: *const i8,
-    ) -> TNodeSmiTrustedFixedArray {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_smi_union_t_node(&mut Self::trusted_cast_impl(
+    ) -> TNode<Union<Smi, TrustedFixedArray>> {
+        CodeAssemblerCheckedNode::<Object, false, true>::to_smi_union_t_node(&mut Self::trusted_cast_impl(
             this, value, location,
         ))
     }
@@ -1403,8 +1418,8 @@ impl CodeAssembler {
         value: *mut Node,
         legitimation: *const i8,
         location: *const i8,
-    ) -> TNodeWasmImportData {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_wasm_import_data_union_t_node(&mut Self::trusted_cast_impl(
+    ) -> TNode<Union<WasmImportData, WasmTrustedInstanceData>> {
+        CodeAssemblerCheckedNode::<Object, false, true>::to_wasm_import_data_union_t_node(&mut Self::trusted_cast_impl(
             this, value, location,
         ))
     }
@@ -1416,7 +1431,7 @@ impl CodeAssembler {
         legitimation: *const i8,
         location: *const i8,
     ) -> TNode<WasmInternalFunction> {
-        CodeAssemblerCheckedNodeObjectNoFromTyped::to_wasm_internal_function_t_node(&mut Self::trusted_cast_impl(
+        CodeAssemblerCheckedNode::<Object, false, true>::to_wasm_internal_function_t_node(&mut Self::trusted_cast_impl(
             this, value, location,
         ))
     }
@@ -1537,20 +1552,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_allocation_site(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<AllocationSite> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1561,19 +1576,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1591,20 +1606,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<ArrayBoilerplateDescription> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1615,19 +1630,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1641,20 +1656,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_boolean(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Boolean> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1665,19 +1680,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1691,20 +1706,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_data_handler(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<DataHandler> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1715,19 +1730,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1745,20 +1760,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<EphemeronHashTable> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1769,19 +1784,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1795,20 +1810,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_feedback_cell(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackCell> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1819,19 +1834,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1845,20 +1860,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_feedback_vector(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FeedbackVector> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1869,19 +1884,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1895,20 +1910,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_fixed_array(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<FixedArray> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1919,19 +1934,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1949,20 +1964,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<FixedArrayBase> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -1973,19 +1988,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -1999,20 +2014,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_heap_object(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<HeapObject> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2023,19 +2038,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2049,20 +2064,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_array(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSArray> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2073,19 +2088,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2103,20 +2118,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSAsyncFunctionObject> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2127,19 +2142,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2157,20 +2172,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSAsyncGeneratorObject> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2181,19 +2196,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2207,20 +2222,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_function(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSFunction> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2231,19 +2246,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2261,20 +2276,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSGeneratorObject> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2285,19 +2300,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2311,20 +2326,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_map_iterator(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSMapIterator> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2335,19 +2350,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2361,20 +2376,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_object(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSObject> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2385,19 +2400,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2415,20 +2430,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSPrimitiveWrapper> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2439,19 +2454,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2465,20 +2480,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_promise(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSPromise> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2489,19 +2504,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2515,20 +2530,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_proxy(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSProxy> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2539,19 +2554,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2565,20 +2580,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_receiver(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSReceiver> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2589,19 +2604,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2615,20 +2630,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_js_regexp(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSRegExp> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2639,19 +2654,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2669,20 +2684,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSWeakCollection> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2693,19 +2708,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2723,20 +2738,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<JSWrappedFunction> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2747,19 +2762,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2773,20 +2788,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_map(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Map> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2797,19 +2812,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2823,20 +2838,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_microtask(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Microtask> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2847,19 +2862,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2873,20 +2888,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_name(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Name> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2897,19 +2912,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2923,20 +2938,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_native_context(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<NativeContext> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2947,19 +2962,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -2973,20 +2988,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_object(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Object> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -2997,19 +3012,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3027,20 +3042,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<ObjectBoilerplateDescription> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3051,19 +3066,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3081,20 +3096,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<OrderedHashMap> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3105,19 +3120,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3135,20 +3150,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<OrderedHashSet> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3159,19 +3174,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3189,20 +3204,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<RegExpMatchInfo> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3213,19 +3228,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3243,20 +3258,20 @@ impl CodeAssembler {
         value: i32,
         loc: SourceLocation,
     ) -> TNode<SharedFunctionInfo> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3267,19 +3282,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3293,20 +3308,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_string(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<String> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3317,19 +3332,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3343,20 +3358,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_symbol(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Symbol> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3367,19 +3382,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3393,20 +3408,20 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn parameter_tagged_index(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<TaggedIndex> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3417,19 +3432,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3446,21 +3461,21 @@ impl CodeAssembler {
         this: *mut Self,
         value: i32,
         loc: SourceLocation,
-    ) -> TNodeFeedbackVector {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+    ) -> TNode<Union<FeedbackVector, Undefined>> {
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3471,19 +3486,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3496,21 +3511,21 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn parameter_js_any_not_smi(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<UnionBigInt_2> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+    pub unsafe fn parameter_js_any_not_smi(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAnyNotSmi> {
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3521,19 +3536,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3546,21 +3561,21 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn parameter_js_any(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<UnionHeapNumberBigInt> {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+    pub unsafe fn parameter_js_any(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<JSAny> {
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3571,19 +3586,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3596,21 +3611,21 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn parameter_number(this: *mut Self, value: i32, loc: SourceLocation) -> TNodeNumber {
-        rt::object!(message = basic_stringstream::construct());
-        basic_ostream::shl_i32(
+    pub unsafe fn parameter_number(this: *mut Self, value: i32, loc: SourceLocation) -> TNode<Number> {
+        rt::object!(message = stringstream::construct());
+        ostream::shl_i32(
             print_str(
-                (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                 c"Parameter ".as_ptr(),
             ),
             value,
         );
         if loc.to_bool() {
-            basic_ostream::shl_usize(
+            ostream::shl_usize(
                 print_str(
                     print_str(
                         print_str(
-                            (message as *mut u8).add(offset_of!(basic_stringstream, vptr_16)) as *mut basic_ostream,
+                            (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
                             c" at ".as_ptr(),
                         ),
                         loc.file_name(),
@@ -3621,19 +3636,19 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t, basic_string<i8>);
-            basic_stringstream::str(t.p(), message);
-            <basic_string<i8>>::size(t.live()).wrapping_add(1)
+            rt::temp!(t, string);
+            stringstream::str(t.p(), message);
+            string::size(t.live()).wrapping_add(1)
         };
         let message_dup = Zone::allocate_array_2::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_stringstream::str(t.p(), message);
+                rt::va!(string::c_str({
+                    stringstream::str(t.p(), message);
                     t.live()
                 })),
             );
@@ -3650,20 +3665,20 @@ impl CodeAssembler {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
-        rt::object!(s = basic_ostringstream::construct());
-        use_!(Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, message.message)));
+        rt::object!(s = ostringstream::construct());
+        use_!(Use::new::<ostream>(print_str(s as *mut ostream, message.message)));
         if message.loc.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                print_string(print_str(s as *mut basic_ostream, c" - ".as_ptr()), {
+                rt::temp!(t, string);
+                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
                     SourceLocation::to_string(t.p(), &raw const message.loc);
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str_mut(t.p(), s);
+            rt::temp!(t, string);
+            ostringstream::str_move(t.p(), s);
             Self::emit_comment(this, t.live());
         }
     }
@@ -3673,33 +3688,33 @@ impl CodeAssembler {
         this: *mut Self,
         message: MessageWithSourceLocation,
         args: *const [i8; 18],
-        args_3: *const [i8; 5],
-        args_4: *const [i8; 18],
+        args_2: *const [i8; 5],
+        args_3: *const [i8; 18],
     ) {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
-        rt::object!(s = basic_ostringstream::construct());
+        rt::object!(s = ostringstream::construct());
         {
             let unused_tmp_array_for_use_macro: [Use; 4] = [
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, message.message)),
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, args as *const i8)),
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, args_3 as *const i8)),
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, args_4 as *const i8)),
+                Use::new::<ostream>(print_str(s as *mut ostream, message.message)),
+                Use::new::<ostream>(print_str(s as *mut ostream, args as *const i8)),
+                Use::new::<ostream>(print_str(s as *mut ostream, args_2 as *const i8)),
+                Use::new::<ostream>(print_str(s as *mut ostream, args_3 as *const i8)),
             ];
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                print_string(print_str(s as *mut basic_ostream, c" - ".as_ptr()), {
+                rt::temp!(t, string);
+                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
                     SourceLocation::to_string(t.p(), &raw const message.loc);
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str_mut(t.p(), s);
+            rt::temp!(t, string);
+            ostringstream::str_move(t.p(), s);
             Self::emit_comment(this, t.live());
         }
     }
@@ -3709,33 +3724,33 @@ impl CodeAssembler {
         this: *mut Self,
         message: MessageWithSourceLocation,
         args: *mut ElementsKind,
-        args_3: *const [i8; 5],
-        args_4: *mut ElementsKind,
+        args_2: *const [i8; 5],
+        args_3: *mut ElementsKind,
     ) {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
-        rt::object!(s = basic_ostringstream::construct());
+        rt::object!(s = ostringstream::construct());
         {
             let unused_tmp_array_for_use_macro: [Use; 4] = [
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, message.message)),
-                Use::new::<basic_ostream>(print_elements_kind(s as *mut basic_ostream, *args)),
-                Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, args_3 as *const i8)),
-                Use::new::<basic_ostream>(print_elements_kind(s as *mut basic_ostream, *args_4)),
+                Use::new::<ostream>(print_str(s as *mut ostream, message.message)),
+                Use::new::<ostream>(print_elements_kind(s as *mut ostream, *args)),
+                Use::new::<ostream>(print_str(s as *mut ostream, args_2 as *const i8)),
+                Use::new::<ostream>(print_elements_kind(s as *mut ostream, *args_3)),
             ];
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                print_string(print_str(s as *mut basic_ostream, c" - ".as_ptr()), {
+                rt::temp!(t, string);
+                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
                     SourceLocation::to_string(t.p(), &raw const message.loc);
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str_mut(t.p(), s);
+            rt::temp!(t, string);
+            ostringstream::str_move(t.p(), s);
             Self::emit_comment(this, t.live());
         }
     }
@@ -3749,23 +3764,23 @@ impl CodeAssembler {
         if !FlagValues::CODE_COMMENTS.to_bool() {
             return;
         }
-        rt::object!(s = basic_ostringstream::construct());
+        rt::object!(s = ostringstream::construct());
         use_!(
-            Use::new::<basic_ostream>(print_str(s as *mut basic_ostream, message.message)),
-            Use::new::<basic_ostream>(print_keyed_access_store_mode(s as *mut basic_ostream, *args))
+            Use::new::<ostream>(print_str(s as *mut ostream, message.message)),
+            Use::new::<ostream>(print_keyed_access_store_mode(s as *mut ostream, *args))
         );
         if message.loc.to_bool() {
             {
-                rt::temp!(t, basic_string<i8>);
-                print_string(print_str(s as *mut basic_ostream, c" - ".as_ptr()), {
+                rt::temp!(t, string);
+                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
                     SourceLocation::to_string(t.p(), &raw const message.loc);
                     t.live()
                 });
             }
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            basic_ostringstream::str_mut(t.p(), s);
+            rt::temp!(t, string);
+            ostringstream::str_move(t.p(), s);
             Self::emit_comment(this, t.live());
         }
     }
@@ -3777,12 +3792,12 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn load_int32_t(this: *mut Self, base: *mut Node) -> TNode<Int32T> {
-        Self::unchecked_cast::<Int32T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Int32T>::VALUE, base))
+        Self::unchecked_cast::<Int32T>(this, Self::load_machine_type(this, MachineTypeOf::<Int32T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_int_ptr_t(this: *mut Self, base: *mut Node) -> TNode<IntPtrT> {
-        Self::unchecked_cast::<IntPtrT>(this, Self::load_machine_type(this, MachineTypeOf_2::<IntPtrT>::VALUE, base))
+        Self::unchecked_cast::<IntPtrT>(this, Self::load_machine_type(this, MachineTypeOf::<IntPtrT>::VALUE, base))
     }
 
     #[inline]
@@ -3792,32 +3807,32 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn load_simd128_t(this: *mut Self, base: *mut Node) -> TNode<Simd128T> {
-        Self::unchecked_cast::<Simd128T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Simd128T>::VALUE, base))
+        Self::unchecked_cast::<Simd128T>(this, Self::load_machine_type(this, MachineTypeOf::<Simd128T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_uint16_t(this: *mut Self, base: *mut Node) -> TNode<Uint16T> {
-        Self::unchecked_cast::<Uint16T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Uint16T>::VALUE, base))
+        Self::unchecked_cast::<Uint16T>(this, Self::load_machine_type(this, MachineTypeOf::<Uint16T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_uint32_t(this: *mut Self, base: *mut Node) -> TNode<Uint32T> {
-        Self::unchecked_cast::<Uint32T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Uint32T>::VALUE, base))
+        Self::unchecked_cast::<Uint32T>(this, Self::load_machine_type(this, MachineTypeOf::<Uint32T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_uint64_t(this: *mut Self, base: *mut Node) -> TNode<Uint64T> {
-        Self::unchecked_cast::<Uint64T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Uint64T>::VALUE, base))
+        Self::unchecked_cast::<Uint64T>(this, Self::load_machine_type(this, MachineTypeOf::<Uint64T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_uint8_t(this: *mut Self, base: *mut Node) -> TNode<Uint8T> {
-        Self::unchecked_cast::<Uint8T>(this, Self::load_machine_type(this, MachineTypeOf_2::<Uint8T>::VALUE, base))
+        Self::unchecked_cast::<Uint8T>(this, Self::load_machine_type(this, MachineTypeOf::<Uint8T>::VALUE, base))
     }
 
     #[inline]
     pub unsafe fn load_uint_ptr_t(this: *mut Self, base: *mut Node) -> TNode<UintPtrT> {
-        Self::unchecked_cast::<UintPtrT>(this, Self::load_machine_type(this, MachineTypeOf_2::<UintPtrT>::VALUE, base))
+        Self::unchecked_cast::<UintPtrT>(this, Self::load_machine_type(this, MachineTypeOf::<UintPtrT>::VALUE, base))
     }
 
     #[inline]
@@ -3830,7 +3845,7 @@ impl CodeAssembler {
             this,
             Self::load_machine_type_with_offset(
                 this,
-                MachineTypeOf_2::<Float16RawBitsT>::VALUE,
+                MachineTypeOf::<Float16RawBitsT>::VALUE,
                 base,
                 offset.to_node_ptr(),
             ),
@@ -3845,7 +3860,7 @@ impl CodeAssembler {
     ) -> TNode<Float32T> {
         Self::unchecked_cast::<Float32T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Float32T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Float32T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3857,7 +3872,7 @@ impl CodeAssembler {
     ) -> TNode<Float64T> {
         Self::unchecked_cast::<Float64T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Float64T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Float64T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3865,7 +3880,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_int16_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Int16T> {
         Self::unchecked_cast::<Int16T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Int16T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Int16T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3873,7 +3888,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_int32_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Int32T> {
         Self::unchecked_cast::<Int32T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Int32T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Int32T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3881,7 +3896,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_int8_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Int8T> {
         Self::unchecked_cast::<Int8T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Int8T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Int8T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3889,7 +3904,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_int_ptr_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<IntPtrT> {
         Self::unchecked_cast::<IntPtrT>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<IntPtrT>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<IntPtrT>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3913,7 +3928,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_uint16_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Uint16T> {
         Self::unchecked_cast::<Uint16T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Uint16T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Uint16T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3921,7 +3936,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_uint32_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Uint32T> {
         Self::unchecked_cast::<Uint32T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Uint32T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Uint32T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3929,7 +3944,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_uint64_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Uint64T> {
         Self::unchecked_cast::<Uint64T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Uint64T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Uint64T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3937,7 +3952,7 @@ impl CodeAssembler {
     pub unsafe fn load_with_offset_uint8_t(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<Uint8T> {
         Self::unchecked_cast::<Uint8T>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<Uint8T>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<Uint8T>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3949,7 +3964,7 @@ impl CodeAssembler {
     ) -> TNode<UintPtrT> {
         Self::unchecked_cast::<UintPtrT>(
             this,
-            Self::load_machine_type_with_offset(this, MachineTypeOf_2::<UintPtrT>::VALUE, base, offset.to_node_ptr()),
+            Self::load_machine_type_with_offset(this, MachineTypeOf::<UintPtrT>::VALUE, base, offset.to_node_ptr()),
         )
     }
 
@@ -3959,7 +3974,7 @@ impl CodeAssembler {
             this,
             Self::load_immutable_machine_type_with_offset(
                 this,
-                MachineTypeOf_2::<RawPtrT>::VALUE,
+                MachineTypeOf::<RawPtrT>::VALUE,
                 base,
                 offset.to_node_ptr(),
             ),
@@ -3975,7 +3990,7 @@ impl CodeAssembler {
     ) -> TNode<Int16T> {
         Self::unchecked_cast::<Int16T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Int16T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Int16T>::VALUE, order, base, offset),
         )
     }
 
@@ -3988,7 +4003,7 @@ impl CodeAssembler {
     ) -> TNode<Int32T> {
         Self::unchecked_cast::<Int32T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Int32T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Int32T>::VALUE, order, base, offset),
         )
     }
 
@@ -4001,7 +4016,7 @@ impl CodeAssembler {
     ) -> TNode<Int8T> {
         Self::unchecked_cast::<Int8T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Int8T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Int8T>::VALUE, order, base, offset),
         )
     }
 
@@ -4014,7 +4029,7 @@ impl CodeAssembler {
     ) -> TNode<Uint16T> {
         Self::unchecked_cast::<Uint16T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Uint16T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Uint16T>::VALUE, order, base, offset),
         )
     }
 
@@ -4027,7 +4042,7 @@ impl CodeAssembler {
     ) -> TNode<Uint32T> {
         Self::unchecked_cast::<Uint32T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Uint32T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Uint32T>::VALUE, order, base, offset),
         )
     }
 
@@ -4040,13 +4055,13 @@ impl CodeAssembler {
     ) -> TNode<Uint8T> {
         Self::unchecked_cast::<Uint8T>(
             this,
-            Self::atomic_load_machine_type(this, MachineTypeOf_2::<Uint8T>::VALUE, order, base, offset),
+            Self::atomic_load_machine_type(this, MachineTypeOf::<Uint8T>::VALUE, order, base, offset),
         )
     }
 
     #[inline]
     pub unsafe fn unaligned_load(this: *mut Self, base: TNode<RawPtrT>, offset: TNode<IntPtrT>) -> TNode<Uint64T> {
-        let mt = MachineTypeOf_2::<Uint64T>::VALUE;
+        let mt = MachineTypeOf::<Uint64T>::VALUE;
         Self::unchecked_cast::<Uint64T>(
             this,
             Self::unaligned_load_machine_type(this, mt, base, TNode::<WordT>::from_t_node_int_ptr_t(offset)),
@@ -4214,11 +4229,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSReceiver>,
-        args_4: TNode<Name>,
-        args_5: TNode<Object>,
-        args_6: TNode<Smi>,
-        args_7: TNode<HeapObject>,
-        args_8: TNode<TaggedIndex>,
+        args_2: TNode<Name>,
+        args_3: TNode<Object>,
+        args_4: TNode<Smi>,
+        args_5: TNode<HeapObject>,
+        args_6: TNode<TaggedIndex>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4226,17 +4241,14 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_receiver(args)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_7)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_8)),
-                    ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_receiver(args)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_6)),
+                ]),
             ),
         )
     }
@@ -4247,6 +4259,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
@@ -4254,8 +4268,6 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4263,21 +4275,18 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(args_9),
-                        implicit_cast::<Object>(args_10),
-                        implicit_cast::<Object>(args_11),
-                        implicit_cast::<Object>(args_12),
-                    ] as *const [TNode<Object>; 10] as *const TNode<Object>,
-                    __size: 10,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(args_7),
+                    implicit_cast::<Object>(args_8),
+                    implicit_cast::<Object>(args_9),
+                    implicit_cast::<Object>(args_10),
+                ]),
             ),
         )
     }
@@ -4288,14 +4297,14 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4303,20 +4312,17 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(args_9),
-                        implicit_cast::<Object>(args_10),
-                        implicit_cast::<Object>(args_11),
-                    ] as *const [TNode<Object>; 9] as *const TNode<Object>,
-                    __size: 9,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(args_7),
+                    implicit_cast::<Object>(args_8),
+                    implicit_cast::<Object>(args_9),
+                ]),
             ),
         )
     }
@@ -4327,13 +4333,13 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4341,19 +4347,16 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(args_9),
-                        implicit_cast::<Object>(args_10),
-                    ] as *const [TNode<Object>; 8] as *const TNode<Object>,
-                    __size: 8,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(args_7),
+                    implicit_cast::<Object>(args_8),
+                ]),
             ),
         )
     }
@@ -4364,12 +4367,12 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4377,18 +4380,15 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(args_9),
-                    ] as *const [TNode<Object>; 7] as *const TNode<Object>,
-                    __size: 7,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(args_7),
+                ]),
             ),
         )
     }
@@ -4399,11 +4399,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4411,17 +4411,14 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                    ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                ]),
             ),
         )
     }
@@ -4432,10 +4429,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4443,16 +4440,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                ]),
             ),
         )
     }
@@ -4463,10 +4457,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Smi>,
+        args_5: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4474,16 +4468,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_7)),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
+                ]),
             ),
         )
     }
@@ -4494,9 +4485,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4504,15 +4495,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                ]),
             ),
         )
     }
@@ -4523,11 +4511,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Smi>,
-        args_7: TNode<HeapObject>,
-        args_8: TNode<TaggedIndex>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Smi>,
+        args_5: TNode<HeapObject>,
+        args_6: TNode<TaggedIndex>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4535,17 +4523,14 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_7)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_8)),
-                    ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_6)),
+                ]),
             ),
         )
     }
@@ -4556,8 +4541,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4565,14 +4550,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                ]),
             ),
         )
     }
@@ -4583,9 +4565,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<ObjectBoilerplateDescription>,
-        args_5: TNode<ClosureFeedbackCellArray>,
-        args_6: TNode<Smi>,
+        args_2: TNode<ObjectBoilerplateDescription>,
+        args_3: TNode<ClosureFeedbackCellArray>,
+        args_4: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4593,15 +4575,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_object_boilerplate_description(args_4)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_closure_feedback_cell_array(args_5)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_6)),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_object_boilerplate_description(args_2)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_closure_feedback_cell_array(args_3)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
+                ]),
             ),
         )
     }
@@ -4612,12 +4591,12 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Smi>,
+        args_2: TNode<Smi>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Smi>,
+        args_7: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4625,18 +4604,15 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_9)),
-                    ] as *const [TNode<Object>; 7] as *const TNode<Object>,
-                    __size: 7,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_7)),
+                ]),
             ),
         )
     }
@@ -4647,10 +4623,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<String>,
+        args_3: TNode<Smi>,
         args_4: TNode<String>,
         args_5: TNode<Smi>,
-        args_6: TNode<String>,
-        args_7: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4658,16 +4634,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args_4)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_7)),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args_2)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_3)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
+                ]),
             ),
         )
     }
@@ -4678,10 +4651,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
-        args_6: TNode<UnionHeapNumberBigInt>,
-        args_7: TNode<Object>,
+        args_2: TNode<TaggedIndex>,
+        args_3: TNode<HeapObject>,
+        args_4: TNode<JSAny>,
+        args_5: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4689,16 +4662,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_6)),
-                        implicit_cast::<Object>(args_7),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_3)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
+                    implicit_cast::<Object>(args_5),
+                ]),
             ),
         )
     }
@@ -4709,8 +4679,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
+        args_2: TNode<TaggedIndex>,
+        args_3: TNode<HeapObject>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4718,14 +4688,11 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                    __size: 3,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_3)),
+                ]),
             ),
         )
     }
@@ -4736,11 +4703,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<InterceptorInfo>,
-        args_7: TNode<TaggedIndex>,
-        args_8: TNode<HeapObject>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<InterceptorInfo>,
+        args_5: TNode<TaggedIndex>,
+        args_6: TNode<HeapObject>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4748,17 +4715,14 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_7)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_8)),
-                    ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                    __size: 6,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_5)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_6)),
+                ]),
             ),
         )
     }
@@ -4769,9 +4733,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4779,15 +4743,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(args),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(args),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                ]),
             ),
         )
     }
@@ -4798,9 +4759,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Smi>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4808,15 +4769,12 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args)),
-                        implicit_cast::<Object>(args_4),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                    ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args)),
+                    implicit_cast::<Object>(args_2),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                ]),
             ),
         )
     }
@@ -4827,10 +4785,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Smi>,
+        args_2: TNode<Smi>,
+        args_3: TNode<Smi>,
         args_4: TNode<Smi>,
         args_5: TNode<Smi>,
-        args_6: TNode<Smi>,
-        args_7: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4838,16 +4796,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_7)),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_2)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_3)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
+                ]),
             ),
         )
     }
@@ -4858,12 +4813,12 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<String>,
-        args_4: TNode<Smi>,
+        args_2: TNode<Smi>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Smi>,
+        args_7: TNode<Smi>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4871,18 +4826,15 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(args_6),
-                        implicit_cast::<Object>(args_7),
-                        implicit_cast::<Object>(args_8),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_9)),
-                    ] as *const [TNode<Object>; 7] as *const TNode<Object>,
-                    __size: 7,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_string(args)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(args_4),
+                    implicit_cast::<Object>(args_5),
+                    implicit_cast::<Object>(args_6),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_7)),
+                ]),
             ),
         )
     }
@@ -4892,11 +4844,11 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<TaggedIndex>,
-        args_7: TNode<HeapObject>,
+        args: TNode<JSAny>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<TaggedIndex>,
+        args_5: TNode<HeapObject>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -4904,16 +4856,13 @@ impl CodeAssembler {
                 this,
                 function,
                 context,
-                initializer_list::<TNode<Object>> {
-                    __begin: &[
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                        implicit_cast::<Object>(args_5),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_6)),
-                        implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_7)),
-                    ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                    __size: 5,
-                },
+                initializer_list::of(&[
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                    implicit_cast::<Object>(args_3),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
+                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
+                ]),
             ),
         )
     }
@@ -4931,9 +4880,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSProxy>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<UnionHeapNumberBigInt>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<JSAny>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -4942,15 +4891,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_proxy(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_6)),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_proxy(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
+            ]),
         );
     }
 
@@ -4960,9 +4906,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<JSObject>,
-        args_5: TNode<Object>,
-        args_6: TNode<InterceptorInfo>,
+        args_2: TNode<JSObject>,
+        args_3: TNode<Object>,
+        args_4: TNode<InterceptorInfo>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -4971,15 +4917,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_object(args_4)),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_6)),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_object(args_2)),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_4)),
+            ]),
         );
     }
 
@@ -4989,6 +4932,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
@@ -4996,8 +4941,6 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) {
         let argc: i32 = 10;
         let arity = Self::int32_constant(this, argc);
@@ -5006,21 +4949,18 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                    implicit_cast::<Object>(args_8),
-                    implicit_cast::<Object>(args_9),
-                    implicit_cast::<Object>(args_10),
-                    implicit_cast::<Object>(args_11),
-                    implicit_cast::<Object>(args_12),
-                ] as *const [TNode<Object>; 10] as *const TNode<Object>,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+                implicit_cast::<Object>(args_6),
+                implicit_cast::<Object>(args_7),
+                implicit_cast::<Object>(args_8),
+                implicit_cast::<Object>(args_9),
+                implicit_cast::<Object>(args_10),
+            ]),
         );
     }
 
@@ -5030,14 +4970,14 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) {
         let argc: i32 = 9;
         let arity = Self::int32_constant(this, argc);
@@ -5046,20 +4986,17 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                    implicit_cast::<Object>(args_8),
-                    implicit_cast::<Object>(args_9),
-                    implicit_cast::<Object>(args_10),
-                    implicit_cast::<Object>(args_11),
-                ] as *const [TNode<Object>; 9] as *const TNode<Object>,
-                __size: 9,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+                implicit_cast::<Object>(args_6),
+                implicit_cast::<Object>(args_7),
+                implicit_cast::<Object>(args_8),
+                implicit_cast::<Object>(args_9),
+            ]),
         );
     }
 
@@ -5069,13 +5006,13 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) {
         let argc: i32 = 8;
         let arity = Self::int32_constant(this, argc);
@@ -5084,19 +5021,16 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                    implicit_cast::<Object>(args_8),
-                    implicit_cast::<Object>(args_9),
-                    implicit_cast::<Object>(args_10),
-                ] as *const [TNode<Object>; 8] as *const TNode<Object>,
-                __size: 8,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+                implicit_cast::<Object>(args_6),
+                implicit_cast::<Object>(args_7),
+                implicit_cast::<Object>(args_8),
+            ]),
         );
     }
 
@@ -5106,12 +5040,12 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) {
         let argc: i32 = 7;
         let arity = Self::int32_constant(this, argc);
@@ -5120,18 +5054,15 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                    implicit_cast::<Object>(args_8),
-                    implicit_cast::<Object>(args_9),
-                ] as *const [TNode<Object>; 7] as *const TNode<Object>,
-                __size: 7,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+                implicit_cast::<Object>(args_6),
+                implicit_cast::<Object>(args_7),
+            ]),
         );
     }
 
@@ -5141,11 +5072,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
     ) {
         let argc: i32 = 6;
         let arity = Self::int32_constant(this, argc);
@@ -5154,17 +5085,14 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                    implicit_cast::<Object>(args_8),
-                ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+                implicit_cast::<Object>(args_6),
+            ]),
         );
     }
 
@@ -5174,10 +5102,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5186,16 +5114,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+            ]),
         );
     }
 
@@ -5205,9 +5130,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -5216,26 +5141,23 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+            ]),
         );
     }
 
     #[inline]
-    pub unsafe fn tail_call_runtime_object_object(
+    pub unsafe fn tail_call_runtime_object_object_2(
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) {
         let argc: i32 = 3;
         let arity = Self::int32_constant(this, argc);
@@ -5244,14 +5166,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(args_5),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(args_3),
+            ]),
         );
     }
 
@@ -5261,8 +5180,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Smi>,
+        args_2: TNode<Object>,
+        args_3: TNode<Smi>,
     ) {
         let argc: i32 = 3;
         let arity = Self::int32_constant(this, argc);
@@ -5271,14 +5190,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_5)),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_3)),
+            ]),
         );
     }
 
@@ -5288,9 +5204,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<UnionHeapNumberBigInt>,
-        args_6: TNode<Smi>,
+        args_2: TNode<Object>,
+        args_3: TNode<JSAny>,
+        args_4: TNode<Smi>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -5299,15 +5215,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_5)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_6)),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_3)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
+            ]),
         );
     }
 
@@ -5317,7 +5230,7 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
+        args_2: TNode<Object>,
     ) {
         let argc: i32 = 2;
         let arity = Self::int32_constant(this, argc);
@@ -5326,11 +5239,7 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[implicit_cast::<Object>(args), implicit_cast::<Object>(args_4)] as *const [TNode<Object>; 2]
-                    as *const TNode<Object>,
-                __size: 2,
-            },
+            initializer_list::of(&[implicit_cast::<Object>(args), implicit_cast::<Object>(args_2)]),
         );
     }
 
@@ -5340,10 +5249,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Smi>,
-        args_5: TNode<FeedbackVector>,
-        args_6: TNode<Object>,
-        args_7: TNode<Name>,
+        args_2: TNode<Smi>,
+        args_3: TNode<FeedbackVector>,
+        args_4: TNode<Object>,
+        args_5: TNode<Name>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5352,16 +5261,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_feedback_vector(args_5)),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_7)),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_2)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_feedback_vector(args_3)),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_5)),
+            ]),
         );
     }
 
@@ -5371,9 +5277,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
-        args_6: TNode<Object>,
+        args_2: TNode<TaggedIndex>,
+        args_3: TNode<HeapObject>,
+        args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -5382,15 +5288,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    implicit_cast::<Object>(args_6),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_3)),
+                implicit_cast::<Object>(args_4),
+            ]),
         );
     }
 
@@ -5400,10 +5303,10 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<TaggedIndex>,
-        args_5: TNode<HeapObject>,
-        args_6: TNode<UnionHeapNumberBigInt>,
-        args_7: TNode<Name>,
+        args_2: TNode<TaggedIndex>,
+        args_3: TNode<HeapObject>,
+        args_4: TNode<JSAny>,
+        args_5: TNode<Name>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5412,16 +5315,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_6)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_7)),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_3)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_name(args_5)),
+            ]),
         );
     }
 
@@ -5431,11 +5331,11 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<InterceptorInfo>,
-        args_7: TNode<TaggedIndex>,
-        args_8: TNode<HeapObject>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<InterceptorInfo>,
+        args_5: TNode<TaggedIndex>,
+        args_6: TNode<HeapObject>,
     ) {
         let argc: i32 = 6;
         let arity = Self::int32_constant(this, argc);
@@ -5444,17 +5344,14 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_6)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_7)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_8)),
-                ] as *const [TNode<Object>; 6] as *const TNode<Object>,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_interceptor_info(args_4)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_5)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_6)),
+            ]),
         );
     }
 
@@ -5464,9 +5361,9 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -5475,15 +5372,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(args_6),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(args_4),
+            ]),
         );
     }
 
@@ -5493,8 +5387,8 @@ impl CodeAssembler {
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
     ) {
         let argc: i32 = 3;
         let arity = Self::int32_constant(this, argc);
@@ -5503,14 +5397,11 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                    implicit_cast::<Object>(args_5),
-                ] as *const [TNode<Object>; 3] as *const TNode<Object>,
-                __size: 3,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast::<Object>(args_3),
+            ]),
         );
     }
 
@@ -5528,10 +5419,7 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[implicit_cast::<Object>(args)] as *const [TNode<Object>; 1] as *const TNode<Object>,
-                __size: 1,
-            },
+            initializer_list::of(&[implicit_cast::<Object>(args)]),
         );
     }
 
@@ -5540,11 +5428,11 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<HeapObject>,
-        args_5: TNode<AccessorInfo>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
+        args: TNode<JSAny>,
+        args_2: TNode<HeapObject>,
+        args_3: TNode<AccessorInfo>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5553,16 +5441,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_4)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_accessor_info(args_5)),
-                    implicit_cast::<Object>(args_6),
-                    implicit_cast::<Object>(args_7),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_2)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_accessor_info(args_3)),
+                implicit_cast::<Object>(args_4),
+                implicit_cast::<Object>(args_5),
+            ]),
         );
     }
 
@@ -5571,10 +5456,10 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
+        args: TNode<JSAny>,
+        args_2: TNode<Object>,
+        args_3: TNode<JSAny>,
         args_4: TNode<Object>,
-        args_5: TNode<UnionHeapNumberBigInt>,
-        args_6: TNode<Object>,
     ) {
         let argc: i32 = 4;
         let arity = Self::int32_constant(this, argc);
@@ -5583,15 +5468,12 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(args_4),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_5)),
-                    implicit_cast::<Object>(args_6),
-                ] as *const [TNode<Object>; 4] as *const TNode<Object>,
-                __size: 4,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(args_2),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_3)),
+                implicit_cast::<Object>(args_4),
+            ]),
         );
     }
 
@@ -5600,11 +5482,11 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Smi>,
-        args_5: TNode<HeapObject>,
-        args_6: TNode<JSObject>,
-        args_7: TNode<Object>,
+        args: TNode<JSAny>,
+        args_2: TNode<Smi>,
+        args_3: TNode<HeapObject>,
+        args_4: TNode<JSObject>,
+        args_5: TNode<Object>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5613,16 +5495,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_4)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_object(args_6)),
-                    implicit_cast::<Object>(args_7),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_smi(args_2)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_3)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_object(args_4)),
+                implicit_cast::<Object>(args_5),
+            ]),
         );
     }
 
@@ -5631,11 +5510,11 @@ impl CodeAssembler {
         this: *mut Self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<UnionHeapNumberBigInt>,
-        args_5: TNode<Object>,
-        args_6: TNode<TaggedIndex>,
-        args_7: TNode<HeapObject>,
+        args: TNode<JSAny>,
+        args_2: TNode<JSAny>,
+        args_3: TNode<Object>,
+        args_4: TNode<TaggedIndex>,
+        args_5: TNode<HeapObject>,
     ) {
         let argc: i32 = 5;
         let arity = Self::int32_constant(this, argc);
@@ -5644,16 +5523,13 @@ impl CodeAssembler {
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_4)),
-                    implicit_cast::<Object>(args_5),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_6)),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_7)),
-                ] as *const [TNode<Object>; 5] as *const TNode<Object>,
-                __size: 5,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast::<Object>(args_3),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_tagged_index(args_4)),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
+            ]),
         );
     }
 
@@ -5664,33 +5540,31 @@ impl CodeAssembler {
         arity: TNode<Int32T>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_5: TNode<HeapObject>,
+        args_2: TNode<HeapObject>,
     ) {
         Self::tail_call_runtime_impl(
             this,
             function,
             arity,
             context,
-            initializer_list::<TNode<Object>> {
-                __begin: &[
-                    implicit_cast::<Object>(args),
-                    implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_5)),
-                ] as *const [TNode<Object>; 2] as *const TNode<Object>,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                implicit_cast::<Object>(args),
+                implicit_cast::<Object>(TNode::<Object>::from_t_node_heap_object(args_2)),
+            ]),
         );
     }
 
     ///
     /// If context passed to call_builtin is nullptr, it won't be passed to the
     /// builtin.
-    ///
     #[inline]
     pub unsafe fn call_builtin_object_object_object(
         this: *mut Self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
@@ -5698,8 +5572,6 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) -> TNode<Object> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -5715,6 +5587,8 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
@@ -5722,8 +5596,6 @@ impl CodeAssembler {
             args_8,
             args_9,
             args_10,
-            args_11,
-            args_12,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -5737,14 +5609,14 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) -> TNode<Object> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -5760,14 +5632,14 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
             args_9,
-            args_10,
-            args_11,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -5781,13 +5653,13 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) -> TNode<Object> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -5803,13 +5675,13 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
-            args_9,
-            args_10,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -5823,12 +5695,12 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) -> TNode<Object> {
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
@@ -5844,12 +5716,12 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
-            args_8,
-            args_9,
         );
         if maybe_needs_switch {
             Self::switch_from_the_central_stack(this, old_sp);
@@ -5893,6 +5765,8 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
@@ -5900,8 +5774,6 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -5912,6 +5784,8 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
@@ -5919,8 +5793,6 @@ impl CodeAssembler {
             args_8,
             args_9,
             args_10,
-            args_11,
-            args_12,
         );
     }
 
@@ -5930,14 +5802,14 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -5948,14 +5820,14 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
             args_9,
-            args_10,
-            args_11,
         );
     }
 
@@ -5965,13 +5837,13 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -5982,13 +5854,13 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
-            args_9,
-            args_10,
         );
     }
 
@@ -5998,12 +5870,12 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6014,12 +5886,12 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
-            args_8,
-            args_9,
         );
     }
 
@@ -6029,11 +5901,11 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6044,11 +5916,11 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
-            args_7,
-            args_8,
         );
     }
 
@@ -6058,10 +5930,10 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6072,10 +5944,10 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
-            args_6,
-            args_7,
         );
     }
 
@@ -6085,9 +5957,9 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6098,9 +5970,9 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
+            args_2,
+            args_3,
             args_4,
-            args_5,
-            args_6,
         );
     }
 
@@ -6110,8 +5982,8 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6122,8 +5994,8 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
-            args_4,
-            args_5,
+            args_2,
+            args_3,
         );
     }
 
@@ -6133,7 +6005,7 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_4: TNode<Object>,
+        args_2: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), id);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6144,7 +6016,7 @@ impl CodeAssembler {
             TNode::<Object>::from_t_node_code(target),
             context,
             args,
-            args_4,
+            args_2,
         );
     }
 
@@ -6178,6 +6050,8 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
@@ -6185,8 +6059,6 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -6199,6 +6071,8 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
@@ -6206,8 +6080,6 @@ impl CodeAssembler {
             args_8,
             args_9,
             args_10,
-            args_11,
-            args_12,
         );
     }
 
@@ -6217,14 +6089,14 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -6237,14 +6109,14 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
             args_9,
-            args_10,
-            args_11,
         );
     }
 
@@ -6254,13 +6126,13 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -6273,13 +6145,13 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
             args_8,
-            args_9,
-            args_10,
         );
     }
 
@@ -6289,12 +6161,12 @@ impl CodeAssembler {
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
         args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) {
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
@@ -6307,18 +6179,17 @@ impl CodeAssembler {
             target,
             context,
             args,
+            args_2,
+            args_3,
             args_4,
             args_5,
             args_6,
             args_7,
-            args_8,
-            args_9,
         );
     }
 
     //
     // If context passed to call_stub is nullptr, it won't be passed to the stub.
-    //
 
     #[inline]
     pub unsafe fn call_stub_object_object_object(
@@ -6327,15 +6198,15 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
-        args_13: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6346,15 +6217,15 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
                 args_9,
                 args_10,
-                args_11,
-                args_12,
-                args_13,
             ),
         )
     }
@@ -6366,14 +6237,14 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6384,14 +6255,14 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
                 args_9,
-                args_10,
-                args_11,
-                args_12,
             ),
         )
     }
@@ -6403,13 +6274,13 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6420,13 +6291,13 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
-                args_9,
-                args_10,
-                args_11,
             ),
         )
     }
@@ -6438,12 +6309,12 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6454,12 +6325,12 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
-                args_8,
-                args_9,
-                args_10,
             ),
         )
     }
@@ -6490,15 +6361,15 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
-        args_13: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6509,15 +6380,15 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
                 args_9,
                 args_10,
-                args_11,
-                args_12,
-                args_13,
             ),
         )
     }
@@ -6529,14 +6400,14 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6547,14 +6418,14 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
                 args_9,
-                args_10,
-                args_11,
-                args_12,
             ),
         )
     }
@@ -6566,13 +6437,13 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6583,13 +6454,13 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
                 args_8,
-                args_9,
-                args_10,
-                args_11,
             ),
         )
     }
@@ -6601,12 +6472,12 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6617,12 +6488,12 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
                 args_7,
-                args_8,
-                args_9,
-                args_10,
             ),
         )
     }
@@ -6634,11 +6505,11 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6649,11 +6520,11 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
                 args_6,
-                args_7,
-                args_8,
-                args_9,
             ),
         )
     }
@@ -6665,10 +6536,10 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6679,10 +6550,10 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
+                args_2,
+                args_3,
+                args_4,
                 args_5,
-                args_6,
-                args_7,
-                args_8,
             ),
         )
     }
@@ -6694,9 +6565,9 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6707,9 +6578,9 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
-                args_5,
-                args_6,
-                args_7,
+                args_2,
+                args_3,
+                args_4,
             ),
         )
     }
@@ -6721,8 +6592,8 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_5: TNode<Object>,
-        args_6: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6733,8 +6604,8 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
-                args_5,
-                args_6,
+                args_2,
+                args_3,
             ),
         )
     }
@@ -6746,7 +6617,7 @@ impl CodeAssembler {
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
-        args_5: TNode<Object>,
+        args_2: TNode<Object>,
     ) -> TNode<Object> {
         Self::unchecked_cast::<Object>(
             this,
@@ -6757,7 +6628,7 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_smi(target),
                 context,
                 args,
-                args_5,
+                args_2,
             ),
         )
     }
@@ -6819,36 +6690,33 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
-        args_13: TNode<Object>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                    args_12.to_node_ptr(),
-                    args_13.to_node_ptr(),
-                ] as *const [*mut Node; 10] as *const *mut Node,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+                args_9.to_node_ptr(),
+                args_10.to_node_ptr(),
+            ]),
         );
     }
 
@@ -6859,34 +6727,31 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                    args_12.to_node_ptr(),
-                ] as *const [*mut Node; 9] as *const *mut Node,
-                __size: 9,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+                args_9.to_node_ptr(),
+            ]),
         );
     }
 
@@ -6897,32 +6762,29 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                ] as *const [*mut Node; 8] as *const *mut Node,
-                __size: 8,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+            ]),
         );
     }
 
@@ -6933,30 +6795,27 @@ impl CodeAssembler {
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
     ) {
         Self::tail_call_stub_impl(
             this,
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                ] as *const [*mut Node; 7] as *const *mut Node,
-                __size: 7,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+            ]),
         );
     }
 
@@ -6965,12 +6824,12 @@ impl CodeAssembler {
         this: *mut Self,
         builtin: Builtin,
         context: *mut Node,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Word32T>,
-        args_5: TNode<ReadOnly<Undefined>>,
+        args: TNode<JSAny>,
+        args_2: TNode<Word32T>,
+        args_3: TNode<ReadOnly<Undefined>>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
         args_6: TNode<Object>,
-        args_7: TNode<Object>,
-        args_8: TNode<Object>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -6979,17 +6838,14 @@ impl CodeAssembler {
             &callable.descriptor(),
             target.to_node_ptr(),
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_4.to_node_ptr(),
-                    args_5.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                ] as *const [*mut Node; 6] as *const *mut Node,
-                __size: 6,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+            ]),
         );
     }
 
@@ -6998,8 +6854,8 @@ impl CodeAssembler {
         this: *mut Self,
         builtin: Builtin,
         context: *mut Node,
-        args: TNode<UnionHeapNumberBigInt>,
-        args_4: TNode<Word32T>,
+        args: TNode<JSAny>,
+        args_2: TNode<Word32T>,
     ) {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
@@ -7008,10 +6864,7 @@ impl CodeAssembler {
             &callable.descriptor(),
             target.to_node_ptr(),
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[args.to_node_ptr(), args_4.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                __size: 2,
-            },
+            initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr()]),
         );
     }
 
@@ -7035,10 +6888,7 @@ impl CodeAssembler {
         let arity = Self::int32_constant(this, argc);
         let dispatch_handle = Self::unchecked_cast_t_node::<Uint32T, JSDispatchHandleT>(
             this,
-            Self::uint32_constant(
-                this,
-                *StrongAlias::<JSDispatchHandleAliasTag, u32>::value_const(INVALID_DISPATCH_HANDLE_STATIC.p()),
-            ),
+            Self::uint32_constant(this, *JSDispatchHandle::value(INVALID_DISPATCH_HANDLE_STATIC.p())),
         );
         let target = Self::heap_constant_no_hole::<Code>(this, callable.code());
         <CodeAssemblerCheckedNode<Object, false>>::to_object_t_node(&mut Self::cast(
@@ -7052,10 +6902,7 @@ impl CodeAssembler {
                 new_target,
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_v_ref(dispatch_handle),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                    __size: 2,
-                },
+                initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7069,8 +6916,8 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        receiver: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        receiver: TNode<JSAny>,
+    ) -> TNode<JSAny> {
         // Unimplemented. Add code for switching to the central stack here if
         // needed. See {call_builtin} for example.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -7088,10 +6935,7 @@ impl CodeAssembler {
                 optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr()] as *const [*mut Node; 1] as *const *mut Node,
-                    __size: 1,
-                },
+                initializer_list::of(&[receiver.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7106,8 +6950,8 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        new_target: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        new_target: TNode<JSAny>,
+    ) -> TNode<JSAny> {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -7127,13 +6971,10 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 TNode::<Object>::from_t_node_context(context),
                 function,
-                optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+                optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr()] as *const [*mut Node; 1] as *const *mut Node,
-                    __size: 1,
-                },
+                initializer_list::of(&[receiver.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7145,11 +6986,11 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        new_target: TNode<UnionHeapNumberBigInt>,
+        new_target: TNode<JSAny>,
         args: TNode<Object>,
-        args_6: TNode<Object>,
-        args_7: TNode<Object>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+    ) -> TNode<JSAny> {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -7169,14 +7010,15 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 TNode::<Object>::from_t_node_context(context),
                 function,
-                optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+                optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr(), args_6.to_node_ptr(), args_7.to_node_ptr()]
-                        as *const [*mut Node; 4] as *const *mut Node,
-                    __size: 4,
-                },
+                initializer_list::of(&[
+                    receiver.to_node_ptr(),
+                    args.to_node_ptr(),
+                    args_2.to_node_ptr(),
+                    args_3.to_node_ptr(),
+                ]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7188,10 +7030,10 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        new_target: TNode<UnionHeapNumberBigInt>,
+        new_target: TNode<JSAny>,
         args: TNode<Object>,
-        args_6: TNode<Object>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        args_2: TNode<Object>,
+    ) -> TNode<JSAny> {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -7211,14 +7053,10 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 TNode::<Object>::from_t_node_context(context),
                 function,
-                optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+                optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr(), args_6.to_node_ptr()]
-                        as *const [*mut Node; 3] as *const *mut Node,
-                    __size: 3,
-                },
+                initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr(), args_2.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7230,9 +7068,9 @@ impl CodeAssembler {
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        new_target: TNode<UnionHeapNumberBigInt>,
+        new_target: TNode<JSAny>,
         args: TNode<Object>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
@@ -7252,13 +7090,10 @@ impl CodeAssembler {
                 TNode::<Object>::from_t_node_code(target),
                 TNode::<Object>::from_t_node_context(context),
                 function,
-                optional::<TNode<Object>>::from_v_6::<TNode<UnionHeapNumberBigInt>, UnionHeapNumberBigInt>(new_target),
+                optional::<TNode<Object>>::from_v_3::<TNode<JSAny>, JSAny>(new_target),
                 arity,
                 optional::<TNode<JSDispatchHandleT>>::from_nullopt_t(NULLOPT),
-                initializer_list::<*mut Node> {
-                    __begin: &[receiver.to_node_ptr(), args.to_node_ptr()] as *const [*mut Node; 2] as *const *mut Node,
-                    __size: 2,
-                },
+                initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr()]),
             ),
             rt::EMPTY.as_ptr(),
         ))
@@ -7271,7 +7106,12 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: optional<MachineType>,
     ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, InitializerListMachineType::new())
+        Self::call_c_function_with_args(
+            this,
+            function,
+            return_type,
+            initializer_list::<pair<MachineType, *mut Node>>::new(),
+        )
     }
 
     /// Call to a C function without a function discriptor on AIX.
@@ -7280,35 +7120,31 @@ impl CodeAssembler {
         this: *mut Self,
         function: *mut Node,
         return_type: MachineType,
-        cargs: PairMachineTypeString,
-        cargs_4: PairMachineTypeInt32T,
-        cargs_5: PairMachineTypeRawPtrT,
-        cargs_6: PairMachineTypeRawPtrT,
-        cargs_7: PairMachineTypeRawPtrT,
-        cargs_8: PairMachineTypeInt32T,
-        cargs_9: PairMachineTypeInt32T,
-        cargs_10: PairMachineTypeExternalReference,
-        cargs_11: PairMachineTypeIrRegExpData,
+        cargs: pair<MachineType, TNode<String>>,
+        cargs_2: pair<MachineType, TNode<Int32T>>,
+        cargs_3: pair<MachineType, TNode<RawPtrT>>,
+        cargs_4: pair<MachineType, TNode<RawPtrT>>,
+        cargs_5: pair<MachineType, TNode<RawPtrT>>,
+        cargs_6: pair<MachineType, TNode<Int32T>>,
+        cargs_7: pair<MachineType, TNode<Int32T>>,
+        cargs_8: pair<MachineType, TNode<ExternalReference>>,
+        cargs_9: pair<MachineType, TNode<IrRegExpData>>,
     ) -> *mut Node {
         Self::call_c_function_without_function_descriptor(
             this,
             function,
             return_type,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<String>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<Int32T>(cargs_4),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<RawPtrT>(cargs_5),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<RawPtrT>(cargs_6),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<RawPtrT>(cargs_7),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<Int32T>(cargs_8),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<Int32T>(cargs_9),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<ExternalReference>(cargs_10),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IrRegExpData>(cargs_11),
-                ] as *const [pair<MachineType, *mut Node>; 9]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 9,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<String>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<Int32T>(cargs_2),
+                pair::<MachineType, *mut Node>::from_pair_copy::<RawPtrT>(cargs_3),
+                pair::<MachineType, *mut Node>::from_pair_copy::<RawPtrT>(cargs_4),
+                pair::<MachineType, *mut Node>::from_pair_copy::<RawPtrT>(cargs_5),
+                pair::<MachineType, *mut Node>::from_pair_copy::<Int32T>(cargs_6),
+                pair::<MachineType, *mut Node>::from_pair_copy::<Int32T>(cargs_7),
+                pair::<MachineType, *mut Node>::from_pair_copy::<ExternalReference>(cargs_8),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IrRegExpData>(cargs_9),
+            ]),
         )
     }
 
@@ -7319,22 +7155,18 @@ impl CodeAssembler {
         function: *mut Node,
         return_type: MachineType,
         mode: SaveFPRegsMode,
-        cargs: PairMachineTypeIntPtrT,
-        cargs_5: PairMachineTypeIntPtrT,
+        cargs: pair<MachineType, TNode<IntPtrT>>,
+        cargs_2: pair<MachineType, TNode<IntPtrT>>,
     ) -> *mut Node {
         Self::call_c_function_with_caller_saved_registers(
             this,
             function,
             return_type,
             mode,
-            InitializerListMachineType {
-                __begin: &[
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs),
-                    pair::<MachineType, *mut Node>::from_pair_t_node::<IntPtrT>(cargs_5),
-                ] as *const [pair<MachineType, *mut Node>; 2]
-                    as *const pair<MachineType, *mut Node>,
-                __size: 2,
-            },
+            initializer_list::of(&[
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs),
+                pair::<MachineType, *mut Node>::from_pair_copy::<IntPtrT>(cargs_2),
+            ]),
         )
     }
 
@@ -7357,15 +7189,15 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
-        args_13: TNode<Object>,
-        args_14: TNode<Object>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -7373,21 +7205,18 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                    args_12.to_node_ptr(),
-                    args_13.to_node_ptr(),
-                    args_14.to_node_ptr(),
-                ] as *const [*mut Node; 10] as *const *mut Node,
-                __size: 10,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+                args_9.to_node_ptr(),
+                args_10.to_node_ptr(),
+            ]),
         )
     }
 
@@ -7399,14 +7228,14 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
-        args_13: TNode<Object>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -7414,20 +7243,17 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                    args_12.to_node_ptr(),
-                    args_13.to_node_ptr(),
-                ] as *const [*mut Node; 9] as *const *mut Node,
-                __size: 9,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+                args_9.to_node_ptr(),
+            ]),
         )
     }
 
@@ -7439,13 +7265,13 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
-        args_12: TNode<Object>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -7453,19 +7279,16 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                    args_12.to_node_ptr(),
-                ] as *const [*mut Node; 8] as *const *mut Node,
-                __size: 8,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+                args_8.to_node_ptr(),
+            ]),
         )
     }
 
@@ -7477,12 +7300,12 @@ impl CodeAssembler {
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Object>,
+        args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-        args_8: TNode<Object>,
-        args_9: TNode<Object>,
-        args_10: TNode<Object>,
-        args_11: TNode<Object>,
     ) -> *mut Node {
         Self::call_stub_r_impl(
             this,
@@ -7490,18 +7313,15 @@ impl CodeAssembler {
             descriptor,
             target,
             context,
-            initializer_list::<*mut Node> {
-                __begin: &[
-                    args.to_node_ptr(),
-                    args_6.to_node_ptr(),
-                    args_7.to_node_ptr(),
-                    args_8.to_node_ptr(),
-                    args_9.to_node_ptr(),
-                    args_10.to_node_ptr(),
-                    args_11.to_node_ptr(),
-                ] as *const [*mut Node; 7] as *const *mut Node,
-                __size: 7,
-            },
+            initializer_list::of(&[
+                args.to_node_ptr(),
+                args_2.to_node_ptr(),
+                args_3.to_node_ptr(),
+                args_4.to_node_ptr(),
+                args_5.to_node_ptr(),
+                args_6.to_node_ptr(),
+                args_7.to_node_ptr(),
+            ]),
         )
     }
 }

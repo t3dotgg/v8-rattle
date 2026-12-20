@@ -63,14 +63,14 @@ pub enum FunctionKind {
 }
 
 impl FunctionKind {
-    pub const LastFunctionKind: Self = Self::ClassStaticInitializerFunctionPrecededByMember;
+    pub const LAST_FUNCTION_KIND: Self = Self::ClassStaticInitializerFunctionPrecededByMember;
 }
 
 impl FunctionKind {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn function_kind(number: u8) -> Self {
-        if !matches!(number, 0..=28) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Invalid as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }

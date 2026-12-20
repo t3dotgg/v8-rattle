@@ -4,62 +4,61 @@
 //
 // From src/maglev/turbolev-escape-analysis.cc, src/maglev/turbolev-escape-analysis.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::absl::functional::function_ref::{FunctionRef_4, New};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::absl::functional::function_ref;
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{HashConstIteratorInlinedAllocation, ne_hash_const_iterator};
-use crate::lib::initializer_list::InitializerListSnapshotTableSnapshot_6;
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
-use crate::lib::memory::ConstructAt;
-use crate::lib::optional::{OptionalMoveBaseOpProperties, optional, optional_2};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{ne, reverse_iterator};
+use crate::lib::memory::{ConstructAt, allocator};
+use crate::lib::optional::{OptionalOpProperties, optional};
 use crate::lib::ranges::{eq_iterator, transform_view, transform_view_iterator};
-use crate::lib::unordered_map::{UnorderedMapInlinedAllocation, UnorderedMapVirtualObjectValueNode, eq_hash_const_iterator};
+use crate::lib::unordered_map::{UnorderedMapInlinedAllocation, UnorderedMapVirtualObject, eq_hash_const_iterator};
 use crate::lib::unordered_set::UnorderedSetInlinedAllocation;
-use crate::lib::utility::{PairNodeBasePtr, pair};
-use crate::lib::vector::VectorVirtualObject_2;
+use crate::lib::utility::{PairBasicBlock, pair};
+use crate::lib::vector::vector;
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::{check, fatal, unreachable};
-use crate::src::base::small_vector::{SmallVector, SmallVectorSnapshotTableSnapshot4};
+use crate::src::base::small_vector::SmallVector;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::base::vector::{ConstVector, vector_of};
 use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef, OptionalRef, eq_object_ref,
+    ArrowOperatorHelper, HeapObjectRef, MapRef, ObjectRef, OptionalJSFunctionRef, eq_object_ref,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::compiler::turboshaft::turbolev_graph_builder;
-use crate::src::compiler::turboshaft::index::AbslHashValue;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    MaybeSnapshot, NoChangeCallback, SnapshotTableKeyObjectField, SnapshotTableObjectField, SnapshotTableSnapshot,
+    FieldValuesTable, Key, MaybeSnapshot, NoChangeCallback, SnapshotTableSnapshot,
 };
-use crate::src::compiler::turboshaft::turbolev_graph_builder::Call;
+use crate::src::copies::base::small_vector::{INLINE_SIZE_4, INLINE_SIZE_8};
 use crate::src::interpreter::bytecode_register::Register;
-use crate::src::maglev::{
-    maglev_code_generator, maglev_inlining, maglev_interpreter_frame_state, maglev_post_hoc_optimizations_processors,
-};
+use crate::src::maglev::maglev_graph_processor;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, PrintNode};
+use crate::src::maglev::maglev_graph_optimizer::Maps;
 use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, GraphProcessor, NodeMultiProcessorFieldValuesRestorer, ProcessResult, ProcessingState,
+    BlockProcessResult, Construct, Destroy_3, GraphProcessor, New, NodeMultiProcessor3, PostProcessBasicBlock,
+    PostProcessBasicBlock_5, PreProcessBasicBlock, PreProcessBasicBlock_5, ProcessAssumeType,
+    ProcessCheckMapsWithMigration_2, ProcessPhi, ProcessResult, ProcessWithState, ProcessWithState_2,
+    ProcessWithState_3, ProcessWithState_4, ProcessingState,
 };
 use crate::src::maglev::maglev_interpreter_frame_state::{CompactInterpreterFrameState, MergePointInterpreterFrameState};
 use crate::src::maglev::maglev_ir::{
     AssertEscapeAnalysisElided, AssumeMap, BranchControlNode, BranchIfReferenceEqual, BuiltinContinuationDeoptFrame,
     CheckMaps, CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt, ConstructInvokeStubDeoptFrame, DeoptFrame,
-    DeoptInfo, ElementsInput, FrameType, IndexInput, InlinedAllocation, InlinedArgumentsDeoptFrame, Input,
-    Int32Constant, InterpretedDeoptFrame, Jump, JumpLoop, LazyDeoptInfo, LoadFixedArrayElement,
-    LoadFixedDoubleArrayElement, LoadFloat64, LoadTaggedField, Maps, Node, NodeBase, NodeBaseInputsClosure,
-    ObjectLayout, OpProperties, Opcode, Phi, ReceiverInput, StoreFixedArrayElementNoWriteBarrier,
-    StoreFixedArrayElementWithWriteBarrier, StoreFixedDoubleArrayElement, StoreFixedDoubleArrayElementT, StoreFloat64,
-    StoreInt32, StoreMap, StoreTaggedFieldNoWriteBarrier, StoreTaggedFieldWithWriteBarrier, UnconditionalControlNode,
-    ValueInput, ValueNode, ValueRepresentation, VirtualObject, VirtualObjectList,
+    DeoptInfo, FrameType, InlinedAllocation, InlinedArgumentsDeoptFrame, Input, Int32Constant, InterpretedDeoptFrame,
+    Jump, JumpLoop, LazyDeoptInfo, LoadFixedArrayElement, LoadFixedDoubleArrayElement, LoadFloat64, LoadTaggedField,
+    Node, NodeBase, NodeBaseInputsClosure, ObjectLayout, OpProperties, Opcode, Phi,
+    StoreFixedArrayElementNoWriteBarrier, StoreFixedArrayElementWithWriteBarrier, StoreFixedDoubleArrayElement,
+    StoreFixedDoubleArrayElementT, StoreFloat64, StoreInt32, StoreMap, StoreTaggedFieldNoWriteBarrier,
+    StoreTaggedFieldWithWriteBarrier, UnconditionalControlNode, ValueNode, ValueRepresentation, VirtualObject,
+    VirtualObjectList,
 };
-use crate::src::maglev::maglev_post_hoc_optimizations_processors::{ConstructMove, Destroy_2};
-use crate::src::maglev::maglev_pre_regalloc_codegen_processors::{Process_21, Process_28};
+use crate::src::maglev::maglev_known_node_aspects::ReceiverInput;
 use crate::src::maglev::maglev_tracer::{TraceLogger, Tracer};
-use crate::src::maglev::maglev_truncation::Construct;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, MAX_LENGTH, PrimitiveArrayBase};
 use crate::src::objects::heap_object::HeapObject;
@@ -67,31 +66,32 @@ use crate::src::objects::objects::Object;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetConstIterator};
 use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMapBasicBlockInlinedAllocation, ZoneAbslFlatHashMapCandidateStatus, ZoneAbslFlatHashMapKey,
-    ZoneAbslFlatHashMapMaybeSnapshot, ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr,
-    ZoneAbslFlatHashMapSnapshotTableSnapshot, ZoneAbslFlatHashMapValueNodePtrLoadTaggedField,
-    ZoneAbslFlatHashSetValueNode, ZoneUnorderedMapInlinedAllocation, ZoneUnorderedSetInlinedAllocation, ZoneVector,
-    ZoneVectorPhi,
+    Candidates, ZoneAbslFlatHashMapBasicBlockInlinedAllocation, ZoneAbslFlatHashMapKey,
+    ZoneAbslFlatHashMapMaybeSnapshot, ZoneAbslFlatHashMapPhiPair, ZoneAbslFlatHashMapSnapshotTableSnapshot,
+    ZoneAbslFlatHashMapValueNodeLoadTaggedField, ZoneAbslFlatHashSetValueNode, ZoneUnorderedMapInlinedAllocation,
+    ZoneUnorderedSetInlinedAllocation, ZoneVector,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicyPhi,
+};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetVirtualObject};
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Call_2, EqualElement, HashElementHashEqHash_22, HashKey, MapSlotTypeSnapshotTableSnapshotNodeBase, map_slot_type,
+    Call, CallWith2Args, EqualElement, HashElement, HashKey, MapSlotTypePhi, map_slot_type,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
-    RawHashMapBasicBlockMaybeSnapshot, RawHashMapBasicBlockPhi, RawHashMapInlinedAllocationBasicBlock,
-    RawHashMapInlinedAllocationCandidateStatus, RawHashMapLoadTaggedField, RawHashMapNodeBase, RawHashMapObjectField,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    FindOrPrepareInsertSmall, RawHashSetBasicBlockPtrPairZoneAllocatorPhi, RawHashSetConstIteratorInlinedAllocation,
-    RawHashSetInlinedAllocationCandidateStatus, RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi,
-    RawHashSetIteratorInlinedAllocationCandidateStatus, RawHashSetIteratorLoadTaggedField,
-    RawHashSetIteratorObjectField, RawHashSetLoadTaggedField, RawHashSetNodeBase, RawHashSetObjectField,
-    RawHashSetValueNodePtrZoneAllocator, ne_4, ne_const_iterator, raw_hash_set,
+    FindOrPrepareInsertSmall, RawHashSetBasicBlockInlinedAllocation, RawHashSetCandidateStatus,
+    RawHashSetIteratorBasicBlockFlatHashMapPolicyMaybeSnapshot, RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi,
+    RawHashSetIteratorInlinedAllocationBasicBlock, RawHashSetIteratorInlinedAllocationCandidateStatus,
+    RawHashSetIteratorLoadTaggedField, RawHashSetIteratorNodeBaseHashEqHash, RawHashSetIteratorObjectField,
+    RawHashSetKey, RawHashSetMaybeSnapshot, RawHashSetPhiPair, RawHashSetSnapshotTableSnapshot,
+    RawHashSetValueNodeLoadTaggedField, RawHashSetValueNodeValueNodeFlatHashSetPolicy, ne_2, ne_const_iterator,
+    raw_hash_set_2, raw_hash_set_const_iterator,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashStateBase, MixingHashState};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
+    AbslHashValueWithIdx, Hash, HashStateBase, MixingHashState,
+};
 use rt::offset_of;
 
 // Design doc:
@@ -163,10 +163,7 @@ pub unsafe fn absl_hash_value(h: MixingHashState, mem: *const ObjectField) -> Mi
     HashStateBase::combine_with_value_inlined_allocation(h, (*mem).base, &raw const (*mem).offset)
 }
 
-impl AbslHashValue<ObjectField> for MixingHashState {
-    #[inline(always)]
-    unsafe fn absl_hash_value(h: Self, mem: *const ObjectField) -> Self { absl_hash_value(h, mem) }
-}
+rt::forward!(MixingHashState as AbslHashValueWithIdx<ObjectField>: absl_hash_value(h: Self, mem: *const ObjectField) -> Self = absl_hash_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -176,8 +173,8 @@ pub struct EscapeAnalysisData {
     pub zone: *mut Zone,
     pub broker: *mut JSHeapBroker,
     pub tracer: Tracer,
-    pub candidates: ZoneAbslFlatHashMapCandidateStatus,
-    pub field_values: SnapshotTableObjectField,
+    pub candidates: Candidates,
+    pub field_values: FieldValuesTable,
     /// Number of predecessor snapshots that were merged to create the current
     /// snapshot. This is the predecessor count of the current block, except when
     /// visiting a loop header for the 1st time, where the backedge predecessor
@@ -196,7 +193,7 @@ pub struct EscapeAnalysisData {
     /// right away, rather than resolving it once its users are visited, so that if
     /// we have a store in between the load and its users, users still see the
     /// right value (cf escape-analysis-regress-531021852-1.js for an example).
-    pub loaded_values: ZoneAbslFlatHashMapValueNodePtrLoadTaggedField,
+    pub loaded_values: ZoneAbslFlatHashMapValueNodeLoadTaggedField,
     /// If there is a key `alloc1` with values `{ alloc2, alloc3 }`, then it means
     /// that if `alloc1` cannot be elided, then neither can `alloc2` and `alloc3`.
     pub alloc_dependencies: ZoneUnorderedMapInlinedAllocation,
@@ -204,7 +201,7 @@ pub struct EscapeAnalysisData {
     /// inserted in this basic block. It's populated by CandidateAnalyzer, but phis
     /// are only inserted later by the Elider. {new_phis} also stores the Key so
     /// that fix_loop_phis can find out the backedge value for the new phis.
-    pub new_phis: ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr,
+    pub new_phis: ZoneAbslFlatHashMapPhiPair,
     pub loop_stack: ZoneVector<EscapeAnalysisDataLoopHeader>,
     pub alloc_definition_loop: ZoneAbslFlatHashMapBasicBlockInlinedAllocation,
 }
@@ -213,13 +210,13 @@ impl EscapeAnalysisData {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         ZoneAbslFlatHashMapBasicBlockInlinedAllocation::destroy(&raw mut (*this).alloc_definition_loop);
-        ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr::destroy(&raw mut (*this).new_phis);
+        ZoneAbslFlatHashMapPhiPair::destroy(&raw mut (*this).new_phis);
         ZoneUnorderedMapInlinedAllocation::destroy(&raw mut (*this).alloc_dependencies);
-        ZoneAbslFlatHashMapValueNodePtrLoadTaggedField::destroy(&raw mut (*this).loaded_values);
+        ZoneAbslFlatHashMapValueNodeLoadTaggedField::destroy(&raw mut (*this).loaded_values);
         ZoneAbslFlatHashMapKey::destroy(&raw mut (*this).keys_mappings);
         ZoneAbslFlatHashMapSnapshotTableSnapshot::destroy(&raw mut (*this).snapshots);
-        SnapshotTableObjectField::destroy::<16, 16>(&raw mut (*this).field_values);
-        ZoneAbslFlatHashMapCandidateStatus::destroy(&raw mut (*this).candidates);
+        FieldValuesTable::destroy::<16, 16>(&raw mut (*this).field_values);
+        Candidates::destroy(&raw mut (*this).candidates);
         Tracer::destroy(&raw mut (*this).tracer);
     }
 }
@@ -261,16 +258,16 @@ impl EscapeAnalysisData {
         (*this).compilation_info = compilation_info;
         (*this).zone = phase_zone;
         (*this).broker = MaglevCompilationInfo::broker(compilation_info);
-        Tracer::construct(&raw mut (*this).tracer, compilation_info);
-        ZoneAbslFlatHashMapCandidateStatus::construct(&raw mut (*this).candidates, phase_zone, 0);
-        SnapshotTableObjectField::construct(&raw mut (*this).field_values, phase_zone);
+        (*this).tracer = Tracer::new(compilation_info);
+        Candidates::construct(&raw mut (*this).candidates, phase_zone, 0);
+        FieldValuesTable::construct(&raw mut (*this).field_values, phase_zone);
         (*this).merged_predecessor_count = 0;
         ZoneAbslFlatHashMapSnapshotTableSnapshot::construct(&raw mut (*this).snapshots, phase_zone, 0);
         ZoneAbslFlatHashMapKey::construct(&raw mut (*this).keys_mappings, phase_zone, 0);
         (*this).has_exception_handler = false;
-        ZoneAbslFlatHashMapValueNodePtrLoadTaggedField::construct(&raw mut (*this).loaded_values, phase_zone, 0);
+        ZoneAbslFlatHashMapValueNodeLoadTaggedField::construct(&raw mut (*this).loaded_values, phase_zone, 0);
         ZoneUnorderedMapInlinedAllocation::construct(&raw mut (*this).alloc_dependencies, phase_zone, 0);
-        ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr::construct(&raw mut (*this).new_phis, phase_zone, 0);
+        ZoneAbslFlatHashMapPhiPair::construct(&raw mut (*this).new_phis, phase_zone, 0);
         (*this).loop_stack = ZoneVector::<EscapeAnalysisDataLoopHeader>::new(phase_zone);
         ZoneAbslFlatHashMapBasicBlockInlinedAllocation::construct(
             &raw mut (*this).alloc_definition_loop,
@@ -279,7 +276,7 @@ impl EscapeAnalysisData {
         );
         // We initialize {loop_stack} with a dummy entry so that we don't need
         // special cases when checking if an object is defined within a loop or not.
-        ZoneVector::<EscapeAnalysisDataLoopHeader>::push_back_move(
+        ZoneVector::<EscapeAnalysisDataLoopHeader>::push_back(
             &raw mut (*this).loop_stack,
             &mut EscapeAnalysisDataLoopHeader {
                 header: std::ptr::null_mut::<BasicBlock>(),
@@ -331,20 +328,15 @@ impl EscapeAnalysisData {
     /// unwrapping identities here is significantly simpler and avoids having to
     /// track additional load opcodes in loaded_values.
     #[inline]
-    pub unsafe fn get_field_value(this: *mut Self, key: SnapshotTableKeyObjectField) -> *mut ValueNode {
-        let value = *SnapshotTableObjectField::get_2(&raw const (*this).field_values, key);
-        if !value.is_null() { ValueNode::unwrap_identities(value) } else { std::ptr::null_mut::<ValueNode>() }
+    pub unsafe fn get_field_value(this: *mut Self, key: Key) -> *mut ValueNode {
+        let value = *FieldValuesTable::get(&raw const (*this).field_values, key);
+        if !value.is_null() { ValueNode::unwrap_identities_mut(value) } else { std::ptr::null_mut::<ValueNode>() }
     }
 
     #[inline]
-    pub unsafe fn get_predecessor_field_value(
-        this: *mut Self,
-        key: SnapshotTableKeyObjectField,
-        predecessor_index: i32,
-    ) -> *mut ValueNode {
-        let value =
-            *SnapshotTableObjectField::get_predecessor_value_2(&raw mut (*this).field_values, key, predecessor_index);
-        if !value.is_null() { ValueNode::unwrap_identities(value) } else { std::ptr::null_mut::<ValueNode>() }
+    pub unsafe fn get_predecessor_field_value(this: *mut Self, key: Key, predecessor_index: i32) -> *mut ValueNode {
+        let value = *FieldValuesTable::get_predecessor_value(&raw mut (*this).field_values, key, predecessor_index);
+        if !value.is_null() { ValueNode::unwrap_identities_mut(value) } else { std::ptr::null_mut::<ValueNode>() }
     }
 }
 
@@ -370,7 +362,7 @@ impl EscapeAnalysis {
         phase_zone: *mut Zone,
     ) {
         EscapeAnalysisData::construct(&raw mut (*this).data, graph, compilation_info, phase_zone);
-        Tracer::construct(&raw mut (*this).tracer, compilation_info);
+        (*this).tracer = Tracer::new(compilation_info);
     }
 }
 
@@ -386,39 +378,32 @@ impl EscapeAnalysisData {
         Self::get_field_value(this, key)
     }
 
-    pub unsafe fn get_or_create_key(
-        this: *mut Self,
-        base: *mut InlinedAllocation,
-        offset: i32,
-    ) -> SnapshotTableKeyObjectField {
+    pub unsafe fn get_or_create_key(this: *mut Self, base: *mut InlinedAllocation, offset: i32) -> Key {
         let addr = ObjectField { base, offset };
-        let it = RawHashSetObjectField::find::<
-            ObjectField,
-            map_slot_type<ObjectField, SnapshotTableKeyObjectField>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).keys_mappings.base.base.base, &raw const addr);
-        if ne_4::<
-            FlatHashMapPolicy<ObjectField, SnapshotTableKeyObjectField>,
+        let it = RawHashSetKey::find_mut::<ObjectField, map_slot_type<ObjectField, Key>, FlatHashMapPolicyBase>(
+            &raw mut (*this).keys_mappings.base.base.base,
+            &raw const addr,
+        );
+        if ne_2::<
+            FlatHashMapPolicy<ObjectField, Key>,
             Hash<ObjectField>,
             equal_to<ObjectField>,
-            pair<ObjectField, SnapshotTableKeyObjectField>,
-            map_slot_type<ObjectField, SnapshotTableKeyObjectField>,
+            pair<ObjectField, Key>,
+            map_slot_type<ObjectField, Key>,
         >(
             &raw const it,
-            &RawHashSetObjectField::end::<map_slot_type<ObjectField, SnapshotTableKeyObjectField>>(
-                &raw mut (*this).keys_mappings.base.base.base,
-            ),
+            &RawHashSetKey::end_mut::<map_slot_type<ObjectField, Key>>(&raw mut (*this).keys_mappings.base.base.base),
         ) {
             (*RawHashSetIteratorObjectField::arrow(&raw const it)).second
         } else {
-            let key = SnapshotTableObjectField::new_key_with_initial_value::<16>(
+            let key = FieldValuesTable::new_key_with_initial_value::<16>(
                 &raw mut (*this).field_values,
                 addr,
                 std::ptr::null_mut::<ValueNode>(),
             );
-            RawHashSetObjectField::insert_move(
+            RawHashSetKey::insert_move::<(), ()>(
                 &raw mut (*this).keys_mappings.base.base.base,
-                &mut pair::<ObjectField, SnapshotTableKeyObjectField>::with_u1(addr, key),
+                &mut pair::<ObjectField, Key>::with_u1(addr, key),
             );
             key
         }
@@ -427,13 +412,30 @@ impl EscapeAnalysisData {
     pub unsafe fn get_maps(ret: *mut SmallVector<MapRef, 8>, this: *mut Self, alloc_: *mut InlinedAllocation) {
         let map_node = Self::get(this, alloc_, offset_of!(HeapObject, map) as i32);
         rt::object!(seen = ZoneAbslFlatHashSetValueNode::construct((*this).zone, 0));
-        <SmallVector<MapRef, 8>>::construct_3(ret);
+        <SmallVector<MapRef, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
         let _maps = rt::guard(ret);
-        rt::object!(SmallVector<*mut ValueNode, 8>, worklist = <SmallVector<*mut ValueNode, 8>>::construct_3());
-        let maybe_push = GetMapsClosure { seen, worklist };
-        GetMapsClosure::call(&raw const maybe_push, map_node);
+        rt::object!(
+            SmallVector<*mut ValueNode, 8>,
+            worklist = <SmallVector<*mut ValueNode, 8>>::construct::<{ INLINE_SIZE_8 }>()
+        );
+        let maybe_push = move |node: *mut ValueNode| {
+            // Phis could be self-referencing / mutually recursive, so we need to avoid
+            // infinite loops that could be caused by visiting multiple times the same
+            // node.
+            if RawHashSetValueNodeValueNodeFlatHashSetPolicy::contains::<
+                *mut ValueNode,
+                *mut ValueNode,
+                FlatHashSetPolicy<*mut ValueNode>,
+            >(&raw const (*seen).base.base, &raw const node)
+            {
+                return;
+            }
+            RawHashSetValueNodeValueNodeFlatHashSetPolicy::insert_value(&raw mut (*seen).base.base, &raw const node);
+            <SmallVector<*mut ValueNode, 8>>::push_back(worklist, node);
+        };
+        maybe_push(map_node);
         while !<SmallVector<*mut ValueNode, 8>>::empty(worklist) {
-            let curr = *<SmallVector<*mut ValueNode, 8>>::back(worklist);
+            let curr = *<SmallVector<*mut ValueNode, 8>>::back_mut(worklist);
             <SmallVector<*mut ValueNode, 8>>::pop_back(worklist, 1);
             let maybe_constant = ValueNode::try_get_constant(curr, (*this).broker);
             if maybe_constant.has_value() {
@@ -444,12 +446,12 @@ impl EscapeAnalysisData {
                     ),
                 );
             } else {
-                let mut range = NodeBase::inputs(&raw mut (*curr).base.base);
+                let mut range = NodeBase::inputs_mut(&raw mut (*curr).base.base);
                 let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
                 let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
                 while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
                     let input = begin.deref::<Input, 0>();
-                    GetMapsClosure::call(&raw const maybe_push, input.node());
+                    maybe_push(input.node());
                     transform_view_iterator::<NodeBaseInputsClosure>::inc(&raw mut begin);
                 }
             }
@@ -459,35 +461,7 @@ impl EscapeAnalysisData {
         // the same value for a map).
         core::mem::forget(_maps);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetMapsClosure {
-    pub seen: *mut ZoneAbslFlatHashSetValueNode,
-    pub worklist: *mut SmallVector<*mut ValueNode, 8>,
-}
-
-impl GetMapsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut ValueNode) {
-        // Phis could be self-referencing / mutually recursive, so we need to avoid
-        // infinite loops that could be caused by visiting multiple times the same
-        // node.
-        if RawHashSetValueNodePtrZoneAllocator::contains::<
-            *mut ValueNode,
-            *mut ValueNode,
-            FlatHashSetPolicy<*mut ValueNode>,
-        >(&raw const (*(*this).seen).base.base, &raw const node)
-        {
-            return;
-        }
-        RawHashSetValueNodePtrZoneAllocator::insert_value(&raw mut (*(*this).seen).base.base, &raw const node);
-        <SmallVector<*mut ValueNode, 8>>::push_back((*this).worklist, node);
-    }
-}
-
-impl EscapeAnalysisData {
     pub unsafe fn resolve_base_value_node(
         this: *mut Self,
         node: *mut ValueNode,
@@ -495,13 +469,13 @@ impl EscapeAnalysisData {
     ) -> *mut ValueNode {
         match NodeBase::opcode(&raw const (*node).base.base) {
             Opcode::LoadTaggedField => {
-                let load = NodeBase::cast::<LoadTaggedField>(&raw mut (*node).base.base);
-                let it = RawHashSetLoadTaggedField::find::<
+                let load = NodeBase::cast_mut::<LoadTaggedField>(&raw mut (*node).base.base);
+                let it = RawHashSetValueNodeLoadTaggedField::find_mut::<
                     *mut LoadTaggedField,
                     map_slot_type<*mut LoadTaggedField, *mut ValueNode>,
                     FlatHashMapPolicyBase,
                 >(&raw mut (*this).loaded_values.base.base.base, &raw const load);
-                if ne_4::<
+                if ne_2::<
                     FlatHashMapPolicy<*mut LoadTaggedField, *mut ValueNode>,
                     HashEqHash<*mut LoadTaggedField>,
                     HashEqEq<*mut LoadTaggedField>,
@@ -509,7 +483,7 @@ impl EscapeAnalysisData {
                     map_slot_type<*mut LoadTaggedField, *mut ValueNode>,
                 >(
                     &raw const it,
-                    &RawHashSetLoadTaggedField::end::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>(
+                    &RawHashSetValueNodeLoadTaggedField::end_mut::<map_slot_type<*mut LoadTaggedField, *mut ValueNode>>(
                         &raw mut (*this).loaded_values.base.base.base,
                     ),
                 ) {
@@ -524,7 +498,7 @@ impl EscapeAnalysisData {
                 )
             }
             Opcode::Identity => {
-                Self::resolve_base(this, NodeBase::input(&raw mut (*node).base.base, 0), predecessor_index)
+                Self::resolve_base(this, NodeBase::input_mut(&raw mut (*node).base.base, 0), predecessor_index)
             }
             _ => node,
         }
@@ -576,27 +550,24 @@ impl EscapeAnalysisData {
         fallback
     }
 
-    pub unsafe fn try_get_key_for(this: *mut Self, addr: ObjectField) -> SnapshotTableKeyObjectField {
-        let key_it = RawHashSetObjectField::find::<
-            ObjectField,
-            map_slot_type<ObjectField, SnapshotTableKeyObjectField>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).keys_mappings.base.base.base, &raw const addr);
-        if ne_4::<
-            FlatHashMapPolicy<ObjectField, SnapshotTableKeyObjectField>,
+    pub unsafe fn try_get_key_for(this: *mut Self, addr: ObjectField) -> Key {
+        let key_it = RawHashSetKey::find_mut::<ObjectField, map_slot_type<ObjectField, Key>, FlatHashMapPolicyBase>(
+            &raw mut (*this).keys_mappings.base.base.base,
+            &raw const addr,
+        );
+        if ne_2::<
+            FlatHashMapPolicy<ObjectField, Key>,
             Hash<ObjectField>,
             equal_to<ObjectField>,
-            pair<ObjectField, SnapshotTableKeyObjectField>,
-            map_slot_type<ObjectField, SnapshotTableKeyObjectField>,
+            pair<ObjectField, Key>,
+            map_slot_type<ObjectField, Key>,
         >(
             &raw const key_it,
-            &RawHashSetObjectField::end::<map_slot_type<ObjectField, SnapshotTableKeyObjectField>>(
-                &raw mut (*this).keys_mappings.base.base.base,
-            ),
+            &RawHashSetKey::end_mut::<map_slot_type<ObjectField, Key>>(&raw mut (*this).keys_mappings.base.base.base),
         ) {
             return (*RawHashSetIteratorObjectField::arrow(&raw const key_it)).second;
         }
-        SnapshotTableKeyObjectField::new()
+        Key::new()
     }
 
     pub unsafe fn try_get_candidate_inlined_allocation(
@@ -605,20 +576,25 @@ impl EscapeAnalysisData {
         predecessor_index: i32,
     ) -> *mut InlinedAllocation {
         node = Self::resolve_base_value_node(this, node, predecessor_index);
-        let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
+        let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
             &raw mut (*node).base.base,
         );
         if !alloc_.is_null() {
-            if RawHashSetInlinedAllocationCandidateStatus::contains::<
+            if RawHashSetCandidateStatus::contains::<
                 *mut InlinedAllocation,
                 map_slot_type<*mut InlinedAllocation, CandidateStatus>,
                 FlatHashMapPolicyBase,
             >(&raw const (*this).candidates.base.base.base, &raw const alloc_)
                 && !matches!(
-                    *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-                        &raw mut (*this).candidates.base.base,
-                        &raw const alloc_
-                    ),
+                    *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+                        *mut InlinedAllocation,
+                        CandidateStatus,
+                        RawHashSetIteratorInlinedAllocationCandidateStatus,
+                        FlatHashMapPolicyBase,
+                        (),
+                        (),
+                        *mut InlinedAllocation,
+                    >(&raw mut (*this).candidates.base.base, &raw const alloc_),
                     CandidateStatus::CannotElide
                 )
             {
@@ -635,16 +611,21 @@ impl EscapeAnalysisData {
         base: *mut InlinedAllocation,
         value: *mut InlinedAllocation,
     ) {
-        if !(RawHashSetInlinedAllocationCandidateStatus::contains::<
+        if !(RawHashSetCandidateStatus::contains::<
             *mut InlinedAllocation,
             map_slot_type<*mut InlinedAllocation, CandidateStatus>,
             FlatHashMapPolicyBase,
         >(&raw const (*this).candidates.base.base.base, &raw const base)
             && !matches!(
-                *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-                    &raw mut (*this).candidates.base.base,
-                    &raw const base
-                ),
+                *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+                    *mut InlinedAllocation,
+                    CandidateStatus,
+                    RawHashSetIteratorInlinedAllocationCandidateStatus,
+                    FlatHashMapPolicyBase,
+                    (),
+                    (),
+                    *mut InlinedAllocation,
+                >(&raw mut (*this).candidates.base.base, &raw const base),
                 CandidateStatus::CannotElide
             ))
         {
@@ -652,13 +633,13 @@ impl EscapeAnalysisData {
             return;
         }
         if !UnorderedMapInlinedAllocation::contains(&raw const (*this).alloc_dependencies.base, &raw const base) {
-            let a = Zone::make_ptr_zone_unordered_set::<InlinedAllocation>((*this).zone, (*this).zone, 0);
+            let a = Zone::make_ptr_2::<InlinedAllocation>((*this).zone, (*this).zone, 0);
             UnorderedMapInlinedAllocation::insert(
                 &raw mut (*this).alloc_dependencies.base,
                 &mut pair::<*mut InlinedAllocation, *mut ZoneUnorderedSetInlinedAllocation>::with_u1(base, a),
             );
         }
-        UnorderedSetInlinedAllocation::insert_x(
+        UnorderedSetInlinedAllocation::insert_copy(
             *UnorderedMapInlinedAllocation::at(&raw mut (*this).alloc_dependencies.base, &raw const base)
                 as *mut UnorderedSetInlinedAllocation,
             &raw const value,
@@ -700,15 +681,25 @@ impl EscapeAnalysisData {
         if !(InlinedAllocation::has_been_analysed(alloc_) && InlinedAllocation::has_escaped(alloc_)) {
             InlinedAllocation::set_escaped(alloc_);
         }
-        *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-            &raw mut (*this).candidates.base.base,
-            &raw const alloc_,
-        ) = CandidateStatus::CannotElide;
+        *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+            *mut InlinedAllocation,
+            CandidateStatus,
+            RawHashSetIteratorInlinedAllocationCandidateStatus,
+            FlatHashMapPolicyBase,
+            (),
+            (),
+            *mut InlinedAllocation,
+        >(&raw mut (*this).candidates.base.base, &raw const alloc_) = CandidateStatus::CannotElide;
         // Trigger revisits
-        let defining_loop = *RawHashMapInlinedAllocationBasicBlock::at::<*mut InlinedAllocation>(
-            &raw mut (*this).alloc_definition_loop.base.base,
-            &raw const alloc_,
-        );
+        let defining_loop = *raw_hash_map::<RawHashSetBasicBlockInlinedAllocation>::at_mut::<
+            *mut InlinedAllocation,
+            *mut BasicBlock,
+            RawHashSetIteratorInlinedAllocationBasicBlock,
+            FlatHashMapPolicyBase,
+            (),
+            (),
+            *mut InlinedAllocation,
+        >(&raw mut (*this).alloc_definition_loop.base.base, &raw const alloc_);
         let range = reversed::<
             *mut ZoneVector<EscapeAnalysisDataLoopHeader>,
             reverse_iterator<*mut EscapeAnalysisDataLoopHeader>,
@@ -716,47 +707,59 @@ impl EscapeAnalysisData {
         >(&raw mut (*this).loop_stack);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<EscapeAnalysisDataLoopHeader>(begin, end) {
+        while ne::<EscapeAnalysisDataLoopHeader>(begin, end) {
             let loop_ = begin.deref();
             if (*loop_).header == defining_loop {
                 break;
             }
             (*loop_).has_escaped_candidate = true;
-            reverse_iterator::<*mut EscapeAnalysisDataLoopHeader>::inc_3(&raw mut begin);
+            reverse_iterator::<*mut EscapeAnalysisDataLoopHeader>::inc(&raw mut begin);
         }
         if UnorderedMapInlinedAllocation::contains(&raw const (*this).alloc_dependencies.base, &raw const alloc_) {
             let range_2 =
                 *UnorderedMapInlinedAllocation::at(&raw mut (*this).alloc_dependencies.base, &raw const alloc_);
-            let mut begin_2 = UnorderedSetInlinedAllocation::begin(range_2 as *mut UnorderedSetInlinedAllocation);
-            let end_2 = UnorderedSetInlinedAllocation::end(range_2 as *mut UnorderedSetInlinedAllocation);
+            let mut begin_2 = UnorderedSetInlinedAllocation::begin_mut(range_2 as *mut UnorderedSetInlinedAllocation);
+            let end_2 = UnorderedSetInlinedAllocation::end_mut(range_2 as *mut UnorderedSetInlinedAllocation);
             while ne_hash_const_iterator::<*mut InlinedAllocation, *mut InlinedAllocation>(begin_2, end_2) {
                 let other = *begin_2.deref();
-                if RawHashSetInlinedAllocationCandidateStatus::contains::<
+                if RawHashSetCandidateStatus::contains::<
                     *mut InlinedAllocation,
                     map_slot_type<*mut InlinedAllocation, CandidateStatus>,
                     FlatHashMapPolicyBase,
                 >(&raw const (*this).candidates.base.base.base, &raw const other)
                     && !matches!(
-                        *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-                            &raw mut (*this).candidates.base.base,
-                            &raw const other
-                        ),
+                        *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+                            *mut InlinedAllocation,
+                            CandidateStatus,
+                            RawHashSetIteratorInlinedAllocationCandidateStatus,
+                            FlatHashMapPolicyBase,
+                            (),
+                            (),
+                            *mut InlinedAllocation,
+                        >(&raw mut (*this).candidates.base.base, &raw const other),
                         CandidateStatus::CannotElide
                     )
                 {
                     Self::mark_as_escaped(this, other);
                 }
-                HashConstIteratorInlinedAllocation::inc(&raw mut begin_2);
+                __hash_const_iterator::<*mut __hash_node<*mut InlinedAllocation, *mut InlinedAllocation>>::inc(
+                    &raw mut begin_2,
+                );
             }
         }
     }
 
     pub unsafe fn has_escaped(this: *mut Self, alloc_: *mut InlinedAllocation) -> bool {
         matches!(
-            *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-                &raw mut (*this).candidates.base.base,
-                &raw const alloc_
-            ),
+            *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+                *mut InlinedAllocation,
+                CandidateStatus,
+                RawHashSetIteratorInlinedAllocationCandidateStatus,
+                FlatHashMapPolicyBase,
+                (),
+                (),
+                *mut InlinedAllocation,
+            >(&raw mut (*this).candidates.base.base, &raw const alloc_),
             CandidateStatus::CannotElide
         )
     }
@@ -770,10 +773,10 @@ pub unsafe fn update_virtual_objects(deopt_frame: *mut DeoptFrame, virtual_objec
         );
         return;
     }
-    update_virtual_objects(DeoptFrame::parent(deopt_frame), virtual_objects);
+    update_virtual_objects(DeoptFrame::parent_mut(deopt_frame), virtual_objects);
 }
 
-pub unsafe fn add_uses_to_inputs(vobj: *mut VirtualObject, vobj_map: *const UnorderedMapVirtualObjectValueNode) {
+pub unsafe fn add_uses_to_inputs(vobj: *mut VirtualObject, vobj_map: *const UnorderedMapVirtualObject) {
     // Because VirtualObjects could be recursive (or mutually recursive), we use
     // {seen} to prevent infinite loop while visiting inputs of VirtualObjects.
 
@@ -782,12 +785,15 @@ pub unsafe fn add_uses_to_inputs(vobj: *mut VirtualObject, vobj_map: *const Unor
     // add_uses_to_inputs (eg, make this function a member of EscapeAnalysisData and
     // make {seen} and {worklist} members there as well).
     rt::scoped!(FlatHashSetVirtualObject, seen = FlatHashSetVirtualObject::new());
-    rt::scoped!(VectorVirtualObject_2, worklist = VectorVirtualObject_2::new());
-    VectorVirtualObject_2::push_back(&raw mut worklist, vobj);
-    while !VectorVirtualObject_2::empty(&raw const worklist) {
-        let curr = *VectorVirtualObject_2::back(&raw mut worklist);
-        VectorVirtualObject_2::pop_back(&raw mut worklist);
-        if raw_hash_set::<FlatHashSetPolicy<*mut VirtualObject>>::contains::<
+    rt::scoped!(
+        vector<*mut VirtualObject, allocator<*mut VirtualObject>>,
+        worklist = vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::new()
+    );
+    vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::push_back_copy(&raw mut worklist, vobj);
+    while !vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::empty(&raw const worklist) {
+        let curr = *vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::back_mut(&raw mut worklist);
+        vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::pop_back(&raw mut worklist);
+        if raw_hash_set_2::<FlatHashSetPolicy<*mut VirtualObject>>::contains::<
             *mut VirtualObject,
             *mut VirtualObject,
             (),
@@ -797,22 +803,24 @@ pub unsafe fn add_uses_to_inputs(vobj: *mut VirtualObject, vobj_map: *const Unor
         {
             continue;
         }
-        raw_hash_set::<FlatHashSetPolicy<*mut VirtualObject>>::insert_2(&raw mut seen.base, curr);
+        raw_hash_set_2::<FlatHashSetPolicy<*mut VirtualObject>>::insert(&raw mut seen.base, curr);
         let mut i: i32 = 0;
         while i < VirtualObject::slot_count(curr) {
             let input = VirtualObject::get_by_index(curr, i as u32);
             ValueNode::add_use(input);
-            let alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
+            let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
                 &raw mut (*input).base.base,
             );
             if !alloc_.is_null() {
-                let it =
-                    UnorderedMapVirtualObjectValueNode::find_const(vobj_map, &&raw mut (*alloc_).base.base.base.base);
+                let it = UnorderedMapVirtualObject::find(vobj_map, &&raw mut (*alloc_).base.base.base.base);
                 if !eq_hash_const_iterator::<*mut ValueNode, *mut VirtualObject>(
                     it,
-                    UnorderedMapVirtualObjectValueNode::end_const(vobj_map),
+                    UnorderedMapVirtualObject::end(vobj_map),
                 ) {
-                    VectorVirtualObject_2::push_back(&raw mut worklist, (*it.arrow()).second);
+                    vector::<*mut VirtualObject, allocator<*mut VirtualObject>>::push_back_copy(
+                        &raw mut worklist,
+                        (*it.arrow()).second,
+                    );
                 }
             }
             i += 1;
@@ -822,7 +830,7 @@ pub unsafe fn add_uses_to_inputs(vobj: *mut VirtualObject, vobj_map: *const Unor
 
 pub unsafe fn get_updated_value_and_add_deopt_use(
     value: *mut ValueNode,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) -> *mut ValueNode {
     let resolved = EscapeAnalysisData::resolve_base_value_node(data, value, -1);
@@ -834,11 +842,8 @@ pub unsafe fn get_updated_value_and_add_deopt_use(
     // after escape analysis.
     ValueNode::add_use(resolved);
     // If {resolved} is a VirtualObject, we need to add uses to its inputs.
-    let it = UnorderedMapVirtualObjectValueNode::find_const(vobj_map, &raw const resolved);
-    if !eq_hash_const_iterator::<*mut ValueNode, *mut VirtualObject>(
-        it,
-        UnorderedMapVirtualObjectValueNode::end_const(vobj_map),
-    ) {
+    let it = UnorderedMapVirtualObject::find(vobj_map, &raw const resolved);
+    if !eq_hash_const_iterator::<*mut ValueNode, *mut VirtualObject>(it, UnorderedMapVirtualObject::end(vobj_map)) {
         add_uses_to_inputs((*it.arrow()).second, vobj_map);
     }
     resolved
@@ -846,46 +851,27 @@ pub unsafe fn get_updated_value_and_add_deopt_use(
 
 pub unsafe fn update_interpreted_frame(
     frame: *mut InterpretedDeoptFrame,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) {
-    *InterpretedDeoptFrame::closure(frame) =
-        get_updated_value_and_add_deopt_use(*InterpretedDeoptFrame::closure(frame), vobj_map, data);
-    CompactInterpreterFrameState::for_each_value_const_2::<UpdateInterpretedFrameClosure>(
+    *InterpretedDeoptFrame::closure_mut(frame) =
+        get_updated_value_and_add_deopt_use(*InterpretedDeoptFrame::closure_mut(frame), vobj_map, data);
+    CompactInterpreterFrameState::for_each_value_2(
         InterpretedDeoptFrame::frame_state(frame),
         InterpretedDeoptFrame::unit(frame),
-        &mut UpdateInterpretedFrameClosure { vobj_map, data },
+        move |value: *mut *mut ValueNode, owner: Register| {
+            *value = get_updated_value_and_add_deopt_use(*value, vobj_map, data);
+        },
     );
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct UpdateInterpretedFrameClosure {
-    pub vobj_map: *const UnorderedMapVirtualObjectValueNode,
-    pub data: *mut EscapeAnalysisData,
-}
-
-impl UpdateInterpretedFrameClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: *mut *mut ValueNode, owner: Register) {
-        *value = get_updated_value_and_add_deopt_use(*value, (*this).vobj_map, (*this).data);
-    }
-}
-
-impl Call<*mut ValueNode> for UpdateInterpretedFrameClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, value: *mut *mut ValueNode, owner: Register) {
-        UpdateInterpretedFrameClosure::call(this, value, owner)
-    }
 }
 
 pub unsafe fn update_inlined_arguments_frame(
     frame: *mut InlinedArgumentsDeoptFrame,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) {
-    *InlinedArgumentsDeoptFrame::closure(frame) =
-        get_updated_value_and_add_deopt_use(*InlinedArgumentsDeoptFrame::closure(frame), vobj_map, data);
+    *InlinedArgumentsDeoptFrame::closure_mut(frame) =
+        get_updated_value_and_add_deopt_use(*InlinedArgumentsDeoptFrame::closure_mut(frame), vobj_map, data);
     let range = InlinedArgumentsDeoptFrame::arguments(frame);
     for value in rt::each(range.begin(), range.end()) {
         *value = get_updated_value_and_add_deopt_use(*value, vobj_map, data);
@@ -894,25 +880,25 @@ pub unsafe fn update_inlined_arguments_frame(
 
 pub unsafe fn update_construct_invoke_stub_frame(
     frame: *mut ConstructInvokeStubDeoptFrame,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) {
     // Note that while the receiver cannot be elided, it could still be a
     // LoadTaggedField from an elided base, in which case it still need to be
     // updated to bypass the load.
-    *ConstructInvokeStubDeoptFrame::receiver(frame) =
-        get_updated_value_and_add_deopt_use(*ConstructInvokeStubDeoptFrame::receiver(frame), vobj_map, data);
-    *ConstructInvokeStubDeoptFrame::context(frame) =
-        get_updated_value_and_add_deopt_use(*ConstructInvokeStubDeoptFrame::context(frame), vobj_map, data);
+    *ConstructInvokeStubDeoptFrame::receiver_mut(frame) =
+        get_updated_value_and_add_deopt_use(*ConstructInvokeStubDeoptFrame::receiver_mut(frame), vobj_map, data);
+    *ConstructInvokeStubDeoptFrame::context_mut(frame) =
+        get_updated_value_and_add_deopt_use(*ConstructInvokeStubDeoptFrame::context_mut(frame), vobj_map, data);
 }
 
 pub unsafe fn update_builtin_continuation_frame(
     frame: *mut BuiltinContinuationDeoptFrame,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) {
-    *BuiltinContinuationDeoptFrame::context(frame) =
-        get_updated_value_and_add_deopt_use(*BuiltinContinuationDeoptFrame::context(frame), vobj_map, data);
+    *BuiltinContinuationDeoptFrame::context_mut(frame) =
+        get_updated_value_and_add_deopt_use(*BuiltinContinuationDeoptFrame::context_mut(frame), vobj_map, data);
     let range = BuiltinContinuationDeoptFrame::parameters(frame);
     for value in rt::each(range.begin(), range.end()) {
         *value = get_updated_value_and_add_deopt_use(*value, vobj_map, data);
@@ -923,11 +909,11 @@ pub unsafe fn update_builtin_continuation_frame(
 /// DeoptInfoVisitor::visit_single_frame.
 pub unsafe fn update_frame_state(
     frame_state: *mut DeoptFrame,
-    vobj_map: *const UnorderedMapVirtualObjectValueNode,
+    vobj_map: *const UnorderedMapVirtualObject,
     data: *mut EscapeAnalysisData,
 ) {
-    if !DeoptFrame::parent(frame_state).is_null() {
-        update_frame_state(DeoptFrame::parent(frame_state), vobj_map, data);
+    if !DeoptFrame::parent_mut(frame_state).is_null() {
+        update_frame_state(DeoptFrame::parent_mut(frame_state), vobj_map, data);
     }
     match DeoptFrame::type_(frame_state) {
         FrameType::InterpretedFrame => {
@@ -946,7 +932,7 @@ pub unsafe fn update_frame_state(
 }
 
 pub unsafe fn clone_compact_interpreter_frame_state(
-    mut input_frame_state: *const CompactInterpreterFrameState,
+    input_frame_state: *const CompactInterpreterFrameState,
     info: *const MaglevCompilationUnit,
     zone: *mut Zone,
 ) -> *mut CompactInterpreterFrameState {
@@ -954,33 +940,14 @@ pub unsafe fn clone_compact_interpreter_frame_state(
         zone,
         CompactInterpreterFrameState::new(info, CompactInterpreterFrameState::liveness(input_frame_state)),
     );
-    CompactInterpreterFrameState::for_each_value::<CloneCompactInterpreterFrameStateClosure>(
+    CompactInterpreterFrameState::for_each_value_mut(
         new_frame_state,
         info,
-        &mut CloneCompactInterpreterFrameStateClosure { input_frame_state: &raw mut input_frame_state, info },
+        move |entry: *mut *mut ValueNode, reg: Register| {
+            *entry = CompactInterpreterFrameState::get_value_of(input_frame_state, reg, info);
+        },
     );
     new_frame_state
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CloneCompactInterpreterFrameStateClosure {
-    pub input_frame_state: *mut *const CompactInterpreterFrameState,
-    pub info: *const MaglevCompilationUnit,
-}
-
-impl CloneCompactInterpreterFrameStateClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, entry: *mut *mut ValueNode, reg: Register) {
-        *entry = CompactInterpreterFrameState::get_value_of(*(*this).input_frame_state, reg, (*this).info);
-    }
-}
-
-impl maglev_interpreter_frame_state::Call for CloneCompactInterpreterFrameStateClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, entry: *mut *mut ValueNode, reg: Register) {
-        CloneCompactInterpreterFrameStateClosure::call(this, entry, reg)
-    }
 }
 
 pub unsafe fn clone_interpreted_frame(
@@ -997,7 +964,7 @@ pub unsafe fn clone_interpreted_frame(
         zone,
         InterpretedDeoptFrame::unit(input_frame),
         frame_state,
-        InterpretedDeoptFrame::closure_const(input_frame),
+        InterpretedDeoptFrame::closure(input_frame),
         InterpretedDeoptFrame::last_virtual_object(input_frame),
         InterpretedDeoptFrame::bytecode_position(input_frame),
         InterpretedDeoptFrame::source_position(input_frame),
@@ -1014,7 +981,7 @@ pub unsafe fn clone_inlined_arguments_frame(
         zone,
         InlinedArgumentsDeoptFrame::unit(input_frame),
         InlinedArgumentsDeoptFrame::bytecode_position(input_frame),
-        InlinedArgumentsDeoptFrame::closure_const(input_frame),
+        InlinedArgumentsDeoptFrame::closure(input_frame),
         Zone::clone_vector::<*mut ValueNode>(zone, InlinedArgumentsDeoptFrame::arguments(input_frame)),
         parent,
     )
@@ -1029,8 +996,8 @@ pub unsafe fn clone_construct_invoke_stub_frame(
         zone,
         ConstructInvokeStubDeoptFrame::unit(input_frame),
         ConstructInvokeStubDeoptFrame::source_position(input_frame),
-        ConstructInvokeStubDeoptFrame::receiver_const(input_frame),
-        ConstructInvokeStubDeoptFrame::context_const(input_frame),
+        ConstructInvokeStubDeoptFrame::receiver(input_frame),
+        ConstructInvokeStubDeoptFrame::context(input_frame),
         parent,
     )
 }
@@ -1042,13 +1009,11 @@ pub unsafe fn clone_builtin_continuation_frame(
 ) -> *mut BuiltinContinuationDeoptFrame {
     let p = BuiltinContinuationDeoptFrame::builtin_id(input_frame);
     let a = Zone::clone_vector::<*mut ValueNode>(zone, BuiltinContinuationDeoptFrame::parameters(input_frame));
-    let a_2 = BuiltinContinuationDeoptFrame::context_const(input_frame);
+    let a_2 = BuiltinContinuationDeoptFrame::context(input_frame);
     let a_3 = if BuiltinContinuationDeoptFrame::is_javascript(input_frame) {
-        OptionalRef::<JSFunctionRef>::from_ref_js_function_ref(BuiltinContinuationDeoptFrame::javascript_target(
-            input_frame,
-        ))
+        OptionalJSFunctionRef::from_ref_js_function_ref(BuiltinContinuationDeoptFrame::javascript_target(input_frame))
     } else {
-        OptionalRef::<JSFunctionRef>::new()
+        OptionalJSFunctionRef::new()
     };
     Zone::make_builtin_continuation_deopt_frame(zone, *p, a, a_2, a_3, parent)
 }
@@ -1059,8 +1024,8 @@ pub unsafe fn deep_clone(input_frame: *const DeoptFrame, zone: *mut Zone) -> *mu
     // TODO(dmercadier): we don't really need to clone all DeoptFrames: we just
     // need to clone the ones that have elided InlinedAllocation inputs.
     let mut parent: *mut DeoptFrame = std::ptr::null_mut::<DeoptFrame>();
-    if !DeoptFrame::parent_const(input_frame).is_null() {
-        parent = deep_clone(DeoptFrame::parent_const(input_frame), zone);
+    if !DeoptFrame::parent(input_frame).is_null() {
+        parent = deep_clone(DeoptFrame::parent(input_frame), zone);
     }
     match DeoptFrame::type_(input_frame) {
         FrameType::InterpretedFrame => {
@@ -1086,13 +1051,13 @@ impl EscapeAnalysis {
         rt::object!(analyzer = Self::construct(graph, compilation_info, phase_zone));
         Self::analyze_candidates(analyzer);
         if !Self::has_elidable_candidates(analyzer) {
-            rt::object!(tracer_ = Tracer::construct(compilation_info));
-            if (*MaglevCompilationInfo::flags(Tracer::info(tracer_))).trace_escape_analysis
-                && Tracer::is_enabled(tracer_)
+            rt::scoped!(Tracer, tracer_ = Tracer::new(compilation_info));
+            if (*MaglevCompilationInfo::flags(Tracer::info(&raw const tracer_))).trace_escape_analysis
+                && Tracer::is_enabled(&raw const tracer_)
             {
                 {
                     rt::temp!(t, TraceLogger);
-                    TraceLogger::construct(t.p(), tracer_);
+                    TraceLogger::construct(t.p(), &raw const tracer_);
                     TraceLogger::shl_i8::<40>(
                         TraceLogger::shl_i8::<19>(t.live(), rt::literal(b"[escape-analysis] \0")),
                         rt::literal(b"No potential candidate found, stopping.\0"),
@@ -1130,16 +1095,12 @@ impl AnalyzerPrePass {
     pub unsafe fn destroy(this: *mut Self) { Tracer::destroy(&raw mut (*this).tracer); }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for AnalyzerPrePass {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { AnalyzerPrePass::destroy(this) }
-}
+rt::forward!(AnalyzerPrePass as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl AnalyzerPrePass {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        (*this).data = data;
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+    pub unsafe fn new(data: *mut EscapeAnalysisData) -> Self {
+        Self { data, tracer: Tracer::new((*data).compilation_info) }
     }
 
     #[inline]
@@ -1311,7 +1272,7 @@ impl AnalyzerPrePass {
         mut node: *mut InlinedAllocation,
         p2: *const ProcessingState,
     ) -> ProcessResult {
-        let inserted = RawHashMapInlinedAllocationCandidateStatus::try_emplace_ptr_ref::<CandidateStatus>(
+        let inserted = raw_hash_map::<RawHashSetCandidateStatus>::try_emplace_ptr_ref::<CandidateStatus>(
             &raw mut (*(*this).data).candidates.base.base,
             &raw mut node,
             &mut CandidateStatus::CanMaybeElide,
@@ -1341,19 +1302,23 @@ impl AnalyzerPrePass {
     ) -> ProcessResult {
         // Any operation that isn't whitelisted in NOT_ESCAPING_OPS is assumed to
         // make its inputs escape.
-        let mut range = NodeBase::inputs(node as *mut NodeBase);
+        let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
         let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
         let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
         while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
             let input = begin.deref::<Input, 0>();
-            let mut alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (*input.node()).base.base,
-            );
+            let mut alloc_ = NodeBase::try_cast_mut::<
+                InlinedAllocation,
+                { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 },
+            >(&raw mut (*input.node()).base.base);
             if !alloc_.is_null() {
-                *RawHashMapInlinedAllocationCandidateStatus::index_ptr_ref(
-                    &raw mut (*(*this).data).candidates.base.base,
-                    &raw mut alloc_,
-                ) = CandidateStatus::CannotElide;
+                *raw_hash_map::<RawHashSetCandidateStatus>::index::<
+                    *mut InlinedAllocation,
+                    CandidateStatus,
+                    *mut InlinedAllocation,
+                    RawHashSetIteratorInlinedAllocationCandidateStatus,
+                    *mut *mut InlinedAllocation,
+                >(&raw mut (*(*this).data).candidates.base.base, &raw mut alloc_) = CandidateStatus::CannotElide;
                 if !InlinedAllocation::has_been_analysed(alloc_) {
                     InlinedAllocation::set_escaped(alloc_);
                 }
@@ -1371,19 +1336,23 @@ impl AnalyzerPrePass {
     ) -> ProcessResult {
         // Any operation that isn't whitelisted in NOT_ESCAPING_OPS is assumed to
         // make its inputs escape.
-        let mut range = NodeBase::inputs(node);
+        let mut range = NodeBase::inputs_mut(node);
         let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
         let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
         while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
             let input = begin.deref::<Input, 0>();
-            let mut alloc_ = NodeBase::try_cast::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (*input.node()).base.base,
-            );
+            let mut alloc_ = NodeBase::try_cast_mut::<
+                InlinedAllocation,
+                { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 },
+            >(&raw mut (*input.node()).base.base);
             if !alloc_.is_null() {
-                *RawHashMapInlinedAllocationCandidateStatus::index_ptr_ref(
-                    &raw mut (*(*this).data).candidates.base.base,
-                    &raw mut alloc_,
-                ) = CandidateStatus::CannotElide;
+                *raw_hash_map::<RawHashSetCandidateStatus>::index::<
+                    *mut InlinedAllocation,
+                    CandidateStatus,
+                    *mut InlinedAllocation,
+                    RawHashSetIteratorInlinedAllocationCandidateStatus,
+                    *mut *mut InlinedAllocation,
+                >(&raw mut (*(*this).data).candidates.base.base, &raw mut alloc_) = CandidateStatus::CannotElide;
                 if !InlinedAllocation::has_been_analysed(alloc_) {
                     InlinedAllocation::set_escaped(alloc_);
                 }
@@ -1394,45 +1363,12 @@ impl AnalyzerPrePass {
     }
 }
 
-impl Construct<EscapeAnalysisData> for AnalyzerPrePass {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) { AnalyzerPrePass::construct(this, data) }
-}
+rt::forward!(AnalyzerPrePass as New<EscapeAnalysisData>: new(data: *mut EscapeAnalysisData) -> Self = Self::new);
+rt::forward!(AnalyzerPrePass as PreProcessBasicBlock_5: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+rt::forward!(AnalyzerPrePass as PostProcessBasicBlock_5: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
+rt::forward!(AnalyzerPrePass as ProcessPhi: process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult = Self::process_phi);
 
-pub trait PreProcessBasicBlock: Sized {
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult;
-}
-
-impl PreProcessBasicBlock for AnalyzerPrePass {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        AnalyzerPrePass::pre_process_basic_block(this, block)
-    }
-}
-
-pub trait PostProcessBasicBlock: Sized {
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult;
-}
-
-impl PostProcessBasicBlock for AnalyzerPrePass {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        AnalyzerPrePass::post_process_basic_block(this, block)
-    }
-}
-
-pub trait Process_3: Sized {
-    unsafe fn process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult;
-}
-
-impl Process_3 for AnalyzerPrePass {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
-        AnalyzerPrePass::process_phi(this, node, state)
-    }
-}
-
-impl<NodeT: Copy> turbolev_graph_builder::Process_3<NodeT, ()> for AnalyzerPrePass {
+impl<NodeT: Copy> ProcessWithState<NodeT, ()> for AnalyzerPrePass {
     #[inline(always)]
     unsafe fn process(this: *mut Self, node: *mut NodeT, p2: *const ProcessingState) -> ProcessResult {
         AnalyzerPrePass::process_node::<NodeT>(this, node, p2)
@@ -1451,9 +1387,8 @@ impl CandidateAnalyzer {
     pub unsafe fn destroy(this: *mut Self) { Tracer::destroy(&raw mut (*this).tracer); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        (*this).data = data;
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+    pub unsafe fn new(data: *mut EscapeAnalysisData) -> Self {
+        Self { data, tracer: Tracer::new((*data).compilation_info) }
     }
 
     #[inline]
@@ -1479,7 +1414,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1511,7 +1446,7 @@ impl CandidateAnalyzer {
         // Recording as a new candidate for eliding. Note that, as mentioned above,
         // their might already be an entry for {node} in {candidates}, but we can
         // just safely override it.
-        RawHashSetInlinedAllocationCandidateStatus::insert_move(
+        RawHashSetCandidateStatus::insert_move::<(), ()>(
             &raw mut (*Self::candidates(this)).base.base.base,
             &mut pair::<*mut InlinedAllocation, CandidateStatus>::with_u1(node, CandidateStatus::CanMaybeElide),
         );
@@ -1543,7 +1478,7 @@ impl CandidateAnalyzer {
     pub unsafe fn process_store_map(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult {
         let alloc_ = EscapeAnalysisData::try_get_candidate_inlined_allocation(
             (*this).data,
-            StoreMap::value_input(node).node(),
+            StoreMap::value_input_mut(node).node(),
             -1,
         );
         if !alloc_.is_null() {
@@ -1674,7 +1609,7 @@ impl CandidateAnalyzer {
                 }
                 EscapeAnalysisData::record_dependent_allocation((*this).data, alloc_, value_alloc);
             }
-            SnapshotTableObjectField::set_key(Self::field_values(this), key, value);
+            FieldValuesTable::set(Self::field_values(this), key, value);
         } else {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
                 && Tracer::is_enabled(&raw const (*this).tracer)
@@ -1704,7 +1639,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1747,7 +1682,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1790,7 +1725,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1832,7 +1767,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1850,7 +1785,7 @@ impl CandidateAnalyzer {
                 );
             }
         }
-        let index_node = NodeBase::try_cast::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
+        let index_node = NodeBase::try_cast_mut::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
             &raw mut (*<StoreT as IndexInput>::index_input(node).node()).base.base,
         );
         if !index_node.is_null() {
@@ -1898,7 +1833,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -1986,7 +1921,7 @@ impl CandidateAnalyzer {
         // TODO(dmercadier): consider running proper DCE before escape analysis
         // to not block escape analysis on dead nodes.
 
-        let mut range = NodeBase::inputs(node as *mut NodeBase);
+        let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
         let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
         let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
         while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
@@ -2007,7 +1942,7 @@ impl CandidateAnalyzer {
         // TODO(dmercadier): consider running proper DCE before escape analysis
         // to not block escape analysis on dead nodes.
 
-        let mut range = NodeBase::inputs(node as *mut NodeBase);
+        let mut range = NodeBase::inputs_mut(node as *mut NodeBase);
         let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
         let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
         while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
@@ -2020,7 +1955,7 @@ impl CandidateAnalyzer {
         // eliding their "receiver" and "function" fields.
         Self::mark_frame_state_receiver_and_function_as_escaping(
             this,
-            DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node as *mut NodeBase) as *mut DeoptInfo),
+            DeoptInfo::top_frame_mut(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase) as *mut DeoptInfo),
         );
         ProcessResult::Continue
     }
@@ -2036,7 +1971,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -2054,11 +1989,11 @@ impl CandidateAnalyzer {
                 );
             }
         }
-        let index_node = NodeBase::try_cast::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
+        let index_node = NodeBase::try_cast_mut::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
             &raw mut (*StoreFixedDoubleArrayElementT::<
                 StoreFixedDoubleArrayElement,
                 { ValueRepresentation::Float64 as u8 },
-            >::index_input(
+            >::index_input_mut(
                 node as *mut StoreFixedDoubleArrayElementT<
                     StoreFixedDoubleArrayElement,
                     { ValueRepresentation::Float64 as u8 },
@@ -2077,14 +2012,14 @@ impl CandidateAnalyzer {
                 index >= 0 && index as u32 <= MAX_LENGTH,
                 c"index >= 0 && static_cast<uint32_t>(index) <= FixedArrayT::kMaxLength"
             );
-            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at_fixed_double_array(index);
-            Self::process_field_store(this, node as *mut NodeBase, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), offset, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::value_input(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node());
+            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at(index);
+            Self::process_field_store(this, node as *mut NodeBase, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input_mut(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), offset, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::value_input_mut(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node());
             return ProcessResult::Continue;
         }
         // TODO(dmercadier): handle non-constant indices. This will require
         // stack-allocating the array.
-        EscapeAnalysisData::mark_as_escaped_if_candidate((*this).data, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), -1);
-        EscapeAnalysisData::mark_as_escaped_if_candidate((*this).data, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::value_input(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), -1);
+        EscapeAnalysisData::mark_as_escaped_if_candidate((*this).data, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input_mut(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), -1);
+        EscapeAnalysisData::mark_as_escaped_if_candidate((*this).data, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::value_input_mut(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), -1);
         ProcessResult::Continue
     }
 
@@ -2127,7 +2062,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -2182,9 +2117,10 @@ impl CandidateAnalyzer {
         // just keep going, and in the Elider, replace this CheckMaps by a similar
         // node that doesn't load the map but take it as input.
         rt::object!(SmallVector<MapRef, 8>, possible_maps = EscapeAnalysisData::get_maps((*this).data, alloc_));
-        for object_map in
-            rt::values(<SmallVector<MapRef, 8>>::begin(possible_maps), <SmallVector<MapRef, 8>>::end(possible_maps))
-        {
+        for object_map in rt::values(
+            <SmallVector<MapRef, 8>>::begin_mut(possible_maps),
+            <SmallVector<MapRef, 8>>::end_mut(possible_maps),
+        ) {
             let mut map_found = false;
             let mut begin = ZoneCompactSet::<MapRef>::begin(maps);
             let end = ZoneCompactSet::<MapRef>::end(maps);
@@ -2254,7 +2190,7 @@ impl CandidateAnalyzer {
             node as *mut ValueNode,
             -1,
         );
-        RawHashMapLoadTaggedField::insert_or_assign::<*mut LoadTaggedField>(
+        raw_hash_map::<RawHashSetValueNodeLoadTaggedField>::insert_or_assign::<*mut LoadTaggedField>(
             &raw mut (*(*this).data).loaded_values.base.base,
             &raw mut node,
             &raw mut resolved,
@@ -2286,7 +2222,7 @@ impl CandidateAnalyzer {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -2351,7 +2287,7 @@ impl CandidateAnalyzer {
         // by mark_escaping_loop_phi_backedges when reaching the JumpLoop instead.
         let mut i: i32 = 0;
         while i < (*(*this).data).merged_predecessor_count {
-            let input = NodeBase::input_node(&raw mut (*phi).base.base, i);
+            let input = NodeBase::input_node_mut(&raw mut (*phi).base.base, i);
             // Note the `, i` in the call to mark_as_escaped_if_candidate: this is the
             // reason for this overload: not all Phi inputs dominate the current block
             // (they only have to dominate the corresponding predecessor), and so this
@@ -2377,7 +2313,7 @@ impl CandidateAnalyzer {
         // TODO(dmercadier): consider running proper DCE before escape analysis
         // to not block escape analysis on dead nodes.
 
-        let mut range = NodeBase::inputs(node);
+        let mut range = NodeBase::inputs_mut(node);
         let mut begin = transform_view::<NodeBaseInputsClosure>::begin(&raw mut range);
         let end = transform_view::<NodeBaseInputsClosure>::end(&raw mut range);
         while !eq_iterator::<NodeBaseInputsClosure>(begin, end) {
@@ -2392,21 +2328,28 @@ impl CandidateAnalyzer {
     /// TODO(dmercadier): could this use DeoptInfoVisitor::visit_single_frame?
     #[inline]
     pub unsafe fn mark_frame_state_receiver_and_function_as_escaping(this: *mut Self, frame: *const DeoptFrame) {
-        if !DeoptFrame::parent_const(frame).is_null() {
-            Self::mark_frame_state_receiver_and_function_as_escaping(this, DeoptFrame::parent_const(frame));
+        if !DeoptFrame::parent(frame).is_null() {
+            Self::mark_frame_state_receiver_and_function_as_escaping(this, DeoptFrame::parent(frame));
         }
         match DeoptFrame::type_(frame) {
             FrameType::InterpretedFrame => {
                 let interpreted_frame = DeoptFrame::as_interpreted(frame);
                 EscapeAnalysisData::mark_as_escaped_if_candidate(
                     (*this).data,
-                    InterpretedDeoptFrame::closure_const(interpreted_frame),
+                    InterpretedDeoptFrame::closure(interpreted_frame),
                     -1,
                 );
-                CompactInterpreterFrameState::for_each_value_const::<MarkFrameStateReceiverAndFunctionAsEscapingClosure>(
+                CompactInterpreterFrameState::for_each_value(
                     InterpretedDeoptFrame::frame_state(interpreted_frame),
                     InterpretedDeoptFrame::unit(interpreted_frame),
-                    &mut MarkFrameStateReceiverAndFunctionAsEscapingClosure { this_: this },
+                    move |node: *mut ValueNode, reg: Register| {
+                        // TODO(dmercadier): maglev checks function_closure here, but I
+                        // don't think that's possible right? Or, if it is, it should be a
+                        // duplicate with interprete_frame.closure, no?
+                        if reg.eq(Register::receiver()) || reg.eq(Register::function_closure()) {
+                            EscapeAnalysisData::mark_as_escaped_if_candidate((*this).data, node, -1);
+                        }
+                    },
                 );
             }
             FrameType::BuiltinContinuationFrame => {
@@ -2422,202 +2365,47 @@ impl CandidateAnalyzer {
             FrameType::InlinedArgumentsFrame | FrameType::ConstructInvokeStubFrame => {}
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct MarkFrameStateReceiverAndFunctionAsEscapingClosure {
-    pub this_: *mut CandidateAnalyzer,
-}
-
-impl MarkFrameStateReceiverAndFunctionAsEscapingClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: *mut ValueNode, reg: Register) {
-        // TODO(dmercadier): maglev checks function_closure here, but I
-        // don't think that's possible right? Or, if it is, it should be a
-        // duplicate with interprete_frame.closure, no?
-        if reg.eq(Register::receiver()) || reg.eq(Register::function_closure()) {
-            EscapeAnalysisData::mark_as_escaped_if_candidate((*(*this).this_).data, node, -1);
-        }
-    }
-}
-
-impl CandidateAnalyzer {
-    #[inline]
-    pub unsafe fn field_values(this: *mut Self) -> *mut SnapshotTableObjectField {
-        &raw mut (*(*this).data).field_values
-    }
+    pub unsafe fn field_values(this: *mut Self) -> *mut FieldValuesTable { &raw mut (*(*this).data).field_values }
 
     #[inline]
     pub unsafe fn labeller(this: *mut Self) -> *mut MaglevGraphLabeller { EscapeAnalysisData::labeller((*this).data) }
 
     #[inline]
-    pub unsafe fn candidates(this: *mut Self) -> *mut ZoneAbslFlatHashMapCandidateStatus {
-        &raw mut (*(*this).data).candidates
-    }
+    pub unsafe fn candidates(this: *mut Self) -> *mut Candidates { &raw mut (*(*this).data).candidates }
 }
 
-pub trait Process<T>: Sized {
-    unsafe fn process(this: *mut CandidateAnalyzer, node: *mut T, p2: *const ProcessingState) -> ProcessResult;
+rt::forward!(CandidateAnalyzer as Process<StoreMap>: process(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult = Self::process_store_map);
+rt::forward!(CandidateAnalyzer as Process<StoreTaggedFieldNoWriteBarrier>: process(this: *mut Self, node: *mut StoreTaggedFieldNoWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_tagged_field_no_write_barrier);
+rt::forward!(CandidateAnalyzer as Process<StoreTaggedFieldWithWriteBarrier>: process(this: *mut Self, node: *mut StoreTaggedFieldWithWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_tagged_field_with_write_barrier);
+rt::forward!(CandidateAnalyzer as Process<StoreInt32>: process(this: *mut Self, node: *mut StoreInt32, p2: *const ProcessingState) -> ProcessResult = Self::process_store_int32);
+
+pub trait ElementsInput: Sized {
+    unsafe fn elements_input(this: *mut Self) -> Input;
 }
 
-impl Process<StoreMap> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_store_map(this, node, p2)
-    }
+pub trait IndexInput: Sized {
+    unsafe fn index_input(this: *mut Self) -> Input;
 }
 
-impl Process<StoreTaggedFieldNoWriteBarrier> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreTaggedFieldNoWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_store_tagged_field_no_write_barrier(this, node, p2)
-    }
+pub trait ValueInput: Sized {
+    unsafe fn value_input(this: *mut Self) -> Input;
 }
 
-impl Process<StoreTaggedFieldWithWriteBarrier> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreTaggedFieldWithWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_store_tagged_field_with_write_barrier(this, node, p2)
-    }
-}
-
-impl Process<StoreInt32> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreInt32, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_store_int32(this, node, p2)
-    }
-}
-
-impl Process<StoreFixedArrayElementNoWriteBarrier> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedArrayElementNoWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_store_fixed_array_element_no_write_barrier(this, node, p2)
-    }
-}
-
-impl Process<StoreFixedArrayElementWithWriteBarrier> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedArrayElementWithWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_store_fixed_array_element_with_write_barrier(this, node, p2)
-    }
-}
-
-impl Process<StoreFixedDoubleArrayElement> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedDoubleArrayElement,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_store_fixed_double_array_element(this, node, p2)
-    }
-}
-
-impl Process<StoreFloat64> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreFloat64, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_store_float64(this, node, p2)
-    }
-}
-
-impl Process<CheckMaps> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut CheckMaps, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_check_maps_(this, node, p2)
-    }
-}
-
-impl Process<CheckMapsWithMigration> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut CheckMapsWithMigration, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_check_maps_with_migration(this, node, p2)
-    }
-}
-
-impl Process<CheckMapsWithMigrationAndDeopt> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigrationAndDeopt,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_check_maps_with_migration_and_deopt(this, node, p2)
-    }
-}
-
-impl Process<AssumeMap> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, p1: *mut AssumeMap, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_assume_map(this, p1, p2)
-    }
-}
-
-impl Process<LoadTaggedField> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut LoadTaggedField, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_load_tagged_field(this, node, p2)
-    }
-}
-
-impl Process<LoadFixedArrayElement> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut LoadFixedArrayElement,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_load_fixed_array_element(this, node, state)
-    }
-}
-
-impl Process<LoadFloat64> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut LoadFloat64, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_load_float64(this, node, p2)
-    }
-}
-
-impl Process<LoadFixedDoubleArrayElement> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut LoadFixedDoubleArrayElement,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        CandidateAnalyzer::process_load_fixed_double_array_element(this, node, p2)
-    }
-}
-
-impl Process<BranchIfReferenceEqual> for CandidateAnalyzer {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut BranchIfReferenceEqual, p2: *const ProcessingState) -> ProcessResult {
-        CandidateAnalyzer::process_branch_if_reference_equal(this, node, p2)
-    }
-}
-
-impl Call<ValueNode> for MarkFrameStateReceiverAndFunctionAsEscapingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, node: *mut ValueNode, reg: Register) {
-        MarkFrameStateReceiverAndFunctionAsEscapingClosure::call(this, node, reg)
-    }
-}
+rt::forward!(CandidateAnalyzer as Process<StoreFixedArrayElementNoWriteBarrier>: process(this: *mut Self, node: *mut StoreFixedArrayElementNoWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_array_element_no_write_barrier);
+rt::forward!(CandidateAnalyzer as Process<StoreFixedArrayElementWithWriteBarrier>: process(this: *mut Self, node: *mut StoreFixedArrayElementWithWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_array_element_with_write_barrier);
+rt::forward!(CandidateAnalyzer as Process<StoreFixedDoubleArrayElement>: process(this: *mut Self, node: *mut StoreFixedDoubleArrayElement, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_double_array_element);
+rt::forward!(CandidateAnalyzer as Process<StoreFloat64>: process(this: *mut Self, node: *mut StoreFloat64, p2: *const ProcessingState) -> ProcessResult = Self::process_store_float64);
+rt::forward!(CandidateAnalyzer as Process<CheckMaps>: process(this: *mut Self, node: *mut CheckMaps, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_);
+rt::forward!(CandidateAnalyzer as Process<CheckMapsWithMigration>: process(this: *mut Self, node: *mut CheckMapsWithMigration, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_with_migration);
+rt::forward!(CandidateAnalyzer as Process<CheckMapsWithMigrationAndDeopt>: process(this: *mut Self, node: *mut CheckMapsWithMigrationAndDeopt, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_with_migration_and_deopt);
+rt::forward!(CandidateAnalyzer as Process<AssumeMap>: process(this: *mut Self, p1: *mut AssumeMap, p2: *const ProcessingState) -> ProcessResult = Self::process_assume_map);
+rt::forward!(CandidateAnalyzer as Process<LoadTaggedField>: process(this: *mut Self, node: *mut LoadTaggedField, p2: *const ProcessingState) -> ProcessResult = Self::process_load_tagged_field);
+rt::forward!(CandidateAnalyzer as Process<LoadFixedArrayElement>: process(this: *mut Self, node: *mut LoadFixedArrayElement, state: *const ProcessingState) -> ProcessResult = Self::process_load_fixed_array_element);
+rt::forward!(CandidateAnalyzer as Process<LoadFloat64>: process(this: *mut Self, node: *mut LoadFloat64, p2: *const ProcessingState) -> ProcessResult = Self::process_load_float64);
+rt::forward!(CandidateAnalyzer as Process<LoadFixedDoubleArrayElement>: process(this: *mut Self, node: *mut LoadFixedDoubleArrayElement, p2: *const ProcessingState) -> ProcessResult = Self::process_load_fixed_double_array_element);
+rt::forward!(CandidateAnalyzer as Process<BranchIfReferenceEqual>: process(this: *mut Self, node: *mut BranchIfReferenceEqual, p2: *const ProcessingState) -> ProcessResult = Self::process_branch_if_reference_equal);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2638,7 +2426,7 @@ pub struct FieldValuesTracker {
     ///
     /// This must be cleared before analyzing non-loop merges to prevent loop Phis
     /// from being incorrectly reused inside the loop body.
-    pub old_phis: ZoneVectorPhi,
+    pub old_phis: ZoneVector<pair<*mut Phi, Key>>,
     pub tracer: Tracer,
 }
 
@@ -2651,19 +2439,16 @@ impl FieldValuesTracker {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for FieldValuesTracker {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FieldValuesTracker::destroy(this) }
-}
+rt::forward!(FieldValuesTracker as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl FieldValuesTracker {
     #[inline]
     pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        CandidateAnalyzer::construct(this as *mut CandidateAnalyzer, data);
+        *(this as *mut CandidateAnalyzer) = CandidateAnalyzer::new(data);
         (*this).data = data;
         ZoneAbslFlatHashMapMaybeSnapshot::construct(&raw mut (*this).block_snapshots, (*data).zone, 0);
-        (*this).old_phis = ZoneVectorPhi::new((*data).zone);
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+        (*this).old_phis = ZoneVector::<pair<*mut Phi, Key>>::new((*data).zone);
+        (*this).tracer = Tracer::new((*data).compilation_info);
     }
 
     #[inline]
@@ -2684,28 +2469,25 @@ impl FieldValuesTracker {
             }
         }
         if BasicBlock::is_loop(block) {
-            ZoneVector::<EscapeAnalysisDataLoopHeader>::push_back_move(
+            ZoneVector::<EscapeAnalysisDataLoopHeader>::push_back(
                 &raw mut (*(*this).data).loop_stack,
                 &mut EscapeAnalysisDataLoopHeader { header: block, has_escaped_candidate: false },
             );
         }
-        ZoneVectorPhi::clear(&raw mut (*this).old_phis);
-        let new_phis_it = RawHashSetBasicBlockPtrPairZoneAllocatorPhi::find::<
-            *mut BasicBlock,
-            map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*Self::new_phis(this)).base.base.base, &raw const block);
-        if ne_4::<
-            FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVectorPhi>,
+        ZoneVector::<pair<*mut Phi, Key>>::clear(&raw mut (*this).old_phis);
+        let new_phis_it = RawHashSetPhiPair::find_mut::<*mut BasicBlock, MapSlotTypePhi, FlatHashMapPolicyBase>(
+            &raw mut (*Self::new_phis(this)).base.base.base,
+            &raw const block,
+        );
+        if ne_2::<
+            FlatHashMapPolicyPhi,
             HashEqHash<*mut BasicBlock>,
             HashEqEq<*mut BasicBlock>,
-            pair<*mut BasicBlock, *mut ZoneVectorPhi>,
-            map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
+            PairBasicBlock,
+            MapSlotTypePhi,
         >(
             &raw const new_phis_it,
-            &RawHashSetBasicBlockPtrPairZoneAllocatorPhi::end::<map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>>(
-                &raw mut (*Self::new_phis(this)).base.base.base,
-            ),
+            &RawHashSetPhiPair::end_mut::<MapSlotTypePhi>(&raw mut (*Self::new_phis(this)).base.base.base),
         ) {
             // We are revisiting this block because of a loop.
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
@@ -2721,13 +2503,13 @@ impl FieldValuesTracker {
                 }
             }
             if BasicBlock::is_loop(block) {
-                ZoneVectorPhi::swap(
+                ZoneVector::<pair<*mut Phi, Key>>::swap(
                     &raw mut (*this).old_phis,
-                    (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const new_phis_it)).second,
+                    (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const new_phis_it)).second,
                 );
             } else {
-                ZoneVectorPhi::clear(
-                    (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const new_phis_it)).second,
+                ZoneVector::<pair<*mut Phi, Key>>::clear(
+                    (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const new_phis_it)).second,
                 );
             }
         }
@@ -2737,7 +2519,7 @@ impl FieldValuesTracker {
     }
 
     #[inline]
-    pub unsafe fn create_snapshot_for(this: *mut Self, mut block: *mut BasicBlock) -> bool {
+    pub unsafe fn create_snapshot_for(this: *mut Self, block: *mut BasicBlock) -> bool {
         if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
             && Tracer::is_enabled(&raw const (*this).tracer)
         {
@@ -2753,335 +2535,291 @@ impl FieldValuesTracker {
                 );
             }
         }
-        rt::object!(predecessors_snapshots = SmallVectorSnapshotTableSnapshot4::construct_5());
-        BasicBlock::for_each_predecessor::<FieldValuesTrackerCreateSnapshotForClosure_2>(
-            block,
-            &mut FieldValuesTrackerCreateSnapshotForClosure_2 { this_: this, predecessors_snapshots },
+        rt::object!(
+            SmallVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>, 4>,
+            predecessors_snapshots =
+                <SmallVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>, 4>>::construct::<{ INLINE_SIZE_4 }>()
         );
-        let mut predecessor_count = SmallVectorSnapshotTableSnapshot4::size(predecessors_snapshots) as i32;
+        BasicBlock::for_each_predecessor(block, move |mut pred: *mut BasicBlock| {
+            let pred_snapshot = *raw_hash_map::<RawHashSetMaybeSnapshot>::index::<
+                *mut BasicBlock,
+                MaybeSnapshot<*mut ValueNode, ObjectField>,
+                *mut BasicBlock,
+                RawHashSetIteratorBasicBlockFlatHashMapPolicyMaybeSnapshot,
+                *mut *mut BasicBlock,
+            >(&raw mut (*this).block_snapshots.base.base, &raw mut pred);
+            if pred_snapshot.has_value() {
+                <SmallVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>, 4>>::push_back(
+                    predecessors_snapshots,
+                    pred_snapshot.value(),
+                );
+            } else {
+                // If we are visiting a loop header for the 1st time, then the backedge
+                // predecessor won't have a value yet.
+            }
+        });
+        let predecessor_count =
+            <SmallVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>, 4>>::size(predecessors_snapshots) as i32;
         (*(*this).data).merged_predecessor_count = predecessor_count;
-        let mut state = optional::<*mut MergePointInterpreterFrameState>::new_4();
+        let mut state = optional::<*mut MergePointInterpreterFrameState>::new_2();
         if BasicBlock::has_state(block) {
             state = optional::<*mut MergePointInterpreterFrameState>::from_v(BasicBlock::state(block));
         }
         let mut need_revisit = false;
-        let merge_field_values = FieldValuesTrackerCreateSnapshotForClosure {
-            this_: this,
-            block: &raw mut block,
-            need_revisit: &raw mut need_revisit,
-            predecessor_count: &raw mut predecessor_count,
-            state: &raw mut state,
+        let merge_field_values = {
+            let need_revisit = &raw mut need_revisit;
+            let state = &raw mut state;
+            move |mut key: Key, predecessors: ConstVector<*mut ValueNode>| -> *mut ValueNode {
+                if EscapeAnalysisData::has_escaped((*this).data, (*Key::data(&raw mut key)).base) {
+                    // No need to bother introducing phis since this allocation has escaped.
+                    return std::ptr::null_mut::<ValueNode>();
+                }
+                let mut all_predecessors_equal = true;
+                for pred in rt::values(predecessors.begin(), predecessors.end()) {
+                    if pred.is_null() {
+                        if BasicBlock::is_loop(block) && !(*predecessors.index(0)).is_null() {
+                            // The allocation had a value for this field when entering the loop,
+                            // but doesn't have one on the backedge (which can happen when a
+                            // generator resume jumps into the middle of the loop, bypassing
+                            // the allocation).
+                            EscapeAnalysisData::mark_as_escaped((*this).data, (*Key::data(&raw mut key)).base);
+                            *need_revisit = true;
+                        }
+                        // This means that the allocation is not available on all predecessor
+                        // paths. This is not an issue: either it will flow into a phi, in
+                        // which case it will be invalidated, or it doesn't, in which case
+                        // it's not "available" anymore and thus doesn't escape some subgraph
+                        // (like a loop body for instance).
+                        return std::ptr::null_mut::<ValueNode>();
+                    }
+                    if pred != *predecessors.index(0) {
+                        all_predecessors_equal = false;
+                    }
+                }
+                if all_predecessors_equal {
+                    // All of the predecessors have the same value recorded for {key}, so
+                    // there is no need to insert a Phi.
+                    for at_2 in rt::each(
+                        ZoneVector::<pair<*mut Phi, Key>>::begin_mut(&raw mut (*this).old_phis),
+                        ZoneVector::<pair<*mut Phi, Key>>::end_mut(&raw mut (*this).old_phis),
+                    ) {
+                        let pair { first: phi, second: other_key } = *at_2;
+                        if other_key.eq(key) {
+                            // If there was already a Phi in {old_phis} for {key}, then it
+                            // might be referenced within the loop. We thus overwrite it with an
+                            // Identity so that those references remain valid. Note that there
+                            // is no need to trigger a loop revisit in such a case, since loop
+                            // phis are anyways treated as opaque (which means that replacing a
+                            // Phi with a non-phi doesn't invalidate any previous decisions).
+                            // Also note that {phi} will not be added to the graph, but that's
+                            // fine: the MaglevGraphOptimizer that runs after this phase will
+                            // take care of rewiring the users to bypass this Identity.
+                            NodeBase::overwrite_with_identity_to(&raw mut (*phi).base.base, *predecessors.index(0));
+                            break;
+                        }
+                    }
+                    return *predecessors.index(0);
+                }
+                // Check representation mismatch
+                let first_pred_repr = ValueNode::value_representation(*predecessors.index(0));
+                let mut representation_mismatch = false;
+                for i in 1..predecessor_count {
+                    if first_pred_repr != ValueNode::value_representation(*predecessors.index(i as usize)) {
+                        representation_mismatch = true;
+                        break;
+                    }
+                }
+                if representation_mismatch {
+                    // This can happen due to type confusion on dead branches where we
+                    // perform type-unsafe stores (e.g. storing a Float64 to a field that
+                    // is tracked as Tagged on another path).
+                    if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
+                        && Tracer::is_enabled(&raw const (*this).tracer)
+                    {
+                        {
+                            rt::temp!(t, TraceLogger);
+                            TraceLogger::construct(t.p(), &raw const (*this).tracer);
+                            TraceLogger::shl_i8::<18>(
+                                TraceLogger::shl_2::<*const PrintNode>(
+                                    TraceLogger::shl_i8::<3>(
+                                        TraceLogger::shl::<i32>(
+                                            TraceLogger::shl_i8::<2>(
+                                                TraceLogger::shl_i8::<5>(
+                                                    TraceLogger::shl::<i32>(
+                                                        TraceLogger::shl_i8::<33>(
+                                                            TraceLogger::shl_i8::<19>(
+                                                                t.live(),
+                                                                rt::literal(b"[escape-analysis] \0"),
+                                                            ),
+                                                            rt::literal(b"Representation mismatch for key \0"),
+                                                        ),
+                                                        (*Key::data(&raw mut key)).offset,
+                                                    ),
+                                                    rt::literal(b" of \0"),
+                                                ),
+                                                rt::literal(b"n\0"),
+                                            ),
+                                            MaglevGraphLabeller::node_id(
+                                                Self::labeller(this),
+                                                &raw const (*(*Key::data(&raw mut key)).base)
+                                                    .base
+                                                    .base
+                                                    .base
+                                                    .base
+                                                    .base
+                                                    .base,
+                                            ),
+                                        ),
+                                        rt::literal(b": \0"),
+                                    ),
+                                    &PrintNode::new(
+                                        &raw const (*(*Key::data(&raw mut key)).base).base.base.base.base.base.base,
+                                        false,
+                                        false,
+                                    ),
+                                ),
+                                rt::literal(b" -> escaping base\0"),
+                            );
+                        }
+                    }
+                    EscapeAnalysisData::mark_as_escaped((*this).data, (*Key::data(&raw mut key)).base);
+                    *need_revisit = true;
+                    return std::ptr::null_mut::<ValueNode>();
+                }
+                // Trying to find an already-created Phi for this field. If we find it, we
+                // reuse it, for 2 reasons:
+                //
+                //   - performance (always): we avoid reallocating a new phi.
+                //
+                //   - correctness / termination (when {is_loop_fixpoint_check} is true):
+                //     if there is already a Phi for this field, we reuse it and do not
+                //     trigger a revisit of the loop. Creating a brand new phi would
+                //     trigger loop revisits forever (since it always sets {need_revisit}
+                //     to true).
+                //
+                // Note that when {is_loop_fixpoint_check} is false (for example, when an
+                // outer loop revisits an inner loop), the forward-edge predecessor of
+                // the inner loop header may have changed across outer-loop iterations.
+                // Therefore, we update any changed inputs on the reused Phi to match the
+                // incoming predecessors.
+                for at_3 in rt::each(
+                    ZoneVector::<pair<*mut Phi, Key>>::begin_mut(&raw mut (*this).old_phis),
+                    ZoneVector::<pair<*mut Phi, Key>>::end_mut(&raw mut (*this).old_phis),
+                ) {
+                    let pair { first: phi, second: other_key } = *at_3;
+                    if !other_key.eq(key) {
+                        continue;
+                    }
+                    let mut any_input_changed = false;
+                    let mut i: i32 = 0;
+                    while i < NodeBase::input_count(&raw const (*phi).base.base) {
+                        if NodeBase::input_node_mut(&raw mut (*phi).base.base, i) != *predecessors.index(i as usize) {
+                            NodeBase::change_input(&raw mut (*phi).base.base, i, *predecessors.index(i as usize));
+                            any_input_changed = true;
+                        }
+                        i += 1;
+                    }
+                    Self::register_new_phi(this, phi, block, key);
+                    if any_input_changed {
+                        CandidateAnalyzer::process_phi(this as *mut CandidateAnalyzer, phi);
+                    }
+                    return phi as *mut ValueNode;
+                }
+                // The "owner" field of Phis is just used for exception phis late in the
+                // Maglev backend (register allocator / code generator), which new Phis
+                // inserted here will never be used for (since this phase is only used for
+                // Turbolev). As such, we can use anything for the owner, and thus use
+                // `Register::invalid_value`.
+                let fake_owner = Register { index: i32::MAX };
+                // A loop header has a single forward edge, so its first visit merges a
+                // single predecessor and returns above without reaching this point. By
+                // the time a loop phi is created here, the backedge has been visited too.
+                // TODO(dmercadier): instead of creating a proper Phi (which are 64 bytes
+                // long + inputs!), we could have a custom "PseudoPhi" (name tbd)
+                // structure that contains the bare minimum and would basically just be a
+                // vector of Union(ValueNodes, PseudoPhi)., and only create real Phis in
+                // the elider once we're sure that we're going to need them.
+                let phi = NodeBase::make_usize_usize_2::<
+                    *mut *mut MergePointInterpreterFrameState,
+                    *const Register,
+                    Phi,
+                    *mut *mut MergePointInterpreterFrameState,
+                    *const Register,
+                    0,
+                >(
+                    Self::zone(this),
+                    predecessor_count as usize,
+                    optional::<*mut MergePointInterpreterFrameState>::value_mut(state),
+                    &raw const fake_owner,
+                );
+                // TODO(dmercadier): should we register Phis only once we're sure that
+                // we'll add them to the graph? (which happens in
+                // EliderBase::PostProcessBasicBlock)
+                MaglevGraphLabeller::register_node(Self::labeller(this), &raw const (*phi).base.base);
+                for i in 0..predecessor_count {
+                    NodeBase::set_input(&raw mut (*phi).base.base, i, *predecessors.index(i as usize));
+                }
+                NodeBase::change_representation(
+                    &raw mut (*phi).base.base,
+                    ValueNode::value_representation(*predecessors.index(0)),
+                );
+                if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
+                    && Tracer::is_enabled(&raw const (*this).tracer)
+                {
+                    {
+                        rt::temp!(t, TraceLogger);
+                        TraceLogger::construct(t.p(), &raw const (*this).tracer);
+                        TraceLogger::shl_2::<*const PrintNode>(
+                            TraceLogger::shl_i8::<3>(
+                                TraceLogger::shl::<i32>(
+                                    TraceLogger::shl_i8::<2>(
+                                        TraceLogger::shl_i8::<21>(
+                                            TraceLogger::shl_i8::<19>(t.live(), rt::literal(b"[escape-analysis] \0")),
+                                            rt::literal(b">> Created new phi: \0"),
+                                        ),
+                                        rt::literal(b"n\0"),
+                                    ),
+                                    MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (*phi).base.base),
+                                ),
+                                rt::literal(b": \0"),
+                            ),
+                            &PrintNode::new(&raw const (*phi).base.base, false, false),
+                        );
+                    }
+                }
+                *need_revisit = true;
+                Self::register_new_phi(this, phi, block, key);
+                // We need to call `process_phi` because an input of this phi could be an
+                // eliding candidate, in which case we need to invalidate it.
+                CandidateAnalyzer::process_phi(this as *mut CandidateAnalyzer, phi);
+                phi as *mut ValueNode
+            }
         };
-        SnapshotTableObjectField::start_new_snapshot_with_change_callback::<
-            FieldValuesTrackerCreateSnapshotForClosure,
-            NoChangeCallback,
-            (),
-        >(
+        FieldValuesTable::start_new_snapshot_closure(
             Self::field_values(this),
-            vector_of::<SmallVectorSnapshotTableSnapshot4, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>(
-                predecessors_snapshots,
-            )
+            vector_of::<
+                SmallVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>, 4>,
+                SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+            >(predecessors_snapshots)
             .to_snapshot_table_snapshot_vector(),
-            &raw const merge_field_values,
+            merge_field_values,
             &NoChangeCallback { _empty: 0 },
         );
         need_revisit
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FieldValuesTrackerCreateSnapshotForClosure_2 {
-    pub this_: *mut FieldValuesTracker,
-    pub predecessors_snapshots: *mut SmallVectorSnapshotTableSnapshot4,
-}
-
-impl FieldValuesTrackerCreateSnapshotForClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, mut pred: *mut BasicBlock) {
-        let pred_snapshot = *RawHashMapBasicBlockMaybeSnapshot::index_ptr_ref(
-            &raw mut (*(*this).this_).block_snapshots.base.base,
-            &raw mut pred,
-        );
-        if pred_snapshot.has_value() {
-            SmallVectorSnapshotTableSnapshot4::push_back((*this).predecessors_snapshots, pred_snapshot.value());
-        } else {
-            // If we are visiting a loop header for the 1st time, then the backedge
-            // predecessor won't have a value yet.
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FieldValuesTrackerCreateSnapshotForClosure {
-    pub this_: *mut FieldValuesTracker,
-    pub block: *mut *mut BasicBlock,
-    pub need_revisit: *mut bool,
-    pub predecessor_count: *mut i32,
-    pub state: *mut optional<*mut MergePointInterpreterFrameState>,
-}
-
-impl FieldValuesTrackerCreateSnapshotForClosure {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        mut key: SnapshotTableKeyObjectField,
-        predecessors: ConstVector<*mut ValueNode>,
-    ) -> *mut ValueNode {
-        if EscapeAnalysisData::has_escaped(
-            (*(*this).this_).data,
-            (*SnapshotTableKeyObjectField::data(&raw mut key)).base,
-        ) {
-            // No need to bother introducing phis since this allocation has escaped.
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        let mut all_predecessors_equal = true;
-        for pred in rt::values(predecessors.begin(), predecessors.end()) {
-            if pred.is_null() {
-                if BasicBlock::is_loop(*(*this).block) && !(*predecessors.index(0)).is_null() {
-                    // The allocation had a value for this field when entering the loop,
-                    // but doesn't have one on the backedge (which can happen when a
-                    // generator resume jumps into the middle of the loop, bypassing
-                    // the allocation).
-                    EscapeAnalysisData::mark_as_escaped(
-                        (*(*this).this_).data,
-                        (*SnapshotTableKeyObjectField::data(&raw mut key)).base,
-                    );
-                    *(*this).need_revisit = true;
-                }
-                // This means that the allocation is not available on all predecessor
-                // paths. This is not an issue: either it will flow into a phi, in
-                // which case it will be invalidated, or it doesn't, in which case
-                // it's not "available" anymore and thus doesn't escape some subgraph
-                // (like a loop body for instance).
-                return std::ptr::null_mut::<ValueNode>();
-            }
-            if pred != *predecessors.index(0) {
-                all_predecessors_equal = false;
-            }
-        }
-        if all_predecessors_equal {
-            // All of the predecessors have the same value recorded for {key}, so
-            // there is no need to insert a Phi.
-            for at_2 in rt::each(
-                ZoneVectorPhi::begin(&raw mut (*(*this).this_).old_phis),
-                ZoneVectorPhi::end(&raw mut (*(*this).this_).old_phis),
-            ) {
-                let pair { first: phi, second: other_key } = *at_2;
-                if other_key.eq(key) {
-                    // If there was already a Phi in {old_phis} for {key}, then it
-                    // might be referenced within the loop. We thus overwrite it with an
-                    // Identity so that those references remain valid. Note that there
-                    // is no need to trigger a loop revisit in such a case, since loop
-                    // phis are anyways treated as opaque (which means that replacing a
-                    // Phi with a non-phi doesn't invalidate any previous decisions).
-                    // Also note that {phi} will not be added to the graph, but that's
-                    // fine: the MaglevGraphOptimizer that runs after this phase will
-                    // take care of rewiring the users to bypass this Identity.
-                    NodeBase::overwrite_with_identity_to(&raw mut (*phi).base.base, *predecessors.index(0));
-                    break;
-                }
-            }
-            return *predecessors.index(0);
-        }
-        // Check representation mismatch
-        let first_pred_repr = ValueNode::value_representation(*predecessors.index(0));
-        let mut representation_mismatch = false;
-        for i in 1..*(*this).predecessor_count {
-            if first_pred_repr != ValueNode::value_representation(*predecessors.index(i as usize)) {
-                representation_mismatch = true;
-                break;
-            }
-        }
-        if representation_mismatch {
-            // This can happen due to type confusion on dead branches where we
-            // perform type-unsafe stores (e.g. storing a Float64 to a field that
-            // is tracked as Tagged on another path).
-            if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*(*this).this_).tracer))).trace_escape_analysis
-                && Tracer::is_enabled(&raw const (*(*this).this_).tracer)
-            {
-                {
-                    rt::temp!(t, TraceLogger);
-                    TraceLogger::construct(t.p(), &raw const (*(*this).this_).tracer);
-                    TraceLogger::shl_i8::<18>(
-                        TraceLogger::shl_4::<*const PrintNode>(
-                            TraceLogger::shl_i8::<3>(
-                                TraceLogger::shl::<i32>(
-                                    TraceLogger::shl_i8::<2>(
-                                        TraceLogger::shl_i8::<5>(
-                                            TraceLogger::shl::<i32>(
-                                                TraceLogger::shl_i8::<33>(
-                                                    TraceLogger::shl_i8::<19>(
-                                                        t.live(),
-                                                        rt::literal(b"[escape-analysis] \0"),
-                                                    ),
-                                                    rt::literal(b"Representation mismatch for key \0"),
-                                                ),
-                                                (*SnapshotTableKeyObjectField::data(&raw mut key)).offset,
-                                            ),
-                                            rt::literal(b" of \0"),
-                                        ),
-                                        rt::literal(b"n\0"),
-                                    ),
-                                    MaglevGraphLabeller::node_id(
-                                        FieldValuesTracker::labeller((*this).this_),
-                                        &raw const (*(*SnapshotTableKeyObjectField::data(&raw mut key)).base)
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base
-                                            .base,
-                                    ),
-                                ),
-                                rt::literal(b": \0"),
-                            ),
-                            &PrintNode::new(
-                                &raw const (*(*SnapshotTableKeyObjectField::data(&raw mut key)).base)
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base
-                                    .base,
-                                false,
-                                false,
-                            ),
-                        ),
-                        rt::literal(b" -> escaping base\0"),
-                    );
-                }
-            }
-            EscapeAnalysisData::mark_as_escaped(
-                (*(*this).this_).data,
-                (*SnapshotTableKeyObjectField::data(&raw mut key)).base,
-            );
-            *(*this).need_revisit = true;
-            return std::ptr::null_mut::<ValueNode>();
-        }
-        // Trying to find an already-created Phi for this field. If we find it, we
-        // reuse it, for 2 reasons:
-        //
-        //   - performance (always): we avoid reallocating a new phi.
-        //
-        //   - correctness / termination (when {is_loop_fixpoint_check} is true):
-        //     if there is already a Phi for this field, we reuse it and do not
-        //     trigger a revisit of the loop. Creating a brand new phi would
-        //     trigger loop revisits forever (since it always sets {need_revisit}
-        //     to true).
-        //
-        // Note that when {is_loop_fixpoint_check} is false (for example, when an
-        // outer loop revisits an inner loop), the forward-edge predecessor of
-        // the inner loop header may have changed across outer-loop iterations.
-        // Therefore, we update any changed inputs on the reused Phi to match the
-        // incoming predecessors.
-        for at_3 in rt::each(
-            ZoneVectorPhi::begin(&raw mut (*(*this).this_).old_phis),
-            ZoneVectorPhi::end(&raw mut (*(*this).this_).old_phis),
-        ) {
-            let pair { first: phi, second: other_key } = *at_3;
-            if !other_key.eq(key) {
-                continue;
-            }
-            let mut any_input_changed = false;
-            let mut i: i32 = 0;
-            while i < NodeBase::input_count(&raw const (*phi).base.base) {
-                if NodeBase::input_node(&raw mut (*phi).base.base, i) != *predecessors.index(i as usize) {
-                    NodeBase::change_input(&raw mut (*phi).base.base, i, *predecessors.index(i as usize));
-                    any_input_changed = true;
-                }
-                i += 1;
-            }
-            FieldValuesTracker::register_new_phi((*this).this_, phi, *(*this).block, key);
-            if any_input_changed {
-                CandidateAnalyzer::process_phi((*this).this_ as *mut CandidateAnalyzer, phi);
-            }
-            return phi as *mut ValueNode;
-        }
-        // The "owner" field of Phis is just used for exception phis late in the
-        // Maglev backend (register allocator / code generator), which new Phis
-        // inserted here will never be used for (since this phase is only used for
-        // Turbolev). As such, we can use anything for the owner, and thus use
-        // `Register::invalid_value`.
-        let fake_owner = Register { index: i32::MAX };
-        // A loop header has a single forward edge, so its first visit merges a
-        // single predecessor and returns above without reaching this point. By
-        // the time a loop phi is created here, the backedge has been visited too.
-        // TODO(dmercadier): instead of creating a proper Phi (which are 64 bytes
-        // long + inputs!), we could have a custom "PseudoPhi" (name tbd)
-        // structure that contains the bare minimum and would basically just be a
-        // vector of Union(ValueNodes, PseudoPhi)., and only create real Phis in
-        // the elider once we're sure that we're going to need them.
-        let phi = NodeBase::make_usize_usize_2::<
-            *mut *mut MergePointInterpreterFrameState,
-            *const Register,
-            Phi,
-            *mut *mut MergePointInterpreterFrameState,
-            *const Register,
-            0,
-        >(
-            FieldValuesTracker::zone((*this).this_),
-            *(*this).predecessor_count as usize,
-            optional::<*mut MergePointInterpreterFrameState>::value_mut((*this).state),
-            &raw const fake_owner,
-        );
-        // TODO(dmercadier): should we register Phis only once we're sure that
-        // we'll add them to the graph? (which happens in
-        // EliderBase::PostProcessBasicBlock)
-        MaglevGraphLabeller::register_node(FieldValuesTracker::labeller((*this).this_), &raw const (*phi).base.base);
-        let mut i: i32 = 0;
-        while i < *(*this).predecessor_count {
-            NodeBase::set_input(&raw mut (*phi).base.base, i, *predecessors.index(i as usize));
-            i += 1;
-        }
-        NodeBase::change_representation(
-            &raw mut (*phi).base.base,
-            ValueNode::value_representation(*predecessors.index(0)),
-        );
-        if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*(*this).this_).tracer))).trace_escape_analysis
-            && Tracer::is_enabled(&raw const (*(*this).this_).tracer)
-        {
-            {
-                rt::temp!(t, TraceLogger);
-                TraceLogger::construct(t.p(), &raw const (*(*this).this_).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
-                    TraceLogger::shl_i8::<3>(
-                        TraceLogger::shl::<i32>(
-                            TraceLogger::shl_i8::<2>(
-                                TraceLogger::shl_i8::<21>(
-                                    TraceLogger::shl_i8::<19>(t.live(), rt::literal(b"[escape-analysis] \0")),
-                                    rt::literal(b">> Created new phi: \0"),
-                                ),
-                                rt::literal(b"n\0"),
-                            ),
-                            MaglevGraphLabeller::node_id(
-                                FieldValuesTracker::labeller((*this).this_),
-                                &raw const (*phi).base.base,
-                            ),
-                        ),
-                        rt::literal(b": \0"),
-                    ),
-                    &PrintNode::new(&raw const (*phi).base.base, false, false),
-                );
-            }
-        }
-        *(*this).need_revisit = true;
-        FieldValuesTracker::register_new_phi((*this).this_, phi, *(*this).block, key);
-        // We need to call `process_phi` because an input of this phi could be an
-        // eliding candidate, in which case we need to invalidate it.
-        CandidateAnalyzer::process_phi((*this).this_ as *mut CandidateAnalyzer, phi);
-        phi as *mut ValueNode
-    }
-}
-
-impl FieldValuesTracker {
     #[inline]
     pub unsafe fn post_process_basic_block(this: *mut Self, mut block: *mut BasicBlock) -> BlockProcessResult {
-        let snapshot = SnapshotTableObjectField::seal_2(Self::field_values(this));
-        *RawHashMapBasicBlockMaybeSnapshot::index_ptr_ref(&raw mut (*this).block_snapshots.base.base, &raw mut block) =
+        let snapshot = FieldValuesTable::seal(Self::field_values(this));
+        *raw_hash_map::<RawHashSetMaybeSnapshot>::index::<
+            *mut BasicBlock,
+            MaybeSnapshot<*mut ValueNode, ObjectField>,
+            *mut BasicBlock,
+            RawHashSetIteratorBasicBlockFlatHashMapPolicyMaybeSnapshot,
+            *mut *mut BasicBlock,
+        >(&raw mut (*this).block_snapshots.base.base, &raw mut block) =
             MaybeSnapshot::<*mut ValueNode, ObjectField>::with_snapshot(snapshot);
-        let jump_loop = NodeBase::try_cast::<JumpLoop, { NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>(
+        let jump_loop = NodeBase::try_cast_mut::<JumpLoop, { NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>(
             BasicBlock::control_node(block) as *mut NodeBase,
         );
         if !jump_loop.is_null() {
@@ -3111,33 +2849,29 @@ impl FieldValuesTracker {
             // inside it, it will find the current loop on the stack if needed.
             Self::patch_loop_phis_backedges(this, loop_header, snapshot);
             let has_escaped_candidate =
-                (*ZoneVector::<EscapeAnalysisDataLoopHeader>::back(&raw mut (*(*this).data).loop_stack))
+                (*ZoneVector::<EscapeAnalysisDataLoopHeader>::back_mut(&raw mut (*(*this).data).loop_stack))
                     .has_escaped_candidate;
             ZoneVector::<EscapeAnalysisDataLoopHeader>::pop_back(&raw mut (*(*this).data).loop_stack);
-            let prev_header_phis =
-                RawHashSetBasicBlockPtrPairZoneAllocatorPhi::find::<
-                    *mut BasicBlock,
-                    map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
-                    FlatHashMapPolicyBase,
-                >(&raw mut (*Self::new_phis(this)).base.base.base, &raw const loop_header);
-            if ne_4::<
-                FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVectorPhi>,
+            let prev_header_phis = RawHashSetPhiPair::find_mut::<*mut BasicBlock, MapSlotTypePhi, FlatHashMapPolicyBase>(
+                &raw mut (*Self::new_phis(this)).base.base.base,
+                &raw const loop_header,
+            );
+            if ne_2::<
+                FlatHashMapPolicyPhi,
                 HashEqHash<*mut BasicBlock>,
                 HashEqEq<*mut BasicBlock>,
-                pair<*mut BasicBlock, *mut ZoneVectorPhi>,
-                map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
+                PairBasicBlock,
+                MapSlotTypePhi,
             >(
                 &raw const prev_header_phis,
-                &RawHashSetBasicBlockPtrPairZoneAllocatorPhi::end::<map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>>(
-                    &raw mut (*Self::new_phis(this)).base.base.base,
-                ),
+                &RawHashSetPhiPair::end_mut::<MapSlotTypePhi>(&raw mut (*Self::new_phis(this)).base.base.base),
             ) {
-                ZoneVectorPhi::assign_move(
+                ZoneVector::<pair<*mut Phi, Key>>::assign_move(
                     &raw mut (*this).old_phis,
-                    (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const prev_header_phis)).second,
+                    (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const prev_header_phis)).second,
                 );
-                ZoneVectorPhi::clear(
-                    (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const prev_header_phis)).second,
+                ZoneVector::<pair<*mut Phi, Key>>::clear(
+                    (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const prev_header_phis)).second,
                 );
             }
             // TODO(dmercadier): we could try to reuse the snapshot created by
@@ -3158,8 +2892,8 @@ impl FieldValuesTracker {
                     }
                 }
                 // Discarding temporary snapshot.
-                if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-                    SnapshotTableObjectField::seal_2(Self::field_values(this));
+                if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+                    FieldValuesTable::seal(Self::field_values(this));
                 }
                 // TODO(dmercadier): instead of revisiting loops one by one, we could
                 // instead re-run the whole processor (similar to what the
@@ -3167,8 +2901,8 @@ impl FieldValuesTracker {
                 return BlockProcessResult::RevisitLoop;
             } else {
                 // Discarding temporary snapshot.
-                if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-                    SnapshotTableObjectField::seal_2(Self::field_values(this));
+                if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+                    FieldValuesTable::seal(Self::field_values(this));
                 }
             }
         }
@@ -3181,36 +2915,38 @@ impl FieldValuesTracker {
         header: *mut BasicBlock,
         backedge_snapshot: SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
     ) {
-        if !RawHashSetBasicBlockPtrPairZoneAllocatorPhi::contains::<
-            *mut BasicBlock,
-            map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
-            FlatHashMapPolicyBase,
-        >(&raw const (*Self::new_phis(this)).base.base.base, &raw const header)
-        {
+        if !RawHashSetPhiPair::contains::<*mut BasicBlock, MapSlotTypePhi, FlatHashMapPolicyBase>(
+            &raw const (*Self::new_phis(this)).base.base.base,
+            &raw const header,
+        ) {
             return;
         }
         // TODO(dmercadier): introduce a notion of "temporary read-only snapshot" in
         // the SnapshotTable, and start such a temporary read-only snapshot here.
         // This would be similar to the TemporaryVariableSnapshots that the
         // VariableReducer creates in Turboshaft.
-        SnapshotTableObjectField::start_new_snapshot_initializer_list::<NoChangeCallback>(
+        FieldValuesTable::start_new_snapshot_initializer_list(
             Self::field_values(this),
-            InitializerListSnapshotTableSnapshot_6 {
-                __begin: &[backedge_snapshot] as *const [SnapshotTableSnapshot<*mut ValueNode, ObjectField>; 1]
-                    as *const SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-                __size: 1,
-            },
+            initializer_list::of(&[backedge_snapshot]),
             &NoChangeCallback { _empty: 0 },
         );
-        let range = *RawHashMapBasicBlockPhi::at::<*mut BasicBlock>(
-            &raw mut (*Self::new_phis(this)).base.base,
-            &raw const header,
-        );
-        for at_1 in rt::each(ZoneVectorPhi::begin(range), ZoneVectorPhi::end(range)) {
+        let range = *raw_hash_map::<RawHashSetPhiPair>::at_mut::<
+            *mut BasicBlock,
+            *mut ZoneVector<pair<*mut Phi, Key>>,
+            RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi,
+            FlatHashMapPolicyBase,
+            (),
+            (),
+            *mut BasicBlock,
+        >(&raw mut (*Self::new_phis(this)).base.base, &raw const header);
+        for at_1 in rt::each(
+            ZoneVector::<pair<*mut Phi, Key>>::begin_mut(range),
+            ZoneVector::<pair<*mut Phi, Key>>::end_mut(range),
+        ) {
             let parts = at_1;
             let phi = &raw mut (*parts).first;
             let key = &raw mut (*parts).second;
-            let alloc_ = (*SnapshotTableKeyObjectField::data(key)).base;
+            let alloc_ = (*Key::data(key)).base;
             if EscapeAnalysisData::has_escaped((*this).data, alloc_) {
                 // If {alloc} was marked as escaping while visiting the loop, there is
                 // no need to patch its backedge, in particular since calling
@@ -3238,12 +2974,12 @@ impl FieldValuesTracker {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_4::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<5>(TraceLogger::shl_4::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<11>(TraceLogger::shl_4::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<32>(TraceLogger::shl_i8::<19>(t.live(), rt::literal(b"[escape-analysis] \0")), rt::literal(b">> Updating loop phi backedge: \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (**phi).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (**phi).base.base, false, false)), rt::literal(b" backedge \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), rt::literal(b" -> \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (*backedge_val).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*backedge_val).base.base, false, false));
+                    TraceLogger::shl_2::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<5>(TraceLogger::shl_2::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<11>(TraceLogger::shl_2::<*const PrintNode>(TraceLogger::shl_i8::<3>(TraceLogger::shl::<i32>(TraceLogger::shl_i8::<2>(TraceLogger::shl_i8::<32>(TraceLogger::shl_i8::<19>(t.live(), rt::literal(b"[escape-analysis] \0")), rt::literal(b">> Updating loop phi backedge: \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (**phi).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (**phi).base.base, false, false)), rt::literal(b" backedge \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (*Phi::backedge(*phi)).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*Phi::backedge(*phi)).base.base, false, false)), rt::literal(b" -> \0")), rt::literal(b"n\0")), MaglevGraphLabeller::node_id(Self::labeller(this), &raw const (*backedge_val).base.base)), rt::literal(b": \0")), &PrintNode::new(&raw const (*backedge_val).base.base, false, false));
                 }
             }
             NodeBase::change_input(&raw mut (**phi).base.base, Phi::backedge_index(*phi), backedge_val);
         }
-        SnapshotTableObjectField::seal_2(Self::field_values(this));
+        FieldValuesTable::seal(Self::field_values(this));
     }
 
     /// Invalidates any candidate that flows into a loop phi. This might trigger a
@@ -3281,8 +3017,8 @@ impl FieldValuesTracker {
             return;
         }
         let range = BasicBlock::phis(loop_header);
-        let mut begin = <ThreadedListBase<Phi>>::begin(range);
-        let end = <ThreadedListBase<Phi>>::end(range);
+        let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
+        let end = <ThreadedListBase<Phi>>::end_mut(range);
         while !begin.eq(end) {
             let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
             let alloc_ = EscapeAnalysisData::try_get_candidate_inlined_allocation((*this).data, Phi::backedge(phi), -1);
@@ -3321,11 +3057,14 @@ impl FieldValuesTracker {
         state: *const ProcessingState,
     ) -> ProcessResult {
         let current_loop =
-            (*ZoneVector::<EscapeAnalysisDataLoopHeader>::back(&raw mut (*(*this).data).loop_stack)).header;
-        *RawHashMapInlinedAllocationBasicBlock::index_ptr_ref(
-            &raw mut (*(*this).data).alloc_definition_loop.base.base,
-            &raw mut node,
-        ) = current_loop;
+            (*ZoneVector::<EscapeAnalysisDataLoopHeader>::back_mut(&raw mut (*(*this).data).loop_stack)).header;
+        *raw_hash_map::<RawHashSetBasicBlockInlinedAllocation>::index::<
+            *mut InlinedAllocation,
+            *mut BasicBlock,
+            *mut InlinedAllocation,
+            RawHashSetIteratorInlinedAllocationBasicBlock,
+            *mut *mut InlinedAllocation,
+        >(&raw mut (*(*this).data).alloc_definition_loop.base.base, &raw mut node) = current_loop;
         CandidateAnalyzer::process(this as *mut CandidateAnalyzer, node, state)
     }
 
@@ -3354,13 +3093,13 @@ impl FieldValuesTracker {
         state: *const ProcessingState,
     ) -> ProcessResult
     where
-        RawHashSetNodeBase: FindOrPrepareInsertSmall<*mut NodeT, MapSlotTypeSnapshotTableSnapshotNodeBase, ()>,
-        HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
-        FunctionRef_4: New<
-                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
-                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+        RawHashSetSnapshotTableSnapshot: FindOrPrepareInsertSmall<
+                *mut NodeT,
+                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+                (),
             >,
-        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+        HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
+        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
                 *mut NodeBase,
                 *const *mut NodeBase,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -3368,8 +3107,14 @@ impl FieldValuesTracker {
                 *mut NodeBase,
                 *const *mut NodeBase,
                 *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+                (),
+                (),
             >,
-        *mut PairNodeBasePtr: ConstructAt<
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+            >,
+        *mut pair<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>: ConstructAt<
                 *mut NodeT,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
                 *mut *mut NodeT,
@@ -3393,14 +3138,14 @@ impl FieldValuesTracker {
         //     identities to the current field value (loads).
         //
         // For all other nodes, we shouldn't need a snapshot.
-        if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-            let mut snapshot = SnapshotTableObjectField::seal_2(Self::field_values(this));
-            RawHashMapNodeBase::insert_or_assign::<*mut NodeT>(
+        if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+            let mut snapshot = FieldValuesTable::seal(Self::field_values(this));
+            raw_hash_map::<RawHashSetSnapshotTableSnapshot>::insert_or_assign::<*mut NodeT>(
                 &raw mut (*Self::snapshots(this)).base.base,
                 &raw mut node,
                 &raw mut snapshot,
             );
-            SnapshotTableObjectField::start_new_snapshot_snapshot_table_snapshot(
+            FieldValuesTable::start_new_snapshot_snapshot_table_snapshot(
                 Self::field_values(this),
                 snapshot,
                 &NoChangeCallback { _empty: 0 },
@@ -3410,19 +3155,19 @@ impl FieldValuesTracker {
     }
 
     #[inline]
-    pub unsafe fn process_node_2<NodeT: Copy>(
+    pub unsafe fn process_node_3<NodeT: Copy>(
         this: *mut Self,
         mut node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult
     where
-        RawHashSetNodeBase: FindOrPrepareInsertSmall<*mut NodeT, MapSlotTypeSnapshotTableSnapshotNodeBase, ()>,
-        HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
-        FunctionRef_4: New<
-                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
-                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+        RawHashSetSnapshotTableSnapshot: FindOrPrepareInsertSmall<
+                *mut NodeT,
+                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+                (),
             >,
-        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+        HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
+        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
                 *mut NodeBase,
                 *const *mut NodeBase,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -3430,8 +3175,14 @@ impl FieldValuesTracker {
                 *mut NodeBase,
                 *const *mut NodeBase,
                 *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+                (),
+                (),
             >,
-        *mut PairNodeBasePtr: ConstructAt<
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+            >,
+        *mut pair<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>: ConstructAt<
                 *mut NodeT,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
                 *mut *mut NodeT,
@@ -3456,14 +3207,14 @@ impl FieldValuesTracker {
         //     identities to the current field value (loads).
         //
         // For all other nodes, we shouldn't need a snapshot.
-        if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-            let mut snapshot = SnapshotTableObjectField::seal_2(Self::field_values(this));
-            RawHashMapNodeBase::insert_or_assign::<*mut NodeT>(
+        if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+            let mut snapshot = FieldValuesTable::seal(Self::field_values(this));
+            raw_hash_map::<RawHashSetSnapshotTableSnapshot>::insert_or_assign::<*mut NodeT>(
                 &raw mut (*Self::snapshots(this)).base.base,
                 &raw mut node,
                 &raw mut snapshot,
             );
-            SnapshotTableObjectField::start_new_snapshot_snapshot_table_snapshot(
+            FieldValuesTable::start_new_snapshot_snapshot_table_snapshot(
                 Self::field_values(this),
                 snapshot,
                 &NoChangeCallback { _empty: 0 },
@@ -3473,19 +3224,19 @@ impl FieldValuesTracker {
     }
 
     #[inline]
-    pub unsafe fn process_node_3<NodeT: Copy>(
+    pub unsafe fn process_node_2<NodeT: Copy>(
         this: *mut Self,
         mut node: *mut NodeT,
         state: *const ProcessingState,
     ) -> ProcessResult
     where
-        RawHashSetNodeBase: FindOrPrepareInsertSmall<*mut NodeT, MapSlotTypeSnapshotTableSnapshotNodeBase, ()>,
-        HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
-        FunctionRef_4: New<
-                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
-                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+        RawHashSetSnapshotTableSnapshot: FindOrPrepareInsertSmall<
+                *mut NodeT,
+                map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+                (),
             >,
-        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+        HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
+        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
                 *mut NodeBase,
                 *const *mut NodeBase,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -3493,8 +3244,14 @@ impl FieldValuesTracker {
                 *mut NodeBase,
                 *const *mut NodeBase,
                 *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+                (),
+                (),
             >,
-        *mut PairNodeBasePtr: ConstructAt<
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+                *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+                HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+            >,
+        *mut pair<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>: ConstructAt<
                 *mut NodeT,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
                 *mut *mut NodeT,
@@ -3518,14 +3275,14 @@ impl FieldValuesTracker {
         //     identities to the current field value (loads).
         //
         // For all other nodes, we shouldn't need a snapshot.
-        if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-            let mut snapshot = SnapshotTableObjectField::seal_2(Self::field_values(this));
-            RawHashMapNodeBase::insert_or_assign::<*mut NodeT>(
+        if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+            let mut snapshot = FieldValuesTable::seal(Self::field_values(this));
+            raw_hash_map::<RawHashSetSnapshotTableSnapshot>::insert_or_assign::<*mut NodeT>(
                 &raw mut (*Self::snapshots(this)).base.base,
                 &raw mut node,
                 &raw mut snapshot,
             );
-            SnapshotTableObjectField::start_new_snapshot_snapshot_table_snapshot(
+            FieldValuesTable::start_new_snapshot_snapshot_table_snapshot(
                 Self::field_values(this),
                 snapshot,
                 &NoChangeCallback { _empty: 0 },
@@ -3535,24 +3292,22 @@ impl FieldValuesTracker {
     }
 
     #[inline]
-    pub unsafe fn register_new_phi(
-        this: *mut Self,
-        phi: *mut Phi,
-        mut block: *mut BasicBlock,
-        key: SnapshotTableKeyObjectField,
-    ) {
-        let pair { first: it, second: inserted } = RawHashMapBasicBlockPhi::try_emplace_basic_block(
+    pub unsafe fn register_new_phi(this: *mut Self, phi: *mut Phi, mut block: *mut BasicBlock, key: Key) {
+        let pair { first: it, second: inserted } = raw_hash_map::<RawHashSetPhiPair>::try_emplace_basic_block(
             &raw mut (*Self::new_phis(this)).base.base,
             &raw mut block,
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
         if inserted {
-            (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const it)).second =
-                Zone::make::<ZoneVectorPhi>(Self::zone(this), ZoneVectorPhi::new(Self::zone(this)));
+            (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const it)).second =
+                Zone::make::<ZoneVector<pair<*mut Phi, Key>>>(
+                    Self::zone(this),
+                    ZoneVector::<pair<*mut Phi, Key>>::new(Self::zone(this)),
+                );
         }
-        ZoneVectorPhi::push_back_move_3(
-            (*RawHashSetIteratorBasicBlockPtrFlatHashMapPolicyPhi::arrow(&raw const it)).second,
-            &mut pair::<*mut Phi, SnapshotTableKeyObjectField>::with_u1(phi, key),
+        ZoneVector::<pair<*mut Phi, Key>>::push_back_2(
+            (*RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi::arrow(&raw const it)).second,
+            &mut pair::<*mut Phi, Key>::with_u1(phi, key),
         );
     }
 
@@ -3560,9 +3315,7 @@ impl FieldValuesTracker {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*(*this).data).zone }
 
     #[inline]
-    pub unsafe fn field_values(this: *mut Self) -> *mut SnapshotTableObjectField {
-        &raw mut (*(*this).data).field_values
-    }
+    pub unsafe fn field_values(this: *mut Self) -> *mut FieldValuesTable { &raw mut (*(*this).data).field_values }
 
     #[inline]
     pub unsafe fn snapshots(this: *mut Self) -> *mut ZoneAbslFlatHashMapSnapshotTableSnapshot {
@@ -3570,56 +3323,30 @@ impl FieldValuesTracker {
     }
 
     #[inline]
-    pub unsafe fn new_phis(this: *mut Self) -> *mut ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr {
-        &raw mut (*(*this).data).new_phis
-    }
+    pub unsafe fn new_phis(this: *mut Self) -> *mut ZoneAbslFlatHashMapPhiPair { &raw mut (*(*this).data).new_phis }
 
     #[inline]
     pub unsafe fn labeller(this: *mut Self) -> *mut MaglevGraphLabeller { EscapeAnalysisData::labeller((*this).data) }
 }
 
-impl Construct<EscapeAnalysisData> for FieldValuesTracker {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) { FieldValuesTracker::construct(this, data) }
+rt::forward!(FieldValuesTracker as Construct<EscapeAnalysisData>: construct(this: *mut Self, data: *mut EscapeAnalysisData) = Self::construct);
+rt::forward!(FieldValuesTracker as PreProcessBasicBlock_5: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+rt::forward!(FieldValuesTracker as PostProcessBasicBlock_5: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
+rt::forward!(FieldValuesTracker as ProcessPhi: process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult = Self::process_phi);
+
+pub trait Process<T>: Sized {
+    unsafe fn process(this: *mut CandidateAnalyzer, node: *mut T, p2: *const ProcessingState) -> ProcessResult;
 }
 
-impl PreProcessBasicBlock for FieldValuesTracker {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        FieldValuesTracker::pre_process_basic_block(this, block)
-    }
-}
-
-impl maglev_code_generator::Call_2 for FieldValuesTrackerCreateSnapshotForClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, pred: *mut BasicBlock) {
-        FieldValuesTrackerCreateSnapshotForClosure_2::call(this, pred)
-    }
-}
-
-impl PostProcessBasicBlock for FieldValuesTracker {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        FieldValuesTracker::post_process_basic_block(this, block)
-    }
-}
-
-impl Process_3 for FieldValuesTracker {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut Phi, state: *const ProcessingState) -> ProcessResult {
-        FieldValuesTracker::process_phi(this, node, state)
-    }
-}
-
-impl<NodeT: Copy> turbolev_graph_builder::Process_3<NodeT, ()> for FieldValuesTracker
+impl<NodeT: Copy> ProcessWithState<NodeT, ()> for FieldValuesTracker
 where
-    RawHashSetNodeBase: FindOrPrepareInsertSmall<*mut NodeT, MapSlotTypeSnapshotTableSnapshotNodeBase, ()>,
-    HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
-    FunctionRef_4: New<
-            *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
-            HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+    RawHashSetSnapshotTableSnapshot: FindOrPrepareInsertSmall<
+            *mut NodeT,
+            map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+            (),
         >,
-    EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+    HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
+    EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
             *mut NodeBase,
             *const *mut NodeBase,
             SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -3627,8 +3354,14 @@ where
             *mut NodeBase,
             *const *mut NodeBase,
             *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+            (),
+            (),
         >,
-    *mut PairNodeBasePtr: ConstructAt<
+    FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+            *mut HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+            HashKey<HashEqHash<*mut NodeBase>, *mut NodeT, true, 0>,
+        >,
+    *mut pair<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>: ConstructAt<
             *mut NodeT,
             SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
             *mut *mut NodeT,
@@ -3683,11 +3416,11 @@ impl EscapeAnalysis {
         // Escape Analysis to save time. To do so, it would be nice if the PrePass
         // didn't need the EscapeAnalysisData. We can achieve this by not relying on
         // `data.candidates` but instead use the has_escaped bit of InlinedAllocation.
-        rt::object!(
+        rt::scoped!(
             GraphProcessor<AnalyzerPrePass>,
-            prepass = GraphProcessor::<AnalyzerPrePass>::construct::<EscapeAnalysisData>(&raw mut (*this).data)
+            prepass = GraphProcessor::<AnalyzerPrePass>::new::<EscapeAnalysisData>(&raw mut (*this).data)
         );
-        GraphProcessor::<AnalyzerPrePass>::process_graph_graph(prepass, (*this).data.graph);
+        GraphProcessor::<AnalyzerPrePass>::process_graph_graph(&raw mut prepass, (*this).data.graph);
         if !Self::has_elidable_candidates(this) {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
                 && Tracer::is_enabled(&raw const (*this).tracer)
@@ -3731,25 +3464,22 @@ impl EscapeAnalysis {
         if (*this).data.has_exception_handler {
             return false;
         }
-        let mut begin = RawHashSetInlinedAllocationCandidateStatus::begin_const::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw const (*this).data.candidates.base.base.base);
-        let end = RawHashSetInlinedAllocationCandidateStatus::end_const::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw const (*this).data.candidates.base.base.base);
-        while ne_const_iterator::<
-            FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
-            HashEqHash<*mut InlinedAllocation>,
-            HashEqEq<*mut InlinedAllocation>,
-            pair<*mut InlinedAllocation, CandidateStatus>,
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw const begin, &raw const end)
+        let mut begin = RawHashSetCandidateStatus::begin::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw const (*this).data.candidates.base.base.base,
+        );
+        let end = RawHashSetCandidateStatus::end::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw const (*this).data.candidates.base.base.base,
+        );
+        while ne_const_iterator::<RawHashSetIteratorInlinedAllocationCandidateStatus>(&raw const begin, &raw const end)
         {
-            let candidate = *RawHashSetConstIteratorInlinedAllocation::deref(&raw const begin);
+            let candidate = *raw_hash_set_const_iterator::<RawHashSetIteratorInlinedAllocationCandidateStatus>::deref_2::<
+                *mut InlinedAllocation,
+                CandidateStatus,
+            >(&raw const begin);
             if !matches!(candidate.second, CandidateStatus::CannotElide) {
                 return true;
             }
-            RawHashSetConstIteratorInlinedAllocation::inc(&raw mut begin);
+            raw_hash_set_const_iterator::<RawHashSetIteratorInlinedAllocationCandidateStatus>::inc(&raw mut begin);
         }
         false
     }
@@ -3771,30 +3501,20 @@ pub struct DeoptFrameUpdater {
 
 impl DeoptFrameUpdater {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).data = (*p1).data;
-        Tracer::construct_move(&raw mut (*this).tracer, &raw mut (*p1).tracer);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { data: (*other).data, tracer: Tracer::new_move(&raw mut (*other).tracer) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Tracer::destroy(&raw mut (*this).tracer); }
 }
 
-impl ConstructMove for DeoptFrameUpdater {
-    #[inline(always)]
-    unsafe fn construct_move(this: *mut Self, p1: *mut Self) { DeoptFrameUpdater::construct_move(this, p1) }
-}
-
-impl maglev_post_hoc_optimizations_processors::Destroy for DeoptFrameUpdater {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DeoptFrameUpdater::destroy(this) }
-}
+rt::forward!(DeoptFrameUpdater as maglev_graph_processor::Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl DeoptFrameUpdater {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        (*this).data = data;
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+    pub unsafe fn new(data: *mut EscapeAnalysisData) -> Self {
+        Self { data, tracer: Tracer::new((*data).compilation_info) }
     }
 
     #[inline]
@@ -3849,7 +3569,7 @@ impl DeoptFrameUpdater {
     }
 
     #[inline]
-    pub unsafe fn process_3<NodeT: Copy>(
+    pub unsafe fn process_4<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -3889,7 +3609,7 @@ impl DeoptFrameUpdater {
     }
 
     #[inline]
-    pub unsafe fn process_4<NodeT: Copy>(
+    pub unsafe fn process_3<NodeT: Copy>(
         this: *mut Self,
         node: *mut NodeT,
         state: *const ProcessingState,
@@ -3918,14 +3638,14 @@ impl DeoptFrameUpdater {
     #[inline]
     pub unsafe fn update_eager_deopt_info<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
         let new_frame_state = deep_clone(
-            DeoptInfo::top_frame(NodeBase::eager_deopt_info(node as *mut NodeBase) as *mut DeoptInfo),
+            DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(node as *mut NodeBase) as *mut DeoptInfo),
             Self::zone(this),
         );
         NodeBase::set_eager_deopt_info(
             node as *mut NodeBase,
             Self::zone(this),
             new_frame_state,
-            *DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info(node as *mut NodeBase) as *const DeoptInfo),
+            *DeoptInfo::feedback_to_update(NodeBase::eager_deopt_info_mut(node as *mut NodeBase) as *const DeoptInfo),
         );
         Self::update_deopt_frame(this, new_frame_state);
     }
@@ -3933,16 +3653,16 @@ impl DeoptFrameUpdater {
     #[inline]
     pub unsafe fn update_lazy_deopt_info<NodeT: Copy>(this: *mut Self, node: *mut NodeT) {
         let new_frame_state = deep_clone(
-            DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node as *mut NodeBase) as *mut DeoptInfo),
+            DeoptInfo::top_frame_mut(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase) as *mut DeoptInfo),
             Self::zone(this),
         );
         NodeBase::set_lazy_deopt_info(
             node as *mut NodeBase,
             Self::zone(this),
             new_frame_state,
-            LazyDeoptInfo::result_location(NodeBase::lazy_deopt_info(node as *mut NodeBase)),
-            LazyDeoptInfo::result_size(NodeBase::lazy_deopt_info(node as *mut NodeBase)),
-            *DeoptInfo::feedback_to_update(NodeBase::lazy_deopt_info(node as *mut NodeBase) as *const DeoptInfo),
+            LazyDeoptInfo::result_location(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase)),
+            LazyDeoptInfo::result_size(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase)),
+            *DeoptInfo::feedback_to_update(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase) as *const DeoptInfo),
         );
         Self::update_deopt_frame(this, new_frame_state);
     }
@@ -3960,7 +3680,7 @@ impl DeoptFrameUpdater {
         // This is non-trivial because it requires tracking a "version" or "epoch"
         // for virtual object states to detect if any updates occurred between uses.
         let mut virtual_objects = VirtualObjectList::new();
-        rt::scoped!(UnorderedMapVirtualObjectValueNode, vobj_map = UnorderedMapVirtualObjectValueNode::new());
+        rt::scoped!(UnorderedMapVirtualObject, vobj_map = UnorderedMapVirtualObject::new());
         // New VirtualObjects are created in 2 steps: the first one allocates the
         // VirtualObjects and doesn't set any fields, while the second one sets
         // their fields. This is needed to handle recursive (and in particular
@@ -3981,13 +3701,13 @@ impl DeoptFrameUpdater {
         }
         let mut next_id: i32 = 0;
         let range = Self::candidates(this);
-        let mut begin = RawHashSetInlinedAllocationCandidateStatus::begin::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw mut (*range).base.base.base);
-        let end = RawHashSetInlinedAllocationCandidateStatus::end::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw mut (*range).base.base.base);
-        while ne_4::<
+        let mut begin = RawHashSetCandidateStatus::begin_mut::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw mut (*range).base.base.base,
+        );
+        let end = RawHashSetCandidateStatus::end_mut::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw mut (*range).base.base.base,
+        );
+        while ne_2::<
             FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
             HashEqHash<*mut InlinedAllocation>,
             HashEqEq<*mut InlinedAllocation>,
@@ -4008,7 +3728,7 @@ impl DeoptFrameUpdater {
                     {
                         rt::temp!(t, TraceLogger);
                         TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                        TraceLogger::shl_4::<*const PrintNode>(
+                        TraceLogger::shl_2::<*const PrintNode>(
                             TraceLogger::shl_i8::<3>(
                                 TraceLogger::shl::<i32>(
                                     TraceLogger::shl_i8::<2>(
@@ -4087,7 +3807,7 @@ impl DeoptFrameUpdater {
                 >(
                     Self::zone(this),
                     0,
-                    <SmallVector<MapRef, 8>>::index(maps, 0),
+                    <SmallVector<MapRef, 8>>::index_mut(maps, 0),
                     &raw mut next_id,
                     &raw mut object_layout,
                     &raw mut field_count,
@@ -4110,7 +3830,7 @@ impl DeoptFrameUpdater {
                     }
                 }
                 next_id = next_id.wrapping_add(1);
-                UnorderedMapVirtualObjectValueNode::insert_move(
+                UnorderedMapVirtualObject::insert_move::<pair<*mut ValueNode, *mut VirtualObject>>(
                     &raw mut vobj_map,
                     &mut pair::<*mut ValueNode, *mut VirtualObject>::with_u1_inlined_allocation(*node, vobj),
                 );
@@ -4131,13 +3851,13 @@ impl DeoptFrameUpdater {
             }
         }
         let range_2 = Self::candidates(this);
-        let mut begin_2 = RawHashSetInlinedAllocationCandidateStatus::begin::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw mut (*range_2).base.base.base);
-        let end_2 = RawHashSetInlinedAllocationCandidateStatus::end::<
-            map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        >(&raw mut (*range_2).base.base.base);
-        while ne_4::<
+        let mut begin_2 = RawHashSetCandidateStatus::begin_mut::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw mut (*range_2).base.base.base,
+        );
+        let end_2 = RawHashSetCandidateStatus::end_mut::<map_slot_type<*mut InlinedAllocation, CandidateStatus>>(
+            &raw mut (*range_2).base.base.base,
+        );
+        while ne_2::<
             FlatHashMapPolicy<*mut InlinedAllocation, CandidateStatus>,
             HashEqHash<*mut InlinedAllocation>,
             HashEqEq<*mut InlinedAllocation>,
@@ -4158,7 +3878,7 @@ impl DeoptFrameUpdater {
                     {
                         rt::temp!(t, TraceLogger);
                         TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                        TraceLogger::shl_4::<*const PrintNode>(
+                        TraceLogger::shl_2::<*const PrintNode>(
                             TraceLogger::shl_i8::<3>(
                                 TraceLogger::shl::<i32>(
                                     TraceLogger::shl_i8::<2>(
@@ -4188,14 +3908,11 @@ impl DeoptFrameUpdater {
                         );
                     }
                 }
-                if !UnorderedMapVirtualObjectValueNode::contains(
-                    &raw const vobj_map,
-                    &&raw mut (**node).base.base.base.base,
-                ) {
+                if !UnorderedMapVirtualObject::contains(&raw const vobj_map, &&raw mut (**node).base.base.base.base) {
                     break 'next;
                 }
                 let vobj =
-                    *UnorderedMapVirtualObjectValueNode::at(&raw mut vobj_map, &&raw mut (**node).base.base.base.base);
+                    *UnorderedMapVirtualObject::at_mut(&raw mut vobj_map, &&raw mut (**node).base.base.base.base);
                 if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
                     && Tracer::is_enabled(&raw const (*this).tracer)
                 {
@@ -4288,9 +4005,7 @@ impl DeoptFrameUpdater {
     pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*(*this).data).zone }
 
     #[inline]
-    pub unsafe fn candidates(this: *mut Self) -> *mut ZoneAbslFlatHashMapCandidateStatus {
-        &raw mut (*(*this).data).candidates
-    }
+    pub unsafe fn candidates(this: *mut Self) -> *mut Candidates { &raw mut (*(*this).data).candidates }
 
     #[inline]
     pub unsafe fn labeller(this: *mut Self) -> *mut MaglevGraphLabeller { EscapeAnalysisData::labeller((*this).data) }
@@ -4301,21 +4016,10 @@ impl rt::Destroy for DeoptFrameUpdater {
     unsafe fn destroy(this: *mut DeoptFrameUpdater) { DeoptFrameUpdater::destroy(this) }
 }
 
-impl maglev_inlining::PreProcessBasicBlock for DeoptFrameUpdater {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        DeoptFrameUpdater::pre_process_basic_block(this, block)
-    }
-}
+rt::forward!(DeoptFrameUpdater as PreProcessBasicBlock: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+rt::forward!(DeoptFrameUpdater as PostProcessBasicBlock: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
 
-impl maglev_inlining::PostProcessBasicBlock for DeoptFrameUpdater {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        DeoptFrameUpdater::post_process_basic_block(this, block)
-    }
-}
-
-impl<NodeT: Copy> maglev_post_hoc_optimizations_processors::Process<NodeT, (), ()> for DeoptFrameUpdater {
+impl<NodeT: Copy> ProcessWithState_2<NodeT, (), ()> for DeoptFrameUpdater {
     #[inline(always)]
     unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
         DeoptFrameUpdater::process::<NodeT>(this, node, state)
@@ -4331,25 +4035,20 @@ pub struct Elider {
 
 impl Elider {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).data = (*p1).data;
-        Tracer::construct_move(&raw mut (*this).tracer, &raw mut (*p1).tracer);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { data: (*other).data, tracer: Tracer::new_move(&raw mut (*other).tracer) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Tracer::destroy(&raw mut (*this).tracer); }
 }
 
-impl Destroy_2 for Elider {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Elider::destroy(this) }
-}
+rt::forward!(Elider as Destroy_3: destroy(this: *mut Self) = Self::destroy);
 
 impl Elider {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        (*this).data = data;
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+    pub unsafe fn new(data: *mut EscapeAnalysisData) -> Self {
+        Self { data, tracer: Tracer::new((*data).compilation_info) }
     }
 
     #[inline]
@@ -4377,12 +4076,10 @@ impl Elider {
                 );
             }
         }
-        if RawHashSetBasicBlockPtrPairZoneAllocatorPhi::contains::<
-            *mut BasicBlock,
-            map_slot_type<*mut BasicBlock, *mut ZoneVectorPhi>,
-            FlatHashMapPolicyBase,
-        >(&raw const (*(*this).data).new_phis.base.base.base, &raw const block)
-        {
+        if RawHashSetPhiPair::contains::<*mut BasicBlock, MapSlotTypePhi, FlatHashMapPolicyBase>(
+            &raw const (*(*this).data).new_phis.base.base.base,
+            &raw const block,
+        ) {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
                 && Tracer::is_enabled(&raw const (*this).tracer)
             {
@@ -4395,11 +4092,19 @@ impl Elider {
                     );
                 }
             }
-            let range = *RawHashMapBasicBlockPhi::at::<*mut BasicBlock>(
-                &raw mut (*(*this).data).new_phis.base.base,
-                &raw const block,
-            );
-            for at_1 in rt::each(ZoneVectorPhi::begin(range), ZoneVectorPhi::end(range)) {
+            let range = *raw_hash_map::<RawHashSetPhiPair>::at_mut::<
+                *mut BasicBlock,
+                *mut ZoneVector<pair<*mut Phi, Key>>,
+                RawHashSetIteratorBasicBlockFlatHashMapPolicyPhi,
+                FlatHashMapPolicyBase,
+                (),
+                (),
+                *mut BasicBlock,
+            >(&raw mut (*(*this).data).new_phis.base.base, &raw const block);
+            for at_1 in rt::each(
+                ZoneVector::<pair<*mut Phi, Key>>::begin_mut(range),
+                ZoneVector::<pair<*mut Phi, Key>>::end_mut(range),
+            ) {
                 let parts = at_1;
                 let phi = &raw mut (*parts).first;
                 BasicBlock::add_phi(block, *phi);
@@ -4410,16 +4115,21 @@ impl Elider {
 
     #[inline]
     pub unsafe fn process(this: *mut Self, node: *mut InlinedAllocation, p2: *const ProcessingState) -> ProcessResult {
-        if RawHashSetInlinedAllocationCandidateStatus::contains::<
+        if RawHashSetCandidateStatus::contains::<
             *mut InlinedAllocation,
             map_slot_type<*mut InlinedAllocation, CandidateStatus>,
             FlatHashMapPolicyBase,
         >(&raw const (*Self::candidates(this)).base.base.base, &raw const node)
             && !matches!(
-                *RawHashMapInlinedAllocationCandidateStatus::at::<*mut InlinedAllocation>(
-                    &raw mut (*Self::candidates(this)).base.base,
-                    &raw const node
-                ),
+                *raw_hash_map::<RawHashSetCandidateStatus>::at_mut::<
+                    *mut InlinedAllocation,
+                    CandidateStatus,
+                    RawHashSetIteratorInlinedAllocationCandidateStatus,
+                    FlatHashMapPolicyBase,
+                    (),
+                    (),
+                    *mut InlinedAllocation,
+                >(&raw mut (*Self::candidates(this)).base.base, &raw const node),
                 CandidateStatus::CannotElide
             )
         {
@@ -4429,7 +4139,7 @@ impl Elider {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_4::<*const PrintNode>(
+                    TraceLogger::shl_2::<*const PrintNode>(
                         TraceLogger::shl_i8::<3>(
                             TraceLogger::shl::<i32>(
                                 TraceLogger::shl_i8::<2>(
@@ -4458,7 +4168,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -4490,7 +4200,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -4540,7 +4250,7 @@ impl Elider {
 
     #[inline]
     pub unsafe fn process_store_map(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult {
-        Self::remove_if_elided_base(this, StoreMap::value_input(node).node(), &raw mut (*node).base.base.base.base)
+        Self::remove_if_elided_base(this, StoreMap::value_input_mut(node).node(), &raw mut (*node).base.base.base.base)
     }
 
     #[inline]
@@ -4601,7 +4311,7 @@ impl Elider {
         node: *mut StoreFixedDoubleArrayElement,
         p2: *const ProcessingState,
     ) -> ProcessResult {
-        Self::remove_if_elided_base(this, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), &raw mut (*node).base.base.base.base.base)
+        Self::remove_if_elided_base(this, StoreFixedDoubleArrayElementT::<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>::elements_input_mut(node as *mut StoreFixedDoubleArrayElementT<StoreFixedDoubleArrayElement, { ValueRepresentation::Float64 as u8 }>).node(), &raw mut (*node).base.base.base.base.base)
     }
 
     #[inline]
@@ -4634,7 +4344,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -4655,7 +4365,7 @@ impl Elider {
                 );
             }
         }
-        let input = NodeBase::input(&raw mut (*node).base.base.base.base.base, 0).node();
+        let input = NodeBase::input_mut(&raw mut (*node).base.base.base.base.base, 0).node();
         if !EscapeAnalysisData::try_get_candidate_inlined_allocation((*this).data, input, -1).is_null() {
             if (*MaglevCompilationInfo::flags(Tracer::info(&raw const (*this).tracer))).trace_escape_analysis
                 && Tracer::is_enabled(&raw const (*this).tracer)
@@ -4685,7 +4395,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -4752,7 +4462,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -4778,7 +4488,7 @@ impl Elider {
                 {
                     rt::temp!(t, TraceLogger);
                     TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                    TraceLogger::shl_4::<*const PrintNode>(
+                    TraceLogger::shl_2::<*const PrintNode>(
                         TraceLogger::shl_i8::<3>(
                             TraceLogger::shl::<i32>(
                                 TraceLogger::shl_i8::<2>(
@@ -4800,12 +4510,10 @@ impl Elider {
                 }
             }
             let addr = ObjectField { base: alloc_, offset };
-            if !RawHashSetObjectField::contains::<
-                ObjectField,
-                map_slot_type<ObjectField, SnapshotTableKeyObjectField>,
-                FlatHashMapPolicyBase,
-            >(&raw const (*Self::keys_mappings(this)).base.base.base, &raw const addr)
-            {
+            if !RawHashSetKey::contains::<ObjectField, map_slot_type<ObjectField, Key>, FlatHashMapPolicyBase>(
+                &raw const (*Self::keys_mappings(this)).base.base.base,
+                &raw const addr,
+            ) {
                 // All fields should be initialized. If this field isn't initialized, it
                 // means that this node is unreachable.
                 // TODO(dmercadier): emit an Abort and terminate the current block. For
@@ -4833,10 +4541,15 @@ impl Elider {
                 NodeBase::overwrite_with_identity_to(node as *mut NodeBase, dummy_cst);
                 return ProcessResult::Revisit;
             }
-            let key = *RawHashMapObjectField::at::<ObjectField>(
-                &raw mut (*Self::keys_mappings(this)).base.base,
-                &raw const addr,
-            );
+            let key = *raw_hash_map::<RawHashSetKey>::at_mut::<
+                ObjectField,
+                Key,
+                RawHashSetIteratorObjectField,
+                FlatHashMapPolicyBase,
+                (),
+                (),
+                ObjectField,
+            >(&raw mut (*Self::keys_mappings(this)).base.base, &raw const addr);
             let replacement = EscapeAnalysisData::get_field_value((*this).data, key);
             if replacement.is_null()
                 || ValueNode::value_representation(replacement)
@@ -4853,11 +4566,9 @@ impl Elider {
                 NodeBase::overwrite_with_with_new_opcode(
                     node as *mut NodeBase,
                     Opcode::DeadValue,
-                    optional_2::<OpProperties, OptionalMoveBaseOpProperties>::from_v_move(
-                        OpProperties::for_value_representation(ValueNode::value_representation(
-                            node as *const ValueNode,
-                        )),
-                    ),
+                    OptionalOpProperties::from_v(OpProperties::for_value_representation(
+                        ValueNode::value_representation(node as *const ValueNode),
+                    )),
                 );
                 return ProcessResult::Revisit;
             }
@@ -4914,7 +4625,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -5027,13 +4738,11 @@ impl Elider {
         node: *mut LoadFixedDoubleArrayElement,
         state: *const ProcessingState,
     ) -> ProcessResult {
-        let cst = NodeBase::try_cast::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
+        let cst = NodeBase::try_cast_mut::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
             &raw mut (*LoadFixedDoubleArrayElement::index_input(node).node()).base.base,
         );
         if !cst.is_null() {
-            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at_fixed_double_array(
-                Int32Constant::value(cst),
-            );
+            let offset = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at(Int32Constant::value(cst));
             return Self::process_load::<LoadFixedDoubleArrayElement>(
                 this,
                 node,
@@ -5106,7 +4815,7 @@ impl Elider {
             &raw mut (*node).base.base.base.base.base.base.base,
         );
         UnconditionalControlNode::set_target(
-            NodeBase::cast::<Jump>(&raw mut (*node).base.base.base.base.base.base.base)
+            NodeBase::cast_mut::<Jump>(&raw mut (*node).base.base.base.base.base.base.base)
                 as *mut UnconditionalControlNode,
             target,
         );
@@ -5131,7 +4840,7 @@ impl Elider {
             {
                 rt::temp!(t, TraceLogger);
                 TraceLogger::construct(t.p(), &raw const (*this).tracer);
-                TraceLogger::shl_4::<*const PrintNode>(
+                TraceLogger::shl_2::<*const PrintNode>(
                     TraceLogger::shl_i8::<3>(
                         TraceLogger::shl::<i32>(
                             TraceLogger::shl_i8::<2>(
@@ -5159,9 +4868,7 @@ impl Elider {
     }
 
     #[inline]
-    pub unsafe fn candidates(this: *mut Self) -> *mut ZoneAbslFlatHashMapCandidateStatus {
-        &raw mut (*(*this).data).candidates
-    }
+    pub unsafe fn candidates(this: *mut Self) -> *mut Candidates { &raw mut (*(*this).data).candidates }
 
     #[inline]
     pub unsafe fn keys_mappings(this: *mut Self) -> *mut ZoneAbslFlatHashMapKey {
@@ -5177,201 +4884,30 @@ impl rt::Destroy for Elider {
     unsafe fn destroy(this: *mut Elider) { Elider::destroy(this) }
 }
 
-impl maglev_inlining::PreProcessBasicBlock for Elider {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        Elider::pre_process_basic_block(this, block)
-    }
-}
+rt::forward!(Elider as PreProcessBasicBlock: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+rt::forward!(Elider as PostProcessBasicBlock: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
+rt::forward!(Elider as ProcessAssumeType<InlinedAllocation>: process(this: *mut Self, node: *mut InlinedAllocation, p2: *const ProcessingState) -> ProcessResult = Self::process);
+rt::forward!(Elider as ProcessAssumeType<StoreMap>: process(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult = Self::process_store_map);
+rt::forward!(Elider as ProcessAssumeType<StoreTaggedFieldNoWriteBarrier>: process(this: *mut Self, node: *mut StoreTaggedFieldNoWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_tagged_field_no_write_barrier);
+rt::forward!(Elider as ProcessAssumeType<StoreTaggedFieldWithWriteBarrier>: process(this: *mut Self, node: *mut StoreTaggedFieldWithWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_tagged_field_with_write_barrier);
+rt::forward!(Elider as ProcessAssumeType<StoreFixedArrayElementNoWriteBarrier>: process(this: *mut Self, node: *mut StoreFixedArrayElementNoWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_array_element_no_write_barrier);
+rt::forward!(Elider as ProcessAssumeType<StoreFixedArrayElementWithWriteBarrier>: process(this: *mut Self, node: *mut StoreFixedArrayElementWithWriteBarrier, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_array_element_with_write_barrier);
+rt::forward!(Elider as ProcessAssumeType<StoreFixedDoubleArrayElement>: process(this: *mut Self, node: *mut StoreFixedDoubleArrayElement, p2: *const ProcessingState) -> ProcessResult = Self::process_store_fixed_double_array_element);
+rt::forward!(Elider as ProcessAssumeType<StoreInt32>: process(this: *mut Self, node: *mut StoreInt32, p2: *const ProcessingState) -> ProcessResult = Self::process_store_int32);
+rt::forward!(Elider as ProcessAssumeType<StoreFloat64>: process(this: *mut Self, node: *mut StoreFloat64, p2: *const ProcessingState) -> ProcessResult = Self::process_store_float64);
+rt::forward!(Elider as ProcessAssumeType<AssertEscapeAnalysisElided>: process(this: *mut Self, node: *mut AssertEscapeAnalysisElided, p2: *const ProcessingState) -> ProcessResult = Self::process_assert_escape_analysis_elided);
+rt::forward!(Elider as ProcessCheckMapsWithMigration_2<CheckMaps>: process(this: *mut Self, node: *mut CheckMaps, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_);
+rt::forward!(Elider as ProcessCheckMapsWithMigration_2<CheckMapsWithMigration>: process(this: *mut Self, node: *mut CheckMapsWithMigration, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_with_migration);
+rt::forward!(Elider as ProcessCheckMapsWithMigration_2<CheckMapsWithMigrationAndDeopt>: process(this: *mut Self, node: *mut CheckMapsWithMigrationAndDeopt, p2: *const ProcessingState) -> ProcessResult = Self::process_check_maps_with_migration_and_deopt);
+rt::forward!(Elider as ProcessAssumeType<AssumeMap>: process(this: *mut Self, node: *mut AssumeMap, p2: *const ProcessingState) -> ProcessResult = Self::process_assume_map);
+rt::forward!(Elider as ProcessAssumeType<LoadTaggedField>: process(this: *mut Self, node: *mut LoadTaggedField, state: *const ProcessingState) -> ProcessResult = Self::process_load_tagged_field);
+rt::forward!(Elider as ProcessAssumeType<LoadFloat64>: process(this: *mut Self, node: *mut LoadFloat64, state: *const ProcessingState) -> ProcessResult = Self::process_load_float64);
+rt::forward!(Elider as ProcessAssumeType<LoadFixedDoubleArrayElement>: process(this: *mut Self, node: *mut LoadFixedDoubleArrayElement, state: *const ProcessingState) -> ProcessResult = Self::process_load_fixed_double_array_element);
+rt::forward!(Elider as ProcessAssumeType<LoadFixedArrayElement>: process(this: *mut Self, node: *mut LoadFixedArrayElement, state: *const ProcessingState) -> ProcessResult = Self::process_load_fixed_array_element);
+rt::forward!(Elider as ProcessAssumeType<BranchIfReferenceEqual>: process(this: *mut Self, node: *mut BranchIfReferenceEqual, p2: *const ProcessingState) -> ProcessResult = Self::process_branch_if_reference_equal);
+rt::forward!(Elider as ProcessAssumeType<Phi>: process(this: *mut Self, phi: *mut Phi, p2: *const ProcessingState) -> ProcessResult = Self::process_phi);
 
-impl maglev_inlining::PostProcessBasicBlock for Elider {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        Elider::post_process_basic_block(this, block)
-    }
-}
-
-impl maglev_inlining::Process<InlinedAllocation> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut InlinedAllocation, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreMap> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreMap, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_store_map(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreTaggedFieldNoWriteBarrier> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreTaggedFieldNoWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_store_tagged_field_no_write_barrier(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreTaggedFieldWithWriteBarrier> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreTaggedFieldWithWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_store_tagged_field_with_write_barrier(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreFixedArrayElementNoWriteBarrier> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedArrayElementNoWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_store_fixed_array_element_no_write_barrier(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreFixedArrayElementWithWriteBarrier> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedArrayElementWithWriteBarrier,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_store_fixed_array_element_with_write_barrier(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreFixedDoubleArrayElement> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut StoreFixedDoubleArrayElement,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_store_fixed_double_array_element(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreInt32> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreInt32, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_store_int32(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<StoreFloat64> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut StoreFloat64, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_store_float64(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<AssertEscapeAnalysisElided> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut AssertEscapeAnalysisElided,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_assert_escape_analysis_elided(this, node, p2)
-    }
-}
-
-pub trait Process_2<T>: Sized {
-    unsafe fn process(this: *mut Elider, node: *mut T, p2: *const ProcessingState) -> ProcessResult;
-}
-
-impl Process_2<CheckMaps> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut CheckMaps, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_check_maps_(this, node, p2)
-    }
-}
-
-impl Process_2<CheckMapsWithMigration> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut CheckMapsWithMigration, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_check_maps_with_migration(this, node, p2)
-    }
-}
-
-impl Process_2<CheckMapsWithMigrationAndDeopt> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut CheckMapsWithMigrationAndDeopt,
-        p2: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_check_maps_with_migration_and_deopt(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<AssumeMap> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut AssumeMap, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_assume_map(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<LoadTaggedField> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut LoadTaggedField, state: *const ProcessingState) -> ProcessResult {
-        Elider::process_load_tagged_field(this, node, state)
-    }
-}
-
-impl maglev_inlining::Process<LoadFloat64> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut LoadFloat64, state: *const ProcessingState) -> ProcessResult {
-        Elider::process_load_float64(this, node, state)
-    }
-}
-
-impl maglev_inlining::Process<LoadFixedDoubleArrayElement> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut LoadFixedDoubleArrayElement,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_load_fixed_double_array_element(this, node, state)
-    }
-}
-
-impl maglev_inlining::Process<LoadFixedArrayElement> for Elider {
-    #[inline(always)]
-    unsafe fn process(
-        this: *mut Self,
-        node: *mut LoadFixedArrayElement,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Elider::process_load_fixed_array_element(this, node, state)
-    }
-}
-
-impl maglev_inlining::Process<BranchIfReferenceEqual> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut BranchIfReferenceEqual, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_branch_if_reference_equal(this, node, p2)
-    }
-}
-
-impl maglev_inlining::Process<Phi> for Elider {
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, phi: *mut Phi, p2: *const ProcessingState) -> ProcessResult {
-        Elider::process_phi(this, phi, p2)
-    }
-}
-
-impl<NodeT: Copy> Process_21<NodeT, (), ()> for Elider {
+impl<NodeT: Copy> ProcessWithState_3<NodeT, (), ()> for Elider {
     #[inline(always)]
     unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
         Elider::process_node::<NodeT>(this, node, state)
@@ -5390,18 +4926,16 @@ pub struct FieldValuesRestorer {
 
 impl FieldValuesRestorer {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self) {
-        (*this).data = (*p1).data;
-        Tracer::construct_move(&raw mut (*this).tracer, &raw mut (*p1).tracer);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self { data: (*other).data, tracer: Tracer::new_move(&raw mut (*other).tracer) }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { Tracer::destroy(&raw mut (*this).tracer); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, data: *mut EscapeAnalysisData) {
-        (*this).data = data;
-        Tracer::construct(&raw mut (*this).tracer, (*data).compilation_info);
+    pub unsafe fn new(data: *mut EscapeAnalysisData) -> Self {
+        Self { data, tracer: Tracer::new((*data).compilation_info) }
     }
 
     #[inline]
@@ -5421,7 +4955,7 @@ impl FieldValuesRestorer {
         state: *const ProcessingState,
     ) -> ProcessResult
     where
-        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+        EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
                 *mut NodeBase,
                 *const *mut NodeBase,
                 SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -5429,19 +4963,30 @@ impl FieldValuesRestorer {
                 *mut NodeBase,
                 *const *mut NodeBase,
                 *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+                (),
+                (),
             >,
-        HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
+        HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
     {
-        if RawHashSetNodeBase::contains::<*mut NodeT, MapSlotTypeSnapshotTableSnapshotNodeBase, FlatHashMapPolicyBase>(
-            &raw const (*Self::snapshots(this)).base.base.base,
-            &raw const node,
-        ) {
-            if !SnapshotTableObjectField::is_sealed(Self::field_values(this)) {
-                SnapshotTableObjectField::seal_2(Self::field_values(this));
+        if RawHashSetSnapshotTableSnapshot::contains::<
+            *mut NodeT,
+            map_slot_type<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+            FlatHashMapPolicyBase,
+        >(&raw const (*Self::snapshots(this)).base.base.base, &raw const node)
+        {
+            if !FieldValuesTable::is_sealed(Self::field_values(this)) {
+                FieldValuesTable::seal(Self::field_values(this));
             }
-            let snapshot =
-                *RawHashMapNodeBase::at::<*mut NodeT>(&raw mut (*Self::snapshots(this)).base.base, &raw const node);
-            SnapshotTableObjectField::start_new_snapshot_snapshot_table_snapshot(
+            let snapshot = *raw_hash_map::<RawHashSetSnapshotTableSnapshot>::at_mut::<
+                *mut NodeT,
+                SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+                RawHashSetIteratorNodeBaseHashEqHash,
+                FlatHashMapPolicyBase,
+                (),
+                (),
+                *mut NodeBase,
+            >(&raw mut (*Self::snapshots(this)).base.base, &raw const node);
+            FieldValuesTable::start_new_snapshot_snapshot_table_snapshot(
                 Self::field_values(this),
                 snapshot,
                 &NoChangeCallback { _empty: 0 },
@@ -5451,9 +4996,7 @@ impl FieldValuesRestorer {
     }
 
     #[inline]
-    pub unsafe fn field_values(this: *mut Self) -> *mut SnapshotTableObjectField {
-        &raw mut (*(*this).data).field_values
-    }
+    pub unsafe fn field_values(this: *mut Self) -> *mut FieldValuesTable { &raw mut (*(*this).data).field_values }
 
     #[inline]
     pub unsafe fn snapshots(this: *mut Self) -> *mut ZoneAbslFlatHashMapSnapshotTableSnapshot {
@@ -5466,23 +5009,12 @@ impl rt::Destroy for FieldValuesRestorer {
     unsafe fn destroy(this: *mut FieldValuesRestorer) { FieldValuesRestorer::destroy(this) }
 }
 
-impl maglev_inlining::PreProcessBasicBlock for FieldValuesRestorer {
-    #[inline(always)]
-    unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        FieldValuesRestorer::pre_process_basic_block(this, block)
-    }
-}
+rt::forward!(FieldValuesRestorer as PreProcessBasicBlock: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
+rt::forward!(FieldValuesRestorer as PostProcessBasicBlock: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
 
-impl maglev_inlining::PostProcessBasicBlock for FieldValuesRestorer {
-    #[inline(always)]
-    unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        FieldValuesRestorer::post_process_basic_block(this, block)
-    }
-}
-
-impl<NodeT: Copy> Process_28<NodeT> for FieldValuesRestorer
+impl<NodeT: Copy> ProcessWithState_4<NodeT> for FieldValuesRestorer
 where
-    EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: Call_2<
+    EqualElement<*mut NodeT, HashEqEq<*mut NodeBase>>: CallWith2Args<
             *mut NodeBase,
             *const *mut NodeBase,
             SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -5490,8 +5022,10 @@ where
             *mut NodeBase,
             *const *mut NodeBase,
             *mut SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
+            (),
+            (),
         >,
-    HashElementHashEqHash_22: container_memory::Call<*mut NodeT, *mut NodeT>,
+    HashElement<HashEqHash<*mut NodeBase>, true, 0>: Call<*mut NodeT, *mut NodeT>,
 {
     #[inline(always)]
     unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
@@ -5539,29 +5073,7 @@ impl EscapeAnalysis {
         //      DeoptFrames (and thus no need to process them with the
         //      DeoptFrameUpdater).
         //
-        rt::local!(processor, GraphProcessor<NodeMultiProcessorFieldValuesRestorer>);
-        {
-            rt::temp!(t, FieldValuesRestorer);
-            rt::temp!(t_2, Elider);
-            rt::temp!(t_3, DeoptFrameUpdater);
-            FieldValuesRestorer::construct(t.p(), &raw mut (*this).data);
-            GraphProcessor::<NodeMultiProcessorFieldValuesRestorer>::construct_field_values_restorer(
-                processor,
-                t.live(),
-                {
-                    Elider::construct(t_2.p(), &raw mut (*this).data);
-                    t_2.live()
-                },
-                {
-                    DeoptFrameUpdater::construct(t_3.p(), &raw mut (*this).data);
-                    t_3.live()
-                },
-            );
-        }
-        let _processor = rt::guard(processor);
-        GraphProcessor::<NodeMultiProcessorFieldValuesRestorer>::process_graph_field_values_restorer(
-            processor,
-            (*this).data.graph,
-        );
+        rt::object!(processor = GraphProcessor::<NodeMultiProcessor3<FieldValuesRestorer, Elider, DeoptFrameUpdater>>::construct_field_values_restorer(&mut rt::scoped(FieldValuesRestorer::new(&raw mut (*this).data)).0, &mut rt::scoped(Elider::new(&raw mut (*this).data)).0, &mut rt::scoped(DeoptFrameUpdater::new(&raw mut (*this).data)).0));
+        GraphProcessor::<NodeMultiProcessor3<FieldValuesRestorer, Elider, DeoptFrameUpdater>>::process_graph_field_values_restorer(processor, (*this).data.graph);
     }
 }

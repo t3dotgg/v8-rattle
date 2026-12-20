@@ -245,7 +245,7 @@ impl DateToken {
     pub unsafe fn number(this: *mut Self) -> i32 { (*this).value }
 
     #[inline]
-    pub unsafe fn keyword_type(this: *mut Self) -> KeywordType { KeywordType::keyword_type((*this).tag as u32) }
+    pub unsafe fn keyword_type(this: *mut Self) -> KeywordType { KeywordType::from_raw((*this).tag as u32) }
 
     #[inline]
     pub unsafe fn keyword_value(this: *mut Self) -> i32 { (*this).value }
@@ -408,16 +408,22 @@ impl KeywordTable {
     /// Get the type of the keyword at index i.
     #[inline]
     pub unsafe fn get_type(i: i32) -> KeywordType {
-        KeywordType::keyword_type((*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[3] as u32)
+        KeywordType::from_raw(
+            (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[Self::TYPE_OFFSET as usize] as u32,
+        )
     }
 
     /// Get the value of the keyword at index i.
     #[inline]
     pub unsafe fn get_value(i: i32) -> i32 {
-        (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[4] as i32
+        (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[Self::VALUE_OFFSET as usize] as i32
     }
 
     pub const PREFIX_LENGTH: i32 = 3;
+
+    pub const TYPE_OFFSET: i32 = Self::PREFIX_LENGTH;
+
+    pub const VALUE_OFFSET: i32 = Self::TYPE_OFFSET + 1;
 }
 
 #[repr(C)]
@@ -588,27 +594,16 @@ impl DateParser {
 impl KeywordType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn keyword_type(number: u32) -> Self {
-        if !matches!(number, 0..=4) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::AM_PM as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-pub trait Next: Sized {
-    unsafe fn next(this: *mut Self);
-}
-
-impl Next for InputReader<u8> {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) { InputReader::<u8>::next(this) }
-}
-
-impl Next for InputReader<u16> {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) { InputReader::<u16>::next(this) }
-}
+rt::forward!(InputReader<u8> as Next: next(this: *mut Self) = InputReader::<u8>::next);
+rt::forward!(InputReader<u16> as Next: next(this: *mut Self) = InputReader::<u16>::next);
 
 impl DateParser {
     // Include the non-inl header before the rest of the headers.
@@ -985,6 +980,10 @@ impl DateParser {
     }
 }
 
+pub trait Next: Sized {
+    unsafe fn next(this: *mut Self);
+}
+
 impl DayComposer {
     pub unsafe fn write(this: *mut Self, output: *mut f64) -> bool {
         if (*this).index < 1 {
@@ -1148,12 +1147,13 @@ impl KeywordTable {
     /// We could use perfect hashing here, but this is not a bottleneck.
     pub unsafe fn lookup(pre: *const u32, len: i32) -> i32 {
         let mut i: i32 = 0;
-        while (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[3] as i32 != KeywordType::INVALID as i32
+        while (*(&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize))[Self::TYPE_OFFSET as usize] as i32
+            != KeywordType::INVALID as i32
         {
             let mut j: i32 = 0;
             while j < Self::PREFIX_LENGTH
                 && *pre.offset(j as isize)
-                    == *((KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize) as *const i8).offset(j as isize)
+                    == *((&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize) as *const i8).offset(j as isize)
                         as u32
             {
                 j += 1;
@@ -1162,7 +1162,8 @@ impl KeywordTable {
             // Word longer than keyword is only allowed for month names.
             if j == Self::PREFIX_LENGTH
                 && (len <= Self::PREFIX_LENGTH
-                    || (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[3] as i32
+                    || (*(&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize))[Self::TYPE_OFFSET as usize]
+                        as i32
                         == KeywordType::MONTH_NAME as i32)
             {
                 return i;

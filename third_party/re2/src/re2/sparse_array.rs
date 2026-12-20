@@ -287,10 +287,10 @@ impl<Value: Copy> IndexValue<Value> {
     pub unsafe fn index(self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut Value { &raw mut (*this).value }
+    pub unsafe fn value_mut(this: *mut Self) -> *mut Value { &raw mut (*this).value }
 }
 
 impl IndexValue<i32> {
     #[inline]
-    pub unsafe fn value_const(this: *const Self) -> *const i32 { &raw const (*this).value }
+    pub unsafe fn value(this: *const Self) -> *const i32 { &raw const (*this).value }
 }

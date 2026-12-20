@@ -7,8 +7,7 @@
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::lib::math::{isfinite_f64, isnan_f64};
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::vector::ConstVector;
 use crate::src::builtins::builtins::CppBuiltin;
@@ -42,7 +41,7 @@ use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // -----------------------------------------------------------------------------
@@ -63,7 +62,7 @@ pub unsafe fn set_local_date_value(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 time_val,
             )
-            .deref_3()
+            .deref_2()
             .base;
         }
     }
@@ -78,7 +77,7 @@ pub unsafe fn set_date_value(isolate: *mut Isolate, date: DirectHandle<JSDate>, 
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             time_val,
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
     JSDate::set_nan_value(date.arrow().arrow().arrow());
@@ -102,10 +101,7 @@ pub unsafe fn builtin_impl_date_constructor(args: BuiltinArguments, isolate: *mu
         let mut result = Handle::<String>::new();
         if !Factory::new_string_from_utf8(
             Isolate::factory(isolate),
-            basic_string_view::<i8, CharTraitsI8>::with_s(
-                <SmallVector<i8, 128>>::data(buffer),
-                <SmallVector<i8, 128>>::size(buffer),
-            ),
+            string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
             AllocationType::Young,
         )
         .to(&raw mut result)
@@ -262,7 +258,7 @@ pub unsafe fn builtin_impl_date_now(args: BuiltinArguments, isolate: *mut Isolat
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         JSDate::current_time_value(isolate),
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -287,7 +283,7 @@ pub unsafe fn builtin_impl_date_parse(args: BuiltinArguments, isolate: *mut Isol
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         parse_date_time_string(isolate, string),
     )
-    .deref_3()
+    .deref_2()
     .base
 }
 
@@ -394,7 +390,7 @@ pub unsafe fn builtin_impl_date_utc(args: BuiltinArguments, isolate: *mut Isolat
     let mut value = make_date(day, time);
     if DateCache::try_time_clip(&raw mut value) {
         return FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, value)
-            .deref_3()
+            .deref_2()
             .base;
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).nan_value().base.base.base)
@@ -411,11 +407,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_date(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -433,7 +429,7 @@ pub unsafe fn builtin_impl_date_prototype_set_date(args: BuiltinArguments, isola
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut value = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
     assign_return_failure_on_exception_3!(
@@ -476,11 +472,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_full_year(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -498,7 +494,7 @@ pub unsafe fn builtin_impl_date_prototype_set_full_year(args: BuiltinArguments, 
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut year = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     assign_return_failure_on_exception_3!(
@@ -561,11 +557,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_hours(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -583,7 +579,7 @@ pub unsafe fn builtin_impl_date_prototype_set_hours(args: BuiltinArguments, isol
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut hour = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -660,11 +656,11 @@ pub unsafe fn builtin_impl_date_prototype_set_milliseconds(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -682,7 +678,7 @@ pub unsafe fn builtin_impl_date_prototype_set_milliseconds(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut ms = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
     assign_return_failure_on_exception_3!(&raw mut ms, Object::to_number_object_direct_handle(isolate, ms), isolate);
@@ -712,11 +708,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_minutes(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -734,7 +730,7 @@ pub unsafe fn builtin_impl_date_prototype_set_minutes(args: BuiltinArguments, is
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut min = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -791,11 +787,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_month(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -813,8 +809,7 @@ pub unsafe fn builtin_impl_date_prototype_set_month(args: BuiltinArguments, isol
             false,
         );
     }
-    let this_date =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let this_date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut month = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(this_date.arrow().arrow());
@@ -869,11 +864,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_seconds(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -891,7 +886,7 @@ pub unsafe fn builtin_impl_date_prototype_set_seconds(args: BuiltinArguments, is
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut sec = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -934,11 +929,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_time(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -956,7 +951,7 @@ pub unsafe fn builtin_impl_date_prototype_set_time(args: BuiltinArguments, isola
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut value = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     assign_return_failure_on_exception_3!(
         &raw mut value,
@@ -980,7 +975,7 @@ pub unsafe fn builtin_impl_date_prototype_set_time(args: BuiltinArguments, isola
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             clipped_value,
         )
-        .deref_3()
+        .deref_2()
         .base;
     }
     JSDate::set_nan_value(date.arrow().arrow());
@@ -998,11 +993,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_utc_date(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1020,7 +1015,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_date(args: BuiltinArguments, i
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut value = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
     assign_return_failure_on_exception_3!(
@@ -1069,11 +1064,11 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_full_year(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1091,7 +1086,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_full_year(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut year = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     assign_return_failure_on_exception_3!(
@@ -1153,11 +1148,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_utc_hours(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1175,7 +1170,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_hours(args: BuiltinArguments, 
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut hour = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -1251,11 +1246,11 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_milliseconds(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1273,7 +1268,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_milliseconds(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut ms = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
     assign_return_failure_on_exception_3!(&raw mut ms, Object::to_number_object_direct_handle(isolate, ms), isolate);
@@ -1309,11 +1304,11 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_minutes(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1331,7 +1326,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_minutes(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut min = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -1387,11 +1382,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_utc_month(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1409,8 +1404,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_month(args: BuiltinArguments, 
             false,
         );
     }
-    let this_date =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let this_date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut month = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(this_date.arrow().arrow());
@@ -1471,11 +1465,11 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_seconds(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1493,7 +1487,7 @@ pub unsafe fn builtin_impl_date_prototype_set_utc_seconds(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let argc = args.length().wrapping_sub(1);
     let mut sec = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let mut time_val = JSDate::value(date.arrow().arrow());
@@ -1538,11 +1532,11 @@ pub unsafe fn builtin_impl_date_prototype_to_date_string(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1560,15 +1554,12 @@ pub unsafe fn builtin_impl_date_prototype_to_date_string(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     rt::object!(SmallVector<i8, 128>, buffer = to_date_string(JSDate::value(date.arrow().arrow()), Isolate::date_cache(isolate), ToDateStringMode::LocalDate));
     let mut result = Handle::<String>::new();
     if !Factory::new_string_from_utf8(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(
-            <SmallVector<i8, 128>>::data(buffer),
-            <SmallVector<i8, 128>>::size(buffer),
-        ),
+        string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
         AllocationType::Young,
     )
     .to(&raw mut result)
@@ -1589,11 +1580,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_to_iso_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1611,7 +1602,7 @@ pub unsafe fn builtin_impl_date_prototype_to_iso_string(args: BuiltinArguments, 
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let time_val = JSDate::value(date.arrow().arrow());
     if isnan_f64(time_val) {
         return Isolate::throw(
@@ -1630,10 +1621,7 @@ pub unsafe fn builtin_impl_date_prototype_to_iso_string(args: BuiltinArguments, 
     let mut result = Handle::<String>::new();
     if !Factory::new_string_from_utf8(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(
-            <SmallVector<i8, 128>>::data(buffer),
-            <SmallVector<i8, 128>>::size(buffer),
-        ),
+        string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
         AllocationType::Young,
     )
     .to(&raw mut result)
@@ -1654,11 +1642,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_to_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1676,15 +1664,12 @@ pub unsafe fn builtin_impl_date_prototype_to_string(args: BuiltinArguments, isol
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     rt::object!(SmallVector<i8, 128>, buffer = to_date_string(JSDate::value(date.arrow().arrow()), Isolate::date_cache(isolate), ToDateStringMode::LocalDateAndTime));
     let mut result = Handle::<String>::new();
     if !Factory::new_string_from_utf8(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(
-            <SmallVector<i8, 128>>::data(buffer),
-            <SmallVector<i8, 128>>::size(buffer),
-        ),
+        string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
         AllocationType::Young,
     )
     .to(&raw mut result)
@@ -1708,11 +1693,11 @@ pub unsafe fn builtin_impl_date_prototype_to_time_string(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1730,15 +1715,12 @@ pub unsafe fn builtin_impl_date_prototype_to_time_string(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     rt::object!(SmallVector<i8, 128>, buffer = to_date_string(JSDate::value(date.arrow().arrow()), Isolate::date_cache(isolate), ToDateStringMode::LocalTime));
     let mut result = Handle::<String>::new();
     if !Factory::new_string_from_utf8(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(
-            <SmallVector<i8, 128>>::data(buffer),
-            <SmallVector<i8, 128>>::size(buffer),
-        ),
+        string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
         AllocationType::Young,
     )
     .to(&raw mut result)
@@ -1768,11 +1750,11 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_date_string(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::DateToLocaleDateString);
     let method_name: *const i8 = c"Date.prototype.toLocaleDateString".as_ptr();
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1790,7 +1772,7 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_date_string(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     // method_name
     // date
     // locales
@@ -1834,11 +1816,11 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_string(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::DateToLocaleString);
     let method_name: *const i8 = c"Date.prototype.toLocaleString".as_ptr();
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1856,7 +1838,7 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_string(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     // method_name
     // date
     // locales
@@ -1900,11 +1882,11 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_time_string(
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::DateToLocaleTimeString);
     let method_name: *const i8 = c"Date.prototype.toLocaleTimeString".as_ptr();
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1922,7 +1904,7 @@ pub unsafe fn builtin_impl_date_prototype_to_locale_time_string(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     // method_name
     // date
     // locales
@@ -1957,11 +1939,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_to_utc_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1979,15 +1961,12 @@ pub unsafe fn builtin_impl_date_prototype_to_utc_string(args: BuiltinArguments, 
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     rt::object!(SmallVector<i8, 128>, buffer = to_date_string(JSDate::value(date.arrow().arrow()), Isolate::date_cache(isolate), ToDateStringMode::UTCDateAndTime));
     let mut result = Handle::<String>::new();
     if !Factory::new_string_from_utf8(
         Isolate::factory(isolate),
-        basic_string_view::<i8, CharTraitsI8>::with_s(
-            <SmallVector<i8, 128>>::data(buffer),
-            <SmallVector<i8, 128>>::size(buffer),
-        ),
+        string_view::with_s(<SmallVector<i8, 128>>::data_mut(buffer), <SmallVector<i8, 128>>::size(buffer)),
         AllocationType::Young,
     )
     .to(&raw mut result)
@@ -2008,11 +1987,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_get_year(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2030,7 +2009,7 @@ pub unsafe fn builtin_impl_date_prototype_get_year(args: BuiltinArguments, isola
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let time_val = JSDate::value(date.arrow().arrow());
     if isnan_f64(time_val) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).nan_value().base.base.base);
@@ -2062,11 +2041,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_date_prototype_set_year(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2084,7 +2063,7 @@ pub unsafe fn builtin_impl_date_prototype_set_year(args: BuiltinArguments, isola
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     let mut year = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     assign_return_failure_on_exception_3!(
         &raw mut year,
@@ -2160,7 +2139,7 @@ pub unsafe fn builtin_impl_date_prototype_to_json(args: BuiltinArguments, isolat
             &raw mut function,
             Object::get_property_isolate(
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(receiver_obj),
+                DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver_obj),
                 DirectHandle::<Name>::from_direct_handle(name)
             ),
             isolate
@@ -2215,11 +2194,11 @@ pub unsafe fn builtin_impl_date_prototype_to_temporal_instant(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_date(args.receiver().deref_3().base) {
+    if !is_js_date(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2237,7 +2216,7 @@ pub unsafe fn builtin_impl_date_prototype_to_temporal_instant(
             false,
         );
     }
-    let date = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDate>, JSDate, UnionHeapNumberBigInt>(args.receiver());
+    let date = cast::<Handle<JSAny>, Handle<JSDate>, JSDate, JSAny>(args.receiver());
     // 1. Let t be ? thisTimeValue(this value).
     let mut t = DirectHandle::<BigInt>::new();
     assign_return_failure_on_exception_2!(

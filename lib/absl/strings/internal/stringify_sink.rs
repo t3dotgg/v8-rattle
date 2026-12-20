@@ -15,22 +15,22 @@
 // From third_party/abseil-cpp/absl/strings/internal/stringify_sink.h
 
 use crate::lib::absl::time::time::Duration;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::test_::unittests::copies::lib::absl::time::time::absl_stringify_2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifySink {
-    pub buffer: basic_string<i8>,
+    pub buffer: string,
 }
 
 impl StringifySink {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).buffer); }
+    pub unsafe fn new() -> Self { Self { buffer: string::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).buffer); }
 }
 
 impl rt::Destroy for StringifySink {
@@ -38,7 +38,7 @@ impl rt::Destroy for StringifySink {
     unsafe fn destroy(this: *mut StringifySink) { StringifySink::destroy(this) }
 }
 
-pub unsafe fn extract_stringification(sink: *mut StringifySink, v: Duration) -> basic_string_view<i8, CharTraitsI8> {
+pub unsafe fn extract_stringification(sink: *mut StringifySink, v: Duration) -> string_view {
     absl_stringify_2(sink, v);
-    <basic_string<i8>>::to_string_view(&raw const (*sink).buffer)
+    string::to_string_view(&raw const (*sink).buffer)
 }

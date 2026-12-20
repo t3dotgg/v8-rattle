@@ -21,8 +21,8 @@ use crate::lib::memory::{
     UniquePtrJSCallReducerTestStringFromSingleCharCodeWithNumberTest,
     UniquePtrJSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, add_move_move, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::{add, string};
+use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::{AllocationType, ConvertReceiverMode, SpeculationMode};
@@ -43,7 +43,7 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::lib::string::add_string_move;
+use crate::src::copies::lib::string::add_string;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::protectors::Protectors;
 use crate::src::handles::handles::{DirectHandle, Handle};
@@ -59,7 +59,7 @@ use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTest};
 use crate::test_::unittests::compiler::node_test_utils::{
@@ -68,10 +68,9 @@ use crate::test_::unittests::compiler::node_test_utils::{
     is_object_is_safe_integer, is_speculative_to_number, is_string_from_single_char_code,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_js_call_reducer_test;
-use crate::test_::unittests::test_utils::{WithInternalIsolateMixinTestWithContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplNodePtrMatcherNode, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
-    make_predicate_formatter_from_matcher_3,
+    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -83,7 +82,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -101,25 +100,21 @@ impl JSCallReducerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         TypedGraphTest::construct(this as *mut TypedGraphTest, 3);
-        *(this as *mut *const rt::Table) = &raw const JS_CALL_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_VTABLE);
         JSOperatorBuilder::construct(
             &raw mut (*this).javascript,
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::construct(
             &raw mut (*this).deps,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const JS_CALL_REDUCER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_VTABLE);
         CompilationDependencies::destroy(&raw mut (*this).deps);
         TypedGraphTest::destroy(this as *mut TypedGraphTest);
     }
@@ -128,25 +123,20 @@ impl JSCallReducerTest {
     pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 MachineType::PointerRepresentation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ))
+            simplified = SimplifiedOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
+                this as *mut TestWithNativeContextAndZone
+            ))
         );
         rt::object!(
             jsgraph = JSGraph::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::common(this as *mut GraphTest),
                 Self::javascript(this),
@@ -156,9 +146,7 @@ impl JSCallReducerTest {
         );
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
                 GraphTest::broker(this as *mut GraphTest),
@@ -171,9 +159,7 @@ impl JSCallReducerTest {
                 graph_reducer as *mut AdvancedReducerEditor,
                 jsgraph,
                 GraphTest::broker(this as *mut GraphTest),
-                WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                    this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
-                ),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 <Flags<JSCallReducerFlag, u32>>::from_flag_js_call_reducer_flag(JSCallReducerFlag::NoFlags)
             )
         );
@@ -187,18 +173,13 @@ impl JSCallReducerTest {
     pub unsafe fn global_function(this: *mut Self, name: *const i8) -> *mut Node {
         let f = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
-                DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_global_object(Isolate::global_object(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+                DirectHandle::<JSAny>::from_handle_js_global_object(Isolate::global_object(
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 )),
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     name,
                     AllocationType::Young,
                 )),
@@ -215,26 +196,16 @@ impl JSCallReducerTest {
     }
 
     #[inline]
-    pub unsafe fn math_function(this: *mut Self, name: *const basic_string<i8>) -> *mut Node {
-        let m = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+    pub unsafe fn math_function(this: *mut Self, name: *const string) -> *mut Node {
+        let m = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             JSReceiver::get_property(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 DirectHandle::<JSReceiver>::from_handle_js_global_object(Isolate::global_object(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 )),
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     c"Math".as_ptr(),
                     AllocationType::Young,
                 )),
@@ -243,15 +214,12 @@ impl JSCallReducerTest {
         ));
         let f = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 m,
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
-                    <basic_string<i8>>::c_str(name),
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
+                    string::c_str(name),
                     AllocationType::Young,
                 )),
             )
@@ -268,25 +236,15 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn string_function(this: *mut Self, name: *const i8) -> *mut Node {
-        let m = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+        let m = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             JSReceiver::get_property(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 DirectHandle::<JSReceiver>::from_handle_js_global_object(Isolate::global_object(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 )),
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     c"String".as_ptr(),
                     AllocationType::Young,
                 )),
@@ -295,14 +253,11 @@ impl JSCallReducerTest {
         ));
         let f = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 m,
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     name,
                     AllocationType::Young,
                 )),
@@ -320,25 +275,15 @@ impl JSCallReducerTest {
 
     #[inline]
     pub unsafe fn number_function(this: *mut Self, name: *const i8) -> *mut Node {
-        let m = DirectHandle::<UnionHeapNumberBigInt>::from_handle(cast::<
-            Handle<Object>,
-            Handle<UnionHeapNumberBigInt>,
-            UnionHeapNumberBigInt,
-            Object,
-        >(
+        let m = DirectHandle::<JSAny>::from_handle(cast::<Handle<Object>, Handle<JSAny>, JSAny, Object>(
             JSReceiver::get_property(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 DirectHandle::<JSReceiver>::from_handle_js_global_object(Isolate::global_object(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    ),
+                    TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 )),
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     c"Number".as_ptr(),
                     AllocationType::Young,
                 )),
@@ -347,14 +292,11 @@ impl JSCallReducerTest {
         ));
         let f = cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
             Object::get_property_isolate(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 m,
                 DirectHandle::<Name>::from_handle_string(FactoryBase::<Factory>::new_string_from_ascii_checked(
-                    Isolate::factory(WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )) as *mut FactoryBase<Factory>,
+                    Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
+                        as *mut FactoryBase<Factory>,
                     name,
                     AllocationType::Young,
                 )),
@@ -371,27 +313,24 @@ impl JSCallReducerTest {
     }
 
     #[inline]
-    pub unsafe fn op_name_for(ret: *mut basic_string<i8>, this: *mut Self, fnc: *const i8) {
-        rt::object!(
-            basic_string<i8>,
-            string_fnc = <basic_string<i8>>::construct_with_s(fnc, rt::zeroed!(allocator<i8>))
-        );
+    pub unsafe fn op_name_for(ret: *mut string, this: *mut Self, fnc: *const i8) {
+        rt::scoped!(string, string_fnc = string::with_s(fnc, rt::zeroed!(allocator<i8>)));
         let initial = toupper(*fnc.add(0) as i32) as i8;
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            add_string_move(
-                t_2.p(),
+            rt::temp!(t, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, string);
+            add_string(
+                t_3.p(),
                 {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"Number".as_ptr(), rt::zeroed!(allocator<i8>));
+                    *t.p() = string::with_s(c"Number".as_ptr(), rt::zeroed!(allocator<i8>));
                     t.live()
                 },
                 initial,
             );
-            add_move_move(ret, t_2.live(), {
-                <basic_string<i8>>::substr(t_3.p(), string_fnc, 1, usize::MAX);
-                t_3.live()
+            add(ret, t_3.live(), {
+                string::substr(t_2.p(), &raw const string_fnc, 1, usize::MAX);
+                t_2.live()
             });
         }
     }
@@ -399,13 +338,13 @@ impl JSCallReducerTest {
     #[inline]
     pub unsafe fn call(this: *mut Self, arity: i32) -> *const Operator {
         rt::local!(
-            spec_ = FeedbackVectorSpec::construct(WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>
+            spec_ = FeedbackVectorSpec::construct(TestWithNativeContextAndZone::zone(
+                this as *mut TestWithNativeContextAndZone
             ))
         );
         FeedbackVectorSpec::add_call_ic_slot(spec_);
         let vector = FeedbackVector::new_for_testing(
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             spec_,
         );
         rt::local!(feedback = FeedbackSource::construct(vector, FeedbackSlot::with_id(0)));
@@ -490,12 +429,8 @@ impl JSCallReducerTestPromiseConstructorNoArgsTest {
             &Handle::<HeapObject>::from_handle::<JSFunction>(GraphTest::canonical_handle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    WithInternalIsolateMixinTestWithContext::native_context(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const Context,
+                    TestWithNativeContext::native_context(this as *const TestWithNativeContext).arrow().arrow().arrow()
+                        as *const Context,
                 ),
             )),
         );
@@ -532,20 +467,16 @@ impl JSCallReducerTestPromiseConstructorNoArgsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         144,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -568,45 +499,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestPromiseConstructorNoArgsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PromiseConstructorNoArgs".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    129,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                129,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                129,
-            ),
-            UniquePtrJSCallReducerTestPromiseConstructorNoArgsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestPromiseConstructorNoArgsTest>>(TestFactoryImplVtable::<JSCallReducerTestPromiseConstructorNoArgsTest>::new_js_call_reducer_test_promise_constructor_no_args_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PromiseConstructorNoArgs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 129), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 129), UniquePtrJSCallReducerTestPromiseConstructorNoArgsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestPromiseConstructorNoArgsTest>, UniquePtrJSCallReducerTestPromiseConstructorNoArgsTest>(TestFactoryImpl::<JSCallReducerTestPromiseConstructorNoArgsTest>::new_js_call_reducer_test_promise_constructor_no_args_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -614,8 +507,7 @@ impl JSCallReducerTestPromiseConstructorNoArgsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_NO_ARGS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_NO_ARGS_TEST_VTABLE);
     }
 
     #[inline]
@@ -664,12 +556,8 @@ impl JSCallReducerTestPromiseConstructorSubclassTest {
             &Handle::<HeapObject>::from_handle::<JSFunction>(GraphTest::canonical_handle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    WithInternalIsolateMixinTestWithContext::native_context(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const Context,
+                    TestWithNativeContext::native_context(this as *const TestWithNativeContext).arrow().arrow().arrow()
+                        as *const Context,
                 ),
             )),
         );
@@ -678,12 +566,8 @@ impl JSCallReducerTestPromiseConstructorSubclassTest {
             &Handle::<HeapObject>::from_handle::<JSFunction>(GraphTest::canonical_handle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::array_function(
-                    WithInternalIsolateMixinTestWithContext::native_context(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const Context,
+                    TestWithNativeContext::native_context(this as *const TestWithNativeContext).arrow().arrow().arrow()
+                        as *const Context,
                 ),
             )),
         );
@@ -722,20 +606,16 @@ impl JSCallReducerTestPromiseConstructorSubclassTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         165,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -759,45 +639,7 @@ pub static JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_SUBCLASS_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_js_call_reducer_test_promise_constructor_subclass_test_test_info() {
     *JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_SUBCLASS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestPromiseConstructorSubclassTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PromiseConstructorSubclass".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrJSCallReducerTestPromiseConstructorSubclassTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestPromiseConstructorSubclassTest>>(TestFactoryImplVtable::<JSCallReducerTestPromiseConstructorSubclassTest>::new_js_call_reducer_test_promise_constructor_subclass_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PromiseConstructorSubclass".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 147), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 147), UniquePtrJSCallReducerTestPromiseConstructorSubclassTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestPromiseConstructorSubclassTest>, UniquePtrJSCallReducerTestPromiseConstructorSubclassTest>(TestFactoryImpl::<JSCallReducerTestPromiseConstructorSubclassTest>::new_js_call_reducer_test_promise_constructor_subclass_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -805,8 +647,7 @@ impl JSCallReducerTestPromiseConstructorSubclassTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_SUBCLASS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_SUBCLASS_TEST_VTABLE);
     }
 
     #[inline]
@@ -855,12 +696,8 @@ impl JSCallReducerTestPromiseConstructorBasicTest {
             &Handle::<HeapObject>::from_handle::<JSFunction>(GraphTest::canonical_handle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    WithInternalIsolateMixinTestWithContext::native_context(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const Context,
+                    TestWithNativeContext::native_context(this as *const TestWithNativeContext).arrow().arrow().arrow()
+                        as *const Context,
                 ),
             )),
         );
@@ -899,20 +736,16 @@ impl JSCallReducerTestPromiseConstructorBasicTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         183,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -935,45 +768,7 @@ pub static JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_BASIC_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_call_reducer_test_promise_constructor_basic_test_test_info() {
     *JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_BASIC_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestPromiseConstructorBasicTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PromiseConstructorBasic".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    168,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                168,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                168,
-            ),
-            UniquePtrJSCallReducerTestPromiseConstructorBasicTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestPromiseConstructorBasicTest>>(TestFactoryImplVtable::<JSCallReducerTestPromiseConstructorBasicTest>::new_js_call_reducer_test_promise_constructor_basic_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PromiseConstructorBasic".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 168), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 168), UniquePtrJSCallReducerTestPromiseConstructorBasicTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestPromiseConstructorBasicTest>, UniquePtrJSCallReducerTestPromiseConstructorBasicTest>(TestFactoryImpl::<JSCallReducerTestPromiseConstructorBasicTest>::new_js_call_reducer_test_promise_constructor_basic_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -981,8 +776,7 @@ impl JSCallReducerTestPromiseConstructorBasicTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_BASIC_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_BASIC_TEST_VTABLE);
     }
 
     #[inline]
@@ -1033,12 +827,8 @@ impl JSCallReducerTestPromiseConstructorWithHookTest {
             &Handle::<HeapObject>::from_handle::<JSFunction>(GraphTest::canonical_handle::<JSFunction>(
                 this as *mut GraphTest,
                 Context::promise_function(
-                    WithInternalIsolateMixinTestWithContext::native_context(
-                        this as *const WithInternalIsolateMixinTestWithContext,
-                    )
-                    .arrow()
-                    .arrow()
-                    .arrow() as *const Context,
+                    TestWithNativeContext::native_context(this as *const TestWithNativeContext).arrow().arrow().arrow()
+                        as *const Context,
                 ),
             )),
         );
@@ -1065,9 +855,7 @@ impl JSCallReducerTestPromiseConstructorWithHookTest {
             effect,
             control,
         );
-        Protectors::invalidate_promise_hook(WithInternalIsolateMixinTestWithContext::isolate(
-            this as *const WithInternalIsolateMixinTestWithContext,
-        ));
+        Protectors::invalidate_promise_hook(TestWithNativeContext::isolate(this as *const TestWithNativeContext));
         let r = JSCallReducerTest::reduce(this as *mut JSCallReducerTest, construct);
         {
             rt::scoped!(
@@ -1080,20 +868,16 @@ impl JSCallReducerTestPromiseConstructorWithHookTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         206,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1117,45 +901,7 @@ pub static JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_WITH_HOOK_TEST_TEST_INFO: rt
 
 pub unsafe fn start_js_call_reducer_test_promise_constructor_with_hook_test_test_info() {
     *JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_WITH_HOOK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestPromiseConstructorWithHookTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PromiseConstructorWithHook".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    188,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                188,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                188,
-            ),
-            UniquePtrJSCallReducerTestPromiseConstructorWithHookTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestPromiseConstructorWithHookTest>>(TestFactoryImplVtable::<JSCallReducerTestPromiseConstructorWithHookTest>::new_js_call_reducer_test_promise_constructor_with_hook_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PromiseConstructorWithHook".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 188), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 188), UniquePtrJSCallReducerTestPromiseConstructorWithHookTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestPromiseConstructorWithHookTest>, UniquePtrJSCallReducerTestPromiseConstructorWithHookTest>(TestFactoryImpl::<JSCallReducerTestPromiseConstructorWithHookTest>::new_js_call_reducer_test_promise_constructor_with_hook_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1163,8 +909,7 @@ impl JSCallReducerTestPromiseConstructorWithHookTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_WITH_HOOK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_PROMISE_CONSTRUCTOR_WITH_HOOK_TEST_VTABLE);
         // Exactly the same as PromiseConstructorBasic which expects a reduction,
         // except that we invalidate the protector cell.
     }
@@ -1274,11 +1019,10 @@ impl JSCallReducerTestMathUnaryWithNumberTest {
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let context = GraphTest::undefined_constant(this as *mut GraphTest);
                         let frame_state = JSCallReducerTest::dummy_frame_state(this as *mut JSCallReducerTest);
-                        let jsfunction: *mut Node = {
-                            rt::temp!(t, basic_string<i8>);
-                            <basic_string<i8>>::construct_with_s(t.p(), fnc, rt::zeroed!(allocator<i8>));
-                            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-                        };
+                        let jsfunction = JSCallReducerTest::math_function(
+                            this as *mut JSCallReducerTest,
+                            &rt::scoped(string::with_s(fnc, rt::zeroed!(allocator<i8>))).0,
+                        );
                         let p0 = GraphTest::parameter_type(this as *mut GraphTest, Type::any(), 0);
                         let feedback = GraphTest::undefined_constant(this as *mut GraphTest);
                         let call = TFGraph::new_node_node_node_node_12(
@@ -1305,21 +1049,16 @@ impl JSCallReducerTestMathUnaryWithNumberTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::FatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc"
-                                                .as_ptr(),
-                                            __size: 57,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                                         235,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1338,20 +1077,19 @@ impl JSCallReducerTestMathUnaryWithNumberTest {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t, basic_string<i8>);
-                                rt::temp!(t_2, PredicateFormatterFromMatcher<basic_string<i8>>);
-                                rt::temp!(t_3, basic_string<i8>);
-                                make_predicate_formatter_from_matcher_3::<basic_string<i8>>(t_2.p(), {
+                                rt::temp!(t, string);
+                                rt::temp!(t_2, PredicateFormatterFromMatcher<string>);
+                                rt::temp!(t_3, string);
+                                make_predicate_formatter_from_matcher::<string>(t_2.p(), {
                                     JSCallReducerTest::op_name_for(t.p(), this as *mut JSCallReducerTest, fnc);
                                     t.live()
                                 });
-                                PredicateFormatterFromMatcher::<basic_string<i8>>::call_string::<true>(
+                                PredicateFormatterFromMatcher::<string>::call_string::<true>(
                                     &raw mut gtest_ar,
                                     t_2.live(),
                                     c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(),
                                     {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t_3.p(),
+                                        *t_3.p() = string::with_s(
                                             IrOpcode::mnemonic(Node::opcode(r.replacement())),
                                             rt::zeroed!(allocator<i8>),
                                         );
@@ -1389,45 +1127,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_UNARY_WITH_NUMBER_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_js_call_reducer_test_math_unary_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_UNARY_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathUnaryWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathUnaryWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    222,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                222,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                222,
-            ),
-            UniquePtrJSCallReducerTestMathUnaryWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathUnaryWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestMathUnaryWithNumberTest>::new_js_call_reducer_test_math_unary_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathUnaryWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 222), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 222), UniquePtrJSCallReducerTestMathUnaryWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathUnaryWithNumberTest>, UniquePtrJSCallReducerTestMathUnaryWithNumberTest>(TestFactoryImpl::<JSCallReducerTestMathUnaryWithNumberTest>::new_js_call_reducer_test_math_unary_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1435,8 +1135,7 @@ impl JSCallReducerTestMathUnaryWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_UNARY_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_UNARY_WITH_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -1513,11 +1212,10 @@ impl JSCallReducerTestMathBinaryWithNumberTest {
                     }
                     let _gtest_trace = rt::guard(gtest_trace);
                     while !fnc_done {
-                        let jsfunction: *mut Node = {
-                            rt::temp!(t, basic_string<i8>);
-                            <basic_string<i8>>::construct_with_s(t.p(), fnc, rt::zeroed!(allocator<i8>));
-                            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-                        };
+                        let jsfunction = JSCallReducerTest::math_function(
+                            this as *mut JSCallReducerTest,
+                            &rt::scoped(string::with_s(fnc, rt::zeroed!(allocator<i8>))).0,
+                        );
                         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
                         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -1550,21 +1248,16 @@ impl JSCallReducerTestMathBinaryWithNumberTest {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t, Message);
-                                    rt::temp!(t_2, basic_string<i8>);
+                                    rt::temp!(t_2, string);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::construct(t.p());
                                     let a = t.live() as *const Message;
                                     AssertHelper::construct_string_view(
                                         t_3.p(),
                                         TestPartResultType::FatalFailure,
-                                        basic_string_view::<i8, CharTraitsI8> {
-                                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc"
-                                                .as_ptr(),
-                                            __size: 57,
-                                            _of: std::marker::PhantomData,
-                                        },
+                                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                                         266,
-                                        <basic_string<i8>>::to_string_view({
+                                        string::to_string_view({
                                             get_bool_assertion_failure_message(
                                                 t_2.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -1583,20 +1276,19 @@ impl JSCallReducerTestMathBinaryWithNumberTest {
                         {
                             let mut gtest_ar = rt::room!(AssertionResult);
                             {
-                                rt::temp!(t, basic_string<i8>);
-                                rt::temp!(t_2, PredicateFormatterFromMatcher<basic_string<i8>>);
-                                rt::temp!(t_3, basic_string<i8>);
-                                make_predicate_formatter_from_matcher_3::<basic_string<i8>>(t_2.p(), {
+                                rt::temp!(t, string);
+                                rt::temp!(t_2, PredicateFormatterFromMatcher<string>);
+                                rt::temp!(t_3, string);
+                                make_predicate_formatter_from_matcher::<string>(t_2.p(), {
                                     JSCallReducerTest::op_name_for(t.p(), this as *mut JSCallReducerTest, fnc);
                                     t.live()
                                 });
-                                PredicateFormatterFromMatcher::<basic_string<i8>>::call_string::<true>(
+                                PredicateFormatterFromMatcher::<string>::call_string::<true>(
                                     &raw mut gtest_ar,
                                     t_2.live(),
                                     c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(),
                                     {
-                                        <basic_string<i8>>::construct_with_s(
-                                            t_3.p(),
+                                        *t_3.p() = string::with_s(
                                             IrOpcode::mnemonic(Node::opcode(r.replacement())),
                                             rt::zeroed!(allocator<i8>),
                                         );
@@ -1634,45 +1326,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_BINARY_WITH_NUMBER_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_js_call_reducer_test_math_binary_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_BINARY_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathBinaryWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathBinaryWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    250,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                250,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                250,
-            ),
-            UniquePtrJSCallReducerTestMathBinaryWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathBinaryWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestMathBinaryWithNumberTest>::new_js_call_reducer_test_math_binary_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathBinaryWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 250)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 250), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 250), UniquePtrJSCallReducerTestMathBinaryWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathBinaryWithNumberTest>, UniquePtrJSCallReducerTestMathBinaryWithNumberTest>(TestFactoryImpl::<JSCallReducerTestMathBinaryWithNumberTest>::new_js_call_reducer_test_math_binary_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1680,8 +1334,7 @@ impl JSCallReducerTestMathBinaryWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_BINARY_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_BINARY_WITH_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -1728,11 +1381,10 @@ pub struct JSCallReducerTestMathClz32WithUnsigned32Test {
 
 impl JSCallReducerTestMathClz32WithUnsigned32Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"clz32".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -1763,20 +1415,16 @@ impl JSCallReducerTestMathClz32WithUnsigned32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         289,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1817,7 +1465,7 @@ impl JSCallReducerTestMathClz32WithUnsigned32Test {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1845,45 +1493,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_js_call_reducer_test_math_clz32_with_unsigned32_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathClz32WithUnsigned32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathClz32WithUnsigned32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    275,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                275,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                275,
-            ),
-            UniquePtrJSCallReducerTestMathClz32WithUnsigned32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathClz32WithUnsigned32Test>>(TestFactoryImplVtable::<JSCallReducerTestMathClz32WithUnsigned32Test>::new_js_call_reducer_test_math_clz32_with_unsigned32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathClz32WithUnsigned32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 275), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 275), UniquePtrJSCallReducerTestMathClz32WithUnsigned32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathClz32WithUnsigned32Test>, UniquePtrJSCallReducerTestMathClz32WithUnsigned32Test>(TestFactoryImpl::<JSCallReducerTestMathClz32WithUnsigned32Test>::new_js_call_reducer_test_math_clz32_with_unsigned32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1891,8 +1501,7 @@ impl JSCallReducerTestMathClz32WithUnsigned32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Math.clz32
     }
@@ -1938,11 +1547,10 @@ pub struct JSCallReducerTestMathClz32WithUnsigned32NoArgTest {
 
 impl JSCallReducerTestMathClz32WithUnsigned32NoArgTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"clz32".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"clz32".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -1971,20 +1579,16 @@ impl JSCallReducerTestMathClz32WithUnsigned32NoArgTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         307,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2017,7 +1621,7 @@ impl JSCallReducerTestMathClz32WithUnsigned32NoArgTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2046,45 +1650,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_NO_ARG_TEST_TEST_INFO
 
 pub unsafe fn start_js_call_reducer_test_math_clz32_with_unsigned32_no_arg_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_NO_ARG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathClz32WithUnsigned32NoArgTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathClz32WithUnsigned32NoArg".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    294,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                294,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                294,
-            ),
-            UniquePtrJSCallReducerTestMathClz32WithUnsigned32NoArgTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathClz32WithUnsigned32NoArgTest>>(TestFactoryImplVtable::<JSCallReducerTestMathClz32WithUnsigned32NoArgTest>::new_js_call_reducer_test_math_clz32_with_unsigned32_no_arg_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathClz32WithUnsigned32NoArg".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 294), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 294), UniquePtrJSCallReducerTestMathClz32WithUnsigned32NoArgTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathClz32WithUnsigned32NoArgTest>, UniquePtrJSCallReducerTestMathClz32WithUnsigned32NoArgTest>(TestFactoryImpl::<JSCallReducerTestMathClz32WithUnsigned32NoArgTest>::new_js_call_reducer_test_math_clz32_with_unsigned32_no_arg_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2093,7 +1659,7 @@ impl JSCallReducerTestMathClz32WithUnsigned32NoArgTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_NO_ARG_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(JS_CALL_REDUCER_TEST_MATH_CLZ32_WITH_UNSIGNED32_NO_ARG_TEST_VTABLE);
     }
 
     #[inline]
@@ -2140,11 +1706,10 @@ pub struct JSCallReducerTestMathImulWithUnsigned32Test {
 
 impl JSCallReducerTestMathImulWithUnsigned32Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"imul".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"imul".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -2177,20 +1742,16 @@ impl JSCallReducerTestMathImulWithUnsigned32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         329,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2209,20 +1770,19 @@ impl JSCallReducerTestMathImulWithUnsigned32Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<basic_string<i8>>);
-                rt::temp!(t_3, basic_string<i8>);
-                make_predicate_formatter_from_matcher_3::<basic_string<i8>>(t_2.p(), {
+                rt::temp!(t, string);
+                rt::temp!(t_2, PredicateFormatterFromMatcher<string>);
+                rt::temp!(t_3, string);
+                make_predicate_formatter_from_matcher::<string>(t_2.p(), {
                     JSCallReducerTest::op_name_for(t.p(), this as *mut JSCallReducerTest, c"imul".as_ptr());
                     t.live()
                 });
-                PredicateFormatterFromMatcher::<basic_string<i8>>::call_string::<true>(
+                PredicateFormatterFromMatcher::<string>::call_string::<true>(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"std::string(IrOpcode::Mnemonic(r.replacement()->opcode()))".as_ptr(),
                     {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
+                        *t_3.p() = string::with_s(
                             IrOpcode::mnemonic(Node::opcode(r.replacement())),
                             rt::zeroed!(allocator<i8>),
                         );
@@ -2255,45 +1815,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_IMUL_WITH_UNSIGNED32_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_call_reducer_test_math_imul_with_unsigned32_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_IMUL_WITH_UNSIGNED32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathImulWithUnsigned32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathImulWithUnsigned32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    314,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                314,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                314,
-            ),
-            UniquePtrJSCallReducerTestMathImulWithUnsigned32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathImulWithUnsigned32Test>>(TestFactoryImplVtable::<JSCallReducerTestMathImulWithUnsigned32Test>::new_js_call_reducer_test_math_imul_with_unsigned32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathImulWithUnsigned32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 314)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 314), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 314), UniquePtrJSCallReducerTestMathImulWithUnsigned32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathImulWithUnsigned32Test>, UniquePtrJSCallReducerTestMathImulWithUnsigned32Test>(TestFactoryImpl::<JSCallReducerTestMathImulWithUnsigned32Test>::new_js_call_reducer_test_math_imul_with_unsigned32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2301,8 +1823,7 @@ impl JSCallReducerTestMathImulWithUnsigned32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_IMUL_WITH_UNSIGNED32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_IMUL_WITH_UNSIGNED32_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Math.imul
     }
@@ -2351,11 +1872,10 @@ pub struct JSCallReducerTestMathMinWithNoArgumentsTest {
 
 impl JSCallReducerTestMathMinWithNoArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"min".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -2384,20 +1904,16 @@ impl JSCallReducerTestMathMinWithNoArgumentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         349,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2430,7 +1946,7 @@ impl JSCallReducerTestMathMinWithNoArgumentsTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2458,45 +1974,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NO_ARGUMENTS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_js_call_reducer_test_math_min_with_no_arguments_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NO_ARGUMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMinWithNoArgumentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMinWithNoArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    337,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                337,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                337,
-            ),
-            UniquePtrJSCallReducerTestMathMinWithNoArgumentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMinWithNoArgumentsTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMinWithNoArgumentsTest>::new_js_call_reducer_test_math_min_with_no_arguments_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMinWithNoArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 337)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 337), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 337), UniquePtrJSCallReducerTestMathMinWithNoArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMinWithNoArgumentsTest>, UniquePtrJSCallReducerTestMathMinWithNoArgumentsTest>(TestFactoryImpl::<JSCallReducerTestMathMinWithNoArgumentsTest>::new_js_call_reducer_test_math_min_with_no_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2504,8 +1982,7 @@ impl JSCallReducerTestMathMinWithNoArgumentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NO_ARGUMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NO_ARGUMENTS_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Math.min
     }
@@ -2551,11 +2028,10 @@ pub struct JSCallReducerTestMathMinWithNumberTest {
 
 impl JSCallReducerTestMathMinWithNumberTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"min".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -2586,20 +2062,16 @@ impl JSCallReducerTestMathMinWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         366,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2632,7 +2104,7 @@ impl JSCallReducerTestMathMinWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -2660,45 +2132,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NUMBER_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_js_call_reducer_test_math_min_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMinWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMinWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    353,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                353,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                353,
-            ),
-            UniquePtrJSCallReducerTestMathMinWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMinWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMinWithNumberTest>::new_js_call_reducer_test_math_min_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMinWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 353)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 353), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 353), UniquePtrJSCallReducerTestMathMinWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMinWithNumberTest>, UniquePtrJSCallReducerTestMathMinWithNumberTest>(TestFactoryImpl::<JSCallReducerTestMathMinWithNumberTest>::new_js_call_reducer_test_math_min_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2706,8 +2140,7 @@ impl JSCallReducerTestMathMinWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MIN_WITH_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -2751,11 +2184,10 @@ pub struct JSCallReducerTestMathMinWithTwoArgumentsTest {
 
 impl JSCallReducerTestMathMinWithTwoArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"min".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"min".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -2788,20 +2220,16 @@ impl JSCallReducerTestMathMinWithTwoArgumentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         384,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2824,11 +2252,11 @@ impl JSCallReducerTestMathMinWithTwoArgumentsTest {
                 rt::temp!(t_2, Matcher<*mut Node>);
                 rt::temp!(t_3, Matcher<*mut Node>);
                 rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
                     is_number_min(
-                        t_5.p(),
+                        t_6.p(),
                         {
                             is_speculative_to_number(t_2.p(), {
                                 <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
@@ -2844,14 +2272,14 @@ impl JSCallReducerTestMathMinWithTwoArgumentsTest {
                             t_4.live()
                         },
                     );
-                    t_5.live()
+                    t_6.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
-                >(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2879,45 +2307,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MIN_WITH_TWO_ARGUMENTS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_js_call_reducer_test_math_min_with_two_arguments_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MIN_WITH_TWO_ARGUMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMinWithTwoArgumentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMinWithTwoArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    370,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                370,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                370,
-            ),
-            UniquePtrJSCallReducerTestMathMinWithTwoArgumentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMinWithTwoArgumentsTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMinWithTwoArgumentsTest>::new_js_call_reducer_test_math_min_with_two_arguments_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMinWithTwoArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 370)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 370), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 370), UniquePtrJSCallReducerTestMathMinWithTwoArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMinWithTwoArgumentsTest>, UniquePtrJSCallReducerTestMathMinWithTwoArgumentsTest>(TestFactoryImpl::<JSCallReducerTestMathMinWithTwoArgumentsTest>::new_js_call_reducer_test_math_min_with_two_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2925,8 +2315,7 @@ impl JSCallReducerTestMathMinWithTwoArgumentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MIN_WITH_TWO_ARGUMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MIN_WITH_TWO_ARGUMENTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2973,11 +2362,10 @@ pub struct JSCallReducerTestMathMaxWithNoArgumentsTest {
 
 impl JSCallReducerTestMathMaxWithNoArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"max".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -3006,20 +2394,16 @@ impl JSCallReducerTestMathMaxWithNoArgumentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         405,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3052,7 +2436,7 @@ impl JSCallReducerTestMathMaxWithNoArgumentsTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3080,45 +2464,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NO_ARGUMENTS_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_js_call_reducer_test_math_max_with_no_arguments_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NO_ARGUMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMaxWithNoArgumentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMaxWithNoArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    392,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                392,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                392,
-            ),
-            UniquePtrJSCallReducerTestMathMaxWithNoArgumentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMaxWithNoArgumentsTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMaxWithNoArgumentsTest>::new_js_call_reducer_test_math_max_with_no_arguments_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMaxWithNoArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 392)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 392), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 392), UniquePtrJSCallReducerTestMathMaxWithNoArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMaxWithNoArgumentsTest>, UniquePtrJSCallReducerTestMathMaxWithNoArgumentsTest>(TestFactoryImpl::<JSCallReducerTestMathMaxWithNoArgumentsTest>::new_js_call_reducer_test_math_max_with_no_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3126,8 +2472,7 @@ impl JSCallReducerTestMathMaxWithNoArgumentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NO_ARGUMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NO_ARGUMENTS_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Math.max
     }
@@ -3173,11 +2518,10 @@ pub struct JSCallReducerTestMathMaxWithNumberTest {
 
 impl JSCallReducerTestMathMaxWithNumberTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"max".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -3208,20 +2552,16 @@ impl JSCallReducerTestMathMaxWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         422,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3254,7 +2594,7 @@ impl JSCallReducerTestMathMaxWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3282,45 +2622,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NUMBER_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_js_call_reducer_test_math_max_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMaxWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMaxWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    409,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                409,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                409,
-            ),
-            UniquePtrJSCallReducerTestMathMaxWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMaxWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMaxWithNumberTest>::new_js_call_reducer_test_math_max_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMaxWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 409)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 409), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 409), UniquePtrJSCallReducerTestMathMaxWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMaxWithNumberTest>, UniquePtrJSCallReducerTestMathMaxWithNumberTest>(TestFactoryImpl::<JSCallReducerTestMathMaxWithNumberTest>::new_js_call_reducer_test_math_max_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3328,8 +2630,7 @@ impl JSCallReducerTestMathMaxWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MAX_WITH_NUMBER_TEST_VTABLE);
     }
 
     #[inline]
@@ -3373,11 +2674,10 @@ pub struct JSCallReducerTestMathMaxWithTwoArgumentsTest {
 
 impl JSCallReducerTestMathMaxWithTwoArgumentsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let jsfunction: *mut Node = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"max".as_ptr(), rt::zeroed!(allocator<i8>));
-            JSCallReducerTest::math_function(this as *mut JSCallReducerTest, t.live())
-        };
+        let jsfunction = JSCallReducerTest::math_function(
+            this as *mut JSCallReducerTest,
+            &rt::scoped(string::with_s(c"max".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        );
         let effect = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let control = TFGraph::start(GraphTest::graph(this as *mut GraphTest));
         let context = GraphTest::undefined_constant(this as *mut GraphTest);
@@ -3410,20 +2710,16 @@ impl JSCallReducerTestMathMaxWithTwoArgumentsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         441,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3446,11 +2742,11 @@ impl JSCallReducerTestMathMaxWithTwoArgumentsTest {
                 rt::temp!(t_2, Matcher<*mut Node>);
                 rt::temp!(t_3, Matcher<*mut Node>);
                 rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
+                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
                     is_number_max(
-                        t_5.p(),
+                        t_6.p(),
                         {
                             is_speculative_to_number(t_2.p(), {
                                 <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
@@ -3466,14 +2762,14 @@ impl JSCallReducerTestMathMaxWithTwoArgumentsTest {
                             t_4.live()
                         },
                     );
-                    t_5.live()
+                    t_6.live()
                 });
                 PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
-                >(&raw mut gtest_ar, t_6.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
+                >(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3501,45 +2797,7 @@ pub static JS_CALL_REDUCER_TEST_MATH_MAX_WITH_TWO_ARGUMENTS_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_js_call_reducer_test_math_max_with_two_arguments_test_test_info() {
     *JS_CALL_REDUCER_TEST_MATH_MAX_WITH_TWO_ARGUMENTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestMathMaxWithTwoArgumentsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MathMaxWithTwoArguments".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    426,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                426,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                426,
-            ),
-            UniquePtrJSCallReducerTestMathMaxWithTwoArgumentsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestMathMaxWithTwoArgumentsTest>>(TestFactoryImplVtable::<JSCallReducerTestMathMaxWithTwoArgumentsTest>::new_js_call_reducer_test_math_max_with_two_arguments_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MathMaxWithTwoArguments".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 426), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 426), UniquePtrJSCallReducerTestMathMaxWithTwoArgumentsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestMathMaxWithTwoArgumentsTest>, UniquePtrJSCallReducerTestMathMaxWithTwoArgumentsTest>(TestFactoryImpl::<JSCallReducerTestMathMaxWithTwoArgumentsTest>::new_js_call_reducer_test_math_max_with_two_arguments_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3547,8 +2805,7 @@ impl JSCallReducerTestMathMaxWithTwoArgumentsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_MATH_MAX_WITH_TWO_ARGUMENTS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_MATH_MAX_WITH_TWO_ARGUMENTS_TEST_VTABLE);
     }
 
     #[inline]
@@ -3626,20 +2883,16 @@ impl JSCallReducerTestStringFromSingleCharCodeWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         463,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3676,7 +2929,7 @@ impl JSCallReducerTestStringFromSingleCharCodeWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3705,45 +2958,7 @@ pub static JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_NUMBER_TEST_TE
 
 pub unsafe fn start_js_call_reducer_test_string_from_single_char_code_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestStringFromSingleCharCodeWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringFromSingleCharCodeWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    449,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                449,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                449,
-            ),
-            UniquePtrJSCallReducerTestStringFromSingleCharCodeWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestStringFromSingleCharCodeWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestStringFromSingleCharCodeWithNumberTest>::new_js_call_reducer_test_string_from_single_char_code_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringFromSingleCharCodeWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 449)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 449), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 449), UniquePtrJSCallReducerTestStringFromSingleCharCodeWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestStringFromSingleCharCodeWithNumberTest>, UniquePtrJSCallReducerTestStringFromSingleCharCodeWithNumberTest>(TestFactoryImpl::<JSCallReducerTestStringFromSingleCharCodeWithNumberTest>::new_js_call_reducer_test_string_from_single_char_code_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3752,8 +2967,7 @@ impl JSCallReducerTestStringFromSingleCharCodeWithNumberTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_NUMBER_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_NUMBER_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // String.fromCharCode
     }
@@ -3831,20 +3045,16 @@ impl JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         482,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3881,7 +3091,7 @@ impl JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3911,45 +3121,7 @@ pub static JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_PLAIN_PRIMITIV
 
 pub unsafe fn start_js_call_reducer_test_string_from_single_char_code_with_plain_primitive_test_test_info() {
     *JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_PLAIN_PRIMITIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StringFromSingleCharCodeWithPlainPrimitive".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    468,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                468,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                468,
-            ),
-            UniquePtrJSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest>>(TestFactoryImplVtable::<JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest>::new_js_call_reducer_test_string_from_single_char_code_with_plain_primitive_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StringFromSingleCharCodeWithPlainPrimitive".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 468)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 468), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 468), UniquePtrJSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest>, UniquePtrJSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest>(TestFactoryImpl::<JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest>::new_js_call_reducer_test_string_from_single_char_code_with_plain_primitive_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3958,8 +3130,7 @@ impl JSCallReducerTestStringFromSingleCharCodeWithPlainPrimitiveTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_PLAIN_PRIMITIVE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CALL_REDUCER_TEST_STRING_FROM_SINGLE_CHAR_CODE_WITH_PLAIN_PRIMITIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -4039,20 +3210,16 @@ impl JSCallReducerTestNumberIsFiniteTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         504,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4085,7 +3252,7 @@ impl JSCallReducerTestNumberIsFiniteTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4113,45 +3280,7 @@ pub static JS_CALL_REDUCER_TEST_NUMBER_IS_FINITE_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_js_call_reducer_test_number_is_finite_test_test_info() {
     *JS_CALL_REDUCER_TEST_NUMBER_IS_FINITE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestNumberIsFiniteTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberIsFinite".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    490,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                490,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                490,
-            ),
-            UniquePtrJSCallReducerTestNumberIsFiniteTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestNumberIsFiniteTest>>(TestFactoryImplVtable::<JSCallReducerTestNumberIsFiniteTest>::new_js_call_reducer_test_number_is_finite_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberIsFinite".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 490), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 490), UniquePtrJSCallReducerTestNumberIsFiniteTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestNumberIsFiniteTest>, UniquePtrJSCallReducerTestNumberIsFiniteTest>(TestFactoryImpl::<JSCallReducerTestNumberIsFiniteTest>::new_js_call_reducer_test_number_is_finite_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4159,8 +3288,7 @@ impl JSCallReducerTestNumberIsFiniteTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_NUMBER_IS_FINITE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_NUMBER_IS_FINITE_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Number.isFinite
     }
@@ -4240,20 +3368,16 @@ impl JSCallReducerTestNumberIsIntegerWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         525,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4286,7 +3410,7 @@ impl JSCallReducerTestNumberIsIntegerWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4315,45 +3439,7 @@ pub static JS_CALL_REDUCER_TEST_NUMBER_IS_INTEGER_WITH_NUMBER_TEST_TEST_INFO: rt
 
 pub unsafe fn start_js_call_reducer_test_number_is_integer_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_NUMBER_IS_INTEGER_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestNumberIsIntegerWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberIsIntegerWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    511,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                511,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                511,
-            ),
-            UniquePtrJSCallReducerTestNumberIsIntegerWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestNumberIsIntegerWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestNumberIsIntegerWithNumberTest>::new_js_call_reducer_test_number_is_integer_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberIsIntegerWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 511)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 511), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 511), UniquePtrJSCallReducerTestNumberIsIntegerWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestNumberIsIntegerWithNumberTest>, UniquePtrJSCallReducerTestNumberIsIntegerWithNumberTest>(TestFactoryImpl::<JSCallReducerTestNumberIsIntegerWithNumberTest>::new_js_call_reducer_test_number_is_integer_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4361,8 +3447,7 @@ impl JSCallReducerTestNumberIsIntegerWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_NUMBER_IS_INTEGER_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_NUMBER_IS_INTEGER_WITH_NUMBER_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Number.isInteger
     }
@@ -4442,20 +3527,16 @@ impl JSCallReducerTestNumberIsNaNWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         546,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4488,7 +3569,7 @@ impl JSCallReducerTestNumberIsNaNWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4516,45 +3597,7 @@ pub static JS_CALL_REDUCER_TEST_NUMBER_IS_NAN_WITH_NUMBER_TEST_TEST_INFO: rt::La
 
 pub unsafe fn start_js_call_reducer_test_number_is_nan_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_NUMBER_IS_NAN_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestNumberIsNaNWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberIsNaNWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    532,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                532,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                532,
-            ),
-            UniquePtrJSCallReducerTestNumberIsNaNWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestNumberIsNaNWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestNumberIsNaNWithNumberTest>::new_js_call_reducer_test_number_is_nan_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberIsNaNWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 532), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 532), UniquePtrJSCallReducerTestNumberIsNaNWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestNumberIsNaNWithNumberTest>, UniquePtrJSCallReducerTestNumberIsNaNWithNumberTest>(TestFactoryImpl::<JSCallReducerTestNumberIsNaNWithNumberTest>::new_js_call_reducer_test_number_is_nan_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4562,8 +3605,7 @@ impl JSCallReducerTestNumberIsNaNWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_NUMBER_IS_NAN_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_NUMBER_IS_NAN_WITH_NUMBER_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Number.isNaN
     }
@@ -4643,20 +3685,16 @@ impl JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         567,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4689,7 +3727,7 @@ impl JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_3.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4718,45 +3756,7 @@ pub static JS_CALL_REDUCER_TEST_NUMBER_IS_SAFE_INTEGER_WITH_INTEGRAL32_TEST_TEST
 
 pub unsafe fn start_js_call_reducer_test_number_is_safe_integer_with_integral32_test_test_info() {
     *JS_CALL_REDUCER_TEST_NUMBER_IS_SAFE_INTEGER_WITH_INTEGRAL32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestNumberIsSafeIntegerWithIntegral32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberIsSafeIntegerWithIntegral32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    553,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                553,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                553,
-            ),
-            UniquePtrJSCallReducerTestNumberIsSafeIntegerWithIntegral32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test>>(TestFactoryImplVtable::<JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test>::new_js_call_reducer_test_number_is_safe_integer_with_integral32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberIsSafeIntegerWithIntegral32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 553)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 553), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 553), UniquePtrJSCallReducerTestNumberIsSafeIntegerWithIntegral32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test>, UniquePtrJSCallReducerTestNumberIsSafeIntegerWithIntegral32Test>(TestFactoryImpl::<JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test>::new_js_call_reducer_test_number_is_safe_integer_with_integral32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4765,8 +3765,7 @@ impl JSCallReducerTestNumberIsSafeIntegerWithIntegral32Test {
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_NUMBER_IS_SAFE_INTEGER_WITH_INTEGRAL32_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CALL_REDUCER_TEST_NUMBER_IS_SAFE_INTEGER_WITH_INTEGRAL32_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Number.isSafeInteger
     }
@@ -4847,20 +3846,16 @@ impl JSCallReducerTestGlobalIsFiniteWithNumberTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         588,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4897,7 +3892,7 @@ impl JSCallReducerTestGlobalIsFiniteWithNumberTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4926,45 +3921,7 @@ pub static JS_CALL_REDUCER_TEST_GLOBAL_IS_FINITE_WITH_NUMBER_TEST_TEST_INFO: rt:
 
 pub unsafe fn start_js_call_reducer_test_global_is_finite_with_number_test_test_info() {
     *JS_CALL_REDUCER_TEST_GLOBAL_IS_FINITE_WITH_NUMBER_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestGlobalIsFiniteWithNumberTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"GlobalIsFiniteWithNumber".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    574,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                574,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                574,
-            ),
-            UniquePtrJSCallReducerTestGlobalIsFiniteWithNumberTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestGlobalIsFiniteWithNumberTest>>(TestFactoryImplVtable::<JSCallReducerTestGlobalIsFiniteWithNumberTest>::new_js_call_reducer_test_global_is_finite_with_number_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalIsFiniteWithNumber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 574)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 574), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 574), UniquePtrJSCallReducerTestGlobalIsFiniteWithNumberTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestGlobalIsFiniteWithNumberTest>, UniquePtrJSCallReducerTestGlobalIsFiniteWithNumberTest>(TestFactoryImpl::<JSCallReducerTestGlobalIsFiniteWithNumberTest>::new_js_call_reducer_test_global_is_finite_with_number_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4972,8 +3929,7 @@ impl JSCallReducerTestGlobalIsFiniteWithNumberTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_GLOBAL_IS_FINITE_WITH_NUMBER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_GLOBAL_IS_FINITE_WITH_NUMBER_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // isFinite
     }
@@ -5053,20 +4009,16 @@ impl JSCallReducerTestGlobalIsNaNTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         609,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5103,7 +4055,7 @@ impl JSCallReducerTestGlobalIsNaNTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5131,31 +4083,20 @@ pub static JS_CALL_REDUCER_TEST_GLOBAL_IS_NAN_TEST_TEST_INFO: rt::Late<*mut Test
 
 pub unsafe fn start_js_call_reducer_test_global_is_nan_test_test_info() {
     *JS_CALL_REDUCER_TEST_GLOBAL_IS_NAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestGlobalIsNaNTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"GlobalIsNaN".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    595,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                595,
+            ))
+            .0,
             get_type_id_js_call_reducer_test(),
             SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
@@ -5165,10 +4106,15 @@ pub unsafe fn start_js_call_reducer_test_global_is_nan_test_test_info() {
                 c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
                 595,
             ),
-            UniquePtrJSCallReducerTestGlobalIsNaNTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestGlobalIsNaNTest>>(TestFactoryImplVtable::<JSCallReducerTestGlobalIsNaNTest>::new_js_call_reducer_test_global_is_nan_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrJSCallReducerTestGlobalIsNaNTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<JSCallReducerTestGlobalIsNaNTest>,
+                    UniquePtrJSCallReducerTestGlobalIsNaNTest,
+                >(
+                    TestFactoryImpl::<JSCallReducerTestGlobalIsNaNTest>::new_js_call_reducer_test_global_is_nan_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5177,8 +4123,7 @@ impl JSCallReducerTestGlobalIsNaNTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_GLOBAL_IS_NAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_GLOBAL_IS_NAN_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // isNaN
     }
@@ -5260,20 +4205,16 @@ impl JSCallReducerTestNumberParseIntTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         631,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5314,7 +4255,7 @@ impl JSCallReducerTestNumberParseIntTest {
                     *mut Node,
                     *mut Node,
                     0,
-                    MatcherCastImplNodePtrMatcherNode,
+                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
                 >(&raw mut gtest_ar, t_4.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -5342,45 +4283,7 @@ pub static JS_CALL_REDUCER_TEST_NUMBER_PARSE_INT_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_js_call_reducer_test_number_parse_int_test_test_info() {
     *JS_CALL_REDUCER_TEST_NUMBER_PARSE_INT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestNumberParseIntTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NumberParseInt".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    616,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                616,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                616,
-            ),
-            UniquePtrJSCallReducerTestNumberParseIntTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestNumberParseIntTest>>(TestFactoryImplVtable::<JSCallReducerTestNumberParseIntTest>::new_js_call_reducer_test_number_parse_int_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberParseInt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 616)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 616), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 616), UniquePtrJSCallReducerTestNumberParseIntTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestNumberParseIntTest>, UniquePtrJSCallReducerTestNumberParseIntTest>(TestFactoryImpl::<JSCallReducerTestNumberParseIntTest>::new_js_call_reducer_test_number_parse_int_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5388,8 +4291,7 @@ impl JSCallReducerTestNumberParseIntTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
-        *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_NUMBER_PARSE_INT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(JS_CALL_REDUCER_TEST_NUMBER_PARSE_INT_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // Number.parseInt
     }
@@ -5511,20 +4413,16 @@ impl JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            __size: 57,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/compiler/js-call-reducer-unittest.cc"),
                         667,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5549,45 +4447,7 @@ pub static JS_CALL_REDUCER_TEST_CONSTRUCT_FORWARD_ALL_ARGS_WITH_DEAD_PARAMETERS_
 
 pub unsafe fn start_js_call_reducer_test_construct_forward_all_args_with_dead_parameters_test_test_info() {
     *JS_CALL_REDUCER_TEST_CONSTRUCT_FORWARD_ALL_ARGS_WITH_DEAD_PARAMETERS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrJSCallReducerTestConstructForwardAllArgsWithDeadParametersTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConstructForwardAllArgsWithDeadParameters".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    638,
-                );
-                t_2.live()
-            },
-            get_type_id_js_call_reducer_test(),
-            SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                638,
-            ),
-            SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(),
-                638,
-            ),
-            UniquePtrJSCallReducerTestConstructForwardAllArgsWithDeadParametersTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest>>(TestFactoryImplVtable::<JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest>::new_js_call_reducer_test_construct_forward_all_args_with_dead_parameters_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"JSCallReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructForwardAllArgsWithDeadParameters".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 638)).0, get_type_id_js_call_reducer_test(), SuiteApiResolver::<JSCallReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 638), SuiteApiResolver::<JSCallReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-call-reducer-unittest.cc".as_ptr(), 638), UniquePtrJSCallReducerTestConstructForwardAllArgsWithDeadParametersTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest>, UniquePtrJSCallReducerTestConstructForwardAllArgsWithDeadParametersTest>(TestFactoryImpl::<JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest>::new_js_call_reducer_test_construct_forward_all_args_with_dead_parameters_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5596,8 +4456,7 @@ impl JSCallReducerTestConstructForwardAllArgsWithDeadParametersTest {
     pub unsafe fn construct(this: *mut Self) {
         JSCallReducerTest::construct(this as *mut JSCallReducerTest);
         *(this as *mut *const rt::Table) =
-            &raw const JS_CALL_REDUCER_TEST_CONSTRUCT_FORWARD_ALL_ARGS_WITH_DEAD_PARAMETERS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(JS_CALL_REDUCER_TEST_CONSTRUCT_FORWARD_ALL_ARGS_WITH_DEAD_PARAMETERS_TEST_VTABLE);
         // -----------------------------------------------------------------------------
         // JSConstructForwardAllArgs
     }

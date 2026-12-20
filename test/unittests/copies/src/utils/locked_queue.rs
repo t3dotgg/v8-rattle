@@ -19,7 +19,7 @@ impl rt::Destroy for LockedQueue<i32> {
 
 impl LockedQueueNode<i32> {
     #[inline]
-    pub unsafe fn new_i32() -> Self {
+    pub unsafe fn new() -> Self {
         Self {
             value: 0,
             next: AtomicValue::<*mut LockedQueueNode<i32>>::new::<AtomicValueCastHelperPtr<*mut LockedQueueNode<i32>>>(

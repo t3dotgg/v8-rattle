@@ -5,8 +5,8 @@
 // From src/objects/smi.h
 
 use crate::include::v8_internal::{
-    Internals, IsValidSmi, NULL_ADDRESS, SMI_MAX_VALUE, SMI_MIN_VALUE, SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_SIZE,
-    SMI_VALUE_SIZE, SmiTagging,
+    Internals, IsValidSmi, NULL_ADDRESS, PlatformSmiTagging, SMI_MAX_VALUE, SMI_MIN_VALUE, SMI_SHIFT_SIZE, SMI_TAG,
+    SMI_TAG_SIZE, SMI_VALUE_SIZE,
 };
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::bailout_reason::AbortReason;
@@ -52,7 +52,7 @@ impl Smi {
     #[inline]
     pub unsafe fn is_valid<T: Copy>(value: T) -> bool
     where
-        SmiTagging: IsValidSmi<T>,
+        PlatformSmiTagging: IsValidSmi<T>,
     {
         Internals::is_valid_smi::<T>(value)
     }

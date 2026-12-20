@@ -4,17 +4,15 @@
 //
 // From src/base/logging.h
 
-use crate::lib::vector::VectorTypePtrAllocator;
+use crate::lib::vector::TypeVector;
 use crate::src::torque::copies::lib::vector::eq;
-use crate::src::torque::earley_parser::ParseResultHolderBaseTypeId;
+use crate::src::torque::earley_parser::TypeId;
 use crate::src::torque::ls::json::JsonValueEnum;
 use crate::src::torque::source_positions::SourceId;
 use crate::src::torque::types::VisitResult;
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_type(lhs: *const VectorTypePtrAllocator, rhs: *const VectorTypePtrAllocator) -> bool {
-    eq(lhs, rhs)
-}
+pub unsafe fn cmp_eq_impl_type_vector(lhs: *const TypeVector, rhs: *const TypeVector) -> bool { eq(lhs, rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_source_id(lhs: SourceId, rhs: SourceId) -> bool { lhs.eq(rhs) != 0 }
@@ -25,9 +23,7 @@ pub unsafe fn cmp_eq_impl_visit_result(lhs: *const VisitResult, rhs: *const Visi
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_type_id(lhs: ParseResultHolderBaseTypeId, rhs: ParseResultHolderBaseTypeId) -> bool {
-    lhs == rhs
-}
+pub unsafe fn cmp_eq_impl_type_id(lhs: TypeId, rhs: TypeId) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_json_value_enum(lhs: JsonValueEnum, rhs: JsonValueEnum) -> bool { lhs == rhs }

@@ -6,7 +6,8 @@
 
 use crate::include::v8_internal::{SMI_SHIFT_SIZE, SMI_TAG, SMI_TAG_MASK, SMI_TAG_SIZE, smi_values_are31_bits};
 use crate::src::base::logging::unreachable;
-use crate::src::baseline::baseline_assembler::{BaselineAssembler, CompressionMode, Move};
+use crate::src::baseline::baseline_assembler::{BaselineAssembler, CompressionMode};
+use crate::src::baseline::baseline_compiler::Move;
 use crate::src::codegen::assembler::SlotDescriptor;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::interface_descriptors::{BaselineLeaveFrameDescriptor, WriteBarrierDescriptor};
@@ -34,10 +35,7 @@ use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
-use crate::src::objects::name::Name;
 use crate::src::objects::oddball::{False, Undefined};
-use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
@@ -204,7 +202,7 @@ impl BaselineAssembler {
     ) {
         rt::object!(temps = ScratchRegisterScope::construct(this));
         let scratch = ScratchRegisterScope::acquire_scratch(temps);
-        if matches!(cc, Condition::Equal | Condition::NotEqual) {
+        if matches!(cc, Condition::EQUAL | Condition::NOT_EQUAL) {
             MacroAssembler::is_object_type((*this).masm, object, instance_type, scratch);
         } else {
             MacroAssembler::cmp_object_type((*this).masm, object, instance_type, scratch);
@@ -289,12 +287,12 @@ impl BaselineAssembler {
                 tmp,
                 Immediate::from_smi(Smi::from_int(constant)),
             );
-            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::j((*this).masm as *mut Assembler, Condition::OVERFLOW, overflow, distance);
             Assembler::movsxlq((*this).masm as *mut Assembler, value, tmp);
         } else {
             MacroAssembler::move_smi((*this).masm, tmp, Smi::from_int(constant));
             Assembler::addq::<Register, Register>((*this).masm as *mut Assembler, tmp, value);
-            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::j((*this).masm as *mut Assembler, Condition::OVERFLOW, overflow, distance);
             Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, value, tmp);
         }
     }
@@ -334,7 +332,7 @@ impl BaselineAssembler {
                     unreachable!();
                 }
             }
-            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::j((*this).masm as *mut Assembler, Condition::OVERFLOW, overflow, distance);
             Assembler::movl::<Register, Register>((*this).masm as *mut Assembler, output, result);
         } else {
             let tmp = ScratchRegisterScope::acquire_scratch(scope);
@@ -351,7 +349,7 @@ impl BaselineAssembler {
                     unreachable!();
                 }
             }
-            Assembler::j((*this).masm as *mut Assembler, Condition::Overflow, overflow, distance);
+            Assembler::j((*this).masm as *mut Assembler, Condition::OVERFLOW, overflow, distance);
             Assembler::movq::<Register, Register>((*this).masm as *mut Assembler, output, result);
         }
     }
@@ -492,7 +490,7 @@ impl BaselineAssembler {
         };
         // Smi zero is falsey.
         MacroAssembler::cmp_smi((*this).masm, value, Smi::zero());
-        Assembler::j((*this).masm as *mut Assembler, Condition::Equal, false_target, false_distance);
+        Assembler::j((*this).masm as *mut Assembler, Condition::EQUAL, false_target, false_distance);
         // Other Smis are true.
         MacroAssembler::jump_if_smi((*this).masm, value, true_target, true_distance);
         // The falsey static roots are at the start of the cage, just before the true
@@ -502,8 +500,8 @@ impl BaselineAssembler {
             value,
             Immediate::new(crate::static_roots::TrueValue as i32),
         );
-        Assembler::j((*this).masm as *mut Assembler, Condition::UnsignedLessThan, false_target, false_distance);
-        Assembler::j((*this).masm as *mut Assembler, Condition::Equal, true_target, true_distance);
+        Assembler::j((*this).masm as *mut Assembler, Condition::UNSIGNED_LESS_THAN, false_target, false_distance);
+        Assembler::j((*this).masm as *mut Assembler, Condition::EQUAL, true_target, true_distance);
         // Fallthrough for more complex cases.
     }
 
@@ -535,12 +533,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<TaggedTaggedIndex> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: Register, value: TaggedTaggedIndex) {
-        BaselineAssembler::move_tagged_index(this, output, value)
-    }
-}
+rt::forward!(BaselineAssembler as Move<TaggedTaggedIndex>: move_(this: *mut Self, output: Register, value: TaggedTaggedIndex) = Self::move_tagged_index);
 
 impl BaselineAssembler {
     #[inline]
@@ -559,12 +552,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<Handle<HeapObject>> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: Register, value: Handle<HeapObject>) {
-        BaselineAssembler::move_heap_object(this, output, value)
-    }
-}
+rt::forward!(BaselineAssembler as Move<Handle<HeapObject>>: move_(this: *mut Self, output: Register, value: Handle<HeapObject>) = Self::move_heap_object);
 
 impl BaselineAssembler {
     #[inline]
@@ -573,50 +561,31 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<i32> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: Register, value: i32) { BaselineAssembler::move_i32(this, output, value) }
-}
-
-pub trait PushSingle<T>: Sized {
-    unsafe fn push_single(masm: *mut MacroAssembler, value: T);
-}
+rt::forward!(BaselineAssembler as Move<i32>: move_(this: *mut Self, output: Register, value: i32) = Self::move_i32);
 
 #[inline]
 pub unsafe fn push_single(masm: *mut MacroAssembler, source: RootIndex) { MacroAssembler::push_root(masm, source); }
 
-impl PushSingle<RootIndex> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, source: RootIndex) { push_single(masm, source) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<RootIndex>: push_single(masm: Self, source: RootIndex) = push_single);
 
 #[inline]
 pub unsafe fn push_single_register(masm: *mut MacroAssembler, reg: Register) {
     MacroAssembler::push_register(masm, reg);
 }
 
-impl PushSingle<Register> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, reg: Register) { push_single_register(masm, reg) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<Register>: push_single(masm: Self, reg: Register) = push_single_register);
 
 #[inline]
 pub unsafe fn push_single_tagged_index(masm: *mut MacroAssembler, value: TaggedTaggedIndex) {
     MacroAssembler::push(masm, value);
 }
 
-impl PushSingle<TaggedTaggedIndex> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, value: TaggedTaggedIndex) { push_single_tagged_index(masm, value) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<TaggedTaggedIndex>: push_single(masm: Self, value: TaggedTaggedIndex) = push_single_tagged_index);
 
 #[inline]
 pub unsafe fn push_single_smi(masm: *mut MacroAssembler, value: TaggedSmi) { MacroAssembler::push_smi(masm, value); }
 
-impl PushSingle<TaggedSmi> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, value: TaggedSmi) { push_single_smi(masm, value) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<TaggedSmi>: push_single(masm: Self, value: TaggedSmi) = push_single_smi);
 
 #[inline]
 pub unsafe fn push_single_heap_object(masm: *mut MacroAssembler, object: Handle<HeapObject>) {
@@ -628,20 +597,14 @@ pub unsafe fn push_single_operand(masm: *mut MacroAssembler, operand: Operand) {
     MacroAssembler::push_operand(masm, operand);
 }
 
-impl PushSingle<Operand> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, operand: Operand) { push_single_operand(masm, operand) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<Operand>: push_single(masm: Self, operand: Operand) = push_single_operand);
 
 #[inline]
 pub unsafe fn push_single_register_2(masm: *mut MacroAssembler, source: bytecode_register::Register) {
     push_single_operand(masm, BaselineAssembler::register_frame_operand(source));
 }
 
-impl PushSingle<bytecode_register::Register> for *mut MacroAssembler {
-    #[inline(always)]
-    unsafe fn push_single(masm: Self, source: bytecode_register::Register) { push_single_register_2(masm, source) }
-}
+rt::forward!(*mut MacroAssembler as PushSingle<bytecode_register::Register>: push_single(masm: Self, source: bytecode_register::Register) = push_single_register_2);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -677,8 +640,8 @@ impl<Arg: Copy> PushHelper<Arg> {
     }
 }
 
-pub trait Push<T>: Sized {
-    unsafe fn push(basm: *mut BaselineAssembler, arg: T) -> i32;
+pub trait PushSingle<T>: Sized {
+    unsafe fn push_single(masm: *mut MacroAssembler, value: T);
 }
 
 impl<T: Copy> Push<Handle<T>> for PushHelper<Handle<T>> {
@@ -688,43 +651,12 @@ impl<T: Copy> Push<Handle<T>> for PushHelper<Handle<T>> {
     }
 }
 
-impl Push<Operand> for PushHelper<Operand> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: Operand) -> i32 { PushHelper::<Operand>::push(basm, arg) }
-}
-
-impl Push<Register> for PushHelper<Register> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: Register) -> i32 { PushHelper::<Register>::push(basm, arg) }
-}
-
-impl Push<RootIndex> for PushHelper<RootIndex> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: RootIndex) -> i32 { PushHelper::<RootIndex>::push(basm, arg) }
-}
-
-impl Push<TaggedSmi> for PushHelper<TaggedSmi> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: TaggedSmi) -> i32 { PushHelper::<TaggedSmi>::push(basm, arg) }
-}
-
-impl Push<TaggedTaggedIndex> for PushHelper<TaggedTaggedIndex> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: TaggedTaggedIndex) -> i32 {
-        PushHelper::<TaggedTaggedIndex>::push(basm, arg)
-    }
-}
-
-impl Push<bytecode_register::Register> for PushHelper<bytecode_register::Register> {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, arg: bytecode_register::Register) -> i32 {
-        PushHelper::<bytecode_register::Register>::push(basm, arg)
-    }
-}
-
-pub trait PushReverse<T>: Sized {
-    unsafe fn push_reverse(basm: *mut BaselineAssembler, arg: T) -> i32;
-}
+rt::forward!(PushHelper<Operand> as Push<Operand>: push(basm: *mut BaselineAssembler, arg: Operand) -> i32 = Self::push);
+rt::forward!(PushHelper<Register> as Push<Register>: push(basm: *mut BaselineAssembler, arg: Register) -> i32 = Self::push);
+rt::forward!(PushHelper<RootIndex> as Push<RootIndex>: push(basm: *mut BaselineAssembler, arg: RootIndex) -> i32 = Self::push);
+rt::forward!(PushHelper<TaggedSmi> as Push<TaggedSmi>: push(basm: *mut BaselineAssembler, arg: TaggedSmi) -> i32 = Self::push);
+rt::forward!(PushHelper<TaggedTaggedIndex> as Push<TaggedTaggedIndex>: push(basm: *mut BaselineAssembler, arg: TaggedTaggedIndex) -> i32 = Self::push);
+rt::forward!(PushHelper<bytecode_register::Register> as Push<bytecode_register::Register>: push(basm: *mut BaselineAssembler, arg: bytecode_register::Register) -> i32 = Self::push);
 
 impl<Arg: Copy> PushReverse<Arg> for PushHelper<Arg>
 where
@@ -760,25 +692,16 @@ impl PushHelperRegisterList {
     }
 }
 
-impl Push<RegisterList> for PushHelperRegisterList {
-    #[inline(always)]
-    unsafe fn push(basm: *mut BaselineAssembler, list: RegisterList) -> i32 { PushHelperRegisterList::push(basm, list) }
-}
-
-impl PushReverse<RegisterList> for PushHelperRegisterList {
-    #[inline(always)]
-    unsafe fn push_reverse(basm: *mut BaselineAssembler, list: RegisterList) -> i32 {
-        PushHelperRegisterList::push_reverse(basm, list)
-    }
-}
+rt::forward!(PushHelperRegisterList as Push<RegisterList>: push(basm: *mut BaselineAssembler, list: RegisterList) -> i32 = Self::push);
+rt::forward!(PushHelperRegisterList as PushReverse<RegisterList>: push_reverse(basm: *mut BaselineAssembler, list: RegisterList) -> i32 = Self::push_reverse);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_4 {
+pub struct PushAllHelper0 {
     pub _empty: u8,
 }
 
-impl PushAllHelper_4 {
+impl PushAllHelper0 {
     #[inline]
     pub unsafe fn push(masm: *mut BaselineAssembler) -> i32 { 0 }
 
@@ -793,59 +716,38 @@ pub struct PushAllHelper<Args0, Args1> {
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
-pub type PushAllHelperName = PushAllHelper<Handle<Name>, Register>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_3<Args0> {
+pub struct PushAllHelper1<Args0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<Args0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelper_2<Args0, Args1, Args2> {
+pub struct PushAllHelper3<Args0, Args1, Args2> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Args0, Args1, Args2)>,
 }
 
-pub type PushAllHelperObjectBoilerplateDescription =
-    PushAllHelper_2<Handle<ObjectBoilerplateDescription>, Register, TaggedSmi>;
-
-pub type PushAllHelperSharedFunctionInfo = PushAllHelper<Handle<SharedFunctionInfo>, Register>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelperRegisterTagged<Args1, Args2, Args3> {
+pub struct PushAllHelper_2<Args1, Args2, Args3> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(Args1, Args2, Args3)>,
 }
 
-pub type PushAllHelperRegisterSmiObjectBoilerplateDescription =
-    PushAllHelperRegisterTagged<Handle<ObjectBoilerplateDescription>, Register, TaggedSmi>;
-
-pub type PushAllHelperRegisterTaggedIndex = PushAllHelperRegisterTagged<TaggedSmi, Operand, TaggedTaggedIndex>;
-
-pub type PushAllHelperRootIndex = PushAllHelper_2<RootIndex, bytecode_register::Register, bytecode_register::Register>;
-
-pub type PushAllHelperSmi = PushAllHelper_2<TaggedSmi, Operand, TaggedTaggedIndex>;
-
-pub type PushAllHelperRegisterScopeInfo = PushAllHelper<bytecode_register::Register, Handle<ScopeInfo>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelperRegisterOperand {
+pub struct PushAllHelperSmi {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct PushAllHelperRegisterSmiRegister {
+pub struct PushAllHelperRegister {
     pub _empty: u8,
 }
-
-pub type PushAllHelperRegister =
-    PushAllHelper_2<bytecode_register::Register, bytecode_register::Register, bytecode_register::Register>;
 
 impl<Args0: Copy, Args1: Copy> PushAllHelper<Args0, Args1> {
     #[inline]
@@ -855,7 +757,7 @@ impl<Args0: Copy, Args1: Copy> PushAllHelper<Args0, Args1> {
         T: Push<Args1>,
     {
         let nargs = <PushHelper<Args0> as Push<Args0>>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelper_3::<Args1>::push::<T>(masm, args))
+        nargs.wrapping_add(PushAllHelper1::<Args1>::push::<T>(masm, args))
     }
 
     #[inline]
@@ -864,19 +766,19 @@ impl<Args0: Copy, Args1: Copy> PushAllHelper<Args0, Args1> {
         T: PushReverse<Args1>,
         *mut MacroAssembler: PushSingle<Args0>,
     {
-        let nargs = PushAllHelper_3::<Args1>::push_reverse::<T>(masm, args);
+        let nargs = PushAllHelper1::<Args1>::push_reverse::<T>(masm, args);
         nargs.wrapping_add(PushHelper::<Args0>::push_reverse(masm, arg))
     }
 }
 
-impl<Args0: Copy> PushAllHelper_3<Args0> {
+impl<Args0: Copy> PushAllHelper1<Args0> {
     #[inline]
     pub unsafe fn push<T: Copy>(masm: *mut BaselineAssembler, arg: Args0) -> i32
     where
         T: Push<Args0>,
     {
         let nargs = <T as Push<Args0>>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelper_4::push(masm))
+        nargs.wrapping_add(PushAllHelper0::push(masm))
     }
 
     #[inline]
@@ -884,84 +786,94 @@ impl<Args0: Copy> PushAllHelper_3<Args0> {
     where
         T: PushReverse<Args0>,
     {
-        let nargs = PushAllHelper_4::push_reverse(masm);
+        let nargs = PushAllHelper0::push_reverse(masm);
         nargs.wrapping_add(<T as PushReverse<Args0>>::push_reverse(masm, arg))
     }
 }
 
-impl<Args0: Copy, Args1: Copy, Args2: Copy> PushAllHelper_2<Args0, Args1, Args2> {
+impl<Args0: Copy, Args1: Copy, Args2: Copy> PushAllHelper3<Args0, Args1, Args2> {
     #[inline]
-    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Args0, args: Args1, args_4: Args2) -> i32
+    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Args0, args: Args1, args_2: Args2) -> i32
     where
         PushHelper<Args0>: Push<Args0>,
         PushHelper<Args1>: Push<Args1>,
         PushHelper<Args2>: Push<Args2>,
     {
         let nargs = <PushHelper<Args0> as Push<Args0>>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelper::<Args1, Args2>::push::<PushHelper<Args2>>(masm, args, args_4))
+        nargs.wrapping_add(PushAllHelper::<Args1, Args2>::push::<PushHelper<Args2>>(masm, args, args_2))
     }
 }
 
-impl<Args1: Copy, Args2: Copy, Args3: Copy> PushAllHelperRegisterTagged<Args1, Args2, Args3> {
+impl<Args1: Copy, Args2: Copy, Args3: Copy> PushAllHelper_2<Args1, Args2, Args3> {
     #[inline]
-    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Register, args: Args1, args_4: Args2, args_5: Args3) -> i32
+    pub unsafe fn push(masm: *mut BaselineAssembler, arg: Register, args: Args1, args_2: Args2, args_3: Args3) -> i32
     where
         PushHelper<Args1>: Push<Args1>,
         PushHelper<Args2>: Push<Args2>,
         PushHelper<Args3>: Push<Args3>,
     {
         let nargs = PushHelper::<Register>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelper_2::<Args1, Args2, Args3>::push(masm, args, args_4, args_5))
+        nargs.wrapping_add(PushAllHelper3::<Args1, Args2, Args3>::push(masm, args, args_2, args_3))
     }
 }
 
-impl PushAllHelperRegisterOperand {
+impl PushAllHelperSmi {
     #[inline]
     pub unsafe fn push(
         masm: *mut BaselineAssembler,
         arg: bytecode_register::Register,
         args: Register,
-        args_4: TaggedSmi,
-        args_5: Operand,
-        args_6: TaggedTaggedIndex,
+        args_2: TaggedSmi,
+        args_3: Operand,
+        args_4: TaggedTaggedIndex,
     ) -> i32 {
         let nargs = PushHelper::<bytecode_register::Register>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelperRegisterTaggedIndex::push(masm, args, args_4, args_5, args_6))
+        nargs.wrapping_add(PushAllHelper_2::<TaggedSmi, Operand, TaggedTaggedIndex>::push(
+            masm, args, args_2, args_3, args_4,
+        ))
     }
 }
 
-impl PushAllHelperRegisterSmiRegister {
+impl PushAllHelperRegister {
     #[inline]
     pub unsafe fn push(
         masm: *mut BaselineAssembler,
         arg: bytecode_register::Register,
         args: bytecode_register::Register,
-        args_4: Register,
-        args_5: TaggedSmi,
-        args_6: Operand,
-        args_7: TaggedTaggedIndex,
+        args_2: Register,
+        args_3: TaggedSmi,
+        args_4: Operand,
+        args_5: TaggedTaggedIndex,
     ) -> i32 {
         let nargs = PushHelper::<bytecode_register::Register>::push(masm, arg);
-        nargs.wrapping_add(PushAllHelperRegisterOperand::push(masm, args, args_4, args_5, args_6, args_7))
+        nargs.wrapping_add(PushAllHelperSmi::push(masm, args, args_2, args_3, args_4, args_5))
     }
 }
 
-impl<Args0: Copy> PushAllHelper_2<Args0, bytecode_register::Register, bytecode_register::Register> {
+impl<Args0: Copy> PushAllHelper3<Args0, bytecode_register::Register, bytecode_register::Register> {
     #[inline]
     pub unsafe fn push_reverse(
         masm: *mut BaselineAssembler,
         arg: Args0,
         args: bytecode_register::Register,
-        args_4: bytecode_register::Register,
+        args_2: bytecode_register::Register,
     ) -> i32
     where
         *mut MacroAssembler: PushSingle<Args0>,
     {
         let nargs = PushAllHelper::<bytecode_register::Register, bytecode_register::Register>::push_reverse::<
             PushHelper<bytecode_register::Register>,
-        >(masm, args, args_4);
+        >(masm, args, args_2);
         nargs.wrapping_add(PushHelper::<Args0>::push_reverse(masm, arg))
     }
+}
+
+pub trait Push<T>: Sized {
+    unsafe fn push(basm: *mut BaselineAssembler, arg: T) -> i32;
+}
+
+pub trait PushReverse<T>: Sized {
+    unsafe fn push_reverse(basm: *mut BaselineAssembler, arg: T) -> i32;
 }
 
 impl BaselineAssembler {
@@ -975,7 +887,7 @@ impl BaselineAssembler {
     /// The total number of values pushed is returned. Note that this might be
     /// different from sizeof(T...), specifically if there was a RegisterList.
     #[inline]
-    pub unsafe fn push_2(this: *mut Self) -> i32 { PushAllHelper_4::push(this) }
+    pub unsafe fn push_2(this: *mut Self) -> i32 { PushAllHelper0::push(this) }
 
     #[inline]
     pub unsafe fn push_3<T0: Copy, T1: Copy, T: Copy>(this: *mut Self, vals: T0, vals_2: T1) -> i32
@@ -991,7 +903,7 @@ impl BaselineAssembler {
     where
         T: Push<T0>,
     {
-        PushAllHelper_3::<T0>::push::<T>(this, vals)
+        PushAllHelper1::<T0>::push::<T>(this, vals)
     }
 
     #[inline]
@@ -1004,9 +916,7 @@ impl BaselineAssembler {
     where
         PushHelper<T0>: Push<T0>,
     {
-        PushAllHelper_2::<T0, bytecode_register::Register, bytecode_register::Register>::push(
-            this, vals, vals_2, vals_3,
-        )
+        PushAllHelper3::<T0, bytecode_register::Register, bytecode_register::Register>::push(this, vals, vals_2, vals_3)
     }
 
     /// Like Push(vals...), but pushes in reverse order, to support our reversed
@@ -1020,7 +930,7 @@ impl BaselineAssembler {
     where
         T: PushReverse<T0>,
     {
-        PushAllHelper_3::<T0>::push_reverse::<T>(this, vals);
+        PushAllHelper1::<T0>::push_reverse::<T>(this, vals);
     }
 
     #[inline]
@@ -1032,7 +942,7 @@ impl BaselineAssembler {
     ) where
         *mut MacroAssembler: PushSingle<T0>,
     {
-        PushAllHelper_2::<T0, bytecode_register::Register, bytecode_register::Register>::push_reverse(
+        PushAllHelper3::<T0, bytecode_register::Register, bytecode_register::Register>::push_reverse(
             this, vals, vals_2, vals_3,
         );
     }
@@ -1054,7 +964,9 @@ impl BaselineAssembler {
         vals_3: Register,
         vals_4: TaggedSmi,
     ) -> i32 {
-        PushAllHelperRegisterSmiObjectBoilerplateDescription::push(this, vals, vals_2, vals_3, vals_4)
+        PushAllHelper_2::<Handle<ObjectBoilerplateDescription>, Register, TaggedSmi>::push(
+            this, vals, vals_2, vals_3, vals_4,
+        )
     }
 
     #[inline]
@@ -1067,7 +979,7 @@ impl BaselineAssembler {
         vals_5: Operand,
         vals_6: TaggedTaggedIndex,
     ) -> i32 {
-        PushAllHelperRegisterSmiRegister::push(this, vals, vals_2, vals_3, vals_4, vals_5, vals_6)
+        PushAllHelperRegister::push(this, vals, vals_2, vals_3, vals_4, vals_5, vals_6)
     }
 
     /// Pop values off the stack into the given registers.
@@ -1243,7 +1155,7 @@ impl BaselineAssembler {
         if !skip_interrupt_label.is_null() {
             Assembler::j(
                 (*this).masm as *mut Assembler,
-                Condition::greater_equal,
+                Condition::GreaterEqual,
                 skip_interrupt_label,
                 LabelDistance::Far,
             );
@@ -1267,7 +1179,7 @@ impl BaselineAssembler {
         if !skip_interrupt_label.is_null() {
             Assembler::j(
                 (*this).masm as *mut Assembler,
-                Condition::greater_equal,
+                Condition::GreaterEqual,
                 skip_interrupt_label,
                 LabelDistance::Far,
             );
@@ -1490,7 +1402,7 @@ impl BaselineAssembler {
         );
         Assembler::cmovq(
             Self::masm(&raw mut basm) as *mut Assembler,
-            Condition::LessThan,
+            Condition::LESS_THAN,
             params_size,
             actual_params_size,
         );

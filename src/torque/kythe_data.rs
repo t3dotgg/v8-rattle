@@ -4,22 +4,21 @@
 //
 // From src/torque/kythe-data.cc, src/torque/kythe-data.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::hash_table::{
     HashNodeUsizeCallable, HashNodeUsizeDeclarable, HashNodeUsizeField, HashNodeUsizeUsize, HashNodeUsizeValue,
     __hash_const_iterator, __hash_iterator,
 };
 use crate::lib::memory::allocator;
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::lib::unordered_map::{
     UnorderedMapSourcePosition, UnorderedMapUsizeCallable, UnorderedMapUsizeDeclarable, UnorderedMapUsizeField,
     UnorderedMapUsizeUsize, UnorderedMapUsizeValue, __hash_map_const_iterator, __hash_map_iterator, eq,
 };
 use crate::lib::utility::make_pair;
-use crate::src::base::contextual::ContextualVariable;
+use crate::src::base::contextual::{Construct, ContextualVariable};
 use crate::src::base::logging::check_2;
-use crate::src::torque::ast::Construct;
-use crate::src::torque::declarable::{Callable, Declarable, DeclarableVtable, Value};
+use crate::src::torque::declarable::{Callable, Declarable, Value};
 use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 use crate::src::torque::types::Field;
@@ -27,24 +26,26 @@ use crate::src::torque::types::Field;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KythePosition {
-    pub file_path: basic_string<i8>,
+    pub file_path: string,
     pub start_offset: usize,
     pub end_offset: usize,
 }
 
 impl KythePosition {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { <basic_string<i8>>::construct(&raw mut (*this).file_path); }
+    pub unsafe fn new() -> Self { Self { file_path: string::new(), start_offset: 0, end_offset: 0 } }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        <basic_string<i8>>::construct_copy(&raw mut (*this).file_path, &raw const (*p1).file_path);
-        (*this).start_offset = (*p1).start_offset;
-        (*this).end_offset = (*p1).end_offset;
+    pub unsafe fn new_copy(other: *const Self) -> Self {
+        Self {
+            file_path: string::new_copy(&raw const (*other).file_path),
+            start_offset: (*other).start_offset,
+            end_offset: (*other).end_offset,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).file_path); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).file_path); }
 }
 
 impl rt::Destroy for KythePosition {
@@ -69,20 +70,67 @@ pub enum KytheConsumerKind {
     Type,
 }
 
+impl KytheConsumer {
+    #[inline(always)]
+    pub unsafe fn dyn_add_definition(
+        this: *mut Self,
+        kind: KytheConsumerKind,
+        name: *mut string,
+        pos: *mut KythePosition,
+    ) -> usize {
+        ((**(this as *const *const KytheConsumerVtable)).add_definition)(this, kind as i32, name, pos)
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_add_definition_with_is_extern(
+        this: *mut Self,
+        kind: KytheConsumerKind,
+        name: *mut string,
+        pos: *mut KythePosition,
+        is_extern: bool,
+        readable_name: *mut string,
+    ) -> usize {
+        ((**(this as *const *const KytheConsumerVtable)).add_definition_2)(
+            this,
+            kind as i32,
+            name,
+            pos,
+            is_extern,
+            readable_name,
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn add_use(this: *mut Self, kind: KytheConsumerKind, entity: usize, use_pos: *mut KythePosition) {
+        ((**(this as *const *const KytheConsumerVtable)).add_use)(this, kind as i32, entity, use_pos)
+    }
+
+    #[inline(always)]
+    pub unsafe fn add_call(
+        this: *mut Self,
+        kind: KytheConsumerKind,
+        caller_entity: usize,
+        call_pos: *mut KythePosition,
+        callee_entity: usize,
+    ) {
+        ((**(this as *const *const KytheConsumerVtable)).add_call)(
+            this,
+            kind as i32,
+            caller_entity,
+            call_pos,
+            callee_entity,
+        )
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KytheConsumerVtable {
     pub destroy: unsafe fn(*mut KytheConsumer),
     pub delete: unsafe fn(*mut KytheConsumer),
-    pub add_definition: unsafe fn(*mut KytheConsumer, i32, *mut basic_string<i8>, *mut KythePosition) -> usize,
-    pub add_definition_2: unsafe fn(
-        *mut KytheConsumer,
-        i32,
-        *mut basic_string<i8>,
-        *mut KythePosition,
-        bool,
-        *mut basic_string<i8>,
-    ) -> usize,
+    pub add_definition: unsafe fn(*mut KytheConsumer, i32, *mut string, *mut KythePosition) -> usize,
+    pub add_definition_2:
+        unsafe fn(*mut KytheConsumer, i32, *mut string, *mut KythePosition, bool, *mut string) -> usize,
     pub add_use: unsafe fn(*mut KytheConsumer, i32, usize, *mut KythePosition),
     pub add_call: unsafe fn(*mut KytheConsumer, i32, usize, *mut KythePosition, usize),
 }
@@ -111,10 +159,7 @@ impl KytheData {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for KytheData {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { KytheData::destroy(this) }
-}
+rt::forward!(KytheData as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl KytheData {
     #[inline]
@@ -138,21 +183,15 @@ impl rt::Destroy for KytheData {
     unsafe fn destroy(this: *mut KytheData) { KytheData::destroy(this) }
 }
 
-impl Construct for KytheData {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { KytheData::construct(this) }
-}
+rt::forward!(KytheData as Construct: construct(this: *mut Self) = Self::construct);
 
 pub unsafe fn make_kythe_position(ret: *mut KythePosition, pos: *const SourcePosition) {
-    KythePosition::construct(ret);
+    *ret = KythePosition::new();
     let _p = rt::guard(ret);
     if (*pos).source.is_valid() {
-        <basic_string<i8>>::assign_str_str_2(
-            &raw mut (*ret).file_path,
-            SourceFileMap::path_from_v8_root((*pos).source),
-        );
+        string::assign_str_str_2(&raw mut (*ret).file_path, SourceFileMap::path_from_v8_root((*pos).source));
     } else {
-        <basic_string<i8>>::assign_str_2(&raw mut (*ret).file_path, c"UNKNOWN".as_ptr());
+        string::assign_str_2(&raw mut (*ret).file_path, c"UNKNOWN".as_ptr());
     }
     (*ret).start_offset = (*pos).start.offset as usize;
     (*ret).end_offset = (*pos).end.offset as usize;
@@ -165,31 +204,21 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the constant already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeValue>> =
-            UnorderedMapUsizeValue::find_ptr_2(&raw mut (*that).constants, &raw const constant);
-        if !eq::<*const Value, usize>(it, UnorderedMapUsizeValue::end(&raw mut (*that).constants)) {
+            UnorderedMapUsizeValue::find_mut_ptr_2(&raw mut (*that).constants, &raw const constant);
+        if !eq::<*const Value, usize>(it, UnorderedMapUsizeValue::end_mut(&raw mut (*that).constants)) {
             return (*it.arrow()).second;
         }
         // Register this constant.
         rt::local!(pos, KythePosition);
         make_kythe_position(pos, &raw const (*Value::name(constant)).base.pos);
         let _pos = rt::guard(pos);
-        let constant_id: usize = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_definition)(
-                (*that).consumer,
-                KytheConsumerKind::Constant as i32,
-                {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*Value::name(constant)).value);
-                    t.live()
-                },
-                {
-                    KythePosition::construct_copy(t_2.p(), pos);
-                    t_2.live()
-                },
-            )
-        };
-        UnorderedMapUsizeValue::insert_hash_value_type_2(&raw mut (*that).constants, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeValue>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Value, usize>(constant, constant_id));
+        let constant_id: usize = KytheConsumer::dyn_add_definition(
+            (*that).consumer,
+            KytheConsumerKind::Constant,
+            &mut rt::scoped(string::new_copy(&raw const (*Value::name(constant)).value)).0,
+            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+        );
+        UnorderedMapUsizeValue::insert_hash_value_type(&raw mut (*that).constants, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeValue>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Value, usize>(constant, constant_id));
         constant_id
     }
 
@@ -199,18 +228,12 @@ impl KytheData {
         rt::local!(use_pos, KythePosition);
         make_kythe_position(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
-        {
-            rt::temp!(t, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_use)(
-                (*that).consumer,
-                KytheConsumerKind::Constant as i32,
-                constant_id,
-                {
-                    KythePosition::construct_copy(t.p(), use_pos);
-                    t.live()
-                },
-            );
-        }
+        KytheConsumer::add_use(
+            (*that).consumer,
+            KytheConsumerKind::Constant,
+            constant_id,
+            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+        );
     }
 
     /// Callables
@@ -218,21 +241,21 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the caller already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeCallable>> =
-            UnorderedMapUsizeCallable::find_callable(&raw mut (*that).callables, &raw const callable);
-        if !eq::<*mut Callable, usize>(it, UnorderedMapUsizeCallable::end(&raw mut (*that).callables)) {
+            UnorderedMapUsizeCallable::find_mut_callable(&raw mut (*that).callables, &raw const callable);
+        if !eq::<*mut Callable, usize>(it, UnorderedMapUsizeCallable::end_mut(&raw mut (*that).callables)) {
             return (*it.arrow()).second;
         }
         // Register this callable.
         let ident_pos: SourcePosition = Declarable::identifier_position(callable as *const Declarable);
         let callable_id: usize = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, KythePosition);
-            rt::temp!(t_3, basic_string<i8>);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_definition_2)(
+            rt::temp!(t_3, string);
+            KytheConsumer::dyn_add_definition_with_is_extern(
                 (*that).consumer,
-                KytheConsumerKind::Function as i32,
+                KytheConsumerKind::Function,
                 {
-                    <basic_string<i8>>::construct_copy(t.p(), Callable::external_name(callable));
+                    *t.p() = string::new_copy(Callable::external_name(callable));
                     t.live()
                 },
                 {
@@ -241,12 +264,12 @@ impl KytheData {
                 },
                 Callable::is_external(callable),
                 {
-                    <basic_string<i8>>::construct_copy(t_3.p(), Callable::readable_name(callable));
+                    *t_3.p() = string::new_copy(Callable::readable_name(callable));
                     t_3.live()
                 },
             )
         };
-        UnorderedMapUsizeCallable::insert_hash_value_type_callable(&raw mut (*that).callables, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeCallable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*mut Callable, usize>(callable, callable_id));
+        UnorderedMapUsizeCallable::insert_hash_value_type(&raw mut (*that).callables, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeCallable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*mut Callable, usize>(callable, callable_id));
         callable_id
     }
 
@@ -262,19 +285,13 @@ impl KytheData {
             rt::local!(call_pos, KythePosition);
             make_kythe_position(call_pos, &raw const call_position);
             let _call_pos = rt::guard(call_pos);
-            {
-                rt::temp!(t, KythePosition);
-                ((**((*that).consumer as *const *const KytheConsumerVtable)).add_call)(
-                    (*that).consumer,
-                    KytheConsumerKind::Function as i32,
-                    caller_id,
-                    {
-                        KythePosition::construct_copy(t.p(), call_pos);
-                        t.live()
-                    },
-                    callee_id,
-                );
-            }
+            KytheConsumer::add_call(
+                (*that).consumer,
+                KytheConsumerKind::Function,
+                caller_id,
+                &mut rt::scoped(KythePosition::new_copy(call_pos)).0,
+                callee_id,
+            );
         }
     }
 
@@ -283,31 +300,21 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know that field already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeField>> =
-            UnorderedMapUsizeField::find_ptr_2(&raw mut (*that).class_fields, &raw const field);
-        if !eq::<*const Field, usize>(it, UnorderedMapUsizeField::end(&raw mut (*that).class_fields)) {
+            UnorderedMapUsizeField::find_mut_ptr_2(&raw mut (*that).class_fields, &raw const field);
+        if !eq::<*const Field, usize>(it, UnorderedMapUsizeField::end_mut(&raw mut (*that).class_fields)) {
             return (*it.arrow()).second;
         }
         // Register this field.
         rt::local!(pos, KythePosition);
         make_kythe_position(pos, &raw const (*field).pos);
         let _pos = rt::guard(pos);
-        let field_id: usize = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_definition)(
-                (*that).consumer,
-                KytheConsumerKind::ClassField as i32,
-                {
-                    <basic_string<i8>>::construct_copy(t.p(), &raw const (*field).name_and_type.name);
-                    t.live()
-                },
-                {
-                    KythePosition::construct_copy(t_2.p(), pos);
-                    t_2.live()
-                },
-            )
-        };
-        UnorderedMapUsizeField::insert_hash_value_type_2(&raw mut (*that).class_fields, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeField>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Field, usize>(field, field_id));
+        let field_id: usize = KytheConsumer::dyn_add_definition(
+            (*that).consumer,
+            KytheConsumerKind::ClassField,
+            &mut rt::scoped(string::new_copy(&raw const (*field).name_and_type.name)).0,
+            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+        );
+        UnorderedMapUsizeField::insert_hash_value_type(&raw mut (*that).class_fields, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeField>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Field, usize>(field, field_id));
         field_id
     }
 
@@ -317,18 +324,12 @@ impl KytheData {
         rt::local!(use_pos, KythePosition);
         make_kythe_position(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
-        {
-            rt::temp!(t, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_use)(
-                (*that).consumer,
-                KytheConsumerKind::ClassField as i32,
-                field_id,
-                {
-                    KythePosition::construct_copy(t.p(), use_pos);
-                    t.live()
-                },
-            );
-        }
+        KytheConsumer::add_use(
+            (*that).consumer,
+            KytheConsumerKind::ClassField,
+            field_id,
+            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+        );
     }
 
     /// Bindings
@@ -354,25 +355,25 @@ impl KytheData {
 
     pub unsafe fn add_binding_definition_impl(
         binding_index: usize,
-        name: *const basic_string<i8>,
+        name: *const string,
         ident_pos: *const SourcePosition,
     ) -> usize {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know the binding already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeUsize>> =
-            UnorderedMapUsizeUsize::find_usize_usize(&raw mut (*that).local_bindings, &raw const binding_index);
-        if !eq::<usize, usize>(it, UnorderedMapUsizeUsize::end(&raw mut (*that).local_bindings)) {
+            UnorderedMapUsizeUsize::find_mut_usize_usize(&raw mut (*that).local_bindings, &raw const binding_index);
+        if !eq::<usize, usize>(it, UnorderedMapUsizeUsize::end_mut(&raw mut (*that).local_bindings)) {
             return (*it.arrow()).second;
         }
         // Register this binding.
         let binding_id: usize = {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_definition)(
+            KytheConsumer::dyn_add_definition(
                 (*that).consumer,
-                KytheConsumerKind::Variable as i32,
+                KytheConsumerKind::Variable,
                 {
-                    <basic_string<i8>>::construct_copy(t.p(), name);
+                    *t.p() = string::new_copy(name);
                     t.live()
                 },
                 {
@@ -381,7 +382,7 @@ impl KytheData {
                 },
             )
         };
-        UnorderedMapUsizeUsize::insert_hash_value_type_usize(&raw mut (*that).local_bindings, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeUsize>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<usize, usize>(binding_index, binding_id));
+        UnorderedMapUsizeUsize::insert_hash_value_type(&raw mut (*that).local_bindings, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeUsize>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<usize, usize>(binding_index, binding_id));
         binding_id
     }
 
@@ -392,18 +393,12 @@ impl KytheData {
         rt::local!(use_pos, KythePosition);
         make_kythe_position(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
-        {
-            rt::temp!(t, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_use)(
-                (*that).consumer,
-                KytheConsumerKind::Variable as i32,
-                binding_id,
-                {
-                    KythePosition::construct_copy(t.p(), use_pos);
-                    t.live()
-                },
-            );
-        }
+        KytheConsumer::add_use(
+            (*that).consumer,
+            KytheConsumerKind::Variable,
+            binding_id,
+            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+        );
     }
 
     pub unsafe fn add_binding_use_local_label(use_position: SourcePosition, binding: *mut Binding<LocalLabel>) {
@@ -413,18 +408,12 @@ impl KytheData {
         rt::local!(use_pos, KythePosition);
         make_kythe_position(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
-        {
-            rt::temp!(t, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_use)(
-                (*that).consumer,
-                KytheConsumerKind::Variable as i32,
-                binding_id,
-                {
-                    KythePosition::construct_copy(t.p(), use_pos);
-                    t.live()
-                },
-            );
-        }
+        KytheConsumer::add_use(
+            (*that).consumer,
+            KytheConsumerKind::Variable,
+            binding_id,
+            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+        );
     }
 
     /// Types
@@ -433,35 +422,21 @@ impl KytheData {
         let that: *mut Self = ContextualVariable::<Self, Self>::get();
         // Check if we know that type already.
         let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeDeclarable>> =
-            UnorderedMapUsizeDeclarable::find_ptr_2(&raw mut (*that).types, &raw const type_decl);
-        if !eq::<*const Declarable, usize>(it, UnorderedMapUsizeDeclarable::end(&raw mut (*that).types)) {
+            UnorderedMapUsizeDeclarable::find_mut_ptr_2(&raw mut (*that).types, &raw const type_decl);
+        if !eq::<*const Declarable, usize>(it, UnorderedMapUsizeDeclarable::end_mut(&raw mut (*that).types)) {
             return (*it.arrow()).second;
         }
         // Register this type.
         rt::local!(pos, KythePosition);
         make_kythe_position(pos, &Declarable::identifier_position(type_decl));
         let _pos = rt::guard(pos);
-        let type_id: usize = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_definition)(
-                (*that).consumer,
-                KytheConsumerKind::Type as i32,
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        ((**(type_decl as *const *const DeclarableVtable)).type_name)(type_decl),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    KythePosition::construct_copy(t_2.p(), pos);
-                    t_2.live()
-                },
-            )
-        };
-        UnorderedMapUsizeDeclarable::insert_hash_value_type_2(&raw mut (*that).types, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeDeclarable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Declarable, usize>(type_decl, type_id));
+        let type_id: usize = KytheConsumer::dyn_add_definition(
+            (*that).consumer,
+            KytheConsumerKind::Type,
+            &mut rt::scoped(string::with_s(Declarable::dyn_type_name(type_decl), rt::zeroed!(allocator<i8>))).0,
+            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+        );
+        UnorderedMapUsizeDeclarable::insert_hash_value_type(&raw mut (*that).types, __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeUsizeDeclarable>>::from___hash_value_type_hash_iterator(it), &mut make_pair::<*const Declarable, usize>(type_decl, type_id));
         type_id
     }
 
@@ -472,17 +447,11 @@ impl KytheData {
         rt::local!(use_pos, KythePosition);
         make_kythe_position(use_pos, &raw const use_position);
         let _use_pos = rt::guard(use_pos);
-        {
-            rt::temp!(t, KythePosition);
-            ((**((*that).consumer as *const *const KytheConsumerVtable)).add_use)(
-                (*that).consumer,
-                KytheConsumerKind::Type as i32,
-                type_id,
-                {
-                    KythePosition::construct_copy(t.p(), use_pos);
-                    t.live()
-                },
-            );
-        }
+        KytheConsumer::add_use(
+            (*that).consumer,
+            KytheConsumerKind::Type,
+            type_id,
+            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+        );
     }
 }

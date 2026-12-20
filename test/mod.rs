@@ -2,7 +2,7 @@
 pub mod benchmarks;
 #[cfg(feature = "testing")]
 pub mod bigint;
-#[cfg(feature = "tests")]
+#[cfg(feature = "v8")]
 pub mod cctest;
 #[cfg(feature = "testing")]
 pub mod common;
@@ -15,5 +15,5 @@ pub mod mkgrokdump;
 #[cfg(feature = "tests")]
 pub mod shared;
 pub mod unittests;
-#[cfg(feature = "testing")]
+#[cfg(feature = "wasm_api_tests")]
 pub mod wasm_api_tests;

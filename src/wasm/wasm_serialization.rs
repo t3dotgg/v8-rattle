@@ -4,31 +4,23 @@
 //
 // From src/wasm/wasm-serialization.cc, src/wasm/wasm-serialization.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy, New};
-use crate::experimental::redline::core_::tunable;
 use crate::include::v8_internal::{MB, NULL_ADDRESS};
-use crate::include::v8_platform::{JobDelegate, JobDelegateVtable, JobHandleVtable, JobTask, Platform, TaskPriority};
+use crate::include::v8_maybe::{AssignMove, Destroy, NewWithZone};
+use crate::include::v8_platform::{JobDelegate, JobHandle, JobTask, Platform, TaskPriority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::algorithm::{lower_bound_with_comp, sort_with_comp_ptr};
-use crate::lib::atomic::{AtomicBaseBool, AtomicBasePerThreadSynchState, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::iterator::{__wrap_iter, begin, begin_const, end, end_const, make_move_iterator};
-use crate::lib::memory::{
-    UniquePtrAssumptionsJournal, UniquePtrDeserializeCodeTask, UniquePtrJobHandle, UniquePtrJobTask,
-    UniquePtrU8ArrayConst, UniquePtrWasmCode, allocator, eq_x, shared_ptr,
-};
-use crate::lib::ostream::{basic_ostream, shl, shl_3};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, eq_x, shared_ptr, unique_ptr};
+use crate::lib::ostream::{ostream, shl, shl_2};
 use crate::lib::queue::QueueDeserializationUnit;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_236_VALUE, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_237_VALUE, source_location};
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{tie, tuple_2};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{TupleWasmCode, tie};
 use crate::lib::unordered_map::{UnorderedMapU32U32, UnorderedMapU8};
-use crate::lib::utility::{PairU8Vector, make_pair, pair};
-use crate::lib::vector::{
-    VectorDeserializationUnit, VectorI32Allocator, VectorTypeDefinition, VectorUnpublishedWasmCode,
-    VectorWasmCodePtrAllocator, VectorWasmType, VectorWellKnownImport,
-};
+use crate::lib::utility::{PairWasmCodeVector, make_pair, pair};
+use crate::lib::vector::vector;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{check, check_eq_3, cmp_eq_impl_i32_usize, unreachable, v8_fatal};
 use crate::src::base::macros::{Use, use_};
@@ -37,10 +29,10 @@ use crate::src::base::memory::{
     write_unaligned_value,
 };
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{Cast, ConstVector, Vector, vector_of, vector_of_2};
+use crate::src::base::vector::{ConstVector, Vector, vector_of, vector_of_2};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -52,9 +44,10 @@ use crate::src::codegen::reloc_info::{
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::code_memory_access::{JitAllocationType, ThreadIsolation, WritableJitAllocation};
 use crate::src::common::globals::{UINT32_SIZE, WasmCodePointer};
-use crate::src::copies::base::logging::cmp_le_impl_usize_2;
+use crate::src::copies::base::logging::cmp_le_impl_u32_usize;
 use crate::src::copies::base::macros::round_up;
 use crate::src::copies::base::small_vector::INLINE_SIZE_32;
+use crate::src::copies::lib::algorithm::{lower_bound_u32, sort_with_comp_u32};
 use crate::src::copies::lib::memory::make_unique_deserialize_code_task;
 use crate::src::copies::lib::ostream::endl;
 use crate::src::debug::debug::Debug;
@@ -72,6 +65,7 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::version::Version;
 use crate::src::wasm::compilation_environment::CompilationState;
 use crate::src::wasm::effect_handler::EffectHandlerTagIndex;
+use crate::src::wasm::function_compiler::AssumptionsJournal;
 use crate::src::wasm::leb_helper::{LEBHelper, MAX_VAR_INT32_SIZE};
 use crate::src::wasm::module_compiler::publish_detected_features;
 use crate::src::wasm::module_decoder::{DecodingMethod, decode_wasm_module_isolate};
@@ -82,13 +76,19 @@ use crate::src::wasm::wasm_code_manager::{
 };
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{WasmModule, declared_function_index, is_wasm_codegen_allowed};
+use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule, declared_function_index, is_wasm_codegen_allowed};
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::src::wasm::wasm_result::Result;
 use crate::src::wasm::wasm_tier::ExecutionTier;
 use crate::src::wasm::well_known_imports::{WellKnownImport, WellKnownImportsList};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapU32WasmCodePointer;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::RawHashMapU32;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapU32WasmCodePointer};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    RawHashSetIteratorWasmCodePointer, raw_hash_set_2,
+};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 /// Support for serializing WebAssembly {NativeModule} objects. This class takes
 /// a snapshot of the module state at instantiation, and other code that modifies
@@ -99,15 +99,15 @@ pub struct WasmSerializer {
     pub native_module: *mut NativeModule,
     /// The {WasmCodeRefScope} keeps the pointers in {code_table} alive.
     pub code_ref_scope: WasmCodeRefScope,
-    pub code_table: VectorWasmCodePtrAllocator,
-    pub import_statuses: VectorWellKnownImport,
+    pub code_table: vector<*mut WasmCode, allocator<*mut WasmCode>>,
+    pub import_statuses: vector<WellKnownImport, allocator<WellKnownImport>>,
 }
 
 impl WasmSerializer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWellKnownImport::destroy(&raw mut (*this).import_statuses);
-        VectorWasmCodePtrAllocator::destroy(&raw mut (*this).code_table);
+        vector::<WellKnownImport, allocator<WellKnownImport>>::destroy(&raw mut (*this).import_statuses);
+        vector::<*mut WasmCode, allocator<*mut WasmCode>>::destroy(&raw mut (*this).code_table);
         WasmCodeRefScope::destroy(&raw mut (*this).code_ref_scope);
     }
 
@@ -174,17 +174,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -199,17 +199,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -224,17 +224,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -249,17 +249,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -274,17 +274,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -299,17 +299,17 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 8>(t.live(), rt::literal(b"wrote: \0")),
                                 *value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<WasmCodeKind>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -334,11 +334,11 @@ impl Writer {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 8>(
-                        shl_3::<StdoutStream, usize>(
+                        shl_2::<StdoutStream, usize>(
                             shl::<StdoutStream, 23>(
-                                shl_3::<StdoutStream, usize>(
+                                shl_2::<StdoutStream, usize>(
                                     shl::<StdoutStream, 17>(t.live(), rt::literal(b"wrote vector of \0")),
                                     v.size(),
                                 ),
@@ -347,7 +347,7 @@ impl Writer {
                             bytes.size(),
                         ),
                         rt::literal(b" bytes)\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -356,6 +356,10 @@ impl Writer {
 
     #[inline]
     pub unsafe fn skip(this: *mut Self, size: usize) { (*this).pos = (*this).pos.add(size); }
+}
+
+pub trait Cast<S>: Sized {
+    unsafe fn cast(input: ConstVector<S>) -> Self;
 }
 
 #[repr(C)]
@@ -386,17 +390,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<i32>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -412,17 +416,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u8>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -438,17 +442,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<u32>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -464,17 +468,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<usize>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -490,17 +494,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<ExecutionTier>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -516,17 +520,17 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_3::<StdoutStream, usize>(
+                ostream::shl(
+                    shl_2::<StdoutStream, usize>(
                         shl::<StdoutStream, 9>(
-                            shl_3::<StdoutStream, usize>(
+                            shl_2::<StdoutStream, usize>(
                                 shl::<StdoutStream, 7>(t.live(), rt::literal(b"read: \0")),
                                 value as usize,
                             ),
                             rt::literal(b" sized: \0"),
                         ),
                         size_of::<WasmCodeKind>(),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -545,13 +549,13 @@ impl Reader {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
+                ostream::shl(
                     shl::<StdoutStream, 2>(
-                        shl_3::<StdoutStream, usize>(
+                        shl_2::<StdoutStream, usize>(
                             shl::<StdoutStream, 14>(
-                                shl_3::<StdoutStream, usize>(
+                                shl_2::<StdoutStream, usize>(
                                     shl::<StdoutStream, 19>(
-                                        shl_3::<StdoutStream, usize>(
+                                        shl_2::<StdoutStream, usize>(
                                             shl::<StdoutStream, 16>(t.live(), rt::literal(b"read vector of \0")),
                                             size,
                                         ),
@@ -564,7 +568,7 @@ impl Reader {
                             size * size_of::<T>(),
                         ),
                         rt::literal(b")\0"),
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
@@ -578,7 +582,7 @@ pub unsafe fn measure_header(compile_imports: *const CompileTimeImports) -> usiz
     // hash, enabled features (incl. trap handler)
     // length of constants_module.
     ((5 * UINT32_SIZE) as usize + size_of::<i32>() + size_of::<u32>())
-        .wrapping_add(<basic_string<i8>>::size(CompileTimeImports::constants_module_const(compile_imports)))
+        .wrapping_add(string::size(CompileTimeImports::constants_module(compile_imports)))
 }
 
 pub unsafe fn write_header(
@@ -600,11 +604,11 @@ pub unsafe fn write_header(
     }
     Writer::write_u32(writer, &raw const features);
     Writer::write_i32(writer, &CompileTimeImports::flags(compile_imports).to_integral());
-    let constants_module = CompileTimeImports::constants_module_const(compile_imports);
-    Writer::write_u32(writer, &(<basic_string<i8>>::size(constants_module) as u32));
+    let constants_module = CompileTimeImports::constants_module(compile_imports);
+    Writer::write_u32(writer, &(string::size(constants_module) as u32));
     Writer::write_vector::<i8>(
         writer,
-        vector_of_2::<*const basic_string<i8>, ConstVector<i8>, *const i8, basic_string<i8>>(constants_module),
+        vector_of_2::<*const string, ConstVector<i8>, *const i8, string>(constants_module),
     );
 }
 
@@ -654,8 +658,10 @@ pub struct ExternalReferenceList {
 impl ExternalReferenceList {
     #[inline]
     pub unsafe fn tag_from_address(this: *const Self, ext_ref_address: usize) -> u32 {
-        let tag_addr_less_than = TagFromAddressClosure { this_: this };
-        let it = lower_bound_with_comp::<*const u32, usize, TagFromAddressClosure>(
+        let tag_addr_less_than = move |tag: u32, searched_addr: usize| {
+            *(&raw const (*this).external_reference_by_tag as *const usize).offset(tag as isize) < searched_addr
+        };
+        let it = lower_bound_u32(
             begin_const::<u32, 1000>(&raw const (*this).tags_ordered_by_address),
             end_const::<u32, 1000>(&raw const (*this).tags_ordered_by_address),
             &raw const ext_ref_address,
@@ -664,22 +670,7 @@ impl ExternalReferenceList {
         let tag = *it;
         tag
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TagFromAddressClosure {
-    pub this_: *const ExternalReferenceList,
-}
-
-impl TagFromAddressClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, tag: u32, searched_addr: usize) -> bool {
-        *(&raw const (*(*this).this_).external_reference_by_tag as *const usize).offset(tag as isize) < searched_addr
-    }
-}
-
-impl ExternalReferenceList {
     #[inline]
     pub unsafe fn address_from_tag(this: *const Self, tag: u32) -> usize {
         *(&raw const (*this).external_reference_by_tag as *const usize).offset(tag as isize)
@@ -1917,30 +1908,17 @@ impl ExternalReferenceList {
         for i in 0..Self::NUM_EXTERNAL_REFERENCES {
             *(&raw mut (*this).tags_ordered_by_address as *mut u32).offset(i as isize) = i;
         }
-        let addr_by_tag_less_than = ExternalReferenceListClosure { this_: this };
-        sort_with_comp_ptr::<u32, ExternalReferenceListClosure>(
+        let addr_by_tag_less_than = move |a: u32, b: u32| {
+            *(&raw mut (*this).external_reference_by_tag as *mut usize).offset(a as isize)
+                < *(&raw mut (*this).external_reference_by_tag as *mut usize).offset(b as isize)
+        };
+        sort_with_comp_u32(
             begin::<u32, 1000>(&raw mut (*this).tags_ordered_by_address),
             end::<u32, 1000>(&raw mut (*this).tags_ordered_by_address),
             addr_by_tag_less_than,
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ExternalReferenceListClosure {
-    pub this_: *mut ExternalReferenceList,
-}
-
-impl ExternalReferenceListClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> bool {
-        *(&raw mut (*(*this).this_).external_reference_by_tag as *mut usize).offset(a as isize)
-            < *(&raw mut (*(*this).this_).external_reference_by_tag as *mut usize).offset(b as isize)
-    }
-}
-
-impl ExternalReferenceList {
     pub const NUM_EXTERNAL_REFERENCES_LIST: u32 = 298;
 
     pub const NUM_EXTERNAL_REFERENCES_INTRINSICS: u32 = 702;
@@ -1949,35 +1927,21 @@ impl ExternalReferenceList {
         Self::NUM_EXTERNAL_REFERENCES_LIST + Self::NUM_EXTERNAL_REFERENCES_INTRINSICS;
 }
 
-impl tunable::Call<u32, usize, bool> for TagFromAddressClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, tag: u32, searched_addr: usize) -> bool {
-        TagFromAddressClosure::call(this, tag, searched_addr)
-    }
-}
-
-impl tunable::Call<u32, u32, bool> for ExternalReferenceListClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: u32, b: u32) -> bool { ExternalReferenceListClosure::call(this, a, b) }
-}
-
 /// Translate the signature IDs in the effect handler table from canonical to
 /// module-relative or vice-versa.
-pub unsafe fn translate_effect_handlers_table<TranslateSigIdCallback: Copy>(
+pub unsafe fn translate_effect_handlers_table(
     ret: *mut UniqueArray<u8>,
     effect_handlers: ConstVector<u8>,
-    translate_sig_id: TranslateSigIdCallback,
-) where
-    TranslateSigIdCallback: Call,
-{
+    translate_sig_id: impl Fn(u32) -> u32 + Copy,
+) {
     if effect_handlers.empty() {
         *ret = <UniqueArray<u8>>::new();
         return;
     }
     let mut src = effect_handlers.begin();
     let end = effect_handlers.end();
-    rt::scoped!(VectorWasmType, result = VectorWasmType::new());
-    VectorWasmType::reserve_3(&raw mut result, effect_handlers.size());
+    rt::scoped!(vector<u8, allocator<u8>>, result = vector::<u8, allocator<u8>>::new());
+    vector::<u8, allocator<u8>>::reserve_4(&raw mut result, effect_handlers.size());
     while src < end {
         let pc_offset = LEBHelper::read_u32v(&raw mut src);
         let tag_and_kind_val = LEBHelper::read_u32v(&raw mut src);
@@ -1989,43 +1953,43 @@ pub unsafe fn translate_effect_handlers_table<TranslateSigIdCallback: Copy>(
         rt::local!(buf, [u8; MAX_VAR_INT32_SIZE]);
         let mut ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, pc_offset);
-        VectorWasmType::insert_with_last_u8_ptr(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_u8_ptr(
             &raw mut result,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut result)),
             buf as *mut u8,
             ptr,
         );
         ptr = buf as *mut u8;
         LEBHelper::write_u32v(&raw mut ptr, tag_and_kind_val);
-        VectorWasmType::insert_with_last_u8_ptr(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_u8_ptr(
             &raw mut result,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut result)),
             buf as *mut u8,
             ptr,
         );
         if !tag_index.is_switch() {
             let handler_pos = LEBHelper::read_u32v(&raw mut src);
             let old_sig_id = LEBHelper::read_u32v(&raw mut src);
-            let new_sig_id = <TranslateSigIdCallback as Call>::call(&raw const translate_sig_id, old_sig_id);
+            let new_sig_id: u32 = translate_sig_id(old_sig_id);
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, handler_pos);
-            VectorWasmType::insert_with_last_u8_ptr(
+            vector::<u8, allocator<u8>>::insert_copy_with_last_u8_ptr(
                 &raw mut result,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut result)),
                 buf as *mut u8,
                 ptr,
             );
             ptr = buf as *mut u8;
             LEBHelper::write_u32v(&raw mut ptr, new_sig_id);
-            VectorWasmType::insert_with_last_u8_ptr(
+            vector::<u8, allocator<u8>>::insert_copy_with_last_u8_ptr(
                 &raw mut result,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut result)),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut result)),
                 buf as *mut u8,
                 ptr,
             );
         }
     }
-    <UniqueArray<u8>>::copied_from_u8(ret, span::<u8, *const u8>::from_r_vector_ref(&raw mut result));
+    <UniqueArray<u8>>::copied_from(ret, span::<u8, *const u8>::from_r_vector(&raw mut result));
 }
 
 #[repr(C)]
@@ -2088,7 +2052,7 @@ impl NativeModuleSerializer {
         // function gets recompiled on deserialization with fresh coverage data.
         // Return sizeof(uint8_t) to match the single-byte marker (EAGER_FUNCTION)
         // written by write_code.
-        if (*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
+        if V8_FLAGS.wasm_code_coverage.to_bool() {
             return size_of::<u8>();
         }
         rt::object!(
@@ -2096,11 +2060,14 @@ impl NativeModuleSerializer {
             effect_handlers = Self::translate_effect_handlers_to_module_relative(this, WasmCode::effect_handlers(code))
         );
         let effect_handlers_size = <UniqueArray<u8>>::size(effect_handlers);
-        UnorderedMapU8::emplace::<*mut *const WasmCode, *mut UniqueArray<u8>, *mut *const WasmCode, UniqueArray<u8>>(
-            &raw mut (*this).translated_effect_handlers,
-            &raw mut code,
-            effect_handlers,
-        );
+        UnorderedMapU8::emplace::<
+            *mut *const WasmCode,
+            *mut UniqueArray<u8>,
+            *mut *const WasmCode,
+            UniqueArray<u8>,
+            *mut *const WasmCode,
+            *mut UniqueArray<u8>,
+        >(&raw mut (*this).translated_effect_handlers, &raw mut code, effect_handlers);
         CODE_HEADER_SIZE
             .wrapping_add(WasmCode::instructions(code).size())
             .wrapping_add(WasmCode::reloc_info(code).size())
@@ -2173,7 +2140,7 @@ impl NativeModuleSerializer {
             // been executed yet, we serialize it as {LAZY_FUNCTION}, and the function
             // will not get compiled upon deserialization.
             let native_module = WasmCode::native_module(code);
-            let budget = AtomicBasePerThreadSynchState::load(
+            let budget = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
                 &raw const (*NativeModule::tiering_budget_array(native_module)
                     .offset(
                         declared_function_index(NativeModule::module(native_module), WasmCode::index(code)) as isize
@@ -2184,7 +2151,7 @@ impl NativeModuleSerializer {
             );
             Writer::write_u8(
                 writer,
-                if budget == (*V8_FLAGS.p()).wasm_tiering_budget.to_i32() as u32 {
+                if budget == V8_FLAGS.wasm_tiering_budget.to_i32() as u32 {
                     LAZY_FUNCTION_STATIC.p()
                 } else {
                     EAGER_FUNCTION_STATIC.p()
@@ -2195,7 +2162,7 @@ impl NativeModuleSerializer {
         // Coverage-instrumented code contains embedded raw pointers to coverage
         // counter arrays that are not relocatable. Treat it as an eager function
         // so it gets recompiled with fresh coverage data upon deserialization.
-        if (*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
+        if V8_FLAGS.wasm_code_coverage.to_bool() {
             Writer::write_u8(writer, EAGER_FUNCTION_STATIC.p());
             return;
         }
@@ -2217,7 +2184,7 @@ impl NativeModuleSerializer {
         Writer::write_u32(writer, &(WasmCode::inlining_positions(code).size() as u32));
         Writer::write_u32(writer, &(WasmCode::deopt_data(code).size() as u32));
         Writer::write_u32(writer, &(WasmCode::trapping_instructions_data(code).size() as u32));
-        let it = UnorderedMapU8::find_ptr(&raw mut (*this).translated_effect_handlers, &raw const code);
+        let it = UnorderedMapU8::find_mut_ptr(&raw mut (*this).translated_effect_handlers, &raw const code);
         // We always call Measure() before serializing the module, so the map should
         // already be filled.
         let effect_handlers =
@@ -2314,10 +2281,18 @@ impl NativeModuleSerializer {
                         let target = RelocInfo::wasm_code_pointer_table_entry(RelocIteratorBase::<RelocInfo>::rinfo(
                             orig_iter as *mut RelocIteratorBase<RelocInfo>,
                         ));
-                        let function_index = *RawHashMapU32::at_wasm_code_pointer(
-                            function_index_map as *const RawHashMapU32,
-                            &raw const target,
-                        );
+                        let function_index =
+                            *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>>>::at::<
+                                WasmCodePointer,
+                                u32,
+                                RawHashSetIteratorWasmCodePointer,
+                                (),
+                                Hash<WasmCodePointer>,
+                            >(
+                                function_index_map
+                                    as *const raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<WasmCodePointer, u32>>>,
+                                &raw const target,
+                            );
                         WritableRelocInfo::set_wasm_code_pointer_table_entry(
                             RelocIteratorBase::<WritableRelocInfo>::rinfo(
                                 iter as *mut RelocIteratorBase<WritableRelocInfo>,
@@ -2380,7 +2355,7 @@ impl NativeModuleSerializer {
         while i < (*NativeModule::module((*this).native_module)).num_declared_functions as usize {
             Writer::write_u32(
                 writer,
-                &AtomicBasePerThreadSynchState::load(
+                &__atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
                     &raw const (*NativeModule::tiering_budget_array((*this).native_module).add(i)).base.base,
                     MEMORY_ORDER_RELAXED,
                 ),
@@ -2392,7 +2367,7 @@ impl NativeModuleSerializer {
     pub unsafe fn canonical_sig_id_to_module_local_type_id(this: *mut Self, canonical_sig_id: u32) -> u32 {
         if UnorderedMapU32U32::empty(&raw const (*this).canonical_sig_ids_to_module_local_ids) {
             let module = NativeModule::module((*this).native_module);
-            let num_types = VectorTypeDefinition::size(&raw const (*module).types);
+            let num_types = vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*module).types);
             let mut local_id: u32 = 0;
             while (local_id as usize) < num_types {
                 'next: {
@@ -2405,7 +2380,7 @@ impl NativeModuleSerializer {
                     // Try to emplace, skip if an entry exists already. It does not matter
                     // which local type ID we use if multiple types got canonicalized to the
                     // same ID.
-                    UnorderedMapU32U32::emplace_u32(
+                    UnorderedMapU32U32::emplace_u32_2(
                         &raw mut (*this).canonical_sig_ids_to_module_local_ids,
                         &mut make_pair::<u32, u32>(canonical_id.base.index, local_id),
                     );
@@ -2413,7 +2388,7 @@ impl NativeModuleSerializer {
                 local_id = local_id.wrapping_add(1);
             }
         }
-        let it = UnorderedMapU32U32::find(
+        let it = UnorderedMapU32U32::find_mut(
             &raw mut (*this).canonical_sig_ids_to_module_local_ids,
             &raw const canonical_sig_id,
         );
@@ -2425,46 +2400,18 @@ impl NativeModuleSerializer {
         this: *mut Self,
         effect_handlers: ConstVector<u8>,
     ) {
-        translate_effect_handlers_table::<TranslateEffectHandlersToModuleRelativeClosure>(
-            ret,
-            effect_handlers,
-            TranslateEffectHandlersToModuleRelativeClosure { this_: this },
-        );
+        translate_effect_handlers_table(ret, effect_handlers, move |sig: u32| {
+            Self::canonical_sig_id_to_module_local_type_id(this, sig)
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TranslateEffectHandlersToModuleRelativeClosure {
-    pub this_: *mut NativeModuleSerializer,
-}
-
-impl TranslateEffectHandlersToModuleRelativeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, sig: u32) -> u32 {
-        NativeModuleSerializer::canonical_sig_id_to_module_local_type_id((*this).this_, sig)
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, sig: u32) -> u32;
-}
-
-impl Call for TranslateEffectHandlersToModuleRelativeClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, sig: u32) -> u32 {
-        TranslateEffectHandlersToModuleRelativeClosure::call(this, sig)
-    }
-}
-
-impl NativeModuleSerializer {
     pub unsafe fn write(this: *mut Self, writer: *mut Writer) -> bool {
         (*this).write_called = true;
         let mut total_code_size: usize = 0;
         for code in rt::values((*this).code_table.begin(), (*this).code_table.end()) {
             if !code.is_null()
                 && matches!(WasmCode::tier(code), ExecutionTier::Turbofan)
-                && !(*V8_FLAGS.p()).wasm_code_coverage.to_bool()
+                && !V8_FLAGS.wasm_code_coverage.to_bool()
             {
                 total_code_size = total_code_size.wrapping_add(WasmCode::instructions(code).size());
             }
@@ -2478,7 +2425,7 @@ impl NativeModuleSerializer {
             Self::write_code(this, code, writer, function_index_map);
         }
         // No TurboFan-compiled functions in jitless mode.
-        if !FlagValues::WASM_JITLESS.to_bool() && !(*V8_FLAGS.p()).wasm_code_coverage.to_bool() {
+        if !FlagValues::WASM_JITLESS.to_bool() && !V8_FLAGS.wasm_code_coverage.to_bool() {
             // If not a single function was written, serialization was not successful.
             if (*this).num_turbofan_functions == 0 {
                 return false;
@@ -2495,17 +2442,18 @@ impl WasmSerializer {
     pub unsafe fn construct(this: *mut Self, native_module: *mut NativeModule) {
         (*this).native_module = native_module;
         WasmCodeRefScope::construct(&raw mut (*this).code_ref_scope);
-        (*this).code_table = VectorWasmCodePtrAllocator::new();
-        (*this).import_statuses = VectorWellKnownImport::new();
+        (*this).code_table = vector::<*mut WasmCode, allocator<*mut WasmCode>>::new();
+        (*this).import_statuses = vector::<WellKnownImport, allocator<WellKnownImport>>::new();
         {
-            rt::temp!(t, pair<VectorWasmCodePtrAllocator, VectorWellKnownImport>);
+            rt::temp!(t, PairWasmCodeVector);
             NativeModule::snapshot_code_table(t.p(), native_module);
             let a = t.live();
-            tuple_2::<*mut VectorWasmCodePtrAllocator, *mut VectorWellKnownImport>::assign_pair_wasm_code(
-                &mut tie::<*mut VectorWasmCodePtrAllocator, *mut VectorWellKnownImport>(
-                    &raw mut (*this).code_table,
-                    &raw mut (*this).import_statuses,
-                ),
+            TupleWasmCode::assign_pair(
+                &mut tie::<
+                    *mut vector<*mut WasmCode, allocator<*mut WasmCode>>,
+                    *mut vector<WellKnownImport, allocator<WellKnownImport>>,
+                    TupleWasmCode,
+                >(&raw mut (*this).code_table, &raw mut (*this).import_statuses),
                 a,
             );
         }
@@ -2517,16 +2465,16 @@ impl WasmSerializer {
             serializer = NativeModuleSerializer::construct(
                 (*this).native_module,
                 vector_of_2::<
-                    *const VectorWasmCodePtrAllocator,
+                    *const vector<*mut WasmCode, allocator<*mut WasmCode>>,
                     ConstVector<*mut WasmCode>,
                     *const *mut WasmCode,
-                    VectorWasmCodePtrAllocator,
+                    vector<*mut WasmCode, allocator<*mut WasmCode>>,
                 >(&raw const (*this).code_table),
                 vector_of_2::<
-                    *const VectorWellKnownImport,
+                    *const vector<WellKnownImport, allocator<WellKnownImport>>,
                     ConstVector<WellKnownImport>,
                     *const WellKnownImport,
-                    VectorWellKnownImport,
+                    vector<WellKnownImport, allocator<WellKnownImport>>,
                 >(&raw const (*this).import_statuses)
             )
         );
@@ -2540,16 +2488,16 @@ impl WasmSerializer {
             serializer = NativeModuleSerializer::construct(
                 (*this).native_module,
                 vector_of_2::<
-                    *const VectorWasmCodePtrAllocator,
+                    *const vector<*mut WasmCode, allocator<*mut WasmCode>>,
                     ConstVector<*mut WasmCode>,
                     *const *mut WasmCode,
-                    VectorWasmCodePtrAllocator,
+                    vector<*mut WasmCode, allocator<*mut WasmCode>>,
                 >(&raw const (*this).code_table),
                 vector_of_2::<
-                    *const VectorWellKnownImport,
+                    *const vector<WellKnownImport, allocator<WellKnownImport>>,
                     ConstVector<WellKnownImport>,
                     *const WellKnownImport,
-                    VectorWellKnownImport,
+                    vector<WellKnownImport, allocator<WellKnownImport>>,
                 >(&raw const (*this).import_statuses)
             )
         );
@@ -2574,7 +2522,7 @@ impl WasmSerializer {
 #[derive(Clone, Copy)]
 pub struct DeserializationUnit {
     pub src_code_buffer: ConstVector<u8>,
-    pub code: UniquePtrWasmCode,
+    pub code: unique_ptr<WasmCode, default_delete<WasmCode>>,
     pub jump_tables: JumpTablesRef,
 }
 
@@ -2583,46 +2531,40 @@ impl DeserializationUnit {
     pub unsafe fn new() -> Self {
         Self {
             src_code_buffer: ConstVector::<u8>::new(),
-            code: UniquePtrWasmCode::new(),
+            code: unique_ptr::<WasmCode, default_delete<WasmCode>>::new(),
             jump_tables: JumpTablesRef::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
-            src_code_buffer: (*p1).src_code_buffer,
-            code: UniquePtrWasmCode::new_move(&raw mut (*p1).code),
-            jump_tables: (*p1).jump_tables,
+            src_code_buffer: (*other).src_code_buffer,
+            code: unique_ptr::<WasmCode, default_delete<WasmCode>>::new_move(&raw mut (*other).code),
+            jump_tables: (*other).jump_tables,
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self {
-        (*this).src_code_buffer = (*p1).src_code_buffer;
-        UniquePtrWasmCode::assign_move_unique_ptr_move(&raw mut (*this).code, &raw mut (*p1).code);
-        (*this).jump_tables = (*p1).jump_tables;
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).src_code_buffer = (*other).src_code_buffer;
+        unique_ptr::<WasmCode, default_delete<WasmCode>>::assign_move_unique_ptr(
+            &raw mut (*this).code,
+            &raw mut (*other).code,
+        );
+        (*this).jump_tables = (*other).jump_tables;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrWasmCode::destroy_2::<()>(&raw mut (*this).code); }
+    pub unsafe fn destroy(this: *mut Self) {
+        unique_ptr::<WasmCode, default_delete<WasmCode>>::destroy_2::<()>(&raw mut (*this).code);
+    }
 }
 
-impl New<*mut DeserializationUnit, false, (), (), (), false> for DeserializationUnit {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { DeserializationUnit::new_move(p1) }
-}
-
-impl AssignMove<*mut DeserializationUnit, (), ()> for DeserializationUnit {
-    #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, p1: *mut Self) -> *mut Self { DeserializationUnit::assign_move(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for DeserializationUnit {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { DeserializationUnit::destroy(this) }
-}
+rt::forward!(DeserializationUnit as NewWithZone<*mut DeserializationUnit, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(DeserializationUnit as AssignMove<*mut DeserializationUnit, (), (), ()>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(DeserializationUnit as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for DeserializationUnit {
     #[inline(always)]
@@ -2645,58 +2587,75 @@ impl DeserializationQueue {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        QueueDeserializationUnit::destroy_deserialization_unit(&raw mut (*this).queue);
+        QueueDeserializationUnit::destroy(&raw mut (*this).queue);
         Mutex::destroy(&raw mut (*this).mutex);
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, batch: *mut VectorDeserializationUnit) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn add(this: *mut Self, batch: *mut vector<DeserializationUnit, allocator<DeserializationUnit>>) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         QueueDeserializationUnit::emplace(&raw mut (*this).queue, batch);
     }
 
     #[inline]
-    pub unsafe fn pop(ret: *mut VectorDeserializationUnit, this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn pop(ret: *mut vector<DeserializationUnit, allocator<DeserializationUnit>>, this: *mut Self) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if QueueDeserializationUnit::empty(&raw const (*this).queue) {
-            *ret = VectorDeserializationUnit::new();
+            *ret = vector::<DeserializationUnit, allocator<DeserializationUnit>>::new();
             return;
         }
-        *ret = VectorDeserializationUnit::new_move(QueueDeserializationUnit::front::<21>(&raw mut (*this).queue));
+        *ret =
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(QueueDeserializationUnit::front::<
+                21,
+            >(
+                &raw mut (*this).queue
+            ));
         let _batch = rt::guard(ret);
-        QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
+        QueueDeserializationUnit::pop(&raw mut (*this).queue);
         core::mem::forget(_batch);
     }
 
     #[inline]
-    pub unsafe fn pop_all(ret: *mut VectorDeserializationUnit, this: *mut Self) {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+    pub unsafe fn pop_all(ret: *mut vector<DeserializationUnit, allocator<DeserializationUnit>>, this: *mut Self) {
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if QueueDeserializationUnit::empty(&raw const (*this).queue) {
-            *ret = VectorDeserializationUnit::new();
+            *ret = vector::<DeserializationUnit, allocator<DeserializationUnit>>::new();
             return;
         }
-        *ret = VectorDeserializationUnit::new_move(QueueDeserializationUnit::front::<21>(&raw mut (*this).queue));
+        *ret =
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(QueueDeserializationUnit::front::<
+                21,
+            >(
+                &raw mut (*this).queue
+            ));
         let _units = rt::guard(ret);
-        QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
+        QueueDeserializationUnit::pop(&raw mut (*this).queue);
         while !QueueDeserializationUnit::empty(&raw const (*this).queue) {
-            VectorDeserializationUnit::insert_with_last_ptr___wrap_iter_move_iterator_2(
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::insert_copy_with_last_move_iterator(
                 ret,
-                __wrap_iter::<*const DeserializationUnit>::from_ptr(VectorDeserializationUnit::end(ret)),
-                make_move_iterator::<DeserializationUnit>(VectorDeserializationUnit::begin(
-                    QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
-                )),
-                make_move_iterator::<DeserializationUnit>(VectorDeserializationUnit::end(
-                    QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
-                )),
+                __wrap_iter::<*const DeserializationUnit>::from_ptr(vector::<
+                    DeserializationUnit,
+                    allocator<DeserializationUnit>,
+                >::end_mut(ret)),
+                make_move_iterator::<DeserializationUnit>(
+                    vector::<DeserializationUnit, allocator<DeserializationUnit>>::begin_mut(
+                        QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
+                    ),
+                ),
+                make_move_iterator::<DeserializationUnit>(
+                    vector::<DeserializationUnit, allocator<DeserializationUnit>>::end_mut(
+                        QueueDeserializationUnit::front::<21>(&raw mut (*this).queue),
+                    ),
+                ),
             );
-            QueueDeserializationUnit::pop_deserialization_unit(&raw mut (*this).queue);
+            QueueDeserializationUnit::pop(&raw mut (*this).queue);
         }
         core::mem::forget(_units);
     }
 
     #[inline]
     pub unsafe fn num_batches(this: *const Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
         QueueDeserializationUnit::size(&raw const (*this).queue)
     }
 }
@@ -2714,25 +2673,25 @@ pub struct NativeModuleDeserializer {
     pub remaining_code_size: usize,
     pub current_code_space: Vector<u8>,
     pub current_jump_tables: JumpTablesRef,
-    pub lazy_functions: VectorI32Allocator,
-    pub eager_functions: VectorI32Allocator,
+    pub lazy_functions: vector<i32, allocator<i32>>,
+    pub eager_functions: vector<i32, allocator<i32>>,
 }
 
 impl NativeModuleDeserializer {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorI32Allocator::destroy(&raw mut (*this).eager_functions);
-        VectorI32Allocator::destroy(&raw mut (*this).lazy_functions);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).eager_functions);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).lazy_functions);
     }
 
     #[inline]
     pub unsafe fn lazy_functions(this: *mut Self) -> ConstVector<i32> {
-        vector_of::<VectorI32Allocator, i32>(&raw mut (*this).lazy_functions).to_i32_vector()
+        vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut (*this).lazy_functions).to_i32_vector()
     }
 
     #[inline]
     pub unsafe fn eager_functions(this: *mut Self) -> ConstVector<i32> {
-        vector_of::<VectorI32Allocator, i32>(&raw mut (*this).eager_functions).to_i32_vector()
+        vector_of::<vector<i32, allocator<i32>>, i32>(&raw mut (*this).eager_functions).to_i32_vector()
     }
 }
 
@@ -2748,17 +2707,26 @@ pub struct DeserializeCodeTask {
     pub deserializer: *mut NativeModuleDeserializer,
     pub reloc_queue: *mut DeserializationQueue,
     pub publish_queue: DeserializationQueue,
-    pub publishing: atomic<bool, AtomicBaseBool>,
+    pub publishing: AtomicBool,
 }
 
 impl DeserializeCodeTask {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DeserializeCodeTaskVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const DESERIALIZE_CODE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DESERIALIZE_CODE_TASK_VTABLE);
         DeserializationQueue::destroy(&raw mut (*this).publish_queue);
         JobTask::destroy(this as *mut JobTask);
     }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(DeserializeCodeTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl DeserializeCodeTask {
     #[inline]
     pub unsafe fn construct(
         this: *mut Self,
@@ -2766,36 +2734,40 @@ impl DeserializeCodeTask {
         reloc_queue: *mut DeserializationQueue,
     ) {
         *(this as *mut JobTask) = JobTask::new();
-        (*this).base.vptr = &raw const DESERIALIZE_CODE_TASK_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DESERIALIZE_CODE_TASK_VTABLE);
         (*this).deserializer = deserializer;
         (*this).reloc_queue = reloc_queue;
         DeserializationQueue::construct(&raw mut (*this).publish_queue);
-        (*this).publishing = atomic::<bool, AtomicBaseBool>::from_d(false);
+        (*this).publishing = AtomicBool::from_d(false);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
         let mut finished = false;
         while !finished {
             // Repeatedly publish everything that was copied already.
             finished = Self::try_publishing(this, delegate);
-            let mut batch = rt::room!(VectorDeserializationUnit);
+            let mut batch = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
             DeserializationQueue::pop(&raw mut batch, (*this).reloc_queue);
             let _batch = rt::guard(&raw mut batch);
-            if VectorDeserializationUnit::empty(&raw const batch) {
+            if vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const batch) {
                 break;
             }
             for unit in rt::each(
-                VectorDeserializationUnit::begin(&raw mut batch).__i,
-                VectorDeserializationUnit::end(&raw mut batch).__i,
+                vector::<DeserializationUnit, allocator<DeserializationUnit>>::begin_mut(&raw mut batch).__i,
+                vector::<DeserializationUnit, allocator<DeserializationUnit>>::end_mut(&raw mut batch).__i,
             ) {
                 NativeModuleDeserializer::copy_and_relocate((*this).deserializer, unit);
             }
             DeserializationQueue::add(
                 &raw mut (*this).publish_queue,
-                &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
+                &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
+                    &raw mut batch,
+                ))
+                .0,
             );
-            ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
+            JobDelegate::notify_concurrency_increase(delegate);
         }
     }
 
@@ -2803,34 +2775,49 @@ impl DeserializeCodeTask {
     pub unsafe fn get_max_concurrency(this: *const Self, p1: usize) -> usize {
         // Number of copy&reloc batches, plus 1 if there is also something to
         // publish.
-        let publish = AtomicBaseBool::load(&raw const (*this).publishing.base, MEMORY_ORDER_RELAXED) == false
+        let publish = __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &raw const (*this).publishing.base,
+            MEMORY_ORDER_RELAXED,
+        ) == false
             && DeserializationQueue::num_batches(&raw const (*this).publish_queue) > 0;
         DeserializationQueue::num_batches((*this).reloc_queue).wrapping_add(if publish { 1i32 } else { 0i32 } as usize)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn try_publishing(this: *mut Self, delegate: *mut JobDelegate) -> bool {
         // Publishing is sequential, so only start publishing if no one else is.
-        if AtomicBaseBool::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
+        if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+            &raw mut (*this).publishing.base,
+            true,
+            MEMORY_ORDER_RELAXED,
+        ) {
             return false;
         }
         rt::object!(code_scope = WasmCodeRefScope::construct());
         loop {
             let mut yield_ = false;
             while !yield_ {
-                let mut to_publish = rt::room!(VectorDeserializationUnit);
+                let mut to_publish = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
                 DeserializationQueue::pop_all(&raw mut to_publish, &raw mut (*this).publish_queue);
                 let _to_publish = rt::guard(&raw mut to_publish);
-                if VectorDeserializationUnit::empty(&raw const to_publish) {
+                if vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const to_publish) {
                     break;
                 }
                 NativeModuleDeserializer::publish(
                     (*this).deserializer,
-                    &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut to_publish)).0,
+                    &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
+                        &raw mut to_publish,
+                    ))
+                    .0,
                 );
-                yield_ = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
+                yield_ = JobDelegate::should_yield(delegate);
             }
-            AtomicBaseBool::store(&raw mut (*this).publishing.base, false, MEMORY_ORDER_RELAXED);
+            __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+                &raw mut (*this).publishing.base,
+                false,
+                MEMORY_ORDER_RELAXED,
+            );
             if yield_ {
                 return true;
             }
@@ -2839,7 +2826,11 @@ impl DeserializeCodeTask {
             if DeserializationQueue::num_batches(&raw const (*this).publish_queue) == 0 {
                 break;
             }
-            if AtomicBaseBool::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
+            if __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+                &raw mut (*this).publishing.base,
+                true,
+                MEMORY_ORDER_RELAXED,
+            ) {
                 break;
             }
             // We successfully reset {publishing} from {false} to {true}.
@@ -2848,6 +2839,7 @@ impl DeserializeCodeTask {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeCodeTaskVtable {
@@ -2857,6 +2849,7 @@ pub struct DeserializeCodeTaskVtable {
     pub get_max_concurrency: unsafe fn(*const DeserializeCodeTask, usize) -> usize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static DESERIALIZE_CODE_TASK_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTaskVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -2878,10 +2871,11 @@ impl NativeModuleDeserializer {
         (*this).remaining_code_size = 0;
         (*this).current_code_space = Vector::<u8>::new();
         (*this).current_jump_tables = JumpTablesRef::new();
-        (*this).lazy_functions = VectorI32Allocator::new();
-        (*this).eager_functions = VectorI32Allocator::new();
+        (*this).lazy_functions = vector::<i32, allocator<i32>>::new();
+        (*this).eager_functions = vector::<i32, allocator<i32>>::new();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn read(this: *mut Self, reader: *mut Reader) {
         Self::read_header(this, reader);
         let total_fns = NativeModule::num_functions((*this).native_module);
@@ -2890,22 +2884,12 @@ impl NativeModuleDeserializer {
         rt::object!(reloc_queue = DeserializationQueue::construct());
         // Create a new job without any workers; those are spawned on
         // {notify_concurrency_increase}.
-        rt::scoped!(
-            UniquePtrJobHandle,
-            job_handle = Platform::create_job(
-                V8::get_current_platform(),
-                TaskPriority::UserVisible,
-                UniquePtrJobTask::from_unique_ptr::<UniquePtrDeserializeCodeTask, DeserializeCodeTask>(
-                    &mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_236_VALUE.p() })
-            )
-        );
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr::<unique_ptr<DeserializeCodeTask, default_delete<DeserializeCodeTask>>, DeserializeCodeTask>(&mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_237_VALUE.p() })));
         // Choose a batch size such that we do not create too small batches (>=100k
         // code bytes), but also not too many (<=100 batches).
         let min_batch_size_in_bytes: usize = 100000;
         let batch_limit = min_batch_size_in_bytes.max((*this).remaining_code_size / 100);
-        rt::scoped!(VectorDeserializationUnit, batch = VectorDeserializationUnit::new());
+        rt::scoped!(vector<DeserializationUnit, allocator<DeserializationUnit>>, batch = vector::<DeserializationUnit, allocator<DeserializationUnit>>::new());
         let mut batch_size: usize = 0;
         for i in first_wasm_fn..total_fns {
             rt::scoped!(DeserializationUnit, unit = Self::read_code(this, i as i32, reader));
@@ -2913,30 +2897,36 @@ impl NativeModuleDeserializer {
                 continue;
             }
             batch_size = batch_size.wrapping_add(WasmCode::instructions(unit.code.arrow()).size());
-            VectorDeserializationUnit::emplace_back_move_2(&raw mut batch, &raw mut unit);
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::emplace_back_12::<*mut DeserializationUnit>(
+                &raw mut batch,
+                &raw mut unit,
+            );
             if batch_size >= batch_limit {
                 DeserializationQueue::add(
                     reloc_queue,
-                    &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
+                    &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
+                        &raw mut batch,
+                    ))
+                    .0,
                 );
                 batch_size = 0;
-                let object = job_handle.arrow();
-                ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+                JobHandle::notify_concurrency_increase(job_handle.arrow());
             }
         }
         // We should have read the expected amount of code now, and should have fully
         // utilized the allocated code space.
-        if !VectorDeserializationUnit::empty(&raw const batch) {
+        if !vector::<DeserializationUnit, allocator<DeserializationUnit>>::empty(&raw const batch) {
             DeserializationQueue::add(
                 reloc_queue,
-                &mut rt::scoped(VectorDeserializationUnit::new_move(&raw mut batch)).0,
+                &mut rt::scoped(vector::<DeserializationUnit, allocator<DeserializationUnit>>::new_move(
+                    &raw mut batch,
+                ))
+                .0,
             );
-            let object = job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+            JobHandle::notify_concurrency_increase(job_handle.arrow());
         }
         // Wait for all tasks to finish, while participating in their work.
-        let object = job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
+        JobHandle::join(job_handle.arrow());
         Self::read_tiering_budget(this, reader);
         // Hard fail if there's additional data. We assume that embedders pass valid
         // bytes, as we can only check very few things about it anyway.
@@ -2970,18 +2960,18 @@ impl NativeModuleDeserializer {
     pub unsafe fn read_code(this: *mut Self, fn_index: i32, reader: *mut Reader) -> DeserializationUnit {
         let code_kind = Reader::read_u8(reader);
         if code_kind == LAZY_FUNCTION {
-            VectorI32Allocator::push_back(&raw mut (*this).lazy_functions, fn_index);
+            vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).lazy_functions, fn_index);
             return DeserializationUnit {
                 src_code_buffer: ConstVector::<u8>::new(),
-                code: UniquePtrWasmCode::new(),
+                code: unique_ptr::<WasmCode, default_delete<WasmCode>>::new(),
                 jump_tables: JumpTablesRef { jump_table_start: NULL_ADDRESS, far_jump_table_start: NULL_ADDRESS },
             };
         }
         if code_kind == EAGER_FUNCTION {
-            VectorI32Allocator::push_back(&raw mut (*this).eager_functions, fn_index);
+            vector::<i32, allocator<i32>>::push_back_copy(&raw mut (*this).eager_functions, fn_index);
             return DeserializationUnit {
                 src_code_buffer: ConstVector::<u8>::new(),
-                code: UniquePtrWasmCode::new(),
+                code: unique_ptr::<WasmCode, default_delete<WasmCode>>::new(),
                 jump_tables: JumpTablesRef { jump_table_start: NULL_ADDRESS, far_jump_table_start: NULL_ADDRESS },
             };
         }
@@ -3010,12 +3000,11 @@ impl NativeModuleDeserializer {
             // {kMaxCodeSpaceSize}, to leave some space for jump tables.
             // Perform the division first to avoid overflow.
             let max_reservation =
-                round_up((*V8_FLAGS.p()).wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10 * 9)
-                    as usize;
+                round_up(V8_FLAGS.wasm_max_code_space_size_mb.to_u32().wrapping_mul(MB as u32) / 10 * 9) as usize;
             let code_space_size = max_reservation.min((*this).remaining_code_size);
-            PairU8Vector { first: (*this).current_code_space, second: (*this).current_jump_tables } =
+            pair { first: (*this).current_code_space, second: (*this).current_jump_tables } =
                 NativeModule::allocate_for_deserialized_code((*this).native_module, code_space_size);
-            let _cmp = cmp_le_impl_usize_2(code_size, (*this).current_code_space.size());
+            let _cmp = cmp_le_impl_u32_usize(code_size, (*this).current_code_space.size());
             rt::check!(_cmp, v8_fatal, c"code_size <= current_code_space_.size()");
             check!((*this).current_jump_tables.is_valid(), c"current_jump_tables_.is_valid()");
         }
@@ -3035,7 +3024,7 @@ impl NativeModuleDeserializer {
         let instructions = (*this).current_code_space.sub_vector(0, code_size as usize);
         Vector::<u8>::add_assign(&raw mut (*this).current_code_space, code_size as usize);
         (*this).remaining_code_size = (*this).remaining_code_size.wrapping_sub(code_size as usize);
-        UniquePtrWasmCode::assign_move_unique_ptr_move(
+        unique_ptr::<WasmCode, default_delete<WasmCode>>::assign_move_unique_ptr(
             &raw mut unit.code,
             &mut rt::scoped(NativeModule::add_deserialized_code(
                 (*this).native_module,
@@ -3071,38 +3060,16 @@ impl NativeModuleDeserializer {
         this: *mut Self,
         effect_handlers: ConstVector<u8>,
     ) {
-        translate_effect_handlers_table::<TranslateEffectHandlersToCanonicalClosure>(
-            ret,
-            effect_handlers,
-            TranslateEffectHandlersToCanonicalClosure { this_: this },
-        );
+        translate_effect_handlers_table(ret, effect_handlers, move |sig: u32| {
+            WasmModule::canonical_sig_id(
+                NativeModule::module((*this).native_module),
+                ModuleTypeIndex { base: TypeIndex { index: sig } },
+            )
+            .base
+            .index
+        });
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TranslateEffectHandlersToCanonicalClosure {
-    pub this_: *mut NativeModuleDeserializer,
-}
-
-impl TranslateEffectHandlersToCanonicalClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, sig: u32) -> u32 {
-        WasmModule::canonical_sig_id(
-            NativeModule::module((*(*this).this_).native_module),
-            ModuleTypeIndex { base: TypeIndex { index: sig } },
-        )
-        .base
-        .index
-    }
-}
-
-impl Call for TranslateEffectHandlersToCanonicalClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, sig: u32) -> u32 { TranslateEffectHandlersToCanonicalClosure::call(this, sig) }
-}
-
-impl NativeModuleDeserializer {
     pub unsafe fn copy_and_relocate(this: *mut Self, unit: *const DeserializationUnit) {
         rt::object!(
             WritableJitAllocation,
@@ -3281,33 +3248,43 @@ impl NativeModuleDeserializer {
         );
     }
 
-    pub unsafe fn publish(this: *mut Self, batch: *mut VectorDeserializationUnit) {
-        rt::scoped!(VectorUnpublishedWasmCode, codes = VectorUnpublishedWasmCode::new());
-        VectorUnpublishedWasmCode::reserve_5(&raw mut codes, VectorDeserializationUnit::size(batch));
-        for unit in rt::each(VectorDeserializationUnit::begin(batch).__i, VectorDeserializationUnit::end(batch).__i) {
+    pub unsafe fn publish(this: *mut Self, batch: *mut vector<DeserializationUnit, allocator<DeserializationUnit>>) {
+        rt::scoped!(vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, codes = vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::new());
+        vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::reserve_2(
+            &raw mut codes,
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::size(batch),
+        );
+        for unit in rt::each(
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::begin_mut(batch).__i,
+            vector::<DeserializationUnit, allocator<DeserializationUnit>>::end_mut(batch).__i,
+        ) {
             // We serialized the code assumptions for well-known imports (see
             // {WasmSerializer::import_statuses}, so when publishing the deserialized
             // code here we do not need to pass any assumptions.
-            VectorUnpublishedWasmCode::emplace_back_move_2(
+            vector::<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>::emplace_back_12::<*mut UnpublishedWasmCode>(
                 &raw mut codes,
                 &mut rt::scoped(UnpublishedWasmCode {
-                    code: UniquePtrWasmCode::new_move(&raw mut (*unit).code),
-                    assumptions: UniquePtrAssumptionsJournal::with_p(*NO_ASSUMPTIONS.p()),
+                    code: unique_ptr::<WasmCode, default_delete<WasmCode>>::new_move(&raw mut (*unit).code),
+                    assumptions: unique_ptr::<AssumptionsJournal, default_delete<AssumptionsJournal>>::with_p(
+                        *NO_ASSUMPTIONS.p(),
+                    ),
                     for_deopt: false,
                 })
                 .0,
             );
         }
         rt::object!(
-            VectorWasmCodePtrAllocator,
+            vector<*mut WasmCode, allocator<*mut WasmCode>>,
             published_codes = NativeModule::publish_code_vector(
                 (*this).native_module,
-                vector_of::<VectorUnpublishedWasmCode, UnpublishedWasmCode>(&raw mut codes)
+                vector_of::<vector<UnpublishedWasmCode, allocator<UnpublishedWasmCode>>, UnpublishedWasmCode>(
+                    &raw mut codes
+                )
             )
         );
         for wasm_code in rt::values(
-            VectorWasmCodePtrAllocator::begin(published_codes).__i,
-            VectorWasmCodePtrAllocator::end(published_codes).__i,
+            vector::<*mut WasmCode, allocator<*mut WasmCode>>::begin_mut(published_codes).__i,
+            vector::<*mut WasmCode, allocator<*mut WasmCode>>::end_mut(published_codes).__i,
         ) {
             WasmCode::maybe_print(wasm_code);
             WasmCode::validate(wasm_code);
@@ -3327,7 +3304,7 @@ pub unsafe fn header_matches(
     rt::object!(SmallVector<u8, 32>, current_header = <SmallVector<u8, 32>>::construct_with_size::<{ INLINE_SIZE_32 }>(header_size, rt::zeroed!(allocator<u8>)));
     let mut writer = Writer::new(vector_of::<SmallVector<u8, 32>, u8>(current_header));
     write_header(&raw mut writer, enabled_features, compile_imports);
-    vector_of::<SmallVector<u8, 32>, u8>(current_header).eq_2(data.sub_vector(0, header_size))
+    vector_of::<SmallVector<u8, 32>, u8>(current_header).eq_as(data.sub_vector(0, header_size))
 }
 
 pub unsafe fn deserialize_native_module(
@@ -3336,7 +3313,7 @@ pub unsafe fn deserialize_native_module(
     data: ConstVector<u8>,
     wire_bytes_vec: *mut UniqueArray<u8, *const u8>,
     compile_imports: *const CompileTimeImports,
-    source_url: basic_string_view<i8, CharTraitsI8>,
+    source_url: string_view,
 ) -> MaybeDirectHandle<WasmModuleObject> {
     if !is_wasm_codegen_allowed(isolate, DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate))) {
         return MaybeDirectHandle::new();
@@ -3361,7 +3338,7 @@ pub unsafe fn deserialize_native_module(
     check!(!Result::<shared_ptr<WasmModule>>::failed(decode_result), c"!decode_result.failed()");
     rt::scoped!(
         shared_ptr<WasmModule>,
-        module = <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_mut(decode_result))
+        module = <shared_ptr<WasmModule>>::new_move(Result::<shared_ptr<WasmModule>>::value_move(decode_result))
     );
     rt::check!(!eq_x::<WasmModule>(module, std::ptr::null_mut::<rt::c_void>()), v8_fatal, c"(module) != nullptr");
     let wasm_engine = get_wasm_engine();
@@ -3377,27 +3354,24 @@ pub unsafe fn deserialize_native_module(
     if shared_native_module.to_bool() {
         // For consistency, take ownership of the passed `wire_bytes_vec` also when
         // taking a module from cache.
-        &mut rt::scoped(UniqueArray::<u8, *const u8>::release_data(wire_bytes_vec)).0 as *mut UniquePtrU8ArrayConst;
+        &mut rt::scoped(UniqueArray::<u8, *const u8>::release_data(wire_bytes_vec)).0
+            as *mut UniquePtrArray_2<[u8; 0], *const u8>;
         WasmEngine::use_native_module_in_isolate(wasm_engine, shared_native_module.get(), isolate);
     } else {
         let code_size_estimate = WasmCodeManager::estimate_native_module_code_size(module.get());
-        {
-            rt::temp!(t, CompileTimeImports);
-            rt::temp!(t_2, shared_ptr<NativeModule>);
-            *t_2.p() = WasmEngine::new_native_module(
+        <shared_ptr<NativeModule>>::assign_move(
+            &raw mut shared_native_module,
+            &mut rt::scoped(WasmEngine::new_native_module(
                 wasm_engine,
                 isolate,
                 enabled_features,
                 detected_features,
-                {
-                    CompileTimeImports::construct_copy(t.p(), compile_imports);
-                    t.live()
-                },
-                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_move(&raw mut module),
+                &mut rt::scoped(CompileTimeImports::new_copy(compile_imports)).0,
+                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(&raw mut module),
                 code_size_estimate,
-            );
-            <shared_ptr<NativeModule>>::assign_move(&raw mut shared_native_module, t_2.live());
-        }
+            ))
+            .0,
+        );
         // We have to assign a compilation ID here, as it is required for a
         // potential re-compilation, e.g. triggered by
         // {enter_debugging_for_isolate}. The value is -2 so that it is different
@@ -3441,3 +3415,9 @@ pub unsafe fn deserialize_native_module(
     NativeModule::log_wasm_codes(shared_native_module.arrow(), isolate, script);
     MaybeDirectHandle::from_direct_handle(module_object)
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/wasm/wasm_serialization.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

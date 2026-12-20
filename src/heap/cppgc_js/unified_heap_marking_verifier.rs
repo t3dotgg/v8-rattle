@@ -10,7 +10,7 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_cppgc::JSVisitor;
 use crate::include::v8_traced_handle::TracedReferenceBase;
-use crate::lib::memory::{UniquePtrVisitor, make_unique};
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
 use crate::src::base::logging::v8_fatal;
 use crate::src::handles::traced_handles::TracedHandles;
 use crate::src::heap::base::stack::StackVisitorVtable;
@@ -21,6 +21,8 @@ use crate::src::heap::cppgc_internal::marking_verifier::{MarkingVerifierBase, Ve
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, VisitorFactory};
 use crate::src::heap::cppgc_js::unified_heap_marking_state::BasicTracedReferenceExtractor;
 use rt::offset_of;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -127,13 +129,24 @@ pub struct UnifiedHeapVerificationVisitor {
 }
 
 impl UnifiedHeapVerificationVisitor {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const UnifiedHeapVerificationVisitorVtable)).delete)(this)
+    }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { JSVisitor::destroy(this as *mut JSVisitor); }
+}
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(UnifiedHeapVerificationVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl UnifiedHeapVerificationVisitor {
     #[inline]
     pub unsafe fn new(state: *mut UnifiedHeapVerificationState) -> Self {
         let mut this = Self { base: JSVisitor::new(VisitorFactory::create_key()), state };
-        this.base.base.vptr = &raw const UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE);
         this
     }
 
@@ -142,6 +155,7 @@ impl UnifiedHeapVerificationVisitor {
         VerificationState::verify_marked((*this).state as *const VerificationState, desc.base_object_payload);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak(
         this: *mut Self,
@@ -156,6 +170,7 @@ impl UnifiedHeapVerificationVisitor {
         VerificationState::verify_marked((*this).state as *const VerificationState, desc.base_object_payload);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_container(
         this: *mut Self,
@@ -181,6 +196,7 @@ impl UnifiedHeapVerificationVisitor {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnifiedHeapVerificationVisitorVtable {
@@ -232,6 +248,7 @@ pub struct UnifiedHeapVerificationVisitorVtable {
     pub visit_2: unsafe fn(*mut UnifiedHeapVerificationVisitor, *const TracedReferenceBase),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<UnifiedHeapVerificationVisitorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -262,6 +279,7 @@ pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<Unifi
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
 impl UnifiedHeapVerificationState {
     pub unsafe fn verify_marked_traced_reference(this: *const Self, ref_: *const TracedReferenceBase) {
         // The following code will crash with null pointer derefs when finding a
@@ -283,26 +301,29 @@ impl UnifiedHeapVerificationState {
 
 impl UnifiedHeapMarkingVerifier {
     pub unsafe fn construct(this: *mut Self, heap_base: *mut HeapBase, collection_type: CollectionType) {
-        (*this).base.base_conservative_tracing_visitor.vptr =
-            &raw const UNIFIED_HEAP_MARKING_VERIFIER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_stack_visitor.vptr =
-            &raw const UNIFIED_HEAP_MARKING_VERIFIER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_conservative_tracing_visitor.vptr = rt::table!(UNIFIED_HEAP_MARKING_VERIFIER_VTABLE);
+        (*this).base.base_stack_visitor.vptr = rt::table!(UNIFIED_HEAP_MARKING_VERIFIER_VTABLE, 1);
         MarkingVerifierBase::construct(
             this as *mut MarkingVerifierBase,
             heap_base,
             collection_type,
             &raw mut (*this).state.base,
-            UniquePtrVisitor::from_unique_ptr_unified_heap_verification_visitor(
-                &mut rt::scoped(make_unique::<UnifiedHeapVerificationVisitor>(UnifiedHeapVerificationVisitor::new(
-                    &raw mut (*this).state,
-                )))
+            unique_ptr::<Visitor, default_delete<Visitor>>::from_unique_ptr_unified_heap_verification_visitor(
+                &mut rt::scoped(make_unique::<
+                    UnifiedHeapVerificationVisitor,
+                    unique_ptr<UnifiedHeapVerificationVisitor, default_delete<UnifiedHeapVerificationVisitor>>,
+                >(UnifiedHeapVerificationVisitor::new(&raw mut (*this).state)))
                 .0,
             ),
         );
-        (*this).base.base_conservative_tracing_visitor.vptr =
-            &raw const UNIFIED_HEAP_MARKING_VERIFIER_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base.base_stack_visitor.vptr =
-            &raw const UNIFIED_HEAP_MARKING_VERIFIER_VTABLE.0.1.slots as *const rt::Table;
+        (*this).base.base_conservative_tracing_visitor.vptr = rt::table!(UNIFIED_HEAP_MARKING_VERIFIER_VTABLE);
+        (*this).base.base_stack_visitor.vptr = rt::table!(UNIFIED_HEAP_MARKING_VERIFIER_VTABLE, 1);
         (*this).state = UnifiedHeapVerificationState::new();
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_js/unified_heap_marking_verifier.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -5,14 +5,12 @@ use crate::imports::{
     temporal_rs_parsed_date_time_destroy, temporal_rs_parsed_date_time_from_utf16,
     temporal_rs_parsed_date_time_from_utf8,
 };
-use crate::lib::memory::UniquePtrParsedDateTime;
-use crate::lib::string::{CharTraitsI8, CharTraitsU16};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
+use crate::lib::string_view::{string_view, u16string_view};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{CapiTemporalError,
 TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-DiplomatStringView, Err, Ok, result};
-use crate::src::objects::string_forwarding_table::OperatorDelete;
+DiplomatStringView, Err, Ok, ResultParsedDateTime};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,46 +54,42 @@ impl TemporalRsParsedDateTimeFromUtf16Result {
 
 impl ParsedDateTime {
     #[inline]
-    pub unsafe fn from_utf8(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        s: basic_string_view<i8, CharTraitsI8>,
-    ) {
+    pub unsafe fn from_utf8(ret: *mut ResultParsedDateTime, s: string_view) {
         let mut result = temporal_rs_parsed_date_time_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                <result<UniquePtrParsedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrParsedDateTime>::new(
-                        &mut rt::scoped(UniquePtrParsedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultParsedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrParsedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultParsedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf16(
-        ret: *mut result<UniquePtrParsedDateTime, TemporalError>,
-        s: basic_string_view<u16, CharTraitsU16>,
-    ) {
+    pub unsafe fn from_utf16(ret: *mut ResultParsedDateTime, s: u16string_view) {
         let mut result =
             temporal_rs_parsed_date_time_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                <result<UniquePtrParsedDateTime, TemporalError>>::new(
-                    &mut rt::scoped(Ok::<UniquePtrParsedDateTime>::new(
-                        &mut rt::scoped(UniquePtrParsedDateTime::with_p(Self::from_ffi(*result.ok()))).0,
+                ResultParsedDateTime::new(
+                    &mut rt::scoped(Ok::<unique_ptr<Self, default_delete<Self>>>::new(
+                        &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_p(Self::from_ffi(*result.ok())))
+                            .0,
                     ))
                     .0,
                 )
             } else {
-                <result<UniquePtrParsedDateTime, TemporalError>>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(*result.err()),
-                ))
+                ResultParsedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
+                    *result.err(),
+                )))
             }
         };
     }
@@ -112,7 +106,4 @@ impl ParsedDateTime {
     }
 }
 
-impl OperatorDelete for ParsedDateTime {
-    #[inline(always)]
-    unsafe fn operator_delete(ptr: *mut rt::c_void) { ParsedDateTime::operator_delete(ptr) }
-}
+rt::forward!(ParsedDateTime as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);

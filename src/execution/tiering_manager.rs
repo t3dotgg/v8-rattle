@@ -7,7 +7,7 @@
 use crate::imports::stdout;
 use crate::lib::algorithm::max;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::flags::bitand_4;
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED, SaturateFastOpF64, saturated_cast};
 use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImpl;
@@ -15,7 +15,7 @@ use crate::src::baseline::baseline::can_compile_with_baseline;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
 use crate::src::codegen::compiler::{ClearExceptionFlag, Compiler, is_maglev_enabled, is_maglev_osr_enabled};
 use crate::src::codegen::pending_optimization_table::ManualOptimizationTable;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     CachedTieringDecision, ConcurrencyMode, HeapObjectReferenceType, INT32_SIZE, RELAXED_LOAD, RELAXED_STORE,
     to_string_concurrency_mode,
@@ -47,7 +47,7 @@ pub struct TieringManager {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnInterruptTickScope {
-    pub no_gc: PerThreadAssertScopeEmpty<false>,
+    pub no_gc: DisallowGarbageCollection,
 }
 
 impl TieringManager {
@@ -70,7 +70,7 @@ pub unsafe fn optimization_reason_to_string(reason: OptimizationReason) -> *cons
 pub static OPTIMIZATION_REASON_TO_STRING_REASONS: rt::Global<[*const i8; 2]> =
     rt::Global::new([c"do not optimize".as_ptr(), c"hot and stable".as_ptr()]);
 
-pub unsafe fn print_optimization_reason(os: *mut basic_ostream, reason: OptimizationReason) -> *mut basic_ostream {
+pub unsafe fn print_optimization_reason(os: *mut ostream, reason: OptimizationReason) -> *mut ostream {
     print_str(os, optimization_reason_to_string(reason))
 }
 
@@ -119,7 +119,7 @@ impl OptimizationDecision {
 const _: () = assert!(size_of::<OptimizationDecision>() <= INT32_SIZE as usize);
 
 pub unsafe fn trace_in_optimization_queue(function: Tagged<JSFunction>, current_code_kind: CodeKind) {
-    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+    if V8_FLAGS.trace_opt_verbose.to_bool() {
         print_f(
             c"[not marking function %s (%s) for optimization: already queued]\n".as_ptr(),
             rt::va!(
@@ -131,13 +131,13 @@ pub unsafe fn trace_in_optimization_queue(function: Tagged<JSFunction>, current_
 }
 
 pub unsafe fn trace_heuristic_optimization_disallowed(function: Tagged<JSFunction>) {
-    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+    if V8_FLAGS.trace_opt_verbose.to_bool() {
         print_f(c"[not marking function %s for optimization: marked with %%PrepareFunctionForOptimization for manual optimization]\n".as_ptr(), rt::va!(rt::scoped(JSFunction::debug_name_c_str(function.arrow())).0.get()));
     }
 }
 
 pub unsafe fn trace_recompile(isolate: *mut Isolate, function: Tagged<JSFunction>, d: OptimizationDecision) {
-    if (*V8_FLAGS.p()).trace_opt.to_bool() {
+    if V8_FLAGS.trace_opt.to_bool() {
         rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
         print_f_io_file(CodeTracerScope::file(&raw const scope), c"[marking ".as_ptr(), rt::va!());
         short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(
@@ -162,7 +162,7 @@ pub unsafe fn trace_manual_recompile(
     code_kind: CodeKind,
     concurrency_mode: ConcurrencyMode,
 ) {
-    if (*V8_FLAGS.p()).trace_opt.to_bool() {
+    if V8_FLAGS.trace_opt.to_bool() {
         print_f(c"[manually marking ".as_ptr(), rt::va!());
         short_print::<{ HeapObjectReferenceType::STRONG as i32 }>(function.base.base, *stdout.p());
         print_f(
@@ -244,7 +244,7 @@ pub unsafe fn interrupt_budget_for(
     let existing_request =
         JSFunction::get_requested_optimization_if_any(function.arrow(), isolate, ConcurrencyMode::Concurrent);
     let maybe_ml_osr = is_maglev_osr_enabled() && eq_v_code_kind(&raw const existing_request, &CodeKind::MAGLEV);
-    let maybe_tf_osr = (*V8_FLAGS.p()).use_osr.to_bool()
+    let maybe_tf_osr = V8_FLAGS.use_osr.to_bool()
         && (eq_v_code_kind(&raw const existing_request, &CodeKind::TURBOFAN_JS)
             || (code_kind.base.base.base.base.base.has_value()
                 && matches!(*optional::<CodeKind>::value_mut(&raw mut code_kind), CodeKind::TURBOFAN_JS)));
@@ -256,26 +256,26 @@ pub unsafe fn interrupt_budget_for(
     }
     // Stretch loop interrupts while tiering is already in progress.
     let osr_factor = if osr_tiering_in_progress {
-        rt::f64_to_i32((*V8_FLAGS.p()).invocation_count_for_osr_factor_while_tiering_in_progress.to_f64())
+        rt::f64_to_i32(V8_FLAGS.invocation_count_for_osr_factor_while_tiering_in_progress.to_f64())
     } else {
         1i32
     } as f64;
     if maybe_tf_osr {
         return scale_interrupt_budget_f64(
-            osr_factor * (*V8_FLAGS.p()).invocation_count_for_osr.to_i32() as f64,
+            osr_factor * V8_FLAGS.invocation_count_for_osr.to_i32() as f64,
             bytecode_length,
         );
     }
     if maybe_ml_osr {
         return scale_interrupt_budget_f64(
-            osr_factor * (*V8_FLAGS.p()).invocation_count_for_maglev_osr.to_i32() as f64,
+            osr_factor * V8_FLAGS.invocation_count_for_maglev_osr.to_i32() as f64,
             bytecode_length,
         );
     }
     if tiers_up_to_maglev_optional(code_kind)
         && !JSFunction::is_tiering_requested_or_in_progress(function.arrow(), isolate)
     {
-        if (*V8_FLAGS.p()).profile_guided_optimization.to_bool() {
+        if V8_FLAGS.profile_guided_optimization.to_bool() {
             match cached_tiering_decision {
                 CachedTieringDecision::DelayMaglev => {
                     return scale_interrupt_budget(
@@ -284,13 +284,13 @@ pub unsafe fn interrupt_budget_for(
                             &raw const (*V8_FLAGS.p()).minimum_invocations_after_ic_update,
                         ))
                         .to_i32() as isize)
-                            .wrapping_add((*V8_FLAGS.p()).invocation_count_for_maglev_with_delay.to_i32() as isize),
+                            .wrapping_add(V8_FLAGS.invocation_count_for_maglev_with_delay.to_i32() as isize),
                         bytecode_length,
                     );
                 }
                 CachedTieringDecision::EarlyMaglev | CachedTieringDecision::EarlyTurbofan => {
                     return scale_interrupt_budget(
-                        (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32() as isize,
+                        V8_FLAGS.invocation_count_for_early_optimization.to_i32() as isize,
                         bytecode_length,
                     );
                 }
@@ -298,15 +298,15 @@ pub unsafe fn interrupt_budget_for(
                 | CachedTieringDecision::EarlySparkplug
                 | CachedTieringDecision::Normal => {
                     return scale_interrupt_budget(
-                        (*V8_FLAGS.p()).invocation_count_for_maglev.to_i32() as isize,
+                        V8_FLAGS.invocation_count_for_maglev.to_i32() as isize,
                         bytecode_length,
                     );
                 }
             }
         }
-        return scale_interrupt_budget((*V8_FLAGS.p()).invocation_count_for_maglev.to_i32() as isize, bytecode_length);
+        return scale_interrupt_budget(V8_FLAGS.invocation_count_for_maglev.to_i32() as isize, bytecode_length);
     }
-    scale_interrupt_budget((*V8_FLAGS.p()).invocation_count_for_turbofan.to_i32() as isize, bytecode_length)
+    scale_interrupt_budget(V8_FLAGS.invocation_count_for_turbofan.to_i32() as isize, bytecode_length)
 }
 
 impl TieringManager {
@@ -322,11 +322,11 @@ impl TieringManager {
         );
         if first_time_tier_up_to_sparkplug(isolate, function) {
             return scale_interrupt_budget(
-                (*V8_FLAGS.p()).invocation_count_for_feedback_allocation.to_i32() as isize,
+                V8_FLAGS.invocation_count_for_feedback_allocation.to_i32() as isize,
                 bytecode_length,
             );
         }
-        if bytecode_length > (*V8_FLAGS.p()).max_optimized_bytecode_size.to_i32() {
+        if bytecode_length > V8_FLAGS.max_optimized_bytecode_size.to_i32() {
             return MAX_INTERRUPT_BUDGET;
         }
         interrupt_budget_for(
@@ -345,13 +345,13 @@ impl TieringManager {
 
 pub unsafe fn try_set_osr_urgency(isolate: *mut Isolate, function: Tagged<JSFunction>, osr_urgency: i32) {
     let shared = JSFunction::shared(function.arrow());
-    if !(*V8_FLAGS.p()).use_osr.to_bool() {
+    if !V8_FLAGS.use_osr.to_bool() {
         return;
     }
     if SharedFunctionInfo::optimization_disabled(
         shared.arrow(),
-        if !(*V8_FLAGS.p()).maglev.to_bool()
-            || ((*V8_FLAGS.p()).turbofan.to_bool()
+        if !V8_FLAGS.maglev.to_bool()
+            || (V8_FLAGS.turbofan.to_bool()
                 && JSFunction::active_tier_is_maglev(function.arrow(), IsolateForSandbox::new::<Isolate>(isolate)))
         {
             CodeKind::TURBOFAN_JS
@@ -364,7 +364,7 @@ pub unsafe fn try_set_osr_urgency(isolate: *mut Isolate, function: Tagged<JSFunc
     // We've passed all checks - bump the OSR urgency.
 
     let fv = JSFunction::feedback_vector(function.arrow());
-    if (*V8_FLAGS.p()).trace_osr.to_bool() {
+    if V8_FLAGS.trace_osr.to_bool() {
         rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
         print_f_io_file(
             CodeTracerScope::file(&raw const scope),
@@ -404,7 +404,7 @@ impl TieringManager {
             FeedbackVector::osr_tiering_in_progress(JSFunction::feedback_vector(function.arrow()).arrow());
         // Attenzione! Update this constant in case the condition below changes.
         if tiering_in_progress || osr_in_progress {
-            if (*V8_FLAGS.p()).concurrent_recompilation_front_running.to_bool()
+            if V8_FLAGS.concurrent_recompilation_front_running.to_bool()
                 && ((tiering_in_progress
                     && JSFunction::active_tier_is_maglev(
                         function.arrow(),
@@ -429,7 +429,7 @@ impl TieringManager {
             trace_in_optimization_queue(function, current_code_kind);
             return;
         }
-        if (*V8_FLAGS.p()).allow_natives_syntax.to_bool()
+        if V8_FLAGS.allow_natives_syntax.to_bool()
             && ManualOptimizationTable::is_marked_for_manual_optimization((*this).isolate, function)
         {
             trace_heuristic_optimization_disallowed(function);
@@ -441,7 +441,7 @@ impl TieringManager {
         ) {
             return;
         }
-        if (*V8_FLAGS.p()).always_osr.to_bool() {
+        if V8_FLAGS.always_osr.to_bool() {
             try_request_osr_at_next_opportunity((*this).isolate, function);
             // Continue below and do a normal optimized compile as well.
         }
@@ -458,7 +458,7 @@ impl TieringManager {
         if JSFunction::is_optimization_requested(function.arrow(), (*this).isolate) || waiting_for_tierup {
             if maglev_osr
                 && matches!(current_code_kind, CodeKind::MAGLEV)
-                && ((*V8_FLAGS.p()).osr_from_maglev.to_i32() == 0
+                && (V8_FLAGS.osr_from_maglev.to_i32() == 0
                     || Isolate::efficiency_mode_enabled((*this).isolate)
                     || Isolate::battery_saver_mode_enabled((*this).isolate))
             {
@@ -512,10 +512,10 @@ impl TieringManager {
             return OptimizationDecision::do_not_optimize();
         }
         if tiers_up_to_maglev(current_code_kind)
-            && SharedFunctionInfo::passes_filter(shared.arrow(), (*V8_FLAGS.p()).maglev_filter.to_str())
+            && SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.maglev_filter.to_str())
             && !SharedFunctionInfo::maglev_compilation_failed(shared.arrow())
         {
-            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+            if V8_FLAGS.profile_guided_optimization.to_bool()
                 && matches!(
                     SharedFunctionInfo::cached_tiering_decision(shared.arrow()),
                     CachedTieringDecision::EarlyTurbofan
@@ -525,24 +525,24 @@ impl TieringManager {
             }
             return OptimizationDecision::maglev();
         }
-        if !(*V8_FLAGS.p()).turbofan.to_bool()
-            || !SharedFunctionInfo::passes_filter(shared.arrow(), (*V8_FLAGS.p()).turbo_filter.to_str())
-            || ((*V8_FLAGS.p()).efficiency_mode_disable_turbofan.to_bool()
+        if !V8_FLAGS.turbofan.to_bool()
+            || !SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.turbo_filter.to_str())
+            || (V8_FLAGS.efficiency_mode_disable_turbofan.to_bool()
                 && Isolate::efficiency_mode_enabled((*this).isolate))
             || Isolate::battery_saver_mode_enabled((*this).isolate)
         {
             return OptimizationDecision::do_not_optimize();
         }
         if Isolate::efficiency_mode_enabled((*this).isolate)
-            && (*V8_FLAGS.p()).efficiency_mode_delay_turbofan_multiply.to_i32() != 0
+            && V8_FLAGS.efficiency_mode_delay_turbofan_multiply.to_i32() != 0
             && (FeedbackVector::invocation_count(feedback_vector.arrow()) as isize)
-                < ((*V8_FLAGS.p()).invocation_count_for_turbofan.to_i32() as isize)
-                    .wrapping_mul((*V8_FLAGS.p()).efficiency_mode_delay_turbofan_multiply.to_i32() as isize)
+                < (V8_FLAGS.invocation_count_for_turbofan.to_i32() as isize)
+                    .wrapping_mul(V8_FLAGS.efficiency_mode_delay_turbofan_multiply.to_i32() as isize)
         {
             return OptimizationDecision::do_not_optimize();
         }
         let bytecode = SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow(), (*this).isolate);
-        if BytecodeArray::length(bytecode.arrow()) > (*V8_FLAGS.p()).max_optimized_bytecode_size.to_i32() {
+        if BytecodeArray::length(bytecode.arrow()) > V8_FLAGS.max_optimized_bytecode_size.to_i32() {
             return OptimizationDecision::do_not_optimize();
         }
         OptimizationDecision::turbofan_hot_and_stable()
@@ -587,16 +587,16 @@ impl TieringManager {
                 SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow(), (*this).isolate).arrow(),
             );
             let cell = FeedbackVector::parent_feedback_cell(vector.arrow());
-            let invocations = (*V8_FLAGS.p()).minimum_invocations_after_ic_update.value().max(1);
+            let invocations = V8_FLAGS.minimum_invocations_after_ic_update.value().max(1);
             let bytecodes = bytecode_length.min(rt::div(MAX_INTERRUPT_BUDGET, invocations)).max(1);
             let new_budget = scale_interrupt_budget(invocations as isize, bytecodes);
             let current_budget = FeedbackCell::interrupt_budget(cell.arrow());
-            if (*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+            if V8_FLAGS.profile_guided_optimization.to_bool()
                 && SharedFunctionInfo::cached_tiering_decision(shared.arrow()) as i32
                     <= CachedTieringDecision::EarlySparkplug as i32
             {
                 if (FeedbackVector::invocation_count_before_stable(vector.arrow()) as i32)
-                    < (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32()
+                    < V8_FLAGS.invocation_count_for_early_optimization.to_i32()
                 {
                     // Record how many invocation count were consumed before the last IC
                     // change.
@@ -639,12 +639,10 @@ impl TieringManager {
                                 total_consumed_budget as f64 / bytecodes as f64,
                             ))
                         };
-                    if new_invocation_count_before_stable
-                        >= (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32()
-                    {
+                    if new_invocation_count_before_stable >= V8_FLAGS.invocation_count_for_early_optimization.to_i32() {
                         FeedbackVector::set_invocation_count_before_stable(
                             vector.arrow(),
-                            (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32() as u8,
+                            V8_FLAGS.invocation_count_for_early_optimization.to_i32() as u8,
                             RELAXED_STORE,
                         );
                         SharedFunctionInfo::set_cached_tiering_decision(shared.arrow(), CachedTieringDecision::Normal);
@@ -659,13 +657,13 @@ impl TieringManager {
                     SharedFunctionInfo::set_cached_tiering_decision(shared.arrow(), CachedTieringDecision::Normal);
                 }
             }
-            if !(*V8_FLAGS.p()).profile_guided_optimization.to_bool()
+            if !V8_FLAGS.profile_guided_optimization.to_bool()
                 || should_reset_interrupt_budget_by_ic_change(SharedFunctionInfo::cached_tiering_decision(
                     shared.arrow(),
                 ))
             {
                 if new_budget > current_budget {
-                    if (*V8_FLAGS.p()).trace_opt_verbose.to_bool() {
+                    if V8_FLAGS.trace_opt_verbose.to_bool() {
                         print_f(
                             c"[delaying optimization of %s, IC changed]\n".as_ptr(),
                             rt::va!(rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow())).0.get()),
@@ -680,7 +678,7 @@ impl TieringManager {
 }
 
 impl OnInterruptTickScope {
-    pub unsafe fn construct(this: *mut Self) { _ = PerThreadAssertScopeEmpty::<false>::new(); }
+    pub unsafe fn construct(this: *mut Self) { _ = DisallowGarbageCollection::new(); }
 }
 
 impl TieringManager {
@@ -745,7 +743,7 @@ impl TieringManager {
         // compile request and fulfillment, which doesn't work with strictly linear
         // tiering.
         if compile_sparkplug {
-            if (*V8_FLAGS.p()).baseline_batch_compilation.to_bool() {
+            if V8_FLAGS.baseline_batch_compilation.to_bool() {
                 BaselineBatchCompiler::enqueue_function(Isolate::baseline_batch_compiler((*this).isolate), function);
             } else {
                 let mut inner_is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(

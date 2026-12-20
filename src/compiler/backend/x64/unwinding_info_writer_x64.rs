@@ -61,10 +61,7 @@ impl UnwindingInfoWriter {
     #[inline]
     pub unsafe fn set_number_of_instruction_blocks(this: *mut Self, number: i32) {
         if Self::enabled(this) {
-            ZoneVector::<*const BlockInitialState>::resize_usize(
-                &raw mut (*this).block_initial_states,
-                number as usize,
-            );
+            ZoneVector::<*const BlockInitialState>::resize(&raw mut (*this).block_initial_states, number as usize);
         }
     }
 
@@ -84,14 +81,14 @@ impl UnwindingInfoWriter {
     }
 
     #[inline]
-    pub unsafe fn enabled(this: *const Self) -> bool { (*V8_FLAGS.p()).perf_prof_unwinding_info.to_bool() }
+    pub unsafe fn enabled(this: *const Self) -> bool { V8_FLAGS.perf_prof_unwinding_info.to_bool() }
 
     pub unsafe fn begin_instruction_block(this: *mut Self, pc_offset: i32, block: *const InstructionBlock) {
         if !Self::enabled(this) {
             return;
         }
         (*this).block_will_exit = false;
-        let initial_state = *ZoneVector::<*const BlockInitialState>::index(
+        let initial_state = *ZoneVector::<*const BlockInitialState>::index_mut(
             &raw mut (*this).block_initial_states,
             InstructionBlock::rpo_number(block).to_int() as usize,
         );
@@ -125,19 +122,17 @@ impl UnwindingInfoWriter {
         if !Self::enabled(this) || (*this).block_will_exit {
             return;
         }
-        let range = InstructionBlock::successors_const(block);
-        for successor in
-            rt::each(ZoneVector::<RpoNumber>::begin_const(range), ZoneVector::<RpoNumber>::end_const(range))
-        {
+        let range = InstructionBlock::successors(block);
+        for successor in rt::each(ZoneVector::<RpoNumber>::begin(range), ZoneVector::<RpoNumber>::end(range)) {
             let successor_index = (*successor).to_int();
-            let existing_state = *ZoneVector::<*const BlockInitialState>::index(
+            let existing_state = *ZoneVector::<*const BlockInitialState>::index_mut(
                 &raw mut (*this).block_initial_states,
                 successor_index as usize,
             );
             // If we already had an entry for this BB, check that the values are the
             // same we are trying to insert.
             if existing_state.is_null() {
-                *ZoneVector::<*const BlockInitialState>::index(
+                *ZoneVector::<*const BlockInitialState>::index_mut(
                     &raw mut (*this).block_initial_states,
                     successor_index as usize,
                 ) = Zone::make::<BlockInitialState>(

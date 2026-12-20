@@ -96,9 +96,9 @@
 use crate::imports::{append_pieces, fast_int_to_buffer_u32};
 use crate::lib::absl::strings::numbers::FAST_TO_BUFFER_SIZE;
 use crate::lib::absl::strings::string_view::null_safe_string_view;
-use crate::lib::initializer_list::InitializerListStringView;
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 #[cfg(feature = "unittests")]
 use crate::imports::{fast_int_to_buffer, fast_int_to_buffer_isize, fast_int_to_buffer_usize};
 
@@ -115,7 +115,7 @@ use crate::imports::{fast_int_to_buffer, fast_int_to_buffer_isize, fast_int_to_b
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AlphaNum {
-    pub piece: basic_string_view<i8, CharTraitsI8>,
+    pub piece: string_view,
     pub digits: [i8; FAST_TO_BUFFER_SIZE as usize],
 }
 
@@ -123,7 +123,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct(this: *mut Self, x: i32) {
-        (*this).piece = basic_string_view::<i8, CharTraitsI8>::with_s(
+        (*this).piece = string_view::with_s(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -132,7 +132,7 @@ impl AlphaNum {
 
     #[inline]
     pub unsafe fn construct_from_u32(this: *mut Self, x: u32) {
-        (*this).piece = basic_string_view::<i8, CharTraitsI8>::with_s(
+        (*this).piece = string_view::with_s(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_u32(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -142,7 +142,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_from_isize(this: *mut Self, x: isize) {
-        (*this).piece = basic_string_view::<i8, CharTraitsI8>::with_s(
+        (*this).piece = string_view::with_s(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_isize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -152,7 +152,7 @@ impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn construct_from_usize(this: *mut Self, x: usize) {
-        (*this).piece = basic_string_view::<i8, CharTraitsI8>::with_s(
+        (*this).piece = string_view::with_s(
             &raw mut (*this).digits as *const i8,
             rt::ptr_diff(fast_int_to_buffer_usize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
                 as usize,
@@ -165,23 +165,21 @@ impl AlphaNum {
     }
 
     #[inline]
-    pub unsafe fn from_string_view(pc: basic_string_view<i8, CharTraitsI8>) -> Self {
-        Self { piece: pc, digits: rt::room!([i8; 32]) }
+    pub unsafe fn from_string_view(pc: string_view) -> Self { Self { piece: pc, digits: rt::room!([i8; 32]) } }
+
+    #[inline]
+    pub unsafe fn from_string(str_: *const string) -> Self {
+        Self { piece: string::to_string_view(str_), digits: rt::room!([i8; 32]) }
     }
 
     #[inline]
-    pub unsafe fn from_string(str_: *const basic_string<i8>) -> Self {
-        Self { piece: <basic_string<i8>>::to_string_view(str_), digits: rt::room!([i8; 32]) }
-    }
-
-    #[inline]
-    pub unsafe fn piece(this: *const Self) -> basic_string_view<i8, CharTraitsI8> { (*this).piece }
+    pub unsafe fn piece(this: *const Self) -> string_view { (*this).piece }
 }
 
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_append(
-    dest: *mut basic_string<i8>,
+    dest: *mut string,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
@@ -190,16 +188,12 @@ pub unsafe fn str_append(
 ) {
     append_pieces(
         dest,
-        InitializerListStringView {
-            __begin: &[
-                AlphaNum::piece(a),
-                AlphaNum::piece(b),
-                AlphaNum::piece(c),
-                AlphaNum::piece(d),
-                AlphaNum::piece(e),
-            ] as *const [basic_string_view<i8, CharTraitsI8>; 5]
-                as *const basic_string_view<i8, CharTraitsI8>,
-            __size: 5,
-        },
+        initializer_list::of(&[
+            AlphaNum::piece(a),
+            AlphaNum::piece(b),
+            AlphaNum::piece(c),
+            AlphaNum::piece(d),
+            AlphaNum::piece(e),
+        ]),
     );
 }

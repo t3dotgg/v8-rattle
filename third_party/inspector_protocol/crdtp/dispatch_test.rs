@@ -4,12 +4,12 @@
 //
 // From third_party/inspector_protocol/crdtp/dispatch_test.cc
 
-use crate::lib::array::{ArrayString2, ArrayString4};
-use crate::lib::functional::function_74;
+use crate::lib::array::array;
+use crate::lib::functional::function_28;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    UniquePtrCreateErrorNotificationTestSmokeTestTest, UniquePtrCreateErrorResponseTestSmokeTestTest,
+    Delete, UniquePtrCreateErrorNotificationTestSmokeTestTest, UniquePtrCreateErrorResponseTestSmokeTestTest,
     UniquePtrCreateNotificationTestSmokeTestTest, UniquePtrCreateResponseTestSmokeTestTest,
     UniquePtrDispatchResponseTestFallThroughTest, UniquePtrDispatchResponseTestFallThroughWithAssociatedDataTest,
     UniquePtrDispatchResponseTestInternalErrorTest, UniquePtrDispatchResponseTestInvalidParamsTest,
@@ -24,27 +24,26 @@ use crate::lib::memory::{
     UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest,
     UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyTest,
     UniquePtrDispatchableTestMessageWithUnknownPropertyTest, UniquePtrDispatchableTestValidMessageParsesOKNoParamsTest,
-    UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest, UniquePtrDomainDispatcher, UniquePtrSerializable,
-    UniquePtrTestDomain, UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest,
-    UniquePtrUberDispatcherTestMethodNotFoundTest, allocator, make_unique,
+    UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest,
+    UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest, UniquePtrUberDispatcherTestMethodNotFoundTest,
+    allocator, default_delete, make_unique, unique_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::{CharTraitsI8, add_str, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::tuple;
+use crate::lib::string::{add_str_copy, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{tuple_1, tuple_1_3};
 use crate::lib::utility::PairU8SpanU8;
-use crate::lib::vector::{VectorI32Allocator, VectorStringAllocator, VectorU8SpanPairAllocatorU8, VectorWasmType};
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::memory::make_unique_0_test_domain;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     StartsWithMatcher, starts_with,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherI32,
-    PredicateFormatterFromMatcherStr, elements_are_3, elements_are_i8, make_predicate_formatter_from_matcher_2,
-    make_predicate_formatter_from_matcher_3,
+    ElementsAreMatcher, PredicateFormatterFromMatcher, elements_are_3, elements_are_i8,
+    make_predicate_formatter_from_matcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -53,7 +52,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -131,20 +130,16 @@ impl DispatchResponseTestOKTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         20,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -166,31 +161,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestOKTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OK".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    18,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                18,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -200,12 +184,15 @@ pub unsafe fn start_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 18,
             ),
-            UniquePtrDispatchResponseTestOKTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestOKTest>>(
-                    TestFactoryImplVtable::<DispatchResponseTestOKTest>::new_dispatch_response_test_ok_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDispatchResponseTestOKTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DispatchResponseTestOKTest>,
+                    UniquePtrDispatchResponseTestOKTest,
+                >(
+                    TestFactoryImpl::<DispatchResponseTestOKTest>::new_dispatch_response_test_ok_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -214,7 +201,7 @@ impl DispatchResponseTestOKTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_OK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_OK_TEST_VTABLE);
         // =============================================================================
         // DispatchResponse - Error status and chaining / fall through
         // =============================================================================
@@ -260,52 +247,16 @@ pub struct DispatchResponseTestServerErrorTest {
 
 impl DispatchResponseTestServerErrorTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(error, DispatchResponse);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Oops!".as_ptr(), rt::zeroed!(allocator<i8>));
-            DispatchResponse::server_error(error, t.live());
-        }
-        let _error = rt::guard(error);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DispatchResponse::is_success(error)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
-                        25,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"error.IsSuccess()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        rt::object!(
+            error = DispatchResponse::server_error(
+                &mut rt::scoped(string::with_s(c"Oops!".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
+        );
+        expect_false!(
+            DispatchResponse::is_success(error),
+            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc",
+            c"error.IsSuccess()"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_dispatch_code(
@@ -335,7 +286,7 @@ impl DispatchResponseTestServerErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 6], basic_string<i8>>(
+            EqHelper::compare::<[i8; 6], string>(
                 &raw mut gtest_ar,
                 c"\"Oops!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
@@ -367,45 +318,7 @@ pub static DISPATCH_RESPONSE_TEST_SERVER_ERROR_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_dispatch_response_test_server_error_test_test_info() {
     *DISPATCH_RESPONSE_TEST_SERVER_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestServerErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ServerError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                23,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                23,
-            ),
-            UniquePtrDispatchResponseTestServerErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestServerErrorTest>>(TestFactoryImplVtable::<DispatchResponseTestServerErrorTest>::new_dispatch_response_test_server_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ServerError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 23), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 23), UniquePtrDispatchResponseTestServerErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchResponseTestServerErrorTest>, UniquePtrDispatchResponseTestServerErrorTest>(TestFactoryImpl::<DispatchResponseTestServerErrorTest>::new_dispatch_response_test_server_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -413,7 +326,7 @@ impl DispatchResponseTestServerErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_SERVER_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_SERVER_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -457,13 +370,11 @@ pub struct DispatchResponseTestSessionNotFoundTest {
 
 impl DispatchResponseTestSessionNotFoundTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(error, DispatchResponse);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"OMG!".as_ptr(), rt::zeroed!(allocator<i8>));
-            DispatchResponse::session_not_found(error, t.live());
-        }
-        let _error = rt::guard(error);
+        rt::object!(
+            error = DispatchResponse::session_not_found(
+                &mut rt::scoped(string::with_s(c"OMG!".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -475,20 +386,16 @@ impl DispatchResponseTestSessionNotFoundTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         32,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -532,7 +439,7 @@ impl DispatchResponseTestSessionNotFoundTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 5], basic_string<i8>>(
+            EqHelper::compare::<[i8; 5], string>(
                 &raw mut gtest_ar,
                 c"\"OMG!\"".as_ptr(),
                 c"error.Message()".as_ptr(),
@@ -564,45 +471,7 @@ pub static DISPATCH_RESPONSE_TEST_SESSION_NOT_FOUND_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_dispatch_response_test_session_not_found_test_test_info() {
     *DISPATCH_RESPONSE_TEST_SESSION_NOT_FOUND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestSessionNotFoundTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SessionNotFound".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    30,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                30,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                30,
-            ),
-            UniquePtrDispatchResponseTestSessionNotFoundTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestSessionNotFoundTest>>(TestFactoryImplVtable::<DispatchResponseTestSessionNotFoundTest>::new_dispatch_response_test_session_not_found_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SessionNotFound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 30), UniquePtrDispatchResponseTestSessionNotFoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchResponseTestSessionNotFoundTest>, UniquePtrDispatchResponseTestSessionNotFoundTest>(TestFactoryImpl::<DispatchResponseTestSessionNotFoundTest>::new_dispatch_response_test_session_not_found_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -610,8 +479,7 @@ impl DispatchResponseTestSessionNotFoundTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCH_RESPONSE_TEST_SESSION_NOT_FOUND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_SESSION_NOT_FOUND_TEST_VTABLE);
     }
 
     #[inline]
@@ -667,20 +535,16 @@ impl DispatchResponseTestInternalErrorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         39,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -724,7 +588,7 @@ impl DispatchResponseTestInternalErrorTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 15], basic_string<i8>>(
+            EqHelper::compare::<[i8; 15], string>(
                 &raw mut gtest_ar,
                 c"\"Internal error\"".as_ptr(),
                 c"error.Message()".as_ptr(),
@@ -756,45 +620,7 @@ pub static DISPATCH_RESPONSE_TEST_INTERNAL_ERROR_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_dispatch_response_test_internal_error_test_test_info() {
     *DISPATCH_RESPONSE_TEST_INTERNAL_ERROR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestInternalErrorTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InternalError".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    37,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                37,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                37,
-            ),
-            UniquePtrDispatchResponseTestInternalErrorTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestInternalErrorTest>>(TestFactoryImplVtable::<DispatchResponseTestInternalErrorTest>::new_dispatch_response_test_internal_error_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalError".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 37), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 37), UniquePtrDispatchResponseTestInternalErrorTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchResponseTestInternalErrorTest>, UniquePtrDispatchResponseTestInternalErrorTest>(TestFactoryImpl::<DispatchResponseTestInternalErrorTest>::new_dispatch_response_test_internal_error_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -802,7 +628,7 @@ impl DispatchResponseTestInternalErrorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_INTERNAL_ERROR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_INTERNAL_ERROR_TEST_VTABLE);
     }
 
     #[inline]
@@ -846,13 +672,11 @@ pub struct DispatchResponseTestInvalidParamsTest {
 
 impl DispatchResponseTestInvalidParamsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(error, DispatchResponse);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"too cool".as_ptr(), rt::zeroed!(allocator<i8>));
-            DispatchResponse::invalid_params(error, t.live());
-        }
-        let _error = rt::guard(error);
+        rt::object!(
+            error = DispatchResponse::invalid_params(
+                &mut rt::scoped(string::with_s(c"too cool".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -864,20 +688,16 @@ impl DispatchResponseTestInvalidParamsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         46,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -921,7 +741,7 @@ impl DispatchResponseTestInvalidParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 9], basic_string<i8>>(
+            EqHelper::compare::<[i8; 9], string>(
                 &raw mut gtest_ar,
                 c"\"too cool\"".as_ptr(),
                 c"error.Message()".as_ptr(),
@@ -953,45 +773,7 @@ pub static DISPATCH_RESPONSE_TEST_INVALID_PARAMS_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_dispatch_response_test_invalid_params_test_test_info() {
     *DISPATCH_RESPONSE_TEST_INVALID_PARAMS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestInvalidParamsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"InvalidParams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    44,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                44,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                44,
-            ),
-            UniquePtrDispatchResponseTestInvalidParamsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestInvalidParamsTest>>(TestFactoryImplVtable::<DispatchResponseTestInvalidParamsTest>::new_dispatch_response_test_invalid_params_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidParams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 44), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 44), UniquePtrDispatchResponseTestInvalidParamsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchResponseTestInvalidParamsTest>, UniquePtrDispatchResponseTestInvalidParamsTest>(TestFactoryImpl::<DispatchResponseTestInvalidParamsTest>::new_dispatch_response_test_invalid_params_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -999,7 +781,7 @@ impl DispatchResponseTestInvalidParamsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_INVALID_PARAMS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_INVALID_PARAMS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1055,20 +837,16 @@ impl DispatchResponseTestFallThroughTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         53,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1094,20 +872,16 @@ impl DispatchResponseTestFallThroughTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         54,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1156,45 +930,7 @@ pub static DISPATCH_RESPONSE_TEST_FALL_THROUGH_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_dispatch_response_test_fall_through_test_test_info() {
     *DISPATCH_RESPONSE_TEST_FALL_THROUGH_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestFallThroughTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FallThrough".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    51,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                51,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                51,
-            ),
-            UniquePtrDispatchResponseTestFallThroughTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestFallThroughTest>>(TestFactoryImplVtable::<DispatchResponseTestFallThroughTest>::new_dispatch_response_test_fall_through_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FallThrough".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 51), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 51), UniquePtrDispatchResponseTestFallThroughTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchResponseTestFallThroughTest>, UniquePtrDispatchResponseTestFallThroughTest>(TestFactoryImpl::<DispatchResponseTestFallThroughTest>::new_dispatch_response_test_fall_through_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1202,7 +938,7 @@ impl DispatchResponseTestFallThroughTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_FALL_THROUGH_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_FALL_THROUGH_TEST_VTABLE);
     }
 
     #[inline]
@@ -1246,13 +982,11 @@ pub struct DispatchResponseTestFallThroughWithAssociatedDataTest {
 
 impl DispatchResponseTestFallThroughWithAssociatedDataTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(fall_through, DispatchResponse);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"some details".as_ptr(), rt::zeroed!(allocator<i8>));
-            DispatchResponse::fall_through_with_associated_data(fall_through, t.live());
-        }
-        let _fall_through = rt::guard(fall_through);
+        rt::object!(
+            fall_through = DispatchResponse::fall_through_with_associated_data(
+                &mut rt::scoped(string::with_s(c"some details".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            )
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1264,20 +998,16 @@ impl DispatchResponseTestFallThroughWithAssociatedDataTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         60,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1303,20 +1033,16 @@ impl DispatchResponseTestFallThroughWithAssociatedDataTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         61,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1360,7 +1086,7 @@ impl DispatchResponseTestFallThroughWithAssociatedDataTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 13], basic_string<i8>>(
+            EqHelper::compare::<[i8; 13], string>(
                 &raw mut gtest_ar,
                 c"\"some details\"".as_ptr(),
                 c"fall_through.Message()".as_ptr(),
@@ -1393,31 +1119,20 @@ pub static DISPATCH_RESPONSE_TEST_FALL_THROUGH_WITH_ASSOCIATED_DATA_TEST_TEST_IN
 
 pub unsafe fn start_dispatch_response_test_fall_through_with_associated_data_test_test_info() {
     *DISPATCH_RESPONSE_TEST_FALL_THROUGH_WITH_ASSOCIATED_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchResponseTestFallThroughWithAssociatedDataTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DispatchResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"FallThroughWithAssociatedData".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    58,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                58,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -1427,10 +1142,16 @@ pub unsafe fn start_dispatch_response_test_fall_through_with_associated_data_tes
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 58,
             ),
-            UniquePtrDispatchResponseTestFallThroughWithAssociatedDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchResponseTestFallThroughWithAssociatedDataTest>>(TestFactoryImplVtable::<DispatchResponseTestFallThroughWithAssociatedDataTest>::new_dispatch_response_test_fall_through_with_associated_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDispatchResponseTestFallThroughWithAssociatedDataTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DispatchResponseTestFallThroughWithAssociatedDataTest>,
+                    UniquePtrDispatchResponseTestFallThroughWithAssociatedDataTest,
+                >(TestFactoryImpl::<
+                    DispatchResponseTestFallThroughWithAssociatedDataTest,
+                >::new_dispatch_response_test_fall_through_with_associated_data_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1439,8 +1160,7 @@ impl DispatchResponseTestFallThroughWithAssociatedDataTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCH_RESPONSE_TEST_FALL_THROUGH_WITH_ASSOCIATED_DATA_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCH_RESPONSE_TEST_FALL_THROUGH_WITH_ASSOCIATED_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -1493,8 +1213,8 @@ impl DispatchableTestMessageMustBeAnObjectTest {
         rt::object!(
             empty = Dispatchable::construct(
                 empty_span,
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -1508,20 +1228,16 @@ impl DispatchableTestMessageMustBeAnObjectTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1573,7 +1289,7 @@ impl DispatchableTestMessageMustBeAnObjectTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 26], basic_string<i8>>(
+                EqHelper::compare::<[i8; 26], string>(
                     &raw mut gtest_ar,
                     c"\"Message must be an object\"".as_ptr(),
                     c"empty.DispatchError().Message()".as_ptr(),
@@ -1609,45 +1325,7 @@ pub static DISPATCHABLE_TEST_MESSAGE_MUST_BE_AN_OBJECT_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_dispatchable_test_message_must_be_an_object_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MUST_BE_AN_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMustBeAnObjectTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageMustBeAnObject".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    69,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                69,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                69,
-            ),
-            UniquePtrDispatchableTestMessageMustBeAnObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMustBeAnObjectTest>>(TestFactoryImplVtable::<DispatchableTestMessageMustBeAnObjectTest>::new_dispatchable_test_message_must_be_an_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageMustBeAnObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 69), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 69), UniquePtrDispatchableTestMessageMustBeAnObjectTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestMessageMustBeAnObjectTest>, UniquePtrDispatchableTestMessageMustBeAnObjectTest>(TestFactoryImpl::<DispatchableTestMessageMustBeAnObjectTest>::new_dispatchable_test_message_must_be_an_object_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1655,8 +1333,7 @@ impl DispatchableTestMessageMustBeAnObjectTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_MESSAGE_MUST_BE_AN_OBJECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_MUST_BE_AN_OBJECT_TEST_VTABLE);
         // =============================================================================
         // Dispatchable - a shallow parser for CBOR encoded DevTools messages
         // =============================================================================
@@ -1704,7 +1381,7 @@ pub struct DispatchableTestMessageMustHaveIntegerIdPropertyTest {
 impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // Construct an empty map inside of an envelope.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -1718,20 +1395,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         81,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1750,8 +1423,8 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -1765,20 +1438,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         83,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1804,20 +1473,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         84,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1869,7 +1534,7 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 40], basic_string<i8>>(
+                EqHelper::compare::<[i8; 40], string>(
                     &raw mut gtest_ar,
                     c"\"Message must have integer 'id' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -1906,31 +1571,20 @@ pub static DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_TEST_TEST_INF
 
 pub unsafe fn start_dispatchable_test_message_must_have_integer_id_property_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MessageMustHaveIntegerIdProperty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                78,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -1940,10 +1594,16 @@ pub unsafe fn start_dispatchable_test_message_must_have_integer_id_property_test
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 78,
             ),
-            UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMustHaveIntegerIdPropertyTest>>(TestFactoryImplVtable::<DispatchableTestMessageMustHaveIntegerIdPropertyTest>::new_dispatchable_test_message_must_have_integer_id_property_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DispatchableTestMessageMustHaveIntegerIdPropertyTest>,
+                    UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyTest,
+                >(TestFactoryImpl::<
+                    DispatchableTestMessageMustHaveIntegerIdPropertyTest,
+                >::new_dispatchable_test_message_must_have_integer_id_property_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1952,8 +1612,7 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -1999,7 +1658,7 @@ pub struct DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
 impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time we set the id property, but fail to make it an int32.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2013,20 +1672,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         94,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2045,8 +1700,8 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -2060,20 +1715,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         96,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2099,20 +1750,16 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         97,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2164,7 +1811,7 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 40], basic_string<i8>>(
+                EqHelper::compare::<[i8; 40], string>(
                     &raw mut gtest_ar,
                     c"\"Message must have integer 'id' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -2202,45 +1849,7 @@ pub static DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_INCORRECT_TYP
 
 pub unsafe fn start_dispatchable_test_message_must_have_integer_id_property_incorrect_type_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_INCORRECT_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageMustHaveIntegerIdProperty_IncorrectType".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    90,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                90,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                90,
-            ),
-            UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest>>(TestFactoryImplVtable::<DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest>::new_dispatchable_test_message_must_have_integer_id_property_incorrect_type_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageMustHaveIntegerIdProperty_IncorrectType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 90), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 90), UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest>, UniquePtrDispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest>(TestFactoryImpl::<DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest>::new_dispatchable_test_message_must_have_integer_id_property_incorrect_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2249,8 +1858,7 @@ impl DispatchableTestMessageMustHaveIntegerIdPropertyIncorrectTypeTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_INCORRECT_TYPE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY_INCORRECT_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2297,7 +1905,7 @@ pub struct DispatchableTestMessageMustHaveStringMethodPropertyTest {
 impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time we set the id property, but not the method property.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2311,20 +1919,16 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         106,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2343,8 +1947,8 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -2358,20 +1962,16 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         108,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2397,20 +1997,16 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         109,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2462,7 +2058,7 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 43], basic_string<i8>>(
+                EqHelper::compare::<[i8; 43], string>(
                     &raw mut gtest_ar,
                     c"\"Message must have string 'method' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -2499,31 +2095,20 @@ pub static DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_TEST_TEST_
 
 pub unsafe fn start_dispatchable_test_message_must_have_string_method_property_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MessageMustHaveStringMethodProperty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    103,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                103,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -2533,10 +2118,16 @@ pub unsafe fn start_dispatchable_test_message_must_have_string_method_property_t
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 103,
             ),
-            UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMustHaveStringMethodPropertyTest>>(TestFactoryImplVtable::<DispatchableTestMessageMustHaveStringMethodPropertyTest>::new_dispatchable_test_message_must_have_string_method_property_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DispatchableTestMessageMustHaveStringMethodPropertyTest>,
+                    UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyTest,
+                >(TestFactoryImpl::<
+                    DispatchableTestMessageMustHaveStringMethodPropertyTest,
+                >::new_dispatchable_test_message_must_have_string_method_property_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2545,8 +2136,7 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -2592,7 +2182,7 @@ pub struct DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest 
 impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time we set the method property, but fail to make it a string.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2606,20 +2196,16 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         120,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR(SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":42}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2632,8 +2218,8 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -2647,20 +2233,16 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         122,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2675,45 +2257,13 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
                 }
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(Dispatchable::has_call_id(dispatchable)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
-                        123,
-                        <basic_string<i8>>::to_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatchable.HasCallId()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            t,
+            a,
+            Dispatchable::has_call_id(dispatchable),
+            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc",
+            c"dispatchable.HasCallId()"
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
@@ -2751,7 +2301,7 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 43], basic_string<i8>>(
+                EqHelper::compare::<[i8; 43], string>(
                     &raw mut gtest_ar,
                     c"\"Message must have string 'method' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -2789,45 +2339,7 @@ pub static DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_INCORRECT_
 
 pub unsafe fn start_dispatchable_test_message_must_have_string_method_property_incorrect_type_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_INCORRECT_TYPE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageMustHaveStringMethodProperty_IncorrectType".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    115,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                115,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                115,
-            ),
-            UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest>>(TestFactoryImplVtable::<DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest>::new_dispatchable_test_message_must_have_string_method_property_incorrect_type_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageMustHaveStringMethodProperty_IncorrectType".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 115), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 115), UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest>, UniquePtrDispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest>(TestFactoryImpl::<DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest>::new_dispatchable_test_message_must_have_string_method_property_incorrect_type_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2836,8 +2348,7 @@ impl DispatchableTestMessageMustHaveStringMethodPropertyIncorrectTypeTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_INCORRECT_TYPE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(DISPATCHABLE_TEST_MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY_INCORRECT_TYPE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2885,7 +2396,7 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time, the session id is an int but it should be a string. Method and
         // call id are present.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -2904,20 +2415,16 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
                 // int32 is wrong type
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         138,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR( SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":\\\"Foo.executeBar\\\",\" \"\\\"sessionId\\\":42\" \"}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -2930,8 +2437,8 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -2945,20 +2452,16 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         140,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2984,20 +2487,16 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         141,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3049,7 +2548,7 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 45], basic_string<i8>>(
+                EqHelper::compare::<[i8; 45], string>(
                     &raw mut gtest_ar,
                     c"\"Message may have string 'sessionId' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -3086,50 +2585,7 @@ pub static DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_STRING_SESSION_ID_PROPERTY_TEST_TE
 
 pub unsafe fn start_dispatchable_test_message_may_have_string_session_id_property_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_STRING_SESSION_ID_PROPERTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMayHaveStringSessionIdPropertyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageMayHaveStringSessionIdProperty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    129,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                129,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                129,
-            ),
-            UniquePtrDispatchableTestMessageMayHaveStringSessionIdPropertyTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<DispatchableTestMessageMayHaveStringSessionIdPropertyTest>,
-                >(TestFactoryImplVtable::<
-                    DispatchableTestMessageMayHaveStringSessionIdPropertyTest,
-                >::new_dispatchable_test_message_may_have_string_session_id_property_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageMayHaveStringSessionIdProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 129), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 129), UniquePtrDispatchableTestMessageMayHaveStringSessionIdPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestMessageMayHaveStringSessionIdPropertyTest>, UniquePtrDispatchableTestMessageMayHaveStringSessionIdPropertyTest>(TestFactoryImpl::<DispatchableTestMessageMayHaveStringSessionIdPropertyTest>::new_dispatchable_test_message_may_have_string_session_id_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3137,9 +2593,7 @@ impl DispatchableTestMessageMayHaveStringSessionIdPropertyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_STRING_SESSION_ID_PROPERTY_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_STRING_SESSION_ID_PROPERTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -3185,7 +2639,7 @@ pub struct DispatchableTestMessageMayHaveObjectParamsPropertyTest {
 impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time, we fail to use the correct type for the params property.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3204,20 +2658,16 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
                 // int32 is wrong type
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         155,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR( SpanFrom(\"{\\\"id\\\":42,\\\"method\\\":\\\"Foo.executeBar\\\",\" \"\\\"params\\\":42\" \"}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -3230,8 +2680,8 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -3245,20 +2695,16 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         157,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3284,20 +2730,16 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         158,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3349,7 +2791,7 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 42], basic_string<i8>>(
+                EqHelper::compare::<[i8; 42], string>(
                     &raw mut gtest_ar,
                     c"\"Message may have object 'params' property\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -3386,31 +2828,20 @@ pub static DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_OBJECT_PARAMS_PROPERTY_TEST_TEST_I
 
 pub unsafe fn start_dispatchable_test_message_may_have_object_params_property_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_OBJECT_PARAMS_PROPERTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageMayHaveObjectParamsPropertyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MessageMayHaveObjectParamsProperty".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                147,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -3420,10 +2851,16 @@ pub unsafe fn start_dispatchable_test_message_may_have_object_params_property_te
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 147,
             ),
-            UniquePtrDispatchableTestMessageMayHaveObjectParamsPropertyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageMayHaveObjectParamsPropertyTest>>(TestFactoryImplVtable::<DispatchableTestMessageMayHaveObjectParamsPropertyTest>::new_dispatchable_test_message_may_have_object_params_property_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDispatchableTestMessageMayHaveObjectParamsPropertyTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DispatchableTestMessageMayHaveObjectParamsPropertyTest>,
+                    UniquePtrDispatchableTestMessageMayHaveObjectParamsPropertyTest,
+                >(TestFactoryImpl::<
+                    DispatchableTestMessageMayHaveObjectParamsPropertyTest,
+                >::new_dispatchable_test_message_may_have_object_params_property_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3432,8 +2869,7 @@ impl DispatchableTestMessageMayHaveObjectParamsPropertyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_OBJECT_PARAMS_PROPERTY_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_MAY_HAVE_OBJECT_PARAMS_PROPERTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -3479,7 +2915,7 @@ pub struct DispatchableTestMessageWithUnknownPropertyTest {
 impl DispatchableTestMessageWithUnknownPropertyTest {
     pub unsafe fn test_body(this: *mut Self) {
         // This time we set the 'unknown' property, so we are told what's allowed.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -3493,20 +2929,16 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         169,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"json::ConvertJSONToCBOR(SpanFrom(\"{\\\"id\\\":42,\\\"unknown\\\":42}\"), &cbor) .ok()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_2.live()
                         }),
@@ -3519,8 +2951,8 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -3534,20 +2966,16 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         171,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3573,20 +3001,16 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         172,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3638,7 +3062,7 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, DispatchResponse);
-                EqHelper::compare::<[i8; 70], basic_string<i8>>(
+                EqHelper::compare::<[i8; 70], string>(
                     &raw mut gtest_ar,
                     c"\"Message has property other than 'id', 'method', 'sessionId', 'params'\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -3674,45 +3098,7 @@ pub static DISPATCHABLE_TEST_MESSAGE_WITH_UNKNOWN_PROPERTY_TEST_TEST_INFO: rt::L
 
 pub unsafe fn start_dispatchable_test_message_with_unknown_property_test_test_info() {
     *DISPATCHABLE_TEST_MESSAGE_WITH_UNKNOWN_PROPERTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestMessageWithUnknownPropertyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MessageWithUnknownProperty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    164,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                164,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                164,
-            ),
-            UniquePtrDispatchableTestMessageWithUnknownPropertyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestMessageWithUnknownPropertyTest>>(TestFactoryImplVtable::<DispatchableTestMessageWithUnknownPropertyTest>::new_dispatchable_test_message_with_unknown_property_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MessageWithUnknownProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 164), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 164), UniquePtrDispatchableTestMessageWithUnknownPropertyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestMessageWithUnknownPropertyTest>, UniquePtrDispatchableTestMessageWithUnknownPropertyTest>(TestFactoryImpl::<DispatchableTestMessageWithUnknownPropertyTest>::new_dispatchable_test_message_with_unknown_property_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3720,8 +3106,7 @@ impl DispatchableTestMessageWithUnknownPropertyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_MESSAGE_WITH_UNKNOWN_PROPERTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_MESSAGE_WITH_UNKNOWN_PROPERTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -3765,46 +3150,25 @@ pub struct DispatchableTestDuplicateMapKeyTest {
 
 impl DispatchableTestDuplicateMapKeyTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut jsons = rt::room!(ArrayString4);
-        <basic_string<i8>>::construct_with_s(
-            &raw mut jsons.__elems as *mut basic_string<i8>,
-            c"{\"id\":42,\"id\":42}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::construct_with_s(
-            (&raw mut jsons.__elems as *mut basic_string<i8>).add(1),
-            c"{\"params\":null,\"params\":null}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::construct_with_s(
-            (&raw mut jsons.__elems as *mut basic_string<i8>).add(2),
-            c"{\"method\":\"foo\",\"method\":\"foo\"}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::construct_with_s(
-            (&raw mut jsons.__elems as *mut basic_string<i8>).add(3),
-            c"{\"sessionId\":\"42\",\"sessionId\":\"42\"}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        let _jsons = rt::guard(&raw mut jsons);
+        rt::scoped!(array<string, 4>, jsons = array::<string, 4> { __elems: [string::with_s(c"{\"id\":42,\"id\":42}".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"{\"params\":null,\"params\":null}".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"{\"method\":\"foo\",\"method\":\"foo\"}".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"{\"sessionId\":\"42\",\"sessionId\":\"42\"}".as_ptr(), rt::zeroed!(allocator<i8>))] });
         for json in
-            rt::each(ArrayString4::begin_const(&raw const jsons).__i, ArrayString4::end_const(&raw const jsons).__i)
+            rt::each(array::<string, 4>::begin(&raw const jsons).__i, array::<string, 4>::end(&raw const jsons).__i)
         {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                     185,
                     {
-                        add_str(t.p(), c"json = ".as_ptr(), json);
+                        add_str_copy(t.p(), c"json = ".as_ptr(), json);
                         t.live()
                     },
                 );
             }
             let _gtest_trace = rt::guard(gtest_trace);
-            rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -3818,20 +3182,16 @@ impl DispatchableTestDuplicateMapKeyTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             187,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3850,8 +3210,8 @@ impl DispatchableTestDuplicateMapKeyTest {
             rt::object!(
                 dispatchable = Dispatchable::construct(
                     span_from_vector::<u8>(&raw const cbor),
-                    basic_string_view::<i8, CharTraitsI8>::new(),
-                    &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                    string_view::new(),
+                    &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
                 )
             );
             {
@@ -3865,20 +3225,16 @@ impl DispatchableTestDuplicateMapKeyTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             189,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3932,7 +3288,7 @@ impl DispatchableTestDuplicateMapKeyTest {
                     rt::temp!(t, PolymorphicMatcher<StartsWithMatcher>);
                     rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher>>);
                     rt::temp!(t_3, DispatchResponse);
-                    make_predicate_formatter_from_matcher_3::<PolymorphicMatcher<StartsWithMatcher>>(t_2.p(), {
+                    make_predicate_formatter_from_matcher::<PolymorphicMatcher<StartsWithMatcher>>(t_2.p(), {
                         starts_with(t.p(), rt::literal(b"CBOR: duplicate map key at position \0"));
                         t.live()
                     });
@@ -3972,45 +3328,7 @@ pub static DISPATCHABLE_TEST_DUPLICATE_MAP_KEY_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_dispatchable_test_duplicate_map_key_test_test_info() {
     *DISPATCHABLE_TEST_DUPLICATE_MAP_KEY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestDuplicateMapKeyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DuplicateMapKey".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    179,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                179,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                179,
-            ),
-            UniquePtrDispatchableTestDuplicateMapKeyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestDuplicateMapKeyTest>>(TestFactoryImplVtable::<DispatchableTestDuplicateMapKeyTest>::new_dispatchable_test_duplicate_map_key_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DuplicateMapKey".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 179)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 179), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 179), UniquePtrDispatchableTestDuplicateMapKeyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestDuplicateMapKeyTest>, UniquePtrDispatchableTestDuplicateMapKeyTest>(TestFactoryImpl::<DispatchableTestDuplicateMapKeyTest>::new_dispatchable_test_duplicate_map_key_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4018,7 +3336,7 @@ impl DispatchableTestDuplicateMapKeyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DISPATCHABLE_TEST_DUPLICATE_MAP_KEY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_DUPLICATE_MAP_KEY_TEST_VTABLE);
     }
 
     #[inline]
@@ -4062,36 +3380,25 @@ pub struct DispatchableTestValidMessageParsesOKNoParamsTest {
 
 impl DispatchableTestValidMessageParsesOKNoParamsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut jsons = rt::room!(ArrayString2);
-        <basic_string<i8>>::construct_with_s(
-            &raw mut jsons.__elems as *mut basic_string<i8>,
-            c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\"}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::construct_with_s(
-            (&raw mut jsons.__elems as *mut basic_string<i8>).add(1),
-            c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\",\"params\":null}".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        let _jsons = rt::guard(&raw mut jsons);
+        rt::scoped!(array<string, 2>, jsons = array::<string, 2> { __elems: [string::with_s(c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\"}".as_ptr(), rt::zeroed!(allocator<i8>)), string::with_s(c"{\"id\":42,\"method\":\"Foo.executeBar\",\"sessionId\":\"f421ssvaz4\",\"params\":null}".as_ptr(), rt::zeroed!(allocator<i8>))] });
         for json in
-            rt::each(ArrayString2::begin_const(&raw const jsons).__i, ArrayString2::end_const(&raw const jsons).__i)
+            rt::each(array::<string, 2>::begin(&raw const jsons).__i, array::<string, 2>::end(&raw const jsons).__i)
         {
             rt::local!(gtest_trace, ScopedTrace);
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 ScopedTrace::construct_string(
                     gtest_trace,
                     c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                     203,
                     {
-                        add_str(t.p(), c"json = ".as_ptr(), json);
+                        add_str_copy(t.p(), c"json = ".as_ptr(), json);
                         t.live()
                     },
                 );
             }
             let _gtest_trace = rt::guard(gtest_trace);
-            rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
             {
                 rt::scoped!(
                     AssertionResultExpectation,
@@ -4105,20 +3412,16 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             205,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4137,8 +3440,8 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
             rt::object!(
                 dispatchable = Dispatchable::construct(
                     span_from_vector::<u8>(&raw const cbor),
-                    basic_string_view::<i8, CharTraitsI8>::new(),
-                    &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                    string_view::new(),
+                    &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
                 )
             );
             {
@@ -4152,20 +3455,16 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             207,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4191,20 +3490,16 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             208,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4248,24 +3543,18 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    EqHelper::compare::<[i8; 15], basic_string<i8>>(
-                        &raw mut gtest_ar,
-                        c"\"Foo.executeBar\"".as_ptr(),
-                        c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
-                        rt::literal(b"Foo.executeBar\0"),
-                        {
-                            <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                                t.p(),
-                                Dispatchable::method(dispatchable).begin(),
-                                Dispatchable::method(dispatchable).end(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                    );
-                }
+                EqHelper::compare::<[i8; 15], string>(
+                    &raw mut gtest_ar,
+                    c"\"Foo.executeBar\"".as_ptr(),
+                    c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
+                    rt::literal(b"Foo.executeBar\0"),
+                    &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                        Dispatchable::method(dispatchable).begin(),
+                        Dispatchable::method(dispatchable).end(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -4286,24 +3575,18 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    EqHelper::compare::<[i8; 11], basic_string<i8>>(
-                        &raw mut gtest_ar,
-                        c"\"f421ssvaz4\"".as_ptr(),
-                        c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
-                        rt::literal(b"f421ssvaz4\0"),
-                        {
-                            <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                                t.p(),
-                                Dispatchable::session_id(dispatchable).begin(),
-                                Dispatchable::session_id(dispatchable).end(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                    );
-                }
+                EqHelper::compare::<[i8; 11], string>(
+                    &raw mut gtest_ar,
+                    c"\"f421ssvaz4\"".as_ptr(),
+                    c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
+                    rt::literal(b"f421ssvaz4\0"),
+                    &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                        Dispatchable::session_id(dispatchable).begin(),
+                        Dispatchable::session_id(dispatchable).end(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -4333,20 +3616,16 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             214,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4370,45 +3649,7 @@ pub static DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_NO_PARAMS_TEST_TEST_INFO: r
 
 pub unsafe fn start_dispatchable_test_valid_message_parses_ok_no_params_test_test_info() {
     *DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_NO_PARAMS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestValidMessageParsesOKNoParamsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValidMessageParsesOK_NoParams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    196,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                196,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                196,
-            ),
-            UniquePtrDispatchableTestValidMessageParsesOKNoParamsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestValidMessageParsesOKNoParamsTest>>(TestFactoryImplVtable::<DispatchableTestValidMessageParsesOKNoParamsTest>::new_dispatchable_test_valid_message_parses_ok_no_params_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValidMessageParsesOK_NoParams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 196)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 196), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 196), UniquePtrDispatchableTestValidMessageParsesOKNoParamsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestValidMessageParsesOKNoParamsTest>, UniquePtrDispatchableTestValidMessageParsesOKNoParamsTest>(TestFactoryImpl::<DispatchableTestValidMessageParsesOKNoParamsTest>::new_dispatchable_test_valid_message_parses_ok_no_params_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4416,8 +3657,7 @@ impl DispatchableTestValidMessageParsesOKNoParamsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_NO_PARAMS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_NO_PARAMS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4461,10 +3701,10 @@ pub struct DispatchableTestValidMessageParsesOKWithParamsTest {
 
 impl DispatchableTestValidMessageParsesOKWithParamsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut cbor);
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, encode_indefinite_length_map_start());
         encode_string8(span_from(c"id".as_ptr()), &raw mut cbor);
         encode_int32(42, &raw mut cbor);
         encode_string8(span_from(c"method".as_ptr()), &raw mut cbor);
@@ -4479,17 +3719,13 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
         EnvelopeEncoder::encode_stop(&raw mut params_envelope, &raw mut cbor);
         encode_string8(span_from(c"sessionId".as_ptr()), &raw mut cbor);
         encode_string8(span_from(c"f421ssvaz4".as_ptr()), &raw mut cbor);
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut cbor);
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"associated data".as_ptr(),
-                    __size: 15,
-                    _of: std::marker::PhantomData
-                },
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::of(c"associated data"),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -4503,20 +3739,16 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         240,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4542,20 +3774,16 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         241,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4599,24 +3827,18 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 15], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"Foo.executeBar\"".as_ptr(),
-                    c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
-                    rt::literal(b"Foo.executeBar\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            Dispatchable::method(dispatchable).begin(),
-                            Dispatchable::method(dispatchable).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 15], string>(
+                &raw mut gtest_ar,
+                c"\"Foo.executeBar\"".as_ptr(),
+                c"std::string(dispatchable.Method().begin(), dispatchable.Method().end())".as_ptr(),
+                rt::literal(b"Foo.executeBar\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    Dispatchable::method(dispatchable).begin(),
+                    Dispatchable::method(dispatchable).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4637,24 +3859,18 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 11], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"f421ssvaz4\"".as_ptr(),
-                    c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
-                    rt::literal(b"f421ssvaz4\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            Dispatchable::session_id(dispatchable).begin(),
-                            Dispatchable::session_id(dispatchable).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 11], string>(
+                &raw mut gtest_ar,
+                c"\"f421ssvaz4\"".as_ptr(),
+                c"std::string(dispatchable.SessionId().begin(), dispatchable.SessionId().end())".as_ptr(),
+                rt::literal(b"f421ssvaz4\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    Dispatchable::session_id(dispatchable).begin(),
+                    Dispatchable::session_id(dispatchable).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4733,24 +3949,18 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 15], basic_string<i8>>(
-                    &raw mut gtest_ar,
-                    c"\"params payload\"".as_ptr(),
-                    c"std::string(params_tokenizer.GetString8().begin(), params_tokenizer.GetString8().end())".as_ptr(),
-                    rt::literal(b"params payload\0"),
-                    {
-                        <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                            t.p(),
-                            CBORTokenizer::get_string8(params_tokenizer).begin(),
-                            CBORTokenizer::get_string8(params_tokenizer).end(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                );
-            }
+            EqHelper::compare::<[i8; 15], string>(
+                &raw mut gtest_ar,
+                c"\"params payload\"".as_ptr(),
+                c"std::string(params_tokenizer.GetString8().begin(), params_tokenizer.GetString8().end())".as_ptr(),
+                rt::literal(b"params payload\0"),
+                &rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
+                    CBORTokenizer::get_string8(params_tokenizer).begin(),
+                    CBORTokenizer::get_string8(params_tokenizer).end(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4771,7 +3981,7 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<basic_string_view<i8, CharTraitsI8>, [i8; 16]>(
+            EqHelper::compare::<string_view, [i8; 16]>(
                 &raw mut gtest_ar,
                 c"dispatchable.AssociatedData()".as_ptr(),
                 c"\"associated data\"".as_ptr(),
@@ -4804,45 +4014,7 @@ pub static DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_WITH_PARAMS_TEST_TEST_INFO:
 
 pub unsafe fn start_dispatchable_test_valid_message_parses_ok_with_params_test_test_info() {
     *DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_WITH_PARAMS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ValidMessageParsesOK_WithParams".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    218,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                218,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                218,
-            ),
-            UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestValidMessageParsesOKWithParamsTest>>(TestFactoryImplVtable::<DispatchableTestValidMessageParsesOKWithParamsTest>::new_dispatchable_test_valid_message_parses_ok_with_params_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValidMessageParsesOK_WithParams".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 218)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 218), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 218), UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestValidMessageParsesOKWithParamsTest>, UniquePtrDispatchableTestValidMessageParsesOKWithParamsTest>(TestFactoryImpl::<DispatchableTestValidMessageParsesOKWithParamsTest>::new_dispatchable_test_valid_message_parses_ok_with_params_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -4850,8 +4022,7 @@ impl DispatchableTestValidMessageParsesOKWithParamsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_WITH_PARAMS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_VALID_MESSAGE_PARSES_OK_WITH_PARAMS_TEST_VTABLE);
     }
 
     #[inline]
@@ -4898,29 +4069,29 @@ impl DispatchableTestFaultyCBORTrailingJunkTest {
         // In addition to the higher level parsing errors, we also catch CBOR
         // structural corruption. E.g., in this case, the message would be
         // OK but has some extra trailing bytes.
-        rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
         let mut envelope = EnvelopeEncoder::new();
         EnvelopeEncoder::encode_start(&raw mut envelope, &raw mut cbor);
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, encode_indefinite_length_map_start());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, encode_indefinite_length_map_start());
         encode_string8(span_from(c"id".as_ptr()), &raw mut cbor);
         encode_int32(42, &raw mut cbor);
         encode_string8(span_from(c"method".as_ptr()), &raw mut cbor);
         encode_string8(span_from(c"Foo.executeBar".as_ptr()), &raw mut cbor);
         encode_string8(span_from(c"sessionId".as_ptr()), &raw mut cbor);
         encode_string8(span_from(c"f421ssvaz4".as_ptr()), &raw mut cbor);
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, encode_stop());
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, encode_stop());
         EnvelopeEncoder::encode_stop(&raw mut envelope, &raw mut cbor);
-        let trailing_junk_pos = VectorWasmType::size(&raw const cbor);
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, b't');
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, b'r');
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, b'a');
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, b'i');
-        VectorWasmType::push_back_move_move_4(&raw mut cbor, b'l');
+        let trailing_junk_pos = vector::<u8, allocator<u8>>::size(&raw const cbor);
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, b't');
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, b'r');
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, b'a');
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, b'i');
+        vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cbor, b'l');
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const cbor),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -4934,20 +4105,16 @@ impl DispatchableTestFaultyCBORTrailingJunkTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_4, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t_2.p());
                     let a_2 = t_2.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         279,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5026,7 +4193,7 @@ impl DispatchableTestFaultyCBORTrailingJunkTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t_2, DispatchResponse);
-                EqHelper::compare::<[i8; 35], basic_string<i8>>(
+                EqHelper::compare::<[i8; 35], string>(
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 57\"".as_ptr(),
                     c"dispatchable.DispatchError().Message()".as_ptr(),
@@ -5062,45 +4229,7 @@ pub static DISPATCHABLE_TEST_FAULTY_CBOR_TRAILING_JUNK_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_dispatchable_test_faulty_cbor_trailing_junk_test_test_info() {
     *DISPATCHABLE_TEST_FAULTY_CBOR_TRAILING_JUNK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDispatchableTestFaultyCBORTrailingJunkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"FaultyCBORTrailingJunk".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    256,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                256,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                256,
-            ),
-            UniquePtrDispatchableTestFaultyCBORTrailingJunkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DispatchableTestFaultyCBORTrailingJunkTest>>(TestFactoryImplVtable::<DispatchableTestFaultyCBORTrailingJunkTest>::new_dispatchable_test_faulty_cbor_trailing_junk_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DispatchableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FaultyCBORTrailingJunk".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 256), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 256), UniquePtrDispatchableTestFaultyCBORTrailingJunkTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DispatchableTestFaultyCBORTrailingJunkTest>, UniquePtrDispatchableTestFaultyCBORTrailingJunkTest>(TestFactoryImpl::<DispatchableTestFaultyCBORTrailingJunkTest>::new_dispatchable_test_faulty_cbor_trailing_junk_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5108,8 +4237,7 @@ impl DispatchableTestFaultyCBORTrailingJunkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DISPATCHABLE_TEST_FAULTY_CBOR_TRAILING_JUNK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DISPATCHABLE_TEST_FAULTY_CBOR_TRAILING_JUNK_TEST_VTABLE);
     }
 
     #[inline]
@@ -5156,27 +4284,20 @@ pub struct CreateErrorResponseTestSmokeTestTest {
 
 impl CreateErrorResponseTestSmokeTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrSerializable,
-            serializable = {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, DispatchResponse);
-                DispatchResponse::invalid_params(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"invalid params message".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                });
-                create_error_response(42, t_2.live())
-            }
-        );
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
+        rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, serializable = {
+            rt::temp!(t, string);
+            rt::temp!(t_2, DispatchResponse);
+            DispatchResponse::invalid_params(t_2.p(), {
+                *t.p() = string::with_s(c"invalid params message".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
+            });
+            create_error_response(42, t_2.live())
+        });
+        rt::scoped!(string, json = string::new());
         let status: Status = {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), serializable.arrow());
-            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), json)
+            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), &raw mut json)
         };
         {
             rt::scoped!(
@@ -5189,20 +4310,16 @@ impl CreateErrorResponseTestSmokeTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         295,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5220,7 +4337,7 @@ impl CreateErrorResponseTestSmokeTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 69], basic_string<i8>>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}\0"), json);
+            EqHelper::compare::<[i8; 69], string>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32602,\" \"\\\"message\\\":\\\"invalid params message\\\"}}\"".as_ptr(), c"json".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32602,\"message\":\"invalid params message\"}}\0"), &raw const json);
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5246,45 +4363,7 @@ pub static CREATE_ERROR_RESPONSE_TEST_SMOKE_TEST_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_create_error_response_test_smoke_test_test_test_info() {
     *CREATE_ERROR_RESPONSE_TEST_SMOKE_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCreateErrorResponseTestSmokeTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CreateErrorResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SmokeTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    289,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                289,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                289,
-            ),
-            UniquePtrCreateErrorResponseTestSmokeTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CreateErrorResponseTestSmokeTestTest>>(TestFactoryImplVtable::<CreateErrorResponseTestSmokeTestTest>::new_create_error_response_test_smoke_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CreateErrorResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmokeTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 289), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 289), UniquePtrCreateErrorResponseTestSmokeTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CreateErrorResponseTestSmokeTestTest>, UniquePtrCreateErrorResponseTestSmokeTestTest>(TestFactoryImpl::<CreateErrorResponseTestSmokeTestTest>::new_create_error_response_test_smoke_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5292,7 +4371,7 @@ impl CreateErrorResponseTestSmokeTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CREATE_ERROR_RESPONSE_TEST_SMOKE_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_ERROR_RESPONSE_TEST_SMOKE_TEST_TEST_VTABLE);
         // =============================================================================
         // Helpers for creating protocol cresponses and notifications.
         // =============================================================================
@@ -5339,23 +4418,20 @@ pub struct CreateErrorNotificationTestSmokeTestTest {
 
 impl CreateErrorNotificationTestSmokeTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrSerializable,
-            serializable = {
-                rt::temp!(t, basic_string<i8>);
-                rt::temp!(t_2, DispatchResponse);
-                DispatchResponse::invalid_request(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(t.p(), c"oops!".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                create_error_notification(t_2.live())
-            }
-        );
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
+        rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, serializable = {
+            rt::temp!(t, string);
+            rt::temp!(t_2, DispatchResponse);
+            DispatchResponse::invalid_request(t_2.p(), {
+                *t.p() = string::with_s(c"oops!".as_ptr(), rt::zeroed!(allocator<i8>));
+                t.live()
+            });
+            create_error_notification(t_2.live())
+        });
+        rt::scoped!(string, json = string::new());
         let status: Status = {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), serializable.arrow());
-            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), json)
+            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), &raw mut json)
         };
         {
             rt::scoped!(
@@ -5368,20 +4444,16 @@ impl CreateErrorNotificationTestSmokeTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         309,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5399,12 +4471,12 @@ impl CreateErrorNotificationTestSmokeTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 44], basic_string<i8>>(
+            EqHelper::compare::<[i8; 44], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"error\\\":{\\\"code\\\":-32600,\\\"message\\\":\\\"oops!\\\"}}\"".as_ptr(),
                 c"json".as_ptr(),
                 rt::literal(b"{\"error\":{\"code\":-32600,\"message\":\"oops!\"}}\0"),
-                json,
+                &raw const json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5431,49 +4503,7 @@ pub static CREATE_ERROR_NOTIFICATION_TEST_SMOKE_TEST_TEST_TEST_INFO: rt::Late<*m
 
 pub unsafe fn start_create_error_notification_test_smoke_test_test_test_info() {
     *CREATE_ERROR_NOTIFICATION_TEST_SMOKE_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCreateErrorNotificationTestSmokeTestTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CreateErrorNotificationTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"SmokeTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    303,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                303,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                303,
-            ),
-            UniquePtrCreateErrorNotificationTestSmokeTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CreateErrorNotificationTestSmokeTestTest>>(TestFactoryImplVtable::<CreateErrorNotificationTestSmokeTestTest>::new_create_error_notification_test_smoke_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CreateErrorNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmokeTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 303), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 303), UniquePtrCreateErrorNotificationTestSmokeTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CreateErrorNotificationTestSmokeTestTest>, UniquePtrCreateErrorNotificationTestSmokeTestTest>(TestFactoryImpl::<CreateErrorNotificationTestSmokeTestTest>::new_create_error_notification_test_smoke_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5481,8 +4511,7 @@ impl CreateErrorNotificationTestSmokeTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const CREATE_ERROR_NOTIFICATION_TEST_SMOKE_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_ERROR_NOTIFICATION_TEST_SMOKE_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -5526,16 +4555,12 @@ pub struct CreateResponseTestSmokeTestTest {
 
 impl CreateResponseTestSmokeTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrSerializable,
-            serializable =
-                create_response(42, UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()))
-        );
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
+        rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, serializable = create_response(42, unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())));
+        rt::scoped!(string, json = string::new());
         let status: Status = {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), serializable.arrow());
-            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), json)
+            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), &raw mut json)
         };
         {
             rt::scoped!(
@@ -5548,20 +4573,16 @@ impl CreateResponseTestSmokeTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         318,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5579,12 +4600,12 @@ impl CreateResponseTestSmokeTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 22], basic_string<i8>>(
+            EqHelper::compare::<[i8; 22], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"id\\\":42,\\\"result\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
                 rt::literal(b"{\"id\":42,\"result\":{}}\0"),
-                json,
+                &raw const json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5611,31 +4632,20 @@ pub static CREATE_RESPONSE_TEST_SMOKE_TEST_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_create_response_test_smoke_test_test_test_info() {
     *CREATE_RESPONSE_TEST_SMOKE_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCreateResponseTestSmokeTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CreateResponseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CreateResponseTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"SmokeTest".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    313,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                313,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -5645,13 +4655,15 @@ pub unsafe fn start_create_response_test_smoke_test_test_test_info() {
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 313,
             ),
-            UniquePtrCreateResponseTestSmokeTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CreateResponseTestSmokeTestTest>>(
-                    TestFactoryImplVtable::<CreateResponseTestSmokeTestTest>::new_create_response_test_smoke_test_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCreateResponseTestSmokeTestTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CreateResponseTestSmokeTestTest>,
+                    UniquePtrCreateResponseTestSmokeTestTest,
+                >(
+                    TestFactoryImpl::<CreateResponseTestSmokeTestTest>::new_create_response_test_smoke_test_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -5660,7 +4672,7 @@ impl CreateResponseTestSmokeTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CREATE_RESPONSE_TEST_SMOKE_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_RESPONSE_TEST_SMOKE_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -5704,18 +4716,12 @@ pub struct CreateNotificationTestSmokeTestTest {
 
 impl CreateNotificationTestSmokeTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrSerializable,
-            serializable = create_notification(
-                c"Foo.bar".as_ptr(),
-                UniquePtrSerializable::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-            )
-        );
-        rt::object!(basic_string<i8>, json = <basic_string<i8>>::construct());
+        rt::scoped!(unique_ptr<Serializable, default_delete<Serializable>>, serializable = create_notification(c"Foo.bar".as_ptr(), unique_ptr::<Serializable, default_delete<Serializable>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())));
+        rt::scoped!(string, json = string::new());
         let status: Status = {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), serializable.arrow());
-            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), json)
+            convert_cbor_to_json_string(span_from_vector::<u8>(t.live()), &raw mut json)
         };
         {
             rt::scoped!(
@@ -5728,20 +4734,16 @@ impl CreateNotificationTestSmokeTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         327,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5759,12 +4761,12 @@ impl CreateNotificationTestSmokeTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<[i8; 33], basic_string<i8>>(
+            EqHelper::compare::<[i8; 33], string>(
                 &raw mut gtest_ar,
                 c"\"{\\\"method\\\":\\\"Foo.bar\\\",\\\"params\\\":{}}\"".as_ptr(),
                 c"json".as_ptr(),
                 rt::literal(b"{\"method\":\"Foo.bar\",\"params\":{}}\0"),
-                json,
+                &raw const json,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5791,45 +4793,7 @@ pub static CREATE_NOTIFICATION_TEST_SMOKE_TEST_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_create_notification_test_smoke_test_test_test_info() {
     *CREATE_NOTIFICATION_TEST_SMOKE_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCreateNotificationTestSmokeTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"CreateNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SmokeTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    322,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                322,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                322,
-            ),
-            UniquePtrCreateNotificationTestSmokeTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CreateNotificationTestSmokeTestTest>>(TestFactoryImplVtable::<CreateNotificationTestSmokeTestTest>::new_create_notification_test_smoke_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CreateNotificationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmokeTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 322), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 322), UniquePtrCreateNotificationTestSmokeTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CreateNotificationTestSmokeTestTest>, UniquePtrCreateNotificationTestSmokeTestTest>(TestFactoryImpl::<CreateNotificationTestSmokeTestTest>::new_create_notification_test_smoke_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -5837,7 +4801,7 @@ impl CreateNotificationTestSmokeTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CREATE_NOTIFICATION_TEST_SMOKE_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CREATE_NOTIFICATION_TEST_SMOKE_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -5880,49 +4844,56 @@ pub static CREATE_NOTIFICATION_TEST_SMOKE_TEST_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct TestChannel {
     pub base: FrontendChannel,
-    pub cbor: VectorWasmType,
+    pub cbor: vector<u8, allocator<u8>>,
 }
 
 impl TestChannel {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: FrontendChannel::new(), cbor: VectorWasmType::new() };
-        this.base.vptr = &raw const TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: FrontendChannel::new(), cbor: vector::<u8, allocator<u8>>::new() };
+        this.base.vptr = rt::table!(TEST_CHANNEL_VTABLE);
         this
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TEST_CHANNEL_VTABLE.0.0.slots as *const rt::Table;
-        VectorWasmType::destroy(&raw mut (*this).cbor);
+        (*this).base.vptr = rt::table!(TEST_CHANNEL_VTABLE);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).cbor);
         FrontendChannel::destroy(this as *mut FrontendChannel);
     }
 
     #[inline]
-    pub unsafe fn json(ret: *mut basic_string<i8>, this: *const Self) {
-        <basic_string<i8>>::construct(ret);
+    pub unsafe fn json(ret: *mut string, this: *const Self) {
+        *ret = string::new();
         let _json = rt::guard(ret);
         convert_cbor_to_json_string(span_from_vector::<u8>(&raw const (*this).cbor), ret);
         core::mem::forget(_json);
     }
 
     #[inline]
-    pub unsafe fn send_protocol_response(this: *mut Self, call_id: i32, mut message: UniquePtrSerializable) {
+    pub unsafe fn send_protocol_response(
+        this: *mut Self,
+        call_id: i32,
+        mut message: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), message.arrow());
-            VectorWasmType::assign_move(&raw mut (*this).cbor, t.live());
+            vector::<u8, allocator<u8>>::assign_move(&raw mut (*this).cbor, t.live());
         }
     }
 
     #[inline]
-    pub unsafe fn send_protocol_notification(this: *mut Self, mut message: UniquePtrSerializable) {
+    pub unsafe fn send_protocol_notification(
+        this: *mut Self,
+        mut message: unique_ptr<Serializable, default_delete<Serializable>>,
+    ) {
         let _message = rt::guard(&raw mut message);
         {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             Serializable::serialize(t.p(), message.arrow());
-            VectorWasmType::assign_move(&raw mut (*this).cbor, t.live());
+            vector::<u8, allocator<u8>>::assign_move(&raw mut (*this).cbor, t.live());
         }
     }
 
@@ -5973,13 +4944,13 @@ impl UberDispatcherTestMethodNotFoundTest {
         // false.
         rt::scoped!(TestChannel, channel = TestChannel::new());
         rt::object!(dispatcher = UberDispatcher::construct(&raw mut channel as *mut FrontendChannel));
-        rt::scoped!(VectorWasmType, message = VectorWasmType::new());
+        rt::scoped!(vector<u8, allocator<u8>>, message = vector::<u8, allocator<u8>>::new());
         convert_json_to_cbor(span_from(c"{\"id\":42,\"method\":\"Foo.bar\"}".as_ptr()), &raw mut message);
         rt::object!(
             dispatchable = Dispatchable::construct(
                 span_from_vector::<u8>(&raw const message),
-                basic_string_view::<i8, CharTraitsI8>::new(),
-                &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                string_view::new(),
+                &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
             )
         );
         {
@@ -5993,20 +4964,16 @@ impl UberDispatcherTestMethodNotFoundTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            __size: 59,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                         368,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6026,8 +4993,8 @@ impl UberDispatcherTestMethodNotFoundTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, basic_string<i8>);
-                EqHelper::compare::<[i8; 69], basic_string<i8>>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32601,\\\"message\\\":\\\"'Foo.bar' wasn't found\\\"}}\"".as_ptr(), c"channel.JSON()".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32601,\"message\":\"'Foo.bar' wasn't found\"}}\0"), {
+                rt::temp!(t, string);
+                EqHelper::compare::<[i8; 69], string>(&raw mut gtest_ar, c"\"{\\\"id\\\":42,\\\"error\\\":\" \"{\\\"code\\\":-32601,\\\"message\\\":\\\"'Foo.bar' wasn't found\\\"}}\"".as_ptr(), c"channel.JSON()".as_ptr(), rt::literal(b"{\"id\":42,\"error\":{\"code\":-32601,\"message\":\"'Foo.bar' wasn't found\"}}\0"), {
                     TestChannel::json(t.p(), &raw const channel);
                     t.live()
                 });
@@ -6057,45 +5024,7 @@ pub static UBER_DISPATCHER_TEST_METHOD_NOT_FOUND_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_uber_dispatcher_test_method_not_found_test_test_info() {
     *UBER_DISPATCHER_TEST_METHOD_NOT_FOUND_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUberDispatcherTestMethodNotFoundTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MethodNotFound".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    358,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                358,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                358,
-            ),
-            UniquePtrUberDispatcherTestMethodNotFoundTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UberDispatcherTestMethodNotFoundTest>>(TestFactoryImplVtable::<UberDispatcherTestMethodNotFoundTest>::new_uber_dispatcher_test_method_not_found_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MethodNotFound".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 358)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 358), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(), 358), UniquePtrUberDispatcherTestMethodNotFoundTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<UberDispatcherTestMethodNotFoundTest>, UniquePtrUberDispatcherTestMethodNotFoundTest>(TestFactoryImpl::<UberDispatcherTestMethodNotFoundTest>::new_uber_dispatcher_test_method_not_found_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -6103,7 +5032,7 @@ impl UberDispatcherTestMethodNotFoundTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const UBER_DISPATCHER_TEST_METHOD_NOT_FOUND_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(UBER_DISPATCHER_TEST_METHOD_NOT_FOUND_TEST_VTABLE);
     }
 
     #[inline]
@@ -6145,25 +5074,32 @@ pub static UBER_DISPATCHER_TEST_METHOD_NOT_FOUND_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct TestDomain {
     pub base: DomainDispatcher,
-    pub dispatched_commands: VectorStringAllocator,
-    pub executed_commands: VectorI32Allocator,
+    pub dispatched_commands: vector<string, allocator<string>>,
+    pub executed_commands: vector<i32, allocator<i32>>,
 }
 
 impl TestDomain {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TestDomainVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const TEST_DOMAIN_VTABLE.0.0.slots as *const rt::Table;
-        VectorI32Allocator::destroy(&raw mut (*this).executed_commands);
-        VectorStringAllocator::destroy_2(&raw mut (*this).dispatched_commands);
+        (*this).base.vptr = rt::table!(TEST_DOMAIN_VTABLE);
+        vector::<i32, allocator<i32>>::destroy(&raw mut (*this).executed_commands);
+        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).dispatched_commands);
         DomainDispatcher::destroy(this as *mut DomainDispatcher);
     }
+}
 
+rt::forward!(TestDomain as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+impl TestDomain {
     #[inline]
     pub unsafe fn construct(this: *mut Self, channel: *mut FrontendChannel) {
         DomainDispatcher::construct(this as *mut DomainDispatcher, channel);
-        (*this).base.vptr = &raw const TEST_DOMAIN_VTABLE.0.0.slots as *const rt::Table;
-        (*this).dispatched_commands = VectorStringAllocator::new();
-        (*this).executed_commands = VectorI32Allocator::new();
+        (*this).base.vptr = rt::table!(TEST_DOMAIN_VTABLE);
+        (*this).dispatched_commands = vector::<string, allocator<string>>::new();
+        (*this).executed_commands = vector::<i32, allocator<i32>>::new();
     }
 
     #[inline]
@@ -6172,17 +5108,16 @@ impl TestDomain {
         command_name: span<u8, *const u8>,
         dispatchable: *mut Dispatchable,
     ) -> bool {
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_first::<__wrap_iter<*const u8>, ()>(
-                t.p(),
+        vector::<string, allocator<string>>::push_back(
+            &raw mut (*this).dispatched_commands,
+            &mut rt::scoped(string::with_first::<__wrap_iter<*const u8>, ()>(
                 command_name.begin(),
                 command_name.end(),
                 rt::zeroed!(allocator<i8>),
-            );
-            VectorStringAllocator::push_back_move_string_basic_string(&raw mut (*this).dispatched_commands, t.live());
-        }
-        VectorI32Allocator::push_back_move_move(
+            ))
+            .0,
+        );
+        vector::<i32, allocator<i32>>::push_back_move(
             &raw mut (*this).executed_commands,
             Dispatchable::call_id(dispatchable),
         );
@@ -6191,14 +5126,14 @@ impl TestDomain {
 
     /// Command names of the dispatched commands.
     #[inline]
-    pub unsafe fn dispatched_commands(ret: *mut VectorStringAllocator, this: *const Self) {
-        VectorStringAllocator::construct_copy_string(ret, &raw const (*this).dispatched_commands);
+    pub unsafe fn dispatched_commands(ret: *mut vector<string, allocator<string>>, this: *const Self) {
+        *ret = vector::<string, allocator<string>>::new_copy_vector_2(&raw const (*this).dispatched_commands);
     }
 
     /// Call ids of the executed commands.
     #[inline]
-    pub unsafe fn executed_commands(ret: *mut VectorI32Allocator, this: *const Self) {
-        VectorI32Allocator::construct_copy(ret, &raw const (*this).executed_commands);
+    pub unsafe fn executed_commands(ret: *mut vector<i32, allocator<i32>>, this: *const Self) {
+        *ret = vector::<i32, allocator<i32>>::new_copy(&raw const (*this).executed_commands);
     }
 }
 
@@ -6236,55 +5171,42 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
         // which executes as 'Bar.redirected'.
         rt::scoped!(TestChannel, channel = TestChannel::new());
         rt::object!(dispatcher = UberDispatcher::construct(&raw mut channel as *mut FrontendChannel));
-        rt::scoped!(
-            UniquePtrTestDomain,
-            foo_dispatcher = make_unique_0_test_domain(&raw mut channel as *mut FrontendChannel)
-        );
+        rt::scoped!(unique_ptr<TestDomain, default_delete<TestDomain>>, foo_dispatcher = make_unique_0_test_domain(&raw mut channel as *mut FrontendChannel));
         let foo = foo_dispatcher.get();
-        rt::scoped!(
-            UniquePtrTestDomain,
-            bar_dispatcher = make_unique_0_test_domain(&raw mut channel as *mut FrontendChannel)
-        );
+        rt::scoped!(unique_ptr<TestDomain, default_delete<TestDomain>>, bar_dispatcher = make_unique_0_test_domain(&raw mut channel as *mut FrontendChannel));
         let bar = bar_dispatcher.get();
-        {
-            let mut t = rt::room!([PairU8SpanU8; 1]);
-            rt::temp!(t_2, VectorU8SpanPairAllocatorU8);
-            UberDispatcher::wire_backend(
-                dispatcher,
-                span_from(c"Foo".as_ptr()),
-                {
-                    VectorU8SpanPairAllocatorU8::construct_from_initializer_list_initializer_list_4(
-                        t_2.p(),
-                        initializer_list::<PairU8SpanU8> {
-                            __begin: {
-                                t = [PairU8SpanU8::with_u1(
-                                    span_from(c"Foo.redirect".as_ptr()),
-                                    span_from(c"Bar.redirected".as_ptr()),
-                                )];
-                                &raw const t
-                            } as *const PairU8SpanU8,
-                            __size: 1,
-                        },
-                    );
-                    t_2.live()
-                },
-                UniquePtrDomainDispatcher::from_unique_ptr::<UniquePtrTestDomain, TestDomain>(&raw mut foo_dispatcher),
-            );
-        }
+        UberDispatcher::wire_backend(
+            dispatcher,
+            span_from(c"Foo".as_ptr()),
+            &rt::scoped(vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::from_initializer_list_initializer_list_5(
+                initializer_list::of(&[PairU8SpanU8::with_u1(
+                    span_from(c"Foo.redirect".as_ptr()),
+                    span_from(c"Bar.redirected".as_ptr()),
+                )]),
+            ))
+            .0,
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
+                unique_ptr<TestDomain, default_delete<TestDomain>>,
+                TestDomain,
+            >(&raw mut foo_dispatcher),
+        );
         UberDispatcher::wire_backend(
             dispatcher,
             span_from(c"Bar".as_ptr()),
-            &rt::scoped(VectorU8SpanPairAllocatorU8::new()).0,
-            UniquePtrDomainDispatcher::from_unique_ptr::<UniquePtrTestDomain, TestDomain>(&raw mut bar_dispatcher),
+            &rt::scoped(vector::<PairU8SpanU8, allocator<PairU8SpanU8>>::new()).0,
+            unique_ptr::<DomainDispatcher, default_delete<DomainDispatcher>>::from_unique_ptr::<
+                unique_ptr<TestDomain, default_delete<TestDomain>>,
+                TestDomain,
+            >(&raw mut bar_dispatcher),
         );
         {
-            rt::scoped!(VectorWasmType, message = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, message = vector::<u8, allocator<u8>>::new());
             convert_json_to_cbor(span_from(c"{\"id\":42,\"method\":\"Foo.execute\"}".as_ptr()), &raw mut message);
             rt::object!(
                 dispatchable = Dispatchable::construct(
                     span_from_vector::<u8>(&raw const message),
-                    basic_string_view::<i8, CharTraitsI8>::new(),
-                    &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                    string_view::new(),
+                    &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
                 )
             );
             {
@@ -6298,20 +5220,16 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             424,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6330,13 +5248,13 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
             UberDispatcher::dispatch(dispatcher, dispatchable);
         }
         {
-            rt::scoped!(VectorWasmType, message = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, message = vector::<u8, allocator<u8>>::new());
             convert_json_to_cbor(span_from(c"{\"id\":43,\"method\":\"Foo.redirect\"}".as_ptr()), &raw mut message);
             rt::object!(
                 dispatchable = Dispatchable::construct(
                     span_from_vector::<u8>(&raw const message),
-                    basic_string_view::<i8, CharTraitsI8>::new(),
-                    &mut rt::scoped(function_74::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
+                    string_view::new(),
+                    &mut rt::scoped(function_28::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0
                 )
             );
             {
@@ -6350,20 +5268,16 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::FatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                                __size: 59,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc"),
                             432,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6384,15 +5298,15 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, VectorStringAllocator);
-                PredicateFormatterFromMatcherStr::call::<
-                    VectorStringAllocator,
-                    ElementsAreMatcher<tuple<*const i8>>,
+                rt::temp!(t, vector<string, allocator<string>>);
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1<*const i8>>>::call::<
+                    vector<string, allocator<string>>,
+                    ElementsAreMatcher<tuple_1<*const i8>>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*const i8>>>(
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1<*const i8>>>(
                         elements_are_i8::<8>(rt::literal(b"execute\0")),
                     ),
                     c"foo->DispatchedCommands()".as_ptr(),
@@ -6423,12 +5337,18 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, VectorI32Allocator);
-                PredicateFormatterFromMatcherI32::call::<VectorI32Allocator, ElementsAreMatcher<tuple<i32>>, 1, ()>(
+                rt::temp!(t, vector<i32, allocator<i32>>);
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
+                    vector<i32, allocator<i32>>,
+                    ElementsAreMatcher<tuple_1_3>,
+                    1,
+                    (),
+                >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32>>>(elements_are_3::<i32>(
-                        42,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
+                        i32,
+                        tuple_1_3,
+                    >(42)),
                     c"foo->ExecutedCommands()".as_ptr(),
                     {
                         TestDomain::executed_commands(t.p(), foo);
@@ -6457,15 +5377,15 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, VectorStringAllocator);
-                PredicateFormatterFromMatcherStr::call::<
-                    VectorStringAllocator,
-                    ElementsAreMatcher<tuple<*const i8>>,
+                rt::temp!(t, vector<string, allocator<string>>);
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1<*const i8>>>::call::<
+                    vector<string, allocator<string>>,
+                    ElementsAreMatcher<tuple_1<*const i8>>,
                     0,
                     (),
                 >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<*const i8>>>(
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1<*const i8>>>(
                         elements_are_i8::<11>(rt::literal(b"redirected\0")),
                     ),
                     c"bar->DispatchedCommands()".as_ptr(),
@@ -6496,12 +5416,18 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, VectorI32Allocator);
-                PredicateFormatterFromMatcherI32::call::<VectorI32Allocator, ElementsAreMatcher<tuple<i32>>, 1, ()>(
+                rt::temp!(t, vector<i32, allocator<i32>>);
+                PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_3>>::call::<
+                    vector<i32, allocator<i32>>,
+                    ElementsAreMatcher<tuple_1_3>,
+                    1,
+                    (),
+                >(
                     &raw mut gtest_ar,
-                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple<i32>>>(elements_are_3::<i32>(
-                        43,
-                    )),
+                    &make_predicate_formatter_from_matcher_2::<ElementsAreMatcher<tuple_1_3>>(elements_are_3::<
+                        i32,
+                        tuple_1_3,
+                    >(43)),
                     c"bar->ExecutedCommands()".as_ptr(),
                     {
                         TestDomain::executed_commands(t.p(), bar);
@@ -6535,31 +5461,20 @@ pub static UBER_DISPATCHER_TEST_DISPATCHING_TO_DOMAIN_WITH_REDIRECTS_TEST_TEST_I
 
 pub unsafe fn start_uber_dispatcher_test_dispatching_to_domain_with_redirects_test_test_info() {
     *UBER_DISPATCHER_TEST_DISPATCHING_TO_DOMAIN_WITH_REDIRECTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"UberDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DispatchingToDomainWithRedirects".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    403,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                403,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
@@ -6569,10 +5484,16 @@ pub unsafe fn start_uber_dispatcher_test_dispatching_to_domain_with_redirects_te
                 c"../../third_party/inspector_protocol/crdtp/dispatch_test.cc".as_ptr(),
                 403,
             ),
-            UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<UberDispatcherTestDispatchingToDomainWithRedirectsTest>>(TestFactoryImplVtable::<UberDispatcherTestDispatchingToDomainWithRedirectsTest>::new_uber_dispatcher_test_dispatching_to_domain_with_redirects_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<UberDispatcherTestDispatchingToDomainWithRedirectsTest>,
+                    UniquePtrUberDispatcherTestDispatchingToDomainWithRedirectsTest,
+                >(TestFactoryImpl::<
+                    UberDispatcherTestDispatchingToDomainWithRedirectsTest,
+                >::new_uber_dispatcher_test_dispatching_to_domain_with_redirects_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -6581,8 +5502,7 @@ impl UberDispatcherTestDispatchingToDomainWithRedirectsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const UBER_DISPATCHER_TEST_DISPATCHING_TO_DOMAIN_WITH_REDIRECTS_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(UBER_DISPATCHER_TEST_DISPATCHING_TO_DOMAIN_WITH_REDIRECTS_TEST_VTABLE);
     }
 
     #[inline]

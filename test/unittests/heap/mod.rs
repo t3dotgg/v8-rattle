@@ -2,6 +2,7 @@
 pub mod allocation_observer_unittest;
 #[cfg(feature = "unittests")]
 pub mod array_buffer_sweeper_unittest;
+#[cfg(feature = "testing")]
 pub mod base;
 #[cfg(feature = "unittests")]
 pub mod code_range_unittest;
@@ -11,7 +12,6 @@ pub mod collection_barrier_unittest;
 pub mod concurrent_allocation_unittest;
 #[cfg(feature = "unittests")]
 pub mod conservative_stack_visitor_unittest;
-#[cfg(feature = "tests")]
 pub mod cppgc;
 #[cfg(feature = "unittests")]
 pub mod cppgc_js;
@@ -31,13 +31,11 @@ pub mod heap_allocator_unittest;
 pub mod heap_controller_unittest;
 #[cfg(feature = "unittests")]
 pub mod heap_unittest;
-#[cfg(feature = "unittests")]
 pub mod heap_utils;
 #[cfg(feature = "unittests")]
 pub mod index_generator_unittest;
 #[cfg(feature = "unittests")]
 pub mod inner_pointer_resolution_unittest;
-#[cfg(feature = "unittests")]
 pub mod iterators_unittest;
 #[cfg(feature = "unittests")]
 pub mod list_unittest;

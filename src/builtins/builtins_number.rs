@@ -31,7 +31,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 // -----------------------------------------------------------------------------
@@ -51,8 +51,8 @@ pub unsafe fn builtin_impl_number_prototype_to_exponential(
     // Unwrap the receiver {value}.
     if is_js_primitive_wrapper(value.deref_object()) {
         value = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
+            TaggedUnion<JSAny, TaggedObject>,
+            JSAny,
         >(
             JSPrimitiveWrapper::value(
                 cast::<DirectHandle<Object>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, Object>(value)
@@ -150,8 +150,8 @@ pub unsafe fn builtin_impl_number_prototype_to_fixed(args: BuiltinArguments, iso
     // Unwrap the receiver {value}.
     if is_js_primitive_wrapper(value.deref_object()) {
         value = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
+            TaggedUnion<JSAny, TaggedObject>,
+            JSAny,
         >(
             JSPrimitiveWrapper::value(
                 cast::<DirectHandle<Object>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, Object>(value)
@@ -241,10 +241,7 @@ pub unsafe fn builtin_impl_number_prototype_to_locale_string(
     let mut value = args.at::<Object>(0);
     // Unwrap the receiver {value}.
     if is_js_primitive_wrapper(value.deref_object()) {
-        value = Handle::<Object>::from_handle::<UnionHeapNumberBigInt>(handle::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
-        >(
+        value = Handle::<Object>::from_handle::<JSAny>(handle::<TaggedUnion<JSAny, TaggedObject>, JSAny>(
             JSPrimitiveWrapper::value(
                 cast::<Handle<Object>, Handle<JSPrimitiveWrapper>, JSPrimitiveWrapper, Object>(value).arrow().arrow(),
             ),
@@ -256,7 +253,7 @@ pub unsafe fn builtin_impl_number_prototype_to_locale_string(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_internalized_string_string(
+                Factory::new_type_error_with_2_args_internalized_string_string(
                     Isolate::factory(isolate),
                     MessageTemplate::NotGeneric,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -311,8 +308,8 @@ pub unsafe fn builtin_impl_number_prototype_to_precision(
     // Unwrap the receiver {value}.
     if is_js_primitive_wrapper(value.deref_object()) {
         value = DirectHandle::<Object>::from_direct_handle_js_any(direct_handle_tagged::<
-            TaggedUnion<UnionHeapNumberBigInt, TaggedObject>,
-            UnionHeapNumberBigInt,
+            TaggedUnion<JSAny, TaggedObject>,
+            JSAny,
         >(
             JSPrimitiveWrapper::value(
                 cast::<DirectHandle<Object>, DirectHandle<JSPrimitiveWrapper>, JSPrimitiveWrapper, Object>(value)

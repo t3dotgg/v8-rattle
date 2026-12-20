@@ -4,20 +4,26 @@
 //
 // From experimental/redline/generators/wasm_module.cc, experimental/redline/generators/wasm_module.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{Destroy, New};
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::core_::tunable::Tunable;
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::__wrap_iter;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, add_str_move, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorElementOfImplCorpusTypeAllocator, VectorWasmType};
-use crate::third_party::libc__::src::src::string::to_string_usize;
+use crate::lib::string::string;
+use crate::lib::vector::vector;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::random::Random;
 #[cfg(feature = "redline")]
-use crate::lib::vector::{VectorWasmBuilderGlobal, VectorWasmSignature};
+use crate::experimental::redline::core_::tunable::Tunable;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_maybe::NewWithZone;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::initializer_list::initializer_list;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::iterator::__wrap_iter;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string::add_str;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::string_view::string_view;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::libc__::src::src::string::to_string_usize;
 
 /// Value types of the generated modules (their binary encoding).
 pub type WasmType = u8;
@@ -31,55 +37,48 @@ pub mod wasm_type {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmSignature {
-    pub params: VectorWasmType,
+    pub params: vector<u8, allocator<u8>>,
     /// empty or one value
-    pub results: VectorWasmType,
+    pub results: vector<u8, allocator<u8>>,
 }
 
 impl WasmSignature {
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { params: VectorWasmType::new(), results: VectorWasmType::new() } }
+    pub unsafe fn new() -> Self {
+        Self { params: vector::<u8, allocator<u8>>::new(), results: vector::<u8, allocator<u8>>::new() }
+    }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: *const Self) -> Self {
         Self {
-            params: VectorWasmType::new_move(&raw mut (*p1).params),
-            results: VectorWasmType::new_move(&raw mut (*p1).results),
+            params: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).params),
+            results: vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*other).results),
         }
     }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self) {
-        VectorWasmType::construct_copy_vector(&raw mut (*this).params, &raw const (*p1).params);
-        VectorWasmType::construct_copy_vector(&raw mut (*this).results, &raw const (*p1).results);
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            params: vector::<u8, allocator<u8>>::new_move(&raw mut (*other).params),
+            results: vector::<u8, allocator<u8>>::new_move(&raw mut (*other).results),
+        }
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmType::destroy(&raw mut (*this).results);
-        VectorWasmType::destroy(&raw mut (*this).params);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).results);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).params);
     }
 }
 
 #[cfg(feature = "redline")]
-impl New<*mut WasmSignature, false, (), (), (), false> for WasmSignature {
-    #[inline(always)]
-    unsafe fn new(p1: *mut Self) -> Self { WasmSignature::new_move(p1) }
-}
-
+rt::forward!(WasmSignature as NewWithZone<*const WasmSignature, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
 #[cfg(feature = "redline")]
-impl ConstructCopy<*const WasmSignature, 0, (), (), (), (), (), (), (), (), (), (), 0> for WasmSignature {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *const Self) { WasmSignature::construct_copy(this, p1) }
-}
-
-impl Destroy<(), (), (), 0, 0, 0> for WasmSignature {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WasmSignature::destroy(this) }
-}
+rt::forward!(WasmSignature as NewWithZone<*mut WasmSignature, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
+rt::forward!(WasmSignature as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for WasmSignature {
     #[inline(always)]
@@ -92,13 +91,13 @@ impl rt::Destroy for WasmSignature {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModule {
-    pub bytes: VectorWasmType,
+    pub bytes: vector<u8, allocator<u8>>,
     /// Imported functions "m"."f0", "m"."f1", ... with their signatures.
-    pub imports: VectorWasmSignature,
+    pub imports: vector<WasmSignature, allocator<WasmSignature>>,
     /// Exported functions "e0", "e1", ... with their signatures.
-    pub functions: VectorWasmSignature,
+    pub functions: vector<WasmSignature, allocator<WasmSignature>>,
     /// Exported mutable globals "g0", "g1", ... with their types.
-    pub globals: VectorWasmType,
+    pub globals: vector<u8, allocator<u8>>,
     /// exported as "mem"
     pub memory: bool,
     /// exported as "tab"
@@ -110,10 +109,10 @@ impl WasmModule {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            bytes: VectorWasmType::new(),
-            imports: VectorWasmSignature::new(),
-            functions: VectorWasmSignature::new(),
-            globals: VectorWasmType::new(),
+            bytes: vector::<u8, allocator<u8>>::new(),
+            imports: vector::<WasmSignature, allocator<WasmSignature>>::new(),
+            functions: vector::<WasmSignature, allocator<WasmSignature>>::new(),
+            globals: vector::<u8, allocator<u8>>::new(),
             memory: false,
             table: false,
         }
@@ -121,10 +120,10 @@ impl WasmModule {
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmType::destroy(&raw mut (*this).globals);
-        VectorWasmSignature::destroy_2(&raw mut (*this).functions);
-        VectorWasmSignature::destroy_2(&raw mut (*this).imports);
-        VectorWasmType::destroy(&raw mut (*this).bytes);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).globals);
+        vector::<WasmSignature, allocator<WasmSignature>>::destroy_2(&raw mut (*this).functions);
+        vector::<WasmSignature, allocator<WasmSignature>>::destroy_2(&raw mut (*this).imports);
+        vector::<u8, allocator<u8>>::destroy(&raw mut (*this).bytes);
     }
 }
 
@@ -141,19 +140,11 @@ pub static WASM_MAX_IMPORTS: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_imports() {
     Tunable::construct(
         WASM_MAX_IMPORTS.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_imports".as_ptr(),
-            __size: 33,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_imports"),
         5.0,
         0.0,
         2e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max imported functions".as_ptr(),
-            __size: 22,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max imported functions"),
     );
 }
 
@@ -164,19 +155,11 @@ pub static WASM_MAX_FUNCTIONS: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_functions() {
     Tunable::construct(
         WASM_MAX_FUNCTIONS.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_functions".as_ptr(),
-            __size: 35,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_functions"),
         5.0,
         1.0,
         5e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max defined functions".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max defined functions"),
     );
 }
 
@@ -187,19 +170,11 @@ pub static WASM_MAX_GLOBALS: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_globals() {
     Tunable::construct(
         WASM_MAX_GLOBALS.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_globals".as_ptr(),
-            __size: 33,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_globals"),
         1e01,
         0.0,
         5e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max globals".as_ptr(),
-            __size: 11,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max globals"),
     );
 }
 
@@ -210,19 +185,11 @@ pub static WASM_MAX_MEMORY_PAGES: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_memory_pages() {
     Tunable::construct(
         WASM_MAX_MEMORY_PAGES.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_memory_pages".as_ptr(),
-            __size: 38,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_memory_pages"),
         2.0,
         1.0,
         1e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max memory pages".as_ptr(),
-            __size: 16,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max memory pages"),
     );
 }
 
@@ -233,19 +200,11 @@ pub static WASM_MEMORY_PROB: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_memory_prob() {
     Tunable::construct(
         WASM_MEMORY_PROB.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.memory_probability".as_ptr(),
-            __size: 40,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.memory_probability"),
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"probability of memory".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"probability of memory"),
     );
 }
 
@@ -256,19 +215,11 @@ pub static WASM_TABLE_PROB: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_table_prob() {
     Tunable::construct(
         WASM_TABLE_PROB.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.table_probability".as_ptr(),
-            __size: 39,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.table_probability"),
         0.5,
         0.0,
         1.0,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"probability of table".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"probability of table"),
     );
 }
 
@@ -279,19 +230,11 @@ pub static WASM_MAX_PARAMS: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_params() {
     Tunable::construct(
         WASM_MAX_PARAMS.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_params".as_ptr(),
-            __size: 32,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_params"),
         3.0,
         0.0,
         1e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max function parameters".as_ptr(),
-            __size: 23,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max function parameters"),
     );
 }
 
@@ -302,19 +245,11 @@ pub static WASM_MAX_LOCALS: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_locals() {
     Tunable::construct(
         WASM_MAX_LOCALS.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_locals".as_ptr(),
-            __size: 32,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_locals"),
         5.0,
         0.0,
         2e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max function locals".as_ptr(),
-            __size: 19,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max function locals"),
     );
 }
 
@@ -325,19 +260,11 @@ pub static WASM_MAX_EXPR_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_expr_depth() {
     Tunable::construct(
         WASM_MAX_EXPR_DEPTH.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_expr_depth".as_ptr(),
-            __size: 36,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_expr_depth"),
         5.0,
         1.0,
         2e01,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max expression depth".as_ptr(),
-            __size: 20,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max expression depth"),
     );
 }
 
@@ -348,19 +275,11 @@ pub static WASM_MAX_BODY_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_max_body_size() {
     Tunable::construct(
         WASM_MAX_BODY_SIZE.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.max_body_size".as_ptr(),
-            __size: 35,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.max_body_size"),
         2e01,
         1.0,
         2e02,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"max body instructions".as_ptr(),
-            __size: 21,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"max body instructions"),
     );
 }
 
@@ -371,19 +290,11 @@ pub static WASM_TRAP_MEMORY_PROB: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_trap_memory_prob() {
     Tunable::construct(
         WASM_TRAP_MEMORY_PROB.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.trap_memory_probability".as_ptr(),
-            __size: 45,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.trap_memory_probability"),
         0.05,
         0.0,
         1.0,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"probability of unmasked memory access".as_ptr(),
-            __size: 37,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"probability of unmasked memory access"),
     );
 }
 
@@ -394,19 +305,11 @@ pub static WASM_TRAP_DIV_PROB: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_trap_div_prob() {
     Tunable::construct(
         WASM_TRAP_DIV_PROB.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.trap_div_probability".as_ptr(),
-            __size: 42,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.trap_div_probability"),
         0.05,
         0.0,
         1.0,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"probability of non-guarded div/rem".as_ptr(),
-            __size: 34,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"probability of non-guarded div/rem"),
     );
 }
 
@@ -417,37 +320,29 @@ pub static WASM_TRAP_CONVERT_PROB: rt::Global<Tunable> = rt::Global::zeroed();
 pub unsafe fn start_wasm_trap_convert_prob() {
     Tunable::construct(
         WASM_TRAP_CONVERT_PROB.p(),
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"generators.WasmModule.trap_convert_probability".as_ptr(),
-            __size: 46,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"generators.WasmModule.trap_convert_probability"),
         0.05,
         0.0,
         1.0,
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"probability of non-saturating convert".as_ptr(),
-            __size: 37,
-            _of: std::marker::PhantomData,
-        },
+        string_view::of(c"probability of non-saturating convert"),
     );
 }
 
-pub unsafe fn encode_u32(buf: *mut VectorWasmType, mut value: u32) {
+pub unsafe fn encode_u32(buf: *mut vector<u8, allocator<u8>>, mut value: u32) {
     loop {
         let mut byte = (value & 0x7F) as u8;
         value >>= 7;
         if value != 0 {
             byte |= 0x80;
         }
-        VectorWasmType::push_back_3(buf, byte);
+        vector::<u8, allocator<u8>>::push_back_copy_4(buf, byte);
         if value == 0 {
             break;
         }
     }
 }
 
-pub unsafe fn encode_i32(buf: *mut VectorWasmType, mut value: i32) {
+pub unsafe fn encode_i32(buf: *mut vector<u8, allocator<u8>>, mut value: i32) {
     let mut more = true;
     while more {
         let mut byte = (value & 0x7F) as u8;
@@ -458,11 +353,11 @@ pub unsafe fn encode_i32(buf: *mut VectorWasmType, mut value: i32) {
         } else {
             byte |= 0x80;
         }
-        VectorWasmType::push_back_3(buf, byte);
+        vector::<u8, allocator<u8>>::push_back_copy_4(buf, byte);
     }
 }
 
-pub unsafe fn encode_i64(buf: *mut VectorWasmType, mut value: isize) {
+pub unsafe fn encode_i64(buf: *mut vector<u8, allocator<u8>>, mut value: isize) {
     let mut more = true;
     while more {
         let mut byte = (value & 0x7F) as u8;
@@ -473,28 +368,28 @@ pub unsafe fn encode_i64(buf: *mut VectorWasmType, mut value: isize) {
         } else {
             byte |= 0x80;
         }
-        VectorWasmType::push_back_3(buf, byte);
+        vector::<u8, allocator<u8>>::push_back_copy_4(buf, byte);
     }
 }
 
-pub unsafe fn encode_f32(buf: *mut VectorWasmType, value: f32) {
+pub unsafe fn encode_f32(buf: *mut vector<u8, allocator<u8>>, value: f32) {
     let bits: u32 = rt::bit_cast(value);
     for i in 0..4usize {
-        VectorWasmType::push_back_move_move_4(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
     }
 }
 
-pub unsafe fn encode_f64(buf: *mut VectorWasmType, value: f64) {
+pub unsafe fn encode_f64(buf: *mut vector<u8, allocator<u8>>, value: f64) {
     let bits: usize = rt::bit_cast(value);
     for i in 0..8usize {
-        VectorWasmType::push_back_move_move_4(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
+        vector::<u8, allocator<u8>>::push_back_move_3(buf, (bits.wrapping_shr((8 * i) as u32) & 0xFF) as u8);
     }
 }
 
-pub unsafe fn encode_string(buf: *mut VectorWasmType, str_: *const basic_string<i8>) {
-    encode_u32(buf, <basic_string<i8>>::size(str_) as u32);
-    for c in rt::values(<basic_string<i8>>::begin_const(str_).__i, <basic_string<i8>>::end_const(str_).__i) {
-        VectorWasmType::push_back_move_move_4(buf, c as u8);
+pub unsafe fn encode_string(buf: *mut vector<u8, allocator<u8>>, str_: *const string) {
+    encode_u32(buf, string::size(str_) as u32);
+    for c in rt::values(string::begin(str_).__i, string::end(str_).__i) {
+        vector::<u8, allocator<u8>>::push_back_move_3(buf, c as u8);
     }
 }
 
@@ -503,8 +398,8 @@ pub unsafe fn encode_string(buf: *mut VectorWasmType, str_: *const basic_string<
 #[derive(Clone, Copy)]
 pub struct WasmBuilder {
     pub r: *mut Random,
-    pub sigs: VectorWasmSignature,
-    pub globals: VectorWasmBuilderGlobal,
+    pub sigs: vector<WasmSignature, allocator<WasmSignature>>,
+    pub globals: vector<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>,
     pub mem_pages: usize,
 }
 
@@ -512,8 +407,8 @@ pub struct WasmBuilder {
 impl WasmBuilder {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmBuilderGlobal::destroy(&raw mut (*this).globals);
-        VectorWasmSignature::destroy_2(&raw mut (*this).sigs);
+        vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::destroy(&raw mut (*this).globals);
+        vector::<WasmSignature, allocator<WasmSignature>>::destroy_2(&raw mut (*this).sigs);
     }
 }
 
@@ -528,7 +423,12 @@ pub struct WasmBuilderGlobal {
 impl WasmBuilder {
     #[inline]
     pub unsafe fn new(r: *mut Random) -> Self {
-        Self { r, sigs: VectorWasmSignature::new(), globals: VectorWasmBuilderGlobal::new(), mem_pages: 0 }
+        Self {
+            r,
+            sigs: vector::<WasmSignature, allocator<WasmSignature>>::new(),
+            globals: vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::new(),
+            mem_pages: 0,
+        }
     }
 
     #[inline]
@@ -545,361 +445,376 @@ impl WasmBuilder {
             rt::scoped!(WasmSignature, sig = WasmSignature::new());
             let params = Random::index((*this).r, (Tunable::as_int(WASM_MAX_PARAMS.p()) as usize).wrapping_add(1));
             for _ in 0..params {
-                VectorWasmType::push_back_move_move_4(&raw mut sig.params, Self::random_type_no_i64(this));
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sig.params, Self::random_type_no_i64(this));
             }
             if Random::coin((*this).r) {
-                VectorWasmType::push_back_move_move_4(&raw mut sig.results, Self::random_type_no_i64(this));
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sig.results, Self::random_type_no_i64(this));
             }
-            VectorWasmSignature::push_back_6(&raw mut (*ret).imports, &raw const sig);
-            VectorWasmSignature::push_back_6(&raw mut (*this).sigs, &raw const sig);
+            vector::<WasmSignature, allocator<WasmSignature>>::push_back_copy_3(
+                &raw mut (*ret).imports,
+                &raw const sig,
+            );
+            vector::<WasmSignature, allocator<WasmSignature>>::push_back_copy_3(&raw mut (*this).sigs, &raw const sig);
         }
         for _ in 0..num_funcs {
             rt::scoped!(WasmSignature, sig = WasmSignature::new());
             let params = Random::index((*this).r, (Tunable::as_int(WASM_MAX_PARAMS.p()) as usize).wrapping_add(1));
             for _ in 0..params {
-                VectorWasmType::push_back_move_move_4(&raw mut sig.params, Self::random_type(this));
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sig.params, Self::random_type(this));
             }
             if Random::coin((*this).r) {
-                VectorWasmType::push_back_move_move_4(&raw mut sig.results, Self::random_type(this));
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sig.results, Self::random_type(this));
             }
-            VectorWasmSignature::push_back_6(&raw mut (*ret).functions, &raw const sig);
-            VectorWasmSignature::push_back_6(&raw mut (*this).sigs, &raw const sig);
+            vector::<WasmSignature, allocator<WasmSignature>>::push_back_copy_3(
+                &raw mut (*ret).functions,
+                &raw const sig,
+            );
+            vector::<WasmSignature, allocator<WasmSignature>>::push_back_copy_3(&raw mut (*this).sigs, &raw const sig);
         }
         for _ in 0..num_globals {
             let type_ = Self::random_type(this);
             let mut_ = Random::coin((*this).r);
-            VectorWasmBuilderGlobal::push_back_move_move(&raw mut (*this).globals, WasmBuilderGlobal { type_, mut_ });
+            vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::push_back_move(
+                &raw mut (*this).globals,
+                WasmBuilderGlobal { type_, mut_ },
+            );
             if mut_ {
-                VectorWasmType::push_back_3(&raw mut (*ret).globals, type_);
+                vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut (*ret).globals, type_);
             }
         }
         let b = &raw mut (*ret).bytes;
-        VectorWasmType::insert_str(
+        vector::<u8, allocator<u8>>::insert_str(
             b,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-            initializer_list::<u8> { __begin: &[0u8, 0x61, 0x73, 0x6D] as *const [u8; 4] as *const u8, __size: 4 },
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+            initializer_list::<u8>::of(&[0, 0x61, 0x73, 0x6D]),
         );
-        VectorWasmType::insert_str(
+        vector::<u8, allocator<u8>>::insert_str(
             b,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-            initializer_list::<u8> { __begin: &[1u8, 0, 0, 0] as *const [u8; 4] as *const u8, __size: 4 },
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+            initializer_list::<u8>::of(&[1, 0, 0, 0]),
         );
-        VectorWasmType::push_back_move_move_4(b, 1);
-        rt::scoped!(VectorWasmType, sec_types = VectorWasmType::new());
-        encode_u32(&raw mut sec_types, VectorWasmSignature::size(&raw const (*this).sigs) as u32);
+        vector::<u8, allocator<u8>>::push_back_move_3(b, 1);
+        rt::scoped!(vector<u8, allocator<u8>>, sec_types = vector::<u8, allocator<u8>>::new());
+        encode_u32(
+            &raw mut sec_types,
+            vector::<WasmSignature, allocator<WasmSignature>>::size(&raw const (*this).sigs) as u32,
+        );
         for sig in rt::each(
-            VectorWasmSignature::begin(&raw mut (*this).sigs).__i,
-            VectorWasmSignature::end(&raw mut (*this).sigs).__i,
+            vector::<WasmSignature, allocator<WasmSignature>>::begin_mut(&raw mut (*this).sigs).__i,
+            vector::<WasmSignature, allocator<WasmSignature>>::end_mut(&raw mut (*this).sigs).__i,
         ) {
-            VectorWasmType::push_back_move_move_4(&raw mut sec_types, 0x60);
-            encode_u32(&raw mut sec_types, VectorWasmType::size(&raw const (*sig).params) as u32);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec_types, 0x60);
+            encode_u32(&raw mut sec_types, vector::<u8, allocator<u8>>::size(&raw const (*sig).params) as u32);
             for t in rt::values(
-                VectorWasmType::begin_const(&raw const (*sig).params).__i,
-                VectorWasmType::end_const(&raw const (*sig).params).__i,
+                vector::<u8, allocator<u8>>::begin(&raw const (*sig).params).__i,
+                vector::<u8, allocator<u8>>::end(&raw const (*sig).params).__i,
             ) {
-                VectorWasmType::push_back_move_move_4(&raw mut sec_types, t);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec_types, t);
             }
-            encode_u32(&raw mut sec_types, VectorWasmType::size(&raw const (*sig).results) as u32);
+            encode_u32(&raw mut sec_types, vector::<u8, allocator<u8>>::size(&raw const (*sig).results) as u32);
             for t in rt::values(
-                VectorWasmType::begin_const(&raw const (*sig).results).__i,
-                VectorWasmType::end_const(&raw const (*sig).results).__i,
+                vector::<u8, allocator<u8>>::begin(&raw const (*sig).results).__i,
+                vector::<u8, allocator<u8>>::end(&raw const (*sig).results).__i,
             ) {
-                VectorWasmType::push_back_move_move_4(&raw mut sec_types, t);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec_types, t);
             }
         }
-        encode_u32(b, VectorWasmType::size(&raw const sec_types) as u32);
-        VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+        encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec_types) as u32);
+        vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
             b,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-            VectorWasmType::begin(&raw mut sec_types),
-            VectorWasmType::end(&raw mut sec_types),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+            vector::<u8, allocator<u8>>::begin_mut(&raw mut sec_types),
+            vector::<u8, allocator<u8>>::end_mut(&raw mut sec_types),
         );
         if num_imports > 0 {
-            VectorWasmType::push_back_move_move_4(b, 2);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 2);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, num_imports as u32);
             for i in 0..num_imports {
+                encode_string(&raw mut sec, &rt::scoped(string::with_s(c"m".as_ptr(), rt::zeroed!(allocator<i8>))).0);
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"m".as_ptr(), rt::zeroed!(allocator<i8>));
-                    encode_string(&raw mut sec, t.live());
-                }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    add_str_move(t_2.p(), c"f".as_ptr(), {
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    add_str(t_2.p(), c"f".as_ptr(), {
                         to_string_usize(t.p(), i);
                         t.live()
                     });
                     encode_string(&raw mut sec, t_2.live());
                 }
-                VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
                 encode_u32(&raw mut sec, i as u32);
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if num_funcs > 0 {
-            VectorWasmType::push_back_move_move_4(b, 3);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 3);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, num_funcs as u32);
             for i in 0..num_funcs {
                 encode_u32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if (*ret).table {
-            VectorWasmType::push_back_move_move_4(b, 4);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 4);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, 1);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0x70);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x70);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
             encode_u32(&raw mut sec, num_funcs as u32);
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if (*ret).memory {
-            VectorWasmType::push_back_move_move_4(b, 5);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 5);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, 1);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
             (*this).mem_pages =
                 1usize.wrapping_add(Random::index((*this).r, Tunable::as_int(WASM_MAX_MEMORY_PAGES.p()) as usize));
             encode_u32(&raw mut sec, (*this).mem_pages as u32);
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if num_globals > 0 {
-            VectorWasmType::push_back_move_move_4(b, 6);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 6);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, num_globals as u32);
             for g in rt::each(
-                VectorWasmBuilderGlobal::begin(&raw mut (*this).globals).__i,
-                VectorWasmBuilderGlobal::end(&raw mut (*this).globals).__i,
+                vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::begin_mut(&raw mut (*this).globals).__i,
+                vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::end_mut(&raw mut (*this).globals).__i,
             ) {
-                VectorWasmType::push_back_move_move_4(&raw mut sec, (*g).type_);
-                VectorWasmType::push_back_move_move_4(&raw mut sec, if (*g).mut_ { 1i32 } else { 0i32 } as u8);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, (*g).type_);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, if (*g).mut_ { 1i32 } else { 0i32 } as u8);
                 Self::emit_const(this, &raw mut sec, (*g).type_);
-                VectorWasmType::push_back_move_move_4(&raw mut sec, 0x0B);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x0B);
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         {
-            VectorWasmType::push_back_move_move_4(b, 7);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 7);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             let num_exports = num_funcs
                 .wrapping_add(if (*ret).memory { 1i32 } else { 0i32 } as usize)
                 .wrapping_add(if (*ret).table { 1i32 } else { 0i32 } as usize)
-                .wrapping_add(VectorWasmType::size(&raw const (*ret).globals)) as u32;
+                .wrapping_add(vector::<u8, allocator<u8>>::size(&raw const (*ret).globals))
+                as u32;
             encode_u32(&raw mut sec, num_exports);
             for i in 0..num_funcs {
                 {
-                    rt::temp!(t, basic_string<i8>);
-                    rt::temp!(t_2, basic_string<i8>);
-                    add_str_move(t_2.p(), c"e".as_ptr(), {
+                    rt::temp!(t, string);
+                    rt::temp!(t_2, string);
+                    add_str(t_2.p(), c"e".as_ptr(), {
                         to_string_usize(t.p(), i);
                         t.live()
                     });
                     encode_string(&raw mut sec, t_2.live());
                 }
-                VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
                 encode_u32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
             if (*ret).memory {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"mem".as_ptr(), rt::zeroed!(allocator<i8>));
-                    encode_string(&raw mut sec, t.live());
-                }
-                VectorWasmType::push_back_move_move_4(&raw mut sec, 2);
+                encode_string(&raw mut sec, &rt::scoped(string::with_s(c"mem".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 2);
                 encode_u32(&raw mut sec, 0);
             }
             if (*ret).table {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(t.p(), c"tab".as_ptr(), rt::zeroed!(allocator<i8>));
-                    encode_string(&raw mut sec, t.live());
-                }
-                VectorWasmType::push_back_move_move_4(&raw mut sec, 1);
+                encode_string(&raw mut sec, &rt::scoped(string::with_s(c"tab".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 1);
                 encode_u32(&raw mut sec, 0);
             }
             let mut g_idx: usize = 0;
             let mut g_exp: usize = 0;
             for g in rt::each(
-                VectorWasmBuilderGlobal::begin(&raw mut (*this).globals).__i,
-                VectorWasmBuilderGlobal::end(&raw mut (*this).globals).__i,
+                vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::begin_mut(&raw mut (*this).globals).__i,
+                vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::end_mut(&raw mut (*this).globals).__i,
             ) {
                 if (*g).mut_ {
                     {
-                        rt::temp!(t, basic_string<i8>);
-                        rt::temp!(t_2, basic_string<i8>);
-                        add_str_move(t_2.p(), c"g".as_ptr(), {
+                        rt::temp!(t, string);
+                        rt::temp!(t_2, string);
+                        add_str(t_2.p(), c"g".as_ptr(), {
                             to_string_usize(t.p(), g_exp);
                             t.live()
                         });
                         encode_string(&raw mut sec, t_2.live());
                     }
                     g_exp = g_exp.wrapping_add(1);
-                    VectorWasmType::push_back_move_move_4(&raw mut sec, 3);
+                    vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 3);
                     encode_u32(&raw mut sec, g_idx as u32);
                 }
                 g_idx = g_idx.wrapping_add(1);
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if (*ret).table && num_funcs > 0 {
-            VectorWasmType::push_back_move_move_4(b, 9);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 9);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, 1);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0x41);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x41);
             encode_i32(&raw mut sec, 0);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0x0B);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x0B);
             encode_u32(&raw mut sec, num_funcs as u32);
             for i in 0..num_funcs {
                 encode_u32(&raw mut sec, num_imports.wrapping_add(i) as u32);
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if num_funcs > 0 {
-            VectorWasmType::push_back_move_move_4(b, 10);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 10);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, num_funcs as u32);
             for i in 0..num_funcs {
-                rt::scoped!(VectorWasmType, code = VectorWasmType::new());
+                rt::scoped!(vector<u8, allocator<u8>>, code = vector::<u8, allocator<u8>>::new());
                 let num_locals =
                     Random::index((*this).r, (Tunable::as_int(WASM_MAX_LOCALS.p()) as usize).wrapping_add(1));
-                rt::scoped!(VectorWasmType, locals = VectorWasmType::new());
-                VectorWasmType::reserve_3(&raw mut locals, num_locals);
+                rt::scoped!(vector<u8, allocator<u8>>, locals = vector::<u8, allocator<u8>>::new());
+                vector::<u8, allocator<u8>>::reserve_4(&raw mut locals, num_locals);
                 for _ in 0..num_locals {
-                    VectorWasmType::push_back_move_move_4(&raw mut locals, Self::random_type(this));
+                    vector::<u8, allocator<u8>>::push_back_move_3(&raw mut locals, Self::random_type(this));
                 }
-                encode_u32(&raw mut code, VectorWasmType::size(&raw const locals) as u32);
-                for t in
-                    rt::values(VectorWasmType::begin(&raw mut locals).__i, VectorWasmType::end(&raw mut locals).__i)
-                {
+                encode_u32(&raw mut code, vector::<u8, allocator<u8>>::size(&raw const locals) as u32);
+                for t in rt::values(
+                    vector::<u8, allocator<u8>>::begin_mut(&raw mut locals).__i,
+                    vector::<u8, allocator<u8>>::end_mut(&raw mut locals).__i,
+                ) {
                     encode_u32(&raw mut code, 1);
-                    VectorWasmType::push_back_move_move_4(&raw mut code, t);
+                    vector::<u8, allocator<u8>>::push_back_move_3(&raw mut code, t);
                 }
-                rt::object!(
-                    all_locals = VectorWasmType::construct_copy_vector(
-                        &raw const (*VectorWasmSignature::index(&raw mut (*ret).functions, i)).params
-                    )
+                rt::scoped!(vector<u8, allocator<u8>>, all_locals = vector::<u8, allocator<u8>>::new_copy_vector(&raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(&raw mut (*ret).functions, i)).params));
+                vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
+                    &raw mut all_locals,
+                    __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut all_locals)),
+                    vector::<u8, allocator<u8>>::begin_mut(&raw mut locals),
+                    vector::<u8, allocator<u8>>::end_mut(&raw mut locals),
                 );
-                VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
-                    all_locals,
-                    __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(all_locals)),
-                    VectorWasmType::begin(&raw mut locals),
-                    VectorWasmType::end(&raw mut locals),
-                );
-                let res: WasmType = if VectorWasmType::empty(
-                    &raw const (*VectorWasmSignature::index(&raw mut (*ret).functions, i)).results,
+                let res: WasmType = if vector::<u8, allocator<u8>>::empty(
+                    &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                        &raw mut (*ret).functions,
+                        i,
+                    ))
+                    .results,
                 ) {
                     wasm_type::I32
                 } else {
-                    *VectorWasmType::index(
-                        &raw mut (*VectorWasmSignature::index(&raw mut (*ret).functions, i)).results,
+                    *vector::<u8, allocator<u8>>::index_mut(
+                        &raw mut (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                            &raw mut (*ret).functions,
+                            i,
+                        ))
+                        .results,
                         0,
                     )
                 };
-                rt::scoped!(VectorWasmType, block_stack = VectorWasmType::new());
-                if !VectorWasmType::empty(
-                    &raw const (*VectorWasmSignature::index(&raw mut (*ret).functions, i)).results,
+                rt::scoped!(vector<u8, allocator<u8>>, block_stack = vector::<u8, allocator<u8>>::new());
+                if !vector::<u8, allocator<u8>>::empty(
+                    &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                        &raw mut (*ret).functions,
+                        i,
+                    ))
+                    .results,
                 ) {
-                    VectorWasmType::push_back_3(&raw mut block_stack, res);
+                    vector::<u8, allocator<u8>>::push_back_copy_4(&raw mut block_stack, res);
                 }
                 Self::build_expr(
                     this,
                     &raw mut code,
                     res,
-                    all_locals,
+                    &raw const all_locals,
                     Tunable::as_int(WASM_MAX_EXPR_DEPTH.p()),
                     num_imports.wrapping_add(i),
                     &raw mut block_stack,
                     ret,
                 );
-                if VectorWasmType::empty(&raw const (*VectorWasmSignature::index(&raw mut (*ret).functions, i)).results)
-                {
-                    VectorWasmType::push_back_move_move_4(&raw mut code, 0x1A);
+                if vector::<u8, allocator<u8>>::empty(
+                    &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                        &raw mut (*ret).functions,
+                        i,
+                    ))
+                    .results,
+                ) {
+                    vector::<u8, allocator<u8>>::push_back_move_3(&raw mut code, 0x1A);
                 }
-                VectorWasmType::push_back_move_move_4(&raw mut code, 0x0B);
-                encode_u32(&raw mut sec, VectorWasmType::size(&raw const code) as u32);
-                VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+                vector::<u8, allocator<u8>>::push_back_move_3(&raw mut code, 0x0B);
+                encode_u32(&raw mut sec, vector::<u8, allocator<u8>>::size(&raw const code) as u32);
+                vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                     &raw mut sec,
-                    __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut sec)),
-                    VectorWasmType::begin(&raw mut code),
-                    VectorWasmType::end(&raw mut code),
+                    __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut sec)),
+                    vector::<u8, allocator<u8>>::begin_mut(&raw mut code),
+                    vector::<u8, allocator<u8>>::end_mut(&raw mut code),
                 );
             }
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         if (*ret).memory {
-            VectorWasmType::push_back_move_move_4(b, 11);
-            rt::scoped!(VectorWasmType, sec = VectorWasmType::new());
+            vector::<u8, allocator<u8>>::push_back_move_3(b, 11);
+            rt::scoped!(vector<u8, allocator<u8>>, sec = vector::<u8, allocator<u8>>::new());
             encode_u32(&raw mut sec, 1);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0x41);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0);
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x41);
             encode_i32(&raw mut sec, 0);
-            VectorWasmType::push_back_move_move_4(&raw mut sec, 0x0B);
-            rt::object!(data = VectorWasmType::construct_with_x_2(16, &0x42));
-            encode_u32(&raw mut sec, VectorWasmType::size(data) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut sec, 0x0B);
+            rt::scoped!(vector<u8, allocator<u8>>, data = vector::<u8, allocator<u8>>::with_n_and_x_2(16, &0x42));
+            encode_u32(&raw mut sec, vector::<u8, allocator<u8>>::size(&raw const data) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 &raw mut sec,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut sec)),
-                VectorWasmType::begin(data),
-                VectorWasmType::end(data),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut sec)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut data),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut data),
             );
-            encode_u32(b, VectorWasmType::size(&raw const sec) as u32);
-            VectorWasmType::insert_with_last_ptr___wrap_iter_wrap_iter(
+            encode_u32(b, vector::<u8, allocator<u8>>::size(&raw const sec) as u32);
+            vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter(
                 b,
-                __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(b)),
-                VectorWasmType::begin(&raw mut sec),
-                VectorWasmType::end(&raw mut sec),
+                __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(b)),
+                vector::<u8, allocator<u8>>::begin_mut(&raw mut sec),
+                vector::<u8, allocator<u8>>::end_mut(&raw mut sec),
             );
         }
         core::mem::forget(_m);
@@ -933,18 +848,18 @@ impl WasmBuilder {
     }
 
     #[inline]
-    pub unsafe fn emit_const(this: *mut Self, code: *mut VectorWasmType, type_: WasmType) {
+    pub unsafe fn emit_const(this: *mut Self, code: *mut vector<u8, allocator<u8>>, type_: WasmType) {
         if type_ == wasm_type::I32 {
-            VectorWasmType::push_back_move_move_4(code, 0x41);
+            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x41);
             encode_i32(code, Random::range((*this).r, -1000, 1000) as i32);
         } else if type_ == wasm_type::I64 {
-            VectorWasmType::push_back_move_move_4(code, 0x42);
+            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x42);
             encode_i64(code, Random::range((*this).r, -1000, 1000));
         } else if type_ == wasm_type::F32 {
-            VectorWasmType::push_back_move_move_4(code, 0x43);
+            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x43);
             encode_f32(code, (Random::double((*this).r) * 100.0) as f32);
         } else {
-            VectorWasmType::push_back_move_move_4(code, 0x44);
+            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x44);
             encode_f64(code, Random::double((*this).r) * 100.0);
         }
     }
@@ -952,12 +867,12 @@ impl WasmBuilder {
     #[inline]
     pub unsafe fn build_expr(
         this: *mut Self,
-        code: *mut VectorWasmType,
+        code: *mut vector<u8, allocator<u8>>,
         res: WasmType,
-        locals: *const VectorWasmType,
+        locals: *const vector<u8, allocator<u8>>,
         depth: i32,
         my_func: usize,
-        block_stack: *mut VectorWasmType,
+        block_stack: *mut vector<u8, allocator<u8>>,
         m: *const WasmModule,
     ) {
         if depth <= 0 {
@@ -967,38 +882,38 @@ impl WasmBuilder {
         let choice = Random::index((*this).r, 10);
         match choice {
             1 => {
-                rt::scoped!(
-                    VectorElementOfImplCorpusTypeAllocator,
-                    cands = VectorElementOfImplCorpusTypeAllocator::new()
-                );
+                rt::scoped!(vector<usize, allocator<usize>>, cands = vector::<usize, allocator<usize>>::new());
                 let mut i: usize = 0;
-                while i < VectorWasmType::size(locals) {
-                    if *VectorWasmType::index_const(locals, i) == res {
-                        VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut cands, i);
+                while i < vector::<u8, allocator<u8>>::size(locals) {
+                    if *vector::<u8, allocator<u8>>::index(locals, i) == res {
+                        vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut cands, i);
                     }
                     i = i.wrapping_add(1);
                 }
-                if !VectorElementOfImplCorpusTypeAllocator::empty(&raw const cands) {
-                    VectorWasmType::push_back_move_move_4(code, 0x20);
-                    encode_u32(code, *Random::pick_ref::<usize>((*this).r, &raw mut cands) as u32);
+                if !vector::<usize, allocator<usize>>::empty(&raw const cands) {
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0x20);
+                    encode_u32(code, *Random::pick_mut::<usize>((*this).r, &raw mut cands) as u32);
                     return;
                 }
             }
             2 => {
-                rt::scoped!(
-                    VectorElementOfImplCorpusTypeAllocator,
-                    cands = VectorElementOfImplCorpusTypeAllocator::new()
-                );
+                rt::scoped!(vector<usize, allocator<usize>>, cands = vector::<usize, allocator<usize>>::new());
                 let mut i: usize = 0;
-                while i < VectorWasmBuilderGlobal::size(&raw const (*this).globals) {
-                    if (*VectorWasmBuilderGlobal::index(&raw mut (*this).globals, i)).type_ == res {
-                        VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut cands, i);
+                while i < vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::size(&raw const (*this).globals) {
+                    if (*vector::<WasmBuilderGlobal, allocator<WasmBuilderGlobal>>::index_mut(
+                        &raw mut (*this).globals,
+                        i,
+                    ))
+                    .type_
+                        == res
+                    {
+                        vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut cands, i);
                     }
                     i = i.wrapping_add(1);
                 }
-                if !VectorElementOfImplCorpusTypeAllocator::empty(&raw const cands) {
-                    VectorWasmType::push_back_move_move_4(code, 0x23);
-                    encode_u32(code, *Random::pick_ref::<usize>((*this).r, &raw mut cands) as u32);
+                if !vector::<usize, allocator<usize>>::empty(&raw const cands) {
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0x23);
+                    encode_u32(code, *Random::pick_mut::<usize>((*this).r, &raw mut cands) as u32);
                     return;
                 }
             }
@@ -1012,78 +927,78 @@ impl WasmBuilder {
                 if res == arg_type && Random::chance((*this).r, 0.2) {
                     if !Random::chance((*this).r, Tunable::call(WASM_TRAP_DIV_PROB.p())) {
                         if arg_type == wasm_type::I32 {
-                            VectorWasmType::push_back_move_move_4(code, 0x41);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x41);
                             encode_i32(code, 1);
-                            VectorWasmType::push_back_move_move_4(code, 0x72); // i32.or 1 (never 0)
-                            VectorWasmType::push_back_move_move_4(code, 0x6E); // i32.div_u
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x72); // i32.or 1 (never 0)
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x6E); // i32.div_u
                         } else if arg_type == wasm_type::I64 {
-                            VectorWasmType::push_back_move_move_4(code, 0x42);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x42);
                             encode_i64(code, 1);
-                            VectorWasmType::push_back_move_move_4(code, 0x84); // i64.or 1 (never 0)
-                            VectorWasmType::push_back_move_move_4(code, 0x80); // i64.div_u
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x84); // i64.or 1 (never 0)
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x80); // i64.div_u
                         } else if arg_type == wasm_type::F32 {
-                            VectorWasmType::push_back_move_move_4(code, 0x43);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x43);
                             encode_f32(code, 1.0);
-                            VectorWasmType::push_back_move_move_4(code, 0x92);
-                            VectorWasmType::push_back_move_move_4(code, 0x95); // f32.div
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x92);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x95); // f32.div
                         } else {
-                            VectorWasmType::push_back_move_move_4(code, 0x44);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0x44);
                             encode_f64(code, 1.0);
-                            VectorWasmType::push_back_move_move_4(code, 0xA0);
-                            VectorWasmType::push_back_move_move_4(code, 0xA3); // f64.div
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0xA0);
+                            vector::<u8, allocator<u8>>::push_back_move_3(code, 0xA3); // f64.div
                         }
                     } else if arg_type == wasm_type::I32 {
-                        VectorWasmType::push_back_move_move_4(code, 0x6D); // i32.div_s
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x6D); // i32.div_s
                     } else if arg_type == wasm_type::I64 {
-                        VectorWasmType::push_back_move_move_4(code, 0x7F); // i64.div_s
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x7F); // i64.div_s
                     } else if arg_type == wasm_type::F32 {
-                        VectorWasmType::push_back_move_move_4(code, 0x95); // f32.div
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x95); // f32.div
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0xA3); // f64.div
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xA3); // f64.div
                     }
                 } else if arg_type == wasm_type::I32 {
                     if res == wasm_type::I32 {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x6Ai32 } else { 0x6Bi32 } as u8,
                         );
                     } else {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x46i32 } else { 0x47i32 } as u8,
                         );
                     }
                 } else if arg_type == wasm_type::I64 {
                     if res == wasm_type::I64 {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x7Ci32 } else { 0x7Di32 } as u8,
                         );
                     } else {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x51i32 } else { 0x52i32 } as u8,
                         );
                     }
                 } else if arg_type == wasm_type::F32 {
                     if res == wasm_type::F32 {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x92i32 } else { 0x93i32 } as u8,
                         );
                     } else {
-                        VectorWasmType::push_back_move_move_4(
+                        vector::<u8, allocator<u8>>::push_back_move_3(
                             code,
                             if Random::coin((*this).r) { 0x5Bi32 } else { 0x5Ci32 } as u8,
                         );
                     }
                 } else if res == wasm_type::F64 {
-                    VectorWasmType::push_back_move_move_4(
+                    vector::<u8, allocator<u8>>::push_back_move_3(
                         code,
                         if Random::coin((*this).r) { 0xA0i32 } else { 0xA1i32 } as u8,
                     );
                 } else {
-                    VectorWasmType::push_back_move_move_4(
+                    vector::<u8, allocator<u8>>::push_back_move_3(
                         code,
                         if Random::coin((*this).r) { 0x61i32 } else { 0x62i32 } as u8,
                     );
@@ -1091,37 +1006,57 @@ impl WasmBuilder {
                 return;
             }
             4 => {
-                rt::scoped!(
-                    VectorElementOfImplCorpusTypeAllocator,
-                    cands = VectorElementOfImplCorpusTypeAllocator::new()
-                );
+                rt::scoped!(vector<usize, allocator<usize>>, cands = vector::<usize, allocator<usize>>::new());
                 let mut i: usize = 0;
-                while i < VectorWasmSignature::size(&raw const (*this).sigs) {
+                while i < vector::<WasmSignature, allocator<WasmSignature>>::size(&raw const (*this).sigs) {
                     if i < my_func
-                        && ((VectorWasmType::empty(
-                            &raw const (*VectorWasmSignature::index(&raw mut (*this).sigs, i)).results,
+                        && ((vector::<u8, allocator<u8>>::empty(
+                            &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                                &raw mut (*this).sigs,
+                                i,
+                            ))
+                            .results,
                         ) && res == wasm_type::I32)
-                            || (!VectorWasmType::empty(
-                                &raw const (*VectorWasmSignature::index(&raw mut (*this).sigs, i)).results,
-                            ) && *VectorWasmType::index(
-                                &raw mut (*VectorWasmSignature::index(&raw mut (*this).sigs, i)).results,
+                            || (!vector::<u8, allocator<u8>>::empty(
+                                &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                                    &raw mut (*this).sigs,
+                                    i,
+                                ))
+                                .results,
+                            ) && *vector::<u8, allocator<u8>>::index_mut(
+                                &raw mut (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                                    &raw mut (*this).sigs,
+                                    i,
+                                ))
+                                .results,
                                 0,
                             ) == res))
                     {
-                        VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut cands, i);
+                        vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut cands, i);
                     }
                     i = i.wrapping_add(1);
                 }
-                if !VectorElementOfImplCorpusTypeAllocator::empty(&raw const cands) {
-                    let callee = *Random::pick_ref::<usize>((*this).r, &raw mut cands);
-                    let range = &raw mut (*VectorWasmSignature::index(&raw mut (*this).sigs, callee)).params;
-                    for t in rt::values(VectorWasmType::begin(range).__i, VectorWasmType::end(range).__i) {
+                if !vector::<usize, allocator<usize>>::empty(&raw const cands) {
+                    let callee = *Random::pick_mut::<usize>((*this).r, &raw mut cands);
+                    let range = &raw mut (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                        &raw mut (*this).sigs,
+                        callee,
+                    ))
+                    .params;
+                    for t in rt::values(
+                        vector::<u8, allocator<u8>>::begin_mut(range).__i,
+                        vector::<u8, allocator<u8>>::end_mut(range).__i,
+                    ) {
                         Self::build_expr(this, code, t, locals, depth - 1, my_func, block_stack, m);
                     }
-                    VectorWasmType::push_back_move_move_4(code, 0x10);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0x10);
                     encode_u32(code, callee as u32);
-                    if VectorWasmType::empty(
-                        &raw const (*VectorWasmSignature::index(&raw mut (*this).sigs, callee)).results,
+                    if vector::<u8, allocator<u8>>::empty(
+                        &raw const (*vector::<WasmSignature, allocator<WasmSignature>>::index_mut(
+                            &raw mut (*this).sigs,
+                            callee,
+                        ))
+                        .results,
                     ) {
                         Self::emit_const(this, code, res);
                     }
@@ -1132,51 +1067,51 @@ impl WasmBuilder {
                 let mut arg_type = Self::random_type(this);
                 Self::build_expr(this, code, arg_type, locals, depth - 1, my_func, block_stack, m);
                 if res == wasm_type::I32 && arg_type == wasm_type::I64 {
-                    VectorWasmType::push_back_move_move_4(code, 0xA7);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xA7);
                 } else if res == wasm_type::I32 && arg_type == wasm_type::F32 {
                     if Random::chance((*this).r, Tunable::call(WASM_TRAP_CONVERT_PROB.p())) {
-                        VectorWasmType::push_back_move_move_4(code, 0xA8);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xA8);
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0xFC);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xFC);
                         encode_u32(code, 0);
                     }
                 } else if res == wasm_type::I32 && arg_type == wasm_type::F64 {
                     if Random::chance((*this).r, Tunable::call(WASM_TRAP_CONVERT_PROB.p())) {
-                        VectorWasmType::push_back_move_move_4(code, 0xAA);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xAA);
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0xFC);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xFC);
                         encode_u32(code, 2);
                     }
                 } else if res == wasm_type::I64 && arg_type == wasm_type::I32 {
-                    VectorWasmType::push_back_move_move_4(code, 0xAC);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xAC);
                 } else if res == wasm_type::I64 && arg_type == wasm_type::F32 {
                     if Random::chance((*this).r, Tunable::call(WASM_TRAP_CONVERT_PROB.p())) {
-                        VectorWasmType::push_back_move_move_4(code, 0xAE);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xAE);
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0xFC);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xFC);
                         encode_u32(code, 4);
                     }
                 } else if res == wasm_type::I64 && arg_type == wasm_type::F64 {
                     if Random::chance((*this).r, Tunable::call(WASM_TRAP_CONVERT_PROB.p())) {
-                        VectorWasmType::push_back_move_move_4(code, 0xB0);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB0);
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0xFC);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0xFC);
                         encode_u32(code, 6);
                     }
                 } else if res == wasm_type::F32 && arg_type == wasm_type::I32 {
-                    VectorWasmType::push_back_move_move_4(code, 0xB2);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB2);
                 } else if res == wasm_type::F32 && arg_type == wasm_type::I64 {
-                    VectorWasmType::push_back_move_move_4(code, 0xB4);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB4);
                 } else if res == wasm_type::F32 && arg_type == wasm_type::F64 {
-                    VectorWasmType::push_back_move_move_4(code, 0xB6);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB6);
                 } else if res == wasm_type::F64 && arg_type == wasm_type::I32 {
-                    VectorWasmType::push_back_move_move_4(code, 0xB7);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB7);
                 } else if res == wasm_type::F64 && arg_type == wasm_type::I64 {
-                    VectorWasmType::push_back_move_move_4(code, 0xB9);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xB9);
                 } else if res == wasm_type::F64 && arg_type == wasm_type::F32 {
-                    VectorWasmType::push_back_move_move_4(code, 0xBB);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0xBB);
                 } else {
-                    VectorWasmType::push_back_move_move_4(code, 0x1A);
+                    vector::<u8, allocator<u8>>::push_back_move_3(code, 0x1A);
                     Self::emit_const(this, code, res);
                 }
                 return;
@@ -1185,24 +1120,24 @@ impl WasmBuilder {
                 if (*m).memory {
                     Self::build_expr(this, code, wasm_type::I32, locals, depth - 1, my_func, block_stack, m);
                     if !Random::chance((*this).r, Tunable::call(WASM_TRAP_MEMORY_PROB.p())) {
-                        VectorWasmType::push_back_move_move_4(code, 0x41);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x41);
                         encode_i32(code, (*this).mem_pages.wrapping_mul(65536).wrapping_sub(8) as i32);
-                        VectorWasmType::push_back_move_move_4(code, 0x71);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x71);
                     }
                     if res == wasm_type::I32 {
-                        VectorWasmType::push_back_move_move_4(code, 0x28);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x28);
                         encode_u32(code, 2);
                         encode_u32(code, 0);
                     } else if res == wasm_type::I64 {
-                        VectorWasmType::push_back_move_move_4(code, 0x29);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x29);
                         encode_u32(code, 3);
                         encode_u32(code, 0);
                     } else if res == wasm_type::F32 {
-                        VectorWasmType::push_back_move_move_4(code, 0x2A);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x2A);
                         encode_u32(code, 2);
                         encode_u32(code, 0);
                     } else {
-                        VectorWasmType::push_back_move_move_4(code, 0x2B);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x2B);
                         encode_u32(code, 3);
                         encode_u32(code, 0);
                     }
@@ -1210,48 +1145,45 @@ impl WasmBuilder {
                 }
             }
             7 => {
-                VectorWasmType::push_back_3(block_stack, res);
-                VectorWasmType::push_back_move_move_4(code, 2);
-                VectorWasmType::push_back_move_move_4(code, res);
+                vector::<u8, allocator<u8>>::push_back_copy_4(block_stack, res);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, 2);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, res);
                 Self::build_expr(this, code, res, locals, depth - 1, my_func, block_stack, m);
-                VectorWasmType::push_back_move_move_4(code, 0x0B);
-                VectorWasmType::pop_back(block_stack);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, 0x0B);
+                vector::<u8, allocator<u8>>::pop_back(block_stack);
                 return;
             }
             8 => {
                 Self::build_expr(this, code, wasm_type::I32, locals, depth - 1, my_func, block_stack, m);
-                VectorWasmType::push_back_3(block_stack, res);
-                VectorWasmType::push_back_move_move_4(code, 4);
-                VectorWasmType::push_back_move_move_4(code, res);
+                vector::<u8, allocator<u8>>::push_back_copy_4(block_stack, res);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, 4);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, res);
                 Self::build_expr(this, code, res, locals, depth - 1, my_func, block_stack, m);
-                VectorWasmType::push_back_move_move_4(code, 5);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, 5);
                 Self::build_expr(this, code, res, locals, depth - 1, my_func, block_stack, m);
-                VectorWasmType::push_back_move_move_4(code, 0x0B);
-                VectorWasmType::pop_back(block_stack);
+                vector::<u8, allocator<u8>>::push_back_move_3(code, 0x0B);
+                vector::<u8, allocator<u8>>::pop_back(block_stack);
                 return;
             }
             9 => {
-                if !VectorWasmType::empty(block_stack) {
-                    rt::scoped!(
-                        VectorElementOfImplCorpusTypeAllocator,
-                        cands = VectorElementOfImplCorpusTypeAllocator::new()
-                    );
+                if !vector::<u8, allocator<u8>>::empty(block_stack) {
+                    rt::scoped!(vector<usize, allocator<usize>>, cands = vector::<usize, allocator<usize>>::new());
                     let mut i: usize = 0;
-                    while i < VectorWasmType::size(block_stack) {
-                        if *VectorWasmType::index(
+                    while i < vector::<u8, allocator<u8>>::size(block_stack) {
+                        if *vector::<u8, allocator<u8>>::index_mut(
                             block_stack,
-                            VectorWasmType::size(block_stack).wrapping_sub(1).wrapping_sub(i),
+                            vector::<u8, allocator<u8>>::size(block_stack).wrapping_sub(1).wrapping_sub(i),
                         ) == res
                         {
-                            VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut cands, i);
+                            vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut cands, i);
                         }
                         i = i.wrapping_add(1);
                     }
-                    if !VectorElementOfImplCorpusTypeAllocator::empty(&raw const cands) {
+                    if !vector::<usize, allocator<usize>>::empty(&raw const cands) {
                         Self::build_expr(this, code, res, locals, depth - 1, my_func, block_stack, m);
                         Self::build_expr(this, code, wasm_type::I32, locals, depth - 1, my_func, block_stack, m);
-                        VectorWasmType::push_back_move_move_4(code, 0x0D);
-                        encode_u32(code, *Random::pick_ref::<usize>((*this).r, &raw mut cands) as u32);
+                        vector::<u8, allocator<u8>>::push_back_move_3(code, 0x0D);
+                        encode_u32(code, *Random::pick_mut::<usize>((*this).r, &raw mut cands) as u32);
                         return;
                     }
                 }

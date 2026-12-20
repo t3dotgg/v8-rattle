@@ -10,16 +10,16 @@ use crate::lib::memory::{
     UniquePtrConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest,
     UniquePtrConditionVariableWaitForAfterNofityOnSameThreadTest, allocator, make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::logging::check;
 use crate::src::base::platform::condition_variable::ConditionVariable;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
-use crate::src::base::platform::platform::{Thread, ThreadOptions, ThreadVtable};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::time::TimeDelta;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_lt_i32;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -27,7 +27,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -44,7 +44,7 @@ impl ConditionVariableWaitForAfterNofityOnSameThreadTest {
         for n in 0..10i32 {
             rt::object!(mutex = Mutex::construct());
             rt::object!(cv = ConditionVariable::construct());
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             ConditionVariable::notify_one(cv);
             {
                 rt::scoped!(
@@ -61,20 +61,16 @@ impl ConditionVariableWaitForAfterNofityOnSameThreadTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             22,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -90,49 +86,11 @@ impl ConditionVariableWaitForAfterNofityOnSameThreadTest {
                 }
             }
             ConditionVariable::notify_all(cv);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool(ConditionVariable::wait_for(
-                            cv,
-                            mutex,
-                            &TimeDelta::from_microseconds(n as isize)
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
-                            25,
-                            <basic_string<i8>>::to_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"cv.WaitFor(&mutex, TimeDelta::FromMicroseconds(n))".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_false!(
+                ConditionVariable::wait_for(cv, mutex, &TimeDelta::from_microseconds(n as isize)),
+                c"../../test/unittests/base/platform/condition-variable-unittest.cc",
+                c"cv.WaitFor(&mutex, TimeDelta::FromMicroseconds(n))"
+            );
         }
     }
 }
@@ -141,31 +99,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConditionVariableWaitForAfterNofityOnSameThreadTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"WaitForAfterNofityOnSameThread".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                14,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
@@ -175,10 +122,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                 14,
             ),
-            UniquePtrConditionVariableWaitForAfterNofityOnSameThreadTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConditionVariableWaitForAfterNofityOnSameThreadTest>>(TestFactoryImplVtable::<ConditionVariableWaitForAfterNofityOnSameThreadTest>::new_condition_variable_wait_for_after_nofity_on_same_thread_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConditionVariableWaitForAfterNofityOnSameThreadTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConditionVariableWaitForAfterNofityOnSameThreadTest>,
+                    UniquePtrConditionVariableWaitForAfterNofityOnSameThreadTest,
+                >(TestFactoryImpl::<
+                    ConditionVariableWaitForAfterNofityOnSameThreadTest,
+                >::new_condition_variable_wait_for_after_nofity_on_same_thread_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -187,8 +140,7 @@ impl ConditionVariableWaitForAfterNofityOnSameThreadTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CONDITION_VARIABLE_WAIT_FOR_AFTER_NOFITY_ON_SAME_THREAD_TEST_VTABLE.0.0.slots
-            as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONDITION_VARIABLE_WAIT_FOR_AFTER_NOFITY_ON_SAME_THREAD_TEST_VTABLE);
     }
 
     #[inline]
@@ -249,7 +201,7 @@ impl ThreadWithMutexAndConditionVariable {
             this as *mut Thread,
             &ThreadOptions::with_name(c"ThreadWithMutexAndConditionVariable".as_ptr(), 0),
         );
-        (*this).base.vptr = &raw const THREAD_WITH_MUTEX_AND_CONDITION_VARIABLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_WITH_MUTEX_AND_CONDITION_VARIABLE_VTABLE);
         (*this).running = false;
         (*this).finished = false;
         ConditionVariable::construct(&raw mut (*this).cv);
@@ -258,7 +210,7 @@ impl ThreadWithMutexAndConditionVariable {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).running = true;
         ConditionVariable::notify_one(&raw mut (*this).cv);
         while (*this).running {
@@ -317,7 +269,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
         });
         let _threads = rt::guard(threads);
         for n in 0..THREAD_COUNT {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(
+            let _lock_guard = rt::scoped(MutexGuard::new(
                 &raw mut (*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).mutex,
             ));
             {
@@ -333,20 +285,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             65,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -374,20 +322,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             66,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -417,7 +361,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
         let mut n = THREAD_COUNT - 1;
         while n >= 0 {
             {
-                let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(
+                let _lock_guard = rt::scoped(MutexGuard::new(
                     &raw mut (*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).mutex,
                 ));
                 {
@@ -433,21 +377,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 76,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -475,21 +414,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 77,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -508,7 +442,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
             n -= 1;
         }
         for n in 0..THREAD_COUNT {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(
+            let _lock_guard = rt::scoped(MutexGuard::new(
                 &raw mut (*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).mutex,
             ));
             {
@@ -524,20 +458,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             82,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -565,20 +495,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             83,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -603,7 +529,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
         while n >= 0 {
             {
                 // Wait for nth thread to quit.
-                let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(
+                let _lock_guard = rt::scoped(MutexGuard::new(
                     &raw mut (*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).mutex,
                 ));
                 while !(*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).finished {
@@ -625,21 +551,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 95,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -667,21 +588,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 96,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -701,7 +617,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
         }
         for n in 0..THREAD_COUNT {
             Thread::join((threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize) as *mut Thread);
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(
+            let _lock_guard = rt::scoped(MutexGuard::new(
                 &raw mut (*(threads as *mut ThreadWithMutexAndConditionVariable).offset(n as isize)).mutex,
             ));
             {
@@ -717,20 +633,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             102,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -758,20 +670,16 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t, Message);
-                        rt::temp!(t_2, basic_string<i8>);
+                        rt::temp!(t_2, string);
                         rt::temp!(t_3, AssertHelper);
                         Message::construct(t.p());
                         let a = t.live() as *const Message;
                         AssertHelper::construct_string_view(
                             t_3.p(),
                             TestPartResultType::NonFatalFailure,
-                            basic_string_view::<i8, CharTraitsI8> {
-                                __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                                __size: 65,
-                                _of: std::marker::PhantomData,
-                            },
+                            string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                             103,
-                            <basic_string<i8>>::to_string_view({
+                            string::to_string_view({
                                 get_bool_assertion_failure_message(
                                     t_2.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -796,45 +704,7 @@ pub static CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SEPARATE_CONDITION_VARIABLES
 
 pub unsafe fn start_condition_variable_multiple_threads_with_separate_condition_variables_test_test_info() {
     *CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SEPARATE_CONDITION_VARIABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConditionVariableMultipleThreadsWithSeparateConditionVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MultipleThreadsWithSeparateConditionVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    59,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                59,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                59,
-            ),
-            UniquePtrConditionVariableMultipleThreadsWithSeparateConditionVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest>>(TestFactoryImplVtable::<ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest>::new_condition_variable_multiple_threads_with_separate_condition_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleThreadsWithSeparateConditionVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 59)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), 59), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), 59), UniquePtrConditionVariableMultipleThreadsWithSeparateConditionVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest>, UniquePtrConditionVariableMultipleThreadsWithSeparateConditionVariablesTest>(TestFactoryImpl::<ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest>::new_condition_variable_multiple_threads_with_separate_condition_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -845,8 +715,7 @@ impl ConditionVariableMultipleThreadsWithSeparateConditionVariablesTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SEPARATE_CONDITION_VARIABLES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SEPARATE_CONDITION_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -904,8 +773,7 @@ impl ThreadWithSharedMutexAndConditionVariable {
             this as *mut Thread,
             &ThreadOptions::with_name(c"ThreadWithSharedMutexAndConditionVariable".as_ptr(), 0),
         );
-        (*this).base.vptr =
-            &raw const THREAD_WITH_SHARED_MUTEX_AND_CONDITION_VARIABLE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(THREAD_WITH_SHARED_MUTEX_AND_CONDITION_VARIABLE_VTABLE);
         (*this).running = false;
         (*this).finished = false;
         (*this).cv = std::ptr::null_mut::<ConditionVariable>();
@@ -914,7 +782,7 @@ impl ThreadWithSharedMutexAndConditionVariable {
 
     #[inline]
     pub unsafe fn run(this: *mut Self) {
-        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new((*this).mutex));
+        let _lock_guard = rt::scoped(MutexGuard::new((*this).mutex));
         (*this).running = true;
         ConditionVariable::notify_all((*this).cv);
         while (*this).running {
@@ -980,7 +848,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Start all threads.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             for n in 0..TEST_BODY_THREAD_COUNT {
                 {
                     rt::scoped!(
@@ -996,21 +864,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 154,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1039,21 +902,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 155,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1078,7 +936,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Wait for all threads to start.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             let mut n = TEST_BODY_THREAD_COUNT - 1;
             while n >= 0 {
                 while !(*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).running {
@@ -1089,7 +947,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Make sure that all threads are running.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             for n in 0..TEST_BODY_THREAD_COUNT {
                 {
                     rt::scoped!(
@@ -1105,21 +963,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 174,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1148,21 +1001,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 175,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1181,7 +1029,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Tell all threads to quit.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             let mut n = TEST_BODY_THREAD_COUNT - 1;
             while n >= 0 {
                 {
@@ -1198,21 +1046,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 183,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1241,21 +1084,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 184,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1278,7 +1116,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Wait for all threads to quit.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             for n in 0..TEST_BODY_THREAD_COUNT {
                 while !(*(threads as *mut ThreadWithSharedMutexAndConditionVariable).offset(n as isize)).finished {
                     ConditionVariable::wait(cv, mutex);
@@ -1287,7 +1125,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
         }
         // Make sure all threads are finished.
         {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(mutex));
             let mut n = TEST_BODY_THREAD_COUNT - 1;
             while n >= 0 {
                 {
@@ -1304,21 +1142,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 205,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1347,21 +1180,16 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t, Message);
-                            rt::temp!(t_2, basic_string<i8>);
+                            rt::temp!(t_2, string);
                             rt::temp!(t_3, AssertHelper);
                             Message::construct(t.p());
                             let a = t.live() as *const Message;
                             AssertHelper::construct_string_view(
                                 t_3.p(),
                                 TestPartResultType::NonFatalFailure,
-                                basic_string_view::<i8, CharTraitsI8> {
-                                    __data: c"../../test/unittests/base/platform/condition-variable-unittest.cc"
-                                        .as_ptr(),
-                                    __size: 65,
-                                    _of: std::marker::PhantomData,
-                                },
+                                string_view::of(c"../../test/unittests/base/platform/condition-variable-unittest.cc"),
                                 206,
-                                <basic_string<i8>>::to_string_view({
+                                string::to_string_view({
                                     get_bool_assertion_failure_message(
                                         t_2.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1392,45 +1220,7 @@ pub static CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SHARED_SEPARATE_CONDITION_VA
 
 pub unsafe fn start_condition_variable_multiple_threads_with_shared_separate_condition_variables_test_test_info() {
     *CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SHARED_SEPARATE_CONDITION_VARIABLES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MultipleThreadsWithSharedSeparateConditionVariables".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    139,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                139,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                139,
-            ),
-            UniquePtrConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest>>(TestFactoryImplVtable::<ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest>::new_condition_variable_multiple_threads_with_shared_separate_condition_variables_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultipleThreadsWithSharedSeparateConditionVariables".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 139)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), 139), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(), 139), UniquePtrConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest>, UniquePtrConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest>(TestFactoryImpl::<ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest>::new_condition_variable_multiple_threads_with_shared_separate_condition_variables_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1441,10 +1231,7 @@ impl ConditionVariableMultipleThreadsWithSharedSeparateConditionVariablesTest {
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
         (*this).base.vptr =
-            &raw const CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SHARED_SEPARATE_CONDITION_VARIABLES_TEST_VTABLE
-                .0
-                .0
-                .slots as *const rt::Table;
+            rt::table!(CONDITION_VARIABLE_MULTIPLE_THREADS_WITH_SHARED_SEPARATE_CONDITION_VARIABLES_TEST_VTABLE);
     }
 
     #[inline]
@@ -1509,7 +1296,7 @@ impl LoopIncrementThread {
         mutex: *mut Mutex,
     ) {
         Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"LoopIncrementThread".as_ptr(), 0));
-        (*this).base.vptr = &raw const LOOP_INCREMENT_THREAD_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(LOOP_INCREMENT_THREAD_VTABLE);
         (*this).rem = rem;
         (*this).counter = counter;
         (*this).limit = limit;
@@ -1576,7 +1363,7 @@ impl LoopIncrementThread {
     pub unsafe fn run(this: *mut Self) {
         let mut last_count: i32 = -1;
         loop {
-            let _lock_guard = rt::scoped(LockGuard::<Mutex>::new((*this).mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new((*this).mutex));
             let mut count = *(*this).counter;
             while rt::rem(count, (*this).thread_count) != (*this).rem && count < (*this).limit {
                 ConditionVariable::wait((*this).cv, (*this).mutex);
@@ -1689,7 +1476,8 @@ impl ConditionVariableLoopIncrementTest {
             let limit = thread_count * 10;
             let mut counter: i32 = 0;
             // Setup the threads.
-            let threads = rt::operator_new(rt::array_size::<*mut Thread>(thread_count as usize, 0)) as *mut *mut Thread;
+            let threads =
+                rt::operator_new_array(rt::array_size::<*mut Thread>(thread_count as usize, 0)) as *mut *mut Thread;
             for n in 0..thread_count {
                 let p = rt::operator_new(size_of::<LoopIncrementThread>()) as *mut LoopIncrementThread;
                 LoopIncrementThread::construct(p, n, &raw mut counter, limit, thread_count, cv, mutex);
@@ -1706,11 +1494,11 @@ impl ConditionVariableLoopIncrementTest {
                 Thread::join(*threads.offset(n as isize));
                 let p = *threads.offset(n as isize);
                 if !p.is_null() {
-                    ((**(p as *const *const ThreadVtable)).delete)(p);
+                    Thread::delete(p);
                 }
             }
             if !threads.is_null() {
-                rt::operator_delete(threads as *mut rt::c_void);
+                rt::operator_delete_array(threads as *mut rt::c_void);
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -1747,31 +1535,20 @@ pub static CONDITION_VARIABLE_LOOP_INCREMENT_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_condition_variable_loop_increment_test_test_info() {
     *CONDITION_VARIABLE_LOOP_INCREMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConditionVariableLoopIncrementTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LoopIncrement".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    267,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                267,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
@@ -1781,10 +1558,15 @@ pub unsafe fn start_condition_variable_loop_increment_test_test_info() {
                 c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                 267,
             ),
-            UniquePtrConditionVariableLoopIncrementTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConditionVariableLoopIncrementTest>>(TestFactoryImplVtable::<ConditionVariableLoopIncrementTest>::new_condition_variable_loop_increment_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConditionVariableLoopIncrementTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConditionVariableLoopIncrementTest>,
+                    UniquePtrConditionVariableLoopIncrementTest,
+                >(
+                    TestFactoryImpl::<ConditionVariableLoopIncrementTest>::new_condition_variable_loop_increment_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1795,7 +1577,7 @@ impl ConditionVariableLoopIncrementTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const CONDITION_VARIABLE_LOOP_INCREMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(CONDITION_VARIABLE_LOOP_INCREMENT_TEST_VTABLE);
     }
 
     #[inline]

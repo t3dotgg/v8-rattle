@@ -4,375 +4,222 @@
 //
 // From src/zone/zone-containers.h
 
-use crate::experimental::fuzztests::modules_fuzztest;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle::{Data, Size};
-use crate::lib::array::array;
-use crate::lib::functional::{EqualToI32I8, EqualToIsize, equal_to, less};
-use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{make_reverse_iterator, reverse_iterator};
-use crate::lib::list::{__list_node, list_2};
-use crate::lib::map::__map_value_compare;
-use crate::lib::memory::unique_ptr_2;
-use crate::lib::optional::{optional, optional_2};
-use crate::lib::queue::queue;
-use crate::lib::set::set;
-use crate::lib::stack::stack;
-use crate::lib::tree::{
-    Call_2, CopyConstructTree, TreeCopyAssignTreeClosure, __tree_2, __tree_node, __tree_node_2, __tree_node_destructor,
-    __tree_tree_deleter,
-};
-use crate::lib::tuple::tuple_2;
-use crate::lib::unordered_set::unordered_set;
-use crate::lib::utility::pair;
-use crate::opaque::{SharedFlagTag, __value_type};
-use crate::src::base::{address_region, iterator};
-use crate::src::base::hashing::{HashI32I8, HashIsizeI8, hash};
-use crate::src::base::logging::check;
-use crate::src::base::small_vector::{AssignMove_2, Begin, End, PushBack, Rbegin, Rend, Resize_2};
-use crate::src::codegen::signature::Signature;
-use crate::src::compiler::backend::move_optimizer::MigrateMovesDummy;
-use crate::src::handles::handles::{Handle, HandleEqualTo, HandleHash};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, flat_hash_map};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{P, Value_2};
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
-#[cfg(feature = "builtins")]
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerBytecodeHandlerReducer;
-#[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::assembler::{
-    EmitProjectionReducerBranchEliminationReducerGraphVisitor, EmitProjectionReducerDeadCodeEliminationReducer,
-    EmitProjectionReducerDuplicationOptimizationReducer,
-    EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
-    EmitProjectionReducerLateLoadEliminationReducer, EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor,
-    EmitProjectionReducerMachineLoweringReducer, EmitProjectionReducerMachineOptimizationReducer,
-    EmitProjectionReducerSelectLoweringReducer, EmitProjectionReducerStoreStoreEliminationReducer,
-    EmitProjectionReducerVariableReducer, EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor,
-};
-#[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerValueNumberingReducer;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
-    SnapshotTableTestKeyDataTestTestBodyData, TestBodyKeyData,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducerAssembler;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable, Trivial};
-#[cfg(feature = "v8")]
+use crate::include::v8_maybe;
+use crate::include::v8_fast_api_calls::CFunctionInfo;
+use crate::include::v8_maybe::{AssignMove, NewWithZone};
+use crate::lib::absl::types::internal::span::Data;
+use crate::lib::algorithm::{equal_with_last2, lexicographical_compare};
 use crate::lib::deque::DequeRecyclingZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::lib::forward_list::{__forward_list_base, forward_list};
-#[cfg(feature = "v8")]
-use crate::lib::functional::{EqualToOpIndex, LessNode};
-#[cfg(feature = "v8")]
+use crate::lib::forward_list::{ForwardListBaseSourceTextModule, forward_list};
+use crate::lib::functional::{equal_to, less};
 use crate::lib::hash_table::HashTableZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::lib::map::MapPairZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::lib::optional::OptionalMoveBaseVariablePairZoneVector;
-#[cfg(feature = "v8")]
-use crate::lib::tree::{TreeNodeSourceTextModule, TreeNodeStoreOp};
-#[cfg(feature = "v8")]
-use crate::lib::tuple::TupleI32Void;
-#[cfg(feature = "v8")]
-use crate::lib::unordered_map::UnorderedMapPairZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::src::ast::ast::{
-    ArrayLiteralBoilerplateBuilder, Call, ClassLiteral, Expression, FunctionLiteral, GetTemplateObject,
-    NativeFunctionLiteral, New, ObjectLiteralBoilerplateBuilder,
+use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::{PushBack, Rbegin, Rbegin_2, Rend, Rend_2, make_reverse_iterator, reverse_iterator};
+use crate::lib::list::{ListBFEntry, __list_node, list_2};
+use crate::lib::map::{
+    MapBoundsCheckInfo, MapI32I32ZoneAllocator, MapNodePersistentMapNodeFieldOrElementValue, MapPairZoneAllocator,
+    MultimapSourceTextModuleDescriptorEntry, __map_value_compare,
 };
-#[cfg(feature = "v8")]
-use crate::src::ast::ast_source_ranges::Construct;
-#[cfg(feature = "v8")]
+use crate::lib::optional::{OptionalVariable, optional};
+use crate::lib::queue::{Empty, Front, PopBack, priority_queue, queue};
+use crate::lib::set::{MultisetLiveRange, SetBlock, set};
+use crate::lib::stack::{NewMove, stack};
+use crate::lib::tree::{CopyAssignTree, CopyConstructTree, CopyConstructTreeBlock, __tree_2, __tree_node, __tree_node_2};
+use crate::lib::tuple::tuple;
+use crate::lib::unordered_map::UnorderedMapPairZoneAllocator;
+use crate::lib::unordered_set::unordered_set;
+use crate::lib::utility::{AssignMoveWithOther, pair, swap_mut};
+use crate::opaque::__value_type;
+use crate::src::ast::ast::{ConditionalChainEntry, Expression};
 use crate::src::ast::ast_value_factory::AstRawString;
-#[cfg(feature = "v8")]
 use crate::src::ast::modules::{
     AstModuleRequest, AstRawStringComparer, ModuleRequestComparer, SourceTextModuleDescriptorEntry,
 };
-#[cfg(feature = "v8")]
-use crate::src::ast::scopes::Scope;
-#[cfg(feature = "v8")]
-use crate::src::base::small_map;
-#[cfg(feature = "v8")]
+use crate::src::base::small_vector;
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
-#[cfg(feature = "v8")]
-use crate::src::base::hashing::HashValueNode;
-#[cfg(feature = "v8")]
+use crate::src::base::hashing::hash;
 use crate::src::base::intrusive_set::IntrusiveSet;
-#[cfg(feature = "v8")]
+use crate::src::base::logging::{check, unimplemented};
 use crate::src::base::memcopy::{mem_copy, mem_move};
-#[cfg(feature = "v8")]
 use crate::src::base::small_map::{
-    SmallMap, SmallMapChooseOneOfTwoPredecessorStatesDummy, SmallMapI32TopLevelLiveRange, SmallMapMigrateMovesDummy,
+    SmallMapChooseOneOfTwoPredecessorStatesDummy, SmallMapI32TopLevelLiveRange, SmallMapMigrateMovesDummy, SmallMap_2,
 };
-#[cfg(feature = "v8")]
-use crate::src::base::small_vector::SmallVectorZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::src::base::strong_alias::StrongAlias;
-#[cfg(feature = "v8")]
-use crate::src::base::vector::{ConstVector, Vector};
-#[cfg(feature = "v8")]
+use crate::src::base::small_vector::{Resize_2, SmallVector, SmallVectorZoneAllocator};
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::base::vector::{ConstVector, Vector, vector_of};
+use crate::src::codegen::label::Label;
+use crate::src::codegen::linkage_location::LinkageLocation;
+use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::source_position::SourcePosition;
-#[cfg(feature = "v8")]
-use crate::src::compiler::access_info::{Assign, ElementAccessInfo, PropertyAccessInfo};
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::code_generator;
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::code_generator::TurbolizerInstructionStartInfo;
-#[cfg(feature = "v8")]
+use crate::src::common::globals::NO_SOURCE_POSITION;
+use crate::src::compiler::access_info::{ElementAccessInfo, PropertyAccessInfo};
+use crate::src::compiler::backend::code_generator::{EffectHandlerInfo, TurbolizerInstructionStartInfo};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, Constant, DeoptimizationEntry, Instruction, InstructionOperand, ParallelMove, RpoNumber,
-    StateValueDescriptor,
+    Constant, DeoptimizationEntry, Instruction, InstructionBlock, InstructionOperand, ParallelMove, ReferenceMap,
+    RpoNumber, StateValueDescriptor,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction_scheduler::ScheduleGraphNode;
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction_selector::{
-    CachedStateValues, FrameStateInput, FrameStateInputEqual, FrameStateInputHash,
-};
-#[cfg(feature = "v8")]
+use crate::src::compiler::backend::instruction_selector::PushParameter;
 use crate::src::compiler::backend::jump_threading::{GapJumpRecordRecord, RpoNumberHash};
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::move_optimizer::MoveKey;
-#[cfg(feature = "v8")]
+use crate::src::compiler::backend::move_optimizer::{MigrateMovesDummy, MoveKey};
 use crate::src::compiler::backend::register_allocator::{
-    ChooseOneOfTwoPredecessorStatesDummy, ComputeStateFromManyPredecessorsVote, DelayedInsertionMapCompare,
-    TopLevelLiveRange, TopLevelLiveRangeComparator, UseInterval, UsePosition,
+    ChooseOneOfTwoPredecessorStatesDummy, DelayedInsertionMapCompare, LiveRange, TopLevelLiveRange,
+    UnhandledLiveRangeOrdering, UseInterval,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::backend::register_allocator_verifier::{
-    Assessment, BlockAssessments, DelayedAssessments, OperandAsKeyLess, PendingAssessment,
-};
-#[cfg(feature = "v8")]
+use crate::src::compiler::backend::register_allocator_verifier::{OperandAsKeyLess, PendingAssessment};
 use crate::src::compiler::branch_elimination::BranchCondition;
-#[cfg(feature = "v8")]
-use crate::src::compiler::bytecode_analysis::LoopInfo;
-#[cfg(feature = "v8")]
-use crate::src::compiler::code_assembler::{CodeAssemblerVariableImpl, ImplComparator};
-#[cfg(feature = "v8")]
-use crate::src::compiler::compilation_dependencies::{
-    CompilationDependency, CompilationDependencyEqual, CompilationDependencyHash,
-};
-#[cfg(feature = "v8")]
-use crate::src::compiler::control_path_state::{ControlPathState, NodeUniqueness};
-#[cfg(feature = "v8")]
+use crate::src::compiler::bytecode_analysis::{LoopInfo, LoopStackEntry};
+use crate::src::compiler::bytecode_graph_builder::{ExceptionHandler, IteratorsStates};
+use crate::src::compiler::code_assembler::{CodeAssemblerVariable, CodeAssemblerVariableImpl, ImplComparator};
+use crate::src::compiler::compilation_dependencies::CompilationDependency;
+use crate::src::compiler::control_equivalence::DFSStackEntry;
 use crate::src::compiler::csa_load_elimination::CsaLoadEliminationFieldInfo;
-#[cfg(feature = "v8")]
-use crate::src::compiler::escape_analysis::{Variable, VariableTrackerState, VirtualObject};
-#[cfg(feature = "v8")]
-use crate::src::compiler::escape_analysis_reducer::{NodeEquals, NodeHashCode};
-#[cfg(feature = "v8")]
-use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSourceEqual, FeedbackSourceHash};
-#[cfg(feature = "v8")]
-use crate::src::compiler::heap_refs::{MapRef, ObjectRef, OptionalRef};
-#[cfg(feature = "v8")]
-use crate::src::compiler::js_heap_broker::{PropertyAccessTarget, PropertyAccessTargetEqual, PropertyAccessTargetHash};
-#[cfg(feature = "v8")]
+use crate::src::compiler::escape_analysis::EffectGraphReducerNodeState;
+use crate::src::compiler::graph_reducer::GraphReducerNodeState;
+use crate::src::compiler::heap_refs::{MapRef, OptionalObjectRef};
 use crate::src::compiler::js_inlining_heuristic::{CandidateCompare, JSInliningHeuristicCandidate};
-#[cfg(feature = "v8")]
-use crate::src::compiler::load_elimination::LoadEliminationFieldInfo;
-#[cfg(feature = "v8")]
 use crate::src::compiler::loop_analysis::LoopTreeLoop;
-#[cfg(feature = "v8")]
-use crate::src::compiler::node::Node;
-#[cfg(feature = "v8")]
+use crate::src::compiler::node::{Node, UsesConstIterator};
 use crate::src::compiler::persistent_map::PersistentMap;
-#[cfg(feature = "v8")]
-use crate::src::compiler::processed_feedback::ProcessedFeedback;
-#[cfg(feature = "v8")]
 use crate::src::compiler::schedule::BasicBlock;
-#[cfg(feature = "v8")]
-use crate::src::compiler::simplified_lowering::RepresentationSelectorNodeInfo;
-#[cfg(feature = "v8")]
+use crate::src::compiler::simplified_lowering::{RepresentationSelectorNodeInfo, RepresentationSelectorNodeState};
 use crate::src::compiler::simplified_lowering_verifier::PerNodeData;
-#[cfg(feature = "v8")]
-use crate::src::compiler::simplified_operator::FieldAccess;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::{late_load_elimination_reducer, wasm_load_elimination_reducer};
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::late_load_elimination_reducer;
 use crate::src::compiler::turboshaft::assembler::{
-    EmitProjectionReducer, EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer,
-    EmitProjectionReducerDataViewLoweringReducerVariableReducer, EmitProjectionReducerGraphVisitorGraphVisitor,
-    EmitProjectionReducerGraphVisitorReschedulingReducer,
+    AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer,
+    AssemblerOpInterfaceSimplifiedOptimizationReducer, AssemblerOpInterfaceTurbolevEarlyLoweringReducer,
+    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, EmitProjectionReducer,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{BranchEliminationReducer, KnownCondition};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::copying_phase::GraphVisitorBlockToClone;
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::branch_elimination_reducer::KnownCondition;
+use crate::src::compiler::turboshaft::copying_phase::BlockToClone;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer;
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer;
 use crate::src::compiler::turboshaft::index::{Any, BlockIndex, None_, OpIndex, V};
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::instruction_selection_phase::{
-    Destroy, TurboshaftSpecialRPONumbererLoopInfo, TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
+    TurboshaftSpecialRPONumbererLoopInfo, TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerStackBottom;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
-    KeyData, LateLoadEliminationReducerGraphEmitter, LateLoadEliminationReducer_2, MapMaskAndOr, MemoryAddress,
+    LateLoadEliminationReducerMachineOptimizationReducer, MapMaskAndOr, MemoryAddress,
 };
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMapEntry;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_finder::{BlockCmp, LoopFinderLoopInfo};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_optimization_reducer::LoopOptimizationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducerStackBottom;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::loop_unrolling_reducer::{
-    IterationCount, LoopStackCheckElisionReducer, LoopUnrollingReducer,
-};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::machine_optimization_reducer::{
-    MachineOptimizationReducer, MachineOptimizationReducerBranchEliminationReducer,
-    MachineOptimizationReducerMemoryOptimizationReducer,
-};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::loop_finder::BlockCmp;
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::{
-    AllocateOp, LoadOp, Operation, Simd128ReplaceLaneOp, Simd128ShuffleOp, StoreOp, VariableData,
+    AllocateOp, LoadOp, Operation, SaturatedUint8, Simd128ReplaceLaneOp, Simd128ShuffleOp, StoreOp,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::select_lowering_reducer::{
-    SelectLoweringReducer,
-    SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer,
-};
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::representations::MaybeRegisterRepresentation;
+use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
+use crate::src::compiler::turboshaft::sidetable::Resize;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    MaybeSnapshot, NoKeyData, SnapshotTableEntry, SnapshotTableKey, SnapshotTableKeyKeyDataOpIndex,
-    SnapshotTableKeyKeyDataOpIndex_2, SnapshotTableKeyMaybeRedundantStoresKeyData, SnapshotTableKeyObjectField,
-    SnapshotTableKeyVariableData, SnapshotTableSnapshot, SnapshotTableSnapshotData,
+    Insert, Key, LogEntry, MaybeSnapshot, NoKeyData, SnapshotTableEntry, SnapshotTableEntryNoKeyData, SnapshotTableKey,
+    SnapshotTableKeyOpIndex, SnapshotTableKeyOpIndex_2, SnapshotTableKeyStoreObservability, SnapshotTableSnapshot,
+    Variable,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
-    MaybeRedundantStoresKeyData, StoreObservability, StoreStoreEliminationReducer,
-};
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreObservability;
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
-    ElidedStringPart, StringEscapeAnalysisReducer, StringEscapeAnalysisReducerDeduplicator,
+    ElidedStringPart, StringEscapeAnalysisReducerDeduplicator,
 };
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimizationsReducer;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::types::Type;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerSimplifiedOptimizationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::variable_reducer::VariableReducerGetActiveLoopVariablesIndex;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_gc_typed_optimization_reducer::WasmGCTypedOptimizationReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{
-    BaseData, OffsetListTraits, WasmLoadEliminationReducer, WasmMemoryAddress,
-};
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
+use crate::src::compiler::turboshaft::variable_reducer::GetActiveLoopVariablesIndex;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{BaseData, OffsetListTraits, WasmMemoryAddress};
 use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_revec_reducer::{
-    PackNode, ShufflePackNode, StoreInfoCompare, StoreLoadInfo, WasmRevecReducer,
-};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_shuffle_reducer::{DemandedBytes, WasmShuffleReducer};
-#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::wasm_revec_reducer::{PackNode, ShufflePackNode, StoreInfoCompare, StoreLoadInfo};
+use crate::src::compiler::turboshaft::wasm_shuffle_reducer::{DemandState, DemandedBytes, MultiUserBits, ShuffleWindow};
 use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
-#[cfg(feature = "v8")]
-use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
-#[cfg(feature = "v8")]
-use crate::src::copies::zone::zone_containers::MIN_CAPACITY;
-#[cfg(feature = "v8")]
-use crate::src::deoptimizer::frame_translation_builder;
-#[cfg(feature = "v8")]
+use crate::src::copies::base::small_vector::INLINE_SIZE_4;
+use crate::src::copies::lib::tuple::TupleValueNode;
 use crate::src::deoptimizer::frame_translation_builder::{
-    FrameTranslationBuilderInstruction, New_2, New_3, New_4, SignedOperand, UnsignedOperand,
+    FrameTranslationBuilderInstruction, SignedOperand, UnsignedOperand,
 };
-#[cfg(feature = "v8")]
 use crate::src::deoptimizer::translation_opcode::TranslationOpcode;
-#[cfg(feature = "v8")]
-use crate::src::handles::handles::HandleByteArrayFixedUInt16Array;
-#[cfg(feature = "v8")]
+use crate::src::handles::handles;
+use crate::src::handles::handles::{Handle, HandleEqualTo, HandleHash};
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::src::interpreter::bytecode_generator::SlotKind;
 use crate::src::interpreter::bytecode_label::BytecodeLabel;
-#[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_register::Register;
-#[cfg(feature = "v8")]
-use crate::src::interpreter::prototype_assignment_sequence_builder::ProtoAssignmentSeqBuilder;
-#[cfg(feature = "v8")]
 use crate::src::maglev::{maglev_basic_block, maglev_ir};
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::{DeoptFrame, Field, InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode};
-#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_graph::{MaglevCallSiteInfoCompare, MaglevLoopPeelInfo};
+use crate::src::maglev::maglev_graph_builder::{HandlerTableEntry, MaglevCallSiteInfo};
+use crate::src::maglev::maglev_ir::{DeoptFrame, InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode};
+use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
+use crate::src::maglev::maglev_post_hoc_optimizations_processors::BoundsCheckInfo;
+use crate::src::maglev::maglev_regalloc::BlockPatch;
 use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
-#[cfg(feature = "v8")]
-use crate::src::objects::module::{ModuleHash, ModuleInState};
-#[cfg(feature = "v8")]
+use crate::src::objects::fixed_primitive_array::FixedUInt16Array;
+use crate::src::objects::module::{InState, InState2, ModuleHash, ModuleStatus};
 use crate::src::objects::objects::Object;
-#[cfg(feature = "v8")]
-use crate::src::objects::property_details::Representation;
-#[cfg(feature = "v8")]
 use crate::src::objects::source_text_module::{AsyncEvaluationOrdinalCompare, SourceTextModule};
-#[cfg(feature = "v8")]
 use crate::src::objects::string::String;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged, TaggedSmi};
-#[cfg(feature = "v8")]
+use crate::src::objects::tagged::Tagged;
 use crate::src::parsing::import_attributes::ImportAttributesKeyComparer;
-#[cfg(feature = "v8")]
 use crate::src::parsing::scanner::ScannerLocation;
-#[cfg(feature = "v8")]
+use crate::src::regexp::experimental::experimental_compiler::BFEntry;
 use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess, CharacterRange, Tree};
-#[cfg(feature = "v8")]
 use crate::src::regexp::regexp_parser::{CaptureNameLess, ParseMode};
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_module;
-#[cfg(feature = "v8")]
-use crate::src::wasm::inlining_tree::InliningTree;
-#[cfg(feature = "v8")]
+use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
+use crate::src::wasm::baseline::liftoff_varstate::LiftoffVarState;
+use crate::src::wasm::effect_handler::EffectHandlerTagIndex;
 use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
-#[cfg(feature = "v8")]
+use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, ValueType};
+use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 use crate::src::wasm::wasm_module::TypeDefinition;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_module_builder::{WasmModuleBuilderWasmDataSegment, WasmModuleBuilderWasmElemSegment};
-#[cfg(feature = "v8")]
-use crate::src::zone::zone::Zone;
-#[cfg(feature = "v8")]
+use crate::src::wasm::wasm_module_builder::{
+    WasmElemSegmentEntry, WasmElemSegmentEntryKind, WasmModuleBuilderRecGroup, WasmModuleBuilderWasmDataSegment,
+    WasmModuleBuilderWasmElemSegment,
+};
+use crate::src::zone::zone::{ConstructWithZone, Zone};
 use crate::src::zone::zone_allocator::{RecyclingZoneAllocator, ZoneAllocator};
-#[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
-#[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
-#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapBlockIndex, FlatHashMapElidedStringPart, FlatHashMapPolicy, flat_hash_map,
+};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetZoneAllocator;
-#[cfg(feature = "v8")]
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashOpIndex;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{POf, Value_2, raw_hash_set};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
+#[cfg(feature = "unittests")]
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor, AssemblerOpInterfaceDuplicationOptimizationReducer,
+    AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
+    AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor, AssemblerOpInterfaceMachineLoweringReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor, AssemblerOpInterfaceSelectLoweringReducer,
+    AssemblerOpInterfaceStoreStoreEliminationReducer, AssemblerOpInterfaceValueNumberingReducer,
+    AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable, Trivial};
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::tree::{CopyAssignTree_2, CopyConstructTree_2};
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
 
 /// A drop-in replacement for std::vector that uses a Zone for its allocations,
 /// and (contrary to a std::vector subclass with custom allocator) gives us
@@ -394,7 +241,6 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashOpIndex;
 ///   ZoneVector's implementation details and can assume standard C++ behavior.
 ///   (It's okay if we don't support everything that std::vector supports; we
 ///   can fill such gaps when use cases arise.)
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneVector<T> {
@@ -404,238 +250,112 @@ pub struct ZoneVector<T> {
     pub capacity: *mut T,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorNodePtrArray = ZoneVector<array<*mut Node, 8>>;
+pub type IntVector = ZoneVector<i32>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotTableSnapshotOptional = ZoneVector<optional<SnapshotTableSnapshot<Type>>>;
+pub type BasicBlockVector = ZoneVector<*mut BasicBlock>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorAstRawString = ZoneVector<pair<*const AstRawString, *mut Expression>>;
+pub type CodeAssemblerVariableList = ZoneVector<*mut CodeAssemblerVariable>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorBlock = ZoneVector<pair<*const Block, usize>>;
+pub type DeoptimizationVector = ZoneVector<DeoptimizationEntry>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorOperation = ZoneVector<pair<*const Operation, DemandedBytes>>;
+pub type Instructions = ZoneVector<*mut Instruction>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorI32PairI32 = ZoneVector<pair<i32, i32>>;
+pub type InstructionBlocks = ZoneVector<*mut InstructionBlock>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorI32PairNode = ZoneVector<pair<i32, *mut maglev_ir::Node>>;
+pub type InstructionOperandVector = ZoneVector<InstructionOperand>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorU32 = ZoneVector<pair<u32, ValueType>>;
+pub type NodeVector = ZoneVector<*mut Node>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorArrayLiteralBoilerplateBuilder = ZoneVector<pair<*mut ArrayLiteralBoilerplateBuilder, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorCall = ZoneVector<pair<*mut Call, *mut Scope>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorClassLiteral = ZoneVector<pair<*mut ClassLiteral, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorFunctionLiteral = ZoneVector<pair<*mut FunctionLiteral, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorGetTemplateObject = ZoneVector<pair<*mut GetTemplateObject, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorNativeFunctionLiteral = ZoneVector<pair<*mut NativeFunctionLiteral, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorObjectLiteralBoilerplateBuilder = ZoneVector<pair<*mut ObjectLiteralBoilerplateBuilder, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorProtoAssignmentSeqBuilder = ZoneVector<pair<*mut ProtoAssignmentSeqBuilder, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSmi = ZoneVector<pair<TaggedSmi, u32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorBasicBlock = ZoneVector<pair<*mut BasicBlock, usize>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorFieldAccess = ZoneVector<pair<FieldAccess, *mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorNodePtrPair = ZoneVector<pair<*mut Node, Representation>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorTopLevelLiveRange = ZoneVector<pair<*mut TopLevelLiveRange, i32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexPairI32 = ZoneVector<pair<OpIndex, i32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexPairInstructionOperand = ZoneVector<pair<OpIndex, InstructionOperand>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexPairOpIndex = ZoneVector<pair<OpIndex, OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorVariable = ZoneVector<pair<SnapshotTableKeyVariableData, OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorPhi = ZoneVector<pair<*mut Phi, SnapshotTableKeyObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorModuleTypeIndex = ZoneVector<pair<ModuleTypeIndex, u32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorBranchCondition =
-    ZoneVector<ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorNodeWithType =
-    ZoneVector<ControlPathState<NodeWithType, { NodeUniqueness::MultipleInstances as u32 }>>;
+pub type ReferenceMaps = ZoneVector<*mut ReferenceMap>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneVectorBlockToClone = ZoneVector<
-    GraphVisitorBlockToClone<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>,
+    BlockToClone<
+        BranchEliminationReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
 >;
 
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_2 =
-    ZoneVector<GraphVisitorBlockToClone<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>>;
+pub type ZoneVectorBlockToClone_2 = ZoneVector<
+    BlockToClone<
+        LateLoadEliminationReducerMachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
+>;
 
-#[cfg(feature = "unittests")]
 pub type ZoneVectorBlockToClone_3 = ZoneVector<
-    GraphVisitorBlockToClone<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>>,
+    BlockToClone<
+        LoadStoreSimplificationReducer<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >,
+            >,
+        >,
+    >,
 >;
 
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_4 =
-    ZoneVector<GraphVisitorBlockToClone<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>>;
+pub type ZoneVectorBlockToClone_4 = ZoneVector<
+    BlockToClone<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>,
+            >,
+        >,
+    >,
+>;
 
-#[cfg(feature = "unittests")]
 pub type ZoneVectorBlockToClone_5 = ZoneVector<
-    GraphVisitorBlockToClone<
-        InstructionSelectionNormalizationReducer<
-            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+    BlockToClone<
+        WasmLoweringReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
+>;
+
+pub type ZoneVectorLayeredHashMapEntry = ZoneVector<
+    *mut LayeredHashMapEntry<
+        KnownCondition<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+        >,
+    >,
+>;
+
+pub type ZoneVectorLayeredHashMapEntry_2 = ZoneVector<
+    *mut LayeredHashMapEntry<
+        KnownCondition<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
         >,
     >,
 >;
 
 #[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_6 =
-    ZoneVector<GraphVisitorBlockToClone<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_7 = ZoneVector<
-    GraphVisitorBlockToClone<
-        LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+pub type ZoneVectorLayeredHashMapEntry_3 = ZoneVector<
+    *mut LayeredHashMapEntry<
+        KnownCondition<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
     >,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorBlockToClone_8 =
-    ZoneVector<GraphVisitorBlockToClone<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>>;
+pub type ZoneVectorLogEntry = ZoneVector<LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneVectorBlockToClone_9 =
-    ZoneVector<GraphVisitorBlockToClone<LoopStackCheckElisionReducer<LoopUnrollingReducer>>>;
+pub type MaglevPeelableLoops = ZoneVector<MaglevLoopPeelInfo>;
 
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_10 =
-    ZoneVector<GraphVisitorBlockToClone<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_11 =
-    ZoneVector<GraphVisitorBlockToClone<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_12 =
-    ZoneVector<GraphVisitorBlockToClone<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_13 = ZoneVector<
-    GraphVisitorBlockToClone<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>,
->;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBlockToClone_14 = ZoneVector<
-    GraphVisitorBlockToClone<WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorBlockToClone_15 =
-    ZoneVector<GraphVisitorBlockToClone<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorBlockToClone_16 =
-    ZoneVector<GraphVisitorBlockToClone<WasmLoweringReducer<StringEscapeAnalysisReducer>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorLayeredHashMapEntry =
-    ZoneVector<*mut LayeredHashMapEntry<KnownCondition<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorSnapshotData = ZoneVector<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorSnapshotData_2 =
-    ZoneVector<*mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotTableSnapshot = ZoneVector<SnapshotTableSnapshot<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotData_3 = ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotTableSnapshot_2 = ZoneVector<SnapshotTableSnapshot<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotData_4 = ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotTableSnapshot_3 =
-    ZoneVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotData_5 =
-    ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotTableSnapshot_4 =
-    ZoneVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotData_6 =
-    ZoneVector<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorSnapshotData_7 = ZoneVector<*mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorBool = ZoneVector<*mut SnapshotTableEntry<bool, TestBodyKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneVectorI32SnapshotTableEntryPtr =
-    ZoneVector<*mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexSnapshotTableEntryPtr = ZoneVector<*mut SnapshotTableEntry<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexSnapshotTableEntryPtr_2 = ZoneVector<*mut SnapshotTableEntry<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorOpIndexSnapshotTableEntryPtr_3 =
-    ZoneVector<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorStoreObservability =
-    ZoneVector<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneVectorValueNode = ZoneVector<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneVector<T> {
     /// Constructs an empty vector.
     #[inline]
@@ -733,7 +453,7 @@ impl<T: Copy> ZoneVector<T> {
 
     /// Assignment operators.
     #[inline]
-    pub unsafe fn assign_zone_vector(this: *mut Self, other: *const Self) -> *mut Self {
+    pub unsafe fn assign_other(this: *mut Self, other: *const Self) -> *mut Self {
         // Self-assignment would cause undefined behavior in the !copy_assignable
         // branch, but likely indicates a bug in calling code anyway.
         let src = (*other).data;
@@ -760,7 +480,7 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline]
-    pub unsafe fn assign_zone_vector_zone_vector_2(this: *mut Self, other: *const Self) -> *mut Self
+    pub unsafe fn assign_other_zone_vector_2(this: *mut Self, other: *const Self) -> *mut Self
     where
         T: Assign,
         Self: EmplaceAt<T, *const T>,
@@ -859,43 +579,43 @@ impl<T: Copy> ZoneVector<T> {
     pub unsafe fn reserve(this: *mut Self, new_cap: usize) { Self::ensure_capacity(this, new_cap); }
 
     #[inline]
-    pub unsafe fn reserve_3(this: *mut Self, new_cap: usize) { Self::ensure_capacity_2(this, new_cap); }
+    pub unsafe fn reserve_4(this: *mut Self, new_cap: usize) { Self::ensure_capacity_2(this, new_cap); }
 
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const T { (*this).data }
+    pub unsafe fn data(this: *const Self) -> *const T { (*this).data }
 
     #[inline]
-    pub unsafe fn at(this: *mut Self, pos: usize) -> *mut T { (*this).data.add(pos) }
+    pub unsafe fn at_mut(this: *mut Self, pos: usize) -> *mut T { (*this).data.add(pos) }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, pos: usize) -> *mut T { Self::at(this, pos) }
+    pub unsafe fn index_mut(this: *mut Self, pos: usize) -> *mut T { Self::at_mut(this, pos) }
 
     #[inline]
-    pub unsafe fn front(this: *mut Self) -> *mut T { (*this).data }
+    pub unsafe fn front_mut(this: *mut Self) -> *mut T { (*this).data }
 
     #[inline]
-    pub unsafe fn front_const(this: *const Self) -> *const T { (*this).data }
+    pub unsafe fn front(this: *const Self) -> *const T { (*this).data }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut T { (*this).data }
+    pub unsafe fn begin_mut(this: *mut Self) -> *mut T { (*this).data }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> *const T { (*this).data }
+    pub unsafe fn begin(this: *const Self) -> *const T { (*this).data }
 
     #[inline]
     pub unsafe fn cbegin(this: *const Self) -> *const T { (*this).data }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut T { (*this).end }
+    pub unsafe fn end_mut(this: *mut Self) -> *mut T { (*this).end }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> *const T { (*this).end }
+    pub unsafe fn end(this: *const Self) -> *const T { (*this).end }
 
     #[inline]
     pub unsafe fn cend(this: *const Self) -> *const T { (*this).end }
 
     #[inline]
-    pub unsafe fn push_back(this: *mut Self, value: *const T) {
+    pub unsafe fn push_back_copy(this: *mut Self, value: *const T) {
         Self::ensure_one_more_capacity(this);
         let v = (*this).end;
         (*this).end = v.add(1);
@@ -903,46 +623,46 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline]
-    pub unsafe fn push_back_2(this: *mut Self, value: *const T) {
-        Self::ensure_one_more_capacity_2(this);
+    pub unsafe fn push_back_copy_3(this: *mut Self, value: *const T) {
+        Self::ensure_one_more_capacity_3(this);
         let v = (*this).end;
         (*this).end = v.add(1);
         Self::emplace_at(this, v, *value);
     }
 
     #[inline]
-    pub unsafe fn push_back_3(this: *mut Self, value: *const T)
+    pub unsafe fn push_back_copy_2(this: *mut Self, value: *const T)
     where
         Self: MoveToNewStorage<T>,
-        T: ConstructCopy<*const T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        T: ConstructMove<*const T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        Self::ensure_one_more_capacity_3(this);
+        Self::ensure_one_more_capacity_2(this);
         let v = (*this).end;
         (*this).end = v.add(1);
-        Self::emplace_at_ptr_2::<*const T>(this, v, value);
+        Self::emplace_at_ptr::<*const T>(this, v, value);
     }
 
     #[inline]
-    pub unsafe fn push_back_move(this: *mut Self, value: *mut T) { Self::emplace_back(this, value); }
+    pub unsafe fn push_back(this: *mut Self, value: *mut T) { Self::emplace_back(this, value); }
 
     #[inline]
-    pub unsafe fn push_back_move_2(this: *mut Self, value: *mut T) { Self::emplace_back_move(this, value); }
+    pub unsafe fn push_back_3(this: *mut Self, value: *mut T) { Self::emplace_back_move_3(this, value); }
 
     #[inline]
-    pub unsafe fn push_back_move_3(this: *mut Self, value: *mut T)
+    pub unsafe fn push_back_2(this: *mut Self, value: *mut T)
     where
         Self: MoveToNewStorage<T>,
+    {
+        Self::emplace_back_move(this, value);
+    }
+
+    #[inline]
+    pub unsafe fn push_back_4(this: *mut Self, value: *mut T)
+    where
+        Self: MoveToNewStorage<T>,
+        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         Self::emplace_back_move_2(this, value);
-    }
-
-    #[inline]
-    pub unsafe fn push_back_move_4(this: *mut Self, value: *mut T)
-    where
-        Self: MoveToNewStorage<T>,
-        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-    {
-        Self::emplace_back_move_3(this, value);
     }
 
     #[inline]
@@ -955,7 +675,19 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_move(this: *mut Self, args: *mut T) -> *mut T {
+    pub unsafe fn emplace_back_move_3(this: *mut Self, args: *mut T) -> *mut T {
+        Self::ensure_one_more_capacity_3(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, *args);
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_move(this: *mut Self, args: *mut T) -> *mut T
+    where
+        Self: MoveToNewStorage<T>,
+    {
         Self::ensure_one_more_capacity_2(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
@@ -964,44 +696,32 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline]
-    pub unsafe fn emplace_back_move_2(this: *mut Self, args: *mut T) -> *mut T
+    pub unsafe fn emplace_back_3<U: Copy, V: Copy>(this: *mut Self, args: *mut U, args_2: *mut V) -> *mut T
     where
-        Self: MoveToNewStorage<T>,
-    {
-        Self::ensure_one_more_capacity_3(this);
-        let ptr = (*this).end;
-        (*this).end = ptr.add(1);
-        rt::new_at(ptr, *args);
-        ptr
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_2<U: Copy, V: Copy>(this: *mut Self, args: *mut U, args_2: *mut V) -> *mut T
-    where
-        T: New<U, V>,
+        T: NewWithKind<U, V>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
-        rt::new_at(ptr, <T as New<U, V>>::new(*args, *args_2));
+        rt::new_at(ptr, <T as NewWithKind<U, V>>::new(*args, *args_2));
         ptr
     }
 
     #[inline]
-    pub unsafe fn emplace_back_move_3(this: *mut Self, args: *mut T) -> *mut T
+    pub unsafe fn emplace_back_move_2(this: *mut Self, args: *mut T) -> *mut T
     where
         Self: MoveToNewStorage<T>,
-        T: ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        T: ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        Self::ensure_one_more_capacity_3(this);
+        Self::ensure_one_more_capacity_2(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
-        <T as ConstructCopy<*mut T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(ptr, args);
+        <T as ConstructMove<*mut T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(ptr, args);
         ptr
     }
 
     #[inline]
-    pub unsafe fn insert_ptr(this: *mut Self, pos: *const T, first: *const T, last: *const T) -> *mut T {
+    pub unsafe fn insert_ptr_2(this: *mut Self, pos: *const T, first: *const T, last: *const T) -> *mut T {
         let count = rt::ptr_diff(last, first) as usize;
         let mut assignable: usize = 0;
         let position = Self::prepare_for_insertion(this, pos, count, &raw mut assignable);
@@ -1048,22 +768,22 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn ensure_one_more_capacity_2(this: *mut Self) {
+    pub unsafe fn ensure_one_more_capacity_3(this: *mut Self) {
         if (*this).end < (*this).capacity {
             return;
         }
-        Self::grow_2(this, Self::capacity(this).wrapping_add(1));
+        Self::grow_3(this, Self::capacity(this).wrapping_add(1));
     }
 
     #[inline(always)]
-    pub unsafe fn ensure_one_more_capacity_3(this: *mut Self)
+    pub unsafe fn ensure_one_more_capacity_2(this: *mut Self)
     where
         Self: MoveToNewStorage<T>,
     {
         if (*this).end < (*this).capacity {
             return;
         }
-        Self::grow_3(this, Self::capacity(this).wrapping_add(1));
+        Self::grow_2(this, Self::capacity(this).wrapping_add(1));
     }
 
     #[inline(always)]
@@ -1133,7 +853,7 @@ impl<T: Copy> ZoneVector<T> {
     }
 
     #[inline(never)]
-    pub unsafe fn grow_3(this: *mut Self, minimum: usize)
+    pub unsafe fn grow_2(this: *mut Self, minimum: usize)
     where
         Self: MoveToNewStorage<T>,
     {
@@ -1161,7 +881,7 @@ impl<T: Copy> ZoneVector<T> {
             c"std::numeric_limits<size_t>::max() - size() >= count"
         );
         let index = rt::ptr_diff(pos, (*this).data) as usize;
-        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
+        let to_shift = rt::ptr_diff(Self::end_mut(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
             *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data;
@@ -1224,20 +944,132 @@ impl<T: Copy> ZoneVector<T> {
     pub unsafe fn emplace_at(this: *mut Self, target: *mut T, value: T) { rt::new_at(target, value); }
 
     #[inline]
-    pub unsafe fn emplace_at_ptr_2<U: Copy>(this: *mut Self, target: *mut T, p1: U)
+    pub unsafe fn emplace_at_ptr<U: Copy>(this: *mut Self, target: *mut T, p1: U)
     where
-        T: ConstructCopy<U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        T: ConstructMove<U, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <T as ConstructCopy<U, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(target, p1);
+        <T as ConstructMove<U, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(target, p1);
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<bool> {
+    #[inline]
+    pub unsafe fn with_size_bool(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 { Zone::allocate_array_2::<bool>(zone, size) } else { std::ptr::null_mut::<bool>() },
+            end: std::ptr::null_mut::<bool>(),
+            capacity: std::ptr::null_mut::<bool>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, false);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn insert_ptr_bool(this: *mut Self, pos: *const bool, count: usize, value: *const bool) -> *mut bool {
+        let mut assignable: usize = 0;
+        let position = Self::prepare_for_insertion_2(this, pos, count, &raw mut assignable);
+        let mut dst = position;
+        let mut stop = dst.add(assignable);
+        while dst < stop {
+            Self::copying_overwrite(this, dst, value);
+            dst = dst.add(1);
+        }
+        stop = position.add(count);
+        while dst < stop {
+            Self::emplace_at(this, dst, *value);
+            dst = dst.add(1);
+        }
+        position
+    }
+}
+
+impl ZoneVector<*const CFunctionInfo> {
+    #[inline]
+    pub unsafe fn with_size_c_function_info(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 {
+                Zone::allocate_array::<*const CFunctionInfo>(zone, size)
+            } else {
+                std::ptr::null_mut::<*const CFunctionInfo>()
+            },
+            end: std::ptr::null_mut::<*const CFunctionInfo>(),
+            capacity: std::ptr::null_mut::<*const CFunctionInfo>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, std::ptr::null::<CFunctionInfo>());
+            p = p.add(1);
+        }
+        this
+    }
+}
+
+impl IntVector {
+    #[inline]
+    pub unsafe fn with_size_i32(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 { Zone::allocate_array::<i32>(zone, size) } else { std::ptr::null_mut::<i32>() },
+            end: std::ptr::null_mut::<i32>(),
+            capacity: std::ptr::null_mut::<i32>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, 0);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at(this, p, 0);
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+
+    #[inline]
+    pub unsafe fn crbegin(this: *const Self) -> reverse_iterator<*const i32> {
+        make_reverse_iterator::<*const i32>(Self::cend(this))
+    }
+
+    #[inline]
+    pub unsafe fn crend(this: *const Self) -> reverse_iterator<*const i32> {
+        make_reverse_iterator::<*const i32>(Self::cbegin(this))
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_i32(this: *mut Self, args: *const i32) -> *mut i32 {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, *args);
+        ptr
+    }
+}
+
 impl<A0: Copy> ZoneVector<A0> {
     #[inline]
     pub unsafe fn with_size(size: usize, zone: *mut Zone) -> Self
     where
-        A0: scope::New,
+        A0: v8_maybe::New,
     {
         let mut this = Self {
             zone,
@@ -1249,7 +1081,7 @@ impl<A0: Copy> ZoneVector<A0> {
         this.end = this.capacity;
         let mut p = this.data;
         while p < this.end {
-            Self::emplace_at(&raw mut this, p, <A0 as scope::New>::new());
+            Self::emplace_at(&raw mut this, p, <A0 as v8_maybe::New>::new());
             p = p.add(1);
         }
         this
@@ -1276,7 +1108,7 @@ impl<A0: Copy> ZoneVector<A0> {
     #[inline]
     pub unsafe fn with_size_and_def_3(size: usize, def: *mut A0, zone: *mut Zone) -> Self
     where
-        A0: ConstructCopy<*const A0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        A0: ConstructMove<*const A0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         let mut this = Self {
             zone,
@@ -1288,13 +1120,12 @@ impl<A0: Copy> ZoneVector<A0> {
         this.end = this.capacity;
         let mut p = this.data;
         while p < this.end {
-            Self::emplace_at_ptr::<*const A0>(&raw mut this, p, def);
+            Self::emplace_at_ptr_2::<*const A0>(&raw mut this, p, def);
             p = p.add(1);
         }
         this
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn with_list_2(list: initializer_list<A0>, zone: *mut Zone) -> Self
     where
@@ -1318,9 +1149,8 @@ impl<A0: Copy> ZoneVector<A0> {
         this
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_move_2(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move_zone_vector_move(this: *mut Self, other: *mut Self)
     where
         A0: Destroy,
     {
@@ -1328,7 +1158,7 @@ impl<A0: Copy> ZoneVector<A0> {
         (*this).data = std::ptr::null_mut::<A0>();
         (*this).end = std::ptr::null_mut::<A0>();
         (*this).capacity = std::ptr::null_mut::<A0>();
-        Self::assign_move_2(this, other);
+        Self::assign_move_zone_vector_move(this, other);
     }
 
     #[inline]
@@ -1344,11 +1174,10 @@ impl<A0: Copy> ZoneVector<A0> {
         if !(*this).data.is_null() {}
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_zone_vector_zone_vector(this: *mut Self, other: *const Self) -> *mut Self
+    pub unsafe fn assign_other_zone_vector(this: *mut Self, other: *const Self) -> *mut Self
     where
-        A0: Destroy + ConstructCopy<*const A0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        A0: Destroy + ConstructMove<*const A0, 0, (), (), (), (), (), (), (), (), (), ()>,
         Self: EmplaceAt<A0, *const A0>,
     {
         // Self-assignment would cause undefined behavior in the !copy_assignable
@@ -1362,7 +1191,7 @@ impl<A0: Copy> ZoneVector<A0> {
                 p = p.add(1);
             }
             while src < (*other).end {
-                Self::emplace_at_ptr::<*const A0>(this, dst, src);
+                Self::emplace_at_ptr_2::<*const A0>(this, dst, src);
                 dst = dst.add(1);
                 src = src.add(1);
             }
@@ -1387,9 +1216,8 @@ impl<A0: Copy> ZoneVector<A0> {
         this
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign_move_2(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn assign_move_zone_vector_move(this: *mut Self, other: *mut Self) -> *mut Self
     where
         A0: Destroy,
     {
@@ -1417,7 +1245,7 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline]
-    pub unsafe fn resize_usize_2(this: *mut Self, new_size: usize) {
+    pub unsafe fn resize_3(this: *mut Self, new_size: usize) {
         Self::ensure_capacity(this, new_size);
         let new_end = (*this).data.add(new_size);
         let mut p = (*this).end;
@@ -1429,15 +1257,15 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline]
-    pub unsafe fn resize_usize_3(this: *mut Self, new_size: usize)
+    pub unsafe fn resize_2(this: *mut Self, new_size: usize)
     where
-        A0: scope::New,
+        A0: v8_maybe::New,
     {
         Self::ensure_capacity(this, new_size);
         let new_end = (*this).data.add(new_size);
         let mut p = (*this).end;
         while p < new_end {
-            Self::emplace_at(this, p, <A0 as scope::New>::new());
+            Self::emplace_at(this, p, <A0 as v8_maybe::New>::new());
             p = p.add(1);
         }
         (*this).end = new_end;
@@ -1467,12 +1295,11 @@ impl<A0: Copy> ZoneVector<A0> {
         (*this).end = new_end;
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn assign(this: *mut Self, new_size: usize, value: *const A0)
     where
         Self: CopyingOverwrite<A0> + EmplaceAt<A0, *const A0> + MoveToNewStorage<A0>,
-        A0: Destroy + ConstructCopy<*const A0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        A0: Destroy + ConstructMove<*const A0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         if Self::capacity(this) >= new_size {
             let new_end = (*this).data.add(new_size);
@@ -1495,11 +1322,11 @@ impl<A0: Copy> ZoneVector<A0> {
             (*this).end = new_end;
         } else {
             Self::clear_2(this);
-            Self::ensure_capacity_4(this, new_size);
+            Self::ensure_capacity_3(this, new_size);
             let new_end = (*this).data.add(new_size);
             let mut p = (*this).data;
             while p < new_end {
-                Self::emplace_at_ptr::<*const A0>(this, p, value);
+                Self::emplace_at_ptr_2::<*const A0>(this, p, value);
                 p = p.add(1);
             }
             (*this).end = new_end;
@@ -1509,7 +1336,6 @@ impl<A0: Copy> ZoneVector<A0> {
     #[inline]
     pub unsafe fn clear(this: *mut Self) { (*this).end = (*this).data; }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn clear_2(this: *mut Self)
     where
@@ -1524,47 +1350,47 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline]
-    pub unsafe fn reserve_4(this: *mut Self, new_cap: usize)
+    pub unsafe fn reserve_2(this: *mut Self, new_cap: usize)
     where
         Self: MoveToNewStorage<A0>,
         A0: Destroy,
     {
-        Self::ensure_capacity_4(this, new_cap);
+        Self::ensure_capacity_3(this, new_cap);
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut A0 { (*this).data }
+    pub unsafe fn data_mut(this: *mut Self) -> *mut A0 { (*this).data }
 
     #[inline]
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
 
     #[inline]
-    pub unsafe fn at_const(this: *const Self, pos: usize) -> *const A0 { (*this).data.add(pos) }
+    pub unsafe fn at(this: *const Self, pos: usize) -> *const A0 { (*this).data.add(pos) }
 
     #[inline]
-    pub unsafe fn index_const(this: *const Self, pos: usize) -> *const A0 { Self::at_const(this, pos) }
+    pub unsafe fn index(this: *const Self, pos: usize) -> *const A0 { Self::at(this, pos) }
 
     #[inline]
-    pub unsafe fn back(this: *mut Self) -> *mut A0 { (*this).end.sub(1) }
+    pub unsafe fn back_mut(this: *mut Self) -> *mut A0 { (*this).end.sub(1) }
 
     #[inline]
-    pub unsafe fn back_const(this: *const Self) -> *const A0 { (*this).end.sub(1) }
+    pub unsafe fn back(this: *const Self) -> *const A0 { (*this).end.sub(1) }
 
     #[inline]
-    pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator<*mut A0> {
-        make_reverse_iterator::<*mut A0>(Self::end(this))
+    pub unsafe fn rbegin_mut(this: *mut Self) -> reverse_iterator<*mut A0> {
+        make_reverse_iterator::<*mut A0>(Self::end_mut(this))
     }
 
     #[inline]
-    pub unsafe fn rend(this: *mut Self) -> reverse_iterator<*mut A0> {
-        make_reverse_iterator::<*mut A0>(Self::begin(this))
+    pub unsafe fn rend_mut(this: *mut Self) -> reverse_iterator<*mut A0> {
+        make_reverse_iterator::<*mut A0>(Self::begin_mut(this))
     }
 
     #[inline]
     pub unsafe fn pop_back(this: *mut Self) { (*this).end = (*this).end.sub(1); }
 
     #[inline]
-    pub unsafe fn emplace_back_ref<T: Copy, U: Copy, V: Copy, W: Copy>(
+    pub unsafe fn emplace_back_2<T: Copy, U: Copy, V: Copy, W: Copy>(
         this: *mut Self,
         args: *mut T,
         args_2: *mut U,
@@ -1572,16 +1398,15 @@ impl<A0: Copy> ZoneVector<A0> {
         args_4: *mut W,
     ) -> *mut A0
     where
-        A0: code_generator::New<T, U, V, W>,
+        A0: NewWithSig<T, U, V, W>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
-        rt::new_at(ptr, <A0 as code_generator::New<T, U, V, W>>::new(*args, *args_2, *args_3, *args_4));
+        rt::new_at(ptr, <A0 as NewWithSig<T, U, V, W>>::new(*args, *args_2, *args_3, *args_4));
         ptr
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn insert(this: *mut Self, pos: *const A0, first: *mut A0, last: *mut A0) -> *mut A0
     where
@@ -1597,7 +1422,7 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline]
-    pub unsafe fn insert_ptr_2(this: *mut Self, pos: *const A0, first: *mut A0, last: *mut A0) -> *mut A0 {
+    pub unsafe fn insert_ptr(this: *mut Self, pos: *const A0, first: *mut A0, last: *mut A0) -> *mut A0 {
         let count = rt::ptr_diff(last, first) as usize;
         let mut assignable: usize = 0;
         let position = Self::prepare_for_insertion(this, pos, count, &raw mut assignable);
@@ -1605,12 +1430,11 @@ impl<A0: Copy> ZoneVector<A0> {
         position
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn insert_ptr_ptr(this: *mut Self, pos: *const A0, count: usize, value: *const A0) -> *mut A0
     where
         Self: MoveToNewStorage<A0> + MovingOverwrite<A0> + CopyingOverwrite<A0>,
-        A0: Destroy + ConstructCopy<*const A0, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        A0: Destroy + ConstructMove<*const A0, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         let mut assignable: usize = 0;
         let position = Self::prepare_for_insertion_ptr(this, pos, count, &raw mut assignable);
@@ -1622,7 +1446,7 @@ impl<A0: Copy> ZoneVector<A0> {
         }
         stop = position.add(count);
         while dst < stop {
-            Self::emplace_at_ptr::<*const A0>(this, dst, value);
+            Self::emplace_at_ptr_2::<*const A0>(this, dst, value);
             dst = dst.add(1);
         }
         position
@@ -1633,7 +1457,7 @@ impl<A0: Copy> ZoneVector<A0> {
     where
         Self: Erase<A0>,
     {
-        if pos == Self::end(this) as *const A0 {
+        if pos == Self::end_mut(this) as *const A0 {
             return pos as *mut A0;
         }
         <Self as Erase<A0>>::erase(this, pos, 1)
@@ -1655,11 +1479,11 @@ impl<A0: Copy> ZoneVector<A0> {
         if minimum <= Self::capacity(this) {
             return;
         }
-        Self::grow_2(this, minimum);
+        Self::grow_3(this, minimum);
     }
 
     #[inline(always)]
-    pub unsafe fn ensure_capacity_4(this: *mut Self, minimum: usize)
+    pub unsafe fn ensure_capacity_3(this: *mut Self, minimum: usize)
     where
         Self: MoveToNewStorage<A0>,
         A0: Destroy,
@@ -1678,7 +1502,6 @@ impl<A0: Copy> ZoneVector<A0> {
         <Self as EmplaceAt<A0, *const A0>>::emplace_at(this, dst, src);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn move_to_new_storage_3(this: *mut Self, dst: *mut A0, src: *mut A0)
     where
@@ -1698,7 +1521,6 @@ impl<A0: Copy> ZoneVector<A0> {
     #[inline(always)]
     pub unsafe fn copying_overwrite(this: *mut Self, dst: *mut A0, src: *const A0) { *dst = *src; }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn copying_overwrite_ptr(this: *mut Self, dst: *mut A0, src: *const A0)
     where
@@ -1712,12 +1534,11 @@ impl<A0: Copy> ZoneVector<A0> {
     #[inline(always)]
     pub unsafe fn moving_overwrite(this: *mut Self, dst: *mut A0, src: *mut A0)
     where
-        A0: modules_fuzztest::AssignMove<*mut A0, (), ()>,
+        A0: AssignMove<*mut A0, (), (), ()>,
     {
-        <A0 as modules_fuzztest::AssignMove<*mut A0, (), ()>>::assign_move(dst, src);
+        <A0 as AssignMove<*mut A0, (), (), ()>>::assign_move(dst, src);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn moving_overwrite_2(this: *mut Self, dst: *mut A0, src: *mut A0)
     where
@@ -1781,7 +1602,6 @@ impl<A0: Copy> ZoneVector<A0> {
         }
     }
 
-    #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn moving_overwrite_with_src_end_2(
         this: *mut Self,
@@ -1808,7 +1628,7 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 
     #[inline(never)]
-    pub unsafe fn grow_2(this: *mut Self, minimum: usize) {
+    pub unsafe fn grow_3(this: *mut Self, minimum: usize) {
         let old_data = (*this).data;
         let old_end = (*this).end;
         let old_size = Self::size(this);
@@ -1851,7 +1671,7 @@ impl<A0: Copy> ZoneVector<A0> {
             c"std::numeric_limits<size_t>::max() - size() >= count"
         );
         let index = rt::ptr_diff(pos, (*this).data) as usize;
-        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
+        let to_shift = rt::ptr_diff(Self::end_mut(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
             *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data;
@@ -1906,7 +1726,6 @@ impl<A0: Copy> ZoneVector<A0> {
         (*this).data.add(index)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn prepare_for_insertion_ptr(
         this: *mut Self,
@@ -1923,7 +1742,7 @@ impl<A0: Copy> ZoneVector<A0> {
             c"std::numeric_limits<size_t>::max() - size() >= count"
         );
         let index = rt::ptr_diff(pos, (*this).data) as usize;
-        let to_shift = rt::ptr_diff(Self::end(this), pos) as usize;
+        let to_shift = rt::ptr_diff(Self::end_mut(this), pos) as usize;
         if Self::capacity(this) < Self::size(this).wrapping_add(count) {
             *assignable = 0; // Fresh memory is not assignable (must be constructed).
             let old_data = (*this).data;
@@ -1992,7 +1811,6 @@ impl<A0: Copy> ZoneVector<A0> {
         (*this).data.add(index)
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn erase_with_count_2(this: *mut Self, first: *const A0, count: usize) -> *mut A0
     where
@@ -2000,8 +1818,8 @@ impl<A0: Copy> ZoneVector<A0> {
         A0: Destroy,
     {
         let position = first as *mut A0;
-        Self::moving_overwrite_with_src_end_2(this, position, position.add(count), Self::end(this));
-        let old_end = Self::end(this);
+        Self::moving_overwrite_with_src_end_2(this, position, position.add(count), Self::end_mut(this));
+        let old_end = Self::end_mut(this);
         (*this).end = (*this).end.offset((count as isize).wrapping_neg());
         let mut p = (*this).end;
         while p < old_end {
@@ -2014,21 +1832,181 @@ impl<A0: Copy> ZoneVector<A0> {
     #[inline]
     pub unsafe fn erase_with_count(this: *mut Self, first: *const A0, count: usize) -> *mut A0 {
         let position = first as *mut A0;
-        Self::moving_overwrite_with_src_end(this, position, position.add(count), Self::end(this));
+        Self::moving_overwrite_with_src_end(this, position, position.add(count), Self::end_mut(this));
         (*this).end = (*this).end.offset((count as isize).wrapping_neg());
         position
     }
 
     #[inline]
-    pub unsafe fn emplace_at_ptr<T: Copy>(this: *mut Self, target: *mut A0, other: T)
+    pub unsafe fn emplace_at_ptr_2<T: Copy>(this: *mut Self, target: *mut A0, other: T)
     where
-        A0: ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        A0: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <A0 as ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(target, other);
+        <A0 as ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(target, other);
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<u8> {
+    #[inline]
+    pub unsafe fn with_size_u8(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 { Zone::allocate_array_2::<u8>(zone, size) } else { std::ptr::null_mut::<u8>() },
+            end: std::ptr::null_mut::<u8>(),
+            capacity: std::ptr::null_mut::<u8>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, 0);
+            p = p.add(1);
+        }
+        this
+    }
+
+    /// Constructs a new vector and fills it with the contents of the range
+    /// [first, last).
+    #[inline]
+    pub unsafe fn with_first_str(mut first: *const u8, last: *const u8, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: std::ptr::null_mut::<u8>(),
+            end: std::ptr::null_mut::<u8>(),
+            capacity: std::ptr::null_mut::<u8>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data = if size > 0 { Zone::allocate_array_2::<u8>(zone, size) } else { std::ptr::null_mut::<u8>() };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn with_first_u8(mut first: *mut u8, last: *mut u8, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: std::ptr::null_mut::<u8>(),
+            end: std::ptr::null_mut::<u8>(),
+            capacity: std::ptr::null_mut::<u8>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data = if size > 0 { Zone::allocate_array_2::<u8>(zone, size) } else { std::ptr::null_mut::<u8>() };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_other_u8(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
+        let src = (*other).data;
+        if Self::capacity(this) >= Self::size(other) && (*this).zone == (*other).zone {
+            let dst = (*this).data;
+            let size = Self::size(other);
+            if size != 0 {
+                mem_copy(dst as *mut rt::c_void, src as *const rt::c_void, size * size_of::<u8>());
+            }
+            (*this).end = dst.add(size);
+        } else {
+            if !(*this).data.is_null() {}
+            let new_cap = Self::capacity(other);
+            if new_cap > 0 {
+                (*this).data = Zone::allocate_array_2::<u8>((*this).zone, new_cap);
+                Self::copy_to_new_storage_src_u8(this, (*this).data, (*other).data, (*other).end);
+            } else {
+                (*this).data = std::ptr::null_mut::<u8>();
+            }
+            (*this).capacity = (*this).data.add(new_cap);
+            (*this).end = (*this).data.add(Self::size(other));
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity_2(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at(this, p, 0);
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+
+    #[inline]
+    pub unsafe fn insert_str(this: *mut Self, pos: *const u8, first: *const u8, last: *const u8) -> *mut u8 {
+        let count = rt::ptr_diff(last, first) as usize;
+        let mut assignable: usize = 0;
+        let position = Self::prepare_for_insertion_2(this, pos, count, &raw mut assignable);
+        mem_copy(position as *mut rt::c_void, first as *const rt::c_void, count * size_of::<u8>());
+        position
+    }
+
+    #[inline(always)]
+    pub unsafe fn copy_to_new_storage_src_u8(this: *mut Self, dst: *mut u8, src: *const u8, src_end: *const u8) {
+        mem_copy(
+            dst as *mut rt::c_void,
+            src as *const rt::c_void,
+            rt::ptr_diff(src_end, src) as usize * size_of::<u8>(),
+        );
+    }
+}
+
+impl ZoneVector<u32> {
+    #[inline]
+    pub unsafe fn with_size_u32(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 { Zone::allocate_array::<u32>(zone, size) } else { std::ptr::null_mut::<u32>() },
+            end: std::ptr::null_mut::<u32>(),
+            capacity: std::ptr::null_mut::<u32>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, 0);
+            p = p.add(1);
+        }
+        this
+    }
+}
+
+impl ZoneVector<usize> {
+    #[inline]
+    pub unsafe fn with_size_usize_usize(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 { Zone::allocate_array::<usize>(zone, size) } else { std::ptr::null_mut::<usize>() },
+            end: std::ptr::null_mut::<usize>(),
+            capacity: std::ptr::null_mut::<usize>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, 0);
+            p = p.add(1);
+        }
+        this
+    }
+}
+
 impl<T: Copy> ZoneVector<*mut T> {
     #[inline]
     pub unsafe fn with_size_usize_zone(size: usize, zone: *mut Zone) -> Self {
@@ -2061,20 +2039,266 @@ impl<T: Copy> ZoneVector<*mut T> {
     }
 
     #[inline]
-    pub unsafe fn rbegin_const(this: *const Self) -> reverse_iterator<*const *mut T> {
-        make_reverse_iterator::<*const *mut T>(Self::end_const(this))
+    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<*const *mut T> {
+        make_reverse_iterator::<*const *mut T>(Self::end(this))
     }
 
     #[inline]
-    pub unsafe fn rend_const(this: *const Self) -> reverse_iterator<*const *mut T> {
-        make_reverse_iterator::<*const *mut T>(Self::begin_const(this))
+    pub unsafe fn rend(this: *const Self) -> reverse_iterator<*const *mut T> {
+        make_reverse_iterator::<*const *mut T>(Self::begin(this))
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<SaturatedUint8> {
+    #[inline]
+    pub unsafe fn with_size_saturated_uint8(size: usize, zone: *mut Zone) -> Self {
+        let mut this = Self {
+            zone,
+            data: if size > 0 {
+                Zone::allocate_array_2::<SaturatedUint8>(zone, size)
+            } else {
+                std::ptr::null_mut::<SaturatedUint8>()
+            },
+            end: std::ptr::null_mut::<SaturatedUint8>(),
+            capacity: std::ptr::null_mut::<SaturatedUint8>(),
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, SaturatedUint8::new());
+            p = p.add(1);
+        }
+        this
+    }
+}
+
+impl ZoneVector<pair<OpIndex, OpIndex>> {
+    #[inline]
+    pub unsafe fn with_first_op_index(
+        mut first: *mut pair<OpIndex, OpIndex>,
+        last: *mut pair<OpIndex, OpIndex>,
+        zone: *mut Zone,
+    ) -> Self {
+        let mut this = Self {
+            zone,
+            data: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+            end: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+            capacity: std::ptr::null_mut::<pair<OpIndex, OpIndex>>(),
+        };
+        let size = rt::ptr_diff(last, first) as usize;
+        this.data = if size > 0 {
+            Zone::allocate_array::<pair<OpIndex, OpIndex>>(zone, size)
+        } else {
+            std::ptr::null_mut::<pair<OpIndex, OpIndex>>()
+        };
+        this.capacity = this.data.add(size);
+        this.end = this.capacity;
+        let mut p = this.data;
+        while p < this.end {
+            Self::emplace_at(&raw mut this, p, *first);
+            first = first.add(1);
+            p = p.add(1);
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_op_index(
+        this: *mut Self,
+        args: *mut V<Any>,
+        args_2: *mut OpIndex,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        Self::ensure_one_more_capacity_2(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, pair::<OpIndex, OpIndex>::with_u1_7::<Any>(*args, *args_2));
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn insert_op_index(
+        this: *mut Self,
+        pos: *const pair<OpIndex, OpIndex>,
+        first: *mut pair<OpIndex, OpIndex>,
+        last: *mut pair<OpIndex, OpIndex>,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        let count = rt::ptr_diff(last, first) as usize;
+        let mut assignable: usize = 0;
+        let position = Self::prepare_for_insertion_op_index(this, pos, count, &raw mut assignable);
+        Self::copying_overwrite_with_src_end(this, position, first, first.add(assignable));
+        Self::copy_to_new_storage_src_pair(this, position.add(assignable), first.add(assignable), last);
+        position
+    }
+
+    #[inline]
+    pub unsafe fn prepare_for_insertion_op_index(
+        this: *mut Self,
+        pos: *const pair<OpIndex, OpIndex>,
+        count: usize,
+        assignable: *mut usize,
+    ) -> *mut pair<OpIndex, OpIndex> {
+        check!(
+            usize::MAX.wrapping_sub(Self::size(this)) >= count,
+            c"std::numeric_limits<size_t>::max() - size() >= count"
+        );
+        let index = rt::ptr_diff(pos, (*this).data) as usize;
+        let to_shift = rt::ptr_diff(Self::end_mut(this), pos) as usize;
+        if Self::capacity(this) < Self::size(this).wrapping_add(count) {
+            *assignable = 0; // Fresh memory is not assignable (must be constructed).
+            let old_data = (*this).data;
+            let old_end = (*this).end;
+            let old_size = Self::size(this);
+            let new_capacity = Self::new_capacity(this, old_size.wrapping_add(count));
+            (*this).data = Zone::allocate_array::<pair<OpIndex, OpIndex>>((*this).zone, new_capacity);
+            (*this).end = (*this).data.add(old_size).add(count);
+            if !old_data.is_null() {
+                Self::move_to_new_storage_with_src_end_ptr(this, (*this).data, old_data, pos);
+                Self::move_to_new_storage_with_src_end_ptr(
+                    this,
+                    (*this).data.add(index).add(count),
+                    pos as *mut pair<OpIndex, OpIndex>,
+                    old_end,
+                );
+            }
+            (*this).capacity = (*this).data.add(new_capacity);
+        } else {
+            // There are two interesting cases: we're inserting more elements
+            // than we're shifting (top), or the other way round (bottom).
+            //
+            // Old: [ABCDEFGHIJ___________]
+            //       <--used--><--empty-->
+            //
+            // Case 1: index=7, count=8, to_shift=3
+            // New: [ABCDEFGaaacccccHIJ___]
+            //              <-><------>
+            //               ↑    ↑ to be in-place constructed
+            //               ↑
+            //               assignable_slots
+            //
+            // Case 2: index=3, count=3, to_shift=7
+            // New: [ABCaaaDEFGHIJ________]
+            //          <-----><->
+            //             ↑    ↑ to be in-place constructed
+            //             ↑
+            //             This range can be assigned. We report the first 3
+            //             as {assignable_slots} to the caller, and use the other 4
+            //             in the loop below.
+            // Observe that the number of old elements that are moved to the
+            // new end by in-place construction always equals {assignable_slots}.
+            let assignable_slots = to_shift.min(count);
+            *assignable = assignable_slots;
+            // Construct elements in previously-unused area ("HIJ" in the example
+            // above). This frees up assignable slots.
+            let mut dst = (*this).end.add(count);
+            let mut src = (*this).end;
+            let stop = dst.offset((assignable_slots as isize).wrapping_neg());
+            while dst > stop {
+                dst = dst.sub(1);
+                src = src.sub(1);
+                Self::move_to_new_storage_2(this, dst, src);
+            }
+            // Move (by assignment) elements into previously used area. This is
+            // "DEFG" in "case 2" in the example above.
+            while src as *const pair<OpIndex, OpIndex> > pos {
+                dst = dst.sub(1);
+                src = src.sub(1);
+                Self::moving_overwrite(this, dst, src);
+            }
+            // Not destructing {src} here because that'll happen either in a
+            // future iteration (when that spot becomes {dst}) or in {insert()}.
+            (*this).end = (*this).end.add(count);
+        }
+        (*this).data.add(index)
+    }
+}
+
+impl ZoneVector<pair<Variable, OpIndex>> {
+    #[inline]
+    pub unsafe fn assign_other_variable(this: *mut Self, other: *const Self) -> *mut Self {
+        // Self-assignment would cause undefined behavior in the !copy_assignable
+        // branch, but likely indicates a bug in calling code anyway.
+        let mut src = (*other).data;
+        if Self::capacity(this) >= Self::size(other) && (*this).zone == (*other).zone {
+            let mut dst = (*this).data;
+            while dst < (*this).end && src < (*other).end {
+                let a = src as *const pair<Variable, OpIndex>;
+                pair::<Variable, OpIndex>::assign(dst, a);
+                src = src.add(1);
+                dst = dst.add(1);
+            }
+            while src < (*other).end {
+                Self::emplace_at(this, dst, *src);
+                dst = dst.add(1);
+                src = src.add(1);
+            }
+            (*this).end = dst;
+        } else {
+            if !(*this).data.is_null() {}
+            let new_cap = Self::capacity(other);
+            if new_cap > 0 {
+                (*this).data = Zone::allocate_array::<pair<Variable, OpIndex>>((*this).zone, new_cap);
+                Self::copy_to_new_storage_src_pair(this, (*this).data, (*other).data, (*other).end);
+            } else {
+                (*this).data = std::ptr::null_mut::<pair<Variable, OpIndex>>();
+            }
+            (*this).capacity = (*this).data.add(new_cap);
+            (*this).end = (*this).data.add(Self::size(other));
+        }
+        this
+    }
+}
+
+impl ZoneVector<LoopInfo> {
+    #[inline]
+    pub unsafe fn release(this: *mut Self) -> Vector<LoopInfo> {
+        let ret_ = vector_of::<ZoneVector<LoopInfo>, LoopInfo>(this);
+        (*this).capacity = std::ptr::null_mut::<LoopInfo>();
+        (*this).end = std::ptr::null_mut::<LoopInfo>();
+        (*this).data = (*this).end;
+        ret_
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_i32(
+        this: *mut Self,
+        args: *mut i32,
+        args_2: *mut i32,
+        args_3: *mut i32,
+        args_4: *mut i32,
+        args_5: *mut u16,
+        args_6: *mut i32,
+        args_7: *mut *mut Zone,
+    ) -> *mut LoopInfo {
+        Self::ensure_one_more_capacity_2(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        LoopInfo::construct_with_register_count(
+            ptr,
+            *args,
+            *args_2,
+            *args_3,
+            *args_4,
+            *args_5 as i32,
+            *args_6,
+            *args_7,
+        );
+        ptr
+    }
+}
+
+impl ZoneVector<pair<*mut Phi, Key>> {
+    #[inline]
+    pub unsafe fn swap(this: *mut Self, other: *mut Self) {
+        swap_mut::<*mut pair<*mut Phi, Key>>(&raw mut (*this).data, &raw mut (*other).data);
+        swap_mut::<*mut pair<*mut Phi, Key>>(&raw mut (*this).end, &raw mut (*other).end);
+        swap_mut::<*mut pair<*mut Phi, Key>>(&raw mut (*this).capacity, &raw mut (*other).capacity);
+    }
+}
+
 impl<T: Copy> ZoneVector<*const T> {
     #[inline]
-    pub unsafe fn resize_usize(this: *mut Self, new_size: usize) {
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
         Self::ensure_capacity(this, new_size);
         let new_end = (*this).data.add(new_size);
         let mut p = (*this).end;
@@ -2086,14 +2310,130 @@ impl<T: Copy> ZoneVector<*const T> {
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<SourcePosition> {
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at(this, p, SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED));
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+}
+
+impl ZoneVector<PushParameter> {
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at(
+                this,
+                p,
+                PushParameter::new(OpIndex::new(), LinkageLocation::for_any_register(MachineType::None_())),
+            );
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+}
+
+impl ZoneVector<MaybeRegisterRepresentation> {
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity_2(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at(this, p, MaybeRegisterRepresentation::new());
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+}
+
+impl ZoneVector<Type> {
+    #[inline]
+    pub unsafe fn resize(this: *mut Self, new_size: usize) {
+        Self::ensure_capacity(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at_type(this, p);
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+
+    #[inline]
+    pub unsafe fn emplace_at_type(this: *mut Self, target: *mut Type) { Type::construct(target); }
+}
+
+impl ZoneVector<TurboshaftSpecialRPONumbererLoopInfo> {
+    #[inline]
+    pub unsafe fn resize_with_value_loop_info(
+        this: *mut Self,
+        new_size: usize,
+        value: *const TurboshaftSpecialRPONumbererLoopInfo,
+    ) {
+        Self::ensure_capacity_3(this, new_size);
+        let new_end = (*this).data.add(new_size);
+        let mut p = (*this).end;
+        while p < new_end {
+            Self::emplace_at_ptr::<*const TurboshaftSpecialRPONumbererLoopInfo>(this, p, value);
+            p = p.add(1);
+        }
+        let mut p = new_end;
+        while p < (*this).end {
+            TurboshaftSpecialRPONumbererLoopInfo::destroy(p);
+            p = p.add(1);
+        }
+        (*this).end = new_end;
+    }
+}
+
+impl ZoneVector<pair<i32, i32>> {
+    #[inline]
+    pub unsafe fn assign_i32(this: *mut Self, new_size: usize, value: *const pair<i32, i32>) {
+        if Self::capacity(this) >= new_size {
+            let new_end = (*this).data.add(new_size);
+            let assignable = (*this).data.add(Self::size(this).min(new_size));
+            let mut p = (*this).data;
+            while p < assignable {
+                Self::copying_overwrite_pair(this, p, value);
+                p = p.add(1);
+            }
+            let mut p = assignable;
+            while p < new_end {
+                Self::copy_to_new_storage_2(this, p, value);
+                p = p.add(1);
+            }
+            (*this).end = new_end;
+        } else {
+            Self::clear(this);
+            Self::ensure_capacity_4(this, new_size);
+            let new_end = (*this).data.add(new_size);
+            let mut p = (*this).data;
+            while p < new_end {
+                Self::emplace_at(this, p, *value);
+                p = p.add(1);
+            }
+            (*this).end = new_end;
+        }
+    }
+}
+
 impl<T: Copy, U: Copy> ZoneVector<pair<T, U>> {
     #[inline]
-    pub unsafe fn reserve_2(this: *mut Self, new_cap: usize) { Self::ensure_capacity_3(this, new_cap); }
+    pub unsafe fn reserve_3(this: *mut Self, new_cap: usize) { Self::ensure_capacity_4(this, new_cap); }
 
     #[inline]
     pub unsafe fn emplace_back_ptr_ref(this: *mut Self, args: *mut T, args_2: *mut U) -> *mut pair<T, U> {
-        Self::ensure_one_more_capacity_3(this);
+        Self::ensure_one_more_capacity_2(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
         rt::new_at(ptr, pair::<T, U>::with_u1(*args, *args_2));
@@ -2101,23 +2441,58 @@ impl<T: Copy, U: Copy> ZoneVector<pair<T, U>> {
     }
 
     #[inline(always)]
-    pub unsafe fn ensure_capacity_3(this: *mut Self, minimum: usize) {
+    pub unsafe fn ensure_capacity_4(this: *mut Self, minimum: usize) {
         if minimum <= Self::capacity(this) {
             return;
         }
-        Self::grow_3(this, minimum);
+        Self::grow_2(this, minimum);
     }
 }
 
-#[cfg(feature = "v8")]
-impl ZoneVectorOperation {
+impl ZoneVector<TurboshaftSpecialRPONumbererSpecialRPOStackFrame> {
+    #[inline]
+    pub unsafe fn pop_back_special_rpo_stack_frame(this: *mut Self) {
+        (*this).end = (*this).end.sub(1);
+        TurboshaftSpecialRPONumbererSpecialRPOStackFrame::destroy((*this).end);
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_special_rpo_stack_frame(
+        this: *mut Self,
+        args: *mut *const Block,
+        args_2: *mut i32,
+        args_3: *mut SmallVector<*mut Block, 4>,
+    ) -> *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame {
+        Self::ensure_one_more_capacity_special_rpo_stack_frame(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        {
+            rt::temp!(t, SmallVector<*mut Block, 4>);
+            TurboshaftSpecialRPONumbererSpecialRPOStackFrame::construct(ptr, *args, *args_2 as usize, {
+                <SmallVector<*mut Block, 4>>::construct_move::<{ INLINE_SIZE_4 }, 32>(t.p(), args_3);
+                t.live()
+            });
+        }
+        ptr
+    }
+
+    #[inline(always)]
+    pub unsafe fn ensure_one_more_capacity_special_rpo_stack_frame(this: *mut Self) {
+        if (*this).end < (*this).capacity {
+            return;
+        }
+        Self::grow_4(this, Self::capacity(this).wrapping_add(1));
+    }
+}
+
+impl ZoneVector<pair<*const Operation, DemandedBytes>> {
     #[inline]
     pub unsafe fn emplace_back_demanded_bytes(
         this: *mut Self,
         args: *mut *const Simd128ShuffleOp,
         args_2: *mut DemandedBytes,
     ) -> *mut pair<*const Operation, DemandedBytes> {
-        Self::ensure_one_more_capacity_3(this);
+        Self::ensure_one_more_capacity_2(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
         rt::new_at(ptr, pair::<*const Operation, DemandedBytes>::with_u1_demanded_bytes(*args, *args_2));
@@ -2125,10 +2500,75 @@ impl ZoneVectorOperation {
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<pair<ModuleTypeIndex, u32>> {
+    #[inline]
+    pub unsafe fn emplace_back_module_type_index(
+        this: *mut Self,
+        args: *mut ModuleTypeIndex,
+        args_2: *mut i32,
+    ) -> *mut pair<ModuleTypeIndex, u32> {
+        Self::ensure_one_more_capacity_2(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, pair::<ModuleTypeIndex, u32>::with_u1_3(*args, *args_2));
+        ptr
+    }
+}
+
+impl ZoneVector<ConditionalChainEntry> {
+    #[inline]
+    pub unsafe fn emplace_back_conditional_chain_entry(
+        this: *mut Self,
+        args: *mut *mut Expression,
+        args_2: *mut *mut Expression,
+        args_3: *mut i32,
+    ) -> *mut ConditionalChainEntry {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, ConditionalChainEntry::new(*args, *args_2, *args_3));
+        ptr
+    }
+}
+
 impl ZoneVector<FrameTranslationBuilderInstruction> {
     #[inline]
-    pub unsafe fn emplace_back_signed_operand_ref<T: Copy, U: Copy>(
+    pub unsafe fn emplace_back_signed_operand(
+        this: *mut Self,
+        args: *mut TranslationOpcode,
+        args_2: *mut SignedOperand,
+        args_3: *mut SignedOperand,
+        args_4: *mut SignedOperand,
+        args_5: *mut UnsignedOperand,
+        args_6: *mut SignedOperand,
+        args_7: *mut SignedOperand,
+    ) -> *mut FrameTranslationBuilderInstruction {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(
+            ptr,
+            FrameTranslationBuilderInstruction::new_signed_operand_signed_operand(
+                *args, *args_2, *args_3, *args_4, *args_5, *args_6, *args_7,
+            ),
+        );
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_frame_translation_builder_instruction(
+        this: *mut Self,
+        args: *mut TranslationOpcode,
+    ) -> *mut FrameTranslationBuilderInstruction {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, FrameTranslationBuilderInstruction::new(*args));
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_ref_signed_operand<T: Copy, U: Copy>(
         this: *mut Self,
         args: *mut TranslationOpcode,
         args_2: *mut SignedOperand,
@@ -2137,20 +2577,22 @@ impl ZoneVector<FrameTranslationBuilderInstruction> {
         args_5: *mut U,
     ) -> *mut FrameTranslationBuilderInstruction
     where
-        FrameTranslationBuilderInstruction: New_2<T, U>,
+        FrameTranslationBuilderInstruction: NewWith3Operands<T, U>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
         rt::new_at(
             ptr,
-            <FrameTranslationBuilderInstruction as New_2<T, U>>::new(*args, *args_2, *args_3, *args_4, *args_5),
+            <FrameTranslationBuilderInstruction as NewWith3Operands<T, U>>::new(
+                *args, *args_2, *args_3, *args_4, *args_5,
+            ),
         );
         ptr
     }
 
     #[inline]
-    pub unsafe fn emplace_back_signed_operand_unsigned_operand<T: Copy>(
+    pub unsafe fn emplace_back_unsigned_operand<T: Copy>(
         this: *mut Self,
         args: *mut TranslationOpcode,
         args_2: *mut SignedOperand,
@@ -2158,85 +2600,229 @@ impl ZoneVector<FrameTranslationBuilderInstruction> {
         args_4: *mut UnsignedOperand,
     ) -> *mut FrameTranslationBuilderInstruction
     where
-        FrameTranslationBuilderInstruction: New_3<T>,
-    {
-        Self::ensure_one_more_capacity(this);
-        let ptr = (*this).end;
-        (*this).end = ptr.add(1);
-        rt::new_at(ptr, <FrameTranslationBuilderInstruction as New_3<T>>::new(*args, *args_2, *args_3, *args_4));
-        ptr
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_ref_ref<T: Copy, U: Copy>(
-        this: *mut Self,
-        args: *mut TranslationOpcode,
-        args_2: *mut T,
-        args_3: *mut U,
-    ) -> *mut FrameTranslationBuilderInstruction
-    where
-        FrameTranslationBuilderInstruction: frame_translation_builder::New<T, U>,
+        FrameTranslationBuilderInstruction: NewWith2Operands<T>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
         rt::new_at(
             ptr,
-            <FrameTranslationBuilderInstruction as frame_translation_builder::New<T, U>>::new(*args, *args_2, *args_3),
+            <FrameTranslationBuilderInstruction as NewWith2Operands<T>>::new(*args, *args_2, *args_3, *args_4),
         );
         ptr
     }
 
     #[inline]
-    pub unsafe fn emplace_back_ref_translation_opcode<T: Copy>(
+    pub unsafe fn emplace_back_translation_opcode<T: Copy, U: Copy>(
+        this: *mut Self,
+        args: *mut TranslationOpcode,
+        args_2: *mut T,
+        args_3: *mut U,
+    ) -> *mut FrameTranslationBuilderInstruction
+    where
+        FrameTranslationBuilderInstruction: NewWithOperands<T, U>,
+    {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, <FrameTranslationBuilderInstruction as NewWithOperands<T, U>>::new(*args, *args_2, *args_3));
+        ptr
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_ref_ref<T: Copy>(
         this: *mut Self,
         args: *mut TranslationOpcode,
         args_2: *mut T,
     ) -> *mut FrameTranslationBuilderInstruction
     where
-        FrameTranslationBuilderInstruction: New_4<T>,
+        FrameTranslationBuilderInstruction: New<T>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
-        rt::new_at(ptr, <FrameTranslationBuilderInstruction as New_4<T>>::new(*args, *args_2));
+        rt::new_at(ptr, <FrameTranslationBuilderInstruction as New<T>>::new(*args, *args_2));
         ptr
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<ZoneVector<bool>> {
+    #[inline]
+    pub unsafe fn emplace_back_bool(this: *mut Self, args: *mut i32, args_2: *mut *mut Zone) -> *mut ZoneVector<bool> {
+        Self::ensure_one_more_capacity_2(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, ZoneVector::<bool>::with_size_bool(*args as usize, *args_2));
+        ptr
+    }
+}
+
+impl ZoneVector<ZoneVector<OpIndex>> {
+    #[inline]
+    pub unsafe fn emplace_back_zone(this: *mut Self, args: *mut *mut Zone) -> *mut ZoneVector<OpIndex> {
+        Self::ensure_one_more_capacity_2(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, ZoneVector::<OpIndex>::new(*args));
+        ptr
+    }
+}
+
+impl ZoneVector<EffectHandlerInfo> {
+    #[inline]
+    pub unsafe fn emplace_back_canonical_type_index(
+        this: *mut Self,
+        args: *mut EffectHandlerTagIndex,
+        args_2: *mut *mut rt::c_void,
+        args_3: *mut i32,
+        args_4: *mut CanonicalTypeIndex,
+    ) -> *mut EffectHandlerInfo {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, EffectHandlerInfo::new(*args, std::ptr::null_mut::<Label>(), *args_3, *args_4));
+        ptr
+    }
+}
+
+impl ZoneVector<MultiUserBits> {
+    #[inline]
+    pub unsafe fn emplace_back_multi_user_bits(
+        this: *mut Self,
+        args: *mut *const Operation,
+        args_2: *mut DemandState,
+        args_3: *mut i32,
+    ) -> *mut MultiUserBits {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, MultiUserBits::new(*args, *args_2, *args_3 as u32));
+        ptr
+    }
+}
+
+impl ZoneVector<BlockPatch> {
+    #[inline]
+    pub unsafe fn emplace_back_isize(
+        this: *mut Self,
+        args: *mut isize,
+        args_2: *mut *mut maglev_ir::Node,
+    ) -> *mut BlockPatch {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, {
+            let mut v = rt::room!(BlockPatch);
+            v.diff = *args;
+            v.new_node = *args_2;
+            v
+        });
+        ptr
+    }
+}
+
 impl ZoneVector<TypeDefinition> {
     #[inline]
-    pub unsafe fn emplace_back_module_type_index<T: Copy>(
+    pub unsafe fn emplace_back_shared_flag<T: Copy>(
         this: *mut Self,
         args: *mut *mut T,
         args_2: *mut ModuleTypeIndex,
         args_3: *mut bool,
-        args_4: *mut StrongAlias<SharedFlagTag, bool>,
+        args_4: *mut SharedFlag,
     ) -> *mut TypeDefinition
     where
-        TypeDefinition: wasm_module::New<T>,
+        TypeDefinition: NewWithType<T>,
     {
         Self::ensure_one_more_capacity(this);
         let ptr = (*this).end;
         (*this).end = ptr.add(1);
-        rt::new_at(ptr, <TypeDefinition as wasm_module::New<T>>::new(*args, *args_2, *args_3, *args_4));
+        rt::new_at(ptr, <TypeDefinition as NewWithType<T>>::new(*args, *args_2, *args_3, *args_4));
         ptr
     }
 }
 
-#[cfg(feature = "v8")]
+impl ZoneVector<WasmCodeRange> {
+    #[inline]
+    pub unsafe fn emplace_back_u32(this: *mut Self, args: *mut u32, args_2: *mut u32) -> *mut WasmCodeRange {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, WasmCodeRange::with_start(*args as i32, *args_2 as i32));
+        ptr
+    }
+}
+
+impl ZoneVector<WasmModuleBuilderRecGroup> {
+    #[inline]
+    pub unsafe fn emplace_back_u32(
+        this: *mut Self,
+        args: *mut u32,
+        args_2: *mut u32,
+    ) -> *mut WasmModuleBuilderRecGroup {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, {
+            let mut v = rt::room!(WasmModuleBuilderRecGroup);
+            v.start_index = *args;
+            v.size = *args_2;
+            v
+        });
+        ptr
+    }
+}
+
+impl ZoneVector<WasmElemSegmentEntry> {
+    #[inline]
+    pub unsafe fn emplace_back_entry_kind(
+        this: *mut Self,
+        args: *mut WasmElemSegmentEntryKind,
+        args_2: *mut i32,
+    ) -> *mut WasmElemSegmentEntry {
+        Self::ensure_one_more_capacity(this);
+        let ptr = (*this).end;
+        (*this).end = ptr.add(1);
+        rt::new_at(ptr, WasmElemSegmentEntry::new(*args, *args_2 as u32));
+        ptr
+    }
+}
+
+impl NodeVector {
+    #[inline]
+    pub unsafe fn insert_const_iterator(
+        this: *mut Self,
+        pos: *const *mut Node,
+        mut first: UsesConstIterator,
+        last: UsesConstIterator,
+    ) -> *mut *mut Node {
+        let position: *mut *mut Node;
+        if pos == Self::end_mut(this) as *const *mut Node {
+            position = (*this).end;
+            while first.ne(last) {
+                Self::ensure_one_more_capacity(this);
+                let v = (*this).end;
+                (*this).end = v.add(1);
+                Self::emplace_at(this, v, UsesConstIterator::post_inc(&raw mut first, 0).deref());
+            }
+        } else {
+            unimplemented!();
+        }
+        position
+    }
+}
+
+pub const MIN_CAPACITY: usize = 2;
+
 impl<T: Copy> ZoneVector<pair<T, T>> {
     #[inline(always)]
-    pub unsafe fn copying_overwrite_pair_ptr(this: *mut Self, dst: *mut pair<T, T>, src: *const pair<T, T>) {
+    pub unsafe fn copying_overwrite_pair(this: *mut Self, dst: *mut pair<T, T>, src: *const pair<T, T>) {
         pair::<T, T>::assign(dst, src);
     }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneVector<pair<T, OpIndex>> {
     #[inline(always)]
-    pub unsafe fn copy_to_new_storage_src_pair_ptr(
+    pub unsafe fn copy_to_new_storage_src_pair(
         this: *mut Self,
         mut dst: *mut pair<T, OpIndex>,
         mut src: *const pair<T, OpIndex>,
@@ -2250,7 +2836,6 @@ impl<T: Copy> ZoneVector<pair<T, OpIndex>> {
     }
 }
 
-#[cfg(feature = "v8")]
 impl<A0: Copy> rt::Destroy for ZoneVector<A0>
 where
     A0: Destroy,
@@ -2259,35 +2844,38 @@ where
     unsafe fn destroy(this: *mut ZoneVector<A0>) { ZoneVector::<A0>::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> modules_fuzztest::New<*mut Zone, false, (), (), (), false> for ZoneVector<T> {
+impl<T: Copy> NewWithZone<*mut Zone, (), false, (), (), false> for ZoneVector<T> {
     #[inline(always)]
     unsafe fn new(zone: *mut Zone) -> Self { ZoneVector::<T>::new(zone) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> address_region::New<initializer_list<T>, *mut Zone> for ZoneVector<T> {
+impl<T: Copy> handles::New<initializer_list<T>, *mut Zone> for ZoneVector<T> {
     #[inline(always)]
     unsafe fn new(list: initializer_list<T>, zone: *mut Zone) -> Self { ZoneVector::<T>::with_list(list, zone) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> ConstructCopy<*const ZoneVector<T>, 0, (), (), (), (), (), (), (), (), (), (), 0> for ZoneVector<T>
+pub trait Assign: Sized {
+    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self;
+}
+
+impl<T: Copy> ConstructMove<*const ZoneVector<T>, 0, (), (), (), (), (), (), (), (), (), ()> for ZoneVector<T>
 where
     Self: Assign,
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *const Self) { ZoneVector::<T>::construct_copy(this, other) }
+    unsafe fn construct_move(this: *mut Self, other: *const Self) { ZoneVector::<T>::construct_copy(this, other) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> ConstructCopy<*mut ZoneVector<T>, 0, (), (), (), (), (), (), (), (), (), (), 0> for ZoneVector<T> {
+impl<T: Copy> ConstructMove<*mut ZoneVector<T>, 0, (), (), (), (), (), (), (), (), (), ()> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { ZoneVector::<T>::construct_move(this, other) }
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) { ZoneVector::<T>::construct_move(this, other) }
 }
 
-#[cfg(feature = "v8")]
-impl<A0: Copy> modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for ZoneVector<A0>
+pub trait Destroy: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
+impl<A0: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for ZoneVector<A0>
 where
     A0: Destroy,
 {
@@ -2295,353 +2883,189 @@ where
     unsafe fn destroy(this: *mut Self) { ZoneVector::<A0>::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<*const CompilationDependency> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<*const CompilationDependency>::assign_zone_vector(this, other)
-    }
+pub trait EmplaceAt<T, U>: Sized {
+    unsafe fn emplace_at(this: *mut Self, target: *mut T, p1: U);
 }
 
+rt::forward!(ZoneVector<*const CompilationDependency> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other);
 #[cfg(feature = "unittests")]
-impl Assign for ZoneVector<Trivial> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<Trivial>::assign_zone_vector(this, other)
-    }
-}
+rt::forward!(ZoneVector<Trivial> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Assign for ZoneVector<*mut T> {
     #[inline(always)]
     unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<*mut T>::assign_zone_vector(this, other)
+        ZoneVector::<*mut T>::assign_other(this, other)
     }
 }
 
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<MapRef> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<MapRef>::assign_zone_vector(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<OptionalRef<ObjectRef>> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<OptionalRef<ObjectRef>>::assign_zone_vector(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<ElidedStringPart> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<ElidedStringPart>::assign_zone_vector(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Assign for ZoneVectorVariable {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVectorVariable::assign_zone_vector_variable(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<u8> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<u8>::assign_zone_vector_u8(this, other)
-    }
-}
-
+rt::forward!(ZoneVector<MapRef> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other);
+rt::forward!(ZoneVector<OptionalObjectRef> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other);
+rt::forward!(ZoneVector<ElidedStringPart> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other);
+rt::forward!(ZoneVector<pair<Variable, OpIndex>> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = ZoneVector::<pair<Variable, OpIndex>>::assign_other_variable);
+rt::forward!(ZoneVector<u8> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = ZoneVector::<u8>::assign_other_u8);
 #[cfg(feature = "unittests")]
-impl Assign for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<CopyAssignable>::assign_zone_vector_copy_assignable(this, other)
-    }
-}
-
+rt::forward!(ZoneVector<CopyAssignable> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = ZoneVector::<CopyAssignable>::assign_other_copy_assignable);
 #[cfg(feature = "unittests")]
-impl Assign for ZoneVector<MoveAssignable> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<MoveAssignable>::assign_zone_vector_zone_vector(this, other)
-    }
-}
-
+rt::forward!(ZoneVector<MoveAssignable> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other_zone_vector);
 #[cfg(feature = "unittests")]
-impl Assign for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<NotAssignable>::assign_zone_vector_zone_vector(this, other)
-    }
-}
+rt::forward!(ZoneVector<NotAssignable> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other_zone_vector);
+rt::forward!(ZoneVector<ZoneVector<MapRef>> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other_zone_vector_2);
+rt::forward!(ZoneVector<PropertyAccessInfo> as Assign: assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign_other_zone_vector_2);
 
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<ZoneVector<MapRef>> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<ZoneVector<MapRef>>::assign_zone_vector_zone_vector_2(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Assign for ZoneVector<PropertyAccessInfo> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        ZoneVector::<PropertyAccessInfo>::assign_zone_vector_zone_vector_2(this, other)
-    }
-}
-
-pub trait AssignMove: Sized {
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> AssignMove for ZoneVector<T> {
+impl<T: Copy> AssignMoveWithOther for ZoneVector<T> {
     #[inline(always)]
     unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { ZoneVector::<T>::assign_move(this, other) }
 }
 
-pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, new_size: usize);
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Resize for ZoneVector<*const T> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<*const T>::resize_usize(this, new_size) }
+    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<*const T>::resize(this, new_size) }
 }
 
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<i32> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<i32>::resize_i32(this, new_size) }
-}
+rt::forward!(IntVector as Resize: resize(this: *mut Self, new_size: usize) = Self::resize);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Resize for ZoneVector<optional<T>> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<optional<T>>::resize_usize_3(this, new_size) }
+    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<optional<T>>::resize_2(this, new_size) }
 }
 
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<Handle<Object>> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<Handle<Object>>::resize_usize_3(this, new_size) }
+rt::forward!(ZoneVector<Handle<Object>> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(InstructionOperandVector as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<RepresentationSelectorNodeInfo> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<RpoNumber> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<PerNodeData> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<BlockIndex> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<OpIndex> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<MaybeSnapshot<*const ValueNode>> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<V<Any>> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<BytecodeLabel> as Resize: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(ZoneVector<SourcePosition> as Resize: resize(this: *mut Self, new_size: usize) = ZoneVector::<SourcePosition>::resize);
+rt::forward!(ZoneVector<Type> as Resize: resize(this: *mut Self, new_size: usize) = ZoneVector::<Type>::resize);
+
+pub trait CopyingOverwrite<A0>: Sized {
+    unsafe fn copying_overwrite(this: *mut Self, dst: *mut A0, src: *const A0);
 }
 
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<InstructionOperand> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        ZoneVector::<InstructionOperand>::resize_usize_3(this, new_size)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<RepresentationSelectorNodeInfo> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        ZoneVector::<RepresentationSelectorNodeInfo>::resize_usize_3(this, new_size)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Resize for ZoneVector<RpoNumber> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<RpoNumber>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<PerNodeData> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<PerNodeData>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<BlockIndex> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<BlockIndex>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<OpIndex> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<OpIndex>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<MaybeSnapshot<*const ValueNode>> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        ZoneVector::<MaybeSnapshot<*const ValueNode>>::resize_usize_3(this, new_size)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<V<Any>> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<V<Any>>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<BytecodeLabel> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<BytecodeLabel>::resize_usize_3(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<SourcePosition> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        ZoneVector::<SourcePosition>::resize_source_position(this, new_size)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Resize for ZoneVector<Type> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { ZoneVector::<Type>::resize_type(this, new_size) }
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Size for ZoneVector<T> {
     #[inline(always)]
     unsafe fn size(this: *const Self) -> usize { ZoneVector::<T>::size(this) }
 }
 
-pub trait Empty: Sized {
-    unsafe fn empty(this: *const Self) -> bool;
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Empty for ZoneVector<T> {
     #[inline(always)]
     unsafe fn empty(this: *const Self) -> bool { ZoneVector::<T>::empty(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<A0: Copy> Data<*mut ZoneVector<A0>, *mut A0> for ZoneVector<A0> {
     #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut A0 { ZoneVector::<A0>::data(this) }
+    unsafe fn data(this: *mut Self) -> *mut A0 { ZoneVector::<A0>::data_mut(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Data<*const ZoneVector<T>, *const T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn data(this: *const Self) -> *const T { ZoneVector::<T>::data_const(this) }
+    unsafe fn data(this: *const Self) -> *const T { ZoneVector::<T>::data(this) }
 }
 
-pub trait Front<_Tp>: Sized {
-    unsafe fn front(this: *const Self) -> *const _Tp;
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Front<T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn front(this: *const Self) -> *const T { ZoneVector::<T>::front_const(this) }
+    unsafe fn front(this: *const Self) -> *const T { ZoneVector::<T>::front(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Begin<*mut ZoneVector<T>, *mut T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn begin(this: *mut Self) -> *mut T { ZoneVector::<T>::begin(this) }
+    unsafe fn begin(this: *mut Self) -> *mut T { ZoneVector::<T>::begin_mut(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> Begin<*const ZoneVector<T>, *const T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn begin(this: *const Self) -> *const T { ZoneVector::<T>::begin_const(this) }
+    unsafe fn begin(this: *const Self) -> *const T { ZoneVector::<T>::begin(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> End<*mut ZoneVector<T>, *mut T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn end(this: *mut Self) -> *mut T { ZoneVector::<T>::end(this) }
+    unsafe fn end(this: *mut Self) -> *mut T { ZoneVector::<T>::end_mut(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> End<*const ZoneVector<T>, *const T> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn end(this: *const Self) -> *const T { ZoneVector::<T>::end_const(this) }
+    unsafe fn end(this: *const Self) -> *const T { ZoneVector::<T>::end(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<A0: Copy> Rbegin<*mut A0> for ZoneVector<A0> {
+impl<A0: Copy> Rbegin_2<*mut A0> for ZoneVector<A0> {
     #[inline(always)]
-    unsafe fn rbegin(this: *mut Self) -> reverse_iterator<*mut A0> { ZoneVector::<A0>::rbegin(this) }
+    unsafe fn rbegin(this: *mut Self) -> reverse_iterator<*mut A0> { ZoneVector::<A0>::rbegin_mut(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> iterator::Rbegin<*const *mut T> for ZoneVector<*mut T> {
+impl<T: Copy> Rbegin<*const *mut T> for ZoneVector<*mut T> {
     #[inline(always)]
-    unsafe fn rbegin(this: *const Self) -> reverse_iterator<*const *mut T> { ZoneVector::<*mut T>::rbegin_const(this) }
+    unsafe fn rbegin(this: *const Self) -> reverse_iterator<*const *mut T> { ZoneVector::<*mut T>::rbegin(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<A0: Copy> Rend<*mut A0> for ZoneVector<A0> {
+impl<A0: Copy> Rend_2<*mut A0> for ZoneVector<A0> {
     #[inline(always)]
-    unsafe fn rend(this: *mut Self) -> reverse_iterator<*mut A0> { ZoneVector::<A0>::rend(this) }
+    unsafe fn rend(this: *mut Self) -> reverse_iterator<*mut A0> { ZoneVector::<A0>::rend_mut(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy> iterator::Rend<*const *mut T> for ZoneVector<*mut T> {
+impl<T: Copy> Rend<*const *mut T> for ZoneVector<*mut T> {
     #[inline(always)]
-    unsafe fn rend(this: *const Self) -> reverse_iterator<*const *mut T> { ZoneVector::<*mut T>::rend_const(this) }
+    unsafe fn rend(this: *const Self) -> reverse_iterator<*const *mut T> { ZoneVector::<*mut T>::rend(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> PushBack<*mut T, 0> for ZoneVector<T> {
     #[inline(always)]
-    unsafe fn push_back(this: *mut Self, value: *mut T) { ZoneVector::<T>::push_back_move(this, value) }
+    unsafe fn push_back(this: *mut Self, value: *mut T) { ZoneVector::<T>::push_back(this, value) }
 }
 
-pub trait PopBack: Sized {
-    unsafe fn pop_back(this: *mut Self);
-}
-
-#[cfg(feature = "v8")]
 impl<A0: Copy> PopBack for ZoneVector<A0> {
     #[inline(always)]
     unsafe fn pop_back(this: *mut Self) { ZoneVector::<A0>::pop_back(this) }
 }
 
-pub trait Insert<T>: Sized {
-    unsafe fn insert(this: *mut Self, pos: *const T, count: usize, value: *const T) -> *mut T;
+pub trait NewWithKind<T, U>: Sized {
+    unsafe fn new(kind: T, index: U) -> Self;
 }
 
-#[cfg(feature = "v8")]
-impl Insert<bool> for ZoneVector<bool> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const bool, count: usize, value: *const bool) -> *mut bool {
-        ZoneVector::<bool>::insert_ptr_bool(this, pos, count, value)
-    }
+pub trait NewWithSig<T, U, V, W>: Sized {
+    unsafe fn new(sig: T, supertype: U, is_final: V, is_shared: W) -> Self;
 }
 
+pub trait NewWith3Operands<T2, T3>: Sized {
+    unsafe fn new(
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: T2,
+        operands_4: T3,
+    ) -> FrameTranslationBuilderInstruction;
+}
+
+pub trait NewWith2Operands<T1>: Sized {
+    unsafe fn new(
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: T1,
+        operands_3: UnsignedOperand,
+    ) -> FrameTranslationBuilderInstruction;
+}
+
+pub trait NewWithOperands<T0, T1>: Sized {
+    unsafe fn new(opcode: TranslationOpcode, operands: T0, operands_2: T1) -> FrameTranslationBuilderInstruction;
+}
+
+pub trait New<T0>: Sized {
+    unsafe fn new(opcode: TranslationOpcode, operands: T0) -> FrameTranslationBuilderInstruction;
+}
+
+pub trait NewWithType<T>: Sized {
+    unsafe fn new(type_: *const T, supertype: ModuleTypeIndex, is_final: bool, is_shared: SharedFlag)
+    -> TypeDefinition;
+}
+
+rt::forward!(ZoneVector<bool> as Insert<bool>: insert(this: *mut Self, pos: *const bool, count: usize, value: *const bool) -> *mut bool = ZoneVector::<bool>::insert_ptr_bool);
+rt::forward!(IntVector as Insert<i32>: insert(this: *mut Self, pos: *const i32, count: usize, value: *const i32) -> *mut i32 = Self::insert_ptr_3);
 #[cfg(feature = "unittests")]
-impl Insert<i32> for ZoneVector<i32> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const i32, count: usize, value: *const i32) -> *mut i32 {
-        ZoneVector::<i32>::insert_ptr_3(this, pos, count, value)
-    }
-}
+rt::forward!(ZoneVector<Trivial> as Insert<Trivial>: insert(this: *mut Self, pos: *const Trivial, count: usize, value: *const Trivial) -> *mut Trivial = Self::insert_ptr_3);
 
-#[cfg(feature = "unittests")]
-impl Insert<Trivial> for ZoneVector<Trivial> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const Trivial, count: usize, value: *const Trivial) -> *mut Trivial {
-        ZoneVector::<Trivial>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Insert<*mut T> for ZoneVector<*mut T> {
     #[inline(always)]
     unsafe fn insert(this: *mut Self, pos: *const *mut T, count: usize, value: *const *mut T) -> *mut *mut T {
@@ -2649,87 +3073,18 @@ impl<T: Copy> Insert<*mut T> for ZoneVector<*mut T> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl Insert<StateValueDescriptor> for ZoneVector<StateValueDescriptor> {
-    #[inline(always)]
-    unsafe fn insert(
-        this: *mut Self,
-        pos: *const StateValueDescriptor,
-        count: usize,
-        value: *const StateValueDescriptor,
-    ) -> *mut StateValueDescriptor {
-        ZoneVector::<StateValueDescriptor>::insert_ptr_3(this, pos, count, value)
-    }
+rt::forward!(ZoneVector<StateValueDescriptor> as Insert<StateValueDescriptor>: insert(this: *mut Self, pos: *const StateValueDescriptor, count: usize, value: *const StateValueDescriptor) -> *mut StateValueDescriptor = Self::insert_ptr_3);
+rt::forward!(ZoneVector<UseInterval> as Insert<UseInterval>: insert(this: *mut Self, pos: *const UseInterval, count: usize, value: *const UseInterval) -> *mut UseInterval = Self::insert_ptr_3);
+rt::forward!(ZoneVector<MapMaskAndOr> as Insert<MapMaskAndOr>: insert(this: *mut Self, pos: *const MapMaskAndOr, count: usize, value: *const MapMaskAndOr) -> *mut MapMaskAndOr = Self::insert_ptr_3);
+rt::forward!(ZoneVector<OpIndex> as Insert<OpIndex>: insert(this: *mut Self, pos: *const OpIndex, count: usize, value: *const OpIndex) -> *mut OpIndex = Self::insert_ptr_3);
+rt::forward!(ZoneVector<StoreObservability> as Insert<StoreObservability>: insert(this: *mut Self, pos: *const StoreObservability, count: usize, value: *const StoreObservability) -> *mut StoreObservability = Self::insert_ptr_3);
+rt::forward!(ZoneVector<Type> as Insert<Type>: insert(this: *mut Self, pos: *const Type, count: usize, value: *const Type) -> *mut Type = Self::insert_ptr_3);
+rt::forward!(ZoneVector<ValueType> as Insert<ValueType>: insert(this: *mut Self, pos: *const ValueType, count: usize, value: *const ValueType) -> *mut ValueType = Self::insert_ptr_3);
+
+pub trait Erase<A0>: Sized {
+    unsafe fn erase(this: *mut Self, first: *const A0, count: usize) -> *mut A0;
 }
 
-#[cfg(feature = "v8")]
-impl Insert<UseInterval> for ZoneVector<UseInterval> {
-    #[inline(always)]
-    unsafe fn insert(
-        this: *mut Self,
-        pos: *const UseInterval,
-        count: usize,
-        value: *const UseInterval,
-    ) -> *mut UseInterval {
-        ZoneVector::<UseInterval>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Insert<MapMaskAndOr> for ZoneVector<MapMaskAndOr> {
-    #[inline(always)]
-    unsafe fn insert(
-        this: *mut Self,
-        pos: *const MapMaskAndOr,
-        count: usize,
-        value: *const MapMaskAndOr,
-    ) -> *mut MapMaskAndOr {
-        ZoneVector::<MapMaskAndOr>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Insert<OpIndex> for ZoneVector<OpIndex> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const OpIndex, count: usize, value: *const OpIndex) -> *mut OpIndex {
-        ZoneVector::<OpIndex>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Insert<StoreObservability> for ZoneVector<StoreObservability> {
-    #[inline(always)]
-    unsafe fn insert(
-        this: *mut Self,
-        pos: *const StoreObservability,
-        count: usize,
-        value: *const StoreObservability,
-    ) -> *mut StoreObservability {
-        ZoneVector::<StoreObservability>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Insert<Type> for ZoneVector<Type> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const Type, count: usize, value: *const Type) -> *mut Type {
-        ZoneVector::<Type>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl Insert<ValueType> for ZoneVector<ValueType> {
-    #[inline(always)]
-    unsafe fn insert(this: *mut Self, pos: *const ValueType, count: usize, value: *const ValueType) -> *mut ValueType {
-        ZoneVector::<ValueType>::insert_ptr_3(this, pos, count, value)
-    }
-}
-
-pub trait MoveToNewStorage<T>: Sized {
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut T, src: *mut T);
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> MoveToNewStorage<pair<T, U>> for ZoneVector<pair<T, U>> {
     #[inline(always)]
     unsafe fn move_to_new_storage(this: *mut Self, dst: *mut pair<T, U>, src: *mut pair<T, U>) {
@@ -2737,39 +3092,14 @@ impl<T: Copy, U: Copy> MoveToNewStorage<pair<T, U>> for ZoneVector<pair<T, U>> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<DeoptimizationEntry> for ZoneVector<DeoptimizationEntry> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut DeoptimizationEntry, src: *mut DeoptimizationEntry) {
-        ZoneVector::<DeoptimizationEntry>::move_to_new_storage_2(this, dst, src)
-    }
-}
-
+rt::forward!(DeoptimizationVector as MoveToNewStorage<DeoptimizationEntry>: move_to_new_storage(this: *mut Self, dst: *mut DeoptimizationEntry, src: *mut DeoptimizationEntry) = Self::move_to_new_storage_2);
 #[cfg(feature = "unittests")]
-impl MoveToNewStorage<CopyAssignable> for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut CopyAssignable, src: *mut CopyAssignable) {
-        ZoneVector::<CopyAssignable>::move_to_new_storage_3(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<CopyAssignable> as MoveToNewStorage<CopyAssignable>: move_to_new_storage(this: *mut Self, dst: *mut CopyAssignable, src: *mut CopyAssignable) = Self::move_to_new_storage_3);
 #[cfg(feature = "unittests")]
-impl MoveToNewStorage<NotAssignable> for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut NotAssignable, src: *mut NotAssignable) {
-        ZoneVector::<NotAssignable>::move_to_new_storage_3(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<NotAssignable> as MoveToNewStorage<NotAssignable>: move_to_new_storage(this: *mut Self, dst: *mut NotAssignable, src: *mut NotAssignable) = Self::move_to_new_storage_3);
 #[cfg(feature = "unittests")]
-impl MoveToNewStorage<MoveAssignable> for ZoneVector<MoveAssignable> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut MoveAssignable, src: *mut MoveAssignable) {
-        ZoneVector::<MoveAssignable>::move_to_new_storage(this, dst, src)
-    }
-}
+rt::forward!(ZoneVector<MoveAssignable> as MoveToNewStorage<MoveAssignable>: move_to_new_storage(this: *mut Self, dst: *mut MoveAssignable, src: *mut MoveAssignable) = Self::move_to_new_storage);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> MoveToNewStorage<ZoneVector<T>> for ZoneVector<ZoneVector<T>> {
     #[inline(always)]
     unsafe fn move_to_new_storage(this: *mut Self, dst: *mut ZoneVector<T>, src: *mut ZoneVector<T>) {
@@ -2777,125 +3107,21 @@ impl<T: Copy> MoveToNewStorage<ZoneVector<T>> for ZoneVector<ZoneVector<T>> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<ElementAccessInfo> for ZoneVector<ElementAccessInfo> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut ElementAccessInfo, src: *mut ElementAccessInfo) {
-        ZoneVector::<ElementAccessInfo>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<LoopInfo> for ZoneVector<LoopInfo> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut LoopInfo, src: *mut LoopInfo) {
-        ZoneVector::<LoopInfo>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<LoopTreeLoop> for ZoneVector<LoopTreeLoop> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut LoopTreeLoop, src: *mut LoopTreeLoop) {
-        ZoneVector::<LoopTreeLoop>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<PropertyAccessInfo> for ZoneVector<PropertyAccessInfo> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut PropertyAccessInfo, src: *mut PropertyAccessInfo) {
-        ZoneVector::<PropertyAccessInfo>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<TurboshaftSpecialRPONumbererLoopInfo> for ZoneVector<TurboshaftSpecialRPONumbererLoopInfo> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(
-        this: *mut Self,
-        dst: *mut TurboshaftSpecialRPONumbererLoopInfo,
-        src: *mut TurboshaftSpecialRPONumbererLoopInfo,
-    ) {
-        ZoneVector::<TurboshaftSpecialRPONumbererLoopInfo>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>
-    for ZoneVector<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>
-{
-    #[inline(always)]
-    unsafe fn move_to_new_storage(
-        this: *mut Self,
-        dst: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
-        src: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
-    ) {
-        ZoneVector::<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<WasmModuleBuilderWasmDataSegment> for ZoneVector<WasmModuleBuilderWasmDataSegment> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(
-        this: *mut Self,
-        dst: *mut WasmModuleBuilderWasmDataSegment,
-        src: *mut WasmModuleBuilderWasmDataSegment,
-    ) {
-        ZoneVector::<WasmModuleBuilderWasmDataSegment>::move_to_new_storage(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl MoveToNewStorage<WasmModuleBuilderWasmElemSegment> for ZoneVector<WasmModuleBuilderWasmElemSegment> {
-    #[inline(always)]
-    unsafe fn move_to_new_storage(
-        this: *mut Self,
-        dst: *mut WasmModuleBuilderWasmElemSegment,
-        src: *mut WasmModuleBuilderWasmElemSegment,
-    ) {
-        ZoneVector::<WasmModuleBuilderWasmElemSegment>::move_to_new_storage(this, dst, src)
-    }
-}
-
-pub trait CopyingOverwrite<A0>: Sized {
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut A0, src: *const A0);
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<bool> for ZoneVector<bool> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut bool, src: *const bool) {
-        ZoneVector::<bool>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<i32> for ZoneVector<i32> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut i32, src: *const i32) {
-        ZoneVector::<i32>::copying_overwrite(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<ElementAccessInfo> as MoveToNewStorage<ElementAccessInfo>: move_to_new_storage(this: *mut Self, dst: *mut ElementAccessInfo, src: *mut ElementAccessInfo) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<LoopInfo> as MoveToNewStorage<LoopInfo>: move_to_new_storage(this: *mut Self, dst: *mut LoopInfo, src: *mut LoopInfo) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<LoopTreeLoop> as MoveToNewStorage<LoopTreeLoop>: move_to_new_storage(this: *mut Self, dst: *mut LoopTreeLoop, src: *mut LoopTreeLoop) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<PropertyAccessInfo> as MoveToNewStorage<PropertyAccessInfo>: move_to_new_storage(this: *mut Self, dst: *mut PropertyAccessInfo, src: *mut PropertyAccessInfo) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<TurboshaftSpecialRPONumbererLoopInfo> as MoveToNewStorage<TurboshaftSpecialRPONumbererLoopInfo>: move_to_new_storage(this: *mut Self, dst: *mut TurboshaftSpecialRPONumbererLoopInfo, src: *mut TurboshaftSpecialRPONumbererLoopInfo) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<TurboshaftSpecialRPONumbererSpecialRPOStackFrame> as MoveToNewStorage<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>: move_to_new_storage(this: *mut Self, dst: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame, src: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<WasmModuleBuilderWasmDataSegment> as MoveToNewStorage<WasmModuleBuilderWasmDataSegment>: move_to_new_storage(this: *mut Self, dst: *mut WasmModuleBuilderWasmDataSegment, src: *mut WasmModuleBuilderWasmDataSegment) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<WasmModuleBuilderWasmElemSegment> as MoveToNewStorage<WasmModuleBuilderWasmElemSegment>: move_to_new_storage(this: *mut Self, dst: *mut WasmModuleBuilderWasmElemSegment, src: *mut WasmModuleBuilderWasmElemSegment) = Self::move_to_new_storage);
+rt::forward!(ZoneVector<bool> as CopyingOverwrite<bool>: copying_overwrite(this: *mut Self, dst: *mut bool, src: *const bool) = Self::copying_overwrite);
+rt::forward!(IntVector as CopyingOverwrite<i32>: copying_overwrite(this: *mut Self, dst: *mut i32, src: *const i32) = Self::copying_overwrite);
 #[cfg(feature = "unittests")]
-impl CopyingOverwrite<CopyAssignable> for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut CopyAssignable, src: *const CopyAssignable) {
-        ZoneVector::<CopyAssignable>::copying_overwrite(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<CopyAssignable> as CopyingOverwrite<CopyAssignable>: copying_overwrite(this: *mut Self, dst: *mut CopyAssignable, src: *const CopyAssignable) = Self::copying_overwrite);
 #[cfg(feature = "unittests")]
-impl CopyingOverwrite<Trivial> for ZoneVector<Trivial> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut Trivial, src: *const Trivial) {
-        ZoneVector::<Trivial>::copying_overwrite(this, dst, src)
-    }
-}
+rt::forward!(ZoneVector<Trivial> as CopyingOverwrite<Trivial>: copying_overwrite(this: *mut Self, dst: *mut Trivial, src: *const Trivial) = Self::copying_overwrite);
 
-#[cfg(feature = "v8")]
 impl<T: Copy> CopyingOverwrite<*mut T> for ZoneVector<*mut T> {
     #[inline(always)]
     unsafe fn copying_overwrite(this: *mut Self, dst: *mut *mut T, src: *const *mut T) {
@@ -2903,179 +3129,52 @@ impl<T: Copy> CopyingOverwrite<*mut T> for ZoneVector<*mut T> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<RpoNumber> for ZoneVector<RpoNumber> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut RpoNumber, src: *const RpoNumber) {
-        ZoneVector::<RpoNumber>::copying_overwrite(this, dst, src)
-    }
-}
+rt::forward!(ZoneVector<RpoNumber> as CopyingOverwrite<RpoNumber>: copying_overwrite(this: *mut Self, dst: *mut RpoNumber, src: *const RpoNumber) = Self::copying_overwrite);
+rt::forward!(ZoneVector<StateValueDescriptor> as CopyingOverwrite<StateValueDescriptor>: copying_overwrite(this: *mut Self, dst: *mut StateValueDescriptor, src: *const StateValueDescriptor) = Self::copying_overwrite);
+rt::forward!(ZoneVector<TurbolizerInstructionStartInfo> as CopyingOverwrite<TurbolizerInstructionStartInfo>: copying_overwrite(this: *mut Self, dst: *mut TurbolizerInstructionStartInfo, src: *const TurbolizerInstructionStartInfo) = Self::copying_overwrite);
+rt::forward!(ZoneVector<UseInterval> as CopyingOverwrite<UseInterval>: copying_overwrite(this: *mut Self, dst: *mut UseInterval, src: *const UseInterval) = Self::copying_overwrite);
+rt::forward!(ZoneVector<MapMaskAndOr> as CopyingOverwrite<MapMaskAndOr>: copying_overwrite(this: *mut Self, dst: *mut MapMaskAndOr, src: *const MapMaskAndOr) = Self::copying_overwrite);
+rt::forward!(ZoneVector<OpIndex> as CopyingOverwrite<OpIndex>: copying_overwrite(this: *mut Self, dst: *mut OpIndex, src: *const OpIndex) = Self::copying_overwrite);
+rt::forward!(ZoneVector<StoreObservability> as CopyingOverwrite<StoreObservability>: copying_overwrite(this: *mut Self, dst: *mut StoreObservability, src: *const StoreObservability) = Self::copying_overwrite);
+rt::forward!(ZoneVector<Type> as CopyingOverwrite<Type>: copying_overwrite(this: *mut Self, dst: *mut Type, src: *const Type) = Self::copying_overwrite);
+rt::forward!(ZoneVector<ValueType> as CopyingOverwrite<ValueType>: copying_overwrite(this: *mut Self, dst: *mut ValueType, src: *const ValueType) = Self::copying_overwrite);
 
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<StateValueDescriptor> for ZoneVector<StateValueDescriptor> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut StateValueDescriptor, src: *const StateValueDescriptor) {
-        ZoneVector::<StateValueDescriptor>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<TurbolizerInstructionStartInfo> for ZoneVector<TurbolizerInstructionStartInfo> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(
-        this: *mut Self,
-        dst: *mut TurbolizerInstructionStartInfo,
-        src: *const TurbolizerInstructionStartInfo,
-    ) {
-        ZoneVector::<TurbolizerInstructionStartInfo>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<UseInterval> for ZoneVector<UseInterval> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut UseInterval, src: *const UseInterval) {
-        ZoneVector::<UseInterval>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<MapMaskAndOr> for ZoneVector<MapMaskAndOr> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut MapMaskAndOr, src: *const MapMaskAndOr) {
-        ZoneVector::<MapMaskAndOr>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<OpIndex> for ZoneVector<OpIndex> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut OpIndex, src: *const OpIndex) {
-        ZoneVector::<OpIndex>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<StoreObservability> for ZoneVector<StoreObservability> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut StoreObservability, src: *const StoreObservability) {
-        ZoneVector::<StoreObservability>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<Type> for ZoneVector<Type> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut Type, src: *const Type) {
-        ZoneVector::<Type>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl CopyingOverwrite<ValueType> for ZoneVector<ValueType> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut ValueType, src: *const ValueType) {
-        ZoneVector::<ValueType>::copying_overwrite(this, dst, src)
-    }
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> CopyingOverwrite<pair<T, T>> for ZoneVector<pair<T, T>> {
     #[inline(always)]
     unsafe fn copying_overwrite(this: *mut Self, dst: *mut pair<T, T>, src: *const pair<T, T>) {
-        ZoneVector::<pair<T, T>>::copying_overwrite_pair_ptr(this, dst, src)
+        ZoneVector::<pair<T, T>>::copying_overwrite_pair(this, dst, src)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl CopyingOverwrite<MoveAssignable> for ZoneVector<MoveAssignable> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut MoveAssignable, src: *const MoveAssignable) {
-        ZoneVector::<MoveAssignable>::copying_overwrite_ptr(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<MoveAssignable> as CopyingOverwrite<MoveAssignable>: copying_overwrite(this: *mut Self, dst: *mut MoveAssignable, src: *const MoveAssignable) = Self::copying_overwrite_ptr);
 #[cfg(feature = "unittests")]
-impl CopyingOverwrite<NotAssignable> for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn copying_overwrite(this: *mut Self, dst: *mut NotAssignable, src: *const NotAssignable) {
-        ZoneVector::<NotAssignable>::copying_overwrite_ptr(this, dst, src)
-    }
+rt::forward!(ZoneVector<NotAssignable> as CopyingOverwrite<NotAssignable>: copying_overwrite(this: *mut Self, dst: *mut NotAssignable, src: *const NotAssignable) = Self::copying_overwrite_ptr);
+rt::forward!(ZoneVector<pair<OpIndex, OpIndex>> as MovingOverwrite<pair<OpIndex, OpIndex>>: moving_overwrite(this: *mut Self, dst: *mut pair<OpIndex, OpIndex>, src: *mut pair<OpIndex, OpIndex>) = Self::moving_overwrite);
+#[cfg(feature = "unittests")]
+rt::forward!(ZoneVector<MoveAssignable> as MovingOverwrite<MoveAssignable>: moving_overwrite(this: *mut Self, dst: *mut MoveAssignable, src: *mut MoveAssignable) = Self::moving_overwrite);
+#[cfg(feature = "unittests")]
+rt::forward!(ZoneVector<CopyAssignable> as MovingOverwrite<CopyAssignable>: moving_overwrite(this: *mut Self, dst: *mut CopyAssignable, src: *mut CopyAssignable) = Self::moving_overwrite_2);
+#[cfg(feature = "unittests")]
+rt::forward!(ZoneVector<NotAssignable> as MovingOverwrite<NotAssignable>: moving_overwrite(this: *mut Self, dst: *mut NotAssignable, src: *mut NotAssignable) = Self::moving_overwrite_2);
+
+pub trait MoveToNewStorage<T>: Sized {
+    unsafe fn move_to_new_storage(this: *mut Self, dst: *mut T, src: *mut T);
 }
 
 pub trait MovingOverwrite<A0>: Sized {
     unsafe fn moving_overwrite(this: *mut Self, dst: *mut A0, src: *mut A0);
 }
 
-#[cfg(feature = "v8")]
-impl MovingOverwrite<pair<OpIndex, OpIndex>> for ZoneVectorOpIndexPairOpIndex {
-    #[inline(always)]
-    unsafe fn moving_overwrite(this: *mut Self, dst: *mut pair<OpIndex, OpIndex>, src: *mut pair<OpIndex, OpIndex>) {
-        ZoneVectorOpIndexPairOpIndex::moving_overwrite(this, dst, src)
-    }
-}
-
 #[cfg(feature = "unittests")]
-impl MovingOverwrite<MoveAssignable> for ZoneVector<MoveAssignable> {
-    #[inline(always)]
-    unsafe fn moving_overwrite(this: *mut Self, dst: *mut MoveAssignable, src: *mut MoveAssignable) {
-        ZoneVector::<MoveAssignable>::moving_overwrite(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<CopyAssignable> as Erase<CopyAssignable>: erase(this: *mut Self, first: *const CopyAssignable, count: usize) -> *mut CopyAssignable = Self::erase_with_count_2);
 #[cfg(feature = "unittests")]
-impl MovingOverwrite<CopyAssignable> for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn moving_overwrite(this: *mut Self, dst: *mut CopyAssignable, src: *mut CopyAssignable) {
-        ZoneVector::<CopyAssignable>::moving_overwrite_2(this, dst, src)
-    }
-}
-
+rt::forward!(ZoneVector<MoveAssignable> as Erase<MoveAssignable>: erase(this: *mut Self, first: *const MoveAssignable, count: usize) -> *mut MoveAssignable = Self::erase_with_count_2);
 #[cfg(feature = "unittests")]
-impl MovingOverwrite<NotAssignable> for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn moving_overwrite(this: *mut Self, dst: *mut NotAssignable, src: *mut NotAssignable) {
-        ZoneVector::<NotAssignable>::moving_overwrite_2(this, dst, src)
-    }
-}
-
-pub trait Erase<A0>: Sized {
-    unsafe fn erase(this: *mut Self, first: *const A0, count: usize) -> *mut A0;
-}
-
+rt::forward!(ZoneVector<NotAssignable> as Erase<NotAssignable>: erase(this: *mut Self, first: *const NotAssignable, count: usize) -> *mut NotAssignable = Self::erase_with_count_2);
 #[cfg(feature = "unittests")]
-impl Erase<CopyAssignable> for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn erase(this: *mut Self, first: *const CopyAssignable, count: usize) -> *mut CopyAssignable {
-        ZoneVector::<CopyAssignable>::erase_with_count_2(this, first, count)
-    }
-}
+rt::forward!(ZoneVector<Trivial> as Erase<Trivial>: erase(this: *mut Self, first: *const Trivial, count: usize) -> *mut Trivial = Self::erase_with_count);
 
-#[cfg(feature = "unittests")]
-impl Erase<MoveAssignable> for ZoneVector<MoveAssignable> {
-    #[inline(always)]
-    unsafe fn erase(this: *mut Self, first: *const MoveAssignable, count: usize) -> *mut MoveAssignable {
-        ZoneVector::<MoveAssignable>::erase_with_count_2(this, first, count)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Erase<NotAssignable> for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn erase(this: *mut Self, first: *const NotAssignable, count: usize) -> *mut NotAssignable {
-        ZoneVector::<NotAssignable>::erase_with_count_2(this, first, count)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Erase<Trivial> for ZoneVector<Trivial> {
-    #[inline(always)]
-    unsafe fn erase(this: *mut Self, first: *const Trivial, count: usize) -> *mut Trivial {
-        ZoneVector::<Trivial>::erase_with_count(this, first, count)
-    }
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> Erase<*mut T> for ZoneVector<*mut T> {
     #[inline(always)]
     unsafe fn erase(this: *mut Self, first: *const *mut T, count: usize) -> *mut *mut T {
@@ -3083,398 +3182,274 @@ impl<T: Copy> Erase<*mut T> for ZoneVector<*mut T> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl Erase<MapRef> for ZoneVector<MapRef> {
-    #[inline(always)]
-    unsafe fn erase(this: *mut Self, first: *const MapRef, count: usize) -> *mut MapRef {
-        ZoneVector::<MapRef>::erase_with_count(this, first, count)
-    }
-}
-
-pub trait EmplaceAt<T, U>: Sized {
-    unsafe fn emplace_at(this: *mut Self, target: *mut T, p1: U);
-}
-
+rt::forward!(ZoneVector<MapRef> as Erase<MapRef>: erase(this: *mut Self, first: *const MapRef, count: usize) -> *mut MapRef = Self::erase_with_count);
 #[cfg(feature = "unittests")]
-impl EmplaceAt<CopyAssignable, *const CopyAssignable> for ZoneVector<CopyAssignable> {
-    #[inline(always)]
-    unsafe fn emplace_at(this: *mut Self, target: *mut CopyAssignable, other: *const CopyAssignable) {
-        ZoneVector::<CopyAssignable>::emplace_at_ptr::<*const CopyAssignable>(this, target, other)
-    }
-}
+rt::forward!(ZoneVector<CopyAssignable> as EmplaceAt<CopyAssignable, *const CopyAssignable>: emplace_at(this: *mut Self, target: *mut CopyAssignable, other: *const CopyAssignable) = Self::emplace_at_ptr_2::<*const CopyAssignable>);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> EmplaceAt<MoveAssignable, T> for ZoneVector<MoveAssignable>
 where
-    MoveAssignable: ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    MoveAssignable: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, target: *mut MoveAssignable, other: T) {
-        ZoneVector::<MoveAssignable>::emplace_at_ptr::<T>(this, target, other)
+        ZoneVector::<MoveAssignable>::emplace_at_ptr_2::<T>(this, target, other)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl EmplaceAt<NotAssignable, *const NotAssignable> for ZoneVector<NotAssignable> {
-    #[inline(always)]
-    unsafe fn emplace_at(this: *mut Self, target: *mut NotAssignable, other: *const NotAssignable) {
-        ZoneVector::<NotAssignable>::emplace_at_ptr::<*const NotAssignable>(this, target, other)
-    }
-}
+rt::forward!(ZoneVector<NotAssignable> as EmplaceAt<NotAssignable, *const NotAssignable>: emplace_at(this: *mut Self, target: *mut NotAssignable, other: *const NotAssignable) = Self::emplace_at_ptr_2::<*const NotAssignable>);
 
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> EmplaceAt<ZoneVector<T>, U> for ZoneVector<ZoneVector<T>>
 where
-    ZoneVector<T>: ConstructCopy<U, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    ZoneVector<T>: ConstructMove<U, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, target: *mut ZoneVector<T>, other: U) {
-        ZoneVector::<ZoneVector<T>>::emplace_at_ptr::<U>(this, target, other)
+        ZoneVector::<ZoneVector<T>>::emplace_at_ptr_2::<U>(this, target, other)
     }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> EmplaceAt<ElementAccessInfo, T> for ZoneVector<ElementAccessInfo>
 where
-    ElementAccessInfo: ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    ElementAccessInfo: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, target: *mut ElementAccessInfo, p1: T) {
-        ZoneVector::<ElementAccessInfo>::emplace_at_ptr_2::<T>(this, target, p1)
+        ZoneVector::<ElementAccessInfo>::emplace_at_ptr::<T>(this, target, p1)
     }
 }
 
-#[cfg(feature = "v8")]
-impl EmplaceAt<LoopInfo, *mut LoopInfo> for ZoneVector<LoopInfo> {
-    #[inline(always)]
-    unsafe fn emplace_at(this: *mut Self, target: *mut LoopInfo, p1: *mut LoopInfo) {
-        ZoneVector::<LoopInfo>::emplace_at_ptr_2::<*mut LoopInfo>(this, target, p1)
-    }
-}
+rt::forward!(ZoneVector<LoopInfo> as EmplaceAt<LoopInfo, *mut LoopInfo>: emplace_at(this: *mut Self, target: *mut LoopInfo, p1: *mut LoopInfo) = Self::emplace_at_ptr::<*mut LoopInfo>);
+rt::forward!(ZoneVector<LoopTreeLoop> as EmplaceAt<LoopTreeLoop, *mut LoopTreeLoop>: emplace_at(this: *mut Self, target: *mut LoopTreeLoop, p1: *mut LoopTreeLoop) = Self::emplace_at_ptr::<*mut LoopTreeLoop>);
 
-#[cfg(feature = "v8")]
-impl EmplaceAt<LoopTreeLoop, *mut LoopTreeLoop> for ZoneVector<LoopTreeLoop> {
-    #[inline(always)]
-    unsafe fn emplace_at(this: *mut Self, target: *mut LoopTreeLoop, p1: *mut LoopTreeLoop) {
-        ZoneVector::<LoopTreeLoop>::emplace_at_ptr_2::<*mut LoopTreeLoop>(this, target, p1)
-    }
-}
-
-#[cfg(feature = "v8")]
 impl<T: Copy> EmplaceAt<PropertyAccessInfo, T> for ZoneVector<PropertyAccessInfo>
 where
-    PropertyAccessInfo: ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    PropertyAccessInfo: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, target: *mut PropertyAccessInfo, p1: T) {
-        ZoneVector::<PropertyAccessInfo>::emplace_at_ptr_2::<T>(this, target, p1)
+        ZoneVector::<PropertyAccessInfo>::emplace_at_ptr::<T>(this, target, p1)
     }
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> EmplaceAt<TurboshaftSpecialRPONumbererLoopInfo, T> for ZoneVector<TurboshaftSpecialRPONumbererLoopInfo>
 where
-    TurboshaftSpecialRPONumbererLoopInfo: ConstructCopy<T, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+    TurboshaftSpecialRPONumbererLoopInfo: ConstructMove<T, 0, (), (), (), (), (), (), (), (), (), ()>,
 {
     #[inline(always)]
     unsafe fn emplace_at(this: *mut Self, target: *mut TurboshaftSpecialRPONumbererLoopInfo, p1: T) {
-        ZoneVector::<TurboshaftSpecialRPONumbererLoopInfo>::emplace_at_ptr_2::<T>(this, target, p1)
+        ZoneVector::<TurboshaftSpecialRPONumbererLoopInfo>::emplace_at_ptr::<T>(this, target, p1)
     }
 }
 
-#[cfg(feature = "v8")]
-impl EmplaceAt<TurboshaftSpecialRPONumbererSpecialRPOStackFrame, *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame>
-    for ZoneVector<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>
-{
-    #[inline(always)]
-    unsafe fn emplace_at(
-        this: *mut Self,
-        target: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
-        p1: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
-    ) {
-        ZoneVector::<TurboshaftSpecialRPONumbererSpecialRPOStackFrame>::emplace_at_ptr_2::<
-            *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame,
-        >(this, target, p1)
-    }
+rt::forward!(ZoneVector<TurboshaftSpecialRPONumbererSpecialRPOStackFrame> as EmplaceAt<TurboshaftSpecialRPONumbererSpecialRPOStackFrame, *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame>: emplace_at(this: *mut Self, target: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame, p1: *mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame) = Self::emplace_at_ptr::<*mut TurboshaftSpecialRPONumbererSpecialRPOStackFrame>);
+rt::forward!(ZoneVector<WasmModuleBuilderWasmDataSegment> as EmplaceAt<WasmModuleBuilderWasmDataSegment, *mut WasmModuleBuilderWasmDataSegment>: emplace_at(this: *mut Self, target: *mut WasmModuleBuilderWasmDataSegment, p1: *mut WasmModuleBuilderWasmDataSegment) = Self::emplace_at_ptr::<*mut WasmModuleBuilderWasmDataSegment>);
+rt::forward!(ZoneVector<WasmModuleBuilderWasmElemSegment> as EmplaceAt<WasmModuleBuilderWasmElemSegment, *mut WasmModuleBuilderWasmElemSegment>: emplace_at(this: *mut Self, target: *mut WasmModuleBuilderWasmElemSegment, p1: *mut WasmModuleBuilderWasmElemSegment) = Self::emplace_at_ptr::<*mut WasmModuleBuilderWasmElemSegment>);
+
+pub unsafe fn eq(lhs: *const ZoneVector<u16>, rhs: *const ZoneVector<u16>) -> bool {
+    equal_with_last2::<*const u16, *const u16>(
+        ZoneVector::<u16>::begin(lhs),
+        ZoneVector::<u16>::end(lhs),
+        ZoneVector::<u16>::begin(rhs),
+        ZoneVector::<u16>::end(rhs),
+    )
 }
 
-#[cfg(feature = "v8")]
-impl EmplaceAt<WasmModuleBuilderWasmDataSegment, *mut WasmModuleBuilderWasmDataSegment>
-    for ZoneVector<WasmModuleBuilderWasmDataSegment>
-{
-    #[inline(always)]
-    unsafe fn emplace_at(
-        this: *mut Self,
-        target: *mut WasmModuleBuilderWasmDataSegment,
-        p1: *mut WasmModuleBuilderWasmDataSegment,
-    ) {
-        ZoneVector::<WasmModuleBuilderWasmDataSegment>::emplace_at_ptr_2::<*mut WasmModuleBuilderWasmDataSegment>(
-            this, target, p1,
-        )
-    }
+pub unsafe fn lt(lhs: *const ZoneVector<u16>, rhs: *const ZoneVector<u16>) -> bool {
+    lexicographical_compare::<*const u16>(
+        ZoneVector::<u16>::begin(lhs),
+        ZoneVector::<u16>::end(lhs),
+        ZoneVector::<u16>::begin(rhs),
+        ZoneVector::<u16>::end(rhs),
+    )
 }
 
-#[cfg(feature = "v8")]
-impl EmplaceAt<WasmModuleBuilderWasmElemSegment, *mut WasmModuleBuilderWasmElemSegment>
-    for ZoneVector<WasmModuleBuilderWasmElemSegment>
-{
-    #[inline(always)]
-    unsafe fn emplace_at(
-        this: *mut Self,
-        target: *mut WasmModuleBuilderWasmElemSegment,
-        p1: *mut WasmModuleBuilderWasmElemSegment,
-    ) {
-        ZoneVector::<WasmModuleBuilderWasmElemSegment>::emplace_at_ptr_2::<*mut WasmModuleBuilderWasmElemSegment>(
-            this, target, p1,
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneIntrusiveSet<T, GetIntrusiveSetIndex> {
     pub base: IntrusiveSet<T, GetIntrusiveSetIndex>,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable =
-    ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<AssertTypesReducer>>;
+#[cfg(feature = "unittests")]
+pub type ZoneIntrusiveSetVariable = ZoneIntrusiveSet<
+    Variable,
+    GetActiveLoopVariablesIndex<
+        BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>,
+    >,
+>;
 
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_2 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<BlockInstrumentationReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        BranchEliminationReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_3 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>,
     >,
 >;
 
-#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_4 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>,
-    >,
+    Variable,
+    GetActiveLoopVariablesIndex<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_5 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
     >,
 >;
 
-#[cfg(feature = "builtins")]
 pub type ZoneIntrusiveSetVariable_6 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerBytecodeHandlerReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
+    >,
 >;
 
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_7 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerGraphVisitorGraphVisitor>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>,
+    >,
 >;
 
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_8 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerGraphVisitorReschedulingReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
+        >,
+    >,
 >;
 
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_9 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        LateLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>>,
+    >,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneIntrusiveSetVariable_10 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerDataViewLoweringReducerVariableReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        LateLoadEliminationReducerMachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_11 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducerVariableReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        LoadStoreSimplificationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
+        >,
+    >,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneIntrusiveSetVariable_12 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        EmitProjectionReducer<ValueNumberingReducerSimplifiedOptimizationReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        LoadStoreSimplificationReducer<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >,
+            >,
+        >,
     >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_13 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_14 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>,
+    >,
 >;
 
 #[cfg(feature = "unittests")]
+pub type ZoneIntrusiveSetVariable_14 = ZoneIntrusiveSet<
+    Variable,
+    GetActiveLoopVariablesIndex<
+        MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>,
+    >,
+>;
+
 pub type ZoneIntrusiveSetVariable_15 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        InstructionSelectionNormalizationReducer<
-            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>,
+            >,
         >,
     >,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneIntrusiveSetVariable_16 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<LateEscapeAnalysisReducerStackBottom>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        RequiredOptimizationReducer<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
+        >,
+    >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_17 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>,
     >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSetVariable_18 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
     >,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_19 =
-    ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<LoopOptimizationReducer>>;
-
 #[cfg(feature = "unittests")]
+pub type ZoneIntrusiveSetVariable_19 = ZoneIntrusiveSet<
+    Variable,
+    GetActiveLoopVariablesIndex<
+        WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>>,
+    >,
+>;
+
 pub type ZoneIntrusiveSetVariable_20 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<LoopPeelingReducerAssembler>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_21 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<LoopPeelingReducerStackBottom>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_22 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_23 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
->;
-
-#[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSetVariable_24 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_25 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<MachineOptimizationReducerBranchEliminationReducer>,
->;
-
-#[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSetVariable_26 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>,
+    Variable,
+    GetActiveLoopVariablesIndex<
+        WasmLoweringReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >,
     >,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_27 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<MachineOptimizationReducerMemoryOptimizationReducer>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_28 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<MaglevAssertTypesReducer>,
->;
-
-#[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSetVariable_29 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_30 = ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSetVariable_31 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>,
-    >,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_32 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<TypedOptimizationsReducer>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_33 =
-    ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<WasmInJSInliningReducer>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSetVariable_34 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<
-        WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
-    >,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_35 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_36 = ZoneIntrusiveSet<
-    SnapshotTableKeyVariableData,
-    VariableReducerGetActiveLoopVariablesIndex<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
->;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_37 =
-    ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<WasmRevecReducer>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneIntrusiveSetVariable_38 =
-    ZoneIntrusiveSet<SnapshotTableKeyVariableData, VariableReducerGetActiveLoopVariablesIndex<WasmShuffleReducer>>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     ZoneIntrusiveSet<SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>, GetIntrusiveSetIndex>
 {
@@ -3490,21 +3465,19 @@ impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
 
 /// A wrapper subclass for std::deque to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneDeque<T> {
     pub base: DequeRecyclingZoneAllocator<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneDeque<T> {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         let mut this = Self { base: rt::room::<DequeRecyclingZoneAllocator<T>>() };
         DequeRecyclingZoneAllocator::<T>::construct_move(
             &raw mut this as *mut DequeRecyclingZoneAllocator<T>,
-            p1 as *mut DequeRecyclingZoneAllocator<T>,
+            other as *mut DequeRecyclingZoneAllocator<T>,
         );
         this
     }
@@ -3526,74 +3499,111 @@ impl<T: Copy> ZoneDeque<T> {
     }
 }
 
-pub trait NewMove: Sized {
-    unsafe fn new_move(p1: *mut Self) -> Self;
-}
+pub type ZoneDequeSourceTextModule = ZoneDeque<
+    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+>;
 
-#[cfg(feature = "v8")]
-pub type ZoneDequePendingAssessment = ZoneDeque<pair<*const PendingAssessment, i32>>;
+pub type NodeDeque = ZoneDeque<*mut Node>;
 
-#[cfg(feature = "unittests")]
-pub type ZoneDequeSnapshotData = ZoneDeque<SnapshotTableSnapshotData<bool, TestBodyKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneDequeSnapshotData_2 = ZoneDeque<SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeSnapshotData_3 = ZoneDeque<SnapshotTableSnapshotData<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeSnapshotData_4 = ZoneDeque<SnapshotTableSnapshotData<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeSnapshotData_5 =
-    ZoneDeque<SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeSnapshotData_6 =
-    ZoneDeque<SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeSnapshotData_7 = ZoneDeque<SnapshotTableSnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneDequeBool = ZoneDeque<SnapshotTableEntry<bool, TestBodyKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type ZoneDequeI32 = ZoneDeque<SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeOpIndexKeyData = ZoneDeque<SnapshotTableEntry<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeOpIndexVariableData = ZoneDeque<SnapshotTableEntry<OpIndex, VariableData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeOpIndexKeyData_2 = ZoneDeque<SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeStoreObservability = ZoneDeque<SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneDequeValueNode = ZoneDeque<SnapshotTableEntry<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy> NewMove for ZoneDeque<T> {
     #[inline(always)]
-    unsafe fn new_move(p1: *mut Self) -> Self { ZoneDeque::<T>::new_move(p1) }
+    unsafe fn new_move(other: *mut Self) -> Self { ZoneDeque::<T>::new_move(other) }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize, const M: isize> modules_fuzztest::Destroy<(), (), (), N, M, 0> for ZoneDeque<T> {
+impl<T: Copy, const N: usize, const M: isize> v8_maybe::Destroy<(), (), (), N, M, 0> for ZoneDeque<T> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { ZoneDeque::<T>::destroy::<N, M>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<i32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<i32>) { ZoneDeque::<i32>::destroy::<128, 128>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<pair<*const PendingAssessment, i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<pair<*const PendingAssessment, i32>>) {
+        ZoneDeque::<pair<*const PendingAssessment, i32>>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for ZoneDeque<usize> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<usize>) { ZoneDeque::<usize>::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneDequeSourceTextModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDequeSourceTextModule) { ZoneDequeSourceTextModule::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<*mut BasicBlock> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<*mut BasicBlock>) { ZoneDeque::<*mut BasicBlock>::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<LoopStackEntry> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<LoopStackEntry>) { ZoneDeque::<LoopStackEntry>::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<ExceptionHandler> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<ExceptionHandler>) { ZoneDeque::<ExceptionHandler>::destroy::<32, 32>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<IteratorsStates> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<IteratorsStates>) { ZoneDeque::<IteratorsStates>::destroy::<12, 12>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<DFSStackEntry> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<DFSStackEntry>) { ZoneDeque::<DFSStackEntry>::destroy::<9, 9>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<EffectGraphReducerNodeState> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<EffectGraphReducerNodeState>) {
+        ZoneDeque::<EffectGraphReducerNodeState>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for ZoneDeque<GraphReducerNodeState> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<GraphReducerNodeState>) {
+        ZoneDeque::<GraphReducerNodeState>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for NodeDeque {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NodeDeque) { NodeDeque::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<RepresentationSelectorNodeState> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<RepresentationSelectorNodeState>) {
+        ZoneDeque::<RepresentationSelectorNodeState>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for ZoneDeque<RpoNumber> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<RpoNumber>) { ZoneDeque::<RpoNumber>::destroy::<128, 128>(this) }
+}
+
+impl rt::Destroy for ZoneDeque<HandlerTableEntry> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneDeque<HandlerTableEntry>) {
+        ZoneDeque::<HandlerTableEntry>::destroy::<64, 64>(this)
+    }
 }
 
 /// A wrapper subclass for std::list to make it easy to construct one
 /// that uses a zone allocator.
 /// TODO(all): This should be renamed to ZoneList once we got rid of our own
 /// home-grown ZoneList that actually is a ZoneVector.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneLinkedList<T> {
@@ -3601,7 +3611,6 @@ pub struct ZoneLinkedList<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneLinkedList<T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -3620,28 +3629,36 @@ impl<T: Copy> ZoneLinkedList<T> {
     }
 }
 
+impl ZoneLinkedList<BFEntry> {
+    #[inline]
+    pub unsafe fn destroy_bf_entry(this: *mut Self) { ListBFEntry::destroy_2(this as *mut ListBFEntry); }
+}
+
+impl rt::Destroy for ZoneLinkedList<u32> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneLinkedList<u32>) { ZoneLinkedList::<u32>::destroy(this) }
+}
+
 /// A wrapper subclass for std::forward_list to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneForwardList<T> {
-    pub base: forward_list<T, ZoneAllocator<T>, __forward_list_base<T>>,
+    pub base: forward_list<T, ZoneAllocator<T>, ForwardListBaseSourceTextModule<T>>,
 }
 
-#[cfg(feature = "v8")]
-impl<const N: i32> ZoneForwardList<Handle<ModuleInState<SourceTextModule, N>>> {
+impl<const N: i32> ZoneForwardList<Handle<InState<SourceTextModule, N>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
         forward_list::<
-            Handle<ModuleInState<SourceTextModule, N>>,
-            ZoneAllocator<Handle<ModuleInState<SourceTextModule, N>>>,
-            __forward_list_base<Handle<ModuleInState<SourceTextModule, N>>>,
+            Handle<InState<SourceTextModule, N>>,
+            ZoneAllocator<Handle<InState<SourceTextModule, N>>>,
+            ForwardListBaseSourceTextModule<Handle<InState<SourceTextModule, N>>>,
         >::destroy(
             this as *mut forward_list<
-                Handle<ModuleInState<SourceTextModule, N>>,
-                ZoneAllocator<Handle<ModuleInState<SourceTextModule, N>>>,
-                __forward_list_base<Handle<ModuleInState<SourceTextModule, N>>>,
+                Handle<InState<SourceTextModule, N>>,
+                ZoneAllocator<Handle<InState<SourceTextModule, N>>>,
+                ForwardListBaseSourceTextModule<Handle<InState<SourceTextModule, N>>>,
             >,
         );
     }
@@ -3651,35 +3668,45 @@ impl<const N: i32> ZoneForwardList<Handle<ModuleInState<SourceTextModule, N>>> {
     pub unsafe fn new(zone: *mut Zone) -> Self {
         Self {
             base: forward_list::<
-                Handle<ModuleInState<SourceTextModule, N>>,
-                ZoneAllocator<Handle<ModuleInState<SourceTextModule, N>>>,
-                __forward_list_base<Handle<ModuleInState<SourceTextModule, N>>>,
-            >::with_a(ZoneAllocator::<Handle<ModuleInState<SourceTextModule, N>>>::new(zone)),
+                Handle<InState<SourceTextModule, N>>,
+                ZoneAllocator<Handle<InState<SourceTextModule, N>>>,
+                ForwardListBaseSourceTextModule<Handle<InState<SourceTextModule, N>>>,
+            >::with_a(ZoneAllocator::<Handle<InState<SourceTextModule, N>>>::new(zone)),
         }
     }
 }
 
-#[cfg(feature = "v8")]
-impl<const N: i32> rt::Destroy for ZoneForwardList<Handle<ModuleInState<SourceTextModule, N>>> {
+impl<const N: i32> rt::Destroy for ZoneForwardList<Handle<InState<SourceTextModule, N>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneForwardList<Handle<ModuleInState<SourceTextModule, N>>>) {
-        ZoneForwardList::<Handle<ModuleInState<SourceTextModule, N>>>::destroy(this)
+    unsafe fn destroy(this: *mut ZoneForwardList<Handle<InState<SourceTextModule, N>>>) {
+        ZoneForwardList::<Handle<InState<SourceTextModule, N>>>::destroy(this)
+    }
+}
+
+/// A wrapper subclass for std::priority_queue to make it easy to construct one
+/// that uses a zone allocator.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaglevCallSiteCandidates {
+    pub base: priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>,
+}
+
+impl MaglevCallSiteCandidates {
+    /// Constructs an empty list.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        priority_queue::<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>::construct(this as *mut priority_queue<*mut MaglevCallSiteInfo, ZoneVector<*mut MaglevCallSiteInfo>, MaglevCallSiteInfoCompare>, &rt::zeroed!(MaglevCallSiteInfoCompare), &mut ZoneVector::<*mut MaglevCallSiteInfo>::new(zone));
     }
 }
 
 /// A wrapper subclass for std::queue to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneQueue<T> {
     pub base: queue<T, ZoneDeque<T>>,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneQueuePendingAssessment = ZoneQueue<pair<*const PendingAssessment, i32>>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneQueue<T> {
     #[inline]
     pub unsafe fn destroy<const N: usize, const M: isize>(this: *mut Self) {
@@ -3696,16 +3723,31 @@ impl<T: Copy> ZoneQueue<T> {
     }
 }
 
+impl rt::Destroy for ZoneQueue<pair<*const PendingAssessment, i32>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneQueue<pair<*const PendingAssessment, i32>>) {
+        ZoneQueue::<pair<*const PendingAssessment, i32>>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for ZoneQueue<*mut BasicBlock> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneQueue<*mut BasicBlock>) { ZoneQueue::<*mut BasicBlock>::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneQueue<*mut Node> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneQueue<*mut Node>) { ZoneQueue::<*mut Node>::destroy::<64, 64>(this) }
+}
+
 /// A wrapper subclass for std::stack to make it easy to construct one that uses
 /// a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneStack<T> {
     pub base: stack<T, ZoneDeque<T>>,
 }
 
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneStack<T> {
     #[inline]
     pub unsafe fn destroy<const N: usize, const M: isize>(this: *mut Self) {
@@ -3722,9 +3764,39 @@ impl<T: Copy> ZoneStack<T> {
     }
 }
 
+pub type ZoneStackSourceTextModule = ZoneStack<
+    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+>;
+
+impl rt::Destroy for ZoneStackSourceTextModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneStackSourceTextModule) { ZoneStackSourceTextModule::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneStack<DFSStackEntry> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneStack<DFSStackEntry>) { ZoneStack::<DFSStackEntry>::destroy::<9, 9>(this) }
+}
+
+impl rt::Destroy for ZoneStack<*mut Node> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneStack<*mut Node>) { ZoneStack::<*mut Node>::destroy::<64, 64>(this) }
+}
+
+impl rt::Destroy for ZoneStack<RepresentationSelectorNodeState> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneStack<RepresentationSelectorNodeState>) {
+        ZoneStack::<RepresentationSelectorNodeState>::destroy::<32, 32>(this)
+    }
+}
+
+impl rt::Destroy for ZoneStack<RpoNumber> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneStack<RpoNumber>) { ZoneStack::<RpoNumber>::destroy::<128, 128>(this) }
+}
+
 /// A wrapper subclass for std::set to make it easy to construct one that uses
 /// a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneSet<K, Compare = less<K>, T = __tree_node<K, K>> {
@@ -3732,17 +3804,21 @@ pub struct ZoneSet<K, Compare = less<K>, T = __tree_node<K, K>> {
     pub _of: std::marker::PhantomData<(K, Compare, T)>,
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneSetAstModuleRequest = ZoneSet<
     *const AstModuleRequest,
     ModuleRequestComparer,
     __tree_node<*const AstModuleRequest, *const AstModuleRequest>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetBlock = ZoneSet<*const Block, BlockCmp, __tree_node<*const Block, *const Block>>;
 
-#[cfg(feature = "v8")]
+impl ZoneSetBlock {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        SetBlock::construct_copy(this as *mut SetBlock, other as *const SetBlock);
+    }
+}
+
 impl<K: Copy, Compare: Copy> ZoneSet<K, Compare, __tree_node<K, K>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -3750,58 +3826,47 @@ impl<K: Copy, Compare: Copy> ZoneSet<K, Compare, __tree_node<K, K>> {
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneSetI32 = ZoneSet<i32, less<i32>, __tree_node_2<i32>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneSetValueNode = ZoneSet<tuple_2<*mut ValueNode, i32>>;
-
-#[cfg(feature = "v8")]
 pub type ZoneSetU32 = ZoneSet<u32, less<u32>, __tree_node_2<u32>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy> ZoneSet<K, less<K>, __tree_node_2<K>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) {
-        set::<K, less<K>, ZoneAllocator<K>, __tree_2<K, less<K>, ZoneAllocator<K>, ZoneAllocator<__tree_node_2<K>>>>::destroy_5(this as *mut set<K, less<K>, ZoneAllocator<K>, __tree_2<K, less<K>, ZoneAllocator<K>, ZoneAllocator<__tree_node_2<K>>>>);
+    pub unsafe fn destroy(this: *mut Self) {
+        set::<K, less<K>, ZoneAllocator<K>, __tree_2<K, less<K>, ZoneAllocator<K>, ZoneAllocator<__tree_node_2<K>>>>::destroy(this as *mut set<K, less<K>, ZoneAllocator<K>, __tree_2<K, less<K>, ZoneAllocator<K>, ZoneAllocator<__tree_node_2<K>>>>);
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneSetSourceTextModule =
-    ZoneSet<Handle<SourceTextModule>, AsyncEvaluationOrdinalCompare, TreeNodeSourceTextModule>;
+pub type ZoneSetSourceTextModule = ZoneSet<
+    Handle<SourceTextModule>,
+    AsyncEvaluationOrdinalCompare,
+    __tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>,
+>;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetCodeAssemblerVariableImpl = ZoneSet<
     *mut CodeAssemblerVariableImpl,
     ImplComparator,
     __tree_node<*mut CodeAssemblerVariableImpl, *mut CodeAssemblerVariableImpl>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetInstructionOperand =
     ZoneSet<InstructionOperand, OperandAsKeyLess, __tree_node<InstructionOperand, InstructionOperand>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetJSInliningHeuristicCandidate = ZoneSet<
     JSInliningHeuristicCandidate,
     CandidateCompare,
     __tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneSetNode = ZoneSet<*mut Node, less<*mut Node>, __tree_node<*mut Node, *mut Node>>;
+pub type NodeSet = ZoneSet<*mut Node, less<*mut Node>, __tree_node<*mut Node, *mut Node>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetRpoNumber = ZoneSet<RpoNumber, less<RpoNumber>, __tree_node_2<RpoNumber>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneSetOpIndex = ZoneSet<OpIndex, less<OpIndex>, __tree_node_2<OpIndex>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneSetStoreOp = ZoneSet<StoreLoadInfo<StoreOp>, StoreInfoCompare, TreeNodeStoreOp>;
+pub type StoreInfoSet =
+    ZoneSet<StoreLoadInfo<StoreOp>, StoreInfoCompare, __tree_node<StoreLoadInfo<StoreOp>, StoreLoadInfo<StoreOp>>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, Compare: Copy, T: Copy> ZoneSet<K, Compare, T> {
     /// Constructs an empty set.
     #[inline]
@@ -3810,9 +3875,61 @@ impl<K: Copy, Compare: Copy, T: Copy> ZoneSet<K, Compare, T> {
     }
 }
 
+impl rt::Destroy for ZoneSetBlock {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneSetBlock) { ZoneSetBlock::destroy(this) }
+}
+
+impl rt::Destroy for ZoneSetSourceTextModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneSetSourceTextModule) { ZoneSetSourceTextModule::destroy(this) }
+}
+
+impl rt::Destroy for NodeSet {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut NodeSet) { NodeSet::destroy(this) }
+}
+
+impl rt::Destroy for ZoneSetRpoNumber {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneSetRpoNumber) { ZoneSetRpoNumber::destroy(this) }
+}
+
+impl rt::Destroy for StoreInfoSet {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StoreInfoSet) { StoreInfoSet::destroy(this) }
+}
+
+impl rt::Destroy for ZoneSet<*mut ValueNode> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneSet<*mut ValueNode>) { <ZoneSet<*mut ValueNode>>::destroy(this) }
+}
+
+/// A wrapper subclass for std::multiset to make it easy to construct one that
+/// uses a zone allocator.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ZoneMultiset {
+    pub base: MultisetLiveRange,
+}
+
+impl ZoneMultiset {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { MultisetLiveRange::destroy(this as *mut MultisetLiveRange); }
+
+    /// Constructs an empty multiset.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        MultisetLiveRange::construct_with_comp(
+            this as *mut MultisetLiveRange,
+            rt::zeroed!(UnhandledLiveRangeOrdering),
+            ZoneAllocator::<*mut LiveRange>::new(zone),
+        );
+    }
+}
+
 /// A wrapper subclass for std::map to make it easy to construct one that uses
 /// a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMap<K, V, Compare = less<K>> {
@@ -3820,11 +3937,6 @@ pub struct ZoneMap<K, V, Compare = less<K>> {
     pub _of: std::marker::PhantomData<(K, V, Compare)>,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneMapSourceTextModuleDescriptorEntryAstRawString =
-    ZoneMap<*const AstRawString, *const SourceTextModuleDescriptorEntry, less<*const AstRawString>>;
-
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Compare: Copy> ZoneMap<K, V, Compare> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -3844,22 +3956,9 @@ impl<K: Copy, V: Copy, Compare: Copy> ZoneMap<K, V, Compare> {
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer =
-    ZoneMap<*const AstRawString, *const SourceTextModuleDescriptorEntry, AstRawStringComparer>;
-
-#[cfg(feature = "v8")]
 pub type ZoneMapAstRawString =
     ZoneMap<*const AstRawString, pair<*const AstRawString, ScannerLocation>, ImportAttributesKeyComparer>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapSourceTextModuleDescriptorEntryAstRawStringComparer_2 =
-    ZoneMap<*const AstRawString, *mut SourceTextModuleDescriptorEntry, AstRawStringComparer>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapU32F64 = ZoneMap<f64, u32, less<f64>>;
-
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMapLess<K, V> {
@@ -3867,39 +3966,41 @@ pub struct ZoneMapLess<K, V> {
     pub _of: std::marker::PhantomData<(K, V)>,
 }
 
-#[cfg(feature = "v8")]
+impl ZoneMapLess<i32, i32> {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        MapI32I32ZoneAllocator::construct_move(
+            this as *mut MapI32I32ZoneAllocator,
+            other as *mut MapI32I32ZoneAllocator,
+        );
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 impl<V: Copy> ZoneMapLess<i32, V> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign(this: *mut Self, p1: *const Self) -> *mut Self
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
     where
-        unique_ptr_2<
-            __tree_node_2<__value_type<i32, V>, pair<i32, V>>,
-            __tree_node_destructor<ZoneAllocator<__tree_node_2<__value_type<i32, V>, pair<i32, V>>>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            __tree_node_2<__value_type<i32, V>, pair<i32, V>>,
-            __tree_tree_deleter<
-                __value_type<i32, V>,
-                __map_value_compare<i32, pair<i32, V>, less<i32>>,
-                ZoneAllocator<pair<i32, V>>,
-                ZoneAllocator<__tree_node_2<__value_type<i32, V>, pair<i32, V>>>,
-            >,
-        >: rt::Destroy,
+        __tree_2<
+            __value_type<i32, V>,
+            __map_value_compare<i32, pair<i32, V>, less<i32>>,
+            ZoneAllocator<pair<i32, V>>,
+            ZoneAllocator<__tree_node_2<__value_type<i32, V>, pair<i32, V>>>,
+        >: CopyAssignTree_2<V> + CopyConstructTree_2<V>,
     {
-        MapPairZoneAllocator::<i32, V, less<i32>, __tree_node_2<__value_type<i32, V>, pair<i32, V>>>::assign::<()>(
+        MapPairZoneAllocator::<i32, V, less<i32>, __tree_node_2<__value_type<i32, V>, pair<i32, V>>>::assign(
             this as *mut MapPairZoneAllocator<i32, V, less<i32>, __tree_node_2<__value_type<i32, V>, pair<i32, V>>>,
-            p1 as *const MapPairZoneAllocator<i32, V, less<i32>, __tree_node_2<__value_type<i32, V>, pair<i32, V>>>,
+            other as *const MapPairZoneAllocator<i32, V, less<i32>, __tree_node_2<__value_type<i32, V>, pair<i32, V>>>,
         );
         this
     }
 }
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy> ZoneMapLess<K, V> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        MapPairZoneAllocator::<K, V, less<K>, __tree_node_2<__value_type<K, V>, pair<K, V>>>::destroy_2(
+        MapPairZoneAllocator::<K, V, less<K>, __tree_node_2<__value_type<K, V>, pair<K, V>>>::destroy(
             this as *mut MapPairZoneAllocator<K, V, less<K>, __tree_node_2<__value_type<K, V>, pair<K, V>>>,
         );
     }
@@ -3914,97 +4015,51 @@ impl<K: Copy, V: Copy> ZoneMapLess<K, V> {
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneMapI32ZoneMapPtr = ZoneMap<i32, *mut ZoneMap<i32, *mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrPersistentMapI32 = ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>;
-
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy> ZoneMap<K, V, less<K>> {
     #[inline]
-    pub unsafe fn assign<T: Copy>(this: *mut Self, p1: *const Self) -> *mut Self
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
     where
-        TreeCopyAssignTreeClosure<
-            __value_type<K, V>,
-            __map_value_compare<K, pair<K, V>, less<K>>,
-            ZoneAllocator<pair<K, V>>,
-        >: Call_2<K, V, T>,
         __tree_2<
             __value_type<K, V>,
             __map_value_compare<K, pair<K, V>, less<K>>,
             ZoneAllocator<pair<K, V>>,
             ZoneAllocator<__tree_node<__value_type<K, V>, pair<K, V>>>,
-        >: CopyConstructTree<__tree_node<__value_type<K, V>, pair<K, V>>, ()>,
+        >: CopyAssignTree<K, V> + CopyConstructTree<K, V>,
     {
-        MapPairZoneAllocator::<K, V, less<K>, __tree_node<__value_type<K, V>, pair<K, V>>>::assign::<T>(
+        MapPairZoneAllocator::<K, V, less<K>, __tree_node<__value_type<K, V>, pair<K, V>>>::assign(
             this as *mut MapPairZoneAllocator<K, V, less<K>, __tree_node<__value_type<K, V>, pair<K, V>>>,
-            p1 as *const MapPairZoneAllocator<K, V, less<K>, __tree_node<__value_type<K, V>, pair<K, V>>>,
+            other as *const MapPairZoneAllocator<K, V, less<K>, __tree_node<__value_type<K, V>, pair<K, V>>>,
         );
         this
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneMapBranchCondition = ZoneMap<pair<*mut Node, usize>, BranchCondition, LessNode>;
+pub type ZoneMapBranchCondition = ZoneMap<pair<*mut Node, usize>, BranchCondition, less<pair<*mut Node, usize>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapNodeWithType = ZoneMap<pair<*mut Node, usize>, NodeWithType, LessNode>;
+pub type ZoneMapNodeWithType = ZoneMap<pair<*mut Node, usize>, NodeWithType, less<pair<*mut Node, usize>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapInstructionOperand =
+pub type DelayedInsertionMap =
     ZoneMap<pair<*mut ParallelMove, InstructionOperand>, InstructionOperand, DelayedInsertionMapCompare>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapI32SlotKind = ZoneMap<TupleI32Void, i32, less<TupleI32Void>>;
+pub type ZoneMapI32 =
+    ZoneMap<tuple<SlotKind, i32, *const rt::c_void>, i32, less<tuple<SlotKind, i32, *const rt::c_void>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapInliningTree = ZoneMap<u32, Vector<*mut InliningTree>>;
+pub type CharacterClassStrings = ZoneMap<ConstVector<u32>, *mut Tree, CharacterClassStringLess>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrPersistentMapU32 = ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapTree = ZoneMap<ConstVector<u32>, *mut Tree, CharacterClassStringLess>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapU32Smi = ZoneMap<TaggedSmi, u32, less<TaggedSmi>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapMigrateMovesDummy = ZoneMap<MoveKey, MigrateMovesDummy, less<MoveKey>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapUsizeMoveKey = ZoneMap<MoveKey, usize, less<MoveKey>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrBasicBlock = ZoneMap<*mut BasicBlock, *mut Node, less<*mut BasicBlock>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapUsePosition = ZoneMap<*mut InstructionOperand, *mut UsePosition, less<*mut InstructionOperand>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32InstructionOperand = ZoneMap<InstructionOperand, i32, OperandAsKeyLess>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapAssessment = ZoneMap<InstructionOperand, *mut Assessment, OperandAsKeyLess>;
-
-#[cfg(feature = "v8")]
 pub type ZoneMapMapRefZoneVector = ZoneMap<MapRef, ZoneVector<MapRef>, less<MapRef>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneMapMapRefZoneCompactSet = ZoneMap<*mut Node, ZoneCompactSet<MapRef>, less<*mut Node>>;
 
-#[cfg(feature = "v8")]
 impl<V: Copy> ZoneMap<*mut Node, V, less<*mut Node>> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         __tree_2<
             __value_type<*mut Node, V>,
             __map_value_compare<*mut Node, pair<*mut Node, V>, less<*mut Node>>,
             ZoneAllocator<pair<*mut Node, V>>,
             ZoneAllocator<__tree_node<__value_type<*mut Node, V>, pair<*mut Node, V>>>,
-        >: CopyConstructTree<__tree_node<__value_type<*mut Node, V>, pair<*mut Node, V>>, ()>,
+        >: CopyConstructTreeBlock<__value_type<*mut Node, V>, pair<*mut Node, V>>,
     {
         MapPairZoneAllocator::<
             *mut Node,
@@ -4018,110 +4073,74 @@ impl<V: Copy> ZoneMap<*mut Node, V, less<*mut Node>> {
                 less<*mut Node>,
                 __tree_node<__value_type<*mut Node, V>, pair<*mut Node, V>>,
             >,
-            p1 as *const MapPairZoneAllocator<
-                *mut Node,
-                V,
-                less<*mut Node>,
-                __tree_node<__value_type<*mut Node, V>, pair<*mut Node, V>>,
-            >,
+            other
+                as *const MapPairZoneAllocator<
+                    *mut Node,
+                    V,
+                    less<*mut Node>,
+                    __tree_node<__value_type<*mut Node, V>, pair<*mut Node, V>>,
+                >,
         );
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrZoneVector = ZoneMap<*mut Node, ZoneVector<*mut Node>, less<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapFieldInfo = ZoneMap<*mut Node, CsaLoadEliminationFieldInfo, less<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapFieldInfo_2 = ZoneMap<*mut Node, LoadEliminationFieldInfo, less<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrPersistentMapNodeFieldInfo =
+pub type ZoneMapNodeFieldInfo =
     ZoneMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>, less<*mut Node>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneMapFieldOrElementValue = ZoneMap<*mut Node, FieldOrElementValue, less<*mut Node>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapBlockAssessments = ZoneMap<RpoNumber, *mut BlockAssessments, less<RpoNumber>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapDelayedAssessments = ZoneMap<RpoNumber, *mut DelayedAssessments, less<RpoNumber>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapChooseOneOfTwoPredecessorStatesDummy =
-    ZoneMap<*mut TopLevelLiveRange, ChooseOneOfTwoPredecessorStatesDummy, less<*mut TopLevelLiveRange>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapComputeStateFromManyPredecessorsVote =
-    ZoneMap<*mut TopLevelLiveRange, ComputeStateFromManyPredecessorsVote, TopLevelLiveRangeComparator>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32TopLevelLiveRange = ZoneMap<*mut TopLevelLiveRange, i32, less<*mut TopLevelLiveRange>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapAllocatedOperand = ZoneMap<*mut TopLevelLiveRange, *mut AllocatedOperand, less<*mut TopLevelLiveRange>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapNodePtrVariable = ZoneMap<Variable, *mut Node, less<Variable>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapUsizeOpIndex = ZoneMap<OpIndex, usize, less<OpIndex>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapInlinedAllocation = ZoneMap<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32ZoneListPtr =
-    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u8, { ParseMode::BuildAST as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32ZoneListPtr_2 =
-    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u8, { ParseMode::VerifySyntax as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32ZoneListPtr_3 =
-    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u16, { ParseMode::BuildAST as i32 }>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneMapI32ZoneListPtr_4 =
-    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u16, { ParseMode::VerifySyntax as i32 }>>;
-
-#[cfg(feature = "v8")]
-impl ConstructCopy<*mut ZoneMapLess<i32, i32>, 0, (), (), (), (), (), (), (), (), (), (), 0> for ZoneMapLess<i32, i32> {
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { ZoneMapLess::<i32, i32>::construct_move(this, p1) }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ZoneMapNodeFieldOrElementValue {
+    pub base: MapNodePersistentMapNodeFieldOrElementValue,
 }
 
-#[cfg(feature = "v8")]
-impl<K: Copy, V: Copy> modules_fuzztest::Destroy<(), (), (), 0, 0, 0> for ZoneMapLess<K, V> {
+impl ZoneMap<*mut ValueNode, BoundsCheckInfo> {
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        MapBoundsCheckInfo::construct_move(this as *mut MapBoundsCheckInfo, other as *mut MapBoundsCheckInfo);
+    }
+}
+
+pub type ZoneMapI32ZoneList =
+    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u8, { ParseMode::BuildAST as i32 }>>;
+
+pub type ZoneMapI32ZoneList_2 =
+    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u8, { ParseMode::VerifySyntax as i32 }>>;
+
+pub type ZoneMapI32ZoneList_3 =
+    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u16, { ParseMode::BuildAST as i32 }>>;
+
+pub type ZoneMapI32ZoneList_4 =
+    ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<u16, { ParseMode::VerifySyntax as i32 }>>;
+
+rt::forward!(ZoneMapLess<i32, i32> as ConstructMove<*mut ZoneMapLess<i32, i32>, 0, (), (), (), (), (), (), (), (), (), ()>: construct_move(this: *mut Self, other: *mut Self) = ZoneMapLess::<i32, i32>::construct_move);
+
+impl<K: Copy, V: Copy> v8_maybe::Destroy<(), (), (), 0, 0, 0> for ZoneMapLess<K, V> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { ZoneMapLess::<K, V>::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Compare: Copy> rt::Destroy for ZoneMap<K, V, Compare> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneMap<K, V, Compare>) { ZoneMap::<K, V, Compare>::destroy(this) }
 }
 
-#[cfg(feature = "v8")]
-impl<K: Copy, V: Copy, Compare: Copy> Construct for ZoneMap<K, V, Compare> {
+impl rt::Destroy for ZoneMapLess<u32, MovableLabel> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneMapLess<u32, MovableLabel>) { ZoneMapLess::<u32, MovableLabel>::destroy(this) }
+}
+
+impl<K: Copy, V: Copy, Compare: Copy> ConstructWithZone for ZoneMap<K, V, Compare> {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, zone: *mut Zone) { ZoneMap::<K, V, Compare>::construct(this, zone) }
 }
 
-#[cfg(feature = "v8")]
-impl<K: Copy, V: Copy> Construct for ZoneMapLess<K, V> {
+impl<K: Copy, V: Copy> ConstructWithZone for ZoneMapLess<K, V> {
     #[inline(always)]
     unsafe fn construct(this: *mut Self, zone: *mut Zone) { ZoneMapLess::<K, V>::construct(this, zone) }
 }
 
 /// A wrapper subclass for std::unordered_map to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneUnorderedMap<K, V, Hash, KeyEqual = equal_to<K>> {
@@ -4129,10 +4148,6 @@ pub struct ZoneUnorderedMap<K, V, Hash, KeyEqual = equal_to<K>> {
     pub _of: std::marker::PhantomData<(K, V, Hash, KeyEqual)>,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapIterationCount = ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>;
-
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedMap<K, V, Hash, KeyEqual> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -4161,14 +4176,9 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedMap<K, V, Hash, 
     }
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapLoopInfo = ZoneUnorderedMap<*const Block, LoopFinderLoopInfo, hash<*const Block>>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapSimd128ReplaceLaneOp =
     ZoneUnorderedMap<*const LoadOp, *const Simd128ReplaceLaneOp, hash<*const LoadOp>, equal_to<*const LoadOp>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapOpIndexSimd128ReplaceLaneOp = ZoneUnorderedMap<
     *const Simd128ReplaceLaneOp,
     OpIndex,
@@ -4176,7 +4186,6 @@ pub type ZoneUnorderedMapOpIndexSimd128ReplaceLaneOp = ZoneUnorderedMap<
     equal_to<*const Simd128ReplaceLaneOp>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapBlock = ZoneUnorderedMap<
     *const maglev_basic_block::BasicBlock,
     *mut Block,
@@ -4184,113 +4193,86 @@ pub type ZoneUnorderedMapBlock = ZoneUnorderedMap<
     equal_to<*const maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapOpIndexNodeBase =
     ZoneUnorderedMap<*const NodeBase, OpIndex, hash<*const NodeBase>, equal_to<*const NodeBase>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapOpIndexSnapshotTableKeyDoublyThreadedList =
-    ZoneUnorderedMap<i32, DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex_2, OffsetListTraits>, hash<i32>>;
+pub type ZoneUnorderedMapOpIndexDoublyThreadedList =
+    ZoneUnorderedMap<i32, DoublyThreadedList<SnapshotTableKeyOpIndex_2, OffsetListTraits>, hash<i32>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapConstant = ZoneUnorderedMap<i32, Constant, hash<i32>>;
+pub type ConstantMap = ZoneUnorderedMap<i32, Constant, hash<i32>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapScheduleGraphNode = ZoneUnorderedMap<i32, *mut ScheduleGraphNode, hash<i32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrI32 = ZoneUnorderedMap<i32, *mut Node, hash<i32>>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapValueNode = ZoneUnorderedMap<i32, SnapshotTableKey<*const ValueNode, NoKeyData>, hash<i32>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapVariable = ZoneUnorderedMap<i32, SnapshotTableKeyVariableData, hash<i32>>;
+pub type ZoneUnorderedMapNodeIsize = ZoneUnorderedMap<isize, *mut Node, hash<isize>, equal_to<isize>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrIsize = ZoneUnorderedMap<isize, *mut Node, hash<isize>, equal_to<isize>>;
+pub type ZoneUnorderedMapNodeI32 =
+    ZoneUnorderedMap<pair<i32, i8>, *mut Node, hash<pair<i32, i8>>, equal_to<pair<i32, i8>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrI32Pair = ZoneUnorderedMap<pair<i32, i8>, *mut Node, HashI32I8, EqualToI32I8>;
+pub type ZoneUnorderedMapNodeIsizePair =
+    ZoneUnorderedMap<pair<isize, i8>, *mut Node, hash<pair<isize, i8>>, equal_to<pair<isize, i8>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrIsizePair = ZoneUnorderedMap<pair<isize, i8>, *mut Node, HashIsizeI8, EqualToIsize>;
+impl ZoneUnorderedMap<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        <UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>>::construct_copy(
+            this as *mut UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+            other as *const UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+        );
+    }
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrValueNode =
-    ZoneUnorderedMap<tuple_2<*mut ValueNode, i32>, *mut maglev_ir::Node, HashValueNode>;
+    #[inline]
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
+        <UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>>::construct_move(
+            this as *mut UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+            other as *mut UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+        );
+    }
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapI32U32 = ZoneUnorderedMap<u32, i32, hash<u32>>;
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        <UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>>::assign(
+            this as *mut UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+            other as *const UnorderedMapPairZoneAllocator<TupleValueNode, *mut maglev_ir::Node, hash<TupleValueNode>>,
+        );
+        this
+    }
+}
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapFixedUInt16Array = ZoneUnorderedMap<u32, HandleByteArrayFixedUInt16Array, hash<u32>>;
+pub type ZoneUnorderedMapFixedUInt16Array = ZoneUnorderedMap<u32, Handle<FixedUInt16Array>, hash<u32>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapCharacterRange = ZoneUnorderedMap<u32, *mut ZoneList<CharacterRange>, hash<u32>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapVariableTrackerState = ZoneUnorderedMap<u32, VariableTrackerState, hash<u32>>;
-
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapVirtualObject = ZoneUnorderedMap<u32, *mut VirtualObject, hash<u32>>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapModuleTypeIndex =
-    ZoneUnorderedMap<Signature<ValueType>, ModuleTypeIndex, hash<Signature<ValueType>>, equal_to<Signature<ValueType>>>;
+    ZoneUnorderedMap<FunctionSig, ModuleTypeIndex, hash<FunctionSig>, equal_to<FunctionSig>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapProcessedFeedback =
-    ZoneUnorderedMap<FeedbackSource, *const ProcessedFeedback, FeedbackSourceHash, FeedbackSourceEqual>;
-
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapCachedStateValues =
-    ZoneUnorderedMap<FrameStateInput, *mut CachedStateValues, FrameStateInputHash, FrameStateInputEqual>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapBool = ZoneUnorderedMap<*mut Node, bool, hash<*mut Node>, equal_to<*mut Node>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapI32Node = ZoneUnorderedMap<*mut Node, i32, hash<*mut Node>, equal_to<*mut Node>>;
+pub type ZoneUnorderedMapI32 = ZoneUnorderedMap<*mut Node, i32, hash<*mut Node>, equal_to<*mut Node>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapNodePtrZoneVector =
-    ZoneUnorderedMap<*mut Node, ZoneVector<*mut Node>, hash<*mut Node>, equal_to<*mut Node>>;
+pub type ZoneUnorderedMapNodeVector = ZoneUnorderedMap<*mut Node, NodeVector, hash<*mut Node>, equal_to<*mut Node>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapPropertyAccessInfo =
-    ZoneUnorderedMap<PropertyAccessTarget, PropertyAccessInfo, PropertyAccessTargetHash, PropertyAccessTargetEqual>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapGapJumpRecordRecord =
     ZoneUnorderedMap<RpoNumber, ZoneVector<GapJumpRecordRecord>, RpoNumberHash, equal_to<RpoNumber>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapPackNodePtrZoneVector =
+pub type ZoneUnorderedMapPackNodeZoneVector =
     ZoneUnorderedMap<OpIndex, ZoneVector<*mut PackNode>, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapShufflePackNode =
     ZoneUnorderedMap<OpIndex, ZoneVector<*mut ShufflePackNode>, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedMapPackNodePtr = ZoneUnorderedMap<OpIndex, *mut PackNode, hash<OpIndex>, equal_to<OpIndex>>;
+pub type ZoneUnorderedMapPackNode = ZoneUnorderedMap<OpIndex, *mut PackNode, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapBaseData = ZoneUnorderedMap<OpIndex, BaseData, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapValueType = ZoneUnorderedMap<OpIndex, ValueType, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapOpIndexSnapshotTableKey = ZoneUnorderedMap<
     WasmMemoryAddress,
-    SnapshotTableKeyKeyDataOpIndex_2,
+    SnapshotTableKeyOpIndex_2,
     hash<WasmMemoryAddress>,
     equal_to<WasmMemoryAddress>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedMapInlinedAllocation = ZoneUnorderedMap<
     *mut InlinedAllocation,
     *mut ZoneUnorderedSetInlinedAllocation,
@@ -4298,9 +4280,13 @@ pub type ZoneUnorderedMapInlinedAllocation = ZoneUnorderedMap<
     equal_to<*mut InlinedAllocation>,
 >;
 
+impl rt::Destroy for ZoneUnorderedMapCharacterRange {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneUnorderedMapCharacterRange) { ZoneUnorderedMapCharacterRange::destroy(this) }
+}
+
 /// A wrapper subclass for std::unordered_set to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneUnorderedSet<K, Hash, KeyEqual> {
@@ -4308,11 +4294,6 @@ pub struct ZoneUnorderedSet<K, Hash, KeyEqual> {
     pub _of: std::marker::PhantomData<(K, Hash, KeyEqual)>,
 }
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedSetCompilationDependencyHash =
-    ZoneUnorderedSet<*const CompilationDependency, CompilationDependencyHash, CompilationDependencyEqual>;
-
-#[cfg(feature = "v8")]
 impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedSet<K, Hash, KeyEqual> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
@@ -4334,31 +4315,21 @@ impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedSet<K, Hash, KeyEqual> {
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedSetOperation =
     ZoneUnorderedSet<*const Operation, hash<*const Operation>, equal_to<*const Operation>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedSetHandleHash = ZoneUnorderedSet<Handle<String>, HandleHash<String>, HandleEqualTo<String>>;
+pub type ZoneUnorderedSetString = ZoneUnorderedSet<Handle<String>, HandleHash<String>, HandleEqualTo<String>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedSetModuleHash =
+pub type ZoneUnorderedSetSourceTextModule =
     ZoneUnorderedSet<Tagged<SourceTextModule>, ModuleHash, equal_to<Tagged<SourceTextModule>>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedSetNode = ZoneUnorderedSet<*mut Node, hash<*mut Node>, equal_to<*mut Node>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneUnorderedSetNodeHashCode = ZoneUnorderedSet<*mut Node, NodeHashCode, NodeEquals>;
-
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedSetOpIndex = ZoneUnorderedSet<OpIndex, hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneUnorderedSetInlinedAllocation =
     ZoneUnorderedSet<*mut InlinedAllocation, hash<*mut InlinedAllocation>, equal_to<*mut InlinedAllocation>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, Hash: Copy> rt::Destroy for ZoneUnorderedSet<K, Hash, equal_to<K>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneUnorderedSet<K, Hash, equal_to<K>>) {
@@ -4366,31 +4337,43 @@ impl<K: Copy, Hash: Copy> rt::Destroy for ZoneUnorderedSet<K, Hash, equal_to<K>>
     }
 }
 
+/// A wrapper subclass for std::multimap to make it easy to construct one that
+/// uses a zone allocator.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ZoneMultimap {
+    pub base: MultimapSourceTextModuleDescriptorEntry,
+}
+
+impl ZoneMultimap {
+    /// Constructs an empty multimap.
+    #[inline]
+    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
+        MultimapSourceTextModuleDescriptorEntry::construct_with_comp(
+            this as *mut MultimapSourceTextModuleDescriptorEntry,
+            rt::zeroed!(AstRawStringComparer),
+            ZoneAllocator::<pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>>::new(zone),
+        );
+    }
+}
+
 /// A wrapper subclass for base::SmallVector to make it easy to construct one
 /// that uses a zone allocator.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallZoneVector<T, const SIZE: usize> {
     pub base: SmallVectorZoneAllocator<T, SIZE>,
 }
 
-#[cfg(feature = "v8")]
-pub type SmallZoneVectorValueNodePtrPair = SmallZoneVector<pair<*mut ValueNode, Field>, 8>;
-
-#[cfg(feature = "v8")]
-pub type SmallZoneVectorValueNodePtrTuple = SmallZoneVector<tuple_2<*mut ValueNode, i32>, 8>;
-
-#[cfg(feature = "v8")]
 impl<T: Copy, const SIZE: usize> SmallZoneVector<T, SIZE> {
     #[inline]
-    pub unsafe fn construct_move<const N: usize>(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move<const N: usize>(this: *mut Self, other: *mut Self)
     where
-        SmallVectorZoneAllocator<T, SIZE>: AssignMove_2,
+        SmallVectorZoneAllocator<T, SIZE>: small_vector::AssignMove,
     {
         SmallVectorZoneAllocator::<T, SIZE>::construct_move::<N>(
             this as *mut SmallVectorZoneAllocator<T, SIZE>,
-            p1 as *mut SmallVectorZoneAllocator<T, SIZE>,
+            other as *mut SmallVectorZoneAllocator<T, SIZE>,
         );
     }
 
@@ -4416,19 +4399,47 @@ impl<T: Copy, const SIZE: usize> SmallZoneVector<T, SIZE> {
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, const SIZE: usize, const N: usize> ConstructCopy<*mut Zone, N, (), (), (), (), (), (), (), (), (), (), 0>
+impl SmallZoneVector<ShuffleWindow, 8> {
+    #[inline]
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
+        SmallVectorZoneAllocator::<ShuffleWindow, 8>::construct_copy(
+            this as *mut SmallVectorZoneAllocator<ShuffleWindow, 8>,
+            other as *const SmallVectorZoneAllocator<ShuffleWindow, 8>,
+        );
+    }
+}
+
+impl SmallZoneVector<LiftoffVarState, 16> {
+    #[inline]
+    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
+        SmallVectorZoneAllocator::<LiftoffVarState, 16>::assign(
+            this as *mut SmallVectorZoneAllocator<LiftoffVarState, 16>,
+            other as *const SmallVectorZoneAllocator<LiftoffVarState, 16>,
+        );
+        this
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        SmallVectorZoneAllocator::<LiftoffVarState, 16>::assign_move(
+            this as *mut SmallVectorZoneAllocator<LiftoffVarState, 16>,
+            other as *mut SmallVectorZoneAllocator<LiftoffVarState, 16>,
+        );
+        this
+    }
+}
+
+impl<T: Copy, const SIZE: usize, const N: usize> ConstructMove<*mut Zone, N, (), (), (), (), (), (), (), (), (), ()>
     for SmallZoneVector<T, SIZE>
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, zone: *mut Zone) {
+    unsafe fn construct_move(this: *mut Self, zone: *mut Zone) {
         SmallZoneVector::<T, SIZE>::construct::<N>(this, zone)
     }
 }
 
 /// Used by SmallZoneMap below. Essentially a closure around placement-new of
 /// the "full" fallback ZoneMap. Called once SmallMap grows beyond ARRAY_SIZE.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneMapInit<ZoneMap> {
@@ -4436,7 +4447,15 @@ pub struct ZoneMapInit<ZoneMap> {
     pub _of: std::marker::PhantomData<ZoneMap>,
 }
 
-#[cfg(feature = "v8")]
+pub type ZoneMapInitMigrateMovesDummy = ZoneMapInit<ZoneMap<MoveKey, MigrateMovesDummy, less<MoveKey>>>;
+
+pub type ZoneMapInitUsize = ZoneMapInit<ZoneMap<MoveKey, usize, less<MoveKey>>>;
+
+pub type ZoneMapInitChooseOneOfTwoPredecessorStatesDummy =
+    ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, ChooseOneOfTwoPredecessorStatesDummy, less<*mut TopLevelLiveRange>>>;
+
+pub type ZoneMapInitI32 = ZoneMapInit<ZoneMap<*mut TopLevelLiveRange, i32, less<*mut TopLevelLiveRange>>>;
+
 impl<T: Copy, U: Copy, V: Copy> ZoneMapInit<ZoneMap<T, U, V>> {
     #[inline]
     pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, _of: std::marker::PhantomData } }
@@ -4445,78 +4464,71 @@ impl<T: Copy, U: Copy, V: Copy> ZoneMapInit<ZoneMap<T, U, V>> {
     pub unsafe fn call(self, map: *mut ZoneMap<T, U, V>) { ZoneMap::<T, U, V>::construct(map, self.zone); }
 }
 
+pub trait Destroy_2: Sized {
+    unsafe fn destroy(this: *mut Self);
+}
+
 /// A wrapper subclass for base::SmallMap to make it easy to construct one that
 /// uses a zone-allocated std::map as the fallback once the SmallMap outgrows
 /// its inline storage.
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmallZoneMap<
     K,
     V,
     Compare = less<K>,
-    T = SmallMap<ZoneMap<K, V, Compare>, 16, equal_to<K>, ZoneMapInit<ZoneMap<K, V, Compare>>, K, V>,
+    T = SmallMap_2<ZoneMap<K, V, Compare>, 16, equal_to<K>, ZoneMapInit<ZoneMap<K, V, Compare>>, K, V>,
 > {
     pub base: T,
     pub _of: std::marker::PhantomData<(K, V, Compare)>,
 }
 
-#[cfg(feature = "v8")]
-pub type SmallZoneMapMigrateMovesDummy =
-    SmallZoneMap<MoveKey, MigrateMovesDummy, less<MoveKey>, SmallMapMigrateMovesDummy>;
+pub type SmallZoneMapMoveKey = SmallZoneMap<MoveKey, MigrateMovesDummy, less<MoveKey>, SmallMapMigrateMovesDummy>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Compare: Copy, T: Copy> SmallZoneMap<K, V, Compare, T> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        T: small_map::Destroy,
+        T: Destroy_2,
     {
-        <T as small_map::Destroy>::destroy(this as *mut T);
+        <T as Destroy_2>::destroy(this as *mut T);
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone)
     where
-        T: small_map::Construct<K, V, Compare>,
+        T: Construct<K, V, Compare>,
     {
-        <T as small_map::Construct<K, V, Compare>>::construct(
-            this as *mut T,
-            ZoneMapInit::<ZoneMap<K, V, Compare>>::new(zone),
-        );
+        <T as Construct<K, V, Compare>>::construct(this as *mut T, ZoneMapInit::<ZoneMap<K, V, Compare>>::new(zone));
     }
 }
 
-#[cfg(feature = "v8")]
-pub type SmallZoneMapChooseOneOfTwoPredecessorStatesDummy = SmallZoneMap<
+pub type SmallZoneMapTopLevelLiveRange = SmallZoneMap<
     *mut TopLevelLiveRange,
     ChooseOneOfTwoPredecessorStatesDummy,
     less<*mut TopLevelLiveRange>,
     SmallMapChooseOneOfTwoPredecessorStatesDummy,
 >;
 
-#[cfg(feature = "v8")]
-pub type SmallZoneMapComputeStateFromManyPredecessorsVote =
-    SmallZoneMap<*mut TopLevelLiveRange, ComputeStateFromManyPredecessorsVote, TopLevelLiveRangeComparator>;
-
-#[cfg(feature = "v8")]
-pub type SmallZoneMapI32 =
+pub type RangeRegisterSmallMap =
     SmallZoneMap<*mut TopLevelLiveRange, i32, less<*mut TopLevelLiveRange>, SmallMapI32TopLevelLiveRange>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Compare: Copy, T: Copy> rt::Destroy for SmallZoneMap<K, V, Compare, T>
 where
-    T: small_map::Destroy,
+    T: Destroy_2,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallZoneMap<K, V, Compare, T>) { SmallZoneMap::<K, V, Compare, T>::destroy(this) }
+}
+
+pub trait Construct<T, U, V>: Sized {
+    unsafe fn construct(this: *mut Self, functor: ZoneMapInit<ZoneMap<T, U, V>>);
 }
 
 /// A wrapper subclass for absl::flat_hash_map to make it easy to construct one
 /// that uses a zone allocator. If you want to use a user-defined type as key
 /// (K), you'll need to define a AbslHashValue function for it (see
 /// https://abseil.io/docs/cpp/guides/hash).
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAbslFlatHashMap<K, V, Hash, KeyEqual> {
@@ -4526,21 +4538,19 @@ pub struct ZoneAbslFlatHashMap<K, V, Hash, KeyEqual> {
         Hash,
         KeyEqual,
         ZoneAllocator<pair<K, V>>,
-        raw_hash_map<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
+        raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
     >,
     pub _of: std::marker::PhantomData<(K, V, Hash, KeyEqual)>,
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapI32 =
     ZoneAbslFlatHashMap<*const AstRawString, i32, HashEqHash<*const AstRawString>, HashEqEq<*const AstRawString>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Hash, KeyEqual> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        RawHashSetZoneAllocator<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>: P,
+        raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>: POf,
     {
         flat_hash_map::<
             K,
@@ -4548,7 +4558,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Has
             Hash,
             KeyEqual,
             ZoneAllocator<pair<K, V>>,
-            raw_hash_map<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
+            raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
         >::destroy::<0>(
             this as *mut flat_hash_map<
                 K,
@@ -4556,7 +4566,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Has
                 Hash,
                 KeyEqual,
                 ZoneAllocator<pair<K, V>>,
-                raw_hash_map<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
+                raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
             >,
         );
     }
@@ -4573,7 +4583,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Has
             Hash,
             KeyEqual,
             ZoneAllocator<pair<K, V>>,
-            raw_hash_map<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
+            raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
         >::construct::<false>(
             this as *mut flat_hash_map<
                 K,
@@ -4581,7 +4591,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Has
                 Hash,
                 KeyEqual,
                 ZoneAllocator<pair<K, V>>,
-                raw_hash_map<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
+                raw_hash_set<FlatHashMapPolicy<K, V>, Hash, KeyEqual, ZoneAllocator<pair<K, V>>>,
             >,
             bucket_count,
             rt::zeroed::<Hash>(),
@@ -4591,7 +4601,6 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashMap<K, V, Has
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapSourcePosition = ZoneAbslFlatHashMap<
     *const Instruction,
     SourcePosition,
@@ -4599,7 +4608,6 @@ pub type ZoneAbslFlatHashMapSourcePosition = ZoneAbslFlatHashMap<
     HashEqEq<*const Instruction>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapAllocateOp = ZoneAbslFlatHashMap<
     *const AllocateOp,
     *const AllocateOp,
@@ -4607,11 +4615,9 @@ pub type ZoneAbslFlatHashMapAllocateOp = ZoneAbslFlatHashMap<
     HashEqEq<*const AllocateOp>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapU32AllocateOp =
     ZoneAbslFlatHashMap<*const AllocateOp, u32, HashEqHash<*const AllocateOp>, HashEqEq<*const AllocateOp>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBasicBlockBasicBlock = ZoneAbslFlatHashMap<
     *const maglev_basic_block::BasicBlock,
     *const maglev_basic_block::BasicBlock,
@@ -4619,27 +4625,27 @@ pub type ZoneAbslFlatHashMapBasicBlockBasicBlock = ZoneAbslFlatHashMap<
     HashEqEq<*const maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapOpIndexSnapshotTableKeyDoublyThreadedList = ZoneAbslFlatHashMap<
+pub type ZoneAbslFlatHashMapOpIndexDoublyThreadedList = ZoneAbslFlatHashMap<
     i32,
-    DoublyThreadedList<SnapshotTableKeyKeyDataOpIndex, late_load_elimination_reducer::OffsetListTraits>,
+    DoublyThreadedList<SnapshotTableKeyOpIndex, late_load_elimination_reducer::OffsetListTraits>,
     Hash<i32>,
     equal_to<i32>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapStoreObservability =
-    ZoneAbslFlatHashMap<pair<OpIndex, i32>, SnapshotTableKeyMaybeRedundantStoresKeyData, HashOpIndex, EqualToOpIndex>;
+pub type ZoneAbslFlatHashMapStoreObservability = ZoneAbslFlatHashMap<
+    pair<OpIndex, i32>,
+    SnapshotTableKeyStoreObservability,
+    Hash<pair<OpIndex, i32>>,
+    equal_to<pair<OpIndex, i32>>,
+>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapU32U32 = ZoneAbslFlatHashMap<u32, u32, Hash<u32>, equal_to<u32>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy> ZoneAbslFlatHashMap<K, V, Hash<K>, equal_to<K>> {
     #[inline]
     pub unsafe fn destroy_2(this: *mut Self)
     where
-        RawHashSetZoneAllocator<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>: P,
+        raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>: POf,
     {
         flat_hash_map::<
             K,
@@ -4647,15 +4653,15 @@ impl<K: Copy, V: Copy> ZoneAbslFlatHashMap<K, V, Hash<K>, equal_to<K>> {
             Hash<K>,
             equal_to<K>,
             ZoneAllocator<pair<K, V>>,
-            raw_hash_map<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
-        >::destroy_4(
+            raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
+        >::destroy_2(
             this as *mut flat_hash_map<
                 K,
                 V,
                 Hash<K>,
                 equal_to<K>,
                 ZoneAllocator<pair<K, V>>,
-                raw_hash_map<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
+                raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
             >,
         );
     }
@@ -4671,7 +4677,7 @@ impl<K: Copy, V: Copy> ZoneAbslFlatHashMap<K, V, Hash<K>, equal_to<K>> {
             Hash<K>,
             equal_to<K>,
             ZoneAllocator<pair<K, V>>,
-            raw_hash_map<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
+            raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
         >::construct::<true>(
             this as *mut flat_hash_map<
                 K,
@@ -4679,7 +4685,7 @@ impl<K: Copy, V: Copy> ZoneAbslFlatHashMap<K, V, Hash<K>, equal_to<K>> {
                 Hash<K>,
                 equal_to<K>,
                 ZoneAllocator<pair<K, V>>,
-                raw_hash_map<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
+                raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>,
             >,
             bucket_count,
             rt::zeroed::<Hash<K>>(),
@@ -4689,62 +4695,70 @@ impl<K: Copy, V: Copy> ZoneAbslFlatHashMap<K, V, Hash<K>, equal_to<K>> {
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBlockPhis =
     ZoneAbslFlatHashMap<*mut Block, BlockPhis, HashEqHash<*mut Block>, HashEqEq<*mut Block>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapVariable = ZoneAbslFlatHashMap<
-    BlockIndex,
-    optional_2<ZoneVectorVariable, OptionalMoveBaseVariablePairZoneVector>,
-    Hash<BlockIndex>,
-    equal_to<BlockIndex>,
->;
+pub type ZoneAbslFlatHashMapVariable =
+    ZoneAbslFlatHashMap<BlockIndex, OptionalVariable, Hash<BlockIndex>, equal_to<BlockIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapOpIndexSnapshotTableKey =
-    ZoneAbslFlatHashMap<MemoryAddress, SnapshotTableKeyKeyDataOpIndex, Hash<MemoryAddress>, equal_to<MemoryAddress>>;
+    ZoneAbslFlatHashMap<MemoryAddress, SnapshotTableKeyOpIndex, Hash<MemoryAddress>, equal_to<MemoryAddress>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapOpIndexZoneVector =
     ZoneAbslFlatHashMap<OpIndex, ZoneVector<OpIndex>, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBaseData =
     ZoneAbslFlatHashMap<OpIndex, late_load_elimination_reducer::BaseData, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBlockIndex = ZoneAbslFlatHashMap<OpIndex, BlockIndex, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
+impl ZoneAbslFlatHashMapBlockIndex {
+    #[inline]
+    pub unsafe fn new_move(other: *mut Self) -> Self {
+        Self {
+            base: FlatHashMapBlockIndex::new_move::<false, map_slot_type<OpIndex, BlockIndex>, (), ()>(
+                other as *mut FlatHashMapBlockIndex,
+            ),
+            _of: std::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
+        FlatHashMapBlockIndex::assign_move(this as *mut FlatHashMapBlockIndex, other as *mut FlatHashMapBlockIndex);
+        this
+    }
+}
+
 pub type ZoneAbslFlatHashMapBool =
     ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey<bool, NoKeyData>, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapMapMaskAndOr =
     ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapValueType =
     ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey<ValueType, NoKeyData>, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapStringEscapeAnalysisReducerDeduplicator =
     ZoneAbslFlatHashMap<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator, Hash<OpIndex>, equal_to<OpIndex>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapElidedStringPart =
     ZoneAbslFlatHashMap<V<String>, pair<ElidedStringPart, ElidedStringPart>, Hash<V<String>>, equal_to<V<String>>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapPhiPtrPairZoneVectorPtr = ZoneAbslFlatHashMap<
+impl ZoneAbslFlatHashMapElidedStringPart {
+    #[inline]
+    pub unsafe fn destroy_string(this: *mut Self) {
+        FlatHashMapElidedStringPart::destroy_string(this as *mut FlatHashMapElidedStringPart);
+    }
+}
+
+pub type ZoneAbslFlatHashMapPhiPair = ZoneAbslFlatHashMap<
     *mut maglev_basic_block::BasicBlock,
-    *mut ZoneVectorPhi,
+    *mut ZoneVector<pair<*mut Phi, Key>>,
     HashEqHash<*mut maglev_basic_block::BasicBlock>,
     HashEqEq<*mut maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapMaybeSnapshot = ZoneAbslFlatHashMap<
     *mut maglev_basic_block::BasicBlock,
     MaybeSnapshot<*mut ValueNode, ObjectField>,
@@ -4752,7 +4766,6 @@ pub type ZoneAbslFlatHashMapMaybeSnapshot = ZoneAbslFlatHashMap<
     HashEqEq<*mut maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBasicBlockBasicBlock_2 = ZoneAbslFlatHashMap<
     *mut maglev_basic_block::BasicBlock,
     *mut maglev_basic_block::BasicBlock,
@@ -4760,11 +4773,9 @@ pub type ZoneAbslFlatHashMapBasicBlockBasicBlock_2 = ZoneAbslFlatHashMap<
     HashEqEq<*mut maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapRegister =
     ZoneAbslFlatHashMap<*mut DeoptFrame, pair<Register, i32>, HashEqHash<*mut DeoptFrame>, HashEqEq<*mut DeoptFrame>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBasicBlockInlinedAllocation = ZoneAbslFlatHashMap<
     *mut InlinedAllocation,
     *mut maglev_basic_block::BasicBlock,
@@ -4772,23 +4783,20 @@ pub type ZoneAbslFlatHashMapBasicBlockInlinedAllocation = ZoneAbslFlatHashMap<
     HashEqEq<*mut InlinedAllocation>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapCandidateStatus = ZoneAbslFlatHashMap<
+pub type Candidates = ZoneAbslFlatHashMap<
     *mut InlinedAllocation,
     CandidateStatus,
     HashEqHash<*mut InlinedAllocation>,
     HashEqEq<*mut InlinedAllocation>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapValueNodePtrLoadTaggedField = ZoneAbslFlatHashMap<
+pub type ZoneAbslFlatHashMapValueNodeLoadTaggedField = ZoneAbslFlatHashMap<
     *mut LoadTaggedField,
     *mut ValueNode,
     HashEqHash<*mut LoadTaggedField>,
     HashEqEq<*mut LoadTaggedField>,
 >;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapSnapshotTableSnapshot = ZoneAbslFlatHashMap<
     *mut NodeBase,
     SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
@@ -4796,26 +4804,20 @@ pub type ZoneAbslFlatHashMapSnapshotTableSnapshot = ZoneAbslFlatHashMap<
     HashEqEq<*mut NodeBase>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapKey =
-    ZoneAbslFlatHashMap<ObjectField, SnapshotTableKeyObjectField, Hash<ObjectField>, equal_to<ObjectField>>;
+pub type ZoneAbslFlatHashMapKey = ZoneAbslFlatHashMap<ObjectField, Key, Hash<ObjectField>, equal_to<ObjectField>>;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapValueNodePtrSnapshotTableKey = ZoneAbslFlatHashMap<
+pub type ZoneAbslFlatHashMapValueNodeSnapshotTableKey = ZoneAbslFlatHashMap<
     *mut Phi,
     SnapshotTableKey<*mut ValueNode, NoKeyData>,
     HashEqHash<*mut Phi>,
     HashEqEq<*mut Phi>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapPhiPtr = ZoneAbslFlatHashMap<*mut Phi, *mut Phi, HashEqHash<*mut Phi>, HashEqEq<*mut Phi>>;
+pub type ZoneAbslFlatHashMapPhi = ZoneAbslFlatHashMap<*mut Phi, *mut Phi, HashEqHash<*mut Phi>, HashEqEq<*mut Phi>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapIsize =
     ZoneAbslFlatHashMap<*mut ValueNode, isize, HashEqHash<*mut ValueNode>, HashEqEq<*mut ValueNode>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashMapBasicBlockValueNode = ZoneAbslFlatHashMap<
     *mut ValueNode,
     *mut maglev_basic_block::BasicBlock,
@@ -4823,14 +4825,12 @@ pub type ZoneAbslFlatHashMapBasicBlockValueNode = ZoneAbslFlatHashMap<
     HashEqEq<*mut ValueNode>,
 >;
 
-#[cfg(feature = "v8")]
-pub type ZoneAbslFlatHashMapValueNodePtrValueNode =
+pub type ZoneAbslFlatHashMapValueNodeValueNode =
     ZoneAbslFlatHashMap<*mut ValueNode, *mut ValueNode, HashEqHash<*mut ValueNode>, HashEqEq<*mut ValueNode>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, V: Copy> rt::Destroy for ZoneAbslFlatHashMap<K, V, HashEqHash<K>, HashEqEq<K>>
 where
-    RawHashSetZoneAllocator<FlatHashMapPolicy<K, V>, HashEqHash<K>, HashEqEq<K>, ZoneAllocator<pair<K, V>>>: P,
+    raw_hash_set<FlatHashMapPolicy<K, V>, HashEqHash<K>, HashEqEq<K>, ZoneAllocator<pair<K, V>>>: POf,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneAbslFlatHashMap<K, V, HashEqHash<K>, HashEqEq<K>>) {
@@ -4842,7 +4842,6 @@ where
 /// that uses a zone allocator. If you want to use a user-defined type as key
 /// (K), you'll need to define a AbslHashValue function for it (see
 /// https://abseil.io/docs/cpp/guides/hash).
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAbslFlatHashSet<K, Hash, KeyEqual> {
@@ -4851,78 +4850,69 @@ pub struct ZoneAbslFlatHashSet<K, Hash, KeyEqual> {
         Hash,
         KeyEqual,
         ZoneAllocator<K>,
-        RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
+        raw_hash_set<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
     >,
     pub _of: std::marker::PhantomData<(K, Hash, KeyEqual)>,
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetU32 = ZoneAbslFlatHashSet<u32, Hash<u32>, equal_to<u32>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy> ZoneAbslFlatHashSet<K, Hash<K>, equal_to<K>> {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
+    pub unsafe fn destroy(this: *mut Self)
     where
-        RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>: P,
+        raw_hash_set<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>: POf,
     {
         flat_hash_set::<
             K,
             Hash<K>,
             equal_to<K>,
             ZoneAllocator<K>,
-            RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>,
-        >::destroy_5(
+            raw_hash_set<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>,
+        >::destroy(
             this as *mut flat_hash_set<
                 K,
                 Hash<K>,
                 equal_to<K>,
                 ZoneAllocator<K>,
-                RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>,
+                raw_hash_set<FlatHashSetPolicy<K>, Hash<K>, equal_to<K>, ZoneAllocator<K>>,
             >,
         );
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetNone = ZoneAbslFlatHashSet<V<None_>, Hash<V<None_>>, equal_to<V<None_>>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetBasicBlock = ZoneAbslFlatHashSet<
     *mut maglev_basic_block::BasicBlock,
     HashEqHash<*mut maglev_basic_block::BasicBlock>,
     HashEqEq<*mut maglev_basic_block::BasicBlock>,
 >;
 
-#[cfg(feature = "v8")]
 impl<T: Copy> ZoneAbslFlatHashSet<*mut T, HashEqHash<*mut T>, HashEqEq<*mut T>> {
     #[inline]
-    pub unsafe fn new_move(p1: *mut Self) -> Self {
+    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
             base: flat_hash_set::<
                 *mut T,
                 HashEqHash<*mut T>,
                 HashEqEq<*mut T>,
                 ZoneAllocator<*mut T>,
-                RawHashSetZoneAllocator<
-                    FlatHashSetPolicy<*mut T>,
-                    HashEqHash<*mut T>,
-                    HashEqEq<*mut T>,
-                    ZoneAllocator<*mut T>,
-                >,
+                raw_hash_set<FlatHashSetPolicy<*mut T>, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<*mut T>>,
             >::new_move::<false, *mut T, (), (), false>(
-                p1 as *mut flat_hash_set<
-                    *mut T,
-                    HashEqHash<*mut T>,
-                    HashEqEq<*mut T>,
-                    ZoneAllocator<*mut T>,
-                    RawHashSetZoneAllocator<
-                        FlatHashSetPolicy<*mut T>,
+                other
+                    as *mut flat_hash_set<
+                        *mut T,
                         HashEqHash<*mut T>,
                         HashEqEq<*mut T>,
                         ZoneAllocator<*mut T>,
+                        raw_hash_set<
+                            FlatHashSetPolicy<*mut T>,
+                            HashEqHash<*mut T>,
+                            HashEqEq<*mut T>,
+                            ZoneAllocator<*mut T>,
+                        >,
                     >,
-                >,
             ),
             _of: std::marker::PhantomData,
         }
@@ -4931,49 +4921,34 @@ impl<T: Copy> ZoneAbslFlatHashSet<*mut T, HashEqHash<*mut T>, HashEqEq<*mut T>> 
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        RawHashSetZoneAllocator<FlatHashSetPolicy<*mut T>, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<*mut T>>:
-            P,
+        raw_hash_set<FlatHashSetPolicy<*mut T>, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<*mut T>>: POf,
     {
         flat_hash_set::<
             *mut T,
             HashEqHash<*mut T>,
             HashEqEq<*mut T>,
             ZoneAllocator<*mut T>,
-            RawHashSetZoneAllocator<
-                FlatHashSetPolicy<*mut T>,
-                HashEqHash<*mut T>,
-                HashEqEq<*mut T>,
-                ZoneAllocator<*mut T>,
-            >,
-        >::destroy_4::<0>(
+            raw_hash_set<FlatHashSetPolicy<*mut T>, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<*mut T>>,
+        >::destroy_2::<0>(
             this as *mut flat_hash_set<
                 *mut T,
                 HashEqHash<*mut T>,
                 HashEqEq<*mut T>,
                 ZoneAllocator<*mut T>,
-                RawHashSetZoneAllocator<
-                    FlatHashSetPolicy<*mut T>,
-                    HashEqHash<*mut T>,
-                    HashEqEq<*mut T>,
-                    ZoneAllocator<*mut T>,
-                >,
+                raw_hash_set<FlatHashSetPolicy<*mut T>, HashEqHash<*mut T>, HashEqEq<*mut T>, ZoneAllocator<*mut T>>,
             >,
         );
     }
 }
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetDeoptFrame =
     ZoneAbslFlatHashSet<*mut DeoptFrame, HashEqHash<*mut DeoptFrame>, HashEqEq<*mut DeoptFrame>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetPhi = ZoneAbslFlatHashSet<*mut Phi, HashEqHash<*mut Phi>, HashEqEq<*mut Phi>>;
 
-#[cfg(feature = "v8")]
 pub type ZoneAbslFlatHashSetValueNode =
     ZoneAbslFlatHashSet<*mut ValueNode, HashEqHash<*mut ValueNode>, HashEqEq<*mut ValueNode>>;
 
-#[cfg(feature = "v8")]
 impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashSet<K, Hash, KeyEqual> {
     /// Constructs an empty map.
     #[inline]
@@ -4986,14 +4961,14 @@ impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashSet<K, Hash, KeyEqual>
             Hash,
             KeyEqual,
             ZoneAllocator<K>,
-            RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
+            raw_hash_set<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
         >::construct(
             this as *mut flat_hash_set<
                 K,
                 Hash,
                 KeyEqual,
                 ZoneAllocator<K>,
-                RawHashSetZoneAllocator<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
+                raw_hash_set<FlatHashSetPolicy<K>, Hash, KeyEqual, ZoneAllocator<K>>,
             >,
             bucket_count,
             rt::zeroed::<Hash>(),
@@ -5001,4 +4976,9 @@ impl<K: Copy, Hash: Copy, KeyEqual: Copy> ZoneAbslFlatHashSet<K, Hash, KeyEqual>
             ZoneAllocator::<K>::new(zone),
         );
     }
+}
+
+impl rt::Destroy for ZoneAbslFlatHashSetValueNode {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ZoneAbslFlatHashSetValueNode) { ZoneAbslFlatHashSetValueNode::destroy(this) }
 }

@@ -4,10 +4,11 @@
 //
 // From src/utils/scoped-list.h
 
-use crate::lib::memory::{Construct_3, allocator, allocator_traits};
+use crate::lib::absl::memory::memory::Construct;
+use crate::lib::memory::{allocator, allocator_traits};
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 use crate::lib::utility::pair;
-use crate::lib::vector::{VectorConstructTransaction, VectorVariableProxy, VectorVoidPtrAllocator_2, vector};
+use crate::lib::vector::{VectorConstructTransaction, VectorVariableProxy, vector};
 use crate::src::ast::ast::{Expression, VariableProxy};
 use crate::src::base::vector::ConstVector;
 
@@ -43,7 +44,7 @@ impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
         VectorConstructTransaction<TBacking, allocator<TBacking>, vector<TBacking, allocator<TBacking>>>: rt::Destroy,
         SplitBufferConstructTransaction<TBacking, allocator<TBacking>, __split_buffer<TBacking>>: rt::Destroy,
         __split_buffer<TBacking>: rt::Destroy,
-        allocator_traits<allocator<TBacking>>: Construct_3<allocator<TBacking>, TBacking>,
+        allocator_traits<allocator<TBacking>>: Construct<allocator<TBacking>, TBacking>,
     {
         Self::rewind(this, 0);
     }
@@ -54,7 +55,7 @@ impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
         VectorConstructTransaction<TBacking, allocator<TBacking>, vector<TBacking, allocator<TBacking>>>: rt::Destroy,
         SplitBufferConstructTransaction<TBacking, allocator<TBacking>, __split_buffer<TBacking>>: rt::Destroy,
         __split_buffer<TBacking>: rt::Destroy,
-        allocator_traits<allocator<TBacking>>: Construct_3<allocator<TBacking>, TBacking>,
+        allocator_traits<allocator<TBacking>>: Construct<allocator<TBacking>, TBacking>,
     {
         (*this).end = (*this).start.wrapping_add(length as usize);
         vector::<TBacking, allocator<TBacking>>::resize((*this).buffer, (*this).end);
@@ -74,18 +75,23 @@ impl ScopedList<*mut Expression> {
     #[inline]
     pub unsafe fn at(this: *const Self, i: i32) -> *const *mut Expression {
         let index = (*this).start.wrapping_add(i as usize);
-        VectorVoidPtrAllocator_2::index((*this).buffer, index) as *const *mut Expression
+        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::index_mut((*this).buffer, index)
+            as *const *mut Expression
     }
 
     #[inline]
     pub unsafe fn add_all(this: *mut Self, list: ConstVector<*mut Expression>) {
-        VectorVoidPtrAllocator_2::reserve(
+        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::reserve(
             (*this).buffer,
-            VectorVoidPtrAllocator_2::size((*this).buffer).wrapping_add(list.length() as usize),
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::size((*this).buffer)
+                .wrapping_add(list.length() as usize),
         );
         let mut i: i32 = 0;
         while i < list.length() {
-            VectorVoidPtrAllocator_2::push_back_move_move((*this).buffer, *list.at(i as usize) as *mut rt::c_void);
+            vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_move(
+                (*this).buffer,
+                *list.at(i as usize) as *mut rt::c_void,
+            );
             i += 1;
         }
         (*this).end = (*this).end.wrapping_add(list.length() as usize);
@@ -94,14 +100,14 @@ impl ScopedList<*mut Expression> {
 
 impl ScopedListVariableProxy {
     #[inline]
-    pub unsafe fn at_mut_variable_proxy(this: *mut Self, i: i32) -> *mut pair<*mut VariableProxy, i32> {
+    pub unsafe fn at_mut(this: *mut Self, i: i32) -> *mut pair<*mut VariableProxy, i32> {
         let index = (*this).start.wrapping_add(i as usize);
-        VectorVariableProxy::index((*this).buffer, index)
+        VectorVariableProxy::index_mut((*this).buffer, index)
     }
 
     #[inline]
-    pub unsafe fn add_variable_proxy(this: *mut Self, value: pair<*mut VariableProxy, i32>) {
-        VectorVariableProxy::push_back((*this).buffer, value);
+    pub unsafe fn add(this: *mut Self, value: pair<*mut VariableProxy, i32>) {
+        VectorVariableProxy::push_back_copy((*this).buffer, value);
         (*this).end = (*this).end.wrapping_add(1);
     }
 
@@ -113,12 +119,12 @@ impl ScopedListVariableProxy {
 
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> *mut pair<*mut VariableProxy, i32> {
-        VectorVariableProxy::data((*this).buffer).add((*this).start)
+        VectorVariableProxy::data_mut((*this).buffer).add((*this).start)
     }
 
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut pair<*mut VariableProxy, i32> {
-        VectorVariableProxy::data((*this).buffer).add((*this).end)
+        VectorVariableProxy::data_mut((*this).buffer).add((*this).end)
     }
 }
 
@@ -126,18 +132,19 @@ impl<T: Copy> ScopedList<*mut T> {
     #[inline]
     pub unsafe fn at_mut(this: *mut Self, i: i32) -> *mut *mut T {
         let index = (*this).start.wrapping_add(i as usize);
-        VectorVoidPtrAllocator_2::index((*this).buffer, index) as *mut *mut T
+        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::index_mut((*this).buffer, index) as *mut *mut T
     }
 
     #[inline]
     pub unsafe fn to_const_vector(this: *const Self) -> ConstVector<*mut T> {
-        let data = VectorVoidPtrAllocator_2::data((*this).buffer).add((*this).start) as *mut *mut T;
+        let data = vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::data_mut((*this).buffer).add((*this).start)
+            as *mut *mut T;
         ConstVector::with_data(data, Self::length(this) as usize)
     }
 
     #[inline]
     pub unsafe fn add(this: *mut Self, value: *mut T) {
-        VectorVoidPtrAllocator_2::push_back_move_move((*this).buffer, value as *mut rt::c_void);
+        vector::<*mut rt::c_void, allocator<*mut rt::c_void>>::push_back_move((*this).buffer, value as *mut rt::c_void);
         (*this).end = (*this).end.wrapping_add(1);
     }
 }

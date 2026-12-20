@@ -6,11 +6,12 @@
 // From src/codegen/jump-table-info.cc, src/codegen/jump-table-info.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::vector::VectorJumpTableInfoEntry;
-use crate::src::base::address_region::New;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::memory::read_unaligned_value;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{INT32_SIZE, UINT32_SIZE};
+use crate::src::handles::handles::New;
 use rt::offset_of;
 
 // The jump table info is a part of code metadata, used by the disassembler. The
@@ -40,10 +41,7 @@ impl JumpTableInfoEntry {
     pub const SIZE: i32 = Self::PC_OFFSET_SIZE + Self::TARGET_SIZE;
 }
 
-impl New<u32, i32> for JumpTableInfoEntry {
-    #[inline(always)]
-    unsafe fn new(pc_offset: u32, target: i32) -> Self { JumpTableInfoEntry::new(pc_offset, target) }
-}
+rt::forward!(JumpTableInfoEntry as New<u32, i32>: new(pc_offset: u32, target: i32) -> Self = Self::new);
 
 const _: () = assert!(size_of::<JumpTableInfoEntry>() == JumpTableInfoEntry::SIZE as usize);
 
@@ -51,15 +49,17 @@ const _: () = assert!(size_of::<JumpTableInfoEntry>() == JumpTableInfoEntry::SIZ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpTableInfoWriter {
-    pub entries: VectorJumpTableInfoEntry,
+    pub entries: vector<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>,
 }
 
 impl JumpTableInfoWriter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { entries: VectorJumpTableInfoEntry::new() } }
+    pub unsafe fn new() -> Self { Self { entries: vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorJumpTableInfoEntry::destroy(&raw mut (*this).entries); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::destroy(&raw mut (*this).entries);
+    }
 }
 
 /// Used during disassembly.
@@ -73,22 +73,27 @@ pub struct JumpTableInfoIterator {
 
 impl JumpTableInfoWriter {
     pub unsafe fn add(this: *mut Self, pc_offset: u32, target: i32) {
-        VectorJumpTableInfoEntry::emplace_back::<u32, i32, *mut u32, *mut i32>(
+        vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::emplace_back::<u32, i32, *mut u32, *mut i32>(
             &raw mut (*this).entries,
             pc_offset,
             target,
         );
     }
 
-    pub unsafe fn entry_count(this: *const Self) -> usize { VectorJumpTableInfoEntry::size(&raw const (*this).entries) }
+    pub unsafe fn entry_count(this: *const Self) -> usize {
+        vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::size(&raw const (*this).entries)
+    }
 
     pub unsafe fn size_in_bytes(this: *const Self) -> u32 {
         Self::entry_count(this).wrapping_mul(JumpTableInfoEntry::SIZE as usize) as u32
     }
 
     pub unsafe fn emit(this: *mut Self, assm: *mut Assembler) {
-        let mut i = VectorJumpTableInfoEntry::begin(&raw mut (*this).entries);
-        while !eq_wrap_iter::<JumpTableInfoEntry>(i, VectorJumpTableInfoEntry::end(&raw mut (*this).entries)) {
+        let mut i = vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::begin_mut(&raw mut (*this).entries);
+        while !eq_wrap_iter::<JumpTableInfoEntry>(
+            i,
+            vector::<JumpTableInfoEntry, allocator<JumpTableInfoEntry>>::end_mut(&raw mut (*this).entries),
+        ) {
             const { assert!(JumpTableInfoEntry::PC_OFFSET_SIZE == UINT32_SIZE) };
             Assembler::dd(assm, (*i.arrow()).pc_offset);
             const { assert!(JumpTableInfoEntry::TARGET_SIZE == INT32_SIZE) };
@@ -98,7 +103,7 @@ impl JumpTableInfoWriter {
                     JumpTableInfoEntry::SIZE == JumpTableInfoEntry::PC_OFFSET_SIZE + JumpTableInfoEntry::TARGET_SIZE
                 )
             };
-            __wrap_iter::<*mut JumpTableInfoEntry>::inc_2(&raw mut i);
+            __wrap_iter::<*mut JumpTableInfoEntry>::inc(&raw mut i);
         }
     }
 }

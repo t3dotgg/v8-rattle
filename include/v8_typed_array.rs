@@ -8,7 +8,6 @@ use crate::include::v8_array_buffer::ArrayBufferBase;
 use crate::include::v8_internal::MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX;
 use crate::include::v8_value::Value;
 
-/// *
 /// A base class for an instance of TypedArray series of constructors
 /// (ES6 draft 15.13.6).
 #[repr(C)]
@@ -27,7 +26,6 @@ impl TypedArray {
     pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-/// *
 /// An instance of Uint8Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,7 +38,6 @@ impl Uint8Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u8>();
 }
 
-/// *
 /// An instance of Uint8ClampedArray constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -53,7 +50,6 @@ impl Uint8ClampedArray {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u8>();
 }
 
-/// *
 /// An instance of Int8Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -66,7 +62,6 @@ impl Int8Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i8>();
 }
 
-/// *
 /// An instance of Uint16Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -79,7 +74,6 @@ impl Uint16Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u16>();
 }
 
-/// *
 /// An instance of Int16Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -92,7 +86,6 @@ impl Int16Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i16>();
 }
 
-/// *
 /// An instance of Uint32Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -105,7 +98,6 @@ impl Uint32Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u32>();
 }
 
-/// *
 /// An instance of Int32Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -118,7 +110,6 @@ impl Int32Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<i32>();
 }
 
-/// *
 /// An instance of Float16Array constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -130,7 +121,6 @@ impl Float16Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<u16>();
 }
 
-/// *
 /// An instance of Float32Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -143,7 +133,6 @@ impl Float32Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<f32>();
 }
 
-/// *
 /// An instance of Float64Array constructor (ES6 draft 15.13.6).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -156,7 +145,6 @@ impl Float64Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<f64>();
 }
 
-/// *
 /// An instance of BigInt64Array constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -169,7 +157,6 @@ impl BigInt64Array {
     pub const MAX_LENGTH: usize = TypedArray::MAX_BYTE_LENGTH / size_of::<isize>();
 }
 
-/// *
 /// An instance of BigUint64Array constructor.
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -1,0 +1,59 @@
+== v8-context.h
+embedder 9, fields 5, same isolate 1
+1 5undefined
+global again 1, code from strings 1 1 EvalError: not here
+modified 101
+hooks 102 2 1 1
+== v8-script.h
+42, unbound.js named.js there.map, line 2, id 1
+from the cache 42, rejected 0, name unbound.js
+from the cache 42, rejected 0, name unbound.js
+in the background 42
+tag 1, compatible 0
+streamed jü1
+stream gone
+function 121
+its cache 1
+== modules
+2 requests, source text 1 synthetic 1, status 0
+lib at 62, attributes 3, 1:21
+resolve synthetic, 0 attributes
+resolve lib, 3 attributes
+resolve synthetic, 0 attributes
+1 2, async 1
+import(lib) from main with host option
+4 1, it 77 78 1 embed:// 1, default it 77 78 1 embed://
+resolve nowhere, 0 attributes
+1 Error: no such module
+2 5 inside
+== v8-microtask-queue.h, v8-promise.h: hooks
+reject 0 r; reject 1; 
+policy 0, '' depth 0 'function;pointer;completed;'
+'' ''
+== v8-persistent-handle.h, v8-weak-callback-info.h, v8-util.h
+1 0 strong 1 eternal 0
+weak 1 0
+called 42 42, gone 1 0
+map 2 0 2
+== v8-isolate.h, v8-statistics.h, v8-initialization.h
+1 1 1, contexts 3, zap 0
+1 read_only_space, 1 new_space, 1 old_space, 1 code_space, 1 shared_space, 1 trusted_space, 1 shared_trusted_space, 1 new_large_object_space, 1 large_object_space, 1 code_large_object_space, 1 shared_large_object_space, 1 shared_trusted_large_object_space, 1 trusted_large_object_space, 
+code 1, tracked 1, kinds 0
+shared 0
+collected 1 2
+data 1 of 4, 1
+features some
+code range 1 1 1, locale en-US
+'inside': inside
+1 illegal access
+preserved
+sandbox 1 1 1, version 15.9.128.73 15.9
+== measuring memory
+1
+== v8-locker.h
+1
+200
+== v8-snapshot.h
+blob 1, valid 1, can be rehashed 1
+1010 5 object, field 123, data 6.5
+exit 0

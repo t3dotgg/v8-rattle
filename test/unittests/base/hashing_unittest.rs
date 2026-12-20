@@ -6,7 +6,7 @@
 
 use crate::lib::functional::equal_to;
 use crate::lib::memory::{
-    AllocatorUsizeTreeNode, UniquePtrHashingTestBitEqualToDoubleTest, UniquePtrHashingTestBitEqualToFloatTest,
+    UniquePtrHashingTestBitEqualToDoubleTest, UniquePtrHashingTestBitEqualToFloatTest,
     UniquePtrHashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest,
     UniquePtrHashingTestBitHashFloatDifferentForZeroAndMinusZeroTest, UniquePtrHashingTestHashBoolTest,
     UniquePtrHashingTestHashDoubleZeroTest, UniquePtrHashingTestHashFloatZeroTest,
@@ -16,41 +16,23 @@ use crate::lib::set::{
     SetF32, SetF64, SetI16, SetI32Allocator, SetI64, SetI8, SetIsize, SetU16, SetU32Allocator, SetU64, SetU8,
     SetUsizeAllocator,
 };
-use crate::lib::span::{
-    SpanF32Const, SpanF64Const, SpanI16, SpanI32_128, SpanI64, SpanI8, SpanIsize, SpanU16, SpanU32, SpanU64, SpanU8,
-    SpanUsize, span, span_2,
-};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::tree::{
-    TreeConstIteratorF32, TreeConstIteratorF64, TreeConstIteratorI16, TreeConstIteratorI32, TreeConstIteratorI64,
-    TreeConstIteratorI8, TreeConstIteratorIsize, TreeConstIteratorU16, TreeConstIteratorU32, TreeConstIteratorU64,
-    TreeConstIteratorU8, TreeConstIteratorUsize, __tree_node, __tree_node_2, ne_tree_const_iterator,
-};
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::span::{span, span_2};
+use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::string_view::string_view;
+use crate::lib::tree::{__tree_const_iterator, __tree_node, __tree_node_2, ne_tree_const_iterator};
+use crate::lib::vector::vector;
 use crate::src::base::hashing::{
     BitEqualToF32, BitEqualToF64, BitEqualToI16, BitEqualToI32, BitEqualToI64, BitEqualToI8, BitEqualToIsize,
     BitEqualToU16, BitEqualToU32, BitEqualToU64, BitEqualToU8, BitEqualToUsize, BitHashF32, BitHashF64, BitHashI16,
     BitHashI32, BitHashI64, BitHashI8, BitHashIsize, BitHashU16, BitHashU32, BitHashU64, BitHashU8, BitHashUsize,
-    HashF32Const, HashF32_0, HashF32_128, HashF64Const, HashF64_0, HashF64_128, HashFoo, HashI16Const, HashI16_0,
-    HashI16_128, HashI32Const, HashI32_0, HashI32_128, HashI64Const, HashI64_0, HashI64_128, HashI8Const, HashI8_0,
-    HashI8_128, HashIsize0, HashIsize128, HashIsizeConst, HashU16Const, HashU16_0, HashU16_128, HashU32Const,
-    HashU32_0, HashU32_128, HashU64Const, HashU64_0, HashU64_128, HashU8Const, HashU8_0, HashU8_128, HashUsize0,
-    HashUsize128, HashUsizeConst, Hasher, hash, hash_combine_i32_4, hash_range, hash_value_array, hash_value_f32,
-    hash_value_f64, hash_value_i16, hash_value_i32, hash_value_i64, hash_value_i8, hash_value_isize, hash_value_span,
-    hash_value_span_18446744073709551615, hash_value_span_const_128, hash_value_span_const_18446744073709551615,
-    hash_value_u16, hash_value_u32, hash_value_u64, hash_value_u8, hash_value_usize,
+    HashValueWithP, HashValueWithVF64, Hasher, hash, hash_combine_i32_i32, hash_value_f32, hash_value_f64,
+    hash_value_i16, hash_value_i32, hash_value_i64, hash_value_i8, hash_value_isize, hash_value_u16, hash_value_u32,
+    hash_value_u64, hash_value_u8, hash_value_usize,
 };
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::compiler::common_operator::HashValue;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::test_::unittests::copies::src::base::hashing;
-use crate::test_::unittests::copies::src::base::hashing::{
-    hash_range_foo, hash_range_i32, hash_range_u8, hash_value_span_foo, hash_value_span_i32,
-    hash_value_span_i32_const_128, hash_value_span_i32_const_18446744073709551615, hash_value_span_u8,
-    hash_value_span_u8_const_128, hash_value_span_u8_const_18446744073709551615,
-};
+use crate::test_::unittests::copies::src::base::hashing::{hash_range_foo, hash_value_span_foo};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_usize;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
@@ -67,11 +49,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable, TypeParameterizedTest, generate_names_i8,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, TypeParameterizedTest, generate_names_i8,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::{
-    TypesI16I64F32, TypesI32I64F32, TypesI64F32, TypesIsizeI64F32, TypesU16I64F32, TypesU32I64F32, TypesU64F32,
-    TypesU8I64F32, TypesUsizeI64F32,
+    TypesI16F32, TypesI64F32, TypesI8F32, TypesIsizeI64F32, TypesU16F32, TypesU32I64F32, TypesU64F32, TypesU8F32,
+    TypesUsizeI64F32,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -176,31 +158,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestHashBoolTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashBool".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    16,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                16,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
@@ -210,14 +181,15 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                 16,
             ),
-            UniquePtrHashingTestHashBoolTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<HashingTestHashBoolTest>>(TestFactoryImplVtable::<
-                        HashingTestHashBoolTest,
-                    >::new_hashing_test_hash_bool_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHashingTestHashBoolTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HashingTestHashBoolTest>,
+                    UniquePtrHashingTestHashBoolTest,
+                >(
+                    TestFactoryImpl::<HashingTestHashBoolTest>::new_hashing_test_hash_bool_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -226,7 +198,7 @@ impl HashingTestHashBoolTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_HASH_BOOL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_HASH_BOOL_TEST_VTABLE);
     }
 
     #[inline]
@@ -304,31 +276,20 @@ pub static HASHING_TEST_HASH_FLOAT_ZERO_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_hashing_test_hash_float_zero_test_test_info() {
     *HASHING_TEST_HASH_FLOAT_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestHashFloatZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashFloatZero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    23,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                23,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
@@ -338,12 +299,15 @@ pub unsafe fn start_hashing_test_hash_float_zero_test_test_info() {
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                 23,
             ),
-            UniquePtrHashingTestHashFloatZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestHashFloatZeroTest>>(
-                    TestFactoryImplVtable::<HashingTestHashFloatZeroTest>::new_hashing_test_hash_float_zero_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHashingTestHashFloatZeroTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HashingTestHashFloatZeroTest>,
+                    UniquePtrHashingTestHashFloatZeroTest,
+                >(
+                    TestFactoryImpl::<HashingTestHashFloatZeroTest>::new_hashing_test_hash_float_zero_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -352,7 +316,7 @@ impl HashingTestHashFloatZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_HASH_FLOAT_ZERO_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_HASH_FLOAT_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -430,31 +394,20 @@ pub static HASHING_TEST_HASH_DOUBLE_ZERO_TEST_TEST_INFO: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_hashing_test_hash_double_zero_test_test_info() {
     *HASHING_TEST_HASH_DOUBLE_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestHashDoubleZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"HashDoubleZero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    28,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                28,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
@@ -464,12 +417,15 @@ pub unsafe fn start_hashing_test_hash_double_zero_test_test_info() {
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                 28,
             ),
-            UniquePtrHashingTestHashDoubleZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestHashDoubleZeroTest>>(
-                    TestFactoryImplVtable::<HashingTestHashDoubleZeroTest>::new_hashing_test_hash_double_zero_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHashingTestHashDoubleZeroTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HashingTestHashDoubleZeroTest>,
+                    UniquePtrHashingTestHashDoubleZeroTest,
+                >(
+                    TestFactoryImpl::<HashingTestHashDoubleZeroTest>::new_hashing_test_hash_double_zero_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -478,7 +434,7 @@ impl HashingTestHashDoubleZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_HASH_DOUBLE_ZERO_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_HASH_DOUBLE_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -530,10 +486,10 @@ impl HashingTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_F64_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -545,10 +501,10 @@ impl HashingTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_F32_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -560,10 +516,10 @@ impl HashingTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_I32_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -575,10 +531,10 @@ impl HashingTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_I64_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -590,10 +546,10 @@ impl HashingTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_ISIZE_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -605,10 +561,10 @@ impl HashingTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_I16_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -620,10 +576,10 @@ impl HashingTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_I8_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -635,10 +591,10 @@ impl HashingTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_U8_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -650,10 +606,10 @@ impl HashingTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_U32_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -665,10 +621,10 @@ impl HashingTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_U64_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -680,10 +636,10 @@ impl HashingTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_USIZE_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -695,10 +651,10 @@ impl HashingTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_U16_VTABLE);
         RandomNumberGenerator::construct_with_seed(
             &raw mut (*this).rng,
-            get_random_seed_from_flag((*V8_FLAGS.p()).random_seed.to_i32()),
+            get_random_seed_from_flag(V8_FLAGS.random_seed.to_i32()),
         );
     }
 
@@ -713,7 +669,7 @@ impl<T: Copy> HashingTest<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTest_2<T> {
+pub struct HashingTestVtable<T> {
     pub destroy: unsafe fn(*mut HashingTest<T>),
     pub delete: unsafe fn(*mut HashingTest<T>),
     pub set_up: unsafe fn(*mut HashingTest<T>),
@@ -723,10 +679,10 @@ pub struct HashingTest_2<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub static HASHING_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<f64>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<f64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<f64> {
+    slots: HashingTestVtable::<f64> {
         destroy: HashingTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTest::<f64>::destroy(p0);
@@ -740,10 +696,10 @@ pub static HASHING_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<f64>>,)>
     },
 },));
 
-pub static HASHING_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<f32>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<f32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<f32> {
+    slots: HashingTestVtable::<f32> {
         destroy: HashingTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTest::<f32>::destroy(p0);
@@ -757,10 +713,10 @@ pub static HASHING_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<f32>>,)>
     },
 },));
 
-pub static HASHING_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i32>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<i32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<i32> {
+    slots: HashingTestVtable::<i32> {
         destroy: HashingTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTest::<i32>::destroy(p0);
@@ -774,10 +730,10 @@ pub static HASHING_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i32>>,)>
     },
 },));
 
-pub static HASHING_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i64>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<i64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<i64> {
+    slots: HashingTestVtable::<i64> {
         destroy: HashingTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTest::<i64>::destroy(p0);
@@ -791,27 +747,28 @@ pub static HASHING_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i64>>,)>
     },
 },));
 
-pub static HASHING_TEST_ISIZE_VTABLE: rt::Const<(rt::VTable<HashingTest_2<isize>>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: HashingTest_2::<isize> {
-        destroy: HashingTest::<isize>::destroy,
-        delete: |p0| unsafe {
-            HashingTest::<isize>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static HASHING_TEST_ISIZE_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<isize>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: HashingTestVtable::<isize> {
+            destroy: HashingTest::<isize>::destroy,
+            delete: |p0| unsafe {
+                HashingTest::<isize>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-pub static HASHING_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i16>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<i16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<i16> {
+    slots: HashingTestVtable::<i16> {
         destroy: HashingTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTest::<i16>::destroy(p0);
@@ -825,10 +782,10 @@ pub static HASHING_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i16>>,)>
     },
 },));
 
-pub static HASHING_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i8>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<i8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<i8> {
+    slots: HashingTestVtable::<i8> {
         destroy: HashingTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTest::<i8>::destroy(p0);
@@ -842,10 +799,10 @@ pub static HASHING_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTest_2<i8>>,)> =
     },
 },));
 
-pub static HASHING_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u8>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<u8>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<u8> {
+    slots: HashingTestVtable::<u8> {
         destroy: HashingTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTest::<u8>::destroy(p0);
@@ -859,10 +816,10 @@ pub static HASHING_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u8>>,)> =
     },
 },));
 
-pub static HASHING_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u32>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<u32>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<u32> {
+    slots: HashingTestVtable::<u32> {
         destroy: HashingTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTest::<u32>::destroy(p0);
@@ -876,10 +833,10 @@ pub static HASHING_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u32>>,)>
     },
 },));
 
-pub static HASHING_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u64>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<u64>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<u64> {
+    slots: HashingTestVtable::<u64> {
         destroy: HashingTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTest::<u64>::destroy(p0);
@@ -893,27 +850,28 @@ pub static HASHING_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u64>>,)>
     },
 },));
 
-pub static HASHING_TEST_USIZE_VTABLE: rt::Const<(rt::VTable<HashingTest_2<usize>>,)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: HashingTest_2::<usize> {
-        destroy: HashingTest::<usize>::destroy,
-        delete: |p0| unsafe {
-            HashingTest::<usize>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static HASHING_TEST_USIZE_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<usize>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: HashingTestVtable::<usize> {
+            destroy: HashingTest::<usize>::destroy,
+            delete: |p0| unsafe {
+                HashingTest::<usize>::destroy(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            _of: std::marker::PhantomData,
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
-pub static HASHING_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTest_2<u16>>,)> = rt::Const::new((rt::VTable {
+pub static HASHING_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTestVtable<u16>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTest_2::<u16> {
+    slots: HashingTestVtable::<u16> {
         destroy: HashingTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTest::<u16>::destroy(p0);
@@ -938,8 +896,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -949,7 +906,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<f64>::rng(this as *mut HashingTest<f64>),
             values as *mut rt::c_void,
-            size_of::<[f64; 32]>(),
+            rt::len(values) * size_of::<f64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1007,7 +964,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f64> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_f64(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1030,8 +987,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1041,7 +997,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<f32>::rng(this as *mut HashingTest<f32>),
             values as *mut rt::c_void,
-            size_of::<[f32; 32]>(),
+            rt::len(values) * size_of::<f32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1099,7 +1055,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<f32> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_f32(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1122,8 +1078,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1133,7 +1088,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i32>::rng(this as *mut HashingTest<i32>),
             values as *mut rt::c_void,
-            size_of::<[i32; 32]>(),
+            rt::len(values) * size_of::<i32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1191,7 +1146,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i32> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_5(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call_i32(v1), &h.call_i32(v2));
                                         }
                                         v2_done = true;
@@ -1214,8 +1169,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1225,7 +1179,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i64>::rng(this as *mut HashingTest<i64>),
             values as *mut rt::c_void,
-            size_of::<[i64; 32]>(),
+            rt::len(values) * size_of::<i64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1283,7 +1237,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i64> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_i64(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1306,8 +1260,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1317,7 +1270,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<isize> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<isize>::rng(this as *mut HashingTest<isize>),
             values as *mut rt::c_void,
-            size_of::<[isize; 32]>(),
+            rt::len(values) * size_of::<isize>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1375,7 +1328,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<isize> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_isize(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1398,8 +1351,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1409,7 +1361,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i16> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i16>::rng(this as *mut HashingTest<i16>),
             values as *mut rt::c_void,
-            size_of::<[i16; 32]>(),
+            rt::len(values) * size_of::<i16>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1467,7 +1419,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i16> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_i16(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1490,8 +1442,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1501,7 +1452,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i8> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i8>::rng(this as *mut HashingTest<i8>),
             values as *mut rt::c_void,
-            size_of::<[i8; 32]>(),
+            rt::len(values),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1559,7 +1510,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<i8> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_i8(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1582,8 +1533,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1593,7 +1543,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u8> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u8>::rng(this as *mut HashingTest<u8>),
             values as *mut rt::c_void,
-            size_of::<[u8; 32]>(),
+            rt::len(values),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1606,7 +1556,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u8> {
                             gtest_trace,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             74,
-                            Message::shl_2::<u8, CharTraitsI8>(
+                            Message::shl_3::<u8, CharTraitsI8>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<3>(
                                         {
@@ -1634,7 +1584,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u8> {
                                             gtest_trace_2,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             75,
-                                            Message::shl_2::<u8, CharTraitsI8>(
+                                            Message::shl_3::<u8, CharTraitsI8>(
                                                 Message::shl_i8_array::<4>(
                                                     Message::shl_i8_array::<3>(
                                                         {
@@ -1651,7 +1601,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u8> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_5(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call_u8(v1), &h.call_u8(v2));
                                         }
                                         v2_done = true;
@@ -1674,8 +1624,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1685,7 +1634,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u32>::rng(this as *mut HashingTest<u32>),
             values as *mut rt::c_void,
-            size_of::<[u32; 32]>(),
+            rt::len(values) * size_of::<u32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1743,7 +1692,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u32> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_5(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1766,8 +1715,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1777,7 +1725,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u64>::rng(this as *mut HashingTest<u64>),
             values as *mut rt::c_void,
-            size_of::<[u64; 32]>(),
+            rt::len(values) * size_of::<u64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1835,7 +1783,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u64> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_u64(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1858,8 +1806,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1869,7 +1816,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<usize> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<usize>::rng(this as *mut HashingTest<usize>),
             values as *mut rt::c_void,
-            size_of::<[usize; 32]>(),
+            rt::len(values) * size_of::<usize>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -1927,7 +1874,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<usize> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_usize(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -1950,8 +1897,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -1961,7 +1907,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u16> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u16>::rng(this as *mut HashingTest<u16>),
             values as *mut rt::c_void,
-            size_of::<[u16; 32]>(),
+            rt::len(values) * size_of::<u16>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -2019,7 +1965,7 @@ impl HashingTestEqualToImpliesSameHashCodeTest<u16> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if e.call_5(v1, v2) {
+                                        if e.call(v1, v2) {
                                             expect_eq_2!(t, &h.call(v1), &h.call(v2));
                                         }
                                         v2_done = true;
@@ -2042,26 +1988,26 @@ pub static GTEST_HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_REGISTERED: rt::Gl
 
 pub unsafe fn start_gtest_hashing_test_equal_to_implies_same_hash_code_registered() {
     *GTEST_HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestEqualToImpliesSameHashCodeTest<i8>,
-            TypesI16I64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<u8>,
-            TypesU16I64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<i16>,
-            TypesI32I64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<u16>,
-            TypesU32I64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<i32>,
             TypesIsizeI64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<u32>,
+            HashingTestEqualToImpliesSameHashCodeTest<u8>,
             TypesUsizeI64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<isize>,
+            HashingTestEqualToImpliesSameHashCodeTest<i16>,
             TypesI64F32,
-            HashingTestEqualToImpliesSameHashCodeTest<usize>,
+            HashingTestEqualToImpliesSameHashCodeTest<u16>,
             TypesU64F32,
+            HashingTestEqualToImpliesSameHashCodeTest<i32>,
+            TypesI8F32,
+            HashingTestEqualToImpliesSameHashCodeTest<u32>,
+            TypesU8F32,
+            HashingTestEqualToImpliesSameHashCodeTest<isize>,
+            TypesI16F32,
+            HashingTestEqualToImpliesSameHashCodeTest<usize>,
+            TypesU16F32,
             HashingTestEqualToImpliesSameHashCodeTest<i64>,
             HashingTestEqualToImpliesSameHashCodeTest<u64>,
             HashingTestEqualToImpliesSameHashCodeTest<i8>,
@@ -2077,25 +2023,18 @@ pub unsafe fn start_gtest_hashing_test_equal_to_implies_same_hash_code_registere
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    69,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 69);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"EqualToImpliesSameHashCode".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -2104,7 +2043,7 @@ pub unsafe fn start_gtest_hashing_test_equal_to_implies_same_hash_code_registere
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestEqualToImpliesSameHashCodeTest_2<gtest_TypeParam_> {
+pub struct HashingTestEqualToImpliesSameHashCodeTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestEqualToImpliesSameHashCodeTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestEqualToImpliesSameHashCodeTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestEqualToImpliesSameHashCodeTest<gtest_TypeParam_>),
@@ -2117,11 +2056,11 @@ pub struct HashingTestEqualToImpliesSameHashCodeTest_2<gtest_TypeParam_> {
 }
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<f64>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<f64> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<f64> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<f64>::destroy(p0);
@@ -2136,11 +2075,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F64_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<f32>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<f32> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<f32> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<f32>::destroy(p0);
@@ -2155,11 +2094,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_F32_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<i32>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<i32> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<i32> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<i32>::destroy(p0);
@@ -2174,11 +2113,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I32_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<i64>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<i64> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<i64> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<i64>::destroy(p0);
@@ -2193,11 +2132,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I64_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<isize>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<isize> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<isize> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<isize>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<isize>::destroy(p0);
@@ -2212,11 +2151,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_ISIZE_VTABLE: rt::C
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<i16>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<i16> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<i16> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<i16>::destroy(p0);
@@ -2231,11 +2170,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I16_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<i8>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<i8> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<i8> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<i8>::destroy(p0);
@@ -2250,11 +2189,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_I8_VTABLE: rt::Cons
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<u8>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<u8> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<u8> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<u8>::destroy(p0);
@@ -2269,11 +2208,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U8_VTABLE: rt::Cons
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<u32>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<u32> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<u32> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<u32>::destroy(p0);
@@ -2288,11 +2227,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U32_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<u64>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<u64> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<u64> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<u64>::destroy(p0);
@@ -2307,11 +2246,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U64_VTABLE: rt::Con
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<usize>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<usize> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<usize> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<usize>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<usize>::destroy(p0);
@@ -2326,11 +2265,11 @@ pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_USIZE_VTABLE: rt::C
 },));
 
 pub static HASHING_TEST_EQUAL_TO_IMPLIES_SAME_HASH_CODE_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestEqualToImpliesSameHashCodeTest_2<u16>>,
+    rt::VTable<HashingTestEqualToImpliesSameHashCodeTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestEqualToImpliesSameHashCodeTest_2::<u16> {
+    slots: HashingTestEqualToImpliesSameHashCodeTestVtable::<u16> {
         destroy: HashingTestEqualToImpliesSameHashCodeTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTestEqualToImpliesSameHashCodeTest::<u16>::destroy(p0);
@@ -2355,8 +2294,7 @@ impl HashingTestHashEqualsHashValueTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2406,8 +2344,7 @@ impl HashingTestHashEqualsHashValueTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2457,8 +2394,7 @@ impl HashingTestHashEqualsHashValueTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2508,8 +2444,7 @@ impl HashingTestHashEqualsHashValueTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2559,8 +2494,7 @@ impl HashingTestHashEqualsHashValueTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2610,8 +2544,7 @@ impl HashingTestHashEqualsHashValueTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2661,8 +2594,7 @@ impl HashingTestHashEqualsHashValueTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2712,8 +2644,7 @@ impl HashingTestHashEqualsHashValueTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2763,8 +2694,7 @@ impl HashingTestHashEqualsHashValueTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2814,8 +2744,7 @@ impl HashingTestHashEqualsHashValueTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2865,8 +2794,7 @@ impl HashingTestHashEqualsHashValueTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2916,8 +2844,7 @@ impl HashingTestHashEqualsHashValueTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -2967,26 +2894,26 @@ pub static GTEST_HASHING_TEST_HASH_EQUALS_HASH_VALUE_REGISTERED: rt::Global<bool
 
 pub unsafe fn start_gtest_hashing_test_hash_equals_hash_value_registered() {
     *GTEST_HASHING_TEST_HASH_EQUALS_HASH_VALUE_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestHashEqualsHashValueTest<i8>,
-            TypesI16I64F32,
-            HashingTestHashEqualsHashValueTest<u8>,
-            TypesU16I64F32,
-            HashingTestHashEqualsHashValueTest<i16>,
-            TypesI32I64F32,
-            HashingTestHashEqualsHashValueTest<u16>,
-            TypesU32I64F32,
-            HashingTestHashEqualsHashValueTest<i32>,
             TypesIsizeI64F32,
-            HashingTestHashEqualsHashValueTest<u32>,
+            HashingTestHashEqualsHashValueTest<u8>,
             TypesUsizeI64F32,
-            HashingTestHashEqualsHashValueTest<isize>,
+            HashingTestHashEqualsHashValueTest<i16>,
             TypesI64F32,
-            HashingTestHashEqualsHashValueTest<usize>,
+            HashingTestHashEqualsHashValueTest<u16>,
             TypesU64F32,
+            HashingTestHashEqualsHashValueTest<i32>,
+            TypesI8F32,
+            HashingTestHashEqualsHashValueTest<u32>,
+            TypesU8F32,
+            HashingTestHashEqualsHashValueTest<isize>,
+            TypesI16F32,
+            HashingTestHashEqualsHashValueTest<usize>,
+            TypesU16F32,
             HashingTestHashEqualsHashValueTest<i64>,
             HashingTestHashEqualsHashValueTest<u64>,
             HashingTestHashEqualsHashValueTest<i8>,
@@ -3002,25 +2929,18 @@ pub unsafe fn start_gtest_hashing_test_hash_equals_hash_value_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    83,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 83);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"HashEqualsHashValue".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -3029,7 +2949,7 @@ pub unsafe fn start_gtest_hashing_test_hash_equals_hash_value_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestHashEqualsHashValueTest_2<gtest_TypeParam_> {
+pub struct HashingTestHashEqualsHashValueTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestHashEqualsHashValueTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestHashEqualsHashValueTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestHashEqualsHashValueTest<gtest_TypeParam_>),
@@ -3041,11 +2961,11 @@ pub struct HashingTestHashEqualsHashValueTest_2<gtest_TypeParam_> {
 }
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<f64>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<f64> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<f64> {
         destroy: HashingTestHashEqualsHashValueTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<f64>::destroy(p0);
@@ -3060,11 +2980,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<f32>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<f32> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<f32> {
         destroy: HashingTestHashEqualsHashValueTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<f32>::destroy(p0);
@@ -3079,11 +2999,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_F32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<i32>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<i32> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<i32> {
         destroy: HashingTestHashEqualsHashValueTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<i32>::destroy(p0);
@@ -3098,11 +3018,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<i64>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<i64> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<i64> {
         destroy: HashingTestHashEqualsHashValueTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<i64>::destroy(p0);
@@ -3117,11 +3037,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<isize>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<isize> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<isize> {
         destroy: HashingTestHashEqualsHashValueTest::<isize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<isize>::destroy(p0);
@@ -3136,11 +3056,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_ISIZE_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<i16>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<i16> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<i16> {
         destroy: HashingTestHashEqualsHashValueTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<i16>::destroy(p0);
@@ -3155,11 +3075,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I16_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<i8>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<i8> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<i8> {
         destroy: HashingTestHashEqualsHashValueTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<i8>::destroy(p0);
@@ -3174,11 +3094,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_I8_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<u8>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<u8> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<u8> {
         destroy: HashingTestHashEqualsHashValueTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<u8>::destroy(p0);
@@ -3193,11 +3113,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U8_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<u32>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<u32> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<u32> {
         destroy: HashingTestHashEqualsHashValueTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<u32>::destroy(p0);
@@ -3212,11 +3132,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<u64>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<u64> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<u64> {
         destroy: HashingTestHashEqualsHashValueTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<u64>::destroy(p0);
@@ -3231,11 +3151,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<usize>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<usize> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<usize> {
         destroy: HashingTestHashEqualsHashValueTest::<usize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<usize>::destroy(p0);
@@ -3250,11 +3170,11 @@ pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_USIZE_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_EQUALS_HASH_VALUE_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashEqualsHashValueTest_2<u16>>,
+    rt::VTable<HashingTestHashEqualsHashValueTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashEqualsHashValueTest_2::<u16> {
+    slots: HashingTestHashEqualsHashValueTestVtable::<u16> {
         destroy: HashingTestHashEqualsHashValueTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashEqualsHashValueTest::<u16>::destroy(p0);
@@ -3279,8 +3199,7 @@ impl HashingTestHashIsStatelessTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3331,8 +3250,7 @@ impl HashingTestHashIsStatelessTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3383,8 +3301,7 @@ impl HashingTestHashIsStatelessTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3435,8 +3352,7 @@ impl HashingTestHashIsStatelessTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3487,8 +3403,7 @@ impl HashingTestHashIsStatelessTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3539,8 +3454,7 @@ impl HashingTestHashIsStatelessTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3591,7 +3505,7 @@ impl HashingTestHashIsStatelessTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3642,7 +3556,7 @@ impl HashingTestHashIsStatelessTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3693,8 +3607,7 @@ impl HashingTestHashIsStatelessTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3745,8 +3658,7 @@ impl HashingTestHashIsStatelessTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3797,8 +3709,7 @@ impl HashingTestHashIsStatelessTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3849,8 +3760,7 @@ impl HashingTestHashIsStatelessTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_IS_STATELESS_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_STATELESS_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -3901,26 +3811,26 @@ pub static GTEST_HASHING_TEST_HASH_IS_STATELESS_REGISTERED: rt::Global<bool> = r
 
 pub unsafe fn start_gtest_hashing_test_hash_is_stateless_registered() {
     *GTEST_HASHING_TEST_HASH_IS_STATELESS_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestHashIsStatelessTest<i8>,
-            TypesI16I64F32,
-            HashingTestHashIsStatelessTest<u8>,
-            TypesU16I64F32,
-            HashingTestHashIsStatelessTest<i16>,
-            TypesI32I64F32,
-            HashingTestHashIsStatelessTest<u16>,
-            TypesU32I64F32,
-            HashingTestHashIsStatelessTest<i32>,
             TypesIsizeI64F32,
-            HashingTestHashIsStatelessTest<u32>,
+            HashingTestHashIsStatelessTest<u8>,
             TypesUsizeI64F32,
-            HashingTestHashIsStatelessTest<isize>,
+            HashingTestHashIsStatelessTest<i16>,
             TypesI64F32,
-            HashingTestHashIsStatelessTest<usize>,
+            HashingTestHashIsStatelessTest<u16>,
             TypesU64F32,
+            HashingTestHashIsStatelessTest<i32>,
+            TypesI8F32,
+            HashingTestHashIsStatelessTest<u32>,
+            TypesU8F32,
+            HashingTestHashIsStatelessTest<isize>,
+            TypesI16F32,
+            HashingTestHashIsStatelessTest<usize>,
+            TypesU16F32,
             HashingTestHashIsStatelessTest<i64>,
             HashingTestHashIsStatelessTest<u64>,
             HashingTestHashIsStatelessTest<i8>,
@@ -3936,25 +3846,18 @@ pub unsafe fn start_gtest_hashing_test_hash_is_stateless_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    92,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 92);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"HashIsStateless".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -3963,7 +3866,7 @@ pub unsafe fn start_gtest_hashing_test_hash_is_stateless_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestHashIsStatelessTest_2<gtest_TypeParam_> {
+pub struct HashingTestHashIsStatelessTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestHashIsStatelessTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestHashIsStatelessTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestHashIsStatelessTest<gtest_TypeParam_>),
@@ -3974,11 +3877,11 @@ pub struct HashingTestHashIsStatelessTest_2<gtest_TypeParam_> {
 }
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<f64>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<f64> {
+    slots: HashingTestHashIsStatelessTestVtable::<f64> {
         destroy: HashingTestHashIsStatelessTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<f64>::destroy(p0);
@@ -3993,11 +3896,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_F64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<f32>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<f32> {
+    slots: HashingTestHashIsStatelessTestVtable::<f32> {
         destroy: HashingTestHashIsStatelessTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<f32>::destroy(p0);
@@ -4012,11 +3915,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_F32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<i32>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<i32> {
+    slots: HashingTestHashIsStatelessTestVtable::<i32> {
         destroy: HashingTestHashIsStatelessTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<i32>::destroy(p0);
@@ -4031,11 +3934,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<i64>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<i64> {
+    slots: HashingTestHashIsStatelessTestVtable::<i64> {
         destroy: HashingTestHashIsStatelessTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<i64>::destroy(p0);
@@ -4050,11 +3953,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<isize>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<isize> {
+    slots: HashingTestHashIsStatelessTestVtable::<isize> {
         destroy: HashingTestHashIsStatelessTest::<isize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<isize>::destroy(p0);
@@ -4069,11 +3972,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_ISIZE_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<i16>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<i16> {
+    slots: HashingTestHashIsStatelessTestVtable::<i16> {
         destroy: HashingTestHashIsStatelessTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<i16>::destroy(p0);
@@ -4088,11 +3991,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I16_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<i8>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<i8> {
+    slots: HashingTestHashIsStatelessTestVtable::<i8> {
         destroy: HashingTestHashIsStatelessTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<i8>::destroy(p0);
@@ -4107,11 +4010,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_I8_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<u8>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<u8> {
+    slots: HashingTestHashIsStatelessTestVtable::<u8> {
         destroy: HashingTestHashIsStatelessTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<u8>::destroy(p0);
@@ -4126,11 +4029,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U8_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<u32>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<u32> {
+    slots: HashingTestHashIsStatelessTestVtable::<u32> {
         destroy: HashingTestHashIsStatelessTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<u32>::destroy(p0);
@@ -4145,11 +4048,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U32_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<u64>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<u64> {
+    slots: HashingTestHashIsStatelessTestVtable::<u64> {
         destroy: HashingTestHashIsStatelessTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<u64>::destroy(p0);
@@ -4164,11 +4067,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U64_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<usize>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<usize> {
+    slots: HashingTestHashIsStatelessTestVtable::<usize> {
         destroy: HashingTestHashIsStatelessTest::<usize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<usize>::destroy(p0);
@@ -4183,11 +4086,11 @@ pub static HASHING_TEST_HASH_IS_STATELESS_TEST_USIZE_VTABLE: rt::Const<(
 },));
 
 pub static HASHING_TEST_HASH_IS_STATELESS_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashIsStatelessTest_2<u16>>,
+    rt::VTable<HashingTestHashIsStatelessTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashIsStatelessTest_2::<u16> {
+    slots: HashingTestHashIsStatelessTestVtable::<u16> {
         destroy: HashingTestHashIsStatelessTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashIsStatelessTest::<u16>::destroy(p0);
@@ -4212,7 +4115,7 @@ impl HashingTestHashIsOkishTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4224,21 +4127,18 @@ impl HashingTestHashIsOkishTest<f64> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<f64>(),
             );
-            SetF64::insert_2(vs, &raw const v);
+            SetF64::insert_copy_f64(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetF64::begin(vs);
-        let end = SetF64::end(vs);
+        let mut begin = SetF64::begin_mut(vs);
+        let end = SetF64::end_mut(vs);
         while ne_tree_const_iterator::<f64, __tree_node<f64, f64>>(begin, end) {
             {
-                let mut v = TreeConstIteratorF64::deref::<f64>(&raw const begin);
+                let mut v = __tree_const_iterator::<f64, *mut __tree_node<f64, f64>>::deref::<f64>(&raw const begin);
                 let h = rt::room!(hash<f64>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorF64::inc(&raw mut begin);
+            __tree_const_iterator::<f64, *mut __tree_node<f64, f64>>::inc(&raw mut begin);
         }
         expect_le!(&(SetF64::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4251,7 +4151,7 @@ impl HashingTestHashIsOkishTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4263,21 +4163,18 @@ impl HashingTestHashIsOkishTest<f32> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<f32>(),
             );
-            SetF32::insert_4(vs, &raw const v);
+            SetF32::insert_copy_f32(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetF32::begin_2(vs);
-        let end = SetF32::end_2(vs);
+        let mut begin = SetF32::begin_mut_2(vs);
+        let end = SetF32::end_mut_2(vs);
         while ne_tree_const_iterator::<f32, __tree_node_2<f32>>(begin, end) {
             {
-                let mut v = TreeConstIteratorF32::deref::<f32>(&raw const begin);
+                let mut v = __tree_const_iterator::<f32, *mut __tree_node_2<f32>>::deref::<f32>(&raw const begin);
                 let h = rt::room!(hash<f32>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorF32::inc(&raw mut begin);
+            __tree_const_iterator::<f32, *mut __tree_node_2<f32>>::inc(&raw mut begin);
         }
         expect_le!(&(SetF32::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4290,7 +4187,7 @@ impl HashingTestHashIsOkishTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4302,21 +4199,18 @@ impl HashingTestHashIsOkishTest<i32> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i32>(),
             );
-            SetI32Allocator::insert_4(vs, &raw const v);
+            SetI32Allocator::insert_copy_i32(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetI32Allocator::begin_2(vs);
-        let end = SetI32Allocator::end_2(vs);
+        let mut begin = SetI32Allocator::begin_mut_2(vs);
+        let end = SetI32Allocator::end_mut_2(vs);
         while ne_tree_const_iterator::<i32, __tree_node_2<i32>>(begin, end) {
             {
-                let mut v = TreeConstIteratorI32::deref::<i32>(&raw const begin);
+                let mut v = __tree_const_iterator::<i32, *mut __tree_node_2<i32>>::deref::<i32>(&raw const begin);
                 let h = rt::room!(hash<i32>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call_i32(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call_i32(*v));
             }
-            TreeConstIteratorI32::inc(&raw mut begin);
+            __tree_const_iterator::<i32, *mut __tree_node_2<i32>>::inc(&raw mut begin);
         }
         expect_le!(&(SetI32Allocator::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4329,7 +4223,7 @@ impl HashingTestHashIsOkishTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4341,21 +4235,18 @@ impl HashingTestHashIsOkishTest<i64> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i64>(),
             );
-            SetI64::insert_2(vs, &raw const v);
+            SetI64::insert_copy_i64(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetI64::begin(vs);
-        let end = SetI64::end(vs);
+        let mut begin = SetI64::begin_mut(vs);
+        let end = SetI64::end_mut(vs);
         while ne_tree_const_iterator::<i64, __tree_node<i64, i64>>(begin, end) {
             {
-                let mut v = TreeConstIteratorI64::deref::<i64>(&raw const begin);
+                let mut v = __tree_const_iterator::<i64, *mut __tree_node<i64, i64>>::deref::<i64>(&raw const begin);
                 let h = rt::room!(hash<i64>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorI64::inc(&raw mut begin);
+            __tree_const_iterator::<i64, *mut __tree_node<i64, i64>>::inc(&raw mut begin);
         }
         expect_le!(&(SetI64::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4368,7 +4259,7 @@ impl HashingTestHashIsOkishTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4380,21 +4271,19 @@ impl HashingTestHashIsOkishTest<isize> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<isize>(),
             );
-            SetIsize::insert_2(vs, &raw const v);
+            SetIsize::insert_copy_isize(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetIsize::begin(vs);
-        let end = SetIsize::end(vs);
+        let mut begin = SetIsize::begin_mut(vs);
+        let end = SetIsize::end_mut(vs);
         while ne_tree_const_iterator::<isize, __tree_node<isize, isize>>(begin, end) {
             {
-                let mut v = TreeConstIteratorIsize::deref::<isize>(&raw const begin);
+                let mut v =
+                    __tree_const_iterator::<isize, *mut __tree_node<isize, isize>>::deref::<isize>(&raw const begin);
                 let h = rt::room!(hash<isize>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorIsize::inc(&raw mut begin);
+            __tree_const_iterator::<isize, *mut __tree_node<isize, isize>>::inc(&raw mut begin);
         }
         expect_le!(&(SetIsize::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4407,7 +4296,7 @@ impl HashingTestHashIsOkishTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4419,21 +4308,18 @@ impl HashingTestHashIsOkishTest<i16> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i16>(),
             );
-            SetI16::insert_4(vs, &raw const v);
+            SetI16::insert_copy_i16(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetI16::begin_2(vs);
-        let end = SetI16::end_2(vs);
+        let mut begin = SetI16::begin_mut_2(vs);
+        let end = SetI16::end_mut_2(vs);
         while ne_tree_const_iterator::<i16, __tree_node_2<i16>>(begin, end) {
             {
-                let mut v = TreeConstIteratorI16::deref::<i16>(&raw const begin);
+                let mut v = __tree_const_iterator::<i16, *mut __tree_node_2<i16>>::deref::<i16>(&raw const begin);
                 let h = rt::room!(hash<i16>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorI16::inc(&raw mut begin);
+            __tree_const_iterator::<i16, *mut __tree_node_2<i16>>::inc(&raw mut begin);
         }
         expect_le!(&(SetI16::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4446,7 +4332,7 @@ impl HashingTestHashIsOkishTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4458,21 +4344,18 @@ impl HashingTestHashIsOkishTest<i8> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<i8>(),
             );
-            SetI8::insert_4(vs, &raw const v);
+            SetI8::insert_copy_i8(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetI8::begin_2(vs);
-        let end = SetI8::end_2(vs);
+        let mut begin = SetI8::begin_mut_2(vs);
+        let end = SetI8::end_mut_2(vs);
         while ne_tree_const_iterator::<i8, __tree_node_2<i8>>(begin, end) {
             {
-                let mut v = TreeConstIteratorI8::deref::<i8>(&raw const begin);
+                let mut v = __tree_const_iterator::<i8, *mut __tree_node_2<i8>>::deref::<i8>(&raw const begin);
                 let h = rt::room!(hash<i8>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorI8::inc(&raw mut begin);
+            __tree_const_iterator::<i8, *mut __tree_node_2<i8>>::inc(&raw mut begin);
         }
         expect_le!(&(SetI8::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4485,7 +4368,7 @@ impl HashingTestHashIsOkishTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4497,21 +4380,18 @@ impl HashingTestHashIsOkishTest<u8> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u8>(),
             );
-            SetU8::insert_4(vs, &raw const v);
+            SetU8::insert_copy_u8(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetU8::begin_2(vs);
-        let end = SetU8::end_2(vs);
+        let mut begin = SetU8::begin_mut_2(vs);
+        let end = SetU8::end_mut_2(vs);
         while ne_tree_const_iterator::<u8, __tree_node_2<u8>>(begin, end) {
             {
-                let mut v = TreeConstIteratorU8::deref::<u8>(&raw const begin);
+                let mut v = __tree_const_iterator::<u8, *mut __tree_node_2<u8>>::deref::<u8>(&raw const begin);
                 let h = rt::room!(hash<u8>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call_u8(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call_u8(*v));
             }
-            TreeConstIteratorU8::inc(&raw mut begin);
+            __tree_const_iterator::<u8, *mut __tree_node_2<u8>>::inc(&raw mut begin);
         }
         expect_le!(&(SetU8::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4524,7 +4404,7 @@ impl HashingTestHashIsOkishTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4536,21 +4416,18 @@ impl HashingTestHashIsOkishTest<u32> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u32>(),
             );
-            SetU32Allocator::insert_4(vs, &raw const v);
+            SetU32Allocator::insert_copy_u32(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetU32Allocator::begin_2(vs);
-        let end = SetU32Allocator::end_2(vs);
+        let mut begin = SetU32Allocator::begin_mut_2(vs);
+        let end = SetU32Allocator::end_mut_2(vs);
         while ne_tree_const_iterator::<u32, __tree_node_2<u32>>(begin, end) {
             {
-                let mut v = TreeConstIteratorU32::deref::<u32>(&raw const begin);
+                let mut v = __tree_const_iterator::<u32, *mut __tree_node_2<u32>>::deref::<u32>(&raw const begin);
                 let h = rt::room!(hash<u32>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorU32::inc(&raw mut begin);
+            __tree_const_iterator::<u32, *mut __tree_node_2<u32>>::inc(&raw mut begin);
         }
         expect_le!(&(SetU32Allocator::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4563,7 +4440,7 @@ impl HashingTestHashIsOkishTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4575,21 +4452,18 @@ impl HashingTestHashIsOkishTest<u64> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u64>(),
             );
-            SetU64::insert_2(vs, &raw const v);
+            SetU64::insert_copy_u64(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetU64::begin(vs);
-        let end = SetU64::end(vs);
+        let mut begin = SetU64::begin_mut(vs);
+        let end = SetU64::end_mut(vs);
         while ne_tree_const_iterator::<u64, __tree_node<u64, u64>>(begin, end) {
             {
-                let mut v = TreeConstIteratorU64::deref::<u64>(&raw const begin);
+                let mut v = __tree_const_iterator::<u64, *mut __tree_node<u64, u64>>::deref::<u64>(&raw const begin);
                 let h = rt::room!(hash<u64>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorU64::inc(&raw mut begin);
+            __tree_const_iterator::<u64, *mut __tree_node<u64, u64>>::inc(&raw mut begin);
         }
         expect_le!(&(SetU64::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4602,7 +4476,7 @@ impl HashingTestHashIsOkishTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4614,21 +4488,19 @@ impl HashingTestHashIsOkishTest<usize> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<usize>(),
             );
-            SetUsizeAllocator::insert_2(vs, &raw const v);
+            SetUsizeAllocator::insert_copy_usize(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetUsizeAllocator::begin(vs);
-        let end = SetUsizeAllocator::end(vs);
+        let mut begin = SetUsizeAllocator::begin_mut(vs);
+        let end = SetUsizeAllocator::end_mut(vs);
         while ne_tree_const_iterator::<usize, __tree_node<usize, usize>>(begin, end) {
             {
-                let mut v = TreeConstIteratorUsize::deref::<usize>(&raw const begin);
+                let mut v =
+                    __tree_const_iterator::<usize, *mut __tree_node<usize, usize>>::deref::<usize>(&raw const begin);
                 let h = rt::room!(hash<usize>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorUsize::inc(&raw mut begin);
+            __tree_const_iterator::<usize, *mut __tree_node<usize, usize>>::inc(&raw mut begin);
         }
         expect_le!(&(SetUsizeAllocator::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4641,7 +4513,7 @@ impl HashingTestHashIsOkishTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_HASH_IS_OKISH_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_IS_OKISH_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -4653,21 +4525,18 @@ impl HashingTestHashIsOkishTest<u16> {
                 &raw mut v as *mut rt::c_void,
                 size_of::<u16>(),
             );
-            SetU16::insert_4(vs, &raw const v);
+            SetU16::insert_copy_u16(vs, &raw const v);
         }
         rt::object!(hs = SetUsizeAllocator::construct());
-        let mut begin = SetU16::begin_2(vs);
-        let end = SetU16::end_2(vs);
+        let mut begin = SetU16::begin_mut_2(vs);
+        let end = SetU16::end_mut_2(vs);
         while ne_tree_const_iterator::<u16, __tree_node_2<u16>>(begin, end) {
             {
-                let mut v = TreeConstIteratorU16::deref::<u16>(&raw const begin);
+                let mut v = __tree_const_iterator::<u16, *mut __tree_node_2<u16>>::deref::<u16>(&raw const begin);
                 let h = rt::room!(hash<u16>);
-                SetUsizeAllocator::insert_move_move_2::<__tree_node<usize, usize>, (), (), AllocatorUsizeTreeNode>(
-                    hs,
-                    &mut h.call(*v),
-                );
+                SetUsizeAllocator::insert_usize(hs, &mut h.call(*v));
             }
-            TreeConstIteratorU16::inc(&raw mut begin);
+            __tree_const_iterator::<u16, *mut __tree_node_2<u16>>::inc(&raw mut begin);
         }
         expect_le!(&(SetU16::size(vs) / 4), &SetUsizeAllocator::size(hs));
     }
@@ -4680,26 +4549,26 @@ pub static GTEST_HASHING_TEST_HASH_IS_OKISH_REGISTERED: rt::Global<bool> = rt::G
 
 pub unsafe fn start_gtest_hashing_test_hash_is_okish_registered() {
     *GTEST_HASHING_TEST_HASH_IS_OKISH_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestHashIsOkishTest<i8>,
-            TypesI16I64F32,
-            HashingTestHashIsOkishTest<u8>,
-            TypesU16I64F32,
-            HashingTestHashIsOkishTest<i16>,
-            TypesI32I64F32,
-            HashingTestHashIsOkishTest<u16>,
-            TypesU32I64F32,
-            HashingTestHashIsOkishTest<i32>,
             TypesIsizeI64F32,
-            HashingTestHashIsOkishTest<u32>,
+            HashingTestHashIsOkishTest<u8>,
             TypesUsizeI64F32,
-            HashingTestHashIsOkishTest<isize>,
+            HashingTestHashIsOkishTest<i16>,
             TypesI64F32,
-            HashingTestHashIsOkishTest<usize>,
+            HashingTestHashIsOkishTest<u16>,
             TypesU64F32,
+            HashingTestHashIsOkishTest<i32>,
+            TypesI8F32,
+            HashingTestHashIsOkishTest<u32>,
+            TypesU8F32,
+            HashingTestHashIsOkishTest<isize>,
+            TypesI16F32,
+            HashingTestHashIsOkishTest<usize>,
+            TypesU16F32,
             HashingTestHashIsOkishTest<i64>,
             HashingTestHashIsOkishTest<u64>,
             HashingTestHashIsOkishTest<i8>,
@@ -4715,25 +4584,18 @@ pub unsafe fn start_gtest_hashing_test_hash_is_okish_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    101,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 101);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"HashIsOkish".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -4742,7 +4604,7 @@ pub unsafe fn start_gtest_hashing_test_hash_is_okish_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestHashIsOkishTest_2<gtest_TypeParam_> {
+pub struct HashingTestHashIsOkishTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestHashIsOkishTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestHashIsOkishTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestHashIsOkishTest<gtest_TypeParam_>),
@@ -4752,11 +4614,11 @@ pub struct HashingTestHashIsOkishTest_2<gtest_TypeParam_> {
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<f64>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<f64> {
+        slots: HashingTestHashIsOkishTestVtable::<f64> {
             destroy: HashingTestHashIsOkishTest::<f64>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<f64>::destroy(p0);
@@ -4770,11 +4632,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_F64_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<f32>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<f32> {
+        slots: HashingTestHashIsOkishTestVtable::<f32> {
             destroy: HashingTestHashIsOkishTest::<f32>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<f32>::destroy(p0);
@@ -4788,11 +4650,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_F32_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<i32>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<i32> {
+        slots: HashingTestHashIsOkishTestVtable::<i32> {
             destroy: HashingTestHashIsOkishTest::<i32>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<i32>::destroy(p0);
@@ -4806,11 +4668,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_I32_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<i64>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<i64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<i64> {
+        slots: HashingTestHashIsOkishTestVtable::<i64> {
             destroy: HashingTestHashIsOkishTest::<i64>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<i64>::destroy(p0);
@@ -4824,29 +4686,30 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_I64_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_ISIZE_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<isize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<isize> {
-            destroy: HashingTestHashIsOkishTest::<isize>::destroy,
-            delete: |p0| unsafe {
-                HashingTestHashIsOkishTest::<isize>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: HashingTestHashIsOkishTest::<isize>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_ISIZE_VTABLE: rt::Const<(
+    rt::VTable<HashingTestHashIsOkishTestVtable<isize>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HashingTestHashIsOkishTestVtable::<isize> {
+        destroy: HashingTestHashIsOkishTest::<isize>::destroy,
+        delete: |p0| unsafe {
+            HashingTestHashIsOkishTest::<isize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HashingTestHashIsOkishTest::<isize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<i16>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<i16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<i16> {
+        slots: HashingTestHashIsOkishTestVtable::<i16> {
             destroy: HashingTestHashIsOkishTest::<i16>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<i16>::destroy(p0);
@@ -4860,11 +4723,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_I16_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<i8>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<i8> {
+        slots: HashingTestHashIsOkishTestVtable::<i8> {
             destroy: HashingTestHashIsOkishTest::<i8>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<i8>::destroy(p0);
@@ -4878,11 +4741,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_I8_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<u8>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<u8> {
+        slots: HashingTestHashIsOkishTestVtable::<u8> {
             destroy: HashingTestHashIsOkishTest::<u8>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<u8>::destroy(p0);
@@ -4896,11 +4759,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_U8_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<u32>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<u32> {
+        slots: HashingTestHashIsOkishTestVtable::<u32> {
             destroy: HashingTestHashIsOkishTest::<u32>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<u32>::destroy(p0);
@@ -4914,11 +4777,11 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_U32_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<u64>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<u64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<u64> {
+        slots: HashingTestHashIsOkishTestVtable::<u64> {
             destroy: HashingTestHashIsOkishTest::<u64>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<u64>::destroy(p0);
@@ -4932,29 +4795,30 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_U64_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_USIZE_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<usize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<usize> {
-            destroy: HashingTestHashIsOkishTest::<usize>::destroy,
-            delete: |p0| unsafe {
-                HashingTestHashIsOkishTest::<usize>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: HashingTestHashIsOkishTest::<usize>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_USIZE_VTABLE: rt::Const<(
+    rt::VTable<HashingTestHashIsOkishTestVtable<usize>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HashingTestHashIsOkishTestVtable::<usize> {
+        destroy: HashingTestHashIsOkishTest::<usize>::destroy,
+        delete: |p0| unsafe {
+            HashingTestHashIsOkishTest::<usize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HashingTestHashIsOkishTest::<usize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
 
-pub static HASHING_TEST_HASH_IS_OKISH_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTest_2<u16>>,)> =
+pub static HASHING_TEST_HASH_IS_OKISH_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTestHashIsOkishTestVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestHashIsOkishTest_2::<u16> {
+        slots: HashingTestHashIsOkishTestVtable::<u16> {
             destroy: HashingTestHashIsOkishTest::<u16>::destroy,
             delete: |p0| unsafe {
                 HashingTestHashIsOkishTest::<u16>::destroy(p0);
@@ -4968,6 +4832,14 @@ pub static HASHING_TEST_HASH_IS_OKISH_TEST_U16_VTABLE: rt::Const<(rt::VTable<Has
         },
     },));
 
+pub trait HashValue: Sized {
+    unsafe fn hash_value(v: Self) -> usize;
+}
+
+pub trait HashRange: Sized {
+    unsafe fn hash_range(first: Self, last: Self) -> usize;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashingTestHashValueArrayUsesHashRangeTest<gtest_TypeParam_> {
@@ -4979,16 +4851,26 @@ impl HashingTestHashValueArrayUsesHashRangeTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [f64; 128]);
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HashingTest::<f64>::destroy(this as *mut HashingTest<f64>); }
+}
+
+impl<gtest_TypeParam_: Copy> HashingTestHashValueArrayUsesHashRangeTest<gtest_TypeParam_> {
+    pub unsafe fn test_body(this: *mut Self)
+    where
+        *mut gtest_TypeParam_: HashRange,
+        *mut [gtest_TypeParam_; 128]: HashValue,
+    {
+        rt::local!(values, [gtest_TypeParam_; 128]);
         RandomNumberGenerator::next_bytes(
-            HashingTest::<f64>::rng(this as *mut HashingTest<f64>),
+            HashingTest::<gtest_TypeParam_>::rng(this as *mut HashingTest<gtest_TypeParam_>),
             values as *mut rt::c_void,
-            size_of::<[f64; 128]>(),
+            rt::len(values) * size_of::<gtest_TypeParam_>(),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4996,8 +4878,11 @@ impl HashingTestHashValueArrayUsesHashRangeTest<f64> {
                 &raw mut gtest_ar,
                 c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
                 c"hash_value(values)".as_ptr(),
-                &hash_range::<f64>(values as *mut f64, (values as *mut f64).add(rt::len(values))),
-                &hash_value_array::<f64>(values),
+                &<*mut gtest_TypeParam_ as HashRange>::hash_range(
+                    values as *mut gtest_TypeParam_,
+                    (values as *mut gtest_TypeParam_).add(rt::len(values)),
+                ),
+                &<*mut [gtest_TypeParam_; 128] as HashValue>::hash_value(values),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5019,53 +4904,58 @@ impl HashingTestHashValueArrayUsesHashRangeTest<f64> {
         }
     }
 
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HashingTest::<f64>::destroy(this as *mut HashingTest<f64>); }
+    pub unsafe fn test_body_2(this: *mut Self)
+    where
+        *mut gtest_TypeParam_: HashRange,
+        *mut [gtest_TypeParam_; 128]: HashValue,
+    {
+        rt::local!(values, [gtest_TypeParam_; 128]);
+        RandomNumberGenerator::next_bytes(
+            HashingTest::<gtest_TypeParam_>::rng(this as *mut HashingTest<gtest_TypeParam_>),
+            values as *mut rt::c_void,
+            rt::len(values),
+        );
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
+                c"hash_value(values)".as_ptr(),
+                &<*mut gtest_TypeParam_ as HashRange>::hash_range(
+                    values as *mut gtest_TypeParam_,
+                    (values as *mut gtest_TypeParam_).add(rt::len(values)),
+                ),
+                &<*mut [gtest_TypeParam_; 128] as HashValue>::hash_value(values),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        119,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
 }
 
 impl HashingTestHashValueArrayUsesHashRangeTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [f32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<f32>::rng(this as *mut HashingTest<f32>),
-            values as *mut rt::c_void,
-            size_of::<[f32; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<f32>(values as *mut f32, (values as *mut f32).add(rt::len(values))),
-                &hash_value_array::<f32>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<f32>::destroy(this as *mut HashingTest<f32>); }
@@ -5075,45 +4965,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i32>::rng(this as *mut HashingTest<i32>),
-            values as *mut rt::c_void,
-            size_of::<[i32; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range_i32(values as *mut i32, (values as *mut i32).add(rt::len(values))),
-                &hashing::hash_value_i32(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i32>::destroy(this as *mut HashingTest<i32>); }
@@ -5123,45 +4978,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i64; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i64>::rng(this as *mut HashingTest<i64>),
-            values as *mut rt::c_void,
-            size_of::<[i64; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<i64>(values as *mut i64, (values as *mut i64).add(rt::len(values))),
-                &hash_value_array::<i64>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i64>::destroy(this as *mut HashingTest<i64>); }
@@ -5171,45 +4991,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_ISIZE_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [isize; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<isize>::rng(this as *mut HashingTest<isize>),
-            values as *mut rt::c_void,
-            size_of::<[isize; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<isize>(values as *mut isize, (values as *mut isize).add(rt::len(values))),
-                &hash_value_array::<isize>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<isize>::destroy(this as *mut HashingTest<isize>); }
@@ -5219,45 +5004,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I16_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i16; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i16>::rng(this as *mut HashingTest<i16>),
-            values as *mut rt::c_void,
-            size_of::<[i16; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<i16>(values as *mut i16, (values as *mut i16).add(rt::len(values))),
-                &hash_value_array::<i16>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i16>::destroy(this as *mut HashingTest<i16>); }
@@ -5267,45 +5017,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I8_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i8; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i8>::rng(this as *mut HashingTest<i8>),
-            values as *mut rt::c_void,
-            size_of::<[i8; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<i8>(values as *mut i8, (values as *mut i8).add(rt::len(values))),
-                &hash_value_array::<i8>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body_2(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i8>::destroy(this as *mut HashingTest<i8>); }
@@ -5315,45 +5030,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U8_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u8; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u8>::rng(this as *mut HashingTest<u8>),
-            values as *mut rt::c_void,
-            size_of::<[u8; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range_u8(values as *mut u8, (values as *mut u8).add(rt::len(values))),
-                &hashing::hash_value_u8(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body_2(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u8>::destroy(this as *mut HashingTest<u8>); }
@@ -5363,45 +5043,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u32>::rng(this as *mut HashingTest<u32>),
-            values as *mut rt::c_void,
-            size_of::<[u32; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<u32>(values as *mut u32, (values as *mut u32).add(rt::len(values))),
-                &hash_value_array::<u32>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u32>::destroy(this as *mut HashingTest<u32>); }
@@ -5411,45 +5056,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u64; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u64>::rng(this as *mut HashingTest<u64>),
-            values as *mut rt::c_void,
-            size_of::<[u64; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<u64>(values as *mut u64, (values as *mut u64).add(rt::len(values))),
-                &hash_value_array::<u64>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u64>::destroy(this as *mut HashingTest<u64>); }
@@ -5459,45 +5069,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_USIZE_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [usize; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<usize>::rng(this as *mut HashingTest<usize>),
-            values as *mut rt::c_void,
-            size_of::<[usize; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<usize>(values as *mut usize, (values as *mut usize).add(rt::len(values))),
-                &hash_value_array::<usize>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<usize>::destroy(this as *mut HashingTest<usize>); }
@@ -5507,45 +5082,10 @@ impl HashingTestHashValueArrayUsesHashRangeTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U16_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u16; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u16>::rng(this as *mut HashingTest<u16>),
-            values as *mut rt::c_void,
-            size_of::<[u16; 128]>(),
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"hash_range(values, values + (sizeof(ArraySizeHelper(values))))".as_ptr(),
-                c"hash_value(values)".as_ptr(),
-                &hash_range::<u16>(values as *mut u16, (values as *mut u16).add(rt::len(values))),
-                &hash_value_array::<u16>(values),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u16>::destroy(this as *mut HashingTest<u16>); }
@@ -5555,26 +5095,26 @@ pub static GTEST_HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_REGISTERED: rt::G
 
 pub unsafe fn start_gtest_hashing_test_hash_value_array_uses_hash_range_registered() {
     *GTEST_HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestHashValueArrayUsesHashRangeTest<i8>,
-            TypesI16I64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<u8>,
-            TypesU16I64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<i16>,
-            TypesI32I64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<u16>,
-            TypesU32I64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<i32>,
             TypesIsizeI64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<u32>,
+            HashingTestHashValueArrayUsesHashRangeTest<u8>,
             TypesUsizeI64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<isize>,
+            HashingTestHashValueArrayUsesHashRangeTest<i16>,
             TypesI64F32,
-            HashingTestHashValueArrayUsesHashRangeTest<usize>,
+            HashingTestHashValueArrayUsesHashRangeTest<u16>,
             TypesU64F32,
+            HashingTestHashValueArrayUsesHashRangeTest<i32>,
+            TypesI8F32,
+            HashingTestHashValueArrayUsesHashRangeTest<u32>,
+            TypesU8F32,
+            HashingTestHashValueArrayUsesHashRangeTest<isize>,
+            TypesI16F32,
+            HashingTestHashValueArrayUsesHashRangeTest<usize>,
+            TypesU16F32,
             HashingTestHashValueArrayUsesHashRangeTest<i64>,
             HashingTestHashValueArrayUsesHashRangeTest<u64>,
             HashingTestHashValueArrayUsesHashRangeTest<i8>,
@@ -5590,25 +5130,18 @@ pub unsafe fn start_gtest_hashing_test_hash_value_array_uses_hash_range_register
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    116,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 116);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"HashValueArrayUsesHashRange".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -5617,7 +5150,7 @@ pub unsafe fn start_gtest_hashing_test_hash_value_array_uses_hash_range_register
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestHashValueArrayUsesHashRangeTest_2<gtest_TypeParam_> {
+pub struct HashingTestHashValueArrayUsesHashRangeTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestHashValueArrayUsesHashRangeTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestHashValueArrayUsesHashRangeTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestHashValueArrayUsesHashRangeTest<gtest_TypeParam_>),
@@ -5630,11 +5163,11 @@ pub struct HashingTestHashValueArrayUsesHashRangeTest_2<gtest_TypeParam_> {
 }
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<f64>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<f64> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<f64> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<f64>::destroy(p0);
@@ -5642,18 +5175,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F64_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<f64>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<f64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<f32>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<f32> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<f32> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<f32>::destroy(p0);
@@ -5661,18 +5194,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_F32_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<f32>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<f32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<i32>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<i32> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<i32> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<i32>::destroy(p0);
@@ -5680,18 +5213,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I32_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i32>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<i64>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<i64> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<i64> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<i64>::destroy(p0);
@@ -5699,18 +5232,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I64_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i64>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<isize>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<isize> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<isize> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<isize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<isize>::destroy(p0);
@@ -5718,18 +5251,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_ISIZE_VTABLE: rt::
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<isize>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<isize>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<i16>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<i16> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<i16> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<i16>::destroy(p0);
@@ -5737,18 +5270,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I16_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i16>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i16>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<i8>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<i8> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<i8> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<i8>::destroy(p0);
@@ -5756,18 +5289,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_I8_VTABLE: rt::Con
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i8>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<i8>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<u8>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<u8> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<u8> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<u8>::destroy(p0);
@@ -5775,18 +5308,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U8_VTABLE: rt::Con
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u8>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u8>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<u32>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<u32> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<u32> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<u32>::destroy(p0);
@@ -5794,18 +5327,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U32_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u32>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<u64>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<u64> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<u64> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<u64>::destroy(p0);
@@ -5813,18 +5346,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U64_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u64>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<usize>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<usize> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<usize> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<usize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<usize>::destroy(p0);
@@ -5832,18 +5365,18 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_USIZE_VTABLE: rt::
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<usize>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<usize>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashValueArrayUsesHashRangeTest_2<u16>>,
+    rt::VTable<HashingTestHashValueArrayUsesHashRangeTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashValueArrayUsesHashRangeTest_2::<u16> {
+    slots: HashingTestHashValueArrayUsesHashRangeTestVtable::<u16> {
         destroy: HashingTestHashValueArrayUsesHashRangeTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashValueArrayUsesHashRangeTest::<u16>::destroy(p0);
@@ -5851,7 +5384,7 @@ pub static HASHING_TEST_HASH_VALUE_ARRAY_USES_HASH_RANGE_TEST_U16_VTABLE: rt::Co
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u16>::test_body,
+        test_body: HashingTestHashValueArrayUsesHashRangeTest::<u16>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
@@ -5868,22 +5401,39 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [f64; 128]);
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
+
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) { HashingTest::<f64>::destroy(this as *mut HashingTest<f64>); }
+}
+
+impl<gtest_TypeParam_: Copy> HashingTestHashSpanUsesHashRangeTest<gtest_TypeParam_> {
+    pub unsafe fn test_body(this: *mut Self)
+    where
+        *mut gtest_TypeParam_: HashRange,
+        span<gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>,
+        span<gtest_TypeParam_, *const gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>,
+        span_2<gtest_TypeParam_, 128>: HashValueWithVF64<gtest_TypeParam_, 128>,
+        span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, 128>,
+        span_2<gtest_TypeParam_, 0>: HashValueWithVF64<gtest_TypeParam_, 0>,
+    {
+        rt::local!(values, [gtest_TypeParam_; 128]);
         RandomNumberGenerator::next_bytes(
-            HashingTest::<f64>::rng(this as *mut HashingTest<f64>),
+            HashingTest::<gtest_TypeParam_>::rng(this as *mut HashingTest<gtest_TypeParam_>),
             values as *mut rt::c_void,
-            size_of::<[f64; 128]>(),
+            rt::len(values) * size_of::<gtest_TypeParam_>(),
         );
-        let expected = hash_range::<f64>(values as *mut f64, (values as *mut f64).add(rt::len(values)));
-        let dynamic_span = <span<f64>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<f64, *const f64>::from_arr::<128>(values);
-        let static_span = <span_2<f64, 128>>::from_array_ref(values);
-        let const_static_span = SpanF64Const::new(values);
+        let expected = <*mut gtest_TypeParam_ as HashRange>::hash_range(
+            values as *mut gtest_TypeParam_,
+            (values as *mut gtest_TypeParam_).add(rt::len(values)),
+        );
+        let dynamic_span = <span<gtest_TypeParam_>>::from_arr::<128>(values);
+        let const_dynamic_span = span::<gtest_TypeParam_, *const gtest_TypeParam_>::from_arr::<128>(values);
+        let static_span = <span_2<gtest_TypeParam_, 128>>::new(values);
+        let const_static_span = span_2::<gtest_TypeParam_, 128, *const gtest_TypeParam_>::new(values);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, usize>(
@@ -5891,8 +5441,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash::<span<f64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f64, { usize::MAX }>(dynamic_span),
+                &hash::<span<gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5919,8 +5469,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
                 &raw const expected,
-                &HashF64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f64, { usize::MAX }>(const_dynamic_span),
+                &hash::<span<gtest_TypeParam_, *const gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5947,7 +5497,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
                 &raw const expected,
-                &HashF64_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<f64, 128>(static_span),
+                &hash::<span_2<gtest_TypeParam_, 128>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, 128>(static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5974,8 +5525,11 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
                 &raw const expected,
-                &hash::<SpanF64Const> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f64, 128>(const_static_span),
+                &hash::<span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                }
+                .call_span::<gtest_TypeParam_, 128>(const_static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6002,7 +5556,9 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"hash_value(dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_value_span_18446744073709551615::<f64>(dynamic_span),
+                &<span<gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>>::hash_value(
+                    dynamic_span,
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6029,7 +5585,10 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"hash_value(const_dynamic_span)".as_ptr(),
                 &raw const expected,
-                &hash_value_span_const_18446744073709551615::<f64>(const_dynamic_span),
+                &<span<gtest_TypeParam_, *const gtest_TypeParam_> as HashValueWithVF64<
+                    gtest_TypeParam_,
+                    { usize::MAX },
+                >>::hash_value(const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6056,7 +5615,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected".as_ptr(),
                 c"hash_value(static_span)".as_ptr(),
                 &raw const expected,
-                &hash_value_span::<f64, 128>(static_span),
+                &<span_2<gtest_TypeParam_, 128> as HashValueWithVF64<gtest_TypeParam_, 128>>::hash_value(static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6078,13 +5637,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<f64>(const_static_span),
-            );
+            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"expected".as_ptr(), c"hash_value(const_static_span)".as_ptr(), &raw const expected, &<span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, 128>>::hash_value(const_static_span));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6111,7 +5664,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_combined".as_ptr(),
                 c"Hasher::Combine(dynamic_span)".as_ptr(),
                 &raw const expected_combined,
-                &Hasher::combine::<span<f64>, f64, { usize::MAX }>(dynamic_span),
+                &Hasher::combine::<span<gtest_TypeParam_>, span<gtest_TypeParam_>>(dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6138,7 +5691,10 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_combined".as_ptr(),
                 c"Hasher::Combine(const_dynamic_span)".as_ptr(),
                 &raw const expected_combined,
-                &Hasher::combine::<span<f64, *const f64>, f64, { usize::MAX }>(const_dynamic_span),
+                &Hasher::combine::<
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                >(const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6165,7 +5721,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_combined".as_ptr(),
                 c"Hasher::Combine(static_span)".as_ptr(),
                 &raw const expected_combined,
-                &Hasher::combine::<span_2<f64, 128>, f64, 128>(static_span),
+                &Hasher::combine::<span_2<gtest_TypeParam_, 128>, span_2<gtest_TypeParam_, 128>>(static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6192,7 +5748,10 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_combined".as_ptr(),
                 c"Hasher::Combine(const_static_span)".as_ptr(),
                 &raw const expected_combined,
-                &Hasher::combine::<SpanF64Const, f64, 128>(const_static_span),
+                &Hasher::combine::<
+                    span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>,
+                    span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>,
+                >(const_static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6212,10 +5771,13 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 }
             }
         }
-        let expected_empty = hash_range::<f64>(values as *mut f64, values as *mut f64);
-        let empty_dynamic_span = <span<f64>>::new_2();
-        let empty_const_dynamic_span = span::<f64, *const f64>::new();
-        let empty_static_span = <span_2<f64, 0>>::with_first(values as *mut f64, 0);
+        let expected_empty = <*mut gtest_TypeParam_ as HashRange>::hash_range(
+            values as *mut gtest_TypeParam_,
+            values as *mut gtest_TypeParam_,
+        );
+        let empty_dynamic_span = <span<gtest_TypeParam_>>::new();
+        let empty_const_dynamic_span = span::<gtest_TypeParam_, *const gtest_TypeParam_>::new();
+        let empty_static_span = <span_2<gtest_TypeParam_, 0>>::with_first(values as *mut gtest_TypeParam_, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<usize, usize>(
@@ -6223,8 +5785,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash::<span<f64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f64, { usize::MAX }>(empty_dynamic_span),
+                &hash::<span<gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(empty_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6251,8 +5813,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &HashF64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f64, { usize::MAX }>(empty_const_dynamic_span),
+                &hash::<span<gtest_TypeParam_, *const gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(empty_const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6279,7 +5841,8 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
                 &raw const expected_empty,
-                &HashF64_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<f64, 0>(empty_static_span),
+                &hash::<span_2<gtest_TypeParam_, 0>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, 0>(empty_static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6306,7 +5869,9 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash_value(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<f64>(empty_dynamic_span),
+                &<span<gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>>::hash_value(
+                    empty_dynamic_span,
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6333,7 +5898,10 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash_value(empty_const_dynamic_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<f64>(empty_const_dynamic_span),
+                &<span<gtest_TypeParam_, *const gtest_TypeParam_> as HashValueWithVF64<
+                    gtest_TypeParam_,
+                    { usize::MAX },
+                >>::hash_value(empty_const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6360,7 +5928,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty".as_ptr(),
                 c"hash_value(empty_static_span)".as_ptr(),
                 &raw const expected_empty,
-                &hash_value_span::<f64, 0>(empty_static_span),
+                &<span_2<gtest_TypeParam_, 0> as HashValueWithVF64<gtest_TypeParam_, 0>>::hash_value(empty_static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6388,7 +5956,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty_combined".as_ptr(),
                 c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
                 &raw const expected_empty_combined,
-                &Hasher::combine::<span<f64>, f64, { usize::MAX }>(empty_dynamic_span),
+                &Hasher::combine::<span<gtest_TypeParam_>, span<gtest_TypeParam_>>(empty_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6415,7 +5983,10 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty_combined".as_ptr(),
                 c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
                 &raw const expected_empty_combined,
-                &Hasher::combine::<span<f64, *const f64>, f64, { usize::MAX }>(empty_const_dynamic_span),
+                &Hasher::combine::<
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                >(empty_const_dynamic_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6442,7 +6013,7 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
                 c"expected_empty_combined".as_ptr(),
                 c"Hasher::Combine(empty_static_span)".as_ptr(),
                 &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<f64, 0>, f64, 0>(empty_static_span),
+                &Hasher::combine::<span_2<gtest_TypeParam_, 0>, span_2<gtest_TypeParam_, 0>>(empty_static_span),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6464,609 +6035,639 @@ impl HashingTestHashSpanUsesHashRangeTest<f64> {
         }
     }
 
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HashingTest::<f64>::destroy(this as *mut HashingTest<f64>); }
+    pub unsafe fn test_body_2(this: *mut Self)
+    where
+        *mut gtest_TypeParam_: HashRange,
+        span<gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>,
+        span<gtest_TypeParam_, *const gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>,
+        span_2<gtest_TypeParam_, 128>: HashValueWithVF64<gtest_TypeParam_, 128>,
+        span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>: HashValueWithVF64<gtest_TypeParam_, 128>,
+        span_2<gtest_TypeParam_, 0>: HashValueWithVF64<gtest_TypeParam_, 0>,
+    {
+        rt::local!(values, [gtest_TypeParam_; 128]);
+        RandomNumberGenerator::next_bytes(
+            HashingTest::<gtest_TypeParam_>::rng(this as *mut HashingTest<gtest_TypeParam_>),
+            values as *mut rt::c_void,
+            rt::len(values),
+        );
+        let expected = <*mut gtest_TypeParam_ as HashRange>::hash_range(
+            values as *mut gtest_TypeParam_,
+            (values as *mut gtest_TypeParam_).add(rt::len(values)),
+        );
+        let dynamic_span = <span<gtest_TypeParam_>>::from_arr::<128>(values);
+        let const_dynamic_span = span::<gtest_TypeParam_, *const gtest_TypeParam_>::from_arr::<128>(values);
+        let static_span = <span_2<gtest_TypeParam_, 128>>::new(values);
+        let const_static_span = span_2::<gtest_TypeParam_, 128, *const gtest_TypeParam_>::new(values);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
+                &raw const expected,
+                &hash::<span<gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        132,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
+                &raw const expected,
+                &hash::<span<gtest_TypeParam_, *const gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        133,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
+                &raw const expected,
+                &hash::<span_2<gtest_TypeParam_, 128>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, 128>(static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        134,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
+                &raw const expected,
+                &hash::<span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>> {
+                    _empty: 0,
+                    _of: std::marker::PhantomData,
+                }
+                .call_span::<gtest_TypeParam_, 128>(const_static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        136,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"hash_value(dynamic_span)".as_ptr(),
+                &raw const expected,
+                &<span<gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>>::hash_value(
+                    dynamic_span,
+                ),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        138,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"hash_value(const_dynamic_span)".as_ptr(),
+                &raw const expected,
+                &<span<gtest_TypeParam_, *const gtest_TypeParam_> as HashValueWithVF64<
+                    gtest_TypeParam_,
+                    { usize::MAX },
+                >>::hash_value(const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        139,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected".as_ptr(),
+                c"hash_value(static_span)".as_ptr(),
+                &raw const expected,
+                &<span_2<gtest_TypeParam_, 128> as HashValueWithVF64<gtest_TypeParam_, 128>>::hash_value(static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        140,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(&raw mut gtest_ar, c"expected".as_ptr(), c"hash_value(const_static_span)".as_ptr(), &raw const expected, &<span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, 128>>::hash_value(const_static_span));
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        141,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_combined".as_ptr(),
+                c"Hasher::Combine(dynamic_span)".as_ptr(),
+                &raw const expected_combined,
+                &Hasher::combine::<span<gtest_TypeParam_>, span<gtest_TypeParam_>>(dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        144,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_combined".as_ptr(),
+                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
+                &raw const expected_combined,
+                &Hasher::combine::<
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                >(const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        145,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_combined".as_ptr(),
+                c"Hasher::Combine(static_span)".as_ptr(),
+                &raw const expected_combined,
+                &Hasher::combine::<span_2<gtest_TypeParam_, 128>, span_2<gtest_TypeParam_, 128>>(static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        146,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_combined".as_ptr(),
+                c"Hasher::Combine(const_static_span)".as_ptr(),
+                &raw const expected_combined,
+                &Hasher::combine::<
+                    span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>,
+                    span_2<gtest_TypeParam_, 128, *const gtest_TypeParam_>,
+                >(const_static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        147,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        let expected_empty = <*mut gtest_TypeParam_ as HashRange>::hash_range(
+            values as *mut gtest_TypeParam_,
+            values as *mut gtest_TypeParam_,
+        );
+        let empty_dynamic_span = <span<gtest_TypeParam_>>::new();
+        let empty_const_dynamic_span = span::<gtest_TypeParam_, *const gtest_TypeParam_>::new();
+        let empty_static_span = <span_2<gtest_TypeParam_, 0>>::with_first(values as *mut gtest_TypeParam_, 0);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
+                &raw const expected_empty,
+                &hash::<span<gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(empty_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        154,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
+                &raw const expected_empty,
+                &hash::<span<gtest_TypeParam_, *const gtest_TypeParam_>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, { usize::MAX }>(empty_const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        156,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
+                &raw const expected_empty,
+                &hash::<span_2<gtest_TypeParam_, 0>> { _empty: 0, _of: std::marker::PhantomData }
+                    .call_span::<gtest_TypeParam_, 0>(empty_static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        158,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"hash_value(empty_dynamic_span)".as_ptr(),
+                &raw const expected_empty,
+                &<span<gtest_TypeParam_> as HashValueWithVF64<gtest_TypeParam_, { usize::MAX }>>::hash_value(
+                    empty_dynamic_span,
+                ),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        160,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"hash_value(empty_const_dynamic_span)".as_ptr(),
+                &raw const expected_empty,
+                &<span<gtest_TypeParam_, *const gtest_TypeParam_> as HashValueWithVF64<
+                    gtest_TypeParam_,
+                    { usize::MAX },
+                >>::hash_value(empty_const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        161,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty".as_ptr(),
+                c"hash_value(empty_static_span)".as_ptr(),
+                &raw const expected_empty,
+                &<span_2<gtest_TypeParam_, 0> as HashValueWithVF64<gtest_TypeParam_, 0>>::hash_value(empty_static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        162,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty_combined".as_ptr(),
+                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
+                &raw const expected_empty_combined,
+                &Hasher::combine::<span<gtest_TypeParam_>, span<gtest_TypeParam_>>(empty_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        166,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty_combined".as_ptr(),
+                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
+                &raw const expected_empty_combined,
+                &Hasher::combine::<
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                    span<gtest_TypeParam_, *const gtest_TypeParam_>,
+                >(empty_const_dynamic_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        167,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::compare::<usize, usize>(
+                &raw mut gtest_ar,
+                c"expected_empty_combined".as_ptr(),
+                c"Hasher::Combine(empty_static_span)".as_ptr(),
+                &raw const expected_empty_combined,
+                &Hasher::combine::<span_2<gtest_TypeParam_, 0>, span_2<gtest_TypeParam_, 0>>(empty_static_span),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct(
+                        t_2.p(),
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                        168,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::assign(t_2.live(), a);
+                }
+            }
+        }
+    }
 }
 
 impl HashingTestHashSpanUsesHashRangeTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [f32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<f32>::rng(this as *mut HashingTest<f32>),
-            values as *mut rt::c_void,
-            size_of::<[f32; 128]>(),
-        );
-        let expected = hash_range::<f32>(values as *mut f32, (values as *mut f32).add(rt::len(values)));
-        let dynamic_span = <span<f32>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<f32, *const f32>::from_arr::<128>(values);
-        let static_span = <span_2<f32, 128>>::from_array_ref(values);
-        let const_static_span = SpanF32Const::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<f32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f32, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashF32Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f32, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashF32_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<f32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanF32Const> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f32, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<f32>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<f32>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<f32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<f32>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<f32>, f32, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<f32, *const f32>, f32, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<f32, 128>, f32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanF32Const, f32, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<f32>(values as *mut f32, values as *mut f32);
-        let empty_dynamic_span = <span<f32>>::new_2();
-        let empty_const_dynamic_span = span::<f32, *const f32>::new();
-        let empty_static_span = <span_2<f32, 0>>::with_first(values as *mut f32, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<f32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f32, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashF32Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<f32, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashF32_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<f32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<f32>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<f32>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<f32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<f32>, f32, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<f32, *const f32>, f32, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<f32, 0>, f32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<f32>::destroy(this as *mut HashingTest<f32>); }
@@ -7076,598 +6677,10 @@ impl HashingTestHashSpanUsesHashRangeTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i32>::rng(this as *mut HashingTest<i32>),
-            values as *mut rt::c_void,
-            size_of::<[i32; 128]>(),
-        );
-        let expected = hash_range_i32(values as *mut i32, (values as *mut i32).add(rt::len(values)));
-        let dynamic_span = <span<i32>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<i32, *const i32>::from_arr::<128>(values);
-        let static_span = <span_2<i32, 128>>::from_array_ref(values);
-        let const_static_span = SpanI32_128::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<i32>> { _empty: 0, _of: std::marker::PhantomData }.call_i32_span_i32(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashI32Const { _empty: 0, _of: std::marker::PhantomData }.call_i32_span_i32_const(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashI32_128 { _empty: 0, _of: std::marker::PhantomData }.call_i32_span(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanI32_128> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_i32_span_i32_const(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_i32(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_i32_const_18446744073709551615(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &crate::src::base::hashing::hash_value_span_i32::<128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_i32_const_128(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_i32_span_4(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_i32_span_2(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_i32_span_3::<128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_i32_span(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range_i32(values as *mut i32, values as *mut i32);
-        let empty_dynamic_span = <span<i32>>::new_2();
-        let empty_const_dynamic_span = span::<i32, *const i32>::new();
-        let empty_static_span = <span_2<i32, 0>>::with_first(values as *mut i32, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<i32>> { _empty: 0, _of: std::marker::PhantomData }.call_i32_span_i32(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashI32Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_i32_span_i32_const(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashI32_0 { _empty: 0, _of: std::marker::PhantomData }.call_i32_span(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_i32(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_i32_const_18446744073709551615(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &crate::src::base::hashing::hash_value_span_i32::<0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_i32_span_4(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_i32_span_2(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_i32_span_3::<0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i32>::destroy(this as *mut HashingTest<i32>); }
@@ -7677,600 +6690,10 @@ impl HashingTestHashSpanUsesHashRangeTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i64; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i64>::rng(this as *mut HashingTest<i64>),
-            values as *mut rt::c_void,
-            size_of::<[i64; 128]>(),
-        );
-        let expected = hash_range::<i64>(values as *mut i64, (values as *mut i64).add(rt::len(values)));
-        let dynamic_span = <span<i64>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<i64, *const i64>::from_arr::<128>(values);
-        let static_span = <span_2<i64, 128>>::from_array_ref(values);
-        let const_static_span = SpanI64::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<i64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i64, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashI64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i64, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashI64_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanI64> { _empty: 0, _of: std::marker::PhantomData }.call_span::<i64, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<i64>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<i64>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<i64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<i64>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i64>, i64, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i64, *const i64>, i64, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<i64, 128>, i64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanI64, i64, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<i64>(values as *mut i64, values as *mut i64);
-        let empty_dynamic_span = <span<i64>>::new_2();
-        let empty_const_dynamic_span = span::<i64, *const i64>::new();
-        let empty_static_span = <span_2<i64, 0>>::with_first(values as *mut i64, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<i64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i64, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashI64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i64, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashI64_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<i64>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<i64>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<i64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i64>, i64, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i64, *const i64>, i64, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<i64, 0>, i64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i64>::destroy(this as *mut HashingTest<i64>); }
@@ -8280,601 +6703,10 @@ impl HashingTestHashSpanUsesHashRangeTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_ISIZE_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [isize; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<isize>::rng(this as *mut HashingTest<isize>),
-            values as *mut rt::c_void,
-            size_of::<[isize; 128]>(),
-        );
-        let expected = hash_range::<isize>(values as *mut isize, (values as *mut isize).add(rt::len(values)));
-        let dynamic_span = <span<isize>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<isize, *const isize>::from_arr::<128>(values);
-        let static_span = <span_2<isize, 128>>::from_array_ref(values);
-        let const_static_span = SpanIsize::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<isize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<isize, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashIsizeConst { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<isize, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashIsize128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<isize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanIsize> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<isize, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<isize>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<isize>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<isize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<isize>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<isize>, isize, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<isize, *const isize>, isize, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<isize, 128>, isize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanIsize, isize, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<isize>(values as *mut isize, values as *mut isize);
-        let empty_dynamic_span = <span<isize>>::new_2();
-        let empty_const_dynamic_span = span::<isize, *const isize>::new();
-        let empty_static_span = <span_2<isize, 0>>::with_first(values as *mut isize, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<isize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<isize, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashIsizeConst { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<isize, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashIsize0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<isize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<isize>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<isize>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<isize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<isize>, isize, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<isize, *const isize>, isize, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<isize, 0>, isize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<isize>::destroy(this as *mut HashingTest<isize>); }
@@ -8884,600 +6716,10 @@ impl HashingTestHashSpanUsesHashRangeTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I16_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i16; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i16>::rng(this as *mut HashingTest<i16>),
-            values as *mut rt::c_void,
-            size_of::<[i16; 128]>(),
-        );
-        let expected = hash_range::<i16>(values as *mut i16, (values as *mut i16).add(rt::len(values)));
-        let dynamic_span = <span<i16>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<i16, *const i16>::from_arr::<128>(values);
-        let static_span = <span_2<i16, 128>>::from_array_ref(values);
-        let const_static_span = SpanI16::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<i16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i16, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashI16Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i16, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashI16_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanI16> { _empty: 0, _of: std::marker::PhantomData }.call_span::<i16, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<i16>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<i16>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<i16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<i16>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i16>, i16, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i16, *const i16>, i16, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<i16, 128>, i16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanI16, i16, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<i16>(values as *mut i16, values as *mut i16);
-        let empty_dynamic_span = <span<i16>>::new_2();
-        let empty_const_dynamic_span = span::<i16, *const i16>::new();
-        let empty_static_span = <span_2<i16, 0>>::with_first(values as *mut i16, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<i16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i16, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashI16Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i16, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashI16_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<i16>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<i16>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<i16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i16>, i16, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i16, *const i16>, i16, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<i16, 0>, i16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i16>::destroy(this as *mut HashingTest<i16>); }
@@ -9487,600 +6729,10 @@ impl HashingTestHashSpanUsesHashRangeTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I8_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [i8; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<i8>::rng(this as *mut HashingTest<i8>),
-            values as *mut rt::c_void,
-            size_of::<[i8; 128]>(),
-        );
-        let expected = hash_range::<i8>(values as *mut i8, (values as *mut i8).add(rt::len(values)));
-        let dynamic_span = <span<i8>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<i8, *const i8>::from_arr::<128>(values);
-        let static_span = <span_2<i8, 128>>::from_array_ref(values);
-        let const_static_span = SpanI8::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<i8>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i8, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashI8Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i8, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashI8_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i8, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanI8> { _empty: 0, _of: std::marker::PhantomData }.call_span::<i8, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<i8>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<i8>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<i8, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<i8>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i8>, i8, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<i8, *const i8>, i8, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<i8, 128>, i8, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanI8, i8, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<i8>(values as *mut i8, values as *mut i8);
-        let empty_dynamic_span = <span<i8>>::new_2();
-        let empty_const_dynamic_span = span::<i8, *const i8>::new();
-        let empty_static_span = <span_2<i8, 0>>::with_first(values as *mut i8, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<i8>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i8, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashI8Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<i8, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashI8_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<i8, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<i8>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<i8>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<i8, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i8>, i8, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<i8, *const i8>, i8, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<i8, 0>, i8, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body_2(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i8>::destroy(this as *mut HashingTest<i8>); }
@@ -10090,597 +6742,10 @@ impl HashingTestHashSpanUsesHashRangeTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U8_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u8; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u8>::rng(this as *mut HashingTest<u8>),
-            values as *mut rt::c_void,
-            size_of::<[u8; 128]>(),
-        );
-        let expected = hash_range_u8(values as *mut u8, (values as *mut u8).add(rt::len(values)));
-        let dynamic_span = <span<u8>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<u8, *const u8>::from_arr::<128>(values);
-        let static_span = <span_2<u8, 128>>::from_array_ref(values);
-        let const_static_span = SpanU8::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<u8>> { _empty: 0, _of: std::marker::PhantomData }.call_u8_span_u8(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashU8Const { _empty: 0, _of: std::marker::PhantomData }.call_u8_span_u8_const(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashU8_128 { _empty: 0, _of: std::marker::PhantomData }.call_u8_span(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanU8> { _empty: 0, _of: std::marker::PhantomData }.call_u8_span_u8_const(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_u8(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_u8_const_18446744073709551615(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &crate::src::base::hashing::hash_value_span_u8::<128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_u8_const_128(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_u8_5(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_u8_3(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_u8_4::<128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine_u8_2(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range_u8(values as *mut u8, values as *mut u8);
-        let empty_dynamic_span = <span<u8>>::new_2();
-        let empty_const_dynamic_span = span::<u8, *const u8>::new();
-        let empty_static_span = <span_2<u8, 0>>::with_first(values as *mut u8, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<u8>> { _empty: 0, _of: std::marker::PhantomData }.call_u8_span_u8(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashU8Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_u8_span_u8_const(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashU8_0 { _empty: 0, _of: std::marker::PhantomData }.call_u8_span(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_u8(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_u8_const_18446744073709551615(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &crate::src::base::hashing::hash_value_span_u8::<0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_u8_5(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_u8_3(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine_u8_4::<0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body_2(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u8>::destroy(this as *mut HashingTest<u8>); }
@@ -10690,600 +6755,10 @@ impl HashingTestHashSpanUsesHashRangeTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U32_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u32; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u32>::rng(this as *mut HashingTest<u32>),
-            values as *mut rt::c_void,
-            size_of::<[u32; 128]>(),
-        );
-        let expected = hash_range::<u32>(values as *mut u32, (values as *mut u32).add(rt::len(values)));
-        let dynamic_span = <span<u32>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<u32, *const u32>::from_arr::<128>(values);
-        let static_span = <span_2<u32, 128>>::from_array_ref(values);
-        let const_static_span = SpanU32::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<u32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u32, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashU32Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u32, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashU32_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanU32> { _empty: 0, _of: std::marker::PhantomData }.call_span::<u32, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<u32>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<u32>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<u32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<u32>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u32>, u32, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u32, *const u32>, u32, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<u32, 128>, u32, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanU32, u32, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<u32>(values as *mut u32, values as *mut u32);
-        let empty_dynamic_span = <span<u32>>::new_2();
-        let empty_const_dynamic_span = span::<u32, *const u32>::new();
-        let empty_static_span = <span_2<u32, 0>>::with_first(values as *mut u32, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<u32>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u32, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashU32Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u32, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashU32_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<u32>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<u32>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<u32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u32>, u32, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u32, *const u32>, u32, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<u32, 0>, u32, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u32>::destroy(this as *mut HashingTest<u32>); }
@@ -11293,600 +6768,10 @@ impl HashingTestHashSpanUsesHashRangeTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U64_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u64; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u64>::rng(this as *mut HashingTest<u64>),
-            values as *mut rt::c_void,
-            size_of::<[u64; 128]>(),
-        );
-        let expected = hash_range::<u64>(values as *mut u64, (values as *mut u64).add(rt::len(values)));
-        let dynamic_span = <span<u64>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<u64, *const u64>::from_arr::<128>(values);
-        let static_span = <span_2<u64, 128>>::from_array_ref(values);
-        let const_static_span = SpanU64::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<u64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u64, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashU64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u64, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashU64_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanU64> { _empty: 0, _of: std::marker::PhantomData }.call_span::<u64, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<u64>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<u64>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<u64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<u64>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u64>, u64, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u64, *const u64>, u64, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<u64, 128>, u64, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanU64, u64, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<u64>(values as *mut u64, values as *mut u64);
-        let empty_dynamic_span = <span<u64>>::new_2();
-        let empty_const_dynamic_span = span::<u64, *const u64>::new();
-        let empty_static_span = <span_2<u64, 0>>::with_first(values as *mut u64, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<u64>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u64, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashU64Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u64, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashU64_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<u64>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<u64>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<u64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u64>, u64, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u64, *const u64>, u64, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<u64, 0>, u64, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u64>::destroy(this as *mut HashingTest<u64>); }
@@ -11896,601 +6781,10 @@ impl HashingTestHashSpanUsesHashRangeTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_USIZE_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [usize; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<usize>::rng(this as *mut HashingTest<usize>),
-            values as *mut rt::c_void,
-            size_of::<[usize; 128]>(),
-        );
-        let expected = hash_range::<usize>(values as *mut usize, (values as *mut usize).add(rt::len(values)));
-        let dynamic_span = <span<usize>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<usize, *const usize>::from_arr::<128>(values);
-        let static_span = <span_2<usize, 128>>::from_array_ref(values);
-        let const_static_span = SpanUsize::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<usize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<usize, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashUsizeConst { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<usize, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashUsize128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<usize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanUsize> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<usize, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<usize>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<usize>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<usize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<usize>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<usize>, usize, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<usize, *const usize>, usize, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<usize, 128>, usize, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanUsize, usize, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<usize>(values as *mut usize, values as *mut usize);
-        let empty_dynamic_span = <span<usize>>::new_2();
-        let empty_const_dynamic_span = span::<usize, *const usize>::new();
-        let empty_static_span = <span_2<usize, 0>>::with_first(values as *mut usize, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<usize>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<usize, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashUsizeConst { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<usize, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashUsize0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<usize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<usize>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<usize>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<usize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<usize>, usize, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<usize, *const usize>, usize, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<usize, 0>, usize, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<usize>::destroy(this as *mut HashingTest<usize>); }
@@ -12500,600 +6794,10 @@ impl HashingTestHashSpanUsesHashRangeTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U16_VTABLE);
     }
 
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(values, [u16; 128]);
-        RandomNumberGenerator::next_bytes(
-            HashingTest::<u16>::rng(this as *mut HashingTest<u16>),
-            values as *mut rt::c_void,
-            size_of::<[u16; 128]>(),
-        );
-        let expected = hash_range::<u16>(values as *mut u16, (values as *mut u16).add(rt::len(values)));
-        let dynamic_span = <span<u16>>::from_arr_array_ref::<128>(values);
-        let const_dynamic_span = span::<u16, *const u16>::from_arr::<128>(values);
-        let static_span = <span_2<u16, 128>>::from_array_ref(values);
-        let const_static_span = SpanU16::new(values);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash::<span<u16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u16, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &HashU16Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u16, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<TypeParam, 128>>{}(static_span))".as_ptr(),
-                &raw const expected,
-                &HashU16_128 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"(hash<std::span<const TypeParam, 128>>{}(const_static_span))".as_ptr(),
-                &raw const expected,
-                &hash::<SpanU16> { _empty: 0, _of: std::marker::PhantomData }.call_span::<u16, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_18446744073709551615::<u16>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_dynamic_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_18446744073709551615::<u16>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span::<u16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"hash_value(const_static_span)".as_ptr(),
-                &raw const expected,
-                &hash_value_span_const_128::<u16>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_combined = (*Hasher::add_hash(&mut Hasher::new(), expected)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u16>, u16, { usize::MAX }>(dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_dynamic_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span<u16, *const u16>, u16, { usize::MAX }>(const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<span_2<u16, 128>, u16, 128>(static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_combined".as_ptr(),
-                c"Hasher::Combine(const_static_span)".as_ptr(),
-                &raw const expected_combined,
-                &Hasher::combine::<SpanU16, u16, 128>(const_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty = hash_range::<u16>(values as *mut u16, values as *mut u16);
-        let empty_dynamic_span = <span<u16>>::new_2();
-        let empty_const_dynamic_span = span::<u16, *const u16>::new();
-        let empty_static_span = <span_2<u16, 0>>::with_first(values as *mut u16, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<TypeParam>>{}(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash::<span<u16>> { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u16, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash<std::span<const TypeParam>>{}(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &HashU16Const { _empty: 0, _of: std::marker::PhantomData }
-                    .call_span::<u16, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"(hash<std::span<TypeParam, 0>>{}(empty_static_span))".as_ptr(),
-                &raw const expected_empty,
-                &HashU16_0 { _empty: 0, _of: std::marker::PhantomData }.call_span::<u16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_18446744073709551615::<u16>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span_const_18446744073709551615::<u16>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty".as_ptr(),
-                c"hash_value(empty_static_span)".as_ptr(),
-                &raw const expected_empty,
-                &hash_value_span::<u16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let expected_empty_combined = (*Hasher::add_hash(&mut Hasher::new(), expected_empty)).hash();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u16>, u16, { usize::MAX }>(empty_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_const_dynamic_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span<u16, *const u16>, u16, { usize::MAX }>(empty_const_dynamic_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"expected_empty_combined".as_ptr(),
-                c"Hasher::Combine(empty_static_span)".as_ptr(),
-                &raw const expected_empty_combined,
-                &Hasher::combine::<span_2<u16, 0>, u16, 0>(empty_static_span),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-    }
+    pub unsafe fn test_body_by_pointer(this: *mut Self) { Self::test_body(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u16>::destroy(this as *mut HashingTest<u16>); }
@@ -13103,26 +6807,26 @@ pub static GTEST_HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_REGISTERED: rt::Global<b
 
 pub unsafe fn start_gtest_hashing_test_hash_span_uses_hash_range_registered() {
     *GTEST_HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestHashSpanUsesHashRangeTest<i8>,
-            TypesI16I64F32,
-            HashingTestHashSpanUsesHashRangeTest<u8>,
-            TypesU16I64F32,
-            HashingTestHashSpanUsesHashRangeTest<i16>,
-            TypesI32I64F32,
-            HashingTestHashSpanUsesHashRangeTest<u16>,
-            TypesU32I64F32,
-            HashingTestHashSpanUsesHashRangeTest<i32>,
             TypesIsizeI64F32,
-            HashingTestHashSpanUsesHashRangeTest<u32>,
+            HashingTestHashSpanUsesHashRangeTest<u8>,
             TypesUsizeI64F32,
-            HashingTestHashSpanUsesHashRangeTest<isize>,
+            HashingTestHashSpanUsesHashRangeTest<i16>,
             TypesI64F32,
-            HashingTestHashSpanUsesHashRangeTest<usize>,
+            HashingTestHashSpanUsesHashRangeTest<u16>,
             TypesU64F32,
+            HashingTestHashSpanUsesHashRangeTest<i32>,
+            TypesI8F32,
+            HashingTestHashSpanUsesHashRangeTest<u32>,
+            TypesU8F32,
+            HashingTestHashSpanUsesHashRangeTest<isize>,
+            TypesI16F32,
+            HashingTestHashSpanUsesHashRangeTest<usize>,
+            TypesU16F32,
             HashingTestHashSpanUsesHashRangeTest<i64>,
             HashingTestHashSpanUsesHashRangeTest<u64>,
             HashingTestHashSpanUsesHashRangeTest<i8>,
@@ -13138,25 +6842,18 @@ pub unsafe fn start_gtest_hashing_test_hash_span_uses_hash_range_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    122,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 122);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"HashSpanUsesHashRange".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -13165,7 +6862,7 @@ pub unsafe fn start_gtest_hashing_test_hash_span_uses_hash_range_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestHashSpanUsesHashRangeTest_2<gtest_TypeParam_> {
+pub struct HashingTestHashSpanUsesHashRangeTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestHashSpanUsesHashRangeTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestHashSpanUsesHashRangeTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestHashSpanUsesHashRangeTest<gtest_TypeParam_>),
@@ -13177,11 +6874,11 @@ pub struct HashingTestHashSpanUsesHashRangeTest_2<gtest_TypeParam_> {
 }
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<f64>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<f64> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<f64> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<f64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<f64>::destroy(p0);
@@ -13189,18 +6886,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F64_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<f64>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<f64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<f32>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<f32> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<f32> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<f32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<f32>::destroy(p0);
@@ -13208,18 +6905,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_F32_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<f32>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<f32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<i32>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<i32> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<i32> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<i32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<i32>::destroy(p0);
@@ -13227,18 +6924,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I32_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<i32>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<i32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<i64>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<i64> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<i64> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<i64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<i64>::destroy(p0);
@@ -13246,18 +6943,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I64_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<i64>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<i64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<isize>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<isize> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<isize> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<isize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<isize>::destroy(p0);
@@ -13265,18 +6962,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_ISIZE_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<isize>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<isize>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<i16>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<i16> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<i16> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<i16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<i16>::destroy(p0);
@@ -13284,18 +6981,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I16_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<i16>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<i16>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<i8>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<i8> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<i8> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<i8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<i8>::destroy(p0);
@@ -13303,18 +7000,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_I8_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<i8>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<i8>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<u8>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<u8> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<u8> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<u8>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<u8>::destroy(p0);
@@ -13322,18 +7019,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U8_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<u8>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<u8>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<u32>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<u32> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<u32> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<u32>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<u32>::destroy(p0);
@@ -13341,18 +7038,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U32_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<u32>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<u32>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<u64>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<u64> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<u64> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<u64>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<u64>::destroy(p0);
@@ -13360,18 +7057,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U64_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<u64>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<u64>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<usize>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<usize> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<usize> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<usize>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<usize>::destroy(p0);
@@ -13379,18 +7076,18 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_USIZE_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<usize>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<usize>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestHashSpanUsesHashRangeTest_2<u16>>,
+    rt::VTable<HashingTestHashSpanUsesHashRangeTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestHashSpanUsesHashRangeTest_2::<u16> {
+    slots: HashingTestHashSpanUsesHashRangeTestVtable::<u16> {
         destroy: HashingTestHashSpanUsesHashRangeTest::<u16>::destroy,
         delete: |p0| unsafe {
             HashingTestHashSpanUsesHashRangeTest::<u16>::destroy(p0);
@@ -13398,7 +7095,7 @@ pub static HASHING_TEST_HASH_SPAN_USES_HASH_RANGE_TEST_U16_VTABLE: rt::Const<(
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestHashSpanUsesHashRangeTest::<u16>::test_body,
+        test_body: HashingTestHashSpanUsesHashRangeTest::<u16>::test_body_by_pointer,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
@@ -13415,7 +7112,7 @@ impl HashingTestBitEqualToTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -13530,7 +7227,7 @@ impl HashingTestBitEqualToTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -13645,7 +7342,7 @@ impl HashingTestBitEqualToTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -13729,7 +7426,7 @@ impl HashingTestBitEqualToTest<i32> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<i32>())
                         == 0),
-                    &equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_5(v1, v2),
+                    &equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13760,7 +7457,7 @@ impl HashingTestBitEqualToTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -13844,7 +7541,7 @@ impl HashingTestBitEqualToTest<i64> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<i64>())
                         == 0),
-                    &equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData }.call_i64(v1, v2),
+                    &equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13875,7 +7572,7 @@ impl HashingTestBitEqualToTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -13962,7 +7659,7 @@ impl HashingTestBitEqualToTest<isize> {
                         &raw mut v2 as *const rt::c_void,
                         size_of::<isize>(),
                     ) == 0),
-                    &equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }.call_isize(v1, v2),
+                    &equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -13993,7 +7690,7 @@ impl HashingTestBitEqualToTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14077,7 +7774,7 @@ impl HashingTestBitEqualToTest<i16> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<i16>())
                         == 0),
-                    &equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData }.call_i16(v1, v2),
+                    &equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14108,7 +7805,7 @@ impl HashingTestBitEqualToTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14192,7 +7889,7 @@ impl HashingTestBitEqualToTest<i8> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<i8>())
                         == 0),
-                    &equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }.call_i8(v1, v2),
+                    &equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14223,7 +7920,7 @@ impl HashingTestBitEqualToTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14307,7 +8004,7 @@ impl HashingTestBitEqualToTest<u8> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<u8>())
                         == 0),
-                    &equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }.call_5(v1, v2),
+                    &equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14338,7 +8035,7 @@ impl HashingTestBitEqualToTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14422,7 +8119,7 @@ impl HashingTestBitEqualToTest<u32> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<u32>())
                         == 0),
-                    &equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call_5(v1, v2),
+                    &equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14453,7 +8150,7 @@ impl HashingTestBitEqualToTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14537,7 +8234,7 @@ impl HashingTestBitEqualToTest<u64> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<u64>())
                         == 0),
-                    &equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData }.call_u64(v1, v2),
+                    &equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14568,7 +8265,7 @@ impl HashingTestBitEqualToTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14655,7 +8352,7 @@ impl HashingTestBitEqualToTest<usize> {
                         &raw mut v2 as *const rt::c_void,
                         size_of::<usize>(),
                     ) == 0),
-                    &equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call_usize(v1, v2),
+                    &equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14686,7 +8383,7 @@ impl HashingTestBitEqualToTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -14770,7 +8467,7 @@ impl HashingTestBitEqualToTest<u16> {
                     c"pred(v1, v2)".as_ptr(),
                     &(rt::memcmp(&raw mut v1 as *const rt::c_void, &raw mut v2 as *const rt::c_void, size_of::<u16>())
                         == 0),
-                    &equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }.call_5(v1, v2),
+                    &equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }.call(v1, v2),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -14801,26 +8498,26 @@ pub static GTEST_HASHING_TEST_BIT_EQUAL_TO_REGISTERED: rt::Global<bool> = rt::Gl
 
 pub unsafe fn start_gtest_hashing_test_bit_equal_to_registered() {
     *GTEST_HASHING_TEST_BIT_EQUAL_TO_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
             HashingTestBitEqualToTest<i8>,
-            TypesI16I64F32,
-            HashingTestBitEqualToTest<u8>,
-            TypesU16I64F32,
-            HashingTestBitEqualToTest<i16>,
-            TypesI32I64F32,
-            HashingTestBitEqualToTest<u16>,
-            TypesU32I64F32,
-            HashingTestBitEqualToTest<i32>,
             TypesIsizeI64F32,
-            HashingTestBitEqualToTest<u32>,
+            HashingTestBitEqualToTest<u8>,
             TypesUsizeI64F32,
-            HashingTestBitEqualToTest<isize>,
+            HashingTestBitEqualToTest<i16>,
             TypesI64F32,
-            HashingTestBitEqualToTest<usize>,
+            HashingTestBitEqualToTest<u16>,
             TypesU64F32,
+            HashingTestBitEqualToTest<i32>,
+            TypesI8F32,
+            HashingTestBitEqualToTest<u32>,
+            TypesU8F32,
+            HashingTestBitEqualToTest<isize>,
+            TypesI16F32,
+            HashingTestBitEqualToTest<usize>,
+            TypesU16F32,
             HashingTestBitEqualToTest<i64>,
             HashingTestBitEqualToTest<u64>,
             HashingTestBitEqualToTest<i8>,
@@ -14836,25 +8533,18 @@ pub unsafe fn start_gtest_hashing_test_bit_equal_to_registered() {
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    171,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 171);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"BitEqualTo".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -14863,7 +8553,7 @@ pub unsafe fn start_gtest_hashing_test_bit_equal_to_registered() {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestBitEqualToTest_2<gtest_TypeParam_> {
+pub struct HashingTestBitEqualToTestVtable<gtest_TypeParam_> {
     pub destroy: unsafe fn(*mut HashingTestBitEqualToTest<gtest_TypeParam_>),
     pub delete: unsafe fn(*mut HashingTestBitEqualToTest<gtest_TypeParam_>),
     pub set_up: unsafe fn(*mut HashingTestBitEqualToTest<gtest_TypeParam_>),
@@ -14873,11 +8563,11 @@ pub struct HashingTestBitEqualToTest_2<gtest_TypeParam_> {
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<f64>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<f64> {
+        slots: HashingTestBitEqualToTestVtable::<f64> {
             destroy: HashingTestBitEqualToTest::<f64>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<f64>::destroy(p0);
@@ -14891,11 +8581,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F64_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<f32>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<f32> {
+        slots: HashingTestBitEqualToTestVtable::<f32> {
             destroy: HashingTestBitEqualToTest::<f32>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<f32>::destroy(p0);
@@ -14909,11 +8599,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_F32_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<i32>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<i32> {
+        slots: HashingTestBitEqualToTestVtable::<i32> {
             destroy: HashingTestBitEqualToTest::<i32>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<i32>::destroy(p0);
@@ -14927,11 +8617,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I32_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<i64>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<i64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<i64> {
+        slots: HashingTestBitEqualToTestVtable::<i64> {
             destroy: HashingTestBitEqualToTest::<i64>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<i64>::destroy(p0);
@@ -14945,29 +8635,30 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I64_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_ISIZE_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<isize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<isize> {
-            destroy: HashingTestBitEqualToTest::<isize>::destroy,
-            delete: |p0| unsafe {
-                HashingTestBitEqualToTest::<isize>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: HashingTestBitEqualToTest::<isize>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_ISIZE_VTABLE: rt::Const<(
+    rt::VTable<HashingTestBitEqualToTestVtable<isize>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HashingTestBitEqualToTestVtable::<isize> {
+        destroy: HashingTestBitEqualToTest::<isize>::destroy,
+        delete: |p0| unsafe {
+            HashingTestBitEqualToTest::<isize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HashingTestBitEqualToTest::<isize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<i16>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I16_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<i16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<i16> {
+        slots: HashingTestBitEqualToTestVtable::<i16> {
             destroy: HashingTestBitEqualToTest::<i16>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<i16>::destroy(p0);
@@ -14981,11 +8672,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I16_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<i8>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I8_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<i8> {
+        slots: HashingTestBitEqualToTestVtable::<i8> {
             destroy: HashingTestBitEqualToTest::<i8>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<i8>::destroy(p0);
@@ -14999,11 +8690,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_I8_VTABLE: rt::Const<(rt::VTable<Hashi
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<u8>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U8_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<u8> {
+        slots: HashingTestBitEqualToTestVtable::<u8> {
             destroy: HashingTestBitEqualToTest::<u8>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<u8>::destroy(p0);
@@ -15017,11 +8708,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U8_VTABLE: rt::Const<(rt::VTable<Hashi
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<u32>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U32_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<u32> {
+        slots: HashingTestBitEqualToTestVtable::<u32> {
             destroy: HashingTestBitEqualToTest::<u32>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<u32>::destroy(p0);
@@ -15035,11 +8726,11 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U32_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<u64>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U64_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<u64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<u64> {
+        slots: HashingTestBitEqualToTestVtable::<u64> {
             destroy: HashingTestBitEqualToTest::<u64>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<u64>::destroy(p0);
@@ -15053,29 +8744,30 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U64_VTABLE: rt::Const<(rt::VTable<Hash
         },
     },));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_USIZE_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<usize>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<usize> {
-            destroy: HashingTestBitEqualToTest::<usize>::destroy,
-            delete: |p0| unsafe {
-                HashingTestBitEqualToTest::<usize>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: HashingTestBitEqualToTest::<usize>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            _of: std::marker::PhantomData,
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_USIZE_VTABLE: rt::Const<(
+    rt::VTable<HashingTestBitEqualToTestVtable<usize>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: HashingTestBitEqualToTestVtable::<usize> {
+        destroy: HashingTestBitEqualToTest::<usize>::destroy,
+        delete: |p0| unsafe {
+            HashingTestBitEqualToTest::<usize>::destroy(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
+        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        test_body: HashingTestBitEqualToTest::<usize>::test_body,
+        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        _of: std::marker::PhantomData,
+    },
+},));
 
-pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTest_2<u16>>,)> =
+pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U16_VTABLE: rt::Const<(rt::VTable<HashingTestBitEqualToTestVtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: HashingTestBitEqualToTest_2::<u16> {
+        slots: HashingTestBitEqualToTestVtable::<u16> {
             destroy: HashingTestBitEqualToTest::<u16>::destroy,
             delete: |p0| unsafe {
                 HashingTestBitEqualToTest::<u16>::destroy(p0);
@@ -15091,17 +8783,16 @@ pub static HASHING_TEST_BIT_EQUAL_TO_TEST_U16_VTABLE: rt::Const<(rt::VTable<Hash
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_> {
+pub struct HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_> {
     pub base: HashingTest<gtest_TypeParam_>,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f64> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<f64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f64>::construct(this as *mut HashingTest<f64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15111,7 +8802,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<f64>::rng(this as *mut HashingTest<f64>),
             values as *mut rt::c_void,
-            size_of::<[f64; 32]>(),
+            rt::len(values) * size_of::<f64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15188,12 +8879,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f64> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<f64>::destroy(this as *mut HashingTest<f64>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f32> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<f32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<f32>::construct(this as *mut HashingTest<f32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15203,7 +8893,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<f32>::rng(this as *mut HashingTest<f32>),
             values as *mut rt::c_void,
-            size_of::<[f32; 32]>(),
+            rt::len(values) * size_of::<f32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15280,12 +8970,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<f32> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<f32>::destroy(this as *mut HashingTest<f32>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i32> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<i32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i32>::construct(this as *mut HashingTest<i32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15295,7 +8984,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i32>::rng(this as *mut HashingTest<i32>),
             values as *mut rt::c_void,
-            size_of::<[i32; 32]>(),
+            rt::len(values) * size_of::<i32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15353,8 +9042,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i32> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }).call_5(v1, v2)
-                                        {
+                                        if (equal_to::<i32> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<i32> { _empty: 0, _of: std::marker::PhantomData }.call_i32(v1),
@@ -15377,12 +9065,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i32> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i32>::destroy(this as *mut HashingTest<i32>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i64> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<i64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i64>::construct(this as *mut HashingTest<i64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15392,7 +9079,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i64>::rng(this as *mut HashingTest<i64>),
             values as *mut rt::c_void,
-            size_of::<[i64; 32]>(),
+            rt::len(values) * size_of::<i64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15450,9 +9137,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i64> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData })
-                                            .call_i64(v1, v2)
-                                        {
+                                        if (equal_to::<i64> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<i64> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -15475,12 +9160,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i64> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i64>::destroy(this as *mut HashingTest<i64>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<isize> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<isize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<isize>::construct(this as *mut HashingTest<isize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_ISIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_ISIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15490,7 +9174,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<isize> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<isize>::rng(this as *mut HashingTest<isize>),
             values as *mut rt::c_void,
-            size_of::<[isize; 32]>(),
+            rt::len(values) * size_of::<isize>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15548,8 +9232,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<isize> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData })
-                                            .call_isize(v1, v2)
+                                        if (equal_to::<isize> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2)
                                         {
                                             expect_eq!(
                                                 t,
@@ -15573,12 +9256,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<isize> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<isize>::destroy(this as *mut HashingTest<isize>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i16> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<i16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i16>::construct(this as *mut HashingTest<i16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15588,7 +9270,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i16> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i16>::rng(this as *mut HashingTest<i16>),
             values as *mut rt::c_void,
-            size_of::<[i16; 32]>(),
+            rt::len(values) * size_of::<i16>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15646,9 +9328,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i16> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData })
-                                            .call_i16(v1, v2)
-                                        {
+                                        if (equal_to::<i16> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<i16> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -15671,12 +9351,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i16> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i16>::destroy(this as *mut HashingTest<i16>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i8> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<i8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<i8>::construct(this as *mut HashingTest<i8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15686,7 +9365,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i8> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<i8>::rng(this as *mut HashingTest<i8>),
             values as *mut rt::c_void,
-            size_of::<[i8; 32]>(),
+            rt::len(values),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15744,8 +9423,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i8> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }).call_i8(v1, v2)
-                                        {
+                                        if (equal_to::<i8> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<i8> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -15768,12 +9446,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<i8> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<i8>::destroy(this as *mut HashingTest<i8>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<u8> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u8>::construct(this as *mut HashingTest<u8>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U8_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U8_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15783,7 +9460,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u8>::rng(this as *mut HashingTest<u8>),
             values as *mut rt::c_void,
-            size_of::<[u8; 32]>(),
+            rt::len(values),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15796,7 +9473,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
                             gtest_trace,
                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                             188,
-                            Message::shl_2::<u8, CharTraitsI8>(
+                            Message::shl_3::<u8, CharTraitsI8>(
                                 Message::shl_i8_array::<4>(
                                     Message::shl_i8_array::<3>(
                                         {
@@ -15824,7 +9501,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
                                             gtest_trace_2,
                                             c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                                             189,
-                                            Message::shl_2::<u8, CharTraitsI8>(
+                                            Message::shl_3::<u8, CharTraitsI8>(
                                                 Message::shl_i8_array::<4>(
                                                     Message::shl_i8_array::<3>(
                                                         {
@@ -15841,8 +9518,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }).call_5(v1, v2)
-                                        {
+                                        if (equal_to::<u8> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<u8> { _empty: 0, _of: std::marker::PhantomData }.call_u8(v1),
@@ -15865,12 +9541,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u8> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u8>::destroy(this as *mut HashingTest<u8>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u32> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<u32> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u32>::construct(this as *mut HashingTest<u32>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U32_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U32_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15880,7 +9555,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u32> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u32>::rng(this as *mut HashingTest<u32>),
             values as *mut rt::c_void,
-            size_of::<[u32; 32]>(),
+            rt::len(values) * size_of::<u32>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -15938,8 +9613,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u32> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }).call_5(v1, v2)
-                                        {
+                                        if (equal_to::<u32> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<u32> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -15962,12 +9636,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u32> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u32>::destroy(this as *mut HashingTest<u32>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u64> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<u64> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u64>::construct(this as *mut HashingTest<u64>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U64_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U64_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -15977,7 +9650,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u64> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u64>::rng(this as *mut HashingTest<u64>),
             values as *mut rt::c_void,
-            size_of::<[u64; 32]>(),
+            rt::len(values) * size_of::<u64>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -16035,9 +9708,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u64> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData })
-                                            .call_u64(v1, v2)
-                                        {
+                                        if (equal_to::<u64> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<u64> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -16060,12 +9731,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u64> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<u64>::destroy(this as *mut HashingTest<u64>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<usize> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<usize> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<usize>::construct(this as *mut HashingTest<usize>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_USIZE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_USIZE_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -16075,7 +9745,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<usize> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<usize>::rng(this as *mut HashingTest<usize>),
             values as *mut rt::c_void,
-            size_of::<[usize; 32]>(),
+            rt::len(values) * size_of::<usize>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -16133,8 +9803,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<usize> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData })
-                                            .call_usize(v1, v2)
+                                        if (equal_to::<usize> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2)
                                         {
                                             expect_eq!(
                                                 t,
@@ -16158,12 +9827,11 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<usize> {
     pub unsafe fn destroy(this: *mut Self) { HashingTest::<usize>::destroy(this as *mut HashingTest<usize>); }
 }
 
-impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u16> {
+impl HashingTestBitEqualToImpliesSameBitHashTest<u16> {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         HashingTest::<u16>::construct(this as *mut HashingTest<u16>);
-        (*this).base.base.vptr =
-            &raw const HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U16_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U16_VTABLE);
     }
 
     pub unsafe fn test_body(this: *mut Self) {
@@ -16173,7 +9841,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u16> {
         RandomNumberGenerator::next_bytes(
             HashingTest::<u16>::rng(this as *mut HashingTest<u16>),
             values as *mut rt::c_void,
-            size_of::<[u16; 32]>(),
+            rt::len(values) * size_of::<u16>(),
         );
         for v1 in rt::values_in(values) {
             let mut v1_done = false;
@@ -16231,8 +9899,7 @@ impl HashingTestBitEqualToImpliesSameBitHashTestVtable<u16> {
                                     }
                                     let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !v2_done {
-                                        if (equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }).call_5(v1, v2)
-                                        {
+                                        if (equal_to::<u16> { _empty: 0, _of: std::marker::PhantomData }).call(v1, v2) {
                                             expect_eq!(
                                                 t,
                                                 &hash::<u16> { _empty: 0, _of: std::marker::PhantomData }.call(v1),
@@ -16259,60 +9926,53 @@ pub static GTEST_HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_REGISTERED: rt:
 
 pub unsafe fn start_gtest_hashing_test_bit_equal_to_implies_same_bit_hash_registered() {
     *GTEST_HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_REGISTERED.p() = {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, VectorStringAllocator);
-        TypeParameterizedTest::<TypesU8I64F32>::register::<
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i8>,
-            TypesI16I64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u8>,
-            TypesU16I64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i16>,
-            TypesI32I64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u16>,
-            TypesU32I64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i32>,
+        rt::temp!(t_3, vector<string, allocator<string>>);
+        TypeParameterizedTest::<TypesU32I64F32>::register::<
+            HashingTestBitEqualToImpliesSameBitHashTest<i8>,
             TypesIsizeI64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u32>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u8>,
             TypesUsizeI64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<isize>,
+            HashingTestBitEqualToImpliesSameBitHashTest<i16>,
             TypesI64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<usize>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u16>,
             TypesU64F32,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i64>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u64>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i8>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u8>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i16>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u16>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<i32>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<u32>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<isize>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<usize>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<f32>,
-            HashingTestBitEqualToImpliesSameBitHashTestVtable<f64>,
+            HashingTestBitEqualToImpliesSameBitHashTest<i32>,
+            TypesI8F32,
+            HashingTestBitEqualToImpliesSameBitHashTest<u32>,
+            TypesU8F32,
+            HashingTestBitEqualToImpliesSameBitHashTest<isize>,
+            TypesI16F32,
+            HashingTestBitEqualToImpliesSameBitHashTest<usize>,
+            TypesU16F32,
+            HashingTestBitEqualToImpliesSameBitHashTest<i64>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u64>,
+            HashingTestBitEqualToImpliesSameBitHashTest<i8>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u8>,
+            HashingTestBitEqualToImpliesSameBitHashTest<i16>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u16>,
+            HashingTestBitEqualToImpliesSameBitHashTest<i32>,
+            HashingTestBitEqualToImpliesSameBitHashTest<u32>,
+            HashingTestBitEqualToImpliesSameBitHashTest<isize>,
+            HashingTestBitEqualToImpliesSameBitHashTest<usize>,
+            HashingTestBitEqualToImpliesSameBitHashTest<f32>,
+            HashingTestBitEqualToImpliesSameBitHashTest<f64>,
         >(
             rt::EMPTY.as_ptr(),
             {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    183,
+                *t.p() = string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
                 );
+                *t_2.p() = CodeLocation::new(t.live(), 183);
                 t_2.live()
             },
             c"HashingTest".as_ptr(),
             c"BitEqualToImpliesSameBitHash".as_ptr(),
             0,
             {
-                generate_names_i8::<TypesU8I64F32, TypesI16I64F32>(t_3.p());
+                generate_names_i8::<TypesU32I64F32, TypesIsizeI64F32>(t_3.p());
                 t_3.live()
             },
         )
@@ -16321,241 +9981,241 @@ pub unsafe fn start_gtest_hashing_test_bit_equal_to_implies_same_bit_hash_regist
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct HashingTestBitEqualToImpliesSameBitHashTestVtable_2<gtest_TypeParam_> {
-    pub destroy: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>),
-    pub delete: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>),
-    pub set_up: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>),
-    pub tear_down: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>),
-    pub test_body: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>),
+pub struct HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_> {
+    pub destroy: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>),
+    pub delete: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>),
+    pub set_up: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>),
+    pub tear_down: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>),
+    pub test_body: unsafe fn(*mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>),
     pub setup: unsafe fn(
-        *mut HashingTestBitEqualToImpliesSameBitHashTestVtable<gtest_TypeParam_>,
+        *mut HashingTestBitEqualToImpliesSameBitHashTest<gtest_TypeParam_>,
     ) -> *mut TestSetupShouldBeSpelledSetUp,
     pub _of: std::marker::PhantomData<gtest_TypeParam_>,
 }
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<f64>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<f64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<f64> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f64>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f64> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<f64>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<f64>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<f64>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f64>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<f64>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_F32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<f32>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<f32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<f32> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f32>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f32> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<f32>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<f32>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<f32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<f32>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<f32>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<i32>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<i32> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i32>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i32> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<i32>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<i32>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<i32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i32>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<i32>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<i64>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<i64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<i64> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i64>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i64> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<i64>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<i64>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<i64>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i64>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<i64>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_ISIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<isize>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<isize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<isize> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<isize>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<isize> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<isize>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<isize>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<isize>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<isize>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<isize>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<i16>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<i16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<i16> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i16>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i16> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<i16>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<i16>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<i16>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i16>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<i16>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_I8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<i8>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<i8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<i8> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i8>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i8> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<i8>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<i8>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<i8>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<i8>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<i8>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U8_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<u8>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<u8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<u8> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u8>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u8> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<u8>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<u8>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<u8>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u8>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<u8>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U32_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<u32>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<u32> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u32>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u32> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<u32>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<u32>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<u32>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u32>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<u32>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U64_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<u64>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<u64>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<u64> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u64>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u64> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<u64>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<u64>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<u64>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u64>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<u64>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_USIZE_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<usize>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<usize>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<usize> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<usize>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<usize> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<usize>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<usize>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<usize>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<usize>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<usize>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static HASHING_TEST_BIT_EQUAL_TO_IMPLIES_SAME_BIT_HASH_TEST_U16_VTABLE: rt::Const<(
-    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable_2<u16>>,
+    rt::VTable<HashingTestBitEqualToImpliesSameBitHashTestVtable<u16>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable_2::<u16> {
-        destroy: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u16>::destroy,
+    slots: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u16> {
+        destroy: HashingTestBitEqualToImpliesSameBitHashTest::<u16>::destroy,
         delete: |p0| unsafe {
-            HashingTestBitEqualToImpliesSameBitHashTestVtable::<u16>::destroy(p0);
+            HashingTestBitEqualToImpliesSameBitHashTest::<u16>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
         tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: HashingTestBitEqualToImpliesSameBitHashTestVtable::<u16>::test_body,
+        test_body: HashingTestBitEqualToImpliesSameBitHashTest::<u16>::test_body,
         setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
@@ -16568,12 +10228,9 @@ pub struct Foo {
     pub y: f64,
 }
 
-pub unsafe fn hash_value(v: *const Foo) -> usize { hash_combine_i32_4::<f64>((*v).x, &raw const (*v).y) }
+pub unsafe fn hash_value(v: *const Foo) -> usize { hash_combine_i32_i32::<f64>((*v).x, &raw const (*v).y) }
 
-impl HashValue for *const Foo {
-    #[inline(always)]
-    unsafe fn hash_value(v: Self) -> usize { hash_value(v) }
-}
+rt::forward!(*const Foo as HashValueWithP: hash_value(v: Self) -> usize = hash_value);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16648,8 +10305,8 @@ impl HashingTestHashUsesArgumentDependentLookupTest {
                                                     &raw mut gtest_ar,
                                                     c"hash_combine(x, y)".as_ptr(),
                                                     c"h(foo)".as_ptr(),
-                                                    &hash_combine_i32_4::<f64>(x, &raw const y),
-                                                    &h.call_4(&raw const foo),
+                                                    &hash_combine_i32_i32::<f64>(x, &raw const y),
+                                                    &h.call_2(&raw const foo),
                                                 );
                                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16669,7 +10326,7 @@ impl HashingTestHashUsesArgumentDependentLookupTest {
                                                     }
                                                 }
                                             }
-                                            let foo_span = span::<Foo, *const Foo>::with_first_ptr_2(&raw mut foo, 1);
+                                            let foo_span = span::<Foo, *const Foo>::with_first_ptr(&raw mut foo, 1);
                                             {
                                                 let mut gtest_ar = rt::room!(AssertionResult);
                                                 EqHelper::compare::<usize, usize>(
@@ -16677,8 +10334,11 @@ impl HashingTestHashUsesArgumentDependentLookupTest {
                                                     c"hash_range(&foo, &foo + 1)".as_ptr(),
                                                     c"hash<std::span<const Foo>>{}(foo_span)".as_ptr(),
                                                     &hash_range_foo(&raw mut foo, (&raw mut foo).add(1)),
-                                                    &HashFoo { _empty: 0, _of: std::marker::PhantomData }
-                                                        .call_foo(foo_span),
+                                                    &hash::<span<Foo, *const Foo>> {
+                                                        _empty: 0,
+                                                        _of: std::marker::PhantomData,
+                                                    }
+                                                    .call_foo(foo_span),
                                                 );
                                                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                                                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -16744,45 +10404,7 @@ pub static HASHING_TEST_HASH_USES_ARGUMENT_DEPENDENT_LOOKUP_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_hashing_test_hash_uses_argument_dependent_lookup_test_test_info() {
     *HASHING_TEST_HASH_USES_ARGUMENT_DEPENDENT_LOOKUP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestHashUsesArgumentDependentLookupTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"HashUsesArgumentDependentLookup".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    208,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                208,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                208,
-            ),
-            UniquePtrHashingTestHashUsesArgumentDependentLookupTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestHashUsesArgumentDependentLookupTest>>(TestFactoryImplVtable::<HashingTestHashUsesArgumentDependentLookupTest>::new_hashing_test_hash_uses_argument_dependent_lookup_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HashUsesArgumentDependentLookup".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 208)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 208), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 208), UniquePtrHashingTestHashUsesArgumentDependentLookupTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HashingTestHashUsesArgumentDependentLookupTest>, UniquePtrHashingTestHashUsesArgumentDependentLookupTest>(TestFactoryImpl::<HashingTestHashUsesArgumentDependentLookupTest>::new_hashing_test_hash_uses_argument_dependent_lookup_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -16794,8 +10416,7 @@ impl HashingTestHashUsesArgumentDependentLookupTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HASHING_TEST_HASH_USES_ARGUMENT_DEPENDENT_LOOKUP_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_HASH_USES_ARGUMENT_DEPENDENT_LOOKUP_TEST_VTABLE);
     }
 
     #[inline]
@@ -16851,20 +10472,16 @@ impl HashingTestBitEqualToFloatTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/hashing-unittest.cc"),
                         229,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16890,20 +10507,16 @@ impl HashingTestBitEqualToFloatTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/hashing-unittest.cc"),
                         230,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16985,31 +10598,20 @@ pub static HASHING_TEST_BIT_EQUAL_TO_FLOAT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_hashing_test_bit_equal_to_float_test_test_info() {
     *HASHING_TEST_BIT_EQUAL_TO_FLOAT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestBitEqualToFloatTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitEqualToFloat".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    227,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                227,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
@@ -17019,12 +10621,15 @@ pub unsafe fn start_hashing_test_bit_equal_to_float_test_test_info() {
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                 227,
             ),
-            UniquePtrHashingTestBitEqualToFloatTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestBitEqualToFloatTest>>(
-                    TestFactoryImplVtable::<HashingTestBitEqualToFloatTest>::new_hashing_test_bit_equal_to_float_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHashingTestBitEqualToFloatTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HashingTestBitEqualToFloatTest>,
+                    UniquePtrHashingTestBitEqualToFloatTest,
+                >(
+                    TestFactoryImpl::<HashingTestBitEqualToFloatTest>::new_hashing_test_bit_equal_to_float_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -17033,7 +10638,7 @@ impl HashingTestBitEqualToFloatTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_FLOAT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_FLOAT_TEST_VTABLE);
     }
 
     #[inline]
@@ -17112,45 +10717,7 @@ pub static HASHING_TEST_BIT_HASH_FLOAT_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_TE
 
 pub unsafe fn start_hashing_test_bit_hash_float_different_for_zero_and_minus_zero_test_test_info() {
     *HASHING_TEST_BIT_HASH_FLOAT_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestBitHashFloatDifferentForZeroAndMinusZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BitHashFloatDifferentForZeroAndMinusZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    237,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                237,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                237,
-            ),
-            UniquePtrHashingTestBitHashFloatDifferentForZeroAndMinusZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestBitHashFloatDifferentForZeroAndMinusZeroTest>>(TestFactoryImplVtable::<HashingTestBitHashFloatDifferentForZeroAndMinusZeroTest>::new_hashing_test_bit_hash_float_different_for_zero_and_minus_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BitHashFloatDifferentForZeroAndMinusZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 237), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 237), UniquePtrHashingTestBitHashFloatDifferentForZeroAndMinusZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HashingTestBitHashFloatDifferentForZeroAndMinusZeroTest>, UniquePtrHashingTestBitHashFloatDifferentForZeroAndMinusZeroTest>(TestFactoryImpl::<HashingTestBitHashFloatDifferentForZeroAndMinusZeroTest>::new_hashing_test_bit_hash_float_different_for_zero_and_minus_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17158,9 +10725,7 @@ impl HashingTestBitHashFloatDifferentForZeroAndMinusZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HASHING_TEST_BIT_HASH_FLOAT_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_BIT_HASH_FLOAT_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -17217,20 +10782,16 @@ impl HashingTestBitEqualToDoubleTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/hashing-unittest.cc"),
                         244,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17256,20 +10817,16 @@ impl HashingTestBitEqualToDoubleTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            __size: 45,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/hashing-unittest.cc"),
                         245,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17351,31 +10908,20 @@ pub static HASHING_TEST_BIT_EQUAL_TO_DOUBLE_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_hashing_test_bit_equal_to_double_test_test_info() {
     *HASHING_TEST_BIT_EQUAL_TO_DOUBLE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestBitEqualToDoubleTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitEqualToDouble".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    242,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                242,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
@@ -17385,13 +10931,15 @@ pub unsafe fn start_hashing_test_bit_equal_to_double_test_test_info() {
                 c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
                 242,
             ),
-            UniquePtrHashingTestBitEqualToDoubleTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestBitEqualToDoubleTest>>(
-                    TestFactoryImplVtable::<HashingTestBitEqualToDoubleTest>::new_hashing_test_bit_equal_to_double_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrHashingTestBitEqualToDoubleTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<HashingTestBitEqualToDoubleTest>,
+                    UniquePtrHashingTestBitEqualToDoubleTest,
+                >(
+                    TestFactoryImpl::<HashingTestBitEqualToDoubleTest>::new_hashing_test_bit_equal_to_double_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -17400,7 +10948,7 @@ impl HashingTestBitEqualToDoubleTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const HASHING_TEST_BIT_EQUAL_TO_DOUBLE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_BIT_EQUAL_TO_DOUBLE_TEST_VTABLE);
     }
 
     #[inline]
@@ -17480,45 +11028,7 @@ pub static HASHING_TEST_BIT_HASH_DOUBLE_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_T
 
 pub unsafe fn start_hashing_test_bit_hash_double_different_for_zero_and_minus_zero_test_test_info() {
     *HASHING_TEST_BIT_HASH_DOUBLE_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrHashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BitHashDoubleDifferentForZeroAndMinusZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    252,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                252,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/hashing-unittest.cc".as_ptr(),
-                252,
-            ),
-            UniquePtrHashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<HashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest>>(TestFactoryImplVtable::<HashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest>::new_hashing_test_bit_hash_double_different_for_zero_and_minus_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"HashingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BitHashDoubleDifferentForZeroAndMinusZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 252)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 252), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 252), UniquePtrHashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<HashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest>, UniquePtrHashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest>(TestFactoryImpl::<HashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest>::new_hashing_test_bit_hash_double_different_for_zero_and_minus_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -17526,9 +11036,7 @@ impl HashingTestBitHashDoubleDifferentForZeroAndMinusZeroTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const HASHING_TEST_BIT_HASH_DOUBLE_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+        (*this).base.vptr = rt::table!(HASHING_TEST_BIT_HASH_DOUBLE_DIFFERENT_FOR_ZERO_AND_MINUS_ZERO_TEST_VTABLE);
     }
 
     #[inline]

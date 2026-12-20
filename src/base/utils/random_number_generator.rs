@@ -4,17 +4,17 @@
 //
 // From src/base/utils/random-number-generator.cc, src/base/utils/random-number-generator.h
 
-use crate::experimental::redline::base::json_parser::Construct;
-use crate::lib::hash_table::{HashConstIteratorUsizeHashNodePtr, __hash_node};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
+use crate::lib::memory::allocator;
 use crate::lib::unordered_set::UnorderedSetUsize;
-use crate::lib::utility::swap_ref;
-use crate::lib::vector::VectorElementOfImplCorpusTypeAllocator;
+use crate::lib::utility::swap_mut;
+use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::base::bits::is_power_of_two_i32;
-use crate::src::base::lazy_instance::LazyInstanceImplMutex;
+use crate::src::base::lazy_instance::{Construct, LazyMutex};
 use crate::src::base::logging::{check, check_ge_2, check_le, check_lt_3};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::base::platform::time::{Time, TimeTicks};
 use crate::src::base::platform::wrappers::{fclose, fopen};
 
@@ -104,22 +104,23 @@ impl RandomNumberGenerator {
     pub unsafe fn min() -> u32 { 0 }
 }
 
-pub static ENTROPY_MUTEX: rt::Global<LazyInstanceImplMutex> = rt::Global::zeroed();
+pub static ENTROPY_MUTEX: rt::Global<LazyMutex> = rt::Global::zeroed();
 
+#[cfg(not(feature = "libv8.so"))]
 pub static ENTROPY_SOURCE: rt::Global<Option<unsafe fn(*mut u8, usize) -> bool>> = rt::Global::new(None);
 
 impl RandomNumberGenerator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_entropy_source(source: Option<unsafe fn(*mut u8, usize) -> bool>) {
-        let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(ENTROPY_MUTEX.p())));
+        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(ENTROPY_MUTEX.p())));
         *ENTROPY_SOURCE.p() = source;
     }
 
     pub unsafe fn construct(this: *mut Self) {
         // Check if embedder supplied an entropy source.
         {
-            let _lock_guard =
-                rt::scoped(LockGuard::<Mutex>::new(LazyInstanceImplMutex::pointer::<8>(ENTROPY_MUTEX.p())));
-            if !(*ENTROPY_SOURCE.p()).is_none() {
+            let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(ENTROPY_MUTEX.p())));
+            if (*ENTROPY_SOURCE.p()).is_some() {
                 let mut seed: isize = 0;
                 if rt::known(*ENTROPY_SOURCE.p())(&raw mut seed as *mut u8, size_of::<isize>()) {
                     Self::set_seed(this, seed);
@@ -152,10 +153,7 @@ impl RandomNumberGenerator {
     }
 }
 
-impl Construct for RandomNumberGenerator {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { RandomNumberGenerator::construct(this) }
-}
+rt::forward!(RandomNumberGenerator as Construct: construct(this: *mut Self) = Self::construct);
 
 impl RandomNumberGenerator {
     /// Returns a pseudorandom, uniformly distributed int value between 0
@@ -204,18 +202,14 @@ impl RandomNumberGenerator {
     }
 }
 
-pub unsafe fn complement_sample(
-    ret: *mut VectorElementOfImplCorpusTypeAllocator,
-    set: *const UnorderedSetUsize,
-    max: usize,
-) {
-    *ret = VectorElementOfImplCorpusTypeAllocator::new();
+pub unsafe fn complement_sample(ret: *mut vector<usize, allocator<usize>>, set: *const UnorderedSetUsize, max: usize) {
+    *ret = vector::<usize, allocator<usize>>::new();
     let _result = rt::guard(ret);
-    VectorElementOfImplCorpusTypeAllocator::reserve_usize(ret, max.wrapping_sub(UnorderedSetUsize::size(set)));
+    vector::<usize, allocator<usize>>::reserve_usize(ret, max.wrapping_sub(UnorderedSetUsize::size(set)));
     let mut i: usize = 0;
     while i < max {
         if UnorderedSetUsize::count(set, &raw const i) == 0 {
-            VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(ret, i);
+            vector::<usize, allocator<usize>>::push_back_copy_usize_2(ret, i);
         }
         i = i.wrapping_add(1);
     }
@@ -226,10 +220,10 @@ impl RandomNumberGenerator {
     /// Returns the next pseudorandom set of n unique uint64 values smaller than
     /// max.
     /// n must be less or equal to max.
-    pub unsafe fn next_sample(ret: *mut VectorElementOfImplCorpusTypeAllocator, this: *mut Self, max: usize, n: usize) {
+    pub unsafe fn next_sample(ret: *mut vector<usize, allocator<usize>>, this: *mut Self, max: usize, n: usize) {
         check_le!(n, max, c"n <= max");
         if n == 0 {
-            *ret = VectorElementOfImplCorpusTypeAllocator::new();
+            *ret = vector::<usize, allocator<usize>>::new();
             return;
         }
         // Choose to select or exclude, whatever needs fewer generator calls.
@@ -239,7 +233,7 @@ impl RandomNumberGenerator {
         while UnorderedSetUsize::size(&raw const selected) != smaller_part && counter / 3 < smaller_part {
             let x: usize = rt::f64_to_usize(Self::next_double(this) * max as f64);
             check_lt_3!(x, max, c"x < max");
-            UnorderedSetUsize::insert_x(&raw mut selected, &raw const x);
+            UnorderedSetUsize::insert_copy(&raw mut selected, &raw const x);
             counter = counter.wrapping_add(1);
         }
         if UnorderedSetUsize::size(&raw const selected) == smaller_part {
@@ -247,10 +241,12 @@ impl RandomNumberGenerator {
                 complement_sample(ret, &raw const selected, max);
                 return;
             }
-            VectorElementOfImplCorpusTypeAllocator::construct_with_first_first_2::<
-                HashConstIteratorUsizeHashNodePtr,
+            *ret = vector::<usize, allocator<usize>>::with_first_first_4::<
+                __hash_const_iterator<*mut __hash_node<usize, usize>>,
                 *mut __hash_node<usize, usize>,
-            >(ret, UnorderedSetUsize::begin(&raw mut selected), UnorderedSetUsize::end(&raw mut selected));
+            >(
+                UnorderedSetUsize::begin_mut(&raw mut selected), UnorderedSetUsize::end_mut(&raw mut selected)
+            );
             return;
         }
         // Failed to select numbers in smaller_part * 3 steps, try different approach.
@@ -265,22 +261,22 @@ impl RandomNumberGenerator {
     /// Generates list of all possible values and removes random values from it
     /// until size reaches n.
     pub unsafe fn next_sample_slow(
-        ret: *mut VectorElementOfImplCorpusTypeAllocator,
+        ret: *mut vector<usize, allocator<usize>>,
         this: *mut Self,
         max: usize,
         n: usize,
         excluded: *const UnorderedSetUsize,
     ) {
         check_ge_2!(max.wrapping_sub(UnorderedSetUsize::size(excluded)), n, c"max - excluded.size() >= n");
-        rt::scoped!(VectorElementOfImplCorpusTypeAllocator, result = VectorElementOfImplCorpusTypeAllocator::new());
-        VectorElementOfImplCorpusTypeAllocator::reserve_usize(
+        rt::scoped!(vector<usize, allocator<usize>>, result = vector::<usize, allocator<usize>>::new());
+        vector::<usize, allocator<usize>>::reserve_usize(
             &raw mut result,
             max.wrapping_sub(UnorderedSetUsize::size(excluded)),
         );
         let mut i: usize = 0;
         while i < max {
             if UnorderedSetUsize::count(excluded, &raw const i) == 0 {
-                VectorElementOfImplCorpusTypeAllocator::push_back_usize_2(&raw mut result, i);
+                vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut result, i);
             }
             i = i.wrapping_add(1);
         }
@@ -289,32 +285,32 @@ impl RandomNumberGenerator {
         let larger_part = max.wrapping_sub(n).max(n);
         // Excluded set may cause that initial result is already smaller than
         // larget_part.
-        while VectorElementOfImplCorpusTypeAllocator::size(&raw const result) != larger_part
-            && VectorElementOfImplCorpusTypeAllocator::size(&raw const result) > n
+        while vector::<usize, allocator<usize>>::size(&raw const result) != larger_part
+            && vector::<usize, allocator<usize>>::size(&raw const result) > n
         {
             let x: usize = rt::f64_to_usize(
-                Self::next_double(this) * VectorElementOfImplCorpusTypeAllocator::size(&raw const result) as f64,
+                Self::next_double(this) * vector::<usize, allocator<usize>>::size(&raw const result) as f64,
             );
-            check_lt_3!(x, VectorElementOfImplCorpusTypeAllocator::size(&raw const result), c"x < result.size()");
-            swap_ref::<usize>(
-                VectorElementOfImplCorpusTypeAllocator::index(&raw mut result, x),
-                VectorElementOfImplCorpusTypeAllocator::back(&raw mut result),
+            check_lt_3!(x, vector::<usize, allocator<usize>>::size(&raw const result), c"x < result.size()");
+            swap_mut::<usize>(
+                vector::<usize, allocator<usize>>::index_mut(&raw mut result, x),
+                vector::<usize, allocator<usize>>::back_mut(&raw mut result),
             );
-            VectorElementOfImplCorpusTypeAllocator::pop_back(&raw mut result);
+            vector::<usize, allocator<usize>>::pop_back(&raw mut result);
         }
-        if VectorElementOfImplCorpusTypeAllocator::size(&raw const result) != n {
+        if vector::<usize, allocator<usize>>::size(&raw const result) != n {
             {
                 rt::temp!(t, UnorderedSetUsize);
                 UnorderedSetUsize::construct_with_first(
                     t.p(),
-                    VectorElementOfImplCorpusTypeAllocator::begin(&raw mut result),
-                    VectorElementOfImplCorpusTypeAllocator::end(&raw mut result),
+                    vector::<usize, allocator<usize>>::begin_mut(&raw mut result),
+                    vector::<usize, allocator<usize>>::end_mut(&raw mut result),
                 );
                 complement_sample(ret, t.live(), max);
             }
             return;
         }
-        *ret = VectorElementOfImplCorpusTypeAllocator::new_move(&raw mut result);
+        *ret = vector::<usize, allocator<usize>>::new_move(&raw mut result);
     }
 
     pub unsafe fn next(this: *mut Self, bits: i32) -> i32 {
@@ -341,3 +337,9 @@ impl RandomNumberGenerator {
         h
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/base/utils/random_number_generator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -1,0 +1,145 @@
+== libplatform/v8-tracing.h
+2 categories, mine 1, others 0, mode 1
+enabled 1 0, name mine
+on 1, off 1
+"ours":[ 1
+"name":"event" 1
+"number":-5 1
+"text":"a \"text\"" 1
+"name":"with extra" 1
+"ts":1000 1
+{"extra":[1,2]} 1
+== v8-profiler.h: CpuProfiler
+0 0 1
+again 1, title 0
+title all, enough 1, few 10, dropped 1, in order 1
+times 1, some in JS 1, contexts 1
+root (root), parent 0
+outer at profiled.js (profiled.js) 1:15, kind 0, script 1, shared 0, bailout '', deopts 1, ids 1 1, lines 1
+inner at profiled.js (profiled.js) 2:15, kind 0, script 1, shared 0, bailout '', deopts 1, ids 1 1, lines 1
+no native
+json 1, chunks 1, ends 1
+== v8-profiler.h: HeapProfiler
+taking 1, name a name
+progress 1 1, detachedness asked 0, count 1 1, taking 0
+Prefix Wrapped, type 8, size 1, id 1, max 1, native 1
+  .__proto__ = Object 3
+  .big = bigint 13
+  .child = Object 3
+  .n = heap number 7
+  .text = some text 2
+  .weak weak = Prefix Node
+  native Prefix Node 1234
+  native Prefix Wrapped 137
+root '' 0
+found 1
+json parses, ends 1
+stopped 1
+snapshots 0
+tracked 1 1 1
+queried 1, detached wrappers 0
+allocates at sampled.js:1:19, enough 1, samples 1 1, live 1, context 1
+== v8-profiler.h: CodeEventHandler
+newOne: Function, line 1 column 16, size 1, address 1, comment 
+Builtin 1
+BytecodeHandler 1
+Function 1
+Script 1
+from codes.js 1
+== v8-inspector.h
+context 1 1, debugger 1 0, isolate 1
+can 1 0
+domains 5
+  -- {"method":"Runtime.executionContextCreated","params":{"context":{"id":1,"origin":"origin","name":"a context","uniqueId":"#","auxData":{"isDefault":true}}}}
+  -> 1 {"id":1,"result":{}}
+  -> 2 {"id":2,"result":{"debuggerId":"#"}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":29,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":29,"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 3 {"id":3,"result":{"result":{"type":"object","subtype":"array","className":"Array","description":"Array(4)","objectId":"#","preview":{"type":"object","subtype":"array","description":"Array(4)","overflow":false,"properties":[{"name":"0","type":"number","value":"1"},{"name":"1","type":"string","value":"two"},{"name":"2","type":"object","value":"Object"},{"name":"3","type":"number","value":"77"}]}}}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":26,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":26,"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 4 {"id":4,"result":{"result":{"type":"object","subtype":"error","className":"TypeError","description":"TypeError: bad\n    at <anonymous>:1:7","objectId":"#"},"exceptionDetails":{"exceptionId":#,"text":"Uncaught","lineNumber":0,"columnNumber":0,"scriptId":"#","stackTrace":{"callFrames":[{"functionName":"","scriptId":"#","url":"","lineNumber":0,"columnNumber":6}]},"exception":{"type":"object","subtype":"error","className":"TypeError","description":"TypeError: bad\n    at <anonymous>:1:7","objectId":"#"}}}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":18,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":18,"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 5 {"id":5,"result":{"result":{"type":"number","value":5,"description":"5"}}}
+  -> 6 {"id":6,"error":{"code":-32601,"message":"'No.such' wasn't found"}}
+  -- {"error":{"code":-32700,"message":"JSON: string literal expected at position 1"}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:inspected.js","startLine":0,"startColumn":0,"endLine":1,"endColumn":132,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":198,"scriptLanguage":"JavaScript","embedderName":"url:inspected.js"}}
+  console: group 1 level 1 'from the console 42' inspected.js:2:9, 1 frames, top 
+  -- {"method":"Runtime.consoleAPICalled","params":{"type":"log","args":[{"type":"string","value":"from the console"},{"type":"number","value":42,"description":"42"}],"executionContextId":1,"timestamp":#,"stackTrace":{"callFrames":[{"functionName":"","scriptId":"#","url":"url:inspected.js","lineNumber":1,"columnNumber":8}]}}}
+  time a
+  time end a
+  console: group 1 level 2 'a: 0 ms' inspected.js:2:65, 1 frames, top 
+  -- {"method":"Runtime.consoleAPICalled","params":{"type":"timeEnd","args":[{"type":"string","value":"a: 0 ms"}],"executionContextId":1,"timestamp":#,"stackTrace":{"callFrames":[{"functionName":"","scriptId":"#","url":"url:inspected.js","lineNumber":1,"columnNumber":64}]}}}
+  clear 1
+  -- {"method":"Runtime.consoleAPICalled","params":{"type":"clear","args":[{"type":"string","value":"console.clear"}],"executionContextId":1,"timestamp":#,"stackTrace":{"callFrames":[{"functionName":"","scriptId":"#","url":"url:inspected.js","lineNumber":1,"columnNumber":86}]}}}
+  console: group 1 level 8 'e' inspected.js:2:104, 1 frames, top 
+  -- {"method":"Runtime.consoleAPICalled","params":{"type":"error","args":[{"type":"string","value":"e"}],"executionContextId":1,"timestamp":#,"stackTrace":{"callFrames":[{"functionName":"","scriptId":"#","url":"url:inspected.js","lineNumber":1,"columnNumber":103}]}}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:test.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":12,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":12,"scriptLanguage":"JavaScript","embedderName":"url:test.js"}}
+  -- {"method":"Debugger.paused","params":{"callFrames":[{"callFrameId":"#","functionName":"pausesHere","functionLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"location":{"scriptId":"#","lineNumber":0,"columnNumber":40},"url":"","scopeChain":[{"type":"local","object":{"type":"object","className":"Object","description":"Object","objectId":"#"},"name":"pausesHere","startLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"endLocation":{"scriptId":"#","lineNumber":0,"columnNumber":65}},{"type":"global","object":{"type":"object","className":"Object","description":"Object","objectI..
+  paused in group 1
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":9,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":9,"stackTrace":{"callFrames":[{"functionName":"pausesHere","scriptId":"#","url":"url:inspected.js","lineNumber":0,"columnNumber":40}]},"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 100 {"id":100,"result":{"result":{"type":"number","value":42,"description":"42"}}}
+  -> 101 {"id":101,"result":{}}
+  -- {"method":"Debugger.resumed","params":{}}
+  -- {"method":"Debugger.paused","params":{"callFrames":[{"callFrameId":"#","functionName":"pausesHere","functionLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"location":{"scriptId":"#","lineNumber":0,"columnNumber":50},"url":"","scopeChain":[{"type":"local","object":{"type":"object","className":"Object","description":"Object","objectId":"#"},"name":"pausesHere","startLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"endLocation":{"scriptId":"#","lineNumber":0,"columnNumber":65}},{"type":"global","object":{"type":"object","className":"Object","description":"Object","objectI..
+  paused in group 1
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":9,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":9,"stackTrace":{"callFrames":[{"functionName":"pausesHere","scriptId":"#","url":"url:inspected.js","lineNumber":0,"columnNumber":50}]},"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 100 {"id":100,"result":{"result":{"type":"number","value":42,"description":"42"}}}
+  -> 101 {"id":101,"result":{}}
+  -- {"method":"Debugger.resumed","params":{}}
+  -- {"method":"Debugger.paused","params":{"callFrames":[{"callFrameId":"#","functionName":"pausesHere","functionLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"location":{"scriptId":"#","lineNumber":0,"columnNumber":63},"url":"","scopeChain":[{"type":"local","object":{"type":"object","className":"Object","description":"Object","objectId":"#"},"name":"pausesHere","startLocation":{"scriptId":"#","lineNumber":0,"columnNumber":19},"endLocation":{"scriptId":"#","lineNumber":0,"columnNumber":65}},{"type":"global","object":{"type":"object","className":"Object","description":"Object","objectI..
+  paused in group 1
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":9,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":9,"stackTrace":{"callFrames":[{"functionName":"pausesHere","scriptId":"#","url":"url:inspected.js","lineNumber":0,"columnNumber":63}]},"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 100 {"id":100,"result":{"result":{"type":"number","value":42,"description":"42"}}}
+  -> 102 {"id":102,"result":{}}
+  -- {"method":"Debugger.resumed","params":{}}
+pausesHere(): 21
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:test.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":21,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":21,"scriptLanguage":"JavaScript","embedderName":"url:test.js"}}
+typeof console.memory: string
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":2,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":2,"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 7 {"id":7,"result":{"result":{"type":"string","value":"inspected"}}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":5,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":5,"scriptLanguage":"JavaScript","embedderName":""}}
+evaluate 1 3
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:test.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":16,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":16,"scriptLanguage":"JavaScript","embedderName":"url:test.js"}}
+wrapped 1
+unwrap 0 Invalid remote object id
+matches 2
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"","startLine":0,"startColumn":0,"endLine":0,"endColumn":4,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":4,"scriptLanguage":"JavaScript","embedderName":""}}
+  -> 8 {"id":8,"result":{"result":{"type":"object","subtype":"node","className":"Object","description":"a node of ours","objectId":"#"}}}
+  depth 8
+  -> 10 {"id":10,"result":{}}
+outside of any script 1
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:stores.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":37,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":37,"scriptLanguage":"JavaScript","embedderName":"url:stores.js"}}
+stored 0 1
+captured 2
+no stack 1
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:stack.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":64,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":64,"scriptLanguage":"JavaScript","embedderName":"url:stack.js"}}
+top thrower stack.js:1:29 opaque 0, script 1
+
+    at thrower (stack.js:1:29)
+    at (anonymous function) (stack.js:1:56)
+  thrower stack.js 1 29
+   stack.js 1 56
+clone 1, object 1, first url stack.js
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:test.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":19,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":19,"scriptLanguage":"JavaScript","embedderName":"url:test.js"}}
+  -- {"method":"Runtime.exceptionThrown","params":{"timestamp":#,"exceptionDetails":{"exceptionId":#,"text":"details","lineNumber":2,"columnNumber":3,"scriptId":"#","url":"where.js","stackTrace":{"callFrames":[{"functionName":"thrower","scriptId":"#","url":"url:stack.js","lineNumber":0,"columnNumber":28},{"functionName":"","scriptId":"#","url":"url:stack.js","lineNumber":0,"columnNumber":55}]},"executionContextId":1}}}
+  -- {"method":"Runtime.exceptionRevoked","params":{"reason":"handled","exceptionId":#}}
+  -- {"method":"Debugger.scriptParsed","params":{"scriptId":"#","url":"url:test.js","startLine":0,"startColumn":0,"endLine":0,"endColumn":39,"executionContextId":1,"hash":"#","buildId":"","executionContextAuxData":{"isDefault":true},"isLiveEdit":false,"sourceMapURL":"","hasSourceURL":false,"isModule":false,"length":39,"scriptLanguage":"JavaScript","embedderName":"url:test.js"}}
+data 1
+state 1, flushes 1, quits 3
+  depth 0
+  goes on in group 1
+  -> 9 {"id":9,"result":{}}
+== v8-metrics.h
+const bytes = new Uint8Array([0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11]);new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.add(2, 3): 5
+full 0, young 1, decoded 1, compiled 0, instantiated 0, stats 1
+context 0 1 1
+disposals 1
+== v8-unwinder.h
+pages 1
+in V8 after 1 frames of C++: 0, unwound 1, out of V8 1, higher 1
+sample: 1 frames, state 0
+== events of V8's own
+in the default platform 1
+V8.DeserializeContext 1
+V8.DeserializeIsolate 1
+flush 1
+exit 0

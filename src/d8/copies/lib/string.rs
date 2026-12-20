@@ -10,9 +10,9 @@
 // From third_party/libc++/src/include/string
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::string::{CharTraitsI8, string};
 
-impl basic_string<i8> {
+impl string {
     #[inline]
     pub unsafe fn find_last_of(this: *const Self, __s: *const i8, __pos: usize) -> usize {
         rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1859: libc++ Hardening assertion __s != nullptr failed: string::find_last_of(): received nullptr\n".as_ptr()));

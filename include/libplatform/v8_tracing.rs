@@ -4,13 +4,17 @@
 //
 // From include/libplatform/v8-tracing.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_platform;
-use crate::include::v8_platform::TraceStateObserver;
-use crate::lib::atomic::{AtomicBaseBool, atomic};
-use crate::lib::memory::{UniquePtrConvertableToTraceFormat, UniquePtrMutex, UniquePtrTraceBuffer, UniquePtrTraceConfig};
+use crate::include::v8_maybe::Destroy;
+use crate::include::v8_platform::{ConvertableToTraceFormat, TraceStateObserver};
+use crate::lib::atomic::AtomicBool;
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetTraceStateObserver;
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::vector::vector;
+use crate::src::base::platform::mutex::Mutex;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
 pub const TRACE_MAX_NUM_ARGS: i32 = 2;
 
@@ -29,7 +33,8 @@ pub struct TraceObject {
     pub arg_names: [*const i8; TRACE_MAX_NUM_ARGS as usize],
     pub arg_types: [u8; TRACE_MAX_NUM_ARGS as usize],
     pub arg_values: [ArgValue; TRACE_MAX_NUM_ARGS as usize],
-    pub arg_convertables: [UniquePtrConvertableToTraceFormat; TRACE_MAX_NUM_ARGS as usize],
+    pub arg_convertables:
+        [unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>; TRACE_MAX_NUM_ARGS as usize],
     pub parameter_copy_storage: *mut i8,
     pub flags: u32,
     pub ts: isize,
@@ -63,9 +68,10 @@ impl TraceObject {
     pub unsafe fn construct(this: *mut Self) {
         (*this).num_args = 0;
         rt::construct_array(
-            &raw mut (*this).arg_convertables as *mut UniquePtrConvertableToTraceFormat,
+            &raw mut (*this).arg_convertables
+                as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
             rt::len(&raw const (*this).arg_convertables),
-            |e_1| *e_1 = UniquePtrConvertableToTraceFormat::new(),
+            |e_1| *e_1 = unique_ptr::<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>::new(),
         );
         (*this).parameter_copy_storage = std::ptr::null_mut::<i8>();
     }
@@ -107,8 +113,11 @@ impl TraceObject {
     pub unsafe fn arg_values(this: *mut Self) -> *mut ArgValue { &raw mut (*this).arg_values as *mut ArgValue }
 
     #[inline]
-    pub unsafe fn arg_convertables(this: *mut Self) -> *mut UniquePtrConvertableToTraceFormat {
-        &raw mut (*this).arg_convertables as *mut UniquePtrConvertableToTraceFormat
+    pub unsafe fn arg_convertables(
+        this: *mut Self,
+    ) -> *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>> {
+        &raw mut (*this).arg_convertables
+            as *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>
     }
 
     #[inline]
@@ -140,12 +149,27 @@ pub struct TraceWriter {
 
 impl TraceWriter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACE_WRITER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TRACE_WRITER_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TraceWriterVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn append_trace_event(this: *mut Self, trace_event: *mut TraceObject) {
+        ((**(this as *const *const TraceWriterVtable)).append_trace_event)(this, trace_event)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn flush(this: *mut Self) { ((**(this as *const *const TraceWriterVtable)).flush)(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceWriterVtable {
@@ -155,6 +179,7 @@ pub struct TraceWriterVtable {
     pub flush: unsafe fn(*mut TraceWriter),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<TraceWriterVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -168,6 +193,9 @@ pub static TRACE_WRITER_VTABLE: rt::Const<(rt::VTable<TraceWriterVtable>,)> = rt
         flush: |p0| rt::pure_virtual(),
     },
 },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TraceWriter as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -184,10 +212,7 @@ impl TraceBufferChunk {
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for TraceBufferChunk {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TraceBufferChunk::destroy(this) }
-}
+rt::forward!(TraceBufferChunk as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TraceBufferChunk {
     #[inline]
@@ -215,7 +240,11 @@ pub struct TraceBuffer {
 
 impl TraceBuffer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const TRACE_BUFFER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TRACE_BUFFER_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TraceBufferVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
@@ -223,6 +252,7 @@ impl TraceBuffer {
     pub const RING_BUFFER_CHUNKS: usize = 1024;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TraceBufferVtable {
@@ -233,6 +263,7 @@ pub struct TraceBufferVtable {
     pub flush: unsafe fn(*mut TraceBuffer) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRACE_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -247,6 +278,9 @@ pub static TRACE_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferVtable>,)> = rt
         flush: |p0| rt::pure_virtual(),
     },
 },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TraceBuffer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Options determines how the trace buffer stores data.
 #[repr(u32)]
@@ -268,7 +302,7 @@ pub enum TraceRecordMode {
 pub struct TraceConfig {
     pub record_mode: TraceRecordMode,
     pub bits: u8,
-    pub included_categories: VectorStringAllocator,
+    pub included_categories: vector<string, allocator<string>>,
 }
 
 impl TraceConfig {
@@ -289,13 +323,12 @@ impl TraceConfig {
 
 impl TraceConfig {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStringAllocator::destroy_2(&raw mut (*this).included_categories); }
+    pub unsafe fn destroy(this: *mut Self) {
+        vector::<string, allocator<string>>::destroy_2(&raw mut (*this).included_categories);
+    }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for TraceConfig {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { TraceConfig::destroy(this) }
-}
+rt::forward!(TraceConfig as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl TraceConfig {
     #[inline]
@@ -303,7 +336,7 @@ impl TraceConfig {
         Self {
             record_mode: TraceRecordMode::RECORD_UNTIL_FULL,
             bits: 0,
-            included_categories: VectorStringAllocator::new(),
+            included_categories: vector::<string, allocator<string>>::new(),
         }
     }
 
@@ -314,7 +347,6 @@ impl TraceConfig {
     pub unsafe fn is_argument_filter_enabled(this: *const Self) -> bool { (*this).enable_argument_filter_bit() }
 }
 
-/// *
 /// V8 Tracing controller default implementation.
 ///
 /// Will become obsolete in Perfetto build
@@ -323,11 +355,11 @@ impl TraceConfig {
 #[derive(Clone, Copy)]
 pub struct TracingController {
     pub base: v8_platform::TracingController,
-    pub mutex: UniquePtrMutex,
-    pub trace_config: UniquePtrTraceConfig,
-    pub recording: atomic<bool, AtomicBaseBool>,
+    pub mutex: unique_ptr<Mutex, default_delete<Mutex>>,
+    pub trace_config: unique_ptr<TraceConfig, default_delete<TraceConfig>>,
+    pub recording: AtomicBool,
     pub observers: UnorderedSetTraceStateObserver,
-    pub trace_buffer: UniquePtrTraceBuffer,
+    pub trace_buffer: unique_ptr<TraceBuffer, default_delete<TraceBuffer>>,
 }
 
 /// The pointer returned from get_category_group_enabled() points to a value with
@@ -342,8 +374,13 @@ impl TracingController {
     pub const ENABLED_FOR_EVENT_CALLBACK: TracingControllerCategoryGroupEnabledFlags = 1 << 2;
     /// Category group enabled to export events to ETW.
     pub const ENABLED_FOR_ETW_EXPORT: TracingControllerCategoryGroupEnabledFlags = 1 << 3;
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TracingControllerVtable)).delete)(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracingControllerVtable {
@@ -362,7 +399,7 @@ pub struct TracingControllerVtable {
         *mut *const i8,
         *const u8,
         *const usize,
-        *mut UniquePtrConvertableToTraceFormat,
+        *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         u32,
     ) -> usize,
     pub add_trace_event_with_timestamp: unsafe fn(
@@ -377,7 +414,7 @@ pub struct TracingControllerVtable {
         *mut *const i8,
         *const u8,
         *const usize,
-        *mut UniquePtrConvertableToTraceFormat,
+        *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
         u32,
         isize,
     ) -> usize,
@@ -388,6 +425,7 @@ pub struct TracingControllerVtable {
     pub current_cpu_timestamp_microseconds: unsafe fn(*mut TracingController) -> isize,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -408,3 +446,12 @@ pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVta
             current_cpu_timestamp_microseconds: TracingController::current_cpu_timestamp_microseconds,
         },
     },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TracingController as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/libplatform/v8_tracing.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -4,15 +4,13 @@
 //
 // From src/compiler/use-info.h
 
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::{HashValue, hash_combine_4};
-use crate::src::codegen::external_reference::Eq;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::{HashValueWithId, HashValueWithP, hash_combine, hash_combine_4};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, print_machine_representation};
-use crate::src::compiler::{common_operator, feedback_source};
+use crate::src::compiler::feedback_source;
 use crate::src::compiler::feedback_source::{FeedbackSource, print_feedback_source};
 use crate::src::compiler::globals::CheckForMinusZeroMode;
-use crate::src::copies::base::hashing::hash_combine_identify_zeros;
+use crate::src::compiler::operator::PrintOpcode;
 
 /// Enum to specify if `+0` and `-0` should be treated as the same value.
 #[repr(u8)]
@@ -150,16 +148,16 @@ impl Truncation {
 
 #[inline]
 pub unsafe fn hash_value(truncation: Truncation) -> usize {
-    hash_combine_identify_zeros(truncation.kind(), truncation.identify_zeros())
+    hash_combine::<TruncationKind, IdentifyZeros, TruncationKind, IdentifyZeros>(
+        truncation.kind(),
+        truncation.identify_zeros(),
+    )
 }
 
-impl HashValue for Truncation {
-    #[inline(always)]
-    unsafe fn hash_value(truncation: Self) -> usize { hash_value(truncation) }
-}
+rt::forward!(Truncation as HashValueWithId: hash_value(truncation: Self) -> usize = hash_value);
 
 #[inline]
-pub unsafe fn print_truncation(os: *mut basic_ostream, truncation: *const Truncation) -> *mut basic_ostream {
+pub unsafe fn print_truncation(os: *mut ostream, truncation: *const Truncation) -> *mut ostream {
     print_str(os, Truncation::description(truncation))
 }
 
@@ -182,7 +180,7 @@ pub enum TypeCheckKind {
 }
 
 #[inline]
-pub unsafe fn print_type_check_kind(os: *mut basic_ostream, type_check: TypeCheckKind) -> *mut basic_ostream {
+pub unsafe fn print_type_check_kind(os: *mut ostream, type_check: TypeCheckKind) -> *mut ostream {
     match type_check {
         TypeCheckKind::None => print_str(os, c"None".as_ptr()),
         TypeCheckKind::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
@@ -571,11 +569,6 @@ pub unsafe fn eq(lhs: *const UseInfo, rhs: *const UseInfo) -> bool {
         && feedback_source::eq(*UseInfo::feedback(lhs), *UseInfo::feedback(rhs))
 }
 
-impl Eq for *const UseInfo {
-    #[inline(always)]
-    unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq(lhs, rhs) }
-}
-
 #[inline]
 pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
     hash_combine_4::<MachineRepresentation, Truncation, TypeCheckKind, FeedbackSource, Truncation, TypeCheckKind>(
@@ -586,13 +579,10 @@ pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
     )
 }
 
-impl common_operator::HashValue for *const UseInfo {
-    #[inline(always)]
-    unsafe fn hash_value(use_info: Self) -> usize { hash_value_use_info(use_info) }
-}
+rt::forward!(*const UseInfo as HashValueWithP: hash_value(use_info: Self) -> usize = hash_value_use_info);
 
 #[inline]
-pub unsafe fn print_use_info(os: *mut basic_ostream, use_info: *const UseInfo) -> *mut basic_ostream {
+pub unsafe fn print_use_info(os: *mut ostream, use_info: *const UseInfo) -> *mut ostream {
     print_feedback_source(
         print_str(
             print_type_check_kind(
@@ -611,7 +601,4 @@ pub unsafe fn print_use_info(os: *mut basic_ostream, use_info: *const UseInfo) -
     )
 }
 
-impl PrintOpcode<*const UseInfo> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, use_info: *const UseInfo) -> Self { print_use_info(os, use_info) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const UseInfo>: print_opcode(os: Self, use_info: *const UseInfo) -> Self = print_use_info);

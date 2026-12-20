@@ -4,9 +4,9 @@
 //
 // From src/compiler/functional-list.h
 
-use crate::experimental::redline::fast::scope::New;
+use crate::include::v8_maybe::New;
 use crate::src::base::logging::check_gt_3;
-use crate::src::compiler::branch_elimination::{Eq, Ne};
+use crate::src::compiler::control_path_state::{Eq, Ne};
 use crate::src::compiler::loop_variable_optimizer::LoopVariableOptimizerConstraint;
 use crate::src::zone::zone::Zone;
 

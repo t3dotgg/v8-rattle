@@ -4,8 +4,8 @@
 //
 // From src/compiler/loop-unrolling.cc, src/compiler/loop-unrolling.h
 
-use crate::lib::hash_table::HashConstIteratorNodePtrHashNodePtr;
-use crate::lib::unordered_set::UnorderedSetNodeNodePtrZoneAllocator;
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
+use crate::lib::unordered_set::UnorderedSetNodeZoneAllocator;
 use crate::src::base::iterator::make_iterator_range;
 use crate::src::base::logging::unreachable;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, loop_exit_value_representation_of};
@@ -18,7 +18,7 @@ use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneUnorderedSetNode, ZoneVector};
+use crate::src::zone::zone_containers::{NodeVector, ZoneUnorderedSetNode};
 
 // Loop unrolling is an optimization that copies the body of a loop and creates
 // a fresh loop, whose iteration corresponds to 2 or more iterations of the
@@ -52,27 +52,26 @@ pub unsafe fn unroll_loop(
         return;
     }
     let unrolling_count = unrolling_count_heuristic(
-        UnorderedSetNodeNodePtrZoneAllocator::size(loop_ as *const UnorderedSetNodeNodePtrZoneAllocator) as u32,
+        UnorderedSetNodeZoneAllocator::size(loop_ as *const UnorderedSetNodeZoneAllocator) as u32,
         depth,
     );
     if unrolling_count == 0 {
         return;
     }
     let iteration_count = unrolling_count.wrapping_add(1);
-    let copied_size = (UnorderedSetNodeNodePtrZoneAllocator::size(loop_ as *const UnorderedSetNodeNodePtrZoneAllocator)
-        as u32)
+    let copied_size = (UnorderedSetNodeZoneAllocator::size(loop_ as *const UnorderedSetNodeZoneAllocator) as u32)
         .wrapping_mul(iteration_count);
-    let mut copies = ZoneVector::<*mut Node>::new(tmp_zone);
+    let mut copies = NodeVector::new(tmp_zone);
     rt::local!(copier = NodeCopier::construct(graph, copied_size, &raw mut copies, unrolling_count));
     SourcePositionTable::add_decorator(source_positions);
-    NodeCopier::copy_nodes_node_ptr_hash_node_ptr_hash_const_iterator(
+    NodeCopier::copy_nodes_hash_node(
         copier,
         graph,
         tmp_zone,
         TFGraph::new_node_2(graph, CommonOperatorBuilder::dead(common)),
-        make_iterator_range::<HashConstIteratorNodePtrHashNodePtr>(
-            UnorderedSetNodeNodePtrZoneAllocator::begin(loop_ as *mut UnorderedSetNodeNodePtrZoneAllocator),
-            UnorderedSetNodeNodePtrZoneAllocator::end(loop_ as *mut UnorderedSetNodeNodePtrZoneAllocator),
+        make_iterator_range::<__hash_const_iterator<*mut __hash_node<*mut Node, *mut Node>>>(
+            UnorderedSetNodeZoneAllocator::begin_mut(loop_ as *mut UnorderedSetNodeZoneAllocator),
+            UnorderedSetNodeZoneAllocator::end_mut(loop_ as *mut UnorderedSetNodeZoneAllocator),
         ),
         source_positions,
         node_origins,
@@ -80,9 +79,7 @@ pub unsafe fn unroll_loop(
     SourcePositionTable::remove_decorator(source_positions);
     // The terminator nodes in the copies need to get connected to the graph's end
     // node, except Terminate nodes which will be deleted anyway.
-    for node in
-        rt::values(ZoneVector::<*mut Node>::begin(&raw mut copies), ZoneVector::<*mut Node>::end(&raw mut copies))
-    {
+    for node in rt::values(NodeVector::begin_mut(&raw mut copies), NodeVector::end_mut(&raw mut copies)) {
         if IrOpcode::is_graph_terminator(Node::opcode(node))
             && !matches!(Node::opcode(node), IrOpcodeValue::Terminate)
             && Node::use_count(node) == 0
@@ -97,8 +94,8 @@ pub unsafe fn unroll_loop(
         let node = begin.deref();
         match Node::opcode(node) {
             IrOpcodeValue::Branch => 'switch: {
-                // ** Step 1: Remove stack checks from all but the first iteration of the
-                // loop. **
+                // Step 1: Remove stack checks from all but the first iteration of the
+                // loop.
                 let stack_check = Node::input_at(node, 0);
                 if !matches!(Node::opcode(stack_check), IrOpcodeValue::StackPointerGreaterThan) {
                     break 'switch;
@@ -132,7 +129,7 @@ pub unsafe fn unroll_loop(
                 }
             }
             IrOpcodeValue::LoopExit => {
-                // ** Step 2: Create merges for loop exits. **
+                // Step 2: Create merges for loop exits.
                 if Node::input_at(node, 1) == loop_node {
                     // Create a merge node from all iteration exits.
                     let merge_inputs = Zone::allocate_array::<*mut Node>(tmp_zone, iteration_count as usize);
@@ -154,8 +151,8 @@ pub unsafe fn unroll_loop(
                     while begin_2.ne(end_2) {
                         let mut use_edge = begin_2.deref();
                         let use_ = use_edge.from();
-                        if UnorderedSetNodeNodePtrZoneAllocator::count(
-                            loop_ as *const UnorderedSetNodeNodePtrZoneAllocator,
+                        if UnorderedSetNodeZoneAllocator::count(
+                            loop_ as *const UnorderedSetNodeZoneAllocator,
                             &raw const use_,
                         ) == 1
                         {
@@ -208,8 +205,8 @@ pub unsafe fn unroll_loop(
         }
         UsesConstIterator::inc(&raw mut begin);
     }
-    // ** Step 3: Rewire the iterations of the loop. Each iteration should flow
-    // into the next one, and the last should flow into the first. **
+    // Step 3: Rewire the iterations of the loop. Each iteration should flow
+    // into the next one, and the last should flow into the first.
 
     // 3a) Rewire control.
 

@@ -6,12 +6,12 @@
 
 use crate::include::v8_platform::PageAllocatorPermission;
 use crate::lib::atomic::{
-    AtomicBaseConcurrentSweepingState, AtomicBaseIsize, AtomicBaseTrue, AtomicIsize, MEMORY_ORDER_RELAXED,
-    MEMORY_ORDER_SEQ_CST, atomic,
+    AtomicBaseTrue, AtomicConcurrentSweepingState, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base,
+    __cxx_atomic_base_impl, atomic,
 };
-use crate::lib::memory::{UniquePtrActiveSystemPages, make_unique};
+use crate::lib::memory::{default_delete, make_unique, unique_ptr};
 use crate::src::base::flags;
-use crate::src::base::atomic_utils::{AsAtomicImpl, AsAtomicImplCastHelperPtr};
+use crate::src::base::atomic_utils::{AsAtomicImplCastHelperPtr, AsAtomicWord};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check_implies, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::Mutex;
@@ -25,7 +25,7 @@ use crate::src::copies::base::flags::{bitand_memory_chunk_flag, bitor};
 use crate::src::copies::base::logging::cmp_eq_impl_memory_chunk_flag;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::heap::{list, memory_chunk, slot_set};
+use crate::src::heap::{memory_chunk, remembered_set};
 use crate::src::heap::base::active_system_pages::ActiveSystemPages;
 use crate::src::heap::base::basic_slot_set::BasicSlotSet;
 use crate::src::heap::base_page::BasePage;
@@ -33,15 +33,15 @@ use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::free_list::{FIRST_CATEGORY, FreeList, FreeListCategory};
 use crate::src::heap::heap::Heap;
 use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::large_page::AllowFrom;
+use crate::src::heap::list::{ListNode, ListNode_2};
 use crate::src::heap::marking::MarkingBitmap;
 use crate::src::heap::marking_progress_tracker::MarkingProgressTracker;
 use crate::src::heap::memory_allocator::MemoryAllocator;
 use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunkFlag, bitnot};
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::slot_set::{PossiblyEmptyBuckets, TypedSlotSet, TypedSlotSetVtable};
+use crate::src::heap::slot_set::{PossiblyEmptyBuckets, SlotSet, TypedSlotSet};
 use crate::src::heap::spaces::Space;
-use crate::src::objects::casting::sbx_cast_ptr;
+use crate::src::objects::casting::{AllowFromWithPage, sbx_cast_ptr};
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::VirtualMemory;
 use rt::offset_of;
@@ -71,8 +71,8 @@ pub enum RememberedSetType {
 impl RememberedSetType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn remembered_set_type(number: u32) -> Self {
-        if !matches!(number, 0..=8) {
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::NUMBER_OF_REMEMBERED_SET_TYPES as u32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -87,7 +87,7 @@ pub struct MutablePage {
     /// A single slot set for small pages (of size kPageSize) or an array of slot
     /// set for large pages. In the latter case the number of entries in the array
     /// is ceil(size() / kPageSize).
-    pub slot_set: [*mut slot_set::SlotSet; RememberedSetType::NUMBER_OF_REMEMBERED_SET_TYPES as usize],
+    pub slot_set: [*mut SlotSet; RememberedSetType::NUMBER_OF_REMEMBERED_SET_TYPES as usize],
     /// A single slot set for small pages (of size kPageSize) or an array of slot
     /// set for large pages. In the latter case the number of entries in the array
     /// is ceil(size() / kPageSize).
@@ -101,13 +101,13 @@ pub struct MutablePage {
     /// handy, since this counter is then used when starting sweeping to set the
     /// approximate allocated size on the space (before it gets refined due to
     /// right/left-trimming or slack tracking).
-    pub live_byte_count: AtomicIsize,
-    pub concurrent_sweeping: atomic<ConcurrentSweepingState, AtomicBaseConcurrentSweepingState>,
-    pub list_node: list::ListNode<MutablePage>,
+    pub live_byte_count: atomic<isize, AtomicBaseTrue<isize>>,
+    pub concurrent_sweeping: AtomicConcurrentSweepingState,
+    pub list_node: ListNode<MutablePage>,
     pub categories: *mut FreeListCategory,
     pub possibly_empty_buckets: PossiblyEmptyBuckets,
     /// This also serves as indicator for whether a page is large. See constructor.
-    pub active_system_pages: UniquePtrActiveSystemPages,
+    pub active_system_pages: unique_ptr<ActiveSystemPages, default_delete<ActiveSystemPages>>,
     /// Counts overall allocated LAB size on the page since the last GC. Used
     /// only for new space pages.
     pub allocated_lab_size: usize,
@@ -129,7 +129,9 @@ impl MutablePage {
     pub unsafe fn destroy(this: *mut Self) {
         Mutex::destroy(&raw mut (*this).object_mutex);
         Mutex::destroy(&raw mut (*this).mutex);
-        UniquePtrActiveSystemPages::destroy_3(&raw mut (*this).active_system_pages);
+        unique_ptr::<ActiveSystemPages, default_delete<ActiveSystemPages>>::destroy_3(
+            &raw mut (*this).active_system_pages,
+        );
         PossiblyEmptyBuckets::destroy(&raw mut (*this).possibly_empty_buckets);
         BasePage::destroy(this as *mut BasePage);
     }
@@ -153,7 +155,7 @@ pub enum ConcurrentSweepingState {
 impl MutablePage {
     #[inline]
     pub unsafe fn get_code_modification_permission() -> PageAllocatorPermission {
-        if (*V8_FLAGS.p()).jitless.to_bool() {
+        if V8_FLAGS.jitless.to_bool() {
             PageAllocatorPermission::ReadWrite
         } else {
             PageAllocatorPermission::ReadWriteExecute
@@ -176,79 +178,76 @@ impl MutablePage {
 
     #[inline]
     pub unsafe fn set_concurrent_sweeping_state(this: *mut Self, state: ConcurrentSweepingState) {
-        atomic::<ConcurrentSweepingState, AtomicBaseConcurrentSweepingState>::assign(
-            &raw mut (*this).concurrent_sweeping,
-            state,
-        );
+        AtomicConcurrentSweepingState::assign(&raw mut (*this).concurrent_sweeping, state);
     }
 
     #[inline]
     pub unsafe fn concurrent_sweeping_state(this: *mut Self) -> ConcurrentSweepingState {
-        AtomicBaseConcurrentSweepingState::load(&raw const (*this).concurrent_sweeping.base, MEMORY_ORDER_SEQ_CST)
+        __atomic_base::<ConcurrentSweepingState, __cxx_atomic_base_impl<ConcurrentSweepingState>>::load(
+            &raw const (*this).concurrent_sweeping.base,
+            MEMORY_ORDER_SEQ_CST,
+        )
     }
 
     #[inline]
     pub unsafe fn sweeping_done(this: *const Self) -> bool {
-        matches!(
-            AtomicBaseConcurrentSweepingState::to_concurrent_sweeping_state(
-                &raw const (*this).concurrent_sweeping.base
-            ),
-            ConcurrentSweepingState::Done
+        matches!(__atomic_base::<ConcurrentSweepingState, __cxx_atomic_base_impl<ConcurrentSweepingState>>::to_concurrent_sweeping_state(&raw const (*this).concurrent_sweeping.base), ConcurrentSweepingState::Done)
+    }
+
+    #[inline]
+    pub unsafe fn slot_set<const TYPE: u32>(this: *mut Self) -> *mut SlotSet {
+        AsAtomicWord::acquire_load::<*mut SlotSet, AsAtomicImplCastHelperPtr<*mut SlotSet>>(
+            &raw mut (*this).slot_set[TYPE as usize],
         )
     }
 
     #[inline]
-    pub unsafe fn slot_set<const N: usize>(this: *mut Self) -> *mut slot_set::SlotSet {
-        AsAtomicImpl::<isize>::acquire_load::<*mut slot_set::SlotSet, AsAtomicImplCastHelperPtr<*mut slot_set::SlotSet>>(
-            &raw mut (*this).slot_set[N],
+    pub unsafe fn slot_set_non_atomic<const TYPE: u32>(this: *mut Self) -> *mut SlotSet {
+        (*this).slot_set[TYPE as usize]
+    }
+
+    #[inline]
+    pub unsafe fn typed_slot_set<const TYPE: u32>(this: *mut Self) -> *mut TypedSlotSet {
+        AsAtomicWord::acquire_load::<*mut TypedSlotSet, AsAtomicImplCastHelperPtr<*mut TypedSlotSet>>(
+            &raw mut (*this).typed_slot_set[TYPE as usize],
         )
     }
 
     #[inline]
-    pub unsafe fn slot_set_non_atomic<const N: usize>(this: *mut Self) -> *mut slot_set::SlotSet { (*this).slot_set[N] }
-
-    #[inline]
-    pub unsafe fn typed_slot_set<const N: usize>(this: *mut Self) -> *mut TypedSlotSet {
-        AsAtomicImpl::<isize>::acquire_load::<*mut TypedSlotSet, AsAtomicImplCastHelperPtr<*mut TypedSlotSet>>(
-            &raw mut (*this).typed_slot_set[N],
-        )
+    pub unsafe fn typed_slot_set_non_atomic<const TYPE: u32>(this: *mut Self) -> *mut TypedSlotSet {
+        (*this).typed_slot_set[TYPE as usize]
     }
 
     #[inline]
-    pub unsafe fn typed_slot_set_non_atomic<const N: usize>(this: *mut Self) -> *mut TypedSlotSet {
-        (*this).typed_slot_set[N]
-    }
-
-    #[inline]
-    pub unsafe fn extract_slot_set<const N: usize>(this: *mut Self) -> *mut slot_set::SlotSet {
-        let slot_set = (*this).slot_set[N];
+    pub unsafe fn extract_slot_set<const TYPE: u32>(this: *mut Self) -> *mut SlotSet {
+        let slot_set = (*this).slot_set[TYPE as usize];
         // Conditionally reset to nullptr (instead of e.g. using std::exchange) to
         // avoid data races when transitioning from nullptr to nullptr.
         if !slot_set.is_null() {
-            (*this).slot_set[N] = std::ptr::null_mut::<slot_set::SlotSet>();
+            (*this).slot_set[TYPE as usize] = std::ptr::null_mut::<SlotSet>();
         }
         slot_set
     }
 
     #[inline]
-    pub unsafe fn set_slot_set<const N: usize>(this: *mut Self, slot_set: *mut slot_set::SlotSet) {
+    pub unsafe fn set_slot_set<const TYPE: u32>(this: *mut Self, slot_set: *mut SlotSet) {
         if AccessMode::NON_ATOMIC == AccessMode::ATOMIC {
-            AsAtomicImpl::<isize>::release_store::<
-                *mut slot_set::SlotSet,
-                AsAtomicImplCastHelperPtr<*mut slot_set::SlotSet>,
-            >(&raw mut (*this).slot_set[N], slot_set);
+            AsAtomicWord::release_store::<*mut SlotSet, AsAtomicImplCastHelperPtr<*mut SlotSet>>(
+                &raw mut (*this).slot_set[TYPE as usize],
+                slot_set,
+            );
             return;
         }
-        (*this).slot_set[N] = slot_set;
+        (*this).slot_set[TYPE as usize] = slot_set;
     }
 
     #[inline]
     pub unsafe fn extract_typed_slot_set(this: *mut Self) -> *mut TypedSlotSet {
-        let typed_slot_set = (*this).typed_slot_set[0];
+        let typed_slot_set = (*this).typed_slot_set[RememberedSetType::OLD_TO_NEW as usize];
         // Conditionally reset to nullptr (instead of e.g. using std::exchange) to
         // avoid data races when transitioning from nullptr to nullptr.
         if !typed_slot_set.is_null() {
-            (*this).typed_slot_set[0] = std::ptr::null_mut::<TypedSlotSet>();
+            (*this).typed_slot_set[RememberedSetType::OLD_TO_NEW as usize] = std::ptr::null_mut::<TypedSlotSet>();
         }
         typed_slot_set
     }
@@ -262,7 +261,7 @@ impl MutablePage {
     pub unsafe fn owner(this: *const Self) -> *mut Space { BasePage::owner(this as *const BasePage) as *mut Space }
 
     #[inline]
-    pub unsafe fn list_node(this: *mut Self) -> *mut list::ListNode<Self> { &raw mut (*this).list_node }
+    pub unsafe fn list_node(this: *mut Self) -> *mut ListNode<Self> { &raw mut (*this).list_node }
 
     #[inline]
     pub unsafe fn possibly_empty_buckets(this: *mut Self) -> *mut PossiblyEmptyBuckets {
@@ -308,19 +307,26 @@ impl MutablePage {
     }
 
     #[inline]
-    pub unsafe fn marking_bitmap(this: *mut Self) -> *mut MarkingBitmap { &raw mut (*this).marking_bitmap }
+    pub unsafe fn marking_bitmap_mut(this: *mut Self) -> *mut MarkingBitmap { &raw mut (*this).marking_bitmap }
 
     #[inline]
-    pub unsafe fn marking_bitmap_const(this: *const Self) -> *const MarkingBitmap { &raw const (*this).marking_bitmap }
+    pub unsafe fn marking_bitmap(this: *const Self) -> *const MarkingBitmap { &raw const (*this).marking_bitmap }
 
     #[inline]
     pub unsafe fn live_bytes(this: *const Self) -> usize {
-        AtomicBaseIsize::load(&raw const (*this).live_byte_count.base.base, MEMORY_ORDER_RELAXED) as usize
+        __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::load(
+            &raw const (*this).live_byte_count.base.base,
+            MEMORY_ORDER_RELAXED,
+        ) as usize
     }
 
     #[inline]
     pub unsafe fn set_live_bytes(this: *mut Self, value: usize) {
-        AtomicBaseIsize::store(&raw mut (*this).live_byte_count.base.base, value as isize, MEMORY_ORDER_RELAXED);
+        __atomic_base::<isize, __cxx_atomic_base_impl<isize>>::store(
+            &raw mut (*this).live_byte_count.base.base,
+            value as isize,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
@@ -331,13 +337,13 @@ impl MutablePage {
     #[inline]
     pub unsafe fn set_typed_slot_set(this: *mut Self, typed_slot_set: *mut TypedSlotSet) {
         if AccessMode::NON_ATOMIC == AccessMode::ATOMIC {
-            AsAtomicImpl::<isize>::release_store::<*mut TypedSlotSet, AsAtomicImplCastHelperPtr<*mut TypedSlotSet>>(
-                &raw mut (*this).typed_slot_set[0],
+            AsAtomicWord::release_store::<*mut TypedSlotSet, AsAtomicImplCastHelperPtr<*mut TypedSlotSet>>(
+                &raw mut (*this).typed_slot_set[RememberedSetType::OLD_TO_NEW as usize],
                 typed_slot_set,
             );
             return;
         }
-        (*this).typed_slot_set[0] = typed_slot_set;
+        (*this).typed_slot_set[RememberedSetType::OLD_TO_NEW as usize] = typed_slot_set;
     }
 
     #[inline]
@@ -349,28 +355,17 @@ impl MutablePage {
     }
 }
 
-pub trait SlotSet<const TYPE: u32, const ACCESS_MODE: i32, const N: usize>: Sized {
-    unsafe fn slot_set(this: *mut MutablePage) -> *mut slot_set::SlotSet;
-}
-
-impl<const N: u32, const N_2: usize> SlotSet<N, { AccessMode::ATOMIC as i32 }, N_2> for MutablePage {
+impl<const TYPE: u32> remembered_set::SlotSet<TYPE, { AccessMode::ATOMIC as i32 }> for MutablePage {
     #[inline(always)]
-    unsafe fn slot_set(this: *mut Self) -> *mut slot_set::SlotSet { MutablePage::slot_set::<N_2>(this) }
+    unsafe fn slot_set(this: *mut Self) -> *mut SlotSet { MutablePage::slot_set::<TYPE>(this) }
 }
 
-impl<const N: u32, const N_2: usize> SlotSet<N, { AccessMode::NON_ATOMIC as i32 }, N_2> for MutablePage {
+impl<const TYPE: u32> remembered_set::SlotSet<TYPE, { AccessMode::NON_ATOMIC as i32 }> for MutablePage {
     #[inline(always)]
-    unsafe fn slot_set(this: *mut Self) -> *mut slot_set::SlotSet { MutablePage::slot_set_non_atomic::<N_2>(this) }
+    unsafe fn slot_set(this: *mut Self) -> *mut SlotSet { MutablePage::slot_set_non_atomic::<TYPE>(this) }
 }
 
-pub trait ListNode: Sized {
-    unsafe fn list_node(this: *mut Self) -> *mut list::ListNode<Self>;
-}
-
-impl ListNode for MutablePage {
-    #[inline(always)]
-    unsafe fn list_node(this: *mut Self) -> *mut list::ListNode<MutablePage> { MutablePage::list_node(this) }
-}
+rt::forward!(MutablePage as ListNode_2: list_node(this: *mut Self) -> *mut ListNode<MutablePage> = Self::list_node);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -383,10 +378,7 @@ impl CastTraitsMutablePage {
     pub unsafe fn allow_from(page: *const BasePage) -> bool { BasePage::is_mutable_page(page) }
 }
 
-impl AllowFrom for CastTraitsMutablePage {
-    #[inline(always)]
-    unsafe fn allow_from(page: *const BasePage) -> bool { CastTraitsMutablePage::allow_from(page) }
-}
+rt::forward!(CastTraitsMutablePage as AllowFromWithPage: allow_from(page: *const BasePage) -> bool = Self::allow_from);
 
 /// Define special hash function for chunk pointers, to be used with std data
 /// structures, e.g. std::unordered_set<MutablePage*, base::hash<MutablePage*>
@@ -410,7 +402,7 @@ impl MutablePage {
     }
 
     pub unsafe fn clear_liveness(this: *mut Self) {
-        MarkingBitmap::clear_non_atomic(Self::marking_bitmap(this));
+        MarkingBitmap::clear_non_atomic(Self::marking_bitmap_mut(this));
         Self::set_live_bytes(this, 0);
     }
 
@@ -449,11 +441,11 @@ impl MutablePage {
         // Must copy out as the SBXCHECK() macros are not allowed to access the
         // sandbox as that's racy. Copying out is okay as we merely want to shrink the
         // time window here.
-        let untrusted_main_thread_flags = (*BasePage::chunk(this as *mut BasePage)).untrusted_main_thread_flags;
+        let untrusted_main_thread_flags = (*BasePage::chunk_mut(this as *mut BasePage)).untrusted_main_thread_flags;
         let _cmp = cmp_eq_impl_memory_chunk_flag(untrusted_main_thread_flags, (*this).trusted_main_thread_flags);
         rt::check!(_cmp, v8_fatal, c"untrusted_main_thread_flags == trusted_main_thread_flags_");
         (*this).trusted_main_thread_flags = new_flags;
-        (*BasePage::chunk(this as *mut BasePage)).untrusted_main_thread_flags = (*this).trusted_main_thread_flags;
+        (*BasePage::chunk_mut(this as *mut BasePage)).untrusted_main_thread_flags = (*this).trusted_main_thread_flags;
     }
 
     #[inline(always)]
@@ -465,7 +457,7 @@ impl MutablePage {
         Self::raw_set_trusted_and_untrusted_flags(
             this,
             bitor(
-                bitand_memory_chunk_flag((*this).trusted_main_thread_flags, mask.bitnot_memory_chunk_flag()),
+                bitand_memory_chunk_flag((*this).trusted_main_thread_flags, mask.bitnot()),
                 bitand_memory_chunk_flag(flags, mask),
             ),
         );
@@ -475,7 +467,7 @@ impl MutablePage {
     pub unsafe fn clear_flags_unlocked(this: *mut Self, flags: Flags<MemoryChunkFlag, usize>) {
         Self::raw_set_trusted_and_untrusted_flags(
             this,
-            bitand_memory_chunk_flag((*this).trusted_main_thread_flags, flags.bitnot_memory_chunk_flag()),
+            bitand_memory_chunk_flag((*this).trusted_main_thread_flags, flags.bitnot()),
         );
     }
 
@@ -525,14 +517,14 @@ impl MutablePage {
             );
         }
         (*this).slot_set = [
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
+            std::ptr::null_mut::<SlotSet>(),
         ];
         (*this).typed_slot_set = [
             std::ptr::null_mut::<TypedSlotSet>(),
@@ -545,13 +537,12 @@ impl MutablePage {
             std::ptr::null_mut::<TypedSlotSet>(),
         ];
         (*this).marking_progress_tracker = MarkingProgressTracker::new();
-        (*this).live_byte_count = AtomicIsize::from_d(0);
-        (*this).concurrent_sweeping =
-            atomic::<ConcurrentSweepingState, AtomicBaseConcurrentSweepingState>::from_d(ConcurrentSweepingState::Done);
-        (*this).list_node = list::ListNode::<Self>::new();
+        (*this).live_byte_count = atomic::<isize, AtomicBaseTrue<isize>>::from_d(0);
+        (*this).concurrent_sweeping = AtomicConcurrentSweepingState::from_d(ConcurrentSweepingState::Done);
+        (*this).list_node = ListNode::<Self>::new();
         (*this).categories = std::ptr::null_mut::<FreeListCategory>();
         (*this).possibly_empty_buckets = PossiblyEmptyBuckets::new();
-        (*this).active_system_pages = UniquePtrActiveSystemPages::new();
+        (*this).active_system_pages = unique_ptr::<ActiveSystemPages, default_delete<ActiveSystemPages>>::new();
         (*this).allocated_lab_size = 0;
         (*this).age_in_new_space = 0;
         (*this).trusted_main_thread_flags =
@@ -560,9 +551,13 @@ impl MutablePage {
         Mutex::construct(&raw mut (*this).mutex);
         Mutex::construct(&raw mut (*this).object_mutex);
         if matches!(page_size, PageSize::Regular) {
-            UniquePtrActiveSystemPages::assign_move_unique_ptr_move_2(
+            unique_ptr::<ActiveSystemPages, default_delete<ActiveSystemPages>>::assign_move_unique_ptr_2(
                 &raw mut (*this).active_system_pages,
-                &mut rt::scoped(make_unique::<ActiveSystemPages>(ActiveSystemPages::new())).0,
+                &mut rt::scoped(make_unique::<
+                    ActiveSystemPages,
+                    unique_ptr<ActiveSystemPages, default_delete<ActiveSystemPages>>,
+                >(ActiveSystemPages::new()))
+                .0,
             );
             ActiveSystemPages::init(
                 (*this).active_system_pages.arrow(),
@@ -588,7 +583,7 @@ impl MutablePage {
     ) -> Flags<MemoryChunkFlag, usize> {
         let mut flags_to_set = <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(MemoryChunkFlag::NO_FLAGS);
         if matches!(marking_mode, MarkingMode::MajorMarking) {
-            <Flags<MemoryChunkFlag, usize>>::bitor_assign_memory_chunk_flag(
+            <Flags<MemoryChunkFlag, usize>>::bitor_assign_2(
                 &raw mut flags_to_set,
                 flags::bitor::<MemoryChunkFlag, usize>(
                     memory_chunk::bitor(
@@ -637,14 +632,14 @@ impl MutablePage {
         let space = BaseSpace::identity(Self::owner(this) as *const BaseSpace);
         let mut flags = <Flags<MemoryChunkFlag, usize>>::from_flag_memory_chunk_flag(MemoryChunkFlag::NO_FLAGS);
         if is_any_new_space(space) {
-            <Flags<MemoryChunkFlag, usize>>::bitor_assign_memory_chunk_flag(
+            <Flags<MemoryChunkFlag, usize>>::bitor_assign_2(
                 &raw mut flags,
                 Self::young_generation_page_flags(IncrementalMarking::marking_mode(Heap::incremental_marking(
                     BasePage::heap(this as *const BasePage),
                 ))),
             );
         } else {
-            <Flags<MemoryChunkFlag, usize>>::bitor_assign_memory_chunk_flag(
+            <Flags<MemoryChunkFlag, usize>>::bitor_assign_2(
                 &raw mut flags,
                 Self::old_generation_page_flags(
                     IncrementalMarking::marking_mode(Heap::incremental_marking(BasePage::heap(
@@ -665,7 +660,7 @@ impl MutablePage {
                 // keep the old->shared remembered set across multiple GCs, so those
                 // pointers still need to be recorded.
                 if !is_any_writable_shared_space(space) {
-                    <Flags<MemoryChunkFlag, usize>>::bitand_assign_flags_memory_chunk_flag(
+                    <Flags<MemoryChunkFlag, usize>>::bitand_assign_flags(
                         &raw mut flags,
                         bitnot(MemoryChunkFlag::POINTERS_TO_HERE_ARE_INTERESTING),
                     );
@@ -689,7 +684,7 @@ impl MutablePage {
         if !matches!(marking_mode, MarkingMode::MajorMarking) {
             if is_any_writable_shared_space(owner) {
                 // No need to track OLD_TO_NEW or OLD_TO_SHARED within the shared space.
-                <Flags<MemoryChunkFlag, usize>>::bitor_assign_memory_chunk_flag(
+                <Flags<MemoryChunkFlag, usize>>::bitor_assign_2(
                     &raw mut flags_to_clear,
                     memory_chunk::bitor(
                         MemoryChunkFlag::POINTERS_FROM_HERE_ARE_INTERESTING,
@@ -744,7 +739,7 @@ impl MutablePage {
     /// Release memory allocated by the chunk, except that which is needed by
     /// read-only space chunks.
     pub unsafe fn release_allocated_memory_needed_for_writable_chunk(this: *mut Self) {
-        UniquePtrActiveSystemPages::reset_ptr(
+        unique_ptr::<ActiveSystemPages, default_delete<ActiveSystemPages>>::reset_ptr_2(
             &raw mut (*this).active_system_pages,
             std::ptr::null_mut::<ActiveSystemPages>(),
         );
@@ -772,16 +767,14 @@ impl MutablePage {
         Self::release_allocated_memory_needed_for_writable_chunk(this);
     }
 
-    pub unsafe fn allocate_slot_set(this: *mut Self, type_: RememberedSetType) -> *mut slot_set::SlotSet {
-        let mut new_slot_set = slot_set::SlotSet::allocate(Self::buckets_in_slot_set(this));
-        let old_slot_set = AsAtomicImpl::<isize>::acquire_release_compare_and_swap::<
-            *mut slot_set::SlotSet,
-            AsAtomicImplCastHelperPtr<*mut slot_set::SlotSet>,
-        >(
-            (&raw mut (*this).slot_set as *mut *mut slot_set::SlotSet).offset(type_ as isize),
-            std::ptr::null_mut::<slot_set::SlotSet>(),
-            new_slot_set,
-        );
+    pub unsafe fn allocate_slot_set(this: *mut Self, type_: RememberedSetType) -> *mut SlotSet {
+        let mut new_slot_set = SlotSet::allocate(Self::buckets_in_slot_set(this));
+        let old_slot_set =
+            AsAtomicWord::acquire_release_compare_and_swap::<*mut SlotSet, AsAtomicImplCastHelperPtr<*mut SlotSet>>(
+                (&raw mut (*this).slot_set as *mut *mut SlotSet).offset(type_ as isize),
+                std::ptr::null_mut::<SlotSet>(),
+                new_slot_set,
+            );
         if !old_slot_set.is_null() {
             BasicSlotSet::<4>::delete(new_slot_set as *mut BasicSlotSet<4>);
             new_slot_set = old_slot_set;
@@ -791,10 +784,9 @@ impl MutablePage {
 
     /// Not safe to be called concurrently.
     pub unsafe fn release_slot_set(this: *mut Self, type_: RememberedSetType) {
-        let slot_set = *(&raw mut (*this).slot_set as *mut *mut slot_set::SlotSet).offset(type_ as isize);
+        let slot_set = *(&raw mut (*this).slot_set as *mut *mut SlotSet).offset(type_ as isize);
         if !slot_set.is_null() {
-            *(&raw mut (*this).slot_set as *mut *mut slot_set::SlotSet).offset(type_ as isize) =
-                std::ptr::null_mut::<slot_set::SlotSet>();
+            *(&raw mut (*this).slot_set as *mut *mut SlotSet).offset(type_ as isize) = std::ptr::null_mut::<SlotSet>();
             BasicSlotSet::<4>::delete(slot_set as *mut BasicSlotSet<4>);
         }
     }
@@ -804,17 +796,15 @@ impl MutablePage {
             rt::operator_new(size_of::<TypedSlotSet>()) as *mut TypedSlotSet,
             TypedSlotSet::new(BasePage::chunk_address(this as *const BasePage)),
         );
-        let old_value = AsAtomicImpl::<isize>::release_compare_and_swap::<
-            *mut TypedSlotSet,
-            AsAtomicImplCastHelperPtr<*mut TypedSlotSet>,
-        >(
-            (&raw mut (*this).typed_slot_set as *mut *mut TypedSlotSet).offset(type_ as isize),
-            std::ptr::null_mut::<TypedSlotSet>(),
-            typed_slot_set,
-        );
+        let old_value =
+            AsAtomicWord::release_compare_and_swap::<*mut TypedSlotSet, AsAtomicImplCastHelperPtr<*mut TypedSlotSet>>(
+                (&raw mut (*this).typed_slot_set as *mut *mut TypedSlotSet).offset(type_ as isize),
+                std::ptr::null_mut::<TypedSlotSet>(),
+                typed_slot_set,
+            );
         if !old_value.is_null() {
             if !typed_slot_set.is_null() {
-                ((**(typed_slot_set as *const *const TypedSlotSetVtable)).delete)(typed_slot_set);
+                TypedSlotSet::delete(typed_slot_set);
             }
             typed_slot_set = old_value;
         }
@@ -828,14 +818,14 @@ impl MutablePage {
             *(&raw mut (*this).typed_slot_set as *mut *mut TypedSlotSet).offset(type_ as isize) =
                 std::ptr::null_mut::<TypedSlotSet>();
             if !typed_slot_set.is_null() {
-                ((**(typed_slot_set as *const *const TypedSlotSetVtable)).delete)(typed_slot_set);
+                TypedSlotSet::delete(typed_slot_set);
             }
         }
     }
 
     pub unsafe fn contains_any_slots(this: *const Self) -> bool {
         for rs_type in 0..RememberedSetType::NUMBER_OF_REMEMBERED_SET_TYPES as i32 {
-            if !(*(&raw const (*this).slot_set as *const *mut slot_set::SlotSet).offset(rs_type as isize)).is_null()
+            if !(*(&raw const (*this).slot_set as *const *mut SlotSet).offset(rs_type as isize)).is_null()
                 || !(*(&raw const (*this).typed_slot_set as *const *mut TypedSlotSet).offset(rs_type as isize))
                     .is_null()
             {
@@ -857,11 +847,11 @@ impl MutablePage {
 
     pub unsafe fn is_liveness_clear(this: *const Self) -> bool {
         check_implies!(
-            MarkingBitmap::is_clean(Self::marking_bitmap_const(this)),
+            MarkingBitmap::is_clean(Self::marking_bitmap(this)),
             Self::live_bytes(this) == 0,
             c"marking_bitmap()->IsClean() implies live_bytes() == 0"
         );
-        MarkingBitmap::is_clean(Self::marking_bitmap_const(this))
+        MarkingBitmap::is_clean(Self::marking_bitmap(this))
     }
 
     pub unsafe fn set_flag_maybe_executable(this: *mut Self, flag: MemoryChunkFlag) {

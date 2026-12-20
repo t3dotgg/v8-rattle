@@ -11,7 +11,7 @@ use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{NULL_MAYBE, just_move};
+use crate::include::v8_maybe::{NULL_MAYBE, just};
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, Intrinsic, Signature};
 use crate::include::v8_value::Value;
@@ -27,9 +27,7 @@ use crate::src::execution::isolate::{
 };
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{
-    DirectHandle, DirectHandleNullJSPrototype, Handle, HandleScope, direct_handle_tagged, handle,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
@@ -40,7 +38,7 @@ use crate::src::objects::cell::Cell;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::ElementsKind;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBaseArrayList};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_array_list, is_function_template_info, is_js_function_heap_object, is_object_template_info,
     is_object_template_info_heap_object, is_string_heap_object,
@@ -64,14 +62,11 @@ use crate::src::objects::property_details::{
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{
-    Tagged, TaggedArrayListUnion, TaggedFunctionTemplateInfoUndefined, TaggedObject, TaggedSmi,
-    TaggedUndefinedUnionInterceptorInfo, TaggedUndefinedUnionObjectTemplateInfo,
-};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::templates::{
-    CachingMode, FunctionTemplateInfo, GetParent, ObjectTemplateInfo, TemplateInfo, TemplateInfoWithProperties,
+    CachingMode, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo, TemplateInfoWithProperties,
 };
-use crate::src::objects::union::{Union, UnionHeapNumberBigInt};
+use crate::src::objects::union::{JSAny, JSPrototype, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 #[repr(C)]
@@ -234,7 +229,7 @@ pub unsafe fn define_data_property(
     rt::local!(
         it = LookupIterator::construct_with_key(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(object),
+            DirectHandle::<JSAny>::from_direct_handle_js_object(object),
             *key,
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
@@ -243,7 +238,7 @@ pub unsafe fn define_data_property(
         it,
         value,
         attributes,
-        just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+        just::<ShouldThrow>(ShouldThrow::ThrowOnError),
         StoreOrigin::Named,
         EnforceDefineSemantics::Set
     ));
@@ -465,15 +460,15 @@ where
     let mut i: i32 = 0;
     while i < properties_length {
         let name = direct_handle_tagged::<Tagged<Name>, Name>(
-            cast::<TaggedObject, Tagged<Name>, Name, Object>(TaggedArrayBaseArrayList::get(
-                properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+            cast::<TaggedObject, Tagged<Name>, Name, Object>(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                 i as u32,
             )),
             isolate,
         );
         i += 1;
-        let bit = TaggedArrayBaseArrayList::get(
-            properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+        let bit = TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+            properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
             i as u32,
         );
         i = i.wrapping_add(1);
@@ -483,8 +478,8 @@ where
             let kind = details.kind();
             if matches!(kind, PropertyKind::Data) {
                 let prop_data = handle::<TaggedObject, Object>(
-                    TaggedArrayBaseArrayList::get(
-                        properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                        properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
                     ),
                     isolate,
@@ -499,16 +494,16 @@ where
                 ));
             } else {
                 let getter = direct_handle_tagged::<TaggedObject, Object>(
-                    TaggedArrayBaseArrayList::get(
-                        properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                        properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
                     ),
                     isolate,
                 );
                 i = i.wrapping_add(1);
                 let setter = direct_handle_tagged::<TaggedObject, Object>(
-                    TaggedArrayBaseArrayList::get(
-                        properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+                    TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                        properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                         i as u32,
                     ),
                     isolate,
@@ -526,15 +521,18 @@ where
         } else {
             // Intrinsic data property --- Get appropriate value from the current
             // context.
-            let details =
-                PropertyDetails::from_smi(cast::<TaggedObject, TaggedSmi, Smi, Object>(TaggedArrayBaseArrayList::get(
-                    properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
-                    i as u32,
-                )));
+            let details = PropertyDetails::from_smi(cast::<TaggedObject, TaggedSmi, Smi, Object>(TaggedArrayBase::<
+                ArrayList,
+                Object,
+                HeapObject,
+            >::get(
+                properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
+                i as u32,
+            )));
             i = i.wrapping_add(1);
             let attributes = details.attributes();
-            let intrinsic = Intrinsic::intrinsic(Smi::to_int(TaggedArrayBaseArrayList::get(
-                properties.arrow().arrow().arrow() as *const TaggedArrayBaseArrayList,
+            let intrinsic = Intrinsic::from_raw(Smi::to_int(TaggedArrayBase::<ArrayList, Object, HeapObject>::get(
+                properties.arrow().arrow().arrow() as *const TaggedArrayBase<ArrayList, Object, HeapObject>,
                 i as u32,
             )) as u32);
             i = i.wrapping_add(1);
@@ -557,6 +555,10 @@ where
         c"properties_count == data->number_of_properties()"
     );
     MaybeHandle::from_handle::<JSObject>(obj)
+}
+
+pub trait GetParent: Sized {
+    unsafe fn get_parent(this: *mut Self, isolate: *mut Isolate) -> Tagged<Self>;
 }
 
 pub unsafe fn is_simple_instantiation(
@@ -604,7 +606,7 @@ pub unsafe fn instantiate_object(
     // Fast path.
     let mut result = Handle::<JSObject>::new();
     if should_cache {
-        if TemplateInfo::probe_instantiations_cache::<JSObject>(
+        if TemplateInfo::probe_instantiations_cache_as::<JSObject>(
             isolate,
             DirectHandle::<NativeContext>::from_handle(Isolate::native_context(isolate)),
             DirectHandle::<TemplateInfo>::from_direct_handle_object_template_info(info),
@@ -734,7 +736,7 @@ pub unsafe fn instantiate_function_native_context(
     let should_cache = TemplateInfo::is_cacheable(info.arrow().arrow().arrow() as *const TemplateInfo);
     if should_cache {
         let mut result = Handle::<JSObject>::new();
-        if TemplateInfo::probe_instantiations_cache::<JSObject>(
+        if TemplateInfo::probe_instantiations_cache_as::<JSObject>(
             isolate,
             native_context,
             DirectHandle::<TemplateInfo>::from_direct_handle_function_template_info(info),
@@ -799,10 +801,10 @@ pub unsafe fn instantiate_function_native_context(
             if !get_instance_prototype(isolate, parent).to(&raw mut parent_prototype) {
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
-            let mut checked_parent_prototype = DirectHandleNullJSPrototype::new();
+            let mut checked_parent_prototype = DirectHandle::<JSPrototype>::new();
             check!(
                 try_cast_object_direct_handle::<
-                    Union<JSReceiver, Null>,
+                    JSPrototype,
                     CastTraitsImpl<JSReceiver>,
                     CastTraitsJSReceiver,
                     CastTraitsImpl<Null>,
@@ -884,12 +886,13 @@ pub unsafe fn add_property_to_property_list(
     }
     TemplateInfoWithProperties::set_property_list(
         info.arrow().arrow().arrow(),
-        TaggedArrayListUnion::from_tagged::<ArrayList>(list.deref()),
+        <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged::<ArrayList>(list.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
 }
 
 impl ApiNatives {
+    #[cfg(not(feature = "libv8.so"))]
     /// A convenient internal wrapper around FunctionTemplate::New() for creating
     /// getter/setter callback function templates.
     pub unsafe fn create_accessor_function_template_info(
@@ -949,7 +952,7 @@ impl ApiNatives {
         rt::object!(invoke_scope = InvokeScope::construct(isolate));
         let constructor = DirectHandle::<FunctionTemplateInfo>::with_object(
             cast::<
-                TaggedFunctionTemplateInfoUndefined,
+                TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
                 Tagged<FunctionTemplateInfo>,
                 FunctionTemplateInfo,
                 Union<FunctionTemplateInfo, Undefined>,
@@ -984,7 +987,7 @@ impl ApiNatives {
         JSObject::force_set_prototype(
             isolate,
             DirectHandle::<JSObject>::from_handle(object),
-            DirectHandleNullJSPrototype::from_handle_null(FactoryBase::<Factory>::null_value(
+            DirectHandle::<JSPrototype>::from_handle_null(FactoryBase::<Factory>::null_value(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
         );
@@ -1105,7 +1108,7 @@ impl ApiNatives {
         );
         TemplateInfoWithProperties::set_property_accessors(
             info.arrow().arrow().arrow(),
-            TaggedArrayListUnion::from_tagged::<ArrayList>(list.deref()),
+            <TaggedUnion<Union<ArrayList, Undefined>>>::from_tagged::<ArrayList>(list.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -1166,7 +1169,7 @@ impl ApiNatives {
         if !is_undefined(FunctionTemplateInfo::get_instance_template(obj.arrow().arrow().arrow()).base) {
             let get_instance_template = DirectHandle::<ObjectTemplateInfo>::with_object(
                 cast::<
-                    TaggedUndefinedUnionObjectTemplateInfo,
+                    TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
                     Tagged<ObjectTemplateInfo>,
                     ObjectTemplateInfo,
                     Union<Undefined, ObjectTemplateInfo>,
@@ -1202,7 +1205,7 @@ impl ApiNatives {
             JSInterceptorMap::set_named_interceptor(
                 map.arrow().arrow().arrow(),
                 cast::<
-                    TaggedUndefinedUnionInterceptorInfo,
+                    TaggedUnion<Union<Undefined, InterceptorInfo>>,
                     Tagged<InterceptorInfo>,
                     InterceptorInfo,
                     Union<Undefined, InterceptorInfo>,
@@ -1222,7 +1225,7 @@ impl ApiNatives {
         if !is_undefined(maybe_interceptor.base) {
             Map::set_has_indexed_interceptor(map.arrow().arrow().arrow() as *mut Map, true);
             let info = cast::<
-                TaggedUndefinedUnionInterceptorInfo,
+                TaggedUnion<Union<Undefined, InterceptorInfo>>,
                 Tagged<InterceptorInfo>,
                 InterceptorInfo,
                 Union<Undefined, InterceptorInfo>,
@@ -1232,7 +1235,7 @@ impl ApiNatives {
                 info,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            if (*V8_FLAGS.p()).fast_api_iterable_to_list.to_bool()
+            if V8_FLAGS.fast_api_iterable_to_list.to_bool()
                 && InterceptorInfo::has_indexed_iterable_to_list(info.arrow())
             {
                 let is_valid = !FunctionTemplateInfo::needs_access_check(obj.arrow().arrow().arrow())
@@ -1242,7 +1245,7 @@ impl ApiNatives {
                     && is_array_list(
                         TemplateInfoWithProperties::property_list(
                             cast::<
-                                TaggedUndefinedUnionObjectTemplateInfo,
+                                TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
                                 Tagged<ObjectTemplateInfo>,
                                 ObjectTemplateInfo,
                                 Union<Undefined, ObjectTemplateInfo>,
@@ -1311,7 +1314,7 @@ impl ApiNatives {
             isolate,
             DirectHandle::<JSFunction>::from_handle(result),
             DirectHandle::<Map>::from_direct_handle_js_interceptor_map(map),
-            DirectHandleNullJSPrototype::from_direct_handle_js_object(cast::<
+            DirectHandle::<JSPrototype>::from_direct_handle_js_object(cast::<
                 DirectHandle<Object>,
                 DirectHandle<JSObject>,
                 JSObject,
@@ -1321,3 +1324,9 @@ impl ApiNatives {
         result
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/api/api_natives.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

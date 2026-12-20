@@ -1,3 +1,4 @@
+#[cfg(feature = "v8")]
 pub mod cppgc;
 #[cfg(feature = "v8")]
 pub mod libplatform;
@@ -48,10 +49,10 @@ pub mod v8_internal;
 pub mod v8_isolate;
 #[cfg(feature = "v8")]
 pub mod v8_json;
+#[cfg(feature = "v8")]
 pub mod v8_local_handle;
 #[cfg(feature = "v8")]
 pub mod v8_locker;
-#[cfg(feature = "v8")]
 pub mod v8_maybe;
 #[cfg(feature = "v8")]
 pub mod v8_message;
@@ -98,7 +99,7 @@ pub mod v8_typed_array;
 pub mod v8_unwinder;
 #[cfg(feature = "v8")]
 pub mod v8_unwinder_state;
-#[cfg(feature = "cctest")]
+#[cfg(feature = "v8")]
 pub mod v8_util;
 #[cfg(feature = "v8")]
 pub mod v8_value;

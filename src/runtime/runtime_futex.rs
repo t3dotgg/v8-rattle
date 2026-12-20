@@ -4,11 +4,10 @@
 //
 // From src/runtime/runtime-futex.cc
 
-use crate::opaque::SharedFlagTag;
-use crate::src::base::logging::{check, check_lt_3, cmp_eq_impl_12, v8_fatal};
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::globals::{ArgumentsType, EXTERNAL_INT32_ARRAY};
-use crate::src::execution::arguments::Arguments;
+use crate::src::base::logging::{check, check_eq_2, check_lt_3, v8_fatal};
+use crate::src::base::strong_alias::SharedFlag;
+use crate::src::common::globals::EXTERNAL_INT32_ARRAY;
+use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::futex_emulation::FutexEmulation;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
@@ -30,13 +29,13 @@ pub unsafe fn runtime_atomics_num_waiters_for_testing(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_atomics_num_waiters_for_testing_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_atomics_num_waiters_for_testing_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -47,15 +46,18 @@ pub unsafe fn runtime_atomics_num_waiters_for_testing_impl(
         c"!sta->WasDetached()"
     );
     rt::check!(
-        *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
             JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate).arrow().arrow()
         )),
         v8_fatal,
         c"sta->GetBuffer(isolate)->is_shared()"
     );
     check_lt_3!(index, JSTypedArray::get_length(sta.arrow().arrow().arrow()), c"index < sta->GetLength()");
-    let _cmp = cmp_eq_impl_12(JSTypedArray::type_(sta.arrow().arrow().arrow()), EXTERNAL_INT32_ARRAY);
-    rt::check!(_cmp, v8_fatal, c"sta->type() == kExternalInt32Array");
+    check_eq_2!(
+        JSTypedArray::type_(sta.arrow().arrow().arrow()),
+        EXTERNAL_INT32_ARRAY,
+        c"sta->type() == kExternalInt32Array"
+    );
     let array_buffer =
         DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
     let addr = (index << 2)
@@ -70,13 +72,13 @@ pub unsafe fn runtime_atomics_num_unresolved_async_promises_for_testing(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_atomics_num_unresolved_async_promises_for_testing_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_atomics_num_unresolved_async_promises_for_testing_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
+    args: RuntimeArguments,
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -87,15 +89,18 @@ pub unsafe fn runtime_atomics_num_unresolved_async_promises_for_testing_impl(
         c"!sta->WasDetached()"
     );
     rt::check!(
-        *StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+        *SharedFlag::to_bool(&JSArrayBuffer::is_shared(
             JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate).arrow().arrow()
         )),
         v8_fatal,
         c"sta->GetBuffer(isolate)->is_shared()"
     );
     check_lt_3!(index, JSTypedArray::get_length(sta.arrow().arrow().arrow()), c"index < sta->GetLength()");
-    let _cmp = cmp_eq_impl_12(JSTypedArray::type_(sta.arrow().arrow().arrow()), EXTERNAL_INT32_ARRAY);
-    rt::check!(_cmp, v8_fatal, c"sta->type() == kExternalInt32Array");
+    check_eq_2!(
+        JSTypedArray::type_(sta.arrow().arrow().arrow()),
+        EXTERNAL_INT32_ARRAY,
+        c"sta->type() == kExternalInt32Array"
+    );
     let array_buffer =
         DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
     let addr = (index << 2)
@@ -110,15 +115,12 @@ pub unsafe fn runtime_set_allow_atomics_wait(
     args_object: *mut usize,
     isolate: *mut Isolate,
 ) -> usize {
-    let args = Arguments::<{ ArgumentsType::Runtime as i32 }>::new(args_length, args_object);
+    let args = RuntimeArguments::new(args_length, args_object);
     runtime_set_allow_atomics_wait_impl(args, isolate).base.ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_allow_atomics_wait_impl(
-    args: Arguments<{ ArgumentsType::Runtime as i32 }>,
-    isolate: *mut Isolate,
-) -> TaggedObject {
+pub unsafe fn runtime_set_allow_atomics_wait_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let set = Boolean::to_bool(cast::<TaggedObject, Tagged<Boolean>, Boolean, Object>(args.index(0)).arrow(), isolate);
     Isolate::set_allow_atomics_wait(isolate, set);

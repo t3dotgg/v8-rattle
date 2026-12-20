@@ -20,9 +20,9 @@ impl ThreadedListBase<ThreadedListTestNode, OtherTraits> {
 
     #[inline]
     pub unsafe fn contains(this: *mut Self, v: *mut ThreadedListTestNode) -> bool {
-        let mut it = Self::begin(this);
+        let mut it = Self::begin_mut(this);
         while !{
-            let a = Self::end(this);
+            let a = Self::end_mut(this);
             it.eq(a)
         } {
             if *ThreadedListBaseIterator::<ThreadedListTestNode, OtherTraits>::deref(&raw mut it) == v {

@@ -8,14 +8,13 @@
 use crate::lib::algorithm::find_ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::src::base::pointer_with_payload::PointerWithPayloadVoidRegisterStateFlags;
+use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::copies::base::small_vector::INLINE_SIZE_2;
-use crate::src::maglev::{maglev_code_generator, maglev_graph};
 use crate::src::maglev::maglev_interpreter_frame_state::{
     LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState, MergePointRegisterState,
 };
@@ -99,8 +98,8 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn first_non_phi_id(this: *const Self) -> u32 {
         for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes),
-            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::begin(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::end(&raw const (*this).nodes),
         ) {
             let node = *at_1 as *const Node;
             if node.is_null() {
@@ -119,8 +118,8 @@ impl BasicBlock {
             return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
         }
         for at_1 in rt::each(
-            ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes),
-            ZoneVector::<*mut Node>::end_const(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::begin(&raw const (*this).nodes),
+            ZoneVector::<*mut Node>::end(&raw const (*this).nodes),
         ) {
             let node = *at_1 as *const Node;
             if node.is_null() {
@@ -268,65 +267,56 @@ impl BasicBlock {
 
     #[inline]
     pub unsafe fn predecessor_id(this: *const Self) -> i32 {
-        UnconditionalControlNode::predecessor_id(NodeBase::cast::<UnconditionalControlNode>(
-            Self::control_node(this) as *mut NodeBase
+        UnconditionalControlNode::predecessor_id(NodeBase::cast_mut::<UnconditionalControlNode>(
+            Self::control_node(this) as *mut NodeBase,
         ))
     }
 
     #[inline]
     pub unsafe fn set_predecessor_id(this: *mut Self, id: i32) {
         UnconditionalControlNode::set_predecessor_id(
-            NodeBase::cast::<UnconditionalControlNode>(Self::control_node(this) as *mut NodeBase),
+            NodeBase::cast_mut::<UnconditionalControlNode>(Self::control_node(this) as *mut NodeBase),
             id,
         );
     }
 
     #[inline]
-    pub unsafe fn for_each_predecessor<Func: Copy>(this: *const Self, functor: *mut Func)
-    where
-        Func: maglev_code_generator::Call_2,
-    {
+    pub unsafe fn for_each_predecessor(this: *const Self, functor: impl Fn(*mut Self) + Copy) {
         if (*this).type_ == Self::EDGE_SPLIT || (*this).type_ == Self::OTHER {
             let predecessor_block = Self::predecessor(this);
             if !predecessor_block.is_null() {
-                <Func as maglev_code_generator::Call_2>::call(functor, predecessor_block);
+                functor(predecessor_block);
             }
         } else {
             let mut i: i32 = 0;
             while i < Self::predecessor_count(this) {
-                <Func as maglev_code_generator::Call_2>::call(functor, Self::predecessor_at(this, i));
+                functor(Self::predecessor_at(this, i));
                 i += 1;
             }
         }
     }
 
     #[inline]
-    pub unsafe fn for_each_successor_following<T: Copy>(control: *mut ControlNode, functor: *mut T)
-    where
-        T: Call,
-    {
-        let unconditional_control = NodeBase::try_cast_unconditional_control_node(control as *mut NodeBase);
+    pub unsafe fn for_each_successor_following(control: *mut ControlNode, functor: impl Fn(*mut Self) + Copy) {
+        let unconditional_control = NodeBase::try_cast_mut_unconditional_control_node(control as *mut NodeBase);
         if !unconditional_control.is_null() {
-            <T as Call>::call(functor, UnconditionalControlNode::target(unconditional_control));
+            functor(UnconditionalControlNode::target(unconditional_control));
         } else {
-            let branch = NodeBase::try_cast_branch_control_node(control as *mut NodeBase);
+            let branch = NodeBase::try_cast_mut_branch_control_node(control as *mut NodeBase);
             if !branch.is_null() {
-                <T as Call>::call(functor, BranchControlNode::if_true(branch));
-                <T as Call>::call(functor, BranchControlNode::if_false(branch));
+                functor(BranchControlNode::if_true(branch));
+                functor(BranchControlNode::if_false(branch));
             } else {
                 let switch_node =
-                    NodeBase::try_cast::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
+                    NodeBase::try_cast_mut::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
-                        <T as Call>::call(
-                            functor,
-                            BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)),
-                        );
+                        functor(BasicBlockRef::block_ptr(Switch::targets(switch_node).offset(i as isize)));
                         i += 1;
                     }
                     if Switch::has_fallthrough(switch_node) {
-                        <T as Call>::call(functor, Switch::fallthrough(switch_node));
+                        functor(Switch::fallthrough(switch_node));
                     }
                 }
             }
@@ -334,39 +324,33 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn for_each_successor<Func: Copy>(this: *const Self, functor: *mut Func)
-    where
-        Func: Call,
-    {
+    pub unsafe fn for_each_successor(this: *const Self, functor: impl Fn(*mut Self) + Copy) {
         let control = Self::control_node(this);
-        Self::for_each_successor_following::<Func>(control, functor);
+        Self::for_each_successor_following(control, functor);
     }
 
     /// Invokes `f` on every NodeBase in the block: each phi (if any), then each
     /// (non-null) node, then the control node. Avoids repeating the
     /// phi/node/control walk at call sites. The block must not be dead.
     #[inline]
-    pub unsafe fn for_each_node_and_control<Func: Copy>(this: *mut Self, f: *mut Func)
-    where
-        Func: maglev_graph::Call,
-    {
+    pub unsafe fn for_each_node_and_control(this: *mut Self, f: impl Fn(*mut NodeBase) + Copy) {
         if Self::has_phi(this) {
             let range = Self::phis(this);
-            let mut begin = <ThreadedListBase<Phi>>::begin(range);
-            let end = <ThreadedListBase<Phi>>::end(range);
+            let mut begin = <ThreadedListBase<Phi>>::begin_mut(range);
+            let end = <ThreadedListBase<Phi>>::end_mut(range);
             while !begin.eq(end) {
                 let phi = *<ThreadedListBaseIterator<Phi>>::deref(&raw mut begin);
-                <Func as maglev_graph::Call>::call(f, &raw mut (*phi).base.base);
+                f(&raw mut (*phi).base.base);
                 <ThreadedListBaseIterator<Phi>>::inc(&raw mut begin);
             }
         }
         let range = Self::nodes(this);
-        for node in rt::values(ZoneVector::<*mut Node>::begin(range), ZoneVector::<*mut Node>::end(range)) {
+        for node in rt::values(ZoneVector::<*mut Node>::begin_mut(range), ZoneVector::<*mut Node>::end_mut(range)) {
             if !node.is_null() {
-                <Func as maglev_graph::Call>::call(f, node as *mut NodeBase);
+                f(node as *mut NodeBase);
             }
         }
-        <Func as maglev_graph::Call>::call(f, Self::control_node(this) as *mut NodeBase);
+        f(Self::control_node(this) as *mut NodeBase);
     }
 
     #[inline]
@@ -400,9 +384,10 @@ impl BasicBlock {
             {
                 break;
             }
-            let control = NodeBase::try_cast::<Jump, { NodeBase::OPCODE_OF_JUMP as u16 }>(
-                Self::control_node(current) as *mut NodeBase
-            );
+            let control = NodeBase::try_cast_mut::<Jump, { NodeBase::OPCODE_OF_JUMP as u16 }>(Self::control_node(
+                current,
+            )
+                as *mut NodeBase);
             if control.is_null() {
                 break;
             }
@@ -417,41 +402,25 @@ impl BasicBlock {
 
     #[inline]
     pub unsafe fn remove_predecessor_following(this: *mut Self, control: *mut ControlNode) {
-        Self::for_each_successor_following::<RemovePredecessorFollowingClosure>(
-            control,
-            &mut RemovePredecessorFollowingClosure { this_: this },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RemovePredecessorFollowingClosure {
-    pub this_: *mut BasicBlock,
-}
-
-impl RemovePredecessorFollowingClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, succ: *mut BasicBlock) {
-        if !BasicBlock::has_state(succ) {
-            BasicBlock::set_predecessor(succ, std::ptr::null_mut::<BasicBlock>());
-            return;
-        }
-        if BasicBlock::is_loop(succ) && BasicBlock::backedge_predecessor(succ) == (*this).this_ {
-            MergePointInterpreterFrameState::turn_loop_into_regular_block(BasicBlock::state(succ));
-            return;
-        }
-        let mut i = BasicBlock::predecessor_count(succ).wrapping_sub(1);
-        while i >= 0 {
-            if BasicBlock::predecessor_at(succ, i) == (*this).this_ {
-                MergePointInterpreterFrameState::remove_predecessor_at(BasicBlock::state(succ), i);
+        Self::for_each_successor_following(control, move |succ: *mut Self| {
+            if !Self::has_state(succ) {
+                Self::set_predecessor(succ, std::ptr::null_mut::<Self>());
+                return;
             }
-            i -= 1;
-        }
+            if Self::is_loop(succ) && Self::backedge_predecessor(succ) == this {
+                MergePointInterpreterFrameState::turn_loop_into_regular_block(Self::state(succ));
+                return;
+            }
+            let mut i = Self::predecessor_count(succ).wrapping_sub(1);
+            while i >= 0 {
+                if Self::predecessor_at(succ, i) == this {
+                    MergePointInterpreterFrameState::remove_predecessor_at(Self::state(succ), i);
+                }
+                i -= 1;
+            }
+        });
     }
-}
 
-impl BasicBlock {
     #[inline]
     pub unsafe fn is_deferred(this: *const Self) -> bool { (*this).deferred() }
 
@@ -483,115 +452,58 @@ impl BasicBlock {
             // don't jump thread them.
             return true;
         }
-        MergePointRegisterState::for_each_general_register_2::<BasicBlockHasPhisOrRegisterMergesClosure>(
+        MergePointRegisterState::for_each_general_register_closure(
             MergePointInterpreterFrameState::register_state(Self::state(this)),
-            &mut BasicBlockHasPhisOrRegisterMergesClosure { has_register_merge: &raw mut has_register_merge },
+            {
+                let has_register_merge = &raw mut has_register_merge;
+                move |reg: Register, state: RegisterState| {
+                    let mut node = std::ptr::null_mut::<ValueNode>();
+                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
+                        *has_register_merge = true;
+                    }
+                }
+            },
         );
-        MergePointRegisterState::for_each_double_register_2::<BasicBlockHasPhisOrRegisterMergesClosure_2>(
+        MergePointRegisterState::for_each_double_register_closure(
             MergePointInterpreterFrameState::register_state(Self::state(this)),
-            &mut BasicBlockHasPhisOrRegisterMergesClosure_2 { has_register_merge: &raw mut has_register_merge },
+            {
+                let has_register_merge = &raw mut has_register_merge;
+                move |reg: XMMRegister, state: RegisterState| {
+                    let mut node = std::ptr::null_mut::<ValueNode>();
+                    let mut merge = std::ptr::null_mut::<RegisterMerge>();
+                    if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
+                        *has_register_merge = true;
+                    }
+                }
+            },
         );
         has_register_merge
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicBlockHasPhisOrRegisterMergesClosure {
-    pub has_register_merge: *mut bool,
-}
-
-impl BasicBlockHasPhisOrRegisterMergesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, reg: Register, state: PointerWithPayloadVoidRegisterStateFlags) {
-        let mut node = std::ptr::null_mut::<ValueNode>();
-        let mut merge = std::ptr::null_mut::<RegisterMerge>();
-        if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
-            *(*this).has_register_merge = true;
-        }
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BasicBlockHasPhisOrRegisterMergesClosure_2 {
-    pub has_register_merge: *mut bool,
-}
-
-impl BasicBlockHasPhisOrRegisterMergesClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, reg: XMMRegister, state: PointerWithPayloadVoidRegisterStateFlags) {
-        let mut node = std::ptr::null_mut::<ValueNode>();
-        let mut merge = std::ptr::null_mut::<RegisterMerge>();
-        if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
-            *(*this).has_register_merge = true;
-        }
-    }
-}
-
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self, succ: *mut BasicBlock);
-}
-
-impl Call for RemovePredecessorFollowingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, succ: *mut BasicBlock) { RemovePredecessorFollowingClosure::call(this, succ) }
-}
-
-pub trait Call_2<T>: Sized {
-    unsafe fn call(this: *const Self, reg: Register, state: T);
-}
-
-impl Call_2<PointerWithPayloadVoidRegisterStateFlags> for BasicBlockHasPhisOrRegisterMergesClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, reg: Register, state: PointerWithPayloadVoidRegisterStateFlags) {
-        BasicBlockHasPhisOrRegisterMergesClosure::call(this, reg, state)
-    }
-}
-
-pub trait Call_3<T>: Sized {
-    unsafe fn call(this: *const Self, reg: XMMRegister, state: T);
-}
-
-impl Call_3<PointerWithPayloadVoidRegisterStateFlags> for BasicBlockHasPhisOrRegisterMergesClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, reg: XMMRegister, state: PointerWithPayloadVoidRegisterStateFlags) {
-        BasicBlockHasPhisOrRegisterMergesClosure_2::call(this, reg, state)
-    }
-}
-
-impl BasicBlock {
     #[inline]
     pub unsafe fn successors(ret: *mut SmallVector<*mut Self, 2>, this: *const Self) {
         let control = Self::control_node(this);
-        let unconditional_control = NodeBase::try_cast_unconditional_control_node(control as *mut NodeBase);
+        let unconditional_control = NodeBase::try_cast_mut_unconditional_control_node(control as *mut NodeBase);
         if !unconditional_control.is_null() {
             <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
                 ret,
-                initializer_list::<*mut Self> {
-                    __begin: &[UnconditionalControlNode::target(unconditional_control)] as *const [*mut Self; 1]
-                        as *const *mut Self,
-                    __size: 1,
-                },
+                initializer_list::of(&[UnconditionalControlNode::target(unconditional_control)]),
                 rt::zeroed!(allocator<*mut Self>),
             );
         } else {
-            let branch = NodeBase::try_cast_branch_control_node(control as *mut NodeBase);
+            let branch = NodeBase::try_cast_mut_branch_control_node(control as *mut NodeBase);
             if !branch.is_null() {
                 <SmallVector<*mut Self, 2>>::construct_with_init::<{ INLINE_SIZE_2 }>(
                     ret,
-                    initializer_list::<*mut Self> {
-                        __begin: &[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]
-                            as *const [*mut Self; 2] as *const *mut Self,
-                        __size: 2,
-                    },
+                    initializer_list::of(&[BranchControlNode::if_true(branch), BranchControlNode::if_false(branch)]),
                     rt::zeroed!(allocator<*mut Self>),
                 );
             } else {
                 let switch_node =
-                    NodeBase::try_cast::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
+                    NodeBase::try_cast_mut::<Switch, { NodeBase::OPCODE_OF_SWITCH as u16 }>(control as *mut NodeBase);
                 if !switch_node.is_null() {
-                    <SmallVector<*mut Self, 2>>::construct_2(ret);
+                    <SmallVector<*mut Self, 2>>::construct::<{ INLINE_SIZE_2 }>(ret);
                     let _succs = rt::guard(ret);
                     let mut i: i32 = 0;
                     while i < Switch::size(switch_node) {
@@ -607,7 +519,7 @@ impl BasicBlock {
                     core::mem::forget(_succs);
                 } else {
                     *ret = rt::zeroed!(SmallVector<*mut Self, 2>);
-                    <SmallVector<*mut Self, 2>>::construct_2(ret);
+                    <SmallVector<*mut Self, 2>>::construct::<{ INLINE_SIZE_2 }>(ret);
                 }
             }
         }
@@ -618,7 +530,7 @@ impl BasicBlock {
     pub unsafe fn split(ret: *mut ZoneVector<*mut Node>, this: *mut Self, node: *mut Node, zone: *mut Zone) {
         let mut split: usize = 0;
         while split < ZoneVector::<*mut Node>::size(&raw const (*this).nodes) {
-            if *ZoneVector::<*mut Node>::index(&raw mut (*this).nodes, split) == node {
+            if *ZoneVector::<*mut Node>::index_mut(&raw mut (*this).nodes, split) == node {
                 break;
             }
             split += 1;
@@ -629,8 +541,8 @@ impl BasicBlock {
         );
         let mut i: usize = 0;
         while i < ZoneVector::<*mut Node>::size(ret) {
-            *ZoneVector::<*mut Node>::index(ret, i) =
-                *ZoneVector::<*mut Node>::index(&raw mut (*this).nodes, i.wrapping_add(split));
+            *ZoneVector::<*mut Node>::index_mut(ret, i) =
+                *ZoneVector::<*mut Node>::index_mut(&raw mut (*this).nodes, i.wrapping_add(split));
             i += 1;
         }
         ZoneVector::<*mut Node>::resize(&raw mut (*this).nodes, split);
@@ -640,12 +552,12 @@ impl BasicBlock {
     /// all subsequent nodes.
     pub unsafe fn truncate_at(this: *mut Self, node: *mut Node) {
         let it = find_ptr::<*mut *mut Node, *const *mut Node, *mut Node>(
-            ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes),
-            ZoneVector::<*mut Node>::end(&raw mut (*this).nodes),
+            ZoneVector::<*mut Node>::begin_mut(&raw mut (*this).nodes),
+            ZoneVector::<*mut Node>::end_mut(&raw mut (*this).nodes),
             &raw const node,
         );
         let mut cur = it;
-        while cur != ZoneVector::<*mut Node>::end(&raw mut (*this).nodes) {
+        while cur != ZoneVector::<*mut Node>::end_mut(&raw mut (*this).nodes) {
             if !(*cur).is_null() {
                 NodeBase::set_owner(*cur as *mut NodeBase, std::ptr::null_mut::<Self>());
             }
@@ -653,7 +565,7 @@ impl BasicBlock {
         }
         ZoneVector::<*mut Node>::resize(
             &raw mut (*this).nodes,
-            rt::ptr_diff(it, ZoneVector::<*mut Node>::begin(&raw mut (*this).nodes)) as usize,
+            rt::ptr_diff(it, ZoneVector::<*mut Node>::begin_mut(&raw mut (*this).nodes)) as usize,
         );
     }
 

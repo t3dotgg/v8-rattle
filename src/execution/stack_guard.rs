@@ -6,14 +6,13 @@
 
 use crate::include::v8_internal::KB;
 use crate::lib::array::array;
-use crate::lib::optional::{OptionalMoveBaseDisallowSideEffectsInInterruptHandler, optional_2};
+use crate::lib::optional::OptionalDisallowSideEffectsInInterruptHandler;
 use crate::src::base::atomicops::{
     relaxed_compare_and_swap_isize, relaxed_load_i8, relaxed_load_isize, relaxed_store_i8, relaxed_store_isize,
 };
 use crate::src::base::macros::bit_cast;
 use crate::src::base::platform::platform::Stack;
 use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
-use crate::src::common::assert_scope::DisallowSideEffectsInInterruptHandler;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
 use crate::src::debug::debug::Debug;
@@ -335,8 +334,8 @@ impl StackGuard {
             __elems: [InterruptLevel::NoGC, InterruptLevel::NoHeapWrites, InterruptLevel::AnyEffect],
         };
         for level_ in rt::values(
-            array::<InterruptLevel, 3>::begin(&raw mut range).__i,
-            array::<InterruptLevel, 3>::end(&raw mut range).__i,
+            array::<InterruptLevel, 3>::begin_mut(&raw mut range).__i,
+            array::<InterruptLevel, 3>::end_mut(&raw mut range).__i,
         ) {
             StackGuardThreadLocal::set_interrupt_requested(
                 &raw mut (*this).thread_local,
@@ -533,7 +532,7 @@ impl StackGuard {
 
 impl StackGuardThreadLocal {
     pub unsafe fn initialize(this: *mut Self, isolate: *mut Isolate, lock: *const ExecutionAccess) {
-        let limit_size = (*V8_FLAGS.p()).stack_size.to_i32().wrapping_mul(KB) as usize;
+        let limit_size = V8_FLAGS.stack_size.to_i32().wrapping_mul(KB) as usize;
         let limit = Stack::get_stack_start().to_usize().wrapping_sub(limit_size);
         (*this).real_jslimit = SimulatorStack::js_limit_from_c_limit(isolate, limit);
         Self::set_jslimit(this, SimulatorStack::js_limit_from_c_limit(isolate, limit));
@@ -571,7 +570,7 @@ impl StackGuard {
     pub unsafe fn handle_interrupts(this: *mut Self, level_: InterruptLevel) -> TaggedObject {
         if FlagValues::VERIFY_PREDICTABLE.to_bool() {
             // Advance synthetic time by making a time request.
-            Heap::monotonically_increasing_time_in_ms(Isolate::heap((*this).isolate));
+            Heap::monotonically_increasing_time_in_ms(Isolate::heap_mut((*this).isolate));
         }
         // Fetch and clear interrupt bits in one go. See comments inside the method
         // for special handling of TERMINATE_EXECUTION.
@@ -580,18 +579,24 @@ impl StackGuard {
         // Temporary backmergeable fix until debugger/inspector reentrancy through
         // restricted interrupts is addressed properly (at which point full
         // DisallowJSObjectModification can be enforced here).
-        rt::scoped!(optional_2<DisallowSideEffectsInInterruptHandler, OptionalMoveBaseDisallowSideEffectsInInterruptHandler>, no_side_effects = optional_2::<DisallowSideEffectsInInterruptHandler, OptionalMoveBaseDisallowSideEffectsInInterruptHandler>::new());
+        rt::scoped!(
+            OptionalDisallowSideEffectsInInterruptHandler,
+            no_side_effects = OptionalDisallowSideEffectsInInterruptHandler::new()
+        );
         if !matches!(level_, InterruptLevel::AnyEffect) {
-            optional_2::<DisallowSideEffectsInInterruptHandler, OptionalMoveBaseDisallowSideEffectsInInterruptHandler>::emplace_3::<Isolate>(&raw mut no_side_effects, &raw mut (*this).isolate);
+            OptionalDisallowSideEffectsInInterruptHandler::emplace_3::<Isolate>(
+                &raw mut no_side_effects,
+                &raw mut (*this).isolate,
+            );
         }
         if test_and_clear(&raw mut interrupt_flags, Self::TERMINATE_EXECUTION as i32) {
             return Isolate::terminate_execution((*this).isolate);
         }
         if test_and_clear(&raw mut interrupt_flags, Self::GC_REQUEST as i32) {
-            Heap::handle_gc_request(Isolate::heap((*this).isolate));
+            Heap::handle_gc_request(Isolate::heap_mut((*this).isolate));
         }
         if test_and_clear(&raw mut interrupt_flags, Self::START_INCREMENTAL_MARKING as i32) {
-            Heap::start_incremental_marking_on_interrupt(Isolate::heap((*this).isolate));
+            Heap::start_incremental_marking_on_interrupt(Isolate::heap_mut((*this).isolate));
         }
         if test_and_clear(&raw mut interrupt_flags, Self::GLOBAL_SAFEPOINT as i32) {
             LocalHeap::safepoint(Isolate::main_thread_local_heap((*this).isolate));

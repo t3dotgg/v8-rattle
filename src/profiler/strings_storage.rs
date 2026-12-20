@@ -5,31 +5,32 @@
 // From src/profiler/strings-storage.cc, src/profiler/strings-storage.h
 
 use crate::builtin::__va_list_tag;
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::imports::strcmp;
-use crate::lib::memory::UniquePtrI8Array;
+use crate::include::v8_maybe::Destroy;
+use crate::lib::memory::UniquePtrArray_2;
 use crate::lib::optional::optional;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitFieldU32_2_30};
+use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::bits::rotate_left32;
 use crate::src::base::hashmap::{
-    CustomMatcherTemplateHashMapImpl, DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy,
-    TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy,
+    CustomMatcherHashMap, DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy,
+    TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy,
 };
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strings::{str_n_cpy, vsn_print_f};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::ConstVector;
+use crate::src::copies::base::small_vector::INLINE_SIZE_128;
 use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{is_string_heap_object, is_symbol_heap_object};
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedStringUnion};
+use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::strings::unicode::Utf8;
@@ -40,7 +41,7 @@ use crate::src::utils::allocation::{delete_array, delete_array_const, new_array}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorage {
-    pub names: CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>,
+    pub names: CustomMatcherHashMap,
     pub mutex: Mutex,
     pub string_size: usize,
     pub string_limit: u32,
@@ -57,7 +58,7 @@ impl StringsStorage {
     }
 
     pub unsafe fn construct(this: *mut Self, string_limit: u32) {
-        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::construct(
+        CustomMatcherHashMap::construct(
             &raw mut (*this).names,
             Some(Self::strings_match),
             DEFAULT_HASH_MAP_CAPACITY,
@@ -69,31 +70,28 @@ impl StringsStorage {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        let mut p = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::start(
+        let mut p = TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::start(
             &raw const (*this).names.base,
         );
         while !p.is_null() {
             delete_array_const::<i8>((*p).key as *const i8);
-            p = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::next(
+            p = TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::next(
                 &raw const (*this).names.base,
                 p,
             );
         }
         Mutex::destroy(&raw mut (*this).mutex);
-        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::destroy(&raw mut (*this).names);
+        CustomMatcherHashMap::destroy(&raw mut (*this).names);
     }
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for StringsStorage {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StringsStorage::destroy(this) }
-}
+rt::forward!(StringsStorage as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl StringsStorage {
     /// Copies the given c-string and stores it, returning the stored copy, or just
     /// returns the existing string in storage if it already exists.
     pub unsafe fn get_copy(this: *mut Self, src: *const i8) -> *const i8 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let len = rt::strlen(src) as i32;
         let entry = Self::get_entry(this, src, len as usize);
         if (*entry).value.is_null() {
@@ -102,8 +100,9 @@ impl StringsStorage {
             let _dst = rt::guard(&raw mut dst);
             str_n_cpy(<UniqueArray<i8>>::as_span(&raw const dst), src, len as u32);
             *<UniqueArray<i8>>::index(&raw const dst, len as usize) = 0;
-            (*entry).key = UniquePtrI8Array::release(&mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut dst)).0)
-                as *mut rt::c_void;
+            (*entry).key = UniquePtrArray_2::<[i8; 0], *mut i8>::release(
+                &mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut dst)).0,
+            ) as *mut rt::c_void;
             (*this).string_size = (*this).string_size.wrapping_add(len as usize);
         }
         (*entry).value = ((*entry).value as usize).wrapping_add(1) as *mut rt::c_void;
@@ -118,13 +117,13 @@ impl StringsStorage {
             return rt::EMPTY.as_ptr();
         }
         let capacity = (AstRawString::length(src) as u32).wrapping_mul(Utf8::MAX_ENCODED_SIZE) as usize;
-        rt::object!(SmallVector<i8, 128>, utf8_buffer = <SmallVector<i8, 128>>::construct_4());
+        rt::object!(SmallVector<i8, 128>, utf8_buffer = <SmallVector<i8, 128>>::construct::<{ INLINE_SIZE_128 }>());
         <SmallVector<i8, 128>>::resize_no_init(utf8_buffer, capacity + 1);
         let bytes_written: usize = if AstRawString::is_one_byte(src) {
             // Characters in 0x80..0xFF need to be expanded to two bytes in UTF-8.
             Utf8::encode_vector_u8(
                 ConstVector::<u8>::with_data(AstRawString::raw_data(src), AstRawString::length(src) as usize),
-                <SmallVector<i8, 128>>::data(utf8_buffer),
+                <SmallVector<i8, 128>>::data_mut(utf8_buffer),
                 capacity,
                 /* write_null= */ false,
                 /* replace_invalid_utf8= */ true,
@@ -136,34 +135,36 @@ impl StringsStorage {
                     AstRawString::raw_data(src) as *const u16,
                     AstRawString::length(src) as usize,
                 ),
-                <SmallVector<i8, 128>>::data(utf8_buffer),
+                <SmallVector<i8, 128>>::data_mut(utf8_buffer),
                 capacity,
                 /* write_null= */ false,
                 /* replace_invalid_utf8= */ true,
             )
             .bytes_written
         };
-        *<SmallVector<i8, 128>>::index(utf8_buffer, bytes_written) = 0;
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
-        let entry = Self::get_entry(this, <SmallVector<i8, 128>>::data(utf8_buffer), bytes_written);
+        *<SmallVector<i8, 128>>::index_mut(utf8_buffer, bytes_written) = 0;
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let entry = Self::get_entry(this, <SmallVector<i8, 128>>::data_mut(utf8_buffer), bytes_written);
         if (*entry).value.is_null() {
             let mut dst = rt::room!(UniqueArray<i8>);
             <UniqueArray<i8>>::new_for_overwrite(&raw mut dst, bytes_written.wrapping_add(1));
             let _dst = rt::guard(&raw mut dst);
             str_n_cpy(
                 <UniqueArray<i8>>::as_span(&raw const dst),
-                <SmallVector<i8, 128>>::data(utf8_buffer),
+                <SmallVector<i8, 128>>::data_mut(utf8_buffer),
                 checked_cast_u32_usize(bytes_written),
             );
             *<UniqueArray<i8>>::index(&raw const dst, bytes_written) = 0;
-            (*entry).key = UniquePtrI8Array::release(&mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut dst)).0)
-                as *mut rt::c_void;
+            (*entry).key = UniquePtrArray_2::<[i8; 0], *mut i8>::release(
+                &mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut dst)).0,
+            ) as *mut rt::c_void;
             (*this).string_size = (*this).string_size.wrapping_add(bytes_written);
         }
         (*entry).value = ((*entry).value as usize).wrapping_add(1) as *mut rt::c_void;
         (*entry).key as *const i8
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Returns a formatted string, de-duplicated via the storage.
     pub unsafe fn get_formatted(this: *mut Self, format: *const i8, va_: rt::Varargs) -> *const i8 {
         let mut args = rt::room!([__va_list_tag; 1]);
@@ -175,7 +176,7 @@ impl StringsStorage {
     /// Adds the string to storage and returns it, or if a matching string exists
     /// in the storage, deletes str and returns the matching string instead.
     pub unsafe fn add_or_dispose_string(this: *mut Self, str_: *mut i8, len: usize) -> *const i8 {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let entry = Self::get_entry(this, str_, len);
         if (*entry).value.is_null() {
             // New entry added.
@@ -197,7 +198,9 @@ impl StringsStorage {
             if len == -1 { rt::strlen(<UniqueArray<i8>>::begin(&raw const str_)) } else { len as usize };
         Self::add_or_dispose_string(
             this,
-            UniquePtrI8Array::release(&mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut str_)).0),
+            UniquePtrArray_2::<[i8; 0], *mut i8>::release(
+                &mut rt::scoped(<UniqueArray<i8>>::release_data(&raw mut str_)).0,
+            ),
             str_len,
         )
     }
@@ -206,17 +209,18 @@ impl StringsStorage {
         if !is_string_heap_object(Symbol::description(sym.arrow()).base) {
             return c"<symbol>".as_ptr();
         }
-        let description = cast::<TaggedStringUnion, Tagged<String>, String, Union<String, Undefined>>(
+        let description = cast::<TaggedUnion<Union<String, Undefined>>, Tagged<String>, String, Union<String, Undefined>>(
             Symbol::description(sym.arrow()),
         );
         let length = Self::get_trimmed_length(this, String::length(description.arrow()));
         let mut data_length: usize = 0;
-        rt::scoped!(
-            UniquePtrI8Array,
-            data = String::to_c_string_u32(description.arrow(), 0, length, &raw mut data_length)
-        );
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data = String::to_c_string_u32(description.arrow(), 0, length, &raw mut data_length));
         if Symbol::is_any_private_name(sym.arrow()) {
-            return Self::add_or_dispose_string(this, UniquePtrI8Array::release(&raw mut data), data_length);
+            return Self::add_or_dispose_string(
+                this,
+                UniquePtrArray_2::<[i8; 0], *mut i8>::release(&raw mut data),
+                data_length,
+            );
         }
         let str_length: usize = 8usize.wrapping_add(data_length).wrapping_add(1).wrapping_add(1);
         let str_result = new_array::<i8>(str_length);
@@ -230,11 +234,12 @@ impl StringsStorage {
             let str_ = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
             let length = Self::get_trimmed_length(this, String::length(str_.arrow()));
             let mut data_length: usize = 0;
-            rt::scoped!(
-                UniquePtrI8Array,
-                data = String::to_c_string_u32(str_.arrow(), 0, length, &raw mut data_length)
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data = String::to_c_string_u32(str_.arrow(), 0, length, &raw mut data_length));
+            return Self::add_or_dispose_string(
+                this,
+                UniquePtrArray_2::<[i8; 0], *mut i8>::release(&raw mut data),
+                data_length,
             );
-            return Self::add_or_dispose_string(this, UniquePtrI8Array::release(&raw mut data), data_length);
         } else if is_symbol_heap_object(name.base) {
             return Self::get_symbol(this, cast::<Tagged<Name>, Tagged<Symbol>, Symbol, Name>(name));
         }
@@ -244,8 +249,8 @@ impl StringsStorage {
     /// Returns a stored string resulting from string without truncation.
     pub unsafe fn get_untruncated(this: *mut Self, string: Tagged<String>) -> *const i8 {
         let mut data_length: usize = 0;
-        rt::scoped!(UniquePtrI8Array, data = String::to_c_string(string.arrow(), &raw mut data_length));
-        Self::add_or_dispose_string(this, UniquePtrI8Array::release(&raw mut data), data_length)
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data = String::to_c_string(string.arrow(), &raw mut data_length));
+        Self::add_or_dispose_string(this, UniquePtrArray_2::<[i8; 0], *mut i8>::release(&raw mut data), data_length)
     }
 
     /// Returns the string representation of the int from the store.
@@ -260,10 +265,7 @@ impl StringsStorage {
             let str_ = cast::<Tagged<Name>, Tagged<String>, String, Name>(name);
             let length = Self::get_trimmed_length(this, String::length(str_.arrow()));
             let mut data_length: usize = 0;
-            rt::scoped!(
-                UniquePtrI8Array,
-                data = String::to_c_string_u32(str_.arrow(), 0, length, &raw mut data_length)
-            );
+            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, data = String::to_c_string_u32(str_.arrow(), 0, length, &raw mut data_length));
             let cons_length = data_length.wrapping_add(rt::strlen(prefix)).wrapping_add(1);
             let cons_result = new_array::<i8>(cons_length);
             rt::snprintf(cons_result, cons_length, c"%s%s".as_ptr(), rt::va!(prefix, data.get()));
@@ -298,7 +300,7 @@ pub unsafe fn compute_string_hash(str_: *const i8, len: usize) -> u32 {
         ),
         2,
     );
-    BitFieldU32_2_30::decode_u32_3::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(raw_hash_field)
+    BitField::<u32, 2, 30, u32>::decode::<{ BIT_FIELD_MASK_2 }, { BIT_FIELD_SHIFT_2 }>(raw_hash_field)
 }
 
 impl StringsStorage {
@@ -306,10 +308,10 @@ impl StringsStorage {
     /// references are made to it. Returns true if the string was successfully
     /// unref'd, or false if the string was not present in the table.
     pub unsafe fn release(this: *mut Self, str_: *const i8) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let len: usize = rt::strlen(str_);
         let hash = compute_string_hash(str_, len);
-        let entry = TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup(
+        let entry = TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup(
             &raw const (*this).names.base,
             &(str_ as *mut rt::c_void),
             hash,
@@ -323,7 +325,7 @@ impl StringsStorage {
         (*entry).value = ((*entry).value as usize).wrapping_sub(1) as *mut rt::c_void;
         if (*entry).value.is_null() {
             (*this).string_size = (*this).string_size.wrapping_sub(len);
-            TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::remove_key(
+            TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::remove_key(
                 &raw mut (*this).names.base,
                 &(str_ as *mut rt::c_void),
                 hash,
@@ -335,14 +337,14 @@ impl StringsStorage {
 
     /// Returns the number of strings in the store.
     pub unsafe fn get_string_count_for_testing(this: *const Self) -> usize {
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::occupancy(
+        TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::occupancy(
             &raw const (*this).names.base,
         ) as usize
     }
 
     /// Returns the size of strings in the store
     pub unsafe fn get_string_size(this: *mut Self) -> usize {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         (*this).string_size
     }
 
@@ -352,10 +354,16 @@ impl StringsStorage {
         len: usize,
     ) -> *mut TemplateHashMapEntry<*mut rt::c_void, *mut rt::c_void> {
         let hash = compute_string_hash(str_, len);
-        TemplateHashMapImplVoidPtrHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup_or_insert(
+        TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup_or_insert(
             &raw mut (*this).names.base,
             &(str_ as *mut rt::c_void),
             hash,
         )
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/profiler/strings_storage.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

@@ -3,64 +3,153 @@
 V8 15.9.128.73 for x64 Linux, with its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
 garbage collector, WebAssembly, regular expressions, Intl, the inspector, the snapshot, Torque, `d8`, V8's tests in C++ (cctest, unittests and the others), its fuzzers, samples
 and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree. Functions that none of these programs can reach
-aren't here: about a tenth of V8's, among them some of its API.
+aren't here: about a tenth of V8's. Its API is here whole, and programs in C++ can use it: `libv8.so` takes the place of V8's own library.
 
 It isn't V8 as Google ships it: changes that make the engine faster are in this source, and `CHANGES.md` lists them.
 
-No C++ of V8 is here, and none is needed to build it. What is in C and C++ are libraries of others in `third_party/` (ICU, abseil, zlib and so on, as V8 uses them), and a few
-files for what Linux wants from C (`rt/native/`, `natives.c`).
+No C++ of V8 is here, and none is needed to build it, but for the headers of its API (`include/`), which programs in C++ are compiled with and the build doesn't read. What else
+is in C and C++ are libraries of others in `third_party/` (ICU, abseil, zlib and so on, as V8 uses them), and a few files for what Linux wants from C (`rt/native/`, `natives.c`).
 
 ## Build
 
-    ./build.py                      # d8 and all programs of V8's tests, optimized, into out/release
-    ./build.py d8                   # only d8
-    ./build.py d8 --dev             # d8 in a quick build with debug assertions, into out/dev
-    ./build.py all                  # everything that V8's build makes
-    ./build.py --help
+You need x64 Linux with a processor from 2013 or later, 16 GB of memory, glibc's headers and static libraries (`libc6-dev` on Debian and Ubuntu), Python 3, and three compilers:
 
-It needs x64 Linux with glibc's static libraries, Python 3, Rattle (`--rattle`), clang 24 with lld (`--clang`) for third-party C++ and to link, and a Rust compiler (`--rustc`)
-for third-party crates in Rust. On 16 CPUs d8 takes 2 to 3 minutes from nothing. After a change of its source it takes 30 to 45 s with `--dev`, since the programs that make the
-builtins and the snapshot have changed, too; `--keep-builtins` takes those of before, and 15 s. An optimized d8 takes a minute more. It wants 10 GB of memory with `--dev` and
-14 GB without; `v8_unittests` needs more than twice as much.
+- **Rattle,** commit `3237c1496bb7566637d2bacf51c67d8c984d4e56` of [its repository](https://github.com/anthropics/rattle). There is no download: `rattle/bootstrap.sh` there builds the compiler with itself,
+  in four to six hours on 12 cores with 32 GB. The folder `rattle/` of the checkout, with `build/rattle` and `library/` in it, is what this build wants.
+- **clang 24,** for the libraries in C and C++ and to link. No distribution has it yet. The one that V8 takes is a download of 59 MB, and this build is made and tested with it:
 
+      mkdir ~/clang24
+      curl -sSfL https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/clang-llvmorg-24-init-17044-gc3223914-1.tar.xz | tar -xJ -C ~/clang24
+
+- **rustc,** for the libraries in Rust. 1.97.1 works; older ones than that nobody has tried.
+
+Then:
+
+    export RATTLE=~/rattle/rattle CLANG=~/clang24      # or --rattle and --clang each time
+    ./build.py d8
     out/release/d8 -e 'print(6 * 7)'
 
-`tools/origin.py` shows what programs were made from: it runs the build from nothing, with a list of all files that any of its processes opens, and fails if there is C++ of V8,
-or anything from outside of this tree and the compilers.
+| Command | What it makes | Time on 16 CPUs | Memory |
+|---|---|---|---|
+| `./build.py d8 --dev` | `out/dev/d8`: not optimized, with V8's debug assertions | 2 minutes | 10 GB |
+| `./build.py d8` | `out/release/d8`: optimized | 3 minutes | 14 GB |
+| `./build.py` | `d8` and the 16 other programs that V8's tests run, optimized | 23 minutes | 24 GB |
+| `./build.py all` | all 45 programs of V8's build, and `libv8.so` | 50 minutes | 24 GB |
+| `./build.py libv8.so` | `out/release/libv8.so`: V8 for programs in C++ (below) | 3.5 minutes | 14 GB |
 
-### Which code runs often
+Without the libraries in `third_party/`, which are compiled only once, it is a minute less. After a change of the source `./build.py d8 --dev` takes 40 s, since the programs that make the builtins and
+the snapshot have changed, too; with `--keep-builtins`, which leaves those as they were, it takes 11 s. An error of a type shows after 5 s. `./build.py --help` has the rest.
 
-An optimized build reads two profiles. Both are from runs of programs that count.
+The programs are in `out/release` and `out/dev`, each with the files that it reads (`snapshot_blob.bin`, `icudtl.dat`). All else is in `out/work`: 34 GB after `./build.py`. You may delete it at any time.
 
-- **`tools/profile/profile.txt`, for the code in Rattle:** how often each block and each call ran in JetStream 3, Octane, SunSpider, Kraken, V8's js-perf-test and a part of mjsunit, and the
-  best order for the machine code. It knows functions by their names and the shape of their code, so it lives through changes: a function that has changed is compiled as one
-  without a profile. The line `layout: ..` of the build says how many those are. `./build.py d8 --count blocks` and `--count order` make the programs that count.
-- **`tools/builtins-pgo/profiles/x64.profile`, for the builtins,** in V8's own form: a hash of each builtin's graph, and which way its branches go. It is from a d8 whose builtins count
-  (`mksnapshot --turbo-profiling`), in JetStream 3 and Octane. After a change of a builtin, `mksnapshot` makes this one without its profile, and leaves all builtins in the order of
-  their numbers. The line `snapshot` of the build says which it were.
+### What a program is made from
 
-A third file is for the stack:
+    tools/origin.py d8
 
-- **`tools/profile/frames.txt`:** what lies in the frame of each function of `d8`. The compiler leaves room in a frame also for variables that it then keeps in registers.
-  `tools/layout` takes that room out, so that functions that call themselves come about as deep as V8's do in C++. The file is right for the machine code of one source only. After any
-  change the build doesn't read it, and its line `order` says so: `d8` then runs as fast, with larger frames. `./build.py d8 --frames` writes it anew. That needs a second build of the
-  compiler, which makes the same code and says what it does (`tools/frames/make.sh`).
+builds from nothing once more and writes down each file that any process of the build opens (it needs `strace`, and takes 6 minutes). It fails if there is C++ of V8 among them, or anything from outside of this
+tree and the compilers, or a piece of the builtins or of the snapshot that wasn't made by this build. It ends with
+
+    All of it is from this tree, by the compilers above.
+
+## How the code reads
+
+It is V8's code, statement by statement, with V8's comments, and with names as Rust has them. One function in V8's `src/utils/identity-map.cc`, and in `src/utils/identity_map.rs` here (both without its debug assertion):
+
+```cpp
+IdentityMapBase::RawEntry IdentityMapBase::FindEntry(Address key) const {
+  // Don't allow find by key while iterable (might rehash).
+  CHECK(!is_iterable());
+  if (size_ == 0) return nullptr;
+  int index = Lookup(key);
+  return index >= 0 ? &values_[index] : nullptr;
+}
+```
+
+```rust
+pub unsafe fn find_entry(this: *const Self, key: usize) -> *mut usize {
+    // Don't allow find by key while iterable (might rehash).
+    check!(!Self::is_iterable(this), c"!is_iterable()");
+    if (*this).size == 0 {
+        return std::ptr::null_mut::<usize>();
+    }
+    let index = Self::lookup(this, key);
+    if index >= 0 { (*this).values.offset(index as isize) } else { std::ptr::null_mut::<usize>() }
+}
+```
+
+To find something, write V8's name as Rust would: `EnsureCanContainElements` is `ensure_can_contain_elements`, `kMaxLength` is `MAX_LENGTH`, and `length_` is `length`.
+
+- **Methods** get `this: *mut Self` and are called as `Heap::collect_garbage(heap, ..)`. Pointers are raw pointers: V8's objects live in V8's own heap, and nothing here knows how long.
+- **Overloaded functions:** the one with the fewest parameters has the name, the others say in what they differ: `jmp`, `jmp_register`, `jmp_operand`.
+- **Constructors** are `new` where they return an object, and `construct` where they make it in its place (`construct_with_key`, if there are several). Destructors are
+  `destroy`, `a == b` is `eq`, `a[i]` is `index`, `*a` is `deref` and `a->` is `arrow`.
+- **`check!(ok, c"text")`** is `CHECK(ok)`, `dcheck!` is `DCHECK` and is there only with `--dev`. `const _: () = assert!(ok);`, or in a function `const { assert!(ok) };`, is `static_assert(ok)`: a size or a number that
+  no longer fits is an error of the compiler, as in C++. There are 3,000 of these; those in templates are left out.
+- **A base class** is a field `base`. A class with virtual functions has a table, `ROOT_VISITOR_VTABLE` of the type `RootVisitorVtable`.
+- **A template** is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy for each set
+  of arguments, with what differs in its name.
+- **`rt/`** has what C++ has and Rust doesn't. Each file there begins with what stands for what: `object.rs` for local objects, temporaries and what destroys them, `global.rs` and `guard.rs` for variables that
+  live as long as the program, `function.rs` for pointers to functions, `machine_code.rs` for calls between this code and the code that the compilers in it write, `exception.rs`, `bits.rs`, `atomic.rs`, `text.rs` and so on.
+
+**Nothing here is proved.** Rattle can prove that a program has no undefined behavior. For this one `build.py` turns that off (`--unproved`), so none of Rattle's guarantees hold. In an optimized build
+`tools/layout` also changes the machine code after the compiler. It takes out the compiler's tests for the end of the stack, for instance: a page without rights behind each stack stops the program in their place. What speaks
+for this program is that it passes V8's tests.
 
 ## Test
 
-V8's tests, expectations and runner are as they are in V8:
+V8's tests, expectations and runner are as they are in V8. A part of them needs `filecheck`, which V8's runner starts with `vpython3`, a program of Chrome's tools. Without those tools, once:
 
-    tools/run-tests.py --outdir out/release                       # all suites
-    tools/run-tests.py --outdir out/release mjsunit/array-sort    # one test
+    python3 -m venv ~/venv && ~/venv/bin/pip install filecheck==1.0.1
+    printf '#!/bin/sh\nexec ~/venv/bin/python3 "$@"\n' > ~/bin/vpython3 && chmod +x ~/bin/vpython3     # or any other folder in your $PATH
 
-Some suites have data that isn't in V8's repository either. Without it their tests aren't found:
+After `./build.py`:
 
-| Folder | From | Version |
-|---|---|---|
-| `test/test262/data` | `https://chromium.googlesource.com/external/github.com/tc39/test262.git` | `d53ebc8b1931d9f1541e43d59650776e4b766248` |
-| `test/mozilla/data` | `https://chromium.googlesource.com/v8/deps/third_party/mozilla-tests.git` | `f6c578a10ea707b1a8ab0b88943fe5115ce2b9be` |
-| `test/benchmarks/data` | `https://chromium.googlesource.com/v8/deps/third_party/benchmarks.git` | `05d7188267b4560491ff9155c5ee13e207ecd65f` |
-| `test/wasm-js/tests`, `test/wasm-spec-tests/tests` | `https://storage.googleapis.com/v8-wasm-spec-tests/SHA1`, a `.tar.gz` | the SHA1 in `tests.tar.gz.sha1` beside it |
+    tools/run-tests.py --outdir out/release                                              # V8's default suites: 24,000 tests, a minute on 16 CPUs
+    tools/run-tests.py --outdir out/release webkit bigint test262 mozilla benchmarks     # the others: 106,000 tests, 3 minutes
+    tools/run-tests.py --outdir out/release mjsunit/array-sort                           # one test. It needs only `./build.py d8`
+
+`--variants=stress,future` and so on runs them with other flags, as V8's test computers do; `infra/testing/builders.pyl` says which computer runs what.
+
+Some suites have data that isn't in V8's repository either. Without it their tests aren't found. These are the versions that belong to this V8:
+
+    get() { git init -q $1 && git -C $1 fetch -q --depth 1 $2 $3 && git -C $1 checkout -q FETCH_HEAD; }
+    get test/test262/data https://chromium.googlesource.com/external/github.com/tc39/test262.git d53ebc8b1931d9f1541e43d59650776e4b766248
+    get test/mozilla/data https://chromium.googlesource.com/v8/deps/third_party/mozilla-tests.git f6c578a10ea707b1a8ab0b88943fe5115ce2b9be
+    get test/benchmarks/data https://chromium.googlesource.com/v8/deps/third_party/benchmarks.git 05d7188267b4560491ff9155c5ee13e207ecd65f
+    for s in wasm-js wasm-spec-tests; do curl -sSfL https://storage.googleapis.com/v8-wasm-spec-tests/$(cat test/$s/tests.tar.gz.sha1) | tar -xz -C test/$s; done
+
+## When something goes wrong
+
+- **Build it with `--dev` first.** V8's debug assertions then say where it began, and a failed one, an index out of bounds or an overflow ends the program with its file and line.
+- **gdb and perf** know the names of functions and no lines: `break v8::src::heap::heap::impl-Heap-22::collect_garbage`, or `rbreak Heap.*collect_garbage$` if you don't know the number. A list of calls ends after the first
+  one or two. rustc compiles this source, too, with all that gdb wants, but it isn't tried as part of this build.
+- **An editor:** rust-analyzer needs a `rust-project.json` with the two crates `rt/lib.rs` and `v8.rs` in it. Give the second one the features of `d8` in `build.json`: base, v8, shell, d8.
+
+## Use it in a program in C++
+
+    ./build.py libv8.so
+    tools/embed/pack.py ~/v8-embed
+
+`v8-embed/` has V8's headers, `libv8.so` and what else such a program needs, in 90 MB. It can go to each x64 Linux whose C library is as new as the one here. With `./build.py libv8.so --sysroot FOLDER`,
+the files of an old Linux, it is linked with that one's: with V8's own (Debian 11) it asks for glibc 2.27, as V8's library does. A program is compiled by a clang as new as V8's (24), for instance
+one of those in `test/embed/`:
+
+    export PKG_CONFIG_PATH=~/v8-embed/lib/pkgconfig
+    $CLANG/bin/clang++ $(pkg-config --cflags v8) test/embed/functions.cc -o functions -fuse-ld=lld $(pkg-config --libs v8)
+    cp ~/v8-embed/share/* .    # icudtl.dat and snapshot_blob.bin, in the folder whose path the program gives to V8
+    ./functions
+
+It is written as for V8's own library: V8's samples (`hello-world.cc`, `shell.cc`, `process.cc`) and its page for embedders are right for it. `test/embed/` has ten programs that call
+most of the API, and `test/embed/run.sh ~/v8-embed` compares what they print with what they print with V8's library. What there is to know:
+
+- **The C++ library is V8's, and `v8.pc` says so.** `std::unique_ptr`, `std::string` and `std::vector` are in the API, and V8's libc++ has names of its own for them (`std::__Cr`). With
+  GCC's library or the system's libc++ no program links. The program gets that libc++ itself, linked in; `libv8.so` needs nothing but libc and libgcc_s.
+- **`-fno-rtti`**, if a class of the program inherits from one of V8's. V8 has no type_info. And exceptions can't pass through V8.
+- The program may have its own `operator new` and `delete`. V8 uses them, too, since one side frees what the other one has allocated.
+- There is no archive (`libv8.a`): Rattle's linker writes programs and shared libraries only.
+
+`embed/` has what the library has in another form than `d8`: functions with C++'s calling convention, tables of virtual functions that both sides call, and the types of pointers to
+functions. `libv8.so` is the crate with the feature `libv8.so`, and no other program reads that folder.
 
 ## Where things are
 
@@ -71,8 +160,10 @@ Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A prog
 |---|---|
 | `src/`, `include/` | V8 and its API |
 | `test/` | V8's tests: in JavaScript as they are, those in C++ in Rust |
+| `docs/` | V8's own documents. What they say about building with GN isn't true here |
 | `src/**/*.tq` | the builtins in Torque's language |
 | `lib/` | the parts of the C++ standard library and of other libraries' headers that V8's code has inside of it (`std::vector`, `std::unordered_map`) |
+| `embed/`, `include/**/*.h`, `gen/include/` | only for `libv8.so`: what programs in C++ call, and the headers for them |
 | `copies/`, `*/copies/` | instances of templates that only certain programs use |
 | `gen/` | what V8's build makes with scripts in Python: the inspector's protocol, constants for debuggers. Source now: change it by hand |
 | `imports.rs`, `natives.c` | the functions and variables of libraries that the code calls |
@@ -98,24 +189,55 @@ stops and says so. `./build.py --renew` puts the new one into the source and bui
 If code already uses what isn't in the list yet, add its line by hand first. `src/builtins/builtin_definitions.rs` has the builtins that aren't written in Torque, and no program writes
 that one.
 
-## How the code reads
+## Add something
 
-It is V8's code, statement by statement, with V8's names and most of its comments. A few things are written in a way of their own:
+V8 keeps lists in macros (`FOR_EACH_INTRINSIC`, `READ_ONLY_ROOT_LIST`, `DEFINE_BOOL`), and here each place that uses such a list has it written out. So take a neighbour that is like yours, find all
+places that name it (`git grep -n -e StringEscapeQuotes -e string_escape_quotes -- '*.rs'`), and put yours behind it in each of them. The order has to be the same
+everywhere. The compiler finds a table that has another length than its enum, a `match` without an arm for the new one, and a wrong number in a type (`[Flag; 999]`).
 
-- Methods get `this: *mut T`, and pointers are pointers: V8's objects live in V8's heap, and nothing here knows their lifetime.
-- `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`, and `const _: () = assert!(ok);` or, in a function, `const { assert!(ok) };` is `static_assert(ok)`. There are 3,000 of these: a size or a
-  number that no longer fits is an error of the compiler, as in C++. The ones in templates are left out.
-- A base class is a field `base`. A class with virtual functions has a table `NAME_VTABLE`, of a struct `NAME_vtable`.
-- An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
-- A template is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy
-  for each set of arguments, with these in its name, or a number that stands for them.
+| | Places in `src/` |
+|---|---|
+| Builtin in Torque | its `.tq` file, a line in `builtins/torque_builtins.rs`, and `init/bootstrapper.rs` if programs should see it |
+| Runtime function | its `runtime/runtime_*.rs`; `runtime/runtime.rs` (`FunctionId`, `INTRINSIC_FUNCTIONS`), `logging/runtime_call_stats.rs`, `codegen/external_reference_table.rs` (twice), `wasm/wasm_serialization.rs` |
+| External reference | `codegen/external_reference.rs`, `codegen/external_reference_table.rs` (twice), `wasm/wasm_serialization.rs` |
+| Field of `IsolateData` | `execution/isolate_data.rs` (the field, its offsets, the one behind it, the padding), `execution/isolate_data_fields.rs`, and its name in `codegen/external_reference.rs` and `external_reference_table.rs` |
+| Flag | `flags/flag_definitions.rs`, `flags/save_flags.rs`, and five lists in `flags/flags.rs` |
+| Message | `common/message_template.rs`, `execution/messages.rs` |
+| Counter | `logging/counters.rs` |
+| Read-only root | `roots/roots.rs`, `heap/factory_base.rs`, `heap/setup_heap_internal.rs`, `snapshot/static_roots_gen.rs`, then `./build.py --renew` |
 
-What C++ has and Rust doesn't is in `rt/`, and each file there begins with what stands for what: `object.rs` for local objects, temporaries and what destroys them, `global.rs` and `guard.rs` for
-variables that live as long as the program, `function.rs` for pointers to functions, `machine_code.rs` for calls between this code and the code that the compilers in it write, `exception.rs`,
-`bits.rs`, `atomic.rs`, `text.rs` and so on.
+Nobody tells you when one of these is wrong:
 
-Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, so none of Rattle's guarantees hold here.
-In an optimized build `tools/layout` also changes what the compiler wrote, and a page behind each stack does what the compiler's tests for its end did. What speaks for this program is that it passes V8's tests.
+- **Flags:** `SORTED_FLAG_INDICES` has the flags in the order of their names, with `-` for `_`, and `PRIMARY_TO_ALL_INDICES` which entries of `FLAGS_METADATA` aren't the second name of another flag. A new flag at
+  the end of all lists is one more number in each.
+
+What isn't in a list:
+
+- **A macro of `CodeStubAssembler` that no `.tq` file has named before** (`extern macro IsJSGeneratorMap(Map): bool;`): the build stops with ``nothing named `IsJSGeneratorMap` is in scope``. The builtins call
+  such macros through functions with plain types in `gen/torque_generated/torque_border.rs`. Copy one that has the same parameters: it is four lines.
+- **A new field in a class of V8 (not one of a heap object):** the struct has it, and each `Self { .. }` that the compiler points to. Nothing else depends on it: the text has no size, length or offset as a
+  number, but `size_of::<T>()`, `offset_of!(CancelableTask, base_task)`, `rt::len(array)` for how many elements an array has, and `rt::Room<T>` for a place where a `T` is built later. Keep it that way: a number
+  would go wrong without a word.
+- **Another text, or one more element of an array:** `<basic_string_view<i8>>::of(c"text")` and `initializer_list::<i32>::of(&[a, b])` take the length from what they get. The names of what is in V8's lists stand
+  also in a `match` over a number (`Some(IrOpcodeValue::Int64MulWithOverflow) =>`) and in arguments (`::<{ builtin::ToObject }>`), so that one more line in a list changes nothing there.
+
+## Which code runs often
+
+An optimized build reads two profiles. Both are from runs of programs that count.
+
+- **`tools/profile/profile.txt`, for the code in Rattle:** how often each block and each call ran in JetStream 3, Octane, SunSpider, Kraken, V8's js-perf-test and a part of mjsunit, and the
+  best order for the machine code. It knows functions by their names and the shape of their code, so it lives through changes: a function that has changed is compiled as one
+  without a profile. The line `layout: ..` of the build says how many those are. `tools/profile/README.md` says how to make it again.
+- **`tools/builtins-pgo/profiles/x64.profile`, for the builtins,** in V8's own form: a hash of each builtin's graph, and which way its branches go. It is from a d8 whose builtins count
+  (`mksnapshot --turbo-profiling`), in JetStream 3 and Octane. After a change of a builtin, `mksnapshot` makes this one without its profile, and leaves all builtins in the order of
+  their numbers. The line `snapshot` of the build says which it were.
+
+A third file is for the stack:
+
+- **`tools/profile/frames.txt`:** what lies in the frame of each function of `d8`. The compiler leaves room in a frame also for variables that it then keeps in registers.
+  `tools/layout` takes that room out, so that functions that call themselves come about as deep as V8's do in C++. The file is right for the machine code of one source only. After any
+  change the build doesn't read it, and its line `order` says so: `d8` then runs as fast, with larger frames. `./build.py d8 --frames` writes it anew. That needs a second build of the
+  compiler, which makes the same code and says what it does (`tools/profile/compiler.sh recording`).
 
 ## License
 

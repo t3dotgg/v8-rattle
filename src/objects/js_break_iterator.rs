@@ -11,12 +11,12 @@ use crate::imports::{
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_maybe::{Maybe, NULL_MAYBE};
 use crate::lib::array::{array, to_array_4};
-use crate::lib::memory::{UniquePtrBreakIterator, default_delete, eq_unique_ptr, make_shared, shared_ptr};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, make_shared, shared_ptr, unique_ptr};
 use crate::lib::optional::optional;
 use crate::lib::set::SetStringString;
-use crate::lib::span::{SpanStringViewBasicStringViewConst, span};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::span::span;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::common::unicode::brkiter::{BreakIterator, BreakIteratorVtable};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::ubrk::{
@@ -25,7 +25,7 @@ use crate::lib::third_party::icu::source::common::unicode::ubrk::{
 };
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_failure};
-use crate::lib::vector::VectorStringAllocator;
+use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{AllocationType, NewJSObjectType};
 use crate::src::common::message_template::MessageTemplate;
@@ -43,12 +43,14 @@ use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManag
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::option_utils::get_string_option_string_view_make_type;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::string::{InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUndefinedUnionJSFunction};
-use crate::src::objects::tagged_field::{TaggedMember, TaggedMemberUndefinedJSFunction};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 #[repr(C)]
@@ -57,11 +59,11 @@ pub struct JSV8BreakIterator {
     pub base: JSObject,
     pub locale: TaggedMember<String>,
     pub icu_iterator_with_text: TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>,
-    pub bound_adopt_text: TaggedMemberUndefinedJSFunction,
-    pub bound_first: TaggedMemberUndefinedJSFunction,
-    pub bound_next: TaggedMemberUndefinedJSFunction,
-    pub bound_current: TaggedMemberUndefinedJSFunction,
-    pub bound_break_type: TaggedMemberUndefinedJSFunction,
+    pub bound_adopt_text: TaggedMember<Union<Undefined, JSFunction>>,
+    pub bound_first: TaggedMember<Union<Undefined, JSFunction>>,
+    pub bound_next: TaggedMember<Union<Undefined, JSFunction>>,
+    pub bound_current: TaggedMember<Union<Undefined, JSFunction>>,
+    pub bound_break_type: TaggedMember<Union<Undefined, JSFunction>>,
 }
 
 impl JSV8BreakIterator {
@@ -104,13 +106,17 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn bound_adopt_text(this: *const Self) -> TaggedUndefinedUnionJSFunction {
+    pub unsafe fn bound_adopt_text(this: *const Self) -> TaggedUnion<Union<Undefined, JSFunction>> {
         (*this).bound_adopt_text.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_bound_adopt_text(this: *mut Self, value: TaggedUndefinedUnionJSFunction, mode: WriteBarrierMode) {
-        TaggedMemberUndefinedJSFunction::store_heap_object_ptr(
+    pub unsafe fn set_bound_adopt_text(
+        this: *mut Self,
+        value: TaggedUnion<Union<Undefined, JSFunction>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
             &raw mut (*this).bound_adopt_text,
             &raw mut (*this).base.base.base,
             value,
@@ -119,11 +125,17 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn bound_first(this: *const Self) -> TaggedUndefinedUnionJSFunction { (*this).bound_first.load_2() }
+    pub unsafe fn bound_first(this: *const Self) -> TaggedUnion<Union<Undefined, JSFunction>> {
+        (*this).bound_first.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_bound_first(this: *mut Self, value: TaggedUndefinedUnionJSFunction, mode: WriteBarrierMode) {
-        TaggedMemberUndefinedJSFunction::store_heap_object_ptr(
+    pub unsafe fn set_bound_first(
+        this: *mut Self,
+        value: TaggedUnion<Union<Undefined, JSFunction>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
             &raw mut (*this).bound_first,
             &raw mut (*this).base.base.base,
             value,
@@ -132,11 +144,17 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn bound_next(this: *const Self) -> TaggedUndefinedUnionJSFunction { (*this).bound_next.load_2() }
+    pub unsafe fn bound_next(this: *const Self) -> TaggedUnion<Union<Undefined, JSFunction>> {
+        (*this).bound_next.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_bound_next(this: *mut Self, value: TaggedUndefinedUnionJSFunction, mode: WriteBarrierMode) {
-        TaggedMemberUndefinedJSFunction::store_heap_object_ptr(
+    pub unsafe fn set_bound_next(
+        this: *mut Self,
+        value: TaggedUnion<Union<Undefined, JSFunction>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
             &raw mut (*this).bound_next,
             &raw mut (*this).base.base.base,
             value,
@@ -145,11 +163,17 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn bound_current(this: *const Self) -> TaggedUndefinedUnionJSFunction { (*this).bound_current.load_2() }
+    pub unsafe fn bound_current(this: *const Self) -> TaggedUnion<Union<Undefined, JSFunction>> {
+        (*this).bound_current.load_2()
+    }
 
     #[inline]
-    pub unsafe fn set_bound_current(this: *mut Self, value: TaggedUndefinedUnionJSFunction, mode: WriteBarrierMode) {
-        TaggedMemberUndefinedJSFunction::store_heap_object_ptr(
+    pub unsafe fn set_bound_current(
+        this: *mut Self,
+        value: TaggedUnion<Union<Undefined, JSFunction>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
             &raw mut (*this).bound_current,
             &raw mut (*this).base.base.base,
             value,
@@ -158,13 +182,17 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn bound_break_type(this: *const Self) -> TaggedUndefinedUnionJSFunction {
+    pub unsafe fn bound_break_type(this: *const Self) -> TaggedUnion<Union<Undefined, JSFunction>> {
         (*this).bound_break_type.load_2()
     }
 
     #[inline]
-    pub unsafe fn set_bound_break_type(this: *mut Self, value: TaggedUndefinedUnionJSFunction, mode: WriteBarrierMode) {
-        TaggedMemberUndefinedJSFunction::store_heap_object_ptr(
+    pub unsafe fn set_bound_break_type(
+        this: *mut Self,
+        value: TaggedUnion<Union<Undefined, JSFunction>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Undefined, JSFunction>>>::store_heap_object_ptr(
             &raw mut (*this).bound_break_type,
             &raw mut (*this).base.base.base,
             value,
@@ -182,14 +210,14 @@ impl JSV8BreakIterator {
         let factory = Isolate::factory(isolate);
         // 1. Let requestedLocales be ? CanonicalizeLocaleList(locales).
         rt::object!(
-            Maybe<VectorStringAllocator>,
+            Maybe<vector<string, allocator<string>>>,
             maybe_requested_locales = Intl::canonicalize_locale_list(isolate, locales, false)
         );
-        if Maybe::<VectorStringAllocator>::is_empty_2(maybe_requested_locales) {
+        if Maybe::<vector<string, allocator<string>>>::is_empty_2(maybe_requested_locales) {
             return MaybeDirectHandle::<Self>::new();
         }
-        let mut requested_locales = rt::room!(VectorStringAllocator);
-        Maybe::<VectorStringAllocator>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
+        let mut requested_locales = rt::room!(vector<string, allocator<string>>);
+        Maybe::<vector<string, allocator<string>>>::from_just_2(&raw mut requested_locales, maybe_requested_locales);
         let _requested_locales = rt::guard(&raw mut requested_locales);
         let mut options = DirectHandle::<JSReceiver>::new();
         if is_undefined_object(options_obj.deref_object()) {
@@ -217,7 +245,7 @@ impl JSV8BreakIterator {
                     t.live()
                 },
             );
-            !Maybe::<ResolvedLocale>::to_ptr(t_2.live(), r)
+            !Maybe::<ResolvedLocale>::to_ptr_2(t_2.live(), r)
         } {
             Isolate::throw(
                 isolate,
@@ -237,32 +265,15 @@ impl JSV8BreakIterator {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             )),
             service,
-            SpanStringViewBasicStringViewConst::from_array_arr::<4>(&to_array_4::<
-                *const [basic_string_view<i8, CharTraitsI8>; 4],
-                basic_string_view<i8, CharTraitsI8>,
-            >(&[
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"word".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"character".as_ptr(),
-                    __size: 9,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"sentence".as_ptr(),
-                    __size: 8,
-                    _of: std::marker::PhantomData,
-                },
-                basic_string_view::<i8, CharTraitsI8> {
-                    __data: c"line".as_ptr(),
-                    __size: 4,
-                    _of: std::marker::PhantomData,
-                },
-            ])),
-            span::<MakeType, *const MakeType>::from_array_arr::<4>(&array::<MakeType, 4> {
+            span::<string_view, *const string_view>::from_array::<4>(
+                &to_array_4::<*const [string_view; 4], string_view>(&[
+                    string_view::of(c"word"),
+                    string_view::of(c"character"),
+                    string_view::of(c"sentence"),
+                    string_view::of(c"line"),
+                ]),
+            ),
+            span::<MakeType, *const MakeType>::from_array::<4>(&array::<MakeType, 4> {
                 __elems: [MakeType::WORD, MakeType::CHARACTER, MakeType::SENTENCE, MakeType::LINE],
             }),
             optional::<MakeType>::from_v(MakeType::WORD),
@@ -272,33 +283,30 @@ impl JSV8BreakIterator {
         rt::object!(Locale, icu_locale = construct_copy(&raw const (*r).icu_locale));
         // Construct break_iterator using icu_locale and type
         let mut status = U_ZERO_ERROR;
-        rt::scoped!(
-            UniquePtrBreakIterator,
-            break_iterator = UniquePtrBreakIterator::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
-        );
+        rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         match type_enum {
             MakeType::CHARACTER => {
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut break_iterator,
                     create_character_instance(icu_locale, &raw mut status),
                 );
             }
             MakeType::SENTENCE => {
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut break_iterator,
                     create_sentence_instance(icu_locale, &raw mut status),
                 );
             }
             MakeType::LINE => {
                 Isolate::count_usage(isolate, UseCounterFeature::BreakIteratorTypeLine);
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut break_iterator,
                     create_line_instance(icu_locale, &raw mut status),
                 );
             }
             _ => {
                 Isolate::count_usage(isolate, UseCounterFeature::BreakIteratorTypeWord);
-                UniquePtrBreakIterator::reset_break_iterator(
+                unique_ptr::<BreakIterator, default_delete<BreakIterator>>::reset_break_iterator(
                     &raw mut break_iterator,
                     create_word_instance(icu_locale, &raw mut status),
                 );
@@ -325,10 +333,11 @@ impl JSV8BreakIterator {
         // Construct the managed holder; initially the string is null
         rt::scoped!(
             shared_ptr<IcuBreakIteratorWithText>,
-            iterator_with_text =
-                make_shared::<*mut UniquePtrBreakIterator, IcuBreakIteratorWithText, UniquePtrBreakIterator>(
-                    &raw mut break_iterator
-                )
+            iterator_with_text = make_shared::<
+                *mut unique_ptr<BreakIterator, default_delete<BreakIterator>>,
+                IcuBreakIteratorWithText,
+                unique_ptr<BreakIterator, default_delete<BreakIterator>>,
+            >(&raw mut break_iterator)
         );
         let managed = DirectHandle::<CppGCManaged<IcuBreakIteratorWithText>>::from_handle(CppGCManaged::<
             IcuBreakIteratorWithText,
@@ -340,7 +349,7 @@ impl JSV8BreakIterator {
         ));
         let locale_str = DirectHandle::<String>::from_handle(FactoryBase::<Factory>::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            <basic_string<i8>>::c_str(&raw const (*r).locale),
+            string::c_str(&raw const (*r).locale),
             AllocationType::Young,
         ));
         // Now all properties are ready, so we can allocate the result object.
@@ -378,7 +387,45 @@ impl JSV8BreakIterator {
         break_iterator: DirectHandle<Self>,
     ) -> DirectHandle<JSObject> {
         let factory = Isolate::factory(isolate);
-        let as_string = ResolvedOptionsClosure { isolate };
+        let as_string = move |break_iterator: *mut BreakIterator| -> Handle<InternalizedString> {
+            // Since the developer calling the Intl.v8BreakIterator already know the
+            // type, we usually do not need to know the type unless the
+            // resolvedOptions() is called, we use the following trick to figure out the
+            // type instead of storing it with the JSV8BreakIterator object to save
+            // memory. This routine is not fast but should be seldom used only.
+
+            // We need to clone a copy of break iterator because we need to setText to
+            // it.
+            rt::scoped!(unique_ptr<BreakIterator, default_delete<BreakIterator>>, cloned_break_iterator = unique_ptr::<BreakIterator, default_delete<BreakIterator>>::with_p(((**(break_iterator as *const *const BreakIteratorVtable)).clone)(break_iterator)));
+            // Use a magic string "He is." to call next().
+            //  character type: will return 1 for "H"
+            //  word type: will return 2 for "He"
+            //  line type: will return 3 for "He "
+            //  sentence type: will return 6 for "He is."
+            rt::object!(UnicodeString, data = construct_from_str_2(c"He is.".as_ptr()));
+            let object = cloned_break_iterator.arrow();
+            ((**(object as *const *const BreakIteratorVtable)).set_text)(object, data);
+            let object_2 = cloned_break_iterator.arrow();
+            match ((**(object_2 as *const *const BreakIteratorVtable)).next)(object_2) {
+                // After "H"
+                1 => FactoryBase::<Factory>::character_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+                // After "He"
+                2 => FactoryBase::<Factory>::word_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+                // After "He "
+                3 => FactoryBase::<Factory>::line_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+                // After "He is."
+                6 => FactoryBase::<Factory>::sentence_string::<Isolate>(
+                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
+                ),
+                _ => unreachable!(),
+            }
+        };
         let result = DirectHandle::<JSObject>::from_handle(Factory::new_js_object(
             factory,
             DirectHandle::<JSFunction>::from_handle(Isolate::object_function(isolate)),
@@ -395,9 +442,8 @@ impl JSV8BreakIterator {
             DirectHandle::<Object>::from_direct_handle(locale),
             NONE,
         );
-        let string = DirectHandle::<String>::from_handle_internalized_string(ResolvedOptionsClosure::call(
-            &raw const as_string,
-            IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(
+        let string = DirectHandle::<String>::from_handle_internalized_string(as_string(
+            IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
                 &mut rt::scoped(CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
                     { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
                 >(
@@ -417,66 +463,10 @@ impl JSV8BreakIterator {
         );
         result
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ResolvedOptionsClosure {
-    pub isolate: *mut Isolate,
-}
-
-impl ResolvedOptionsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, break_iterator: *mut BreakIterator) -> Handle<InternalizedString> {
-        // Since the developer calling the Intl.v8BreakIterator already know the
-        // type, we usually do not need to know the type unless the
-        // resolvedOptions() is called, we use the following trick to figure out the
-        // type instead of storing it with the JSV8BreakIterator object to save
-        // memory. This routine is not fast but should be seldom used only.
-
-        // We need to clone a copy of break iterator because we need to setText to
-        // it.
-        rt::scoped!(
-            UniquePtrBreakIterator,
-            cloned_break_iterator = UniquePtrBreakIterator::with_p(((**(break_iterator
-                as *const *const BreakIteratorVtable))
-                .clone)(break_iterator))
-        );
-        // Use a magic string "He is." to call next().
-        //  character type: will return 1 for "H"
-        //  word type: will return 2 for "He"
-        //  line type: will return 3 for "He "
-        //  sentence type: will return 6 for "He is."
-        rt::object!(UnicodeString, data = construct_from_str_2(c"He is.".as_ptr()));
-        let object = cloned_break_iterator.arrow();
-        ((**(object as *const *const BreakIteratorVtable)).set_text)(object, data);
-        let object_2 = cloned_break_iterator.arrow();
-        match ((**(object_2 as *const *const BreakIteratorVtable)).next)(object_2) {
-            // After "H"
-            1 => FactoryBase::<Factory>::character_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-            ),
-            // After "He"
-            2 => FactoryBase::<Factory>::word_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-            ),
-            // After "He "
-            3 => FactoryBase::<Factory>::line_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-            ),
-            // After "He is."
-            6 => FactoryBase::<Factory>::sentence_string::<Isolate>(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-            ),
-            _ => unreachable!(),
-        }
-    }
-}
-
-impl JSV8BreakIterator {
     pub unsafe fn adopt_text(isolate: *mut Isolate, break_iterator: DirectHandle<Self>, text: DirectHandle<String>) {
         IcuBreakIteratorWithText::set_text(
-            CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(
+            CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
                 &mut rt::scoped(CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
                     { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
                 >(
@@ -497,9 +487,9 @@ impl JSV8BreakIterator {
                 *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
                     { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
                 >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
-                let object =
-                    IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(t.live()))
-                        as *const BreakIterator;
+                let object = IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
+                    t.live(),
+                )) as *const BreakIterator;
                 ((**(object as *const *const BreakIteratorVtable)).current)(object)
             },
         ))
@@ -513,8 +503,9 @@ impl JSV8BreakIterator {
                 *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
                     { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
                 >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
-                let object =
-                    IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(t.live()));
+                let object = IcuBreakIteratorWithText::iterator(
+                    CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()),
+                );
                 ((**(object as *const *const BreakIteratorVtable)).first)(object)
             },
         ))
@@ -528,8 +519,9 @@ impl JSV8BreakIterator {
                 *t.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
                     { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
                 >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
-                let object =
-                    IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(t.live()));
+                let object = IcuBreakIteratorWithText::iterator(
+                    CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()),
+                );
                 ((**(object as *const *const BreakIteratorVtable)).next)(object)
             },
         ))
@@ -542,7 +534,7 @@ impl JSV8BreakIterator {
                 { TypeIdForManaged::<IcuBreakIteratorWithText>::VALUE as u32 },
             >(Self::icu_iterator_with_text(break_iterator.arrow().arrow().arrow()).arrow());
             let object =
-                IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(t.live()))
+                IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(t.live()))
                     as *const BreakIterator;
             ((**(object as *const *const BreakIteratorVtable)).get_rule_status)(object)
         };

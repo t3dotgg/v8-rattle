@@ -4,21 +4,19 @@
 //
 // From test/unittests/base/doubly-threaded-list-unittest.cc
 
-use crate::include::v8_maybe::Eq_2;
 use crate::lib::memory::{
     UniquePtrDoublyThreadedListTestBasicTestTest, UniquePtrDoublyThreadedListTestIteratorTestTest, allocator,
     make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::doubly_threaded_list::{
-    DoublyThreadedListIteratorTestBodyElem, DoublyThreadedListIteratorTestBodyElem_2, DoublyThreadedListTestBodyElem,
-    DoublyThreadedListTestBodyElem_2, DoublyThreadedListTraits,
+    DoublyThreadedList, DoublyThreadedListIterator, DoublyThreadedListTraits, Next, Prev,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_doubly_threaded_list_test;
-use crate::test_::unittests::test_utils::WithDefaultPlatformMixinVtable;
+use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Eq, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -26,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -35,20 +33,18 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoublyThreadedListTest {
-    pub base: WithDefaultPlatformMixinVtable<Test>,
+    pub base: TestWithPlatform,
 }
 
 impl DoublyThreadedListTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::construct(this as *mut WithDefaultPlatformMixinVtable<Test>);
-        (*this).base.base.vptr = &raw const DOUBLY_THREADED_LIST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithPlatform::construct(this as *mut TestWithPlatform);
+        (*this).base.base.vptr = rt::table!(DOUBLY_THREADED_LIST_TEST_VTABLE);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithDefaultPlatformMixinVtable::<Test>::destroy(this as *mut WithDefaultPlatformMixinVtable<Test>);
-    }
+    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
 }
 
 #[repr(C)]
@@ -87,7 +83,10 @@ pub struct DoublyThreadedListTestBasicTestTest {
 
 impl DoublyThreadedListTestBasicTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut list = DoublyThreadedListTestBodyElem_2::new_2();
+        let mut list = DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+        >::new();
         let mut e1 = DoublyThreadedListTestBasicTestTestTestBodyElem {
             val: 1,
             prev: std::ptr::null_mut::<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>(),
@@ -108,18 +107,26 @@ impl DoublyThreadedListTestBasicTestTest {
             prev: std::ptr::null_mut::<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>(),
             next: std::ptr::null_mut::<DoublyThreadedListTestBasicTestTestTestBodyElem>(),
         };
-        DoublyThreadedListTestBodyElem_2::push_front::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e1);
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e1,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**(list.begin())".as_ptr(),
                 c"e1".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem::deref(&mut DoublyThreadedListTestBodyElem_2::begin(
-                    &raw const list,
-                )),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::deref(&mut DoublyThreadedList::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::begin(&raw const list)),
                 &raw const e1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -140,24 +147,40 @@ impl DoublyThreadedListTestBasicTestTest {
                 }
             }
         }
-        DoublyThreadedListTestBodyElem_2::push_front::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e2);
-        DoublyThreadedListTestBodyElem_2::push_front::<
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e2,
+        );
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e3);
-        DoublyThreadedListTestBodyElem_2::push_front::<
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e3,
+        );
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e4);
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e4,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**(list.begin())".as_ptr(),
                 c"e4".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem::deref(&mut DoublyThreadedListTestBodyElem_2::begin(
-                    &raw const list,
-                )),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::deref(&mut DoublyThreadedList::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::begin(&raw const list)),
                 &raw const e4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -180,7 +203,7 @@ impl DoublyThreadedListTestBasicTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"*e4.next_".as_ptr(),
                 c"e3".as_ptr(),
@@ -207,7 +230,7 @@ impl DoublyThreadedListTestBasicTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"*e3.next_".as_ptr(),
                 c"e2".as_ptr(),
@@ -234,7 +257,7 @@ impl DoublyThreadedListTestBasicTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"*e2.next_".as_ptr(),
                 c"e1".as_ptr(),
@@ -383,18 +406,23 @@ impl DoublyThreadedListTestBasicTestTest {
             }
         }
         // Removing front
-        DoublyThreadedListTestBodyElem_2::remove::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut e4);
+        >::remove::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(&raw mut e4);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**(list.begin())".as_ptr(),
                 c"e3".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem::deref(&mut DoublyThreadedListTestBodyElem_2::begin(
-                    &raw const list,
-                )),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::deref(&mut DoublyThreadedList::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::begin(&raw const list)),
                 &raw const e3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -494,12 +522,13 @@ impl DoublyThreadedListTestBasicTestTest {
             }
         }
         // Removing middle
-        DoublyThreadedListTestBodyElem_2::remove::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut e2);
+        >::remove::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(&raw mut e2);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"*e3.next_".as_ptr(),
                 c"e1".as_ptr(),
@@ -629,9 +658,10 @@ impl DoublyThreadedListTestBasicTestTest {
             }
         }
         // Removing back
-        DoublyThreadedListTestBodyElem_2::remove::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut e1);
+        >::remove::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(&raw mut e1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_ptr_mutrtcvoid::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
@@ -715,13 +745,17 @@ impl DoublyThreadedListTestBasicTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestBasicTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**(list.begin())".as_ptr(),
                 c"e3".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem::deref(&mut DoublyThreadedListTestBodyElem_2::begin(
-                    &raw const list,
-                )),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::deref(&mut DoublyThreadedList::<
+                    *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                >::begin(&raw const list)),
                 &raw const e3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -743,9 +777,10 @@ impl DoublyThreadedListTestBasicTestTest {
             }
         }
         // Removing only item
-        DoublyThreadedListTestBodyElem_2::remove::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
-        >(&raw mut e3);
+        >::remove::<DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>>(&raw mut e3);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare_ptr_mutrtcvoid::<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>(
@@ -804,7 +839,10 @@ impl DoublyThreadedListTestBasicTestTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DoublyThreadedListTestBodyElem_2::empty::<
+                    assertion_result: AssertionResult::from_bool(DoublyThreadedList::<
+                        *mut DoublyThreadedListTestBasicTestTestTestBodyElem,
+                        DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
+                    >::empty::<
                         DoublyThreadedListTraits<*mut DoublyThreadedListTestBasicTestTestTestBodyElem>,
                     >(&raw const list)),
                     expected_result: true
@@ -813,20 +851,16 @@ impl DoublyThreadedListTestBasicTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/doubly-threaded-list-unittest.cc"),
                         77,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -848,45 +882,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoublyThreadedListTestBasicTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"BasicTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
-            get_type_id_doubly_threaded_list_test(),
-            SuiteApiResolver::<DoublyThreadedListTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                14,
-            ),
-            SuiteApiResolver::<DoublyThreadedListTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                14,
-            ),
-            UniquePtrDoublyThreadedListTestBasicTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoublyThreadedListTestBasicTestTest>>(TestFactoryImplVtable::<DoublyThreadedListTestBasicTestTest>::new_doubly_threaded_list_test_basic_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_type_id_doubly_threaded_list_test(), SuiteApiResolver::<DoublyThreadedListTest>::get_set_up_case_or_suite(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), 14), SuiteApiResolver::<DoublyThreadedListTest>::get_tear_down_case_or_suite(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), 14), UniquePtrDoublyThreadedListTestBasicTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DoublyThreadedListTestBasicTestTest>, UniquePtrDoublyThreadedListTestBasicTestTest>(TestFactoryImpl::<DoublyThreadedListTestBasicTestTest>::new_doubly_threaded_list_test_basic_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -916,8 +912,7 @@ impl DoublyThreadedListTestBasicTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DoublyThreadedListTest::construct(this as *mut DoublyThreadedListTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DOUBLY_THREADED_LIST_TEST_BASIC_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DOUBLY_THREADED_LIST_TEST_BASIC_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -953,34 +948,9 @@ pub static DOUBLY_THREADED_LIST_TEST_BASIC_TEST_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl Eq_2 for DoublyThreadedListTestBasicTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        DoublyThreadedListTestBasicTestTestTestBodyElem::eq(this, other)
-    }
-}
-
-pub trait Prev: Sized {
-    unsafe fn prev(this: *mut Self) -> *mut *mut *mut Self;
-}
-
-impl Prev for DoublyThreadedListTestBasicTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn prev(this: *mut Self) -> *mut *mut *mut DoublyThreadedListTestBasicTestTestTestBodyElem {
-        DoublyThreadedListTestBasicTestTestTestBodyElem::prev(this)
-    }
-}
-
-pub trait Next: Sized {
-    unsafe fn next(this: *mut Self) -> *mut *mut Self;
-}
-
-impl Next for DoublyThreadedListTestBasicTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut DoublyThreadedListTestBasicTestTestTestBodyElem {
-        DoublyThreadedListTestBasicTestTestTestBodyElem::next(this)
-    }
-}
+rt::forward!(DoublyThreadedListTestBasicTestTestTestBodyElem as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(DoublyThreadedListTestBasicTestTestTestBodyElem as Prev: prev(this: *mut Self) -> *mut *mut *mut DoublyThreadedListTestBasicTestTestTestBodyElem = Self::prev);
+rt::forward!(DoublyThreadedListTestBasicTestTestTestBodyElem as Next: next(this: *mut Self) -> *mut *mut DoublyThreadedListTestBasicTestTestTestBodyElem = Self::next);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -990,7 +960,10 @@ pub struct DoublyThreadedListTestIteratorTestTest {
 
 impl DoublyThreadedListTestIteratorTestTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let mut list = DoublyThreadedListTestBodyElem::new_2();
+        let mut list = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::new();
         let mut e1 = DoublyThreadedListTestIteratorTestTestTestBodyElem {
             val: 1,
             prev: std::ptr::null_mut::<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>(),
@@ -1011,26 +984,55 @@ impl DoublyThreadedListTestIteratorTestTest {
             prev: std::ptr::null_mut::<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>(),
             next: std::ptr::null_mut::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(),
         };
-        DoublyThreadedListTestBodyElem::push_front::<
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e1);
-        DoublyThreadedListTestBodyElem::push_front::<
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e1,
+        );
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e2);
-        DoublyThreadedListTestBodyElem::push_front::<
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e2,
+        );
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e3);
-        DoublyThreadedListTestBodyElem::push_front::<
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e3,
+        );
+        DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut list, &raw mut e4);
+        >::push_front::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(
+            &raw mut list,
+            &raw mut e4,
+        );
         let mut count: i32 = 0;
-        let mut begin = DoublyThreadedListTestBodyElem::begin(&raw const list);
-        let end = DoublyThreadedListTestBodyElem::end(&raw const list);
-        while !DoublyThreadedListIteratorTestBodyElem_2::eq(&raw mut begin, end) {
+        let mut begin = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::begin(&raw const list);
+        let end = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::end(&raw const list);
+        while !DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::eq(&raw mut begin, end)
+        {
             count = count.wrapping_add(1);
-            DoublyThreadedListIteratorTestBodyElem_2::inc::<
+            DoublyThreadedListIterator::<
+                *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
                 DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-            >(&raw mut begin);
+            >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(
+                &raw mut begin
+            );
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1054,14 +1056,20 @@ impl DoublyThreadedListTestIteratorTestTest {
             }
         }
         // Iterating and checking that all items are where they should be
-        let mut it = DoublyThreadedListTestBodyElem::begin(&raw const list);
+        let mut it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::begin(&raw const list);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e4".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1082,16 +1090,20 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        DoublyThreadedListIteratorTestBodyElem_2::inc::<
+        DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut it);
+        >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(&raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e3".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1112,16 +1124,20 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        DoublyThreadedListIteratorTestBodyElem_2::inc::<
+        DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut it);
+        >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(&raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e2".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1142,16 +1158,20 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        DoublyThreadedListIteratorTestBodyElem_2::inc::<
+        DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut it);
+        >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(&raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e1".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1172,16 +1192,23 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        DoublyThreadedListIteratorTestBodyElem_2::inc::<
+        DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut it);
+        >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(&raw mut it);
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!DoublyThreadedListIteratorTestBodyElem_2::eq(
+                    assertion_result: AssertionResult::from_bool(!DoublyThreadedListIterator::<
+                        *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                        DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                    >::eq(
                         &raw mut it,
-                        DoublyThreadedListTestBodyElem::end(&raw const list)
+                        DoublyThreadedList::<
+                            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                        >::end(&raw const list)
                     )),
                     expected_result: false
                 }
@@ -1189,20 +1216,16 @@ impl DoublyThreadedListTestIteratorTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/doubly-threaded-list-unittest.cc"),
                         123,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1218,14 +1241,20 @@ impl DoublyThreadedListTestIteratorTestTest {
             }
         }
         // Removing with the iterator
-        it = DoublyThreadedListTestBodyElem::begin(&raw const list);
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::begin(&raw const list);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e4".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e4,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1246,17 +1275,23 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        it = DoublyThreadedListTestBodyElem::remove_at::<
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::remove_at::<
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
         >(&raw mut list, &raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e3".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e3,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1277,16 +1312,20 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        DoublyThreadedListIteratorTestBodyElem_2::inc::<
+        DoublyThreadedListIterator::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
-        >(&raw mut it);
+        >::inc::<DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>>(&raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e2".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e2,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1307,17 +1346,23 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        it = DoublyThreadedListTestBodyElem::remove_at::<
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::remove_at::<
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
         >(&raw mut list, &raw mut it);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"**it".as_ptr(),
                 c"e1".as_ptr(),
-                DoublyThreadedListIteratorTestBodyElem_2::deref(&raw mut it),
+                DoublyThreadedListIterator::<
+                    *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                    DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                >::deref(&raw mut it),
                 &raw const e1,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -1340,7 +1385,7 @@ impl DoublyThreadedListTestIteratorTestTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
+            EqHelper::compare_4::<DoublyThreadedListTestIteratorTestTestTestBodyElem>(
                 &raw mut gtest_ar,
                 c"*e3.next_".as_ptr(),
                 c"e1".as_ptr(),
@@ -1365,7 +1410,10 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        it = DoublyThreadedListTestBodyElem::remove_at::<
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::remove_at::<
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
         >(&raw mut list, &raw mut it);
@@ -1373,9 +1421,15 @@ impl DoublyThreadedListTestIteratorTestTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(!DoublyThreadedListIteratorTestBodyElem_2::eq(
+                    assertion_result: AssertionResult::from_bool(!DoublyThreadedListIterator::<
+                        *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                        DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                    >::eq(
                         &raw mut it,
-                        DoublyThreadedListTestBodyElem::end(&raw const list)
+                        DoublyThreadedList::<
+                            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                        >::end(&raw const list)
                     )),
                     expected_result: false
                 }
@@ -1383,20 +1437,16 @@ impl DoublyThreadedListTestIteratorTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/doubly-threaded-list-unittest.cc"),
                         136,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1438,8 +1488,14 @@ impl DoublyThreadedListTestIteratorTestTest {
                 }
             }
         }
-        it = DoublyThreadedListTestBodyElem::begin(&raw const list);
-        it = DoublyThreadedListTestBodyElem::remove_at::<
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::begin(&raw const list);
+        it = DoublyThreadedList::<
+            *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+            DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+        >::remove_at::<
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
             DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
         >(&raw mut list, &raw mut it);
@@ -1447,7 +1503,10 @@ impl DoublyThreadedListTestIteratorTestTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(DoublyThreadedListTestBodyElem::empty::<
+                    assertion_result: AssertionResult::from_bool(DoublyThreadedList::<
+                        *mut DoublyThreadedListTestIteratorTestTestTestBodyElem,
+                        DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+                    >::empty::<
                         DoublyThreadedListTraits<*mut DoublyThreadedListTestIteratorTestTestTestBodyElem>,
                     >(&raw const list)),
                     expected_result: true
@@ -1456,20 +1515,16 @@ impl DoublyThreadedListTestIteratorTestTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/base/doubly-threaded-list-unittest.cc"),
                         141,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1707,45 +1762,7 @@ pub static DOUBLY_THREADED_LIST_TEST_ITERATOR_TEST_TEST_TEST_INFO: rt::Late<*mut
 
 pub unsafe fn start_doubly_threaded_list_test_iterator_test_test_test_info() {
     *DOUBLY_THREADED_LIST_TEST_ITERATOR_TEST_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDoublyThreadedListTestIteratorTestTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IteratorTest".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    80,
-                );
-                t_2.live()
-            },
-            get_type_id_doubly_threaded_list_test(),
-            SuiteApiResolver::<DoublyThreadedListTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                80,
-            ),
-            SuiteApiResolver::<DoublyThreadedListTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
-                80,
-            ),
-            UniquePtrDoublyThreadedListTestIteratorTestTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DoublyThreadedListTestIteratorTestTest>>(TestFactoryImplVtable::<DoublyThreadedListTestIteratorTestTest>::new_doubly_threaded_list_test_iterator_test_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorTest".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 80)).0, get_type_id_doubly_threaded_list_test(), SuiteApiResolver::<DoublyThreadedListTest>::get_set_up_case_or_suite(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), 80), SuiteApiResolver::<DoublyThreadedListTest>::get_tear_down_case_or_suite(c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(), 80), UniquePtrDoublyThreadedListTestIteratorTestTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DoublyThreadedListTestIteratorTestTest>, UniquePtrDoublyThreadedListTestIteratorTestTest>(TestFactoryImpl::<DoublyThreadedListTestIteratorTestTest>::new_doubly_threaded_list_test_iterator_test_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1775,8 +1792,7 @@ impl DoublyThreadedListTestIteratorTestTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         DoublyThreadedListTest::construct(this as *mut DoublyThreadedListTest);
-        *(this as *mut *const rt::Table) =
-            &raw const DOUBLY_THREADED_LIST_TEST_ITERATOR_TEST_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(DOUBLY_THREADED_LIST_TEST_ITERATOR_TEST_TEST_VTABLE);
     }
 
     #[inline]
@@ -1812,23 +1828,6 @@ pub static DOUBLY_THREADED_LIST_TEST_ITERATOR_TEST_TEST_VTABLE: rt::Const<(
     },
 },));
 
-impl Eq_2 for DoublyThreadedListTestIteratorTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        DoublyThreadedListTestIteratorTestTestTestBodyElem::eq(this, other)
-    }
-}
-
-impl Prev for DoublyThreadedListTestIteratorTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn prev(this: *mut Self) -> *mut *mut *mut DoublyThreadedListTestIteratorTestTestTestBodyElem {
-        DoublyThreadedListTestIteratorTestTestTestBodyElem::prev(this)
-    }
-}
-
-impl Next for DoublyThreadedListTestIteratorTestTestTestBodyElem {
-    #[inline(always)]
-    unsafe fn next(this: *mut Self) -> *mut *mut DoublyThreadedListTestIteratorTestTestTestBodyElem {
-        DoublyThreadedListTestIteratorTestTestTestBodyElem::next(this)
-    }
-}
+rt::forward!(DoublyThreadedListTestIteratorTestTestTestBodyElem as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(DoublyThreadedListTestIteratorTestTestTestBodyElem as Prev: prev(this: *mut Self) -> *mut *mut *mut DoublyThreadedListTestIteratorTestTestTestBodyElem = Self::prev);
+rt::forward!(DoublyThreadedListTestIteratorTestTestTestBodyElem as Next: next(this: *mut Self) -> *mut *mut DoublyThreadedListTestIteratorTestTestTestBodyElem = Self::next);

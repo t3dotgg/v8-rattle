@@ -33,9 +33,8 @@
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::HeapAlloc;
 #[cfg(feature = "v8")]
-use crate::imports::{destroy_10, eq, iterator_vtable};
+use crate::imports::{dispose_9, eq, iterator_vtable};
 
-/// *
 /// A <code>Locale</code> object represents a specific geographical, political,
 /// or cultural region. An operation that requires a <code>Locale</code> to perform
 /// its task is called <em>locale-sensitive</em> and uses the <code>Locale</code>
@@ -174,7 +173,6 @@ use crate::imports::{destroy_10, eq, iterator_vtable};
 #[derive(Clone, Copy)]
 pub struct Locale {
     pub base: UObject,
-    /// *
     /// This is kind of std::variant but customized to not waste any space on the
     /// discriminator or on any padding, and to copy any heap allocated object.
     pub payload: LocalePayload,
@@ -182,7 +180,6 @@ pub struct Locale {
 const _: () = assert!(size_of::<LocaleNest>() == LocaleNest::SIZE);
 const _: () = assert!(size_of::<LocaleHeap>() <= size_of::<LocaleNest>());
 
-/// *
 /// A Locale iterator interface similar to a Java Iterator<Locale>.
 /// @stable ICU 65
 #[repr(C)]
@@ -201,7 +198,6 @@ impl Locale {
     pub const E_HEAP: ELocaleType = 2;
 }
 
-/// *
 /// Locale data that can be nested directly within the union Payload object.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -223,7 +219,6 @@ impl LocaleNest {
     pub const SIZE: usize = 32;
 }
 
-/// *
 /// Locale data that needs to be heap allocated in the union Payload object.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -235,7 +230,6 @@ pub struct LocaleHeap {
     pub ptr: *mut HeapAlloc,
 }
 
-/// *
 /// This is kind of std::variant but customized to not waste any space on the
 /// discriminator or on any padding, and to copy any heap allocated object.
 #[repr(C, align(8))]
@@ -274,7 +268,7 @@ pub struct LocaleVtable {
 #[cfg(feature = "v8")]
 impl rt::Destroy for Locale {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Locale) { destroy_10(this) }
+    unsafe fn destroy(this: *mut Locale) { dispose_9(this) }
 }
 
 impl Locale {

@@ -4,9 +4,13 @@
 //
 // From include/v8-statistics.h
 
-use crate::lib::span::{SpanContext, span};
+use crate::include::v8_context::Context;
+use crate::include::v8_local_handle::Local;
+use crate::lib::span::span;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Controls how the default MeasureMemoryDelegate reports the result of
 /// the memory measurement to JS. With Summary only the total size is reported.
 /// With kDetailed the result includes the size of each native context.
@@ -17,7 +21,7 @@ pub enum MeasureMemoryMode {
     Detailed,
 }
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
 /// Controls how promptly a memory measurement request is executed.
 /// By default the measurement is folded with the next scheduled GC which may
 /// happen after a while and is forced after some timeout.
@@ -31,7 +35,6 @@ pub enum MeasureMemoryExecution {
     Lazy,
 }
 
-/// *
 /// The delegate is used in Isolate::measure_memory API.
 ///
 /// It specifies the contexts that need to be measured and gets called when
@@ -48,37 +51,49 @@ pub struct MeasureMemoryDelegate {
 
 impl MeasureMemoryDelegate {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: &raw const MEASURE_MEMORY_DELEGATE_VTABLE.0.0.slots as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(MEASURE_MEMORY_DELEGATE_VTABLE) } }
 }
 
-/// * Holds the result of a memory measurement request.
+/// Holds the result of a memory measurement request.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegateResult {
-    /// *
     /// Two spans of equal length: the first includes each context for which
     /// should_measure returned true and that was not garbage collected while
     /// the memory measurement was in progress; the second includes the size
     /// of the respective context.
-    pub contexts: *const SpanContext,
+    pub contexts: *const span<Local<Context>, *const Local<Context>>,
     pub sizes_in_bytes: *const span<usize, *const usize>,
-    /// *
     /// Total size of objects that were not attributed to any context (i.e. are
     /// likely shared objects).
     pub unattributed_size_in_bytes: usize,
-    /// * Total size of generated code for Wasm (shared across contexts).
+    /// Total size of generated code for Wasm (shared across contexts).
     pub wasm_code_size_in_bytes: usize,
-    /// * Total size of Wasm metadata (except code; shared across contexts).
+    /// Total size of Wasm metadata (except code; shared across contexts).
     pub wasm_metadata_size_in_bytes: usize,
 }
 
 impl MeasureMemoryDelegate {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MeasureMemoryDelegateVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
-    /// *
+    #[cfg(not(feature = "libv8.so"))]
+    /// Returns true if the size of the given context needs to be measured.
+    #[inline(always)]
+    pub unsafe fn should_measure(this: *mut Self, context: Local<Context>) -> bool {
+        ((**(this as *const *const MeasureMemoryDelegateVtable)).should_measure)(this, rt::same_bytes(context))
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_measurement_complete(this: *mut Self, result: MeasureMemoryDelegateResult) {
+        ((**(this as *const *const MeasureMemoryDelegateVtable)).measurement_complete)(this, result)
+    }
+
     /// This function is called when memory measurement finishes.
     ///
     /// \param result the result of the measurement.
@@ -86,6 +101,7 @@ impl MeasureMemoryDelegate {
     pub unsafe fn measurement_complete(this: *mut Self, result: MeasureMemoryDelegateResult) {}
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegateVtable {
@@ -95,6 +111,7 @@ pub struct MeasureMemoryDelegateVtable {
     pub measurement_complete: unsafe fn(*mut MeasureMemoryDelegate, MeasureMemoryDelegateResult),
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -110,7 +127,9 @@ pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDe
         },
     },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(MeasureMemoryDelegate as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Collection of shared per-process V8 memory information.
 ///
 /// Instances of this class can be passed to
@@ -123,7 +142,6 @@ pub struct SharedMemoryStatistics {
     pub read_only_space_physical_size: usize,
 }
 
-/// *
 /// Collection of V8 heap information.
 ///
 /// Instances of this class can be passed to v8::Isolate::get_heap_statistics to
@@ -182,7 +200,6 @@ impl HeapStatistics {
     #[inline]
     pub unsafe fn number_of_detached_contexts(this: *mut Self) -> usize { (*this).number_of_detached_contexts }
 
-    /// *
     /// Returns the total number of bytes allocated since the Isolate was created.
     /// This includes all heap objects allocated in any space (new, old, code,
     /// etc.).
@@ -234,3 +251,9 @@ pub struct HeapCodeStatistics {
     pub external_script_source_size: usize,
     pub cpu_profiler_metadata_size: usize,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_statistics.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

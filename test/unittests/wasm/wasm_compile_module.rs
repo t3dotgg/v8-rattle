@@ -4,15 +4,15 @@
 //
 // From test/unittests/wasm/wasm-compile-module.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_isolate;
 use crate::include::libplatform::libplatform::MessageLoopBehavior;
+use crate::include::v8_maybe::{Destroy, New};
 use crate::include::v8_wasm::ModuleCachingInterface;
-use crate::lib::atomic::{AtomicBaseBool, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::memory::{make_shared_2, shared_ptr};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::ConstVector;
@@ -24,7 +24,7 @@ use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::pump_message_loop;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::print;
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::wasm::streaming_decoder::StreamingDecoder;
 use crate::src::wasm::wasm_engine::{CompilationResultResolver, WasmEngine, get_wasm_engine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
@@ -49,7 +49,7 @@ pub struct WasmCompileHelper {
 #[derive(Clone, Copy)]
 pub struct WasmCompileHelperTestResolver {
     pub base: CompilationResultResolver,
-    pub pending: atomic<bool, AtomicBaseBool>,
+    pub pending: AtomicBool,
 }
 
 impl WasmCompileHelperTestResolver {
@@ -66,20 +66,16 @@ impl WasmCompileHelperTestResolver {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/wasm-compile-module.h".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/wasm-compile-module.h"),
                         78,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -102,7 +98,11 @@ impl WasmCompileHelperTestResolver {
                 c"true".as_ptr(),
                 c"pending_.exchange(false, std::memory_order_relaxed)".as_ptr(),
                 &true,
-                &AtomicBaseBool::exchange(&raw mut (*this).pending.base, false, MEMORY_ORDER_RELAXED),
+                &__atomic_base::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+                    &raw mut (*this).pending.base,
+                    false,
+                    MEMORY_ORDER_RELAXED,
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -126,8 +126,8 @@ impl WasmCompileHelperTestResolver {
     }
 
     #[inline]
-    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<UnionHeapNumberBigInt>) {
-        print(error_reason.deref_3().base);
+    pub unsafe fn on_compilation_failed(this: *mut Self, error_reason: DirectHandle<JSAny>) {
+        print(error_reason.deref_2().base);
         {
             rt::temp!(t, Message);
             rt::temp!(t_2, AssertHelper);
@@ -147,7 +147,7 @@ impl WasmCompileHelperTestResolver {
 
     #[inline]
     pub unsafe fn pending(this: *const Self) -> bool {
-        AtomicBaseBool::load(&raw const (*this).pending.base, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(&raw const (*this).pending.base, MEMORY_ORDER_RELAXED)
     }
 }
 
@@ -163,7 +163,7 @@ pub struct WasmCompileHelperTestResolverVtable {
 impl WasmCompileHelper {
     #[inline]
     pub unsafe fn sync_compile(isolate: *mut Isolate, bytes: *mut UniqueArray<u8, *const u8>) {
-        rt::object!(thrower = ErrorThrower::construct(isolate, c"WasmCompileHelper::SyncCompile".as_ptr()));
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"WasmCompileHelper::SyncCompile".as_ptr()));
         {
             rt::temp!(t, CompileTimeImports);
             rt::temp!(t_2, UniqueArray<u8, *const u8>);
@@ -172,15 +172,15 @@ impl WasmCompileHelper {
                 isolate,
                 WasmEnabledFeatures::all(),
                 {
-                    CompileTimeImports::construct(t.p());
+                    *t.p() = CompileTimeImports::new();
                     t.live()
                 },
-                thrower,
+                &raw mut thrower,
                 {
                     UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                     t_2.live()
                 },
-                basic_string_view::<i8, CharTraitsI8>::new(),
+                string_view::new(),
                 MaybeDirectHandle::<Map>::new(),
             );
         }
@@ -188,27 +188,24 @@ impl WasmCompileHelper {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool(ErrorThrower::error(thrower)),
+                    assertion_result: AssertionResult::from_bool(ErrorThrower::error(&raw const thrower)),
                     expected_result: false
                 }
             );
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
-                    let a = Message::shl_i8_const(t.live(), ErrorThrower::error_msg(thrower)) as *const Message;
+                    let a =
+                        Message::shl_i8_const(t.live(), ErrorThrower::error_msg(&raw mut thrower)) as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/wasm/wasm-compile-module.h".as_ptr(),
-                            __size: 47,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/wasm/wasm-compile-module.h"),
                         29,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -240,10 +237,12 @@ impl WasmCompileHelper {
                 isolate,
                 WasmEnabledFeatures::all(),
                 {
-                    CompileTimeImports::construct(t.p());
+                    *t.p() = CompileTimeImports::new();
                     t.live()
                 },
-                <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<WasmCompileHelperTestResolver>(resolver),
+                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<WasmCompileHelperTestResolver>(
+                    resolver,
+                ),
                 {
                     UniqueArray::<u8, *const u8>::construct(t_2.p(), bytes);
                     t_2.live()
@@ -268,19 +267,15 @@ impl WasmCompileHelper {
         );
         rt::scoped!(
             shared_ptr<StreamingDecoder>,
-            streaming_decoder = {
-                rt::temp!(t, CompileTimeImports);
-                WasmEngine::start_streaming_compilation(
-                    get_wasm_engine(),
-                    WasmEnabledFeatures::all(),
-                    {
-                        CompileTimeImports::construct(t.p());
-                        t.live()
-                    },
-                    c"StreamingCompile".as_ptr(),
-                    <shared_ptr<CompilationResultResolver>>::from_shared_ptr::<WasmCompileHelperTestResolver>(resolver),
+            streaming_decoder = WasmEngine::start_streaming_compilation(
+                get_wasm_engine(),
+                WasmEnabledFeatures::all(),
+                &mut rt::scoped(CompileTimeImports::new()).0,
+                c"StreamingCompile".as_ptr(),
+                <shared_ptr<CompilationResultResolver>>::from_shared_ptr_copy::<WasmCompileHelperTestResolver>(
+                    resolver
                 )
-            }
+            )
         );
         StreamingDecoder::initialize_isolate_specific_info(streaming_decoder.arrow(), isolate);
         let rng = Isolate::random_number_generator(isolate);
@@ -345,10 +340,14 @@ impl WasmCompileHelper {
 impl WasmCompileHelperTestResolver {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: CompilationResultResolver::new(), pending: atomic::<bool, AtomicBaseBool>::from_d(true) };
-        this.base.vptr = &raw const WASM_COMPILE_HELPER_TEST_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        let mut this = Self { base: CompilationResultResolver::new(), pending: AtomicBool::from_d(true) };
+        this.base.vptr = rt::table!(WASM_COMPILE_HELPER_TEST_RESOLVER_VTABLE);
         this
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_destroy(this: *mut Self) {
+        ((**(this as *const *const WasmCompileHelperTestResolverVtable)).destroy)(this)
     }
 
     #[inline]
@@ -376,7 +375,5 @@ pub static WASM_COMPILE_HELPER_TEST_RESOLVER_VTABLE: rt::Const<(rt::VTable<WasmC
         },
     },));
 
-impl New for WasmCompileHelperTestResolver {
-    #[inline(always)]
-    unsafe fn new() -> Self { WasmCompileHelperTestResolver::new() }
-}
+rt::forward!(WasmCompileHelperTestResolver as New: new() -> Self = Self::new);
+rt::forward!(WasmCompileHelperTestResolver as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::dyn_destroy);

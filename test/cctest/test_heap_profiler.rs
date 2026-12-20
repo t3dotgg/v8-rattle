@@ -51,10 +51,10 @@ use crate::include::v8_primitive::{
     Number, SharedMemoryUsageRecorder, String, Symbol, Utf8Value,
 };
 use crate::include::v8_profiler::{
-    ActivityControl, AllocationProfile, AllocationProfileNode, ControlOption, EmbedderGraph, EmbedderGraphNode,
-    EmbedderGraphNodeVtable, HeapGraphNode, HeapGraphNodeType, HeapProfiler, HeapProfilerContextNameResolver,
-    HeapSnapshot, HeapSnapshotOptions, HeapSnapshotSerializationFormat, HeapStatsUpdate, OutputStream,
-    QueryObjectPredicate, WriteResult,
+    ActivityControl, AllocationProfile, AllocationProfileAllocation, AllocationProfileNode, AllocationProfileSample,
+    ControlOption, EmbedderGraph, EmbedderGraphNode, HeapGraphNode, HeapGraphNodeType, HeapProfiler,
+    HeapProfilerContextNameResolver, HeapSnapshot, HeapSnapshotOptions, HeapSnapshotSerializationFormat,
+    HeapStatsUpdate, OutputStream, QueryObjectPredicate, WriteResult,
 };
 use crate::include::v8_promise::Promise;
 use crate::include::v8_script::{
@@ -68,50 +68,44 @@ use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, WeakCallbackType};
 use crate::lib::array::array;
 use crate::lib::ctype::isalpha;
-use crate::lib::deque::{DequeIteratorHeapEntryRef, deque};
+use crate::lib::deque::{__deque_iterator, deque};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    UniquePtrAllocationProfile, UniquePtrAssemblerBuffer, UniquePtrEmbedderGraphBuilderGroup,
-    UniquePtrEmbedderGraphNode, UniquePtrI8Array, UniquePtrRegularNode, UniquePtrRootNode, UniquePtrWeakData,
-    allocator, eq_x, make_shared, make_shared_2, shared_ptr,
+    Delete, UniquePtrArray_2, allocator, default_delete, eq_x, make_shared, make_shared_2, shared_ptr, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseEntrySourceLocation, OptionalMoveBaseScriptOrigin, optional_2};
-use crate::lib::ostream::{basic_ostream, print_str};
+use crate::lib::optional::{NULLOPT, OptionalEntrySourceLocation, OptionalScriptOrigin};
+use crate::lib::ostream::{ostream, print_str};
 use crate::lib::span::span;
-use crate::lib::sstream::{basic_ostringstream, basic_stringstream};
-use crate::lib::string::{CharTraitsI8, CharTraitsU16, add_move_move, add_move_str, add_str_move, basic_string, eq, strstr};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::sstream::{ostringstream, stringstream};
+use crate::lib::string::{CharTraitsU16, add, add_str, add_str_string, eq, string, strstr};
+use crate::lib::string_view::string_view;
 use crate::lib::unordered_set::{UnorderedSetU32, UnorderedSetUsize};
-use crate::lib::variant::variant_2;
-use crate::lib::vector::{
-    VectorAllocationProfileAllocation, VectorAllocationProfileNode, VectorAllocationProfileSample,
-    VectorAllocationTraceNode, VectorEntrySourceLocation, VectorFunctionInfo, VectorHeapEntry,
-    VectorObjectGlobalAllocator, VectorStringAllocator,
-};
+use crate::lib::variant::{UnionZone, __traits_2, variant_2};
+use crate::lib::vector::{VectorObjectGlobal, vector};
 use crate::src::api::api::{Utils, to_api_handle};
 use crate::src::base::hashmap::{
-    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, PointerTemplateHashMapImpl,
-    TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-    TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+    DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, HashMap,
+    TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
 };
 use crate::src::base::logging::{
-    check, check_2, check_4, check_eq, check_eq_2, check_eq_3, check_eq_4, check_ge, check_ge_2, check_ge_3, check_gt,
-    check_gt_3, check_gt_4, check_le_2, check_lt_2, check_ne, check_ne_4, check_not_null, check_null, cmp_eq_impl_13,
-    cmp_eq_impl_3, cmp_eq_impl_i32, cmp_eq_impl_i32_usize, cmp_eq_impl_local, cmp_eq_impl_ptr_ptr_4, cmp_eq_impl_usize,
-    cmp_eq_impl_void, cmp_ge_impl_i32_usize, cmp_gt_impl_lhs_i32, cmp_le_impl_i32_2, fatal, unreachable, v8_fatal,
+    check, check_2, check_4, check_eq, check_eq_2, check_eq_3, check_eq_4, check_ge, check_ge_2, check_ge_3,
+    check_ge_4, check_gt, check_gt_3, check_gt_4, check_le_2, check_lt_2, check_ne, check_ne_2, check_ne_4,
+    check_not_null, check_null, cmp_eq_impl_8, cmp_eq_impl_i32, cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize,
+    cmp_eq_impl_local, cmp_eq_impl_ptr_ptr_3, cmp_eq_impl_void, cmp_le_impl_i32_2, fatal, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize_2;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::strings::sn_print_f;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{Vector, array_vector, vector_of, vector_of_initializer_list};
-use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
+use crate::src::codegen::assembler::{AssemblerBuffer, AssemblerOptions, BuiltinCallJumpMode};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{AllocationHint, AllocationType, TAGGED_SIZE};
 use crate::src::copies::base::logging::{
-    cmp_gt_impl_lhs_u32, cmp_gt_impl_lhs_usize, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_2, cmp_ne_impl_isize,
+    cmp_eq_impl_u32, cmp_gt_impl_lhs_u32, cmp_gt_impl_lhs_usize, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_u32,
+    cmp_ne_impl_i32,
 };
 use crate::src::copies::lib::algorithm::sort_string;
 use crate::src::execution::isolate;
@@ -124,7 +118,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::numbers::conversions::int_to_string_view;
-use crate::src::objects::{contexts, fixed_array, objects, script, string};
+use crate::src::objects::{contexts, fixed_array, objects, script};
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
@@ -137,14 +131,14 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::WriteBarrierMode;
-use crate::src::objects::oddball::Null;
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{ExternalOneByteString, ExternalTwoByteString};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedJSPrototype, TaggedObject, TaggedStringUnion};
-use crate::src::objects::union::Union;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{JSPrototype, Union};
 use crate::src::profiler::{heap_profiler, heap_snapshot_generator, sampling_heap_profiler};
 use crate::src::profiler::allocation_tracker::{
-    AddressToTraceMap, AllocationTraceNode, AllocationTraceTree, AllocationTracker,
+    AddressToTraceMap, AllocationTraceNode, AllocationTraceTree, AllocationTracker, AllocationTrackerFunctionInfo,
 };
 use crate::src::profiler::heap_snapshot_generator::{
     EmbedderGraphImpl, EntrySourceLocation, ExternalStringRecorder, HeapEntry, HeapGraphEdge, HeapGraphEdgeType,
@@ -159,7 +153,7 @@ use crate::test_::cctest::copies::src::base::logging::{
     cmp_eq_impl_heap_graph_edge_type, cmp_eq_impl_heap_graph_node_type, cmp_eq_impl_string_view,
     cmp_ne_impl_lhs_heap_snapshot,
 };
-use crate::test_::cctest::copies::src::utils::ostreams::{print_string_string_ptr, print_string_string_ptr___wrap_iter};
+use crate::test_::cctest::copies::src::utils::ostreams::{print_string, print_string_wrap_iter};
 use crate::test_::cctest::heap::heap_utils::{
     ManualEvacuationCandidatesSelectionScope, ManualGCScope, force_evacuation_candidate, invoke_major_gc,
     invoke_memory_reducing_major_gcs, invoke_minor_gc,
@@ -197,37 +191,34 @@ impl NamedEntriesDetector {
 
     #[inline]
     pub unsafe fn check_all_reachables(this: *mut Self, root: *mut HeapEntry) {
-        rt::object!(
-            visited = PointerTemplateHashMapImpl::<
-                DefaultAllocationPolicy,
-                TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-            >::construct(DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy))
+        rt::object!(visited = HashMap::construct(DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy)));
+        rt::scoped!(
+            vector<*mut HeapEntry, allocator<*mut HeapEntry>>,
+            list = vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::new()
         );
-        rt::scoped!(VectorHeapEntry, list = VectorHeapEntry::new());
-        VectorHeapEntry::push_back(&raw mut list, root);
+        vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::push_back_copy(&raw mut list, root);
         Self::check_entry(this, root);
-        while !VectorHeapEntry::empty(&raw const list) {
-            let heap_entry = *VectorHeapEntry::back(&raw mut list);
-            VectorHeapEntry::pop_back(&raw mut list);
+        while !vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::empty(&raw const list) {
+            let heap_entry = *vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::back_mut(&raw mut list);
+            vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::pop_back(&raw mut list);
             let mut i: i32 = 0;
             while i < HeapEntry::children_count(heap_entry) {
                 'next: {
-                    let edge = HeapEntry::child(heap_entry, i);
+                    let edge = HeapEntry::child_mut(heap_entry, i);
                     if matches!(HeapGraphEdge::type_(edge), HeapGraphEdgeType::Shortcut) {
                         break 'next;
                     }
                     let child = HeapGraphEdge::to(edge);
-                    let entry =
-                        TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
-                            visited as *mut TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-                            &(child as *mut rt::c_void),
-                            child as usize as u32,
-                        );
+                    let entry = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+                        visited as *mut TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
+                        &(child as *mut rt::c_void),
+                        child as usize as u32,
+                    );
                     if !(*entry).value.is_null() {
                         break 'next;
                     }
                     (*entry).value = 1usize as *mut rt::c_void;
-                    VectorHeapEntry::push_back(&raw mut list, child);
+                    vector::<*mut HeapEntry, allocator<*mut HeapEntry>>::push_back_copy(&raw mut list, child);
                     Self::check_entry(this, child);
                 }
                 i += 1;
@@ -293,21 +284,15 @@ pub unsafe fn get_native_context(snapshot: *const HeapSnapshot) -> *const HeapGr
     while i < HeapSnapshot::get_nodes_count(snapshot) {
         {
             let node = HeapSnapshot::get_node(snapshot, i);
-            rt::object!(
-                basic_string<i8>,
-                expected_name_prefix = <basic_string<i8>>::construct_with_s(
-                    c"system / NativeContext".as_ptr(),
-                    rt::zeroed!(allocator<i8>)
-                )
+            rt::scoped!(
+                string,
+                expected_name_prefix = string::with_s(c"system / NativeContext".as_ptr(), rt::zeroed!(allocator<i8>))
             );
-            rt::object!(
-                basic_string<i8>,
-                node_name = <basic_string<i8>>::construct_with_s(get_name(node), rt::zeroed!(allocator<i8>))
-            );
+            rt::scoped!(string, node_name = string::with_s(get_name(node), rt::zeroed!(allocator<i8>)));
             if {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::substr(t.p(), node_name, 0, <basic_string<i8>>::length(expected_name_prefix));
-                eq(t.live(), expected_name_prefix)
+                rt::temp!(t, string);
+                string::substr(t.p(), &raw const node_name, 0, string::length(&raw const expected_name_prefix));
+                eq(t.live(), &raw const expected_name_prefix)
             } {
                 return node;
             }
@@ -324,21 +309,21 @@ pub unsafe fn get_global_object(snapshot: *const HeapSnapshot, check_global_name
     check_not_null!(global_obj, c"(global_obj) != nullptr");
     if check_global_name {
         let _cmp: bool = {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            rt::temp!(t_3, string);
+            *t.p() = string::with_s(c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
             cmp_eq_impl_string_2(t.live(), {
-                <basic_string<i8>>::substr(
-                    t_2.p(),
+                string::substr(
+                    t_3.p(),
                     {
-                        <basic_string<i8>>::construct_with_s(t_3.p(), get_name(global_obj), rt::zeroed!(allocator<i8>));
-                        t_3.live()
+                        *t_2.p() = string::with_s(get_name(global_obj), rt::zeroed!(allocator<i8>));
+                        t_2.live()
                     },
                     0,
                     6,
                 );
-                t_2.live()
+                t_3.live()
             })
         };
         rt::check!(_cmp, v8_fatal, c"std::string(\"Object\") == std::string(GetName(global_obj)).substr(0, 6)");
@@ -346,22 +331,19 @@ pub unsafe fn get_global_object(snapshot: *const HeapSnapshot, check_global_name
     global_obj
 }
 
-pub unsafe fn get_location(
-    s: *const HeapSnapshot,
-    node: *const HeapGraphNode,
-) -> optional_2<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation> {
+pub unsafe fn get_location(s: *const HeapSnapshot, node: *const HeapGraphNode) -> OptionalEntrySourceLocation {
     let snapshot = s as *const heap_snapshot_generator::HeapSnapshot;
     let locations = heap_snapshot_generator::HeapSnapshot::locations(snapshot);
     let entry = node as *const HeapEntry;
     for loc in rt::each(
-        VectorEntrySourceLocation::begin_const(locations).__i,
-        VectorEntrySourceLocation::end_const(locations).__i,
+        vector::<EntrySourceLocation, allocator<EntrySourceLocation>>::begin(locations).__i,
+        vector::<EntrySourceLocation, allocator<EntrySourceLocation>>::end(locations).__i,
     ) {
         if (*loc).entry_index == HeapEntry::index(entry) {
-            return optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::from_v_entry_source_location(loc);
+            return OptionalEntrySourceLocation::from_v_entry_source_location(loc);
         }
     }
-    optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::new()
+    OptionalEntrySourceLocation::new()
 }
 
 pub unsafe fn get_property(
@@ -376,7 +358,8 @@ pub unsafe fn get_property(
         {
             let prop = HeapGraphNode::get_child(node, i);
             rt::object!(prop_name = Utf8Value::construct(isolate, v8_profiler::HeapGraphEdge::get_name(prop)));
-            if v8_profiler::HeapGraphEdge::get_type(prop) == type_ && strcmp(name, Utf8Value::deref(prop_name)) == 0 {
+            if v8_profiler::HeapGraphEdge::get_type(prop) == type_ && strcmp(name, Utf8Value::deref_mut(prop_name)) == 0
+            {
                 return v8_profiler::HeapGraphEdge::get_to_node(prop);
             }
         }
@@ -391,25 +374,21 @@ pub unsafe fn find_ephemeron_edge(
     key: *const HeapGraphNode,
 ) -> *const v8_profiler::HeapGraphEdge {
     rt::object!(key_name = Utf8Value::construct(isolate, Local::<Value>::from_local(HeapGraphNode::get_name(key))));
-    let mut prefix = rt::room!(basic_string<i8>);
+    let mut prefix = rt::room!(string);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        rt::temp!(t_4, basic_string<i8>);
-        rt::temp!(t_5, basic_string<i8>);
-        add_move_move(
+        rt::temp!(t, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_4, string);
+        rt::temp!(t_5, string);
+        add(
             t_5.p(),
             {
-                add_move_str(
+                add_str_string(
                     t_2.p(),
                     {
-                        add_str_move(t_3.p(), c"part of key (".as_ptr(), {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
-                                Utf8Value::deref(key_name),
-                                rt::zeroed!(allocator<i8>),
-                            );
+                        add_str(t_3.p(), c"part of key (".as_ptr(), {
+                            *t.p() = string::with_s(Utf8Value::deref_mut(key_name), rt::zeroed!(allocator<i8>));
                             t.live()
                         });
                         t_3.live()
@@ -423,18 +402,18 @@ pub unsafe fn find_ephemeron_edge(
                 t_4.live()
             },
         );
-        add_move_str(&raw mut prefix, t_5.live(), c") -> value (".as_ptr());
+        add_str_string(&raw mut prefix, t_5.live(), c") -> value (".as_ptr());
     }
     let _prefix = rt::guard(&raw mut prefix);
-    let mut suffix = rt::room!(basic_string<i8>);
+    let mut suffix = rt::room!(string);
     {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        add_str_move(t_2.p(), c") pair in WeakMap (table @".as_ptr(), {
+        rt::temp!(t, string);
+        rt::temp!(t_2, string);
+        add_str(t_2.p(), c") pair in WeakMap (table @".as_ptr(), {
             to_string_u32(t.p(), HeapGraphNode::get_id(table));
             t.live()
         });
-        add_move_str(&raw mut suffix, t_2.live(), c")".as_ptr());
+        add_str_string(&raw mut suffix, t_2.live(), c")".as_ptr());
     }
     let _suffix = rt::guard(&raw mut suffix);
     let mut i: i32 = 0;
@@ -446,12 +425,9 @@ pub unsafe fn find_ephemeron_edge(
                 break 'next;
             }
             rt::object!(name = Utf8Value::construct(isolate, v8_profiler::HeapGraphEdge::get_name(prop)));
-            rt::object!(
-                basic_string<i8>,
-                name_str = <basic_string<i8>>::construct_with_s(Utf8Value::deref(name), rt::zeroed!(allocator<i8>))
-            );
-            if <basic_string<i8>>::find(name_str, &raw const prefix, 0) != usize::MAX
-                && <basic_string<i8>>::find(name_str, &raw const suffix, 0) != usize::MAX
+            rt::scoped!(string, name_str = string::with_s(Utf8Value::deref_mut(name), rt::zeroed!(allocator<i8>)));
+            if string::find(&raw const name_str, &raw const prefix, 0) != usize::MAX
+                && string::find(&raw const name_str, &raw const suffix, 0) != usize::MAX
             {
                 return prop;
             }
@@ -465,59 +441,62 @@ pub unsafe fn find_ephemeron_edge(
 // Wasm-specific test. As long as this is the case we only define them if Wasm
 // is enabled to avoid warnings about unused functions.
 
-pub unsafe fn get_properties(ret: *mut VectorStringAllocator, isolate: *mut Isolate, node: *const HeapGraphNode) {
+pub unsafe fn get_properties(
+    ret: *mut vector<string, allocator<string>>,
+    isolate: *mut Isolate,
+    node: *const HeapGraphNode,
+) {
     let num_children = HeapGraphNode::get_children_count(node);
-    VectorStringAllocator::construct(ret, num_children as usize);
+    *ret = vector::<string, allocator<string>>::with_n(num_children as usize);
     let _properties = rt::guard(ret);
     for i in 0..num_children {
         let prop = HeapGraphNode::get_child(node, i);
         rt::object!(prop_name = Utf8Value::construct(isolate, v8_profiler::HeapGraphEdge::get_name(prop)));
-        <basic_string<i8>>::assign_str_2(VectorStringAllocator::index(ret, i as usize), Utf8Value::deref(prop_name));
+        string::assign_str_2(
+            vector::<string, allocator<string>>::index_mut(ret, i as usize),
+            Utf8Value::deref_mut(prop_name),
+        );
     }
-    sort_string(VectorStringAllocator::begin(ret), VectorStringAllocator::end(ret));
+    sort_string(vector::<string, allocator<string>>::begin_mut(ret), vector::<string, allocator<string>>::end_mut(ret));
     core::mem::forget(_properties);
 }
 
 pub unsafe fn check_properties(
     isolate: *mut Isolate,
     node: *const HeapGraphNode,
-    expected_properties: initializer_list<basic_string<i8>>,
+    expected_properties: initializer_list<string>,
 ) {
-    rt::object!(VectorStringAllocator, properties = get_properties(isolate, node));
-    if vector_of::<VectorStringAllocator, basic_string<i8>>(properties)
-        .eq_string(vector_of_initializer_list::<basic_string<i8>>(expected_properties))
+    rt::object!(vector<string, allocator<string>>, properties = get_properties(isolate, node));
+    if vector_of::<vector<string, allocator<string>>, string>(properties)
+        .eq_as_string(vector_of_initializer_list::<string>(expected_properties))
     {
         return;
     }
-    rt::object!(full_error = basic_ostringstream::construct());
+    rt::object!(full_error = ostringstream::construct());
     print_str(
-        print_string_string_ptr(
-            print_str(full_error as *mut basic_ostream, c"Expected properties: ".as_ptr()),
-            &print_collection::<
-                initializer_list<basic_string<i8>>,
-                *const basic_string<i8>,
-                initializer_list<basic_string<i8>>,
-            >(expected_properties),
+        print_string(
+            print_str(full_error as *mut ostream, c"Expected properties: ".as_ptr()),
+            &print_collection::<initializer_list<string>, *const string, initializer_list<string>>(expected_properties),
         ),
         c"\n".as_ptr(),
     );
     print_str(
-        print_string_string_ptr___wrap_iter(
-            print_str(full_error as *mut basic_ostream, c"Found properties:    ".as_ptr()),
+        print_string_wrap_iter(
+            print_str(full_error as *mut ostream, c"Found properties:    ".as_ptr()),
             &print_collection::<
-                *const VectorStringAllocator,
-                __wrap_iter<*const basic_string<i8>>,
-                VectorStringAllocator,
+                *const vector<string, allocator<string>>,
+                __wrap_iter<*const string>,
+                vector<string, allocator<string>>,
             >(properties),
         ),
         c"\n".as_ptr(),
     );
     {
-        rt::temp!(t, basic_string<i8>);
+        rt::temp!(t, string);
         OS::print_error(
             c"%s\n".as_ptr(),
-            rt::va!(<basic_string<i8>>::c_str({
-                basic_ostringstream::str(t.p(), full_error);
+            rt::va!(string::c_str({
+                ostringstream::str(t.p(), full_error);
                 t.live()
             })),
         );
@@ -536,7 +515,7 @@ pub unsafe fn has_string(isolate: *mut Isolate, node: *const HeapGraphNode, cont
                 node_name =
                     Utf8Value::construct(isolate, Local::<Value>::from_local(HeapGraphNode::get_name(dest_node)))
             );
-            if strcmp(contents, Utf8Value::deref(node_name)) == 0 {
+            if strcmp(contents, Utf8Value::deref_mut(node_name)) == 0 {
                 return true;
             }
         }
@@ -550,11 +529,12 @@ pub unsafe fn ensure_no_uninstrumented_internals(isolate: *mut Isolate, node: *c
         rt::local!(buffer, array<i8, 10>);
         let str_ = int_to_string_view(i, Vector::<i8>::from_array::<10>(buffer));
         // GetProperty requires a null-terminated string.
-        let internal: *const HeapGraphNode = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_t(t.p(), str_, rt::zeroed!(allocator<i8>));
-            get_property(isolate, node, v8_profiler::HeapGraphEdgeType::Internal, <basic_string<i8>>::c_str(t.live()))
-        };
+        let internal = get_property(
+            isolate,
+            node,
+            v8_profiler::HeapGraphEdgeType::Internal,
+            string::c_str(&rt::scoped(string::with_t(str_, rt::zeroed!(allocator<i8>))).0),
+        );
         check!(internal.is_null(), c"!internal");
     }
 }
@@ -562,32 +542,27 @@ pub unsafe fn ensure_no_uninstrumented_internals(isolate: *mut Isolate, node: *c
 /// Check that snapshot has no unretained entries except root.
 pub unsafe fn validate_snapshot(snapshot: *const HeapSnapshot, depth: i32) -> bool {
     let heap_snapshot = snapshot as *mut heap_snapshot_generator::HeapSnapshot;
-    rt::object!(
-        visited = PointerTemplateHashMapImpl::<
-            DefaultAllocationPolicy,
-            TemplateHashMapImplImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-        >::construct(DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy))
-    );
-    let edges = heap_snapshot_generator::HeapSnapshot::edges(heap_snapshot);
+    rt::object!(visited = HashMap::construct(DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy)));
+    let edges = heap_snapshot_generator::HeapSnapshot::edges_mut(heap_snapshot);
     let mut i: usize = 0;
     while i < deque::<HeapGraphEdge>::size(edges) {
-        let entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
-            visited as *mut TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
-            &(HeapGraphEdge::to(deque::<HeapGraphEdge>::index::<21>(edges, i)) as *mut rt::c_void),
-            HeapGraphEdge::to(deque::<HeapGraphEdge>::index::<21>(edges, i)) as usize as u32,
+        let entry = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
+            visited as *mut TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
+            &(HeapGraphEdge::to(deque::<HeapGraphEdge>::index_mut::<21>(edges, i)) as *mut rt::c_void),
+            HeapGraphEdge::to(deque::<HeapGraphEdge>::index_mut::<21>(edges, i)) as usize as u32,
         );
         let ref_count = (*entry).value as usize as u32;
         (*entry).value = ref_count.wrapping_add(1) as usize as *mut rt::c_void;
         i += 1;
     }
     let mut unretained_entries_count: u32 = 0;
-    let entries = heap_snapshot_generator::HeapSnapshot::entries(heap_snapshot);
-    let mut begin = deque::<HeapEntry>::begin::<12>(entries);
-    let end = deque::<HeapEntry>::end::<12>(entries);
+    let entries = heap_snapshot_generator::HeapSnapshot::entries_mut(heap_snapshot);
+    let mut begin = deque::<HeapEntry>::begin_mut::<12>(entries);
+    let end = deque::<HeapEntry>::end_mut::<12>(entries);
     while !crate::lib::deque::eq::<HeapEntry>(begin, end) {
         let entry = begin.deref();
-        let map_entry = TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy::lookup(
-            visited as *const TemplateHashMapImplVoidPtrKeyEqualityMatcherDefaultAllocationPolicy,
+        let map_entry = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup(
+            visited as *const TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
             &(entry as *mut rt::c_void),
             entry as usize as u32,
         );
@@ -595,7 +570,7 @@ pub unsafe fn validate_snapshot(snapshot: *const HeapSnapshot, depth: i32) -> bo
             HeapEntry::print(entry, c"entry with no retainer".as_ptr(), rt::EMPTY.as_ptr(), depth, 0);
             unretained_entries_count = unretained_entries_count.wrapping_add(1);
         }
-        DequeIteratorHeapEntryRef::inc::<12>(&raw mut begin);
+        __deque_iterator::<HeapEntry, *mut HeapEntry, *mut *mut HeapEntry>::inc::<12>(&raw mut begin);
     }
     unretained_entries_count == 0
 }
@@ -695,57 +670,21 @@ pub unsafe fn test_heap_snapshot_locations() {
     let x = get_property(LocalContext::isolate(env), global, v8_profiler::HeapGraphEdgeType::Property, c"x".as_ptr());
     check_2!(x, c"x");
     let mut x_loc = get_location(snapshot, x);
-    rt::check!(
-        optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::to_bool_4(&raw const x_loc),
-        v8_fatal,
-        c"x_loc"
-    );
-    check_eq!(
-        0,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut x_loc)).line,
-        c"0 == x_loc->line"
-    );
-    check_eq!(
-        31,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut x_loc)).col,
-        c"31 == x_loc->col"
-    );
+    rt::check!(OptionalEntrySourceLocation::to_bool(&raw const x_loc), v8_fatal, c"x_loc");
+    check_eq!(0, (*OptionalEntrySourceLocation::arrow_mut(&raw mut x_loc)).line, c"0 == x_loc->line");
+    check_eq!(31, (*OptionalEntrySourceLocation::arrow_mut(&raw mut x_loc)).col, c"31 == x_loc->col");
     let g = get_property(LocalContext::isolate(env), global, v8_profiler::HeapGraphEdgeType::Property, c"g".as_ptr());
     check_2!(x, c"x");
     let mut g_loc = get_location(snapshot, g);
-    rt::check!(
-        optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::to_bool_4(&raw const g_loc),
-        v8_fatal,
-        c"g_loc"
-    );
-    check_eq!(
-        1,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut g_loc)).line,
-        c"1 == g_loc->line"
-    );
-    check_eq!(
-        15,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut g_loc)).col,
-        c"15 == g_loc->col"
-    );
+    rt::check!(OptionalEntrySourceLocation::to_bool(&raw const g_loc), v8_fatal, c"g_loc");
+    check_eq!(1, (*OptionalEntrySourceLocation::arrow_mut(&raw mut g_loc)).line, c"1 == g_loc->line");
+    check_eq!(15, (*OptionalEntrySourceLocation::arrow_mut(&raw mut g_loc)).col, c"15 == g_loc->col");
     let o = get_property(LocalContext::isolate(env), global, v8_profiler::HeapGraphEdgeType::Property, c"o".as_ptr());
     check_2!(x, c"x");
     let mut o_loc = get_location(snapshot, o);
-    rt::check!(
-        optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::to_bool_4(&raw const o_loc),
-        v8_fatal,
-        c"o_loc"
-    );
-    check_eq!(
-        2,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut o_loc)).line,
-        c"2 == o_loc->line"
-    );
-    check_eq!(
-        0,
-        (*optional_2::<EntrySourceLocation, OptionalMoveBaseEntrySourceLocation>::arrow_mut_4(&raw mut o_loc)).col,
-        c"0 == o_loc->col"
-    );
+    rt::check!(OptionalEntrySourceLocation::to_bool(&raw const o_loc), v8_fatal, c"o_loc");
+    check_eq!(2, (*OptionalEntrySourceLocation::arrow_mut(&raw mut o_loc)).line, c"2 == o_loc->line");
+    check_eq!(0, (*OptionalEntrySourceLocation::arrow_mut(&raw mut o_loc)).col, c"0 == o_loc->col");
 }
 
 pub static REGISTER_TEST_HEAP_SNAPSHOT_LOCATIONS: rt::Global<CcTest> = rt::Global::zeroed();
@@ -830,7 +769,7 @@ pub unsafe fn test_bound_function_in_snapshot() {
     );
     check_2!(f, c"f");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"native_bind".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(f))
@@ -902,7 +841,7 @@ pub unsafe fn test_heap_snapshot_entry_children() {
     let count = HeapGraphNode::get_children_count(global);
     while i < count {
         let prop = HeapGraphNode::get_child(global, i);
-        let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(global, v8_profiler::HeapGraphEdge::get_from_node(prop));
+        let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(global, v8_profiler::HeapGraphEdge::get_from_node(prop));
         rt::check!(_cmp, v8_fatal, c"global == prop->GetFromNode()");
         i += 1;
     }
@@ -912,7 +851,7 @@ pub unsafe fn test_heap_snapshot_entry_children() {
     let count = HeapGraphNode::get_children_count(a);
     while i < count {
         let prop = HeapGraphNode::get_child(a, i);
-        let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(a, v8_profiler::HeapGraphEdge::get_from_node(prop));
+        let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(a, v8_profiler::HeapGraphEdge::get_from_node(prop));
         rt::check!(_cmp, v8_fatal, c"a == prop->GetFromNode()");
         i += 1;
     }
@@ -977,7 +916,11 @@ pub unsafe fn test_heap_snapshot_code_objects() {
             Local::<Value>::from_local(HeapGraphNode::get_name(anonymous))
         )
     );
-    check_eq!(0, strcmp(rt::EMPTY.as_ptr(), Utf8Value::deref(anonymous_name)), c"0 == strcmp(\"\", *anonymous_name)");
+    check_eq!(
+        0,
+        strcmp(rt::EMPTY.as_ptr(), Utf8Value::deref_mut(anonymous_name)),
+        c"0 == strcmp(\"\", *anonymous_name)"
+    );
     // Find references to shared function info.
     let compiled_sfi = get_property(
         LocalContext::isolate(env),
@@ -1028,7 +971,7 @@ pub unsafe fn test_heap_snapshot_code_objects() {
         i += 1;
     }
     check!(compiled_references_x, c"compiled_references_x");
-    if (*V8_FLAGS.p()).lazy.to_bool() {
+    if V8_FLAGS.lazy.to_bool() {
         check!(!lazy_references_x, c"!lazy_references_x");
     }
 }
@@ -1074,7 +1017,7 @@ pub unsafe fn test_heap_snapshot_heap_numbers() {
             )))
         )
     );
-    check_eq!(0, strcmp(c"1".as_ptr(), Utf8Value::deref(value_a)), c"0 == strcmp(\"1\", *value_a)");
+    check_eq!(0, strcmp(c"1".as_ptr(), Utf8Value::deref_mut(value_a)), c"0 == strcmp(\"1\", *value_a)");
     let b = get_property(LocalContext::isolate(env), global, v8_profiler::HeapGraphEdgeType::Property, c"b".as_ptr());
     check_2!(b, c"b");
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::HeapNumber, HeapGraphNode::get_type(b));
@@ -1128,7 +1071,7 @@ pub unsafe fn test_heap_snapshot_heap_numbers_capture_numeric_value() {
             )))
         )
     );
-    check_eq!(0, strcmp(c"1".as_ptr(), Utf8Value::deref(value_a)), c"0 == strcmp(\"1\", *value_a)");
+    check_eq!(0, strcmp(c"1".as_ptr(), Utf8Value::deref_mut(value_a)), c"0 == strcmp(\"1\", *value_a)");
     let b = get_property(LocalContext::isolate(env), global, v8_profiler::HeapGraphEdgeType::Property, c"b".as_ptr());
     check_2!(b, c"b");
     check_eq!(2, HeapGraphNode::get_children_count(b), c"2 == b->GetChildrenCount()");
@@ -1140,7 +1083,7 @@ pub unsafe fn test_heap_snapshot_heap_numbers_capture_numeric_value() {
             )))
         )
     );
-    check_eq!(0, strcmp(c"2.5".as_ptr(), Utf8Value::deref(value_b)), c"0 == strcmp(\"2.5\", *value_b)");
+    check_eq!(0, strcmp(c"2.5".as_ptr(), Utf8Value::deref_mut(value_b)), c"0 == strcmp(\"2.5\", *value_b)");
 }
 
 pub static REGISTER_TEST_HEAP_SNAPSHOT_HEAP_NUMBERS_CAPTURE_NUMERIC_VALUE: rt::Global<CcTest> = rt::Global::zeroed();
@@ -1238,7 +1181,7 @@ pub unsafe fn test_heap_snapshot_sliced_string() {
         v8_profiler::HeapGraphEdgeType::Internal,
         c"parent".as_ptr(),
     );
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(parent_string, parent);
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(parent_string, parent);
     rt::check!(_cmp, v8_fatal, c"parent_string == parent");
     HeapProfiler::delete_all_heap_snapshots(heap_profiler);
 }
@@ -1269,7 +1212,7 @@ impl StringResourceNotReportingSize {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalStringResource::new() };
-        this.base.base.vptr = &raw const STRING_RESOURCE_NOT_REPORTING_SIZE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(STRING_RESOURCE_NOT_REPORTING_SIZE_VTABLE);
         this
     }
 
@@ -1346,7 +1289,7 @@ impl StringResourceReportingSize {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new() };
-        this.base.base.vptr = &raw const STRING_RESOURCE_REPORTING_SIZE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(STRING_RESOURCE_REPORTING_SIZE_VTABLE);
         this
     }
 
@@ -1420,37 +1363,37 @@ pub static STRING_RESOURCE_REPORTING_SIZE_VTABLE: rt::Const<(rt::VTable<StringRe
 #[derive(Clone, Copy)]
 pub struct StringResourceWithSecondaryStorage {
     pub base: ExternalOneByteStringResource,
-    pub data: shared_ptr<basic_string<i8>>,
+    pub data: shared_ptr<string>,
     pub other_data: shared_ptr<usize>,
 }
 
 impl StringResourceWithSecondaryStorage {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = &raw const STRING_RESOURCE_WITH_SECONDARY_STORAGE_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base.vptr = rt::table!(STRING_RESOURCE_WITH_SECONDARY_STORAGE_VTABLE);
         <shared_ptr<usize>>::destroy(&raw mut (*this).other_data);
-        <shared_ptr<basic_string<i8>>>::destroy(&raw mut (*this).data);
+        <shared_ptr<string>>::destroy(&raw mut (*this).data);
         ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
     }
 
     #[inline]
-    pub unsafe fn new(mut data: shared_ptr<basic_string<i8>>, mut other_data: shared_ptr<usize>) -> Self {
+    pub unsafe fn new(mut data: shared_ptr<string>, mut other_data: shared_ptr<usize>) -> Self {
         let _data = rt::guard(&raw mut data);
         let _other_data = rt::guard(&raw mut other_data);
         let mut this = Self {
             base: ExternalOneByteStringResource::new(),
-            data: <shared_ptr<basic_string<i8>>>::new_move(&raw mut data),
+            data: <shared_ptr<string>>::new_move(&raw mut data),
             other_data: <shared_ptr<usize>>::new_move(&raw mut other_data),
         };
-        this.base.base.vptr = &raw const STRING_RESOURCE_WITH_SECONDARY_STORAGE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(STRING_RESOURCE_WITH_SECONDARY_STORAGE_VTABLE);
         this
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { <basic_string<i8>>::c_str((*this).data.arrow()) }
+    pub unsafe fn data(this: *const Self) -> *const i8 { string::c_str((*this).data.arrow()) }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { <basic_string<i8>>::size((*this).data.arrow()) }
+    pub unsafe fn length(this: *const Self) -> usize { string::size((*this).data.arrow()) }
 
     #[inline]
     pub unsafe fn estimate_memory_usage(this: *const Self) -> usize { size_of::<Self>() }
@@ -1460,7 +1403,7 @@ impl StringResourceWithSecondaryStorage {
         ExternalStringRecorder::record_shared_memory_usage(
             recorder as *mut ExternalStringRecorder,
             (*this).data.get() as *const rt::c_void,
-            size_of::<basic_string<i8>>().wrapping_add(Self::length(this)),
+            size_of::<string>().wrapping_add(Self::length(this)),
         );
         if !eq_x::<usize>((*this).other_data, std::ptr::null_mut::<rt::c_void>()) {
             ExternalStringRecorder::record_shared_memory_usage(
@@ -1525,9 +1468,18 @@ pub unsafe fn test_heap_snapshot_external_string() {
     let heap_profiler = Isolate::get_heap_profiler(isolate);
     let mut f =
         Local::<Function>::cast(compile_run_str(c"(function (name, value) { globalThis[name] = value; })".as_ptr()));
-    let add_global = TestHeapSnapshotExternalStringClosure { f: &raw mut f, env };
-    TestHeapSnapshotExternalStringClosure::call(
-        &raw const add_global,
+    let f = &raw mut f;
+    let add_global = move |name: Local<String>, value: Local<Value>| {
+        let mut args: [Local<Value>; 2] = [Local::<Value>::from_local(name), value];
+        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
+            Local::<Function>::arrow(f),
+            LocalContext::local(env),
+            Local::<Value>::from_local_object(Context::global(LocalContext::arrow(env))),
+            2,
+            &raw mut args as *mut Local<Value>,
+        ));
+    };
+    add_global(
         v8_str(PROPERTY_NAME1.p() as *const i8),
         Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_two_byte(
             isolate,
@@ -1537,8 +1489,7 @@ pub unsafe fn test_heap_snapshot_external_string() {
             ) as *mut ExternalStringResource,
         ))),
     );
-    TestHeapSnapshotExternalStringClosure::call(
-        &raw const add_global,
+    add_global(
         v8_str(PROPERTY_NAME2.p() as *const i8),
         Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
             isolate,
@@ -1549,18 +1500,16 @@ pub unsafe fn test_heap_snapshot_external_string() {
         ))),
     );
     rt::scoped!(
-        shared_ptr<basic_string<i8>>,
-        shared_content_1 =
-            make_shared::<*const [i8; 16], basic_string<i8>, *const [i8; 16]>(rt::literal(b"a shared string\0"))
+        shared_ptr<string>,
+        shared_content_1 = make_shared::<*const [i8; 16], string, *const [i8; 16]>(rt::literal(b"a shared string\0"))
     );
     rt::scoped!(
-        shared_ptr<basic_string<i8>>,
+        shared_ptr<string>,
         shared_content_2 =
-            make_shared::<*const [i8; 22], basic_string<i8>, *const [i8; 22]>(rt::literal(b"another shared string\0"))
+            make_shared::<*const [i8; 22], string, *const [i8; 22]>(rt::literal(b"another shared string\0"))
     );
     rt::scoped!(shared_ptr<usize>, shared_number = make_shared_2::<usize>());
-    TestHeapSnapshotExternalStringClosure::call(
-        &raw const add_global,
+    add_global(
         v8_str(PROPERTY_NAME3.p() as *const i8),
         Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
             isolate,
@@ -1568,14 +1517,13 @@ pub unsafe fn test_heap_snapshot_external_string() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    <shared_ptr<basic_string<i8>>>::new_copy(shared_content_1),
+                    <shared_ptr<string>>::new_copy(shared_content_1),
                     <shared_ptr<usize>>::new_copy(shared_number),
                 ),
             ) as *mut ExternalOneByteStringResource,
         ))),
     );
-    TestHeapSnapshotExternalStringClosure::call(
-        &raw const add_global,
+    add_global(
         v8_str(PROPERTY_NAME4.p() as *const i8),
         Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
             isolate,
@@ -1583,14 +1531,13 @@ pub unsafe fn test_heap_snapshot_external_string() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    <shared_ptr<basic_string<i8>>>::new_copy(shared_content_1),
+                    <shared_ptr<string>>::new_copy(shared_content_1),
                     <shared_ptr<usize>>::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
                 ),
             ) as *mut ExternalOneByteStringResource,
         ))),
     );
-    TestHeapSnapshotExternalStringClosure::call(
-        &raw const add_global,
+    add_global(
         v8_str(PROPERTY_NAME5.p() as *const i8),
         Local::<Value>::from_local(MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
             isolate,
@@ -1598,7 +1545,7 @@ pub unsafe fn test_heap_snapshot_external_string() {
                 rt::operator_new(size_of::<StringResourceWithSecondaryStorage>())
                     as *mut StringResourceWithSecondaryStorage,
                 StringResourceWithSecondaryStorage::new(
-                    <shared_ptr<basic_string<i8>>>::new_copy(shared_content_2),
+                    <shared_ptr<string>>::new_copy(shared_content_2),
                     <shared_ptr<usize>>::new_copy(shared_number),
                 ),
             ) as *mut ExternalOneByteStringResource,
@@ -1632,7 +1579,7 @@ pub unsafe fn test_heap_snapshot_external_string() {
     check_2!(string_3_data, c"string_3_data");
     check_eq_3!(
         get_size(string_3_data),
-        size_of::<basic_string<i8>>().wrapping_add(<basic_string<i8>>::size(shared_content_1.arrow())),
+        size_of::<string>().wrapping_add(string::size(shared_content_1.arrow())),
         c"GetSize(string_3_data) == sizeof(std::string) + shared_content_1->size()"
     );
     let string_3_other_data =
@@ -1649,7 +1596,7 @@ pub unsafe fn test_heap_snapshot_external_string() {
     );
     let string_4_data =
         get_property(isolate, string_4, v8_profiler::HeapGraphEdgeType::Internal, c"1 / backing_store".as_ptr());
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(string_3_data, string_4_data);
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(string_3_data, string_4_data);
     rt::check!(_cmp, v8_fatal, c"string_3_data == string_4_data");
     let string_4_other_data =
         get_property(isolate, string_4, v8_profiler::HeapGraphEdgeType::Internal, c"2 / backing_store".as_ptr());
@@ -1667,12 +1614,12 @@ pub unsafe fn test_heap_snapshot_external_string() {
     check_2!(string_5_data, c"string_5_data");
     check_eq_3!(
         get_size(string_5_data),
-        size_of::<basic_string<i8>>().wrapping_add(<basic_string<i8>>::size(shared_content_2.arrow())),
+        size_of::<string>().wrapping_add(string::size(shared_content_2.arrow())),
         c"GetSize(string_5_data) == sizeof(std::string) + shared_content_2->size()"
     );
     let string_5_other_data =
         get_property(isolate, string_5, v8_profiler::HeapGraphEdgeType::Internal, c"2 / backing_store".as_ptr());
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(string_3_other_data, string_5_other_data);
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(string_3_other_data, string_5_other_data);
     rt::check!(_cmp, v8_fatal, c"string_3_other_data == string_5_other_data");
     HeapProfiler::delete_all_heap_snapshots(heap_profiler);
 }
@@ -1691,27 +1638,6 @@ pub unsafe fn start_register_test_heap_snapshot_external_string() {
         None,
     );
     rt::at_exit!(REGISTER_TEST_HEAP_SNAPSHOT_EXTERNAL_STRING.p());
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestHeapSnapshotExternalStringClosure {
-    pub f: *mut Local<Function>,
-    pub env: *mut LocalContext,
-}
-
-impl TestHeapSnapshotExternalStringClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: Local<String>, value: Local<Value>) {
-        let mut args: [Local<Value>; 2] = [Local::<Value>::from_local(name), value];
-        MaybeLocal::<Value>::to_local_checked(&mut Function::call(
-            Local::<Function>::arrow((*this).f),
-            LocalContext::local((*this).env),
-            Local::<Value>::from_local_object(Context::global(LocalContext::arrow((*this).env))),
-            2,
-            &raw mut args as *mut Local<Value>,
-        ));
-    }
 }
 
 pub static PROPERTY_NAME1: rt::Const<[i8; 22]> = rt::Const::new(rt::chars(b"first external string"));
@@ -1736,7 +1662,7 @@ pub unsafe fn get_hidden_prototype(isolate: *mut Isolate, global_proxy: Local<Ob
         Local::<Object>::deref(&raw const global_proxy),
     )));
     let global = DirectHandle::<JSObject>::with_object(
-        cast::<TaggedJSPrototype, Tagged<JSObject>, JSObject, Union<JSReceiver, Null>>(Map::prototype(
+        cast::<TaggedUnion<JSPrototype>, Tagged<JSObject>, JSObject, JSPrototype>(Map::prototype(
             HeapObject::map(i_global_proxy.arrow().arrow().arrow() as *const HeapObject).arrow(),
         )),
         i_isolate,
@@ -1773,7 +1699,7 @@ pub unsafe fn test_heap_snapshot_cons_string() {
         Factory::new_string_from_static_chars::<11>(factory, rt::literal(b"0123456789\0"), AllocationType::Young);
     let second =
         Factory::new_string_from_static_chars::<11>(factory, rt::literal(b"0123456789\0"), AllocationType::Young);
-    let cons_string = DirectHandle::<string::String>::from_handle(
+    let cons_string = DirectHandle::<crate::src::objects::string::String>::from_handle(
         FactoryBase::<Factory>::new_cons_string_left_handle(
             factory as *mut FactoryBase<Factory>,
             first,
@@ -1848,7 +1774,7 @@ pub unsafe fn test_heap_snapshot_symbol() {
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNode::get_type(a), HeapGraphNodeType::Symbol);
     rt::check!(_cmp, v8_fatal, c"a->GetType() == v8::HeapGraphNode::kSymbol");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"symbol".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(a))
@@ -1858,7 +1784,7 @@ pub unsafe fn test_heap_snapshot_symbol() {
     let name = get_property(LocalContext::isolate(env), a, v8_profiler::HeapGraphEdgeType::Internal, c"name".as_ptr());
     check_2!(name, c"name");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"mySymbol".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(name))
@@ -1908,7 +1834,7 @@ pub unsafe fn test_heap_snapshot_weak_collection() {
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(ws));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == ws->GetType()");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"WeakSet".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(ws))
@@ -1949,7 +1875,7 @@ pub unsafe fn test_heap_snapshot_weak_collection() {
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(wm));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == wm->GetType()");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"WeakMap".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(wm))
@@ -1983,7 +1909,7 @@ pub unsafe fn test_heap_snapshot_weak_collection() {
                     Utf8Value::construct(LocalContext::isolate(env), v8_profiler::HeapGraphEdge::get_name(prop))
             );
             check_not_null!(
-                strstr(Utf8Value::deref(prop_name), c"pair in WeakMap".as_ptr()),
+                strstr(Utf8Value::deref_mut(prop_name), c"pair in WeakMap".as_ptr()),
                 c"(strstr(*prop_name, \"pair in WeakMap\")) != nullptr"
             );
             wm_ephemeron_edges_to_v = wm_ephemeron_edges_to_v.wrapping_add(1);
@@ -2008,7 +1934,7 @@ pub unsafe fn test_heap_snapshot_weak_collection() {
                     Utf8Value::construct(LocalContext::isolate(env), v8_profiler::HeapGraphEdge::get_name(prop))
             );
             check_not_null!(
-                strstr(Utf8Value::deref(prop_name), c"pair in WeakMap".as_ptr()),
+                strstr(Utf8Value::deref_mut(prop_name), c"pair in WeakMap".as_ptr()),
                 c"(strstr(*prop_name, \"pair in WeakMap\")) != nullptr"
             );
             k_ephemeron_edges_to_v = k_ephemeron_edges_to_v.wrapping_add(1);
@@ -2063,7 +1989,7 @@ pub unsafe fn test_heap_snapshot_collection() {
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(set));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == set->GetType()");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"Set".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(set))
@@ -2097,7 +2023,7 @@ pub unsafe fn test_heap_snapshot_collection() {
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(map));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == map->GetType()");
     check!(
-        Maybe::<bool>::from_just_mut(&mut Value::equals(
+        Maybe::<bool>::from_just_move(&mut Value::equals(
             Local::<String>::arrow(&v8_str(c"Map".as_ptr())) as *const Value,
             LocalContext::local(env),
             Local::<Value>::from_local(HeapGraphNode::get_name(map))
@@ -2285,14 +2211,7 @@ pub unsafe fn test_heap_snapshot_deferred_module_namespace() {
     check_not_null!(ns, c"(ns) != nullptr");
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(ns));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == ns->GetType()");
-    let _cmp = cmp_eq_impl_string_view(
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Deferred Module".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8>::from_s(get_name(ns)),
-    );
+    let _cmp = cmp_eq_impl_string_view(string_view::of(c"Deferred Module"), string_view::from_s(get_name(ns)));
     rt::check!(_cmp, v8_fatal, c"std::string_view{\"Deferred Module\"} == std::string_view{GetName(ns)}");
     let mut module = get_child_by_name(ns, c"system / SourceTextModule".as_ptr());
     check_not_null!(module, c"(module) != nullptr");
@@ -2318,23 +2237,13 @@ pub unsafe fn test_heap_snapshot_deferred_module_namespace() {
     global = get_global_object(snapshot, true);
     ns = get_property(isolate, global, v8_profiler::HeapGraphEdgeType::Property, c"ns".as_ptr());
     check_not_null!(ns, c"(ns) != nullptr");
-    let _cmp = cmp_eq_impl_string_view(
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"Deferred Module".as_ptr(),
-            __size: 15,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8>::from_s(get_name(ns)),
-    );
+    let _cmp = cmp_eq_impl_string_view(string_view::of(c"Deferred Module"), string_view::from_s(get_name(ns)));
     rt::check!(_cmp, v8_fatal, c"std::string_view{\"Deferred Module\"} == std::string_view{GetName(ns)}");
     let eager = get_property(isolate, global, v8_profiler::HeapGraphEdgeType::Property, c"eager".as_ptr());
     check_not_null!(eager, c"(eager) != nullptr");
     let _cmp = cmp_eq_impl_heap_graph_node_type(HeapGraphNodeType::Object, HeapGraphNode::get_type(eager));
     rt::check!(_cmp, v8_fatal, c"v8::HeapGraphNode::kObject == eager->GetType()");
-    let _cmp = cmp_eq_impl_string_view(
-        basic_string_view::<i8, CharTraitsI8> { __data: c"Module".as_ptr(), __size: 6, _of: std::marker::PhantomData },
-        basic_string_view::<i8, CharTraitsI8>::from_s(get_name(eager)),
-    );
+    let _cmp = cmp_eq_impl_string_view(string_view::of(c"Module"), string_view::from_s(get_name(eager)));
     rt::check!(_cmp, v8_fatal, c"std::string_view{\"Module\"} == std::string_view{GetName(eager)}");
     check_ne_4!(HeapGraphNode::get_id(ns), HeapGraphNode::get_id(eager), c"ns->GetId() != eager->GetId()");
     // Both namespaces reference the same module, which references both of them.
@@ -2544,16 +2453,16 @@ pub unsafe fn test_heap_snapshot_ephemeron() {
             rt::object!(
                 edge_name = Utf8Value::construct(CcTest::isolate(), v8_profiler::HeapGraphEdge::get_name(edge))
             );
-            rt::object!(end_of_label = basic_stringstream::construct());
+            rt::object!(end_of_label = stringstream::construct());
             print_str(
-                basic_ostream::shl_u32(
+                ostream::shl_u32(
                     print_str(
-                        basic_ostream::shl_u32(
+                        ostream::shl_u32(
                             print_str(
-                                basic_ostream::shl_u32(
+                                ostream::shl_u32(
                                     print_str(
-                                        (end_of_label as *mut u8).add(offset_of!(basic_stringstream, vptr_16))
-                                            as *mut basic_ostream,
+                                        (end_of_label as *mut u8).add(offset_of!(stringstream, vptr_16))
+                                            as *mut ostream,
                                         c"/ part of key (KeyClass @".as_ptr(),
                                     ),
                                     HeapGraphNode::get_id(key),
@@ -2570,11 +2479,11 @@ pub unsafe fn test_heap_snapshot_ephemeron() {
             );
             rt::check!(
                 !{
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     !ends_with(
-                        Utf8Value::deref(edge_name),
-                        <basic_string<i8>>::c_str({
-                            basic_stringstream::str(t.p(), end_of_label);
+                        Utf8Value::deref_mut(edge_name),
+                        string::c_str({
+                            stringstream::str(t.p(), end_of_label);
                             t.live()
                         }),
                     )
@@ -2839,7 +2748,7 @@ pub unsafe fn test_heap_snapshot_json_serialization() {
     let snapshot_parse_result = MaybeLocal::<Value>::to_local_checked(&mut JSON::parse(
         context,
         json_string,
-        optional_2::<ScriptOrigin, OptionalMoveBaseScriptOrigin>::from_nullopt_t(NULLOPT),
+        OptionalScriptOrigin::from_nullopt_t(NULLOPT),
     ));
     check!(
         Value::is_object(Local::<Value>::arrow(&raw const snapshot_parse_result)),
@@ -2888,7 +2797,7 @@ pub unsafe fn test_heap_snapshot_json_serialization() {
         c"parsed_snapshot->Get(env.local(), v8_str(\"strings\")) .ToLocalChecked() ->IsArray()"
     );
     // Get node and edge "member" offsets.
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"parsed".as_ptr())),
@@ -2947,26 +2856,14 @@ pub unsafe fn test_heap_snapshot_json_serialization() {
     ));
     let _cmp: bool = {
         rt::temp!(t, Utf8Value);
-        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_2, string);
         rt::temp!(t_3, Utf8Value);
-        rt::temp!(t_4, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t_2.p(),
-            Utf8Value::deref({
-                Utf8Value::construct(t.p(), LocalContext::isolate(env), Local::<Value>::from_local(ref_string));
-                t.live()
-            }),
-            rt::zeroed!(allocator<i8>),
-        );
+        rt::temp!(t_4, string);
+        Utf8Value::construct(t.p(), LocalContext::isolate(env), Local::<Value>::from_local(ref_string));
+        *t_2.p() = string::with_s(Utf8Value::deref_mut(t.live()), rt::zeroed!(allocator<i8>));
         cmp_eq_impl_string_2(t_2.live(), {
-            <basic_string<i8>>::construct_with_s(
-                t_4.p(),
-                Utf8Value::deref({
-                    Utf8Value::construct(t_3.p(), LocalContext::isolate(env), Local::<Value>::from_local(string));
-                    t_3.live()
-                }),
-                rt::zeroed!(allocator<i8>),
-            );
+            Utf8Value::construct(t_3.p(), LocalContext::isolate(env), Local::<Value>::from_local(string));
+            *t_4.p() = string::with_s(Utf8Value::deref_mut(t_3.live()), rt::zeroed!(allocator<i8>));
             t_4.live()
         })
     };
@@ -3047,7 +2944,7 @@ impl TestStatsStream {
             intervals_count: 0,
             first_interval_index: -1,
         };
-        this.base.vptr = &raw const TEST_STATS_STREAM_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_STATS_STREAM_VTABLE);
         this
     }
 
@@ -3140,7 +3037,7 @@ pub unsafe fn get_heap_stats_update(ret: *mut TestStatsStream, heap_profiler: *m
     if !object_id.is_null() {
         *object_id = last_seen_id;
     }
-    let _cmp = cmp_ne_impl_isize(-1, timestamp);
+    let _cmp = cmp_ne_impl_i32(-1, timestamp);
     rt::check!(_cmp, v8_fatal, c"-1 != timestamp");
     check_eq!(1, TestStatsStream::eos_signaled(ret), c"1 == stream.eos_signaled()");
 }
@@ -3238,7 +3135,7 @@ pub unsafe fn test_heap_snapshot_objects_stats() {
                         c"1 == stats_update.updates_written()"
                     );
                     entries_size = TestStatsStream::entries_size(stats_update);
-                    let _cmp = cmp_lt_impl_lhs_u32_2(0, entries_size);
+                    let _cmp = cmp_lt_impl_lhs_u32_u32(0, entries_size);
                     rt::check!(_cmp, v8_fatal, c"0u < entries_size = stats_update.entries_size()");
                     check_eq_2!(3, TestStatsStream::entries_count(stats_update), c"3u == stats_update.entries_count()");
                     check_eq!(
@@ -3304,7 +3201,7 @@ pub unsafe fn test_heap_snapshot_objects_stats() {
         c"0u == array.Get(isolate)->Length()"
     );
     // Force array's buffer allocation.
-    Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+    Maybe::<bool>::from_just_move(&mut Object::set_u32(
         Local::<Array>::arrow(&PersistentBase::<Array>::get(&raw const array.base, isolate)) as *mut Object,
         LocalContext::local(env),
         2,
@@ -3317,14 +3214,14 @@ pub unsafe fn test_heap_snapshot_objects_stats() {
         check_eq!(1, TestStatsStream::intervals_count(stats_update), c"1 == stats_update.intervals_count()");
         check_eq!(1, TestStatsStream::updates_written(stats_update), c"1 == stats_update.updates_written()");
         entries_size = TestStatsStream::entries_size(stats_update);
-        let _cmp = cmp_lt_impl_lhs_u32_2(0, entries_size);
+        let _cmp = cmp_lt_impl_lhs_u32_u32(0, entries_size);
         rt::check!(_cmp, v8_fatal, c"0u < entries_size = stats_update.entries_size()");
         // They are the array and its buffer.
         check_eq_2!(2, TestStatsStream::entries_count(stats_update), c"2u == stats_update.entries_count()");
         check_eq!(8, TestStatsStream::first_interval_index(stats_update), c"8 == stats_update.first_interval_index()");
     }
     for i in 0..100i32 {
-        Maybe::<bool>::from_just_mut(&mut Object::set_u32(
+        Maybe::<bool>::from_just_move(&mut Object::set_u32(
             Local::<Array>::arrow(&PersistentBase::<Array>::get(&raw const array.base, isolate)) as *mut Object,
             LocalContext::local(env),
             i as u32,
@@ -3394,7 +3291,7 @@ pub unsafe fn test_heap_object_ids() {
             heap_profiler,
             Local::<Value>::from_local_object(*(objects as *mut Local<Object>).offset(i as isize)),
         );
-        check_ne!(id, c"v8::HeapProfiler::kUnknownObjectId != id");
+        check_ne_2!(id, c"v8::HeapProfiler::kUnknownObjectId != id");
         *(ids as *mut u32).offset(i as isize) = id;
     }
     HeapProfiler::stop_tracking_heap_objects(heap_profiler);
@@ -3407,7 +3304,7 @@ pub unsafe fn test_heap_object_ids() {
         check_eq_2!(*(ids as *mut u32).offset(i as isize), id, c"ids[i] == id");
         let obj = HeapProfiler::find_object_by_id(heap_profiler, *(ids as *mut u32).offset(i as isize));
         check!(
-            Maybe::<bool>::from_just_mut(&mut Value::equals(
+            Maybe::<bool>::from_just_move(&mut Value::equals(
                 Local::<Object>::arrow((objects as *mut Local<Object>).offset(i as isize)) as *const Value,
                 LocalContext::local(env),
                 obj
@@ -3421,7 +3318,7 @@ pub unsafe fn test_heap_object_ids() {
             heap_profiler,
             Local::<Value>::from_local_object(*(objects as *mut Local<Object>).offset(i as isize)),
         );
-        let _cmp = cmp_eq_impl_3(HeapProfiler::UNKNOWN_OBJECT_ID, id);
+        let _cmp = cmp_eq_impl_8(HeapProfiler::UNKNOWN_OBJECT_ID, id);
         rt::check!(_cmp, v8_fatal, c"v8::HeapProfiler::kUnknownObjectId == id");
         let obj = HeapProfiler::find_object_by_id(heap_profiler, *(ids as *mut u32).offset(i as isize));
         check!(obj.base.base.is_empty(), c"obj.IsEmpty()");
@@ -3453,7 +3350,7 @@ pub unsafe fn check_children_ids(
     if level_ > max_level {
         return;
     }
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(
         node,
         HeapSnapshot::get_node_by_id(snapshot, HeapGraphNode::get_id(node)),
     );
@@ -3471,7 +3368,7 @@ pub unsafe fn check_children_ids(
             HeapGraphNode::get_id(child),
             c"prop->GetToNode()->GetId() == child->GetId()"
         );
-        let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(v8_profiler::HeapGraphEdge::get_to_node(prop), child);
+        let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(v8_profiler::HeapGraphEdge::get_to_node(prop), child);
         rt::check!(_cmp, v8_fatal, c"prop->GetToNode() == child");
         check_children_ids(snapshot, child, level_.wrapping_add(1), max_level);
         i += 1;
@@ -3541,7 +3438,7 @@ pub unsafe fn test_heap_snapshot_get_snapshot_object_id() {
     check!(!global_object_handle.base.base.is_empty(), c"!globalObjectHandle.IsEmpty()");
     check!(Value::is_object(Local::<Value>::arrow(&raw const global_object_handle)), c"globalObjectHandle->IsObject()");
     let id = HeapProfiler::get_object_id(heap_profiler, global_object_handle);
-    check_ne!(id, c"v8::HeapProfiler::kUnknownObjectId != id");
+    check_ne_2!(id, c"v8::HeapProfiler::kUnknownObjectId != id");
     check_eq_2!(id, HeapGraphNode::get_id(global_object), c"id == global_object->GetId()");
 }
 
@@ -3611,7 +3508,7 @@ impl TestActivityControl {
     #[inline]
     pub unsafe fn new(abort_count: i32) -> Self {
         let mut this = Self { base: ActivityControl::new(), done: 0, total: 0, abort_count, reported_finish: false };
-        this.base.vptr = &raw const TEST_ACTIVITY_CONTROL_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_ACTIVITY_CONTROL_VTABLE);
         this
     }
 
@@ -3797,7 +3694,7 @@ impl EmbedderGraphBuilderNode {
     #[inline]
     pub unsafe fn new(name: *const i8, size: usize) -> Self {
         let mut this = Self { base: EmbedderGraphNode::new(), name, size };
-        this.base.vptr = &raw const EMBEDDER_GRAPH_BUILDER_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMBEDDER_GRAPH_BUILDER_NODE_VTABLE);
         this
     }
 
@@ -3835,7 +3732,7 @@ impl EmbedderGraphBuilderGroup {
     #[inline]
     pub unsafe fn new(name: *const i8) -> Self {
         let mut this = Self { base: EmbedderGraphBuilderNode::new(name, 0) };
-        this.base.base.vptr = &raw const EMBEDDER_GRAPH_BUILDER_GROUP_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(EMBEDDER_GRAPH_BUILDER_GROUP_VTABLE);
         this
     }
 
@@ -3888,6 +3785,9 @@ pub static EMBEDDER_GRAPH_BUILDER_NODE_VTABLE: rt::Const<(rt::VTable<EmbedderGra
     },));
 
 impl EmbedderGraphBuilderGroup {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const EmbedderGraphBuilderGroupVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { EmbedderGraphBuilderNode::destroy(this as *mut EmbedderGraphBuilderNode); }
 }
@@ -3923,28 +3823,10 @@ impl EmbedderGraphBuilder {
             graph,
             classid_to_group: rt::room!([*mut EmbedderGraphNode; 3]),
         };
-        this.base.vptr = &raw const EMBEDDER_GRAPH_BUILDER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMBEDDER_GRAPH_BUILDER_VTABLE);
         this.classid_to_group[0] = std::ptr::null_mut::<EmbedderGraphNode>();
-        this.classid_to_group[1] = EmbedderGraphImpl::add_node(
-            graph as *mut EmbedderGraphImpl,
-            UniquePtrEmbedderGraphNode::from_unique_ptr_embedder_graph_builder_group(
-                &mut rt::scoped(UniquePtrEmbedderGraphBuilderGroup::with_p(rt::new_at(
-                    rt::operator_new(size_of::<EmbedderGraphBuilderGroup>()) as *mut EmbedderGraphBuilderGroup,
-                    EmbedderGraphBuilderGroup::new(c"aaa-group".as_ptr()),
-                )))
-                .0,
-            ),
-        );
-        this.classid_to_group[2] = EmbedderGraphImpl::add_node(
-            graph as *mut EmbedderGraphImpl,
-            UniquePtrEmbedderGraphNode::from_unique_ptr_embedder_graph_builder_group(
-                &mut rt::scoped(UniquePtrEmbedderGraphBuilderGroup::with_p(rt::new_at(
-                    rt::operator_new(size_of::<EmbedderGraphBuilderGroup>()) as *mut EmbedderGraphBuilderGroup,
-                    EmbedderGraphBuilderGroup::new(c"ccc-group".as_ptr()),
-                )))
-                .0,
-            ),
-        );
+        this.classid_to_group[1] = EmbedderGraphImpl::add_node(graph as *mut EmbedderGraphImpl, unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::from_unique_ptr_embedder_graph_builder_group(&mut rt::scoped(unique_ptr::<EmbedderGraphBuilderGroup, default_delete<EmbedderGraphBuilderGroup>>::with_p(rt::new_at(rt::operator_new(size_of::<EmbedderGraphBuilderGroup>()) as *mut EmbedderGraphBuilderGroup, EmbedderGraphBuilderGroup::new(c"aaa-group".as_ptr())))).0));
+        this.classid_to_group[2] = EmbedderGraphImpl::add_node(graph as *mut EmbedderGraphImpl, unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::from_unique_ptr_embedder_graph_builder_group(&mut rt::scoped(unique_ptr::<EmbedderGraphBuilderGroup, default_delete<EmbedderGraphBuilderGroup>>::with_p(rt::new_at(rt::operator_new(size_of::<EmbedderGraphBuilderGroup>()) as *mut EmbedderGraphBuilderGroup, EmbedderGraphBuilderGroup::new(c"ccc-group".as_ptr())))).0));
         this
     }
 
@@ -3963,8 +3845,7 @@ impl EmbedderGraphBuilder {
         if class_id == 1 {
             if Value::is_string(Local::<Value>::arrow(&raw const wrapper)) {
                 rt::object!(utf8 = Utf8Value::construct(CcTest::isolate(), wrapper));
-                let node: *mut EmbedderGraphNode =
-                    EmbedderGraphImpl::v8_node((*this).graph as *mut EmbedderGraphImpl, &raw const wrapper);
+                let node = EmbedderGraphImpl::v8_node((*this).graph as *mut EmbedderGraphImpl, &raw const wrapper);
                 let group = (*this).classid_to_group[1];
                 EmbedderGraphImpl::add_edge(
                     (*this).graph as *mut EmbedderGraphImpl,
@@ -3982,8 +3863,7 @@ impl EmbedderGraphBuilder {
         } else if class_id == 2 {
             if Value::is_string(Local::<Value>::arrow(&raw const wrapper)) {
                 rt::object!(utf8 = Utf8Value::construct(CcTest::isolate(), wrapper));
-                let node: *mut EmbedderGraphNode =
-                    EmbedderGraphImpl::v8_node((*this).graph as *mut EmbedderGraphImpl, &raw const wrapper);
+                let node = EmbedderGraphImpl::v8_node((*this).graph as *mut EmbedderGraphImpl, &raw const wrapper);
                 let group = (*this).classid_to_group[2];
                 EmbedderGraphImpl::add_edge(
                     (*this).graph as *mut EmbedderGraphImpl,
@@ -4023,6 +3903,8 @@ pub static EMBEDDER_GRAPH_BUILDER_VTABLE: rt::Const<(rt::VTable<EmbedderGraphBui
             visit_persistent_handle: EmbedderGraphBuilder::visit_persistent_handle,
         },
     },));
+
+rt::forward!(EmbedderGraphBuilderGroup as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub unsafe fn get_node(
     parent: *const HeapGraphNode,
@@ -4078,13 +3960,13 @@ pub unsafe fn test_heap_snapshot_retained_object_info() {
     let n_ccc = get_node(native_group_ccc, HeapGraphNodeType::String, c"CCC".as_ptr());
     check_2!(n_ccc, c"n_CCC");
     let _cmp =
-        cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(native_group_aaa, get_child_by_name(n_aaa, c"aaa-group".as_ptr()));
+        cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(native_group_aaa, get_child_by_name(n_aaa, c"aaa-group".as_ptr()));
     rt::check!(_cmp, v8_fatal, c"native_group_aaa == GetChildByName(n_AAA, \"aaa-group\")");
     let _cmp =
-        cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(native_group_aaa, get_child_by_name(n_bbb, c"aaa-group".as_ptr()));
+        cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(native_group_aaa, get_child_by_name(n_bbb, c"aaa-group".as_ptr()));
     rt::check!(_cmp, v8_fatal, c"native_group_aaa == GetChildByName(n_BBB, \"aaa-group\")");
     let _cmp =
-        cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(native_group_ccc, get_child_by_name(n_ccc, c"ccc-group".as_ptr()));
+        cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(native_group_ccc, get_child_by_name(n_ccc, c"ccc-group".as_ptr()));
     rt::check!(_cmp, v8_fatal, c"native_group_ccc == GetChildByName(n_CCC, \"ccc-group\")");
 }
 
@@ -4129,7 +4011,7 @@ impl RegularNode {
         wrapper_node: *mut EmbedderGraphNode,
     ) -> Self {
         let mut this = Self { base: EmbedderGraphNode::new(), name, size, native_object, wrapper_node };
-        this.base.vptr = &raw const REGULAR_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(REGULAR_NODE_VTABLE);
         this
     }
 
@@ -4182,7 +4064,7 @@ impl RootNode {
                 std::ptr::null_mut::<EmbedderGraphNode>(),
             ),
         };
-        this.base.base.vptr = &raw const ROOT_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(ROOT_NODE_VTABLE);
         this
     }
 
@@ -4216,6 +4098,9 @@ pub struct BuildParameter {
 }
 
 impl RegularNode {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RegularNodeVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { EmbedderGraphNode::destroy(this as *mut EmbedderGraphNode); }
 }
@@ -4242,6 +4127,9 @@ pub static REGULAR_NODE_VTABLE: rt::Const<(rt::VTable<RegularNodeVtable>,)> = rt
 },));
 
 impl RootNode {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RootNodeVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { RegularNode::destroy(this as *mut RegularNode); }
 }
@@ -4273,26 +4161,25 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId {
         let parameter = data as *mut BuildParameter;
         let local_str =
             Local::<String>::make_persistent_base(isolate, (*parameter).wrapper as *const PersistentBase<String>);
-        let v8_node: *mut EmbedderGraphNode =
-            EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, &local_str.as_value());
-        check!(
-            !((**(v8_node as *const *const EmbedderGraphNodeVtable)).is_embedder_node)(v8_node),
-            c"!v8_node->IsEmbedderNode()"
-        );
-        let root_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+        let v8_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, &local_str.as_value());
+        check!(!EmbedderGraphNode::dyn_is_embedder_node(v8_node), c"!v8_node->IsEmbedderNode()");
+        let root_node = EmbedderGraphImpl::add_node(
             graph as *mut EmbedderGraphImpl,
-            UniquePtrEmbedderGraphNode::from_unique_ptr_root_node(
-                &mut rt::scoped(UniquePtrRootNode::with_p(rt::new_at(
+            unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::from_unique_ptr_root_node(
+                &mut rt::scoped(unique_ptr::<RootNode, default_delete<RootNode>>::with_p(rt::new_at(
                     rt::operator_new(size_of::<RootNode>()) as *mut RootNode,
                     RootNode::new(c"root".as_ptr()),
                 )))
                 .0,
             ),
         );
-        let non_merged_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+        let non_merged_node = EmbedderGraphImpl::add_node(
             graph as *mut EmbedderGraphImpl,
-            UniquePtrEmbedderGraphNode::from_unique_ptr::<UniquePtrRegularNode, RegularNode>(
-                &mut rt::scoped(UniquePtrRegularNode::with_p(rt::new_at(
+            unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::from_unique_ptr::<
+                unique_ptr<RegularNode, default_delete<RegularNode>>,
+                RegularNode,
+            >(
+                &mut rt::scoped(unique_ptr::<RegularNode, default_delete<RegularNode>>::with_p(rt::new_at(
                     rt::operator_new(size_of::<RegularNode>()) as *mut RegularNode,
                     RegularNode::new(
                         (*parameter).native1,
@@ -4304,10 +4191,13 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId {
                 .0,
             ),
         );
-        let merged_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+        let merged_node = EmbedderGraphImpl::add_node(
             graph as *mut EmbedderGraphImpl,
-            UniquePtrEmbedderGraphNode::from_unique_ptr::<UniquePtrRegularNode, RegularNode>(
-                &mut rt::scoped(UniquePtrRegularNode::with_p(rt::new_at(
+            unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::from_unique_ptr::<
+                unique_ptr<RegularNode, default_delete<RegularNode>>,
+                RegularNode,
+            >(
+                &mut rt::scoped(unique_ptr::<RegularNode, default_delete<RegularNode>>::with_p(rt::new_at(
                     rt::operator_new(size_of::<RegularNode>()) as *mut RegularNode,
                     RegularNode::new((*parameter).native2, c"merged".as_ptr(), 0, v8_node),
                 )))
@@ -4323,6 +4213,9 @@ impl EmbedderGraphBuilderForNativeSnapshotObjectId {
         EmbedderGraphImpl::add_edge(graph as *mut EmbedderGraphImpl, root_node, merged_node, std::ptr::null::<i8>());
     }
 }
+
+rt::forward!(RegularNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+rt::forward!(RootNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub unsafe fn test_native_snapshot_object_id() {
     rt::object!(
@@ -4351,21 +4244,21 @@ pub unsafe fn test_native_snapshot_object_id() {
     let snapshot = HeapProfiler::take_heap_snapshot(heap_profiler, &HeapSnapshotOptions::new());
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let non_merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native1 as *mut rt::c_void);
-    check_ne!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
+    check_ne_2!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
     let merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
+    check_ne_2!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
     check_ne_4!(non_merged_id, merged_id, c"non_merged_id != merged_id");
     let non_merged_node = HeapSnapshot::get_node_by_id(snapshot, non_merged_id);
     check_not_null!(non_merged_node, c"(non_merged_node) != nullptr");
     let merged_node = HeapSnapshot::get_node_by_id(snapshot, merged_id);
     check_not_null!(merged_node, c"(merged_node) != nullptr");
     HeapProfiler::clear_object_ids(heap_profiler);
-    let _cmp = cmp_eq_impl_3(
+    let _cmp = cmp_eq_impl_8(
         HeapProfiler::UNKNOWN_OBJECT_ID,
         HeapProfiler::get_object_id_void(heap_profiler, &raw mut native1 as *mut rt::c_void),
     );
     rt::check!(_cmp, v8_fatal, c"v8::HeapProfiler::kUnknownObjectId == heap_profiler->GetObjectId(&native1)");
-    let _cmp = cmp_eq_impl_3(
+    let _cmp = cmp_eq_impl_8(
         HeapProfiler::UNKNOWN_OBJECT_ID,
         HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void),
     );
@@ -4422,9 +4315,9 @@ pub unsafe fn test_native_snapshot_object_id_moving() {
     let snapshot = HeapProfiler::take_heap_snapshot(heap_profiler, &HeapSnapshotOptions::new());
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let mut non_merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native1 as *mut rt::c_void);
-    check_ne!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
+    check_ne_2!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
     let mut merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
+    check_ne_2!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
     check_ne_4!(non_merged_id, merged_id, c"non_merged_id != merged_id");
     let non_merged_node = HeapSnapshot::get_node_by_id(snapshot, non_merged_id);
     check_not_null!(non_merged_node, c"(non_merged_node) != nullptr");
@@ -4433,16 +4326,20 @@ pub unsafe fn test_native_snapshot_object_id_moving() {
     {
         let _inner_scope = rt::scoped(HandleScope::new(isolate));
         let local = Local::<String>::make_persistent_base(isolate, &raw const wrapper.base);
-        let internal = cast::<DirectHandle<string::String>, DirectHandle<string::String>, string::String, string::String>(
-            Utils::open_direct_handle_string(Local::<String>::deref(&Local::<String>::cast_2(local))),
-        );
+        let internal =
+            cast::<
+                DirectHandle<crate::src::objects::string::String>,
+                DirectHandle<crate::src::objects::string::String>,
+                crate::src::objects::string::String,
+                crate::src::objects::string::String,
+            >(Utils::open_direct_handle_string(Local::<String>::deref(&Local::<String>::cast_2(local))));
         force_evacuation_candidate(NormalPage::from_heap_object(internal.deref().base));
     }
     invoke_major_gc(CcTest::heap());
     non_merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native1 as *mut rt::c_void);
-    check_ne!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
+    check_ne_2!(non_merged_id, c"v8::HeapProfiler::kUnknownObjectId != non_merged_id");
     merged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
+    check_ne_2!(merged_id, c"v8::HeapProfiler::kUnknownObjectId != merged_id");
     check_ne_4!(non_merged_id, merged_id, c"non_merged_id != merged_id");
     HeapProfiler::stop_tracking_heap_objects(heap_profiler);
 }
@@ -4491,7 +4388,7 @@ pub unsafe fn test_native_snapshot_object_id_replaced() {
         c"ValidateSnapshot(heap_profiler->TakeHeapSnapshot())"
     );
     let wrapper_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(wrapper_id, c"v8::HeapProfiler::kUnknownObjectId != wrapper_id");
+    check_ne_2!(wrapper_id, c"v8::HeapProfiler::kUnknownObjectId != wrapper_id");
     check_eq_2!(
         wrapper_id,
         HeapProfiler::get_object_id(
@@ -4535,7 +4432,7 @@ pub unsafe fn test_native_snapshot_object_id_replaced() {
         ),
         c"wrapper_id == heap_profiler->GetObjectId(wrapper.Get(isolate))"
     );
-    let _cmp = cmp_eq_impl_3(
+    let _cmp = cmp_eq_impl_8(
         HeapProfiler::UNKNOWN_OBJECT_ID,
         HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void),
     );
@@ -4545,7 +4442,7 @@ pub unsafe fn test_native_snapshot_object_id_replaced() {
         validate_snapshot(HeapProfiler::take_heap_snapshot(heap_profiler, &HeapSnapshotOptions::new()), 3),
         c"ValidateSnapshot(heap_profiler->TakeHeapSnapshot())"
     );
-    let _cmp = cmp_eq_impl_3(
+    let _cmp = cmp_eq_impl_8(
         HeapProfiler::UNKNOWN_OBJECT_ID,
         HeapProfiler::get_object_id_void(heap_profiler, &raw mut replacement as *mut rt::c_void),
     );
@@ -4596,7 +4493,7 @@ pub unsafe fn test_native_snapshot_object_id_unmerged() {
         c"ValidateSnapshot(heap_profiler->TakeHeapSnapshot())"
     );
     let wrapper_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(wrapper_id, c"v8::HeapProfiler::kUnknownObjectId != wrapper_id");
+    check_ne_2!(wrapper_id, c"v8::HeapProfiler::kUnknownObjectId != wrapper_id");
     check_eq_2!(
         wrapper_id,
         HeapProfiler::get_object_id(
@@ -4611,7 +4508,7 @@ pub unsafe fn test_native_snapshot_object_id_unmerged() {
     let snapshot = HeapProfiler::take_heap_snapshot(heap_profiler, &HeapSnapshotOptions::new());
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let unmerged_id = HeapProfiler::get_object_id_void(heap_profiler, &raw mut native2 as *mut rt::c_void);
-    check_ne!(unmerged_id, c"v8::HeapProfiler::kUnknownObjectId != unmerged_id");
+    check_ne_2!(unmerged_id, c"v8::HeapProfiler::kUnknownObjectId != unmerged_id");
     check_ne_4!(wrapper_id, unmerged_id, c"wrapper_id != unmerged_id");
     check_not_null!(
         HeapSnapshot::get_node_by_id(snapshot, unmerged_id),
@@ -4775,7 +4672,7 @@ impl ContextNameResolver {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: HeapProfilerContextNameResolver::new() };
-        this.base.vptr = &raw const CONTEXT_NAME_RESOLVER_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(CONTEXT_NAME_RESOLVER_VTABLE);
         this
     }
 
@@ -4832,22 +4729,29 @@ pub unsafe fn test_context_name_simple() {
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let native_context = get_native_context(snapshot);
     check_not_null!(native_context, c"(native_context) != nullptr");
-    check_eq_2!(native_context);
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(native_context), rt::zeroed!(allocator<i8>))).0,
+    );
+    rt::check!(
+        _cmp,
+        v8_fatal,
+        c"std::string(\"system / NativeContext / Native context name\") == std::string(GetName(native_context))"
+    );
     let global = get_global_object(snapshot, true);
     check_not_null!(global, c"(global) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
             c"Object [JSGlobalObject] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(global), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -4860,19 +4764,14 @@ pub unsafe fn test_context_name_simple() {
         c"global_proxy".as_ptr(),
     );
     check_not_null!(global_proxy, c"(global_proxy) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
             c"Object [JSGlobalProxy] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global_proxy), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(global_proxy), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -4938,22 +4837,29 @@ pub unsafe fn test_context_name() {
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let native_context = get_native_context(snapshot);
     check_not_null!(native_context, c"(native_context) != nullptr");
-    check_eq_2!(native_context);
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(native_context), rt::zeroed!(allocator<i8>))).0,
+    );
+    rt::check!(
+        _cmp,
+        v8_fatal,
+        c"std::string(\"system / NativeContext / Native context name\") == std::string(GetName(native_context))"
+    );
     let global = get_global_object(snapshot, false);
     check_not_null!(global, c"(global) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
             c"MyGlobal [JSGlobalObject] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(global), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -4966,19 +4872,14 @@ pub unsafe fn test_context_name() {
         c"global_proxy".as_ptr(),
     );
     check_not_null!(global_proxy, c"(global_proxy) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
             c"MyGlobal [JSGlobalProxy] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global_proxy), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(global_proxy), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -5045,22 +4946,29 @@ pub unsafe fn test_context_name_detached() {
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
     let native_context = get_native_context(snapshot);
     check_not_null!(native_context, c"(native_context) != nullptr");
-    check_eq_2!(native_context);
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
+            c"system / NativeContext / Native context name".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(native_context), rt::zeroed!(allocator<i8>))).0,
+    );
+    rt::check!(
+        _cmp,
+        v8_fatal,
+        c"std::string(\"system / NativeContext / Native context name\") == std::string(GetName(native_context))"
+    );
     let global = get_global_object(snapshot, false);
     check_not_null!(global, c"(global) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(
             c"MyGlobal [JSGlobalObject] / Native context name".as_ptr(),
             rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+        ))
+        .0,
+        &rt::scoped(string::with_s(get_name(global), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -5073,19 +4981,10 @@ pub unsafe fn test_context_name_detached() {
         c"global_proxy".as_ptr(),
     );
     check_not_null!(global_proxy, c"(global_proxy) != nullptr");
-    let _cmp: bool = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_2, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"Object [JSGlobalProxy] / <detached>".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        cmp_eq_impl_string_2(t.live(), {
-            <basic_string<i8>>::construct_with_s(t_2.p(), get_name(global_proxy), rt::zeroed!(allocator<i8>));
-            t_2.live()
-        })
-    };
+    let _cmp = cmp_eq_impl_string_2(
+        &rt::scoped(string::with_s(c"Object [JSGlobalProxy] / <detached>".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        &rt::scoped(string::with_s(get_name(global_proxy), rt::zeroed!(allocator<i8>))).0,
+    );
     rt::check!(
         _cmp,
         v8_fatal,
@@ -5348,7 +5247,7 @@ pub unsafe fn test_get_heap_value_for_deleted_object() {
     {
         // Exclude the stack during object finding, so that conservative stack
         // scanning may not accidentally mark the object as reachable.
-        let heap = isolate::Isolate::heap(LocalContext::isolate(env) as *mut isolate::Isolate);
+        let heap = isolate::Isolate::heap_mut(LocalContext::isolate(env) as *mut isolate::Isolate);
         rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(heap));
         check!(
             HeapProfiler::find_object_by_id(heap_profiler, HeapGraphNode::get_id(prop)).base.base.is_empty(),
@@ -5373,8 +5272,8 @@ pub unsafe fn start_register_test_get_heap_value_for_deleted_object() {
     rt::at_exit!(REGISTER_TEST_GET_HEAP_VALUE_FOR_DELETED_OBJECT.p());
 }
 
-pub unsafe fn string_cmp(ref_: *const i8, act: Tagged<string::String>) -> i32 {
-    rt::scoped!(UniquePtrI8Array, s_act = string::String::to_c_string(act.arrow(), std::ptr::null_mut::<usize>()));
+pub unsafe fn string_cmp(ref_: *const i8, act: Tagged<crate::src::objects::string::String>) -> i32 {
+    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, s_act = crate::src::objects::string::String::to_c_string(act.arrow(), std::ptr::null_mut::<usize>()));
     let result = strcmp(ref_, s_act.get());
     if result != 0 {
         rt::fprintf(*stderr.p(), c"Expected: \"%s\", Actual: \"%s\"\n".as_ptr(), rt::va!(ref_, s_act.get()));
@@ -5823,7 +5722,7 @@ pub unsafe fn test_hidden_properties_fast_case() {
         !c_handle.base.base.is_empty() && Value::is_object(Local::<Value>::arrow(&raw const c_handle)),
         c"!cHandle.IsEmpty() && cHandle->IsObject()"
     );
-    Maybe::<bool>::from_just_mut(&mut Object::set_private(
+    Maybe::<bool>::from_just_move(&mut Object::set_private(
         Local::<Object>::arrow(&MaybeLocal::<Object>::to_local_checked(&mut Value::to_object(
             Local::<Value>::arrow(&raw const c_handle),
             LocalContext::local(env),
@@ -5930,7 +5829,7 @@ pub unsafe fn test_accessor_info() {
         0,
         strcmp(
             c"length".as_ptr(),
-            Utf8Value::deref({
+            Utf8Value::deref_mut({
                 Utf8Value::construct(
                     t.p(),
                     LocalContext::isolate(env),
@@ -5949,7 +5848,7 @@ pub unsafe fn test_accessor_info() {
         0,
         strcmp(
             c"system / AccessorInfo".as_ptr(),
-            Utf8Value::deref({
+            Utf8Value::deref_mut({
                 Utf8Value::construct(
                     t.p(),
                     LocalContext::isolate(env),
@@ -6167,7 +6066,7 @@ pub unsafe fn test_all_strong_gc_roots_have_names() {
             rt::object!(
                 name = Utf8Value::construct(LocalContext::isolate(env), v8_profiler::HeapGraphEdge::get_name(edge))
             );
-            check_4!(isalpha(*Utf8Value::deref(name) as i32), c"isalpha(**name)");
+            check_4!(isalpha(*Utf8Value::deref_mut(name) as i32), c"isalpha(**name)");
         }
         i += 1;
     }
@@ -6336,12 +6235,12 @@ pub unsafe fn test_many_locals_in_shared_context() {
     while i < num_objects - 1 {
         {
             rt::local!(var_name, array<i8, 100>);
-            sn_print_f(<span<i8>>::from_array::<array<i8, 100>, 100>(var_name), c"f_%d".as_ptr(), rt::va!(i));
+            sn_print_f(<span<i8>>::from_array_mut::<array<i8, 100>, 100>(var_name), c"f_%d".as_ptr(), rt::va!(i));
             let f_object = get_property(
                 LocalContext::isolate(env),
                 context_object,
                 v8_profiler::HeapGraphEdgeType::ContextVariable,
-                array::<i8, 100>::data(var_name),
+                array::<i8, 100>::data_mut(var_name),
             );
             check_2!(f_object, c"f_object");
         }
@@ -6413,7 +6312,7 @@ pub unsafe fn test_allocation_sites_are_visible() {
     );
     check_eq!(
         0,
-        strcmp(c"system / AllocationSite".as_ptr(), Utf8Value::deref(name)),
+        strcmp(c"system / AllocationSite".as_ptr(), Utf8Value::deref_mut(name)),
         c"0 == strcmp(\"system / AllocationSite\", *name)"
     );
     let transition_info = get_property(
@@ -6442,9 +6341,9 @@ pub unsafe fn test_allocation_sites_are_visible() {
     let array = Local::<Array>::cast(array_val);
     // Verify the array is "a" in the code above.
     check_eq_2!(3, Array::length(Local::<Array>::arrow(&raw const array)), c"3u == array->Length()");
-    check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 3)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 0)))))), c"v8::Integer::New(isolate, 3) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
-    check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 2)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 1)))))), c"v8::Integer::New(isolate, 2) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
-    check!(Maybe::<bool>::from_just_mut(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 1)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 2)))))), c"v8::Integer::New(isolate, 1) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 3)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 0)))))), c"v8::Integer::New(isolate, 3) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 0)) .ToLocalChecked()) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 2)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 1)))))), c"v8::Integer::New(isolate, 2) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 1)) .ToLocalChecked()) .FromJust()");
+    check!(Maybe::<bool>::from_just_move(&mut Value::equals(Local::<Integer>::arrow(&Integer::make(isolate, 1)) as *const Value, LocalContext::local(env), MaybeLocal::<Value>::to_local_checked(&mut Object::get(Local::<Array>::arrow(&raw const array) as *mut Object, LocalContext::local(env), Local::<Value>::from_local_integer(Integer::make(isolate, 2)))))), c"v8::Integer::New(isolate, 1) ->Equals(env.local(), array->Get(env.local(), v8::Integer::New(isolate, 2)) .ToLocalChecked()) .FromJust()");
 }
 
 pub static REGISTER_TEST_ALLOCATION_SITES_ARE_VISIBLE: rt::Global<CcTest> = rt::Global::zeroed();
@@ -6522,11 +6421,11 @@ pub unsafe fn get_node_by_path(
                 );
                 rt::local!(name, array<i8, 100>);
                 sn_print_f(
-                    <span<i8>>::from_array::<array<i8, 100>, 100>(name),
+                    <span<i8>>::from_array_mut::<array<i8, 100>, 100>(name),
                     c"%s::%s".as_ptr(),
-                    rt::va!(Utf8Value::deref(edge_name), Utf8Value::deref(node_name)),
+                    rt::va!(Utf8Value::deref_mut(edge_name), Utf8Value::deref_mut(node_name)),
                 );
-                if !strstr(array::<i8, 100>::data(name), *path.offset(current_depth as isize)).is_null() {
+                if !strstr(array::<i8, 100>::data_mut(name), *path.offset(current_depth as isize)).is_null() {
                     node = to_node;
                     break;
                 }
@@ -6580,7 +6479,7 @@ pub unsafe fn test_check_code_names() {
     );
     check_eq!(
         0,
-        strcmp(c"system / Code / CompileLazy (builtin)".as_ptr(), Utf8Value::deref(node_name)),
+        strcmp(c"system / Code / CompileLazy (builtin)".as_ptr(), Utf8Value::deref_mut(node_name)),
         c"0 == strcmp(\"system / Code / CompileLazy (builtin)\", *node_name)"
     );
 }
@@ -6611,11 +6510,15 @@ pub unsafe fn find_node(tracker: *mut AllocationTracker, names: Vector<*const i8
         let children = AllocationTraceNode::children(node);
         node = std::ptr::null_mut::<AllocationTraceNode>();
         for child in rt::values(
-            VectorAllocationTraceNode::begin_const(children).__i,
-            VectorAllocationTraceNode::end_const(children).__i,
+            vector::<*mut AllocationTraceNode, allocator<*mut AllocationTraceNode>>::begin(children).__i,
+            vector::<*mut AllocationTraceNode, allocator<*mut AllocationTraceNode>>::end(children).__i,
         ) {
             let index = AllocationTraceNode::function_info_index(child);
-            let info = *VectorFunctionInfo::index_const(AllocationTracker::function_info_list(tracker), index as usize);
+            let info =
+                *vector::<*mut AllocationTrackerFunctionInfo, allocator<*mut AllocationTrackerFunctionInfo>>::index(
+                    AllocationTracker::function_info_list(tracker),
+                    index as usize,
+                );
             if !info.is_null() && strcmp((*info).name, name) == 0 {
                 node = child;
                 break;
@@ -6689,10 +6592,10 @@ pub unsafe fn test_track_heap_allocations_with_inlining() {
     let node = find_node(tracker, array_vector::<*const i8, 3>(&raw mut names));
     check_2!(node, c"node");
     // In lite mode, there is feedback and feedback metadata.
-    let mut num_nodes = if (*V8_FLAGS.p()).lite_mode.to_bool() { 6i32 } else { 8i32 } as u32;
+    let mut num_nodes = if V8_FLAGS.lite_mode.to_bool() { 6i32 } else { 8i32 } as u32;
     // Without forced source position collection, there is no source position
     // table.
-    if (*V8_FLAGS.p()).enable_lazy_source_positions.to_bool() {
+    if V8_FLAGS.enable_lazy_source_positions.to_bool() {
         num_nodes = num_nodes.wrapping_sub(1);
     }
     check_ge_3!(AllocationTraceNode::allocation_count(node), num_nodes, c"node->allocation_count() >= num_nodes");
@@ -6983,13 +6886,13 @@ pub unsafe fn test_array_buffer_shared_backing_store() {
     let data = BackingStore::data(backing_store.arrow());
     check_not_null!(data, c"(data) != nullptr");
     let ab2 = ArrayBuffer::make(isolate, <shared_ptr<BackingStore>>::new_copy(backing_store));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"ab1".as_ptr())),
         Local::<Value>::from_local_array_buffer(ab),
     ));
-    Maybe::<bool>::from_just_mut(&mut Object::set(
+    Maybe::<bool>::from_just_move(&mut Object::set(
         Local::<Object>::arrow(&Context::global(LocalContext::arrow(env))),
         LocalContext::local(env),
         Local::<Value>::from_local(v8_str(c"ab2".as_ptr())),
@@ -6998,7 +6901,7 @@ pub unsafe fn test_array_buffer_shared_backing_store() {
     let result = compile_run_str(c"ab2.byteLength".as_ptr());
     check_eq!(
         1024,
-        Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+        Maybe::<i32>::from_just_move(&mut Value::int32_value(
             Local::<Value>::arrow(&raw const result),
             LocalContext::local(env)
         )),
@@ -7027,7 +6930,7 @@ pub unsafe fn test_array_buffer_shared_backing_store() {
         c"backing_store".as_ptr(),
     );
     check_2!(ab2_data, c"ab2_data");
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(ab1_data, ab2_data);
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(ab1_data, ab2_data);
     rt::check!(_cmp, v8_fatal, c"ab1_data == ab2_data");
     check_eq!(2, get_retainers_count(snapshot, ab1_data), c"2 == GetRetainersCount(snapshot, ab1_data)");
 }
@@ -7295,7 +7198,7 @@ pub unsafe fn test_heap_snapshot_script_source_url() {
     );
     check_eq!(
         0,
-        strcmp(c"inside-direct-eval.js".as_ptr(), Utf8Value::deref(name)),
+        strcmp(c"inside-direct-eval.js".as_ptr(), Utf8Value::deref_mut(name)),
         c"0 == strcmp(\"inside-direct-eval.js\", *name)"
     );
     HeapProfiler::delete_all_heap_snapshots(heap_profiler);
@@ -7333,7 +7236,7 @@ impl EmbedderNode {
     #[inline]
     pub unsafe fn new(name: *const i8, size: usize, wrapper_node: *mut EmbedderGraphNode) -> Self {
         let mut this = Self { base: EmbedderGraphNode::new(), name, size, wrapper_node };
-        this.base.vptr = &raw const EMBEDDER_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMBEDDER_NODE_VTABLE);
         this
     }
 
@@ -7398,7 +7301,7 @@ impl EmbedderRootNode {
     #[inline]
     pub unsafe fn new(name: *const i8) -> Self {
         let mut this = Self { base: EmbedderNode::new(name, 0, std::ptr::null_mut::<EmbedderGraphNode>()) };
-        this.base.base.vptr = &raw const EMBEDDER_ROOT_NODE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.base.vptr = rt::table!(EMBEDDER_ROOT_NODE_VTABLE);
         this
     }
 
@@ -7450,32 +7353,31 @@ pub static EMBEDDER_ROOT_NODE_VTABLE: rt::Const<(rt::VTable<EmbedderRootNodeVtab
 pub static GLOBAL_OBJECT_POINTER: rt::Global<*mut Local<Value>> = rt::Global::zeroed();
 
 pub unsafe fn build_embedder_graph(v8_isolate: *mut Isolate, graph: *mut EmbedderGraph, data: *mut rt::c_void) {
-    let global_node: *mut EmbedderGraphNode =
-        EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
-    let embedder_node_a: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let global_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
+    let embedder_node_a = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeA".as_ptr(), 10, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node_b: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node_b = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeB".as_ptr(), 20, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node_c: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node_c = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeC".as_ptr(), 30, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_root: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_root = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(
             &raw mut (*rt::new_at(
                 rt::operator_new(size_of::<EmbedderRootNode>()) as *mut EmbedderRootNode,
                 EmbedderRootNode::new(c"EmbedderRoot".as_ptr()),
@@ -7571,25 +7473,24 @@ pub unsafe fn build_embedder_graph_with_named_edges(
     graph: *mut EmbedderGraph,
     data: *mut rt::c_void,
 ) {
-    let global_node: *mut EmbedderGraphNode =
-        EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
-    let embedder_node_a: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let global_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
+    let embedder_node_a = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeA".as_ptr(), 10, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node_b: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node_b = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeB".as_ptr(), 20, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node_c: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node_c = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNodeC".as_ptr(), 30, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
@@ -7760,20 +7661,20 @@ pub unsafe fn build_embedder_graph_with_context(
     data: *mut rt::c_void,
 ) {
     let context = data as *mut GraphBuildingContext;
-    let global_node: *mut EmbedderGraphNode =
-        EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
+    let global_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
     check_ge!((*context).counter, 0, c"context->counter >= 0");
     check_le_2!((*context).counter, 1, c"context->counter <= 1");
     let v = (*context).counter;
     (*context).counter = v.wrapping_add(1);
     match v {
         0 => {
-            let embedder_node_a: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+            let embedder_node_a = EmbedderGraphImpl::add_node(
                 graph as *mut EmbedderGraphImpl,
-                UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+                unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
                     rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
                     EmbedderNode::new(c"EmbedderNodeA".as_ptr(), 10, std::ptr::null_mut::<EmbedderGraphNode>()),
-                ) as *mut EmbedderGraphNode),
+                )
+                    as *mut EmbedderGraphNode),
             );
             EmbedderGraphImpl::add_edge(
                 graph as *mut EmbedderGraphImpl,
@@ -7783,12 +7684,13 @@ pub unsafe fn build_embedder_graph_with_context(
             );
         }
         1 => {
-            let embedder_node_b: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+            let embedder_node_b = EmbedderGraphImpl::add_node(
                 graph as *mut EmbedderGraphImpl,
-                UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+                unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
                     rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
                     EmbedderNode::new(c"EmbedderNodeB".as_ptr(), 20, std::ptr::null_mut::<EmbedderGraphNode>()),
-                ) as *mut EmbedderGraphNode),
+                )
+                    as *mut EmbedderGraphNode),
             );
             EmbedderGraphImpl::add_edge(
                 graph as *mut EmbedderGraphImpl,
@@ -7903,7 +7805,7 @@ pub unsafe fn test_strong_handle_annotation() {
             rt::object!(
                 edge_name = Utf8Value::construct(CcTest::isolate(), v8_profiler::HeapGraphEdge::get_name(edge))
             );
-            if ends_with(Utf8Value::deref(edge_name), c"my_label".as_ptr()) {
+            if ends_with(Utf8Value::deref_mut(edge_name), c"my_label".as_ptr()) {
                 found = found.wrapping_add(1);
             }
         }
@@ -7933,41 +7835,40 @@ pub unsafe fn build_embedder_graph_with_wrapper_node(
     graph: *mut EmbedderGraph,
     data: *mut rt::c_void,
 ) {
-    let global_node: *mut EmbedderGraphNode =
-        EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
-    let wrapper_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let global_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
+    let wrapper_node = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"WrapperNode / TAG".as_ptr(), 10, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNode".as_ptr(), 10, wrapper_node),
         ) as *mut EmbedderGraphNode),
     );
-    let other_node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let other_node = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"OtherNode".as_ptr(), 20, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
     EmbedderGraphImpl::add_edge(graph as *mut EmbedderGraphImpl, global_node, embedder_node, std::ptr::null::<i8>());
     EmbedderGraphImpl::add_edge(graph as *mut EmbedderGraphImpl, wrapper_node, other_node, std::ptr::null::<i8>());
-    let wrapper_node2: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let wrapper_node2 = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"WrapperNode2".as_ptr(), 10, std::ptr::null_mut::<EmbedderGraphNode>()),
         ) as *mut EmbedderGraphNode),
     );
-    let embedder_node2: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let embedder_node2 = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNode>()) as *mut EmbedderNode,
             EmbedderNode::new(c"EmbedderNode2".as_ptr(), 10, wrapper_node2),
         ) as *mut EmbedderGraphNode),
@@ -8049,7 +7950,7 @@ impl EmbedderNodeWithPrefix {
     #[inline]
     pub unsafe fn new(prefix: *const i8, name: *const i8) -> Self {
         let mut this = Self { base: EmbedderGraphNode::new(), prefix, name };
-        this.base.vptr = &raw const EMBEDDER_NODE_WITH_PREFIX_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(EMBEDDER_NODE_WITH_PREFIX_VTABLE);
         this
     }
 
@@ -8107,11 +8008,10 @@ pub unsafe fn build_embedder_graph_with_prefix(
     graph: *mut EmbedderGraph,
     data: *mut rt::c_void,
 ) {
-    let global_node: *mut EmbedderGraphNode =
-        EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
-    let node: *mut EmbedderGraphNode = EmbedderGraphImpl::add_node(
+    let global_node = EmbedderGraphImpl::v8_node(graph as *mut EmbedderGraphImpl, *GLOBAL_OBJECT_POINTER.p());
+    let node = EmbedderGraphImpl::add_node(
         graph as *mut EmbedderGraphImpl,
-        UniquePtrEmbedderGraphNode::with_p(rt::new_at(
+        unique_ptr::<EmbedderGraphNode, default_delete<EmbedderGraphNode>>::with_p(rt::new_at(
             rt::operator_new(size_of::<EmbedderNodeWithPrefix>()) as *mut EmbedderNodeWithPrefix,
             EmbedderNodeWithPrefix::new(c"Detached".as_ptr(), c"Node".as_ptr()),
         ) as *mut EmbedderGraphNode),
@@ -8200,7 +8100,7 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x100 + 0x100)),
         c"0u == map.GetTraceNodeId(ToAddress(0x100 + 0x100))"
     );
-    let _cmp = cmp_eq_impl_usize(1, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(1, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"1u == map.size()");
     // [0x100, 0x200) -> 1, [0x200, 0x300) -> 2
     AddressToTraceMap::add_range(map, to_address(0x200), 0x100, 2);
@@ -8209,7 +8109,7 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x2A0)),
         c"2u == map.GetTraceNodeId(ToAddress(0x2A0))"
     );
-    let _cmp = cmp_eq_impl_usize(2, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(2, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"2u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x280) -> 3, [0x280, 0x300) -> 2
     AddressToTraceMap::add_range(map, to_address(0x180), 0x100, 3);
@@ -8228,7 +8128,7 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x180)),
         c"3u == map.GetTraceNodeId(ToAddress(0x180))"
     );
-    let _cmp = cmp_eq_impl_usize(3, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"3u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x280) -> 3, [0x280, 0x300) -> 2,
     // [0x400, 0x500) -> 4
@@ -8263,7 +8163,7 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x350)),
         c"0u == map.GetTraceNodeId(ToAddress(0x350))"
     );
-    let _cmp = cmp_eq_impl_usize(4, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(4, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"4u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x200) -> 3, [0x200, 0x600) -> 5
     AddressToTraceMap::add_range(map, to_address(0x200), 0x400, 5);
@@ -8277,7 +8177,7 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x400)),
         c"5u == map.GetTraceNodeId(ToAddress(0x400))"
     );
-    let _cmp = cmp_eq_impl_usize(3, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"3u == map.size()");
     // [0x100, 0x180) -> 1, [0x180, 0x200) -> 7, [0x200, 0x600) ->5
     AddressToTraceMap::add_range(map, to_address(0x180), 0x80, 6);
@@ -8292,10 +8192,10 @@ pub unsafe fn test_address_to_trace_map() {
         AddressToTraceMap::get_trace_node_id(map, to_address(0x200)),
         c"5u == map.GetTraceNodeId(ToAddress(0x200))"
     );
-    let _cmp = cmp_eq_impl_usize(3, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(3, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"3u == map.size()");
     AddressToTraceMap::clear(map);
-    let _cmp = cmp_eq_impl_usize(0, AddressToTraceMap::size(map));
+    let _cmp = cmp_eq_impl_u32(0, AddressToTraceMap::size(map));
     rt::check!(_cmp, v8_fatal, c"0u == map.size()");
     check_eq_2!(
         0,
@@ -8325,21 +8225,30 @@ pub unsafe fn find_allocation_profile_node(
     profile: *mut AllocationProfile,
     names: Vector<*const i8>,
 ) -> *const AllocationProfileNode {
-    let mut node: *mut AllocationProfileNode = sampling_heap_profiler::AllocationProfile::get_root_node(
+    let mut node = sampling_heap_profiler::AllocationProfile::get_root_node(
         profile as *mut sampling_heap_profiler::AllocationProfile,
     );
     let mut i: i32 = 0;
     while !node.is_null() && i < names.length() {
         {
             let name = *names.index(i as usize);
-            rt::object!(children = VectorAllocationProfileNode::construct_copy(&raw const (*node).children));
+            rt::scoped!(
+                vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>,
+                children = vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::new_copy(
+                    &raw const (*node).children
+                )
+            );
             node = std::ptr::null_mut::<AllocationProfileNode>();
             for child in rt::values(
-                VectorAllocationProfileNode::begin(children).__i,
-                VectorAllocationProfileNode::end(children).__i,
+                vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::begin_mut(
+                    &raw mut children,
+                )
+                .__i,
+                vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::end_mut(&raw mut children)
+                    .__i,
             ) {
                 rt::object!(child_name = Utf8Value::construct(isolate, Local::<Value>::from_local((*child).name)));
-                if strcmp(Utf8Value::deref(child_name), name) == 0 {
+                if strcmp(Utf8Value::deref_mut(child_name), name) == 0 {
                     node = child;
                     break;
                 }
@@ -8352,15 +8261,25 @@ pub unsafe fn find_allocation_profile_node(
 
 pub unsafe fn check_no_zero_count_nodes(node: *mut AllocationProfileNode) {
     for alloc_ in rt::values(
-        VectorAllocationProfileAllocation::begin(&raw mut (*node).allocations).__i,
-        VectorAllocationProfileAllocation::end(&raw mut (*node).allocations).__i,
+        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::begin_mut(
+            &raw mut (*node).allocations,
+        )
+        .__i,
+        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::end_mut(
+            &raw mut (*node).allocations,
+        )
+        .__i,
     ) {
         let _cmp = cmp_gt_impl_lhs_u32(alloc_.count, 0);
         rt::check!(_cmp, v8_fatal, c"alloc.count > 0u");
     }
     for child in rt::values(
-        VectorAllocationProfileNode::begin(&raw mut (*node).children).__i,
-        VectorAllocationProfileNode::end(&raw mut (*node).children).__i,
+        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::begin_mut(
+            &raw mut (*node).children,
+        )
+        .__i,
+        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::end_mut(&raw mut (*node).children)
+            .__i,
     ) {
         check_no_zero_count_nodes(child);
     }
@@ -8369,8 +8288,14 @@ pub unsafe fn check_no_zero_count_nodes(node: *mut AllocationProfileNode) {
 pub unsafe fn number_of_allocations(node: *const AllocationProfileNode) -> i32 {
     let mut count: i32 = 0;
     for allocation in rt::values(
-        VectorAllocationProfileAllocation::begin_const(&raw const (*node).allocations).__i,
-        VectorAllocationProfileAllocation::end_const(&raw const (*node).allocations).__i,
+        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::begin(
+            &raw const (*node).allocations,
+        )
+        .__i,
+        vector::<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>::end(
+            &raw const (*node).allocations,
+        )
+        .__i,
     ) {
         count = count.wrapping_add(allocation.count as i32);
     }
@@ -8398,10 +8323,7 @@ pub unsafe fn test_sampling_heap_profiler() {
     {
         HeapProfiler::start_sampling_heap_profiler(heap_profiler, 1024, 16, HeapProfiler::SAMPLING_NO_FLAGS, None);
         compile_run_str(*SIMPLE_SAMPLING_HEAP_PROFILER_SCRIPT.p());
-        rt::scoped!(
-            UniquePtrAllocationProfile,
-            profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-        );
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
         rt::check!(profile.to_bool(), v8_fatal, c"profile");
         let mut names: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"foo".as_ptr(), c"bar".as_ptr()];
         let node_bar = find_allocation_profile_node(
@@ -8420,10 +8342,7 @@ pub unsafe fn test_sampling_heap_profiler() {
     {
         HeapProfiler::start_sampling_heap_profiler(heap_profiler, 64, 16, HeapProfiler::SAMPLING_NO_FLAGS, None);
         compile_run_str(*RECORD_TRACE_TREE_SOURCE.p());
-        rt::scoped!(
-            UniquePtrAllocationProfile,
-            profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-        );
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
         rt::check!(profile.to_bool(), v8_fatal, c"profile");
         let mut names1: [*const i8; 5] =
             [rt::EMPTY.as_ptr(), c"start".as_ptr(), c"f_0_0".as_ptr(), c"f_0_1".as_ptr(), c"f_0_2".as_ptr()];
@@ -8447,14 +8366,10 @@ pub unsafe fn test_sampling_heap_profiler() {
         HeapProfiler::start_sampling_heap_profiler(heap_profiler, 64, 16, HeapProfiler::SAMPLING_NO_FLAGS, None);
         compile_run_str(c"for (var i = 0; i < 1024; i++) {\n  eval(\"new Array(100)\");\n}\n".as_ptr());
         invoke_major_gc(CcTest::heap());
-        rt::scoped!(
-            UniquePtrAllocationProfile,
-            profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-        );
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
         rt::check!(profile.to_bool(), v8_fatal, c"profile");
-        let object = profile.arrow();
         check_no_zero_count_nodes(sampling_heap_profiler::AllocationProfile::get_root_node(
-            object as *mut sampling_heap_profiler::AllocationProfile,
+            profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         ));
         HeapProfiler::stop_sampling_heap_profiler(heap_profiler);
     }
@@ -8499,10 +8414,7 @@ pub unsafe fn test_sampling_heap_profiler_rate_agnostic_estimates() {
     {
         HeapProfiler::start_sampling_heap_profiler(heap_profiler, 1024, 16, HeapProfiler::SAMPLING_NO_FLAGS, None);
         compile_run_str(*SIMPLE_SAMPLING_HEAP_PROFILER_SCRIPT.p());
-        rt::scoped!(
-            UniquePtrAllocationProfile,
-            profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-        );
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
         rt::check!(profile.to_bool(), v8_fatal, c"profile");
         let mut path_to_foo: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"foo".as_ptr()];
         let node_foo = find_allocation_profile_node(
@@ -8526,10 +8438,7 @@ pub unsafe fn test_sampling_heap_profiler_rate_agnostic_estimates() {
     {
         HeapProfiler::start_sampling_heap_profiler(heap_profiler, 128, 16, HeapProfiler::SAMPLING_NO_FLAGS, None);
         compile_run_str(*SIMPLE_SAMPLING_HEAP_PROFILER_SCRIPT.p());
-        rt::scoped!(
-            UniquePtrAllocationProfile,
-            profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-        );
+        rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
         rt::check!(profile.to_bool(), v8_fatal, c"profile");
         let mut path_to_foo: [*const i8; 2] = [rt::EMPTY.as_ptr(), c"foo".as_ptr()];
         let node_foo = find_allocation_profile_node(
@@ -8594,10 +8503,7 @@ pub unsafe fn test_sampling_heap_profiler_api_allocation() {
     for _ in 0..8i32 * 1024 {
         Object::make(LocalContext::isolate(env));
     }
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
     let mut names: [*const i8; 1] = [c"(V8 API)".as_ptr()];
     let node = find_allocation_profile_node(
@@ -8642,46 +8548,52 @@ pub unsafe fn test_sampling_heap_profiler_api_samples() {
     for _ in 0..count {
         Object::make(LocalContext::isolate(env));
     }
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    rt::scoped!(VectorAllocationProfileNode, nodes_to_visit = VectorAllocationProfileNode::new());
+    rt::scoped!(
+        vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>,
+        nodes_to_visit = vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::new()
+    );
     rt::scoped!(UnorderedSetU32, node_ids = UnorderedSetU32::new());
-    let object = profile.arrow();
-    VectorAllocationProfileNode::push_back_move_move(
+    vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::push_back_move(
         &raw mut nodes_to_visit,
         sampling_heap_profiler::AllocationProfile::get_root_node(
-            object as *mut sampling_heap_profiler::AllocationProfile,
+            profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         ),
     );
-    while !VectorAllocationProfileNode::empty(&raw const nodes_to_visit) {
-        let node = *VectorAllocationProfileNode::back(&raw mut nodes_to_visit);
-        VectorAllocationProfileNode::pop_back(&raw mut nodes_to_visit);
+    while !vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::empty(&raw const nodes_to_visit)
+    {
+        let node = *vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::back_mut(
+            &raw mut nodes_to_visit,
+        );
+        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::pop_back(&raw mut nodes_to_visit);
         let _cmp = cmp_lt_impl_i32_u32(0, (*node).node_id);
         rt::check!(_cmp, v8_fatal, c"0 < node->node_id");
         let _cmp = cmp_eq_impl_i32_usize(0, UnorderedSetU32::count(&raw const node_ids, &raw const (*node).node_id));
         rt::check!(_cmp, v8_fatal, c"0 == node_ids.count(node->node_id)");
-        UnorderedSetU32::insert_x_u32(&raw mut node_ids, &raw const (*node).node_id);
-        VectorAllocationProfileNode::insert_with_last(
+        UnorderedSetU32::insert_copy_u32(&raw mut node_ids, &raw const (*node).node_id);
+        vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::insert_copy_with_last(
             &raw mut nodes_to_visit,
-            __wrap_iter::<*const *mut AllocationProfileNode>::from_ptr(VectorAllocationProfileNode::end(
-                &raw mut nodes_to_visit,
-            )),
-            VectorAllocationProfileNode::begin(&raw mut (*node).children),
-            VectorAllocationProfileNode::end(&raw mut (*node).children),
+            __wrap_iter::<*const *mut AllocationProfileNode>::from_ptr(vector::<
+                *mut AllocationProfileNode,
+                allocator<*mut AllocationProfileNode>,
+            >::end_mut(&raw mut nodes_to_visit)),
+            vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::begin_mut(
+                &raw mut (*node).children,
+            ),
+            vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::end_mut(
+                &raw mut (*node).children,
+            ),
         );
     }
     let mut total_size: usize = 0;
     rt::scoped!(UnorderedSetUsize, samples_set = UnorderedSetUsize::new());
-    let object_2 = profile.arrow();
-    let range: *const VectorAllocationProfileSample = sampling_heap_profiler::AllocationProfile::get_samples(
-        object_2 as *mut sampling_heap_profiler::AllocationProfile,
+    let range = sampling_heap_profiler::AllocationProfile::get_samples(
+        profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
     );
     for sample in rt::each(
-        VectorAllocationProfileSample::begin_const(range).__i,
-        VectorAllocationProfileSample::end_const(range).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(range).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(range).__i,
     ) {
         total_size = total_size.wrapping_add((*sample).size.wrapping_mul((*sample).count as usize));
         let _cmp =
@@ -8691,7 +8603,7 @@ pub unsafe fn test_sampling_heap_profiler_api_samples() {
         rt::check!(_cmp, v8_fatal, c"1 == node_ids.count(sample.node_id)");
         check_gt_4!((*sample).node_id, 0, c"sample.node_id > 0");
         check_gt_3!((*sample).sample_id, 0, c"sample.sample_id > 0");
-        UnorderedSetUsize::insert_x(&raw mut samples_set, &raw const (*sample).sample_id);
+        UnorderedSetUsize::insert_copy(&raw mut samples_set, &raw const (*sample).sample_id);
     }
     let object_size = total_size / count;
     check_ge_2!(object_size, size_of::<*mut rt::c_void>() * 2, c"object_size >= sizeof(void*) * 2");
@@ -8735,16 +8647,16 @@ pub unsafe fn test_sampling_heap_profiler_set_interval() {
         None,
     );
     compile_run_str(c"for (var i = 0; i < 1024; i++) new Array(64);".as_ptr());
-    rt::object!(
-        VectorAllocationProfileSample,
-        samples_before = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler)
+    rt::object!(vector<AllocationProfileSample, allocator<AllocationProfileSample>>, samples_before = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler));
+    let _cmp = cmp_gt_impl_lhs_usize(
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::size(samples_before),
+        0,
     );
-    let _cmp = cmp_gt_impl_lhs_usize(VectorAllocationProfileSample::size(samples_before), 0);
     rt::check!(_cmp, v8_fatal, c"samples_before.size() > 0u");
     let mut max_id_before: usize = 0;
     for s in rt::each(
-        VectorAllocationProfileSample::begin(samples_before).__i,
-        VectorAllocationProfileSample::end(samples_before).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin_mut(samples_before).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end_mut(samples_before).__i,
     ) {
         check_eq_3!(initial_interval, (*s).sample_interval, c"initial_interval == s.sample_interval");
         if (*s).sample_id > max_id_before {
@@ -8755,13 +8667,11 @@ pub unsafe fn test_sampling_heap_profiler_set_interval() {
     compile_run_str(c"for (var i = 0; i < 1024; i++) new Array(64);".as_ptr());
     let mut saw_new_sample = false;
     {
-        rt::object!(
-            VectorAllocationProfileSample,
-            range = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler)
-        );
-        for s in
-            rt::each(VectorAllocationProfileSample::begin(range).__i, VectorAllocationProfileSample::end(range).__i)
-        {
+        rt::object!(vector<AllocationProfileSample, allocator<AllocationProfileSample>>, range = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler));
+        for s in rt::each(
+            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin_mut(range).__i,
+            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end_mut(range).__i,
+        ) {
             if (*s).sample_id > max_id_before {
                 check_eq_3!(updated_interval, (*s).sample_interval, c"updated_interval == s.sample_interval");
                 saw_new_sample = true;
@@ -8813,13 +8723,11 @@ pub unsafe fn test_sampling_heap_profiler_sample_interval_survives_gc() {
     invoke_major_gc(CcTest::heap());
     let mut saw_dead = false;
     {
-        rt::object!(
-            VectorAllocationProfileSample,
-            range = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler)
-        );
-        for s in
-            rt::each(VectorAllocationProfileSample::begin(range).__i, VectorAllocationProfileSample::end(range).__i)
-        {
+        rt::object!(vector<AllocationProfileSample, allocator<AllocationProfileSample>>, range = HeapProfiler::get_sampling_heap_profiler_samples(heap_profiler));
+        for s in rt::each(
+            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin_mut(range).__i,
+            vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end_mut(range).__i,
+        ) {
             check_eq_3!(interval, (*s).sample_interval, c"interval == s.sample_interval");
             if !(*s).is_live {
                 saw_dead = true;
@@ -8859,9 +8767,9 @@ pub unsafe fn test_sampling_heap_profiler_set_interval_noop() {
     // Safe before Start.
     HeapProfiler::set_sampling_heap_profiler_interval(heap_profiler, 2048);
     let _cmp: bool = {
-        rt::temp!(t, VectorAllocationProfileSample);
+        rt::temp!(t, vector<AllocationProfileSample, allocator<AllocationProfileSample>>);
         HeapProfiler::get_sampling_heap_profiler_samples(t.p(), heap_profiler);
-        cmp_eq_impl_usize(0, VectorAllocationProfileSample::size(t.live()))
+        cmp_eq_impl_u32(0, vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::size(t.live()))
     };
     rt::check!(_cmp, v8_fatal, c"0u == heap_profiler->GetSamplingHeapProfilerSamples().size()");
     // Safe after Stop.
@@ -8869,9 +8777,9 @@ pub unsafe fn test_sampling_heap_profiler_set_interval_noop() {
     HeapProfiler::stop_sampling_heap_profiler(heap_profiler);
     HeapProfiler::set_sampling_heap_profiler_interval(heap_profiler, 2048);
     let _cmp: bool = {
-        rt::temp!(t, VectorAllocationProfileSample);
+        rt::temp!(t, vector<AllocationProfileSample, allocator<AllocationProfileSample>>);
         HeapProfiler::get_sampling_heap_profiler_samples(t.p(), heap_profiler);
-        cmp_eq_impl_usize(0, VectorAllocationProfileSample::size(t.live()))
+        cmp_eq_impl_u32(0, vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::size(t.live()))
     };
     rt::check!(_cmp, v8_fatal, c"0u == heap_profiler->GetSamplingHeapProfilerSamples().size()");
 }
@@ -8955,10 +8863,7 @@ pub unsafe fn test_sampling_heap_profiler_large_interval() {
             AllocationHint::new(),
         );
     }
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
     let mut names: [*const i8; 1] = [c"(IDLE)".as_ptr()];
     let node = find_allocation_profile_node(
@@ -9002,19 +8907,15 @@ pub unsafe fn test_sampling_heap_profiler_sample_without_gc_flags() {
     // Allocate objects that will be retained
     compile_run_str(c"var retained = [];\nfor (var i = 0; i < 500; i++) retained.push(new Array(10));\n".as_ptr());
     compile_run_str(c"for (var i = 0; i < 500; i++) new Array(10);\n".as_ptr());
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    let object = profile.arrow();
-    let samples: *const VectorAllocationProfileSample = sampling_heap_profiler::AllocationProfile::get_samples(
-        object as *mut sampling_heap_profiler::AllocationProfile,
+    let samples = sampling_heap_profiler::AllocationProfile::get_samples(
+        profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
     );
-    check!(!VectorAllocationProfileSample::empty(samples), c"!samples.empty()");
+    check!(!vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::empty(samples), c"!samples.empty()");
     for sample in rt::each(
-        VectorAllocationProfileSample::begin_const(samples).__i,
-        VectorAllocationProfileSample::end_const(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(samples).__i,
     ) {
         check!((*sample).is_live, c"sample.is_live");
     }
@@ -9059,21 +8960,17 @@ pub unsafe fn test_sampling_heap_profiler_sample_is_live() {
     // Allocate objects that will be retained
     compile_run_str(c"var retained = [];\nfor (var i = 0; i < 500; i++) retained.push(new Array(10));\n".as_ptr());
     compile_run_str(c"for (var i = 0; i < 500; i++) new Array(10);\n".as_ptr());
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    let object = profile.arrow();
-    let samples: *const VectorAllocationProfileSample = sampling_heap_profiler::AllocationProfile::get_samples(
-        object as *mut sampling_heap_profiler::AllocationProfile,
+    let samples = sampling_heap_profiler::AllocationProfile::get_samples(
+        profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
     );
-    check!(!VectorAllocationProfileSample::empty(samples), c"!samples.empty()");
+    check!(!vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::empty(samples), c"!samples.empty()");
     let mut live_samples: i32 = 0;
     let mut dead_samples: i32 = 0;
     for sample in rt::each(
-        VectorAllocationProfileSample::begin_const(samples).__i,
-        VectorAllocationProfileSample::end_const(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(samples).__i,
     ) {
         if (*sample).is_live {
             live_samples = live_samples.wrapping_add(1);
@@ -9117,12 +9014,14 @@ pub unsafe fn null_sample_context_extractor(p1: *mut Isolate) -> *mut rt::c_void
 
 /// Checks that each sample's context is the one the counting extractor returned
 /// for it, and returns the number of samples whose object was collected.
-pub unsafe fn check_counting_sample_contexts(samples: *const VectorAllocationProfileSample) -> usize {
-    check!(!VectorAllocationProfileSample::empty(samples), c"!samples.empty()");
+pub unsafe fn check_counting_sample_contexts(
+    samples: *const vector<AllocationProfileSample, allocator<AllocationProfileSample>>,
+) -> usize {
+    check!(!vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::empty(samples), c"!samples.empty()");
     let mut dead_samples: usize = 0;
     for sample in rt::each(
-        VectorAllocationProfileSample::begin_const(samples).__i,
-        VectorAllocationProfileSample::end_const(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(samples).__i,
+        vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(samples).__i,
     ) {
         // Sample ids and extractor calls both count from 1.
         let _cmp = cmp_eq_impl_void(((*sample).sample_id << 1) as *mut rt::c_void, (*sample).context);
@@ -9149,21 +9048,17 @@ pub unsafe fn test_sampling_heap_profiler_sample_context() {
     *SAMPLE_CONTEXT_CALLS.p() = 0;
     check!(HeapProfiler::start_sampling_heap_profiler(heap_profiler, 64, 16, HeapProfiler::SAMPLING_FORCE_GC | HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MAJOR_GC | HeapProfiler::SAMPLING_INCLUDE_OBJECTS_COLLECTED_BY_MINOR_GC, Some(counting_sample_context_extractor)), c"heap_profiler->StartSamplingHeapProfiler( 64, 16, static_cast<v8::HeapProfiler::SamplingFlags>( v8::HeapProfiler::kSamplingForceGC | v8::HeapProfiler::kSamplingIncludeObjectsCollectedByMajorGC | v8::HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC), CountingSampleContextExtractor)");
     compile_run_str(c"var retained = [];\nfor (var i = 0; i < 500; i++) retained.push(new Array(10));\nfor (var i = 0; i < 500; i++) new Array(10);\n".as_ptr());
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    let object = profile.arrow();
-    let _cmp = cmp_gt_impl_lhs_i32::<usize>(
+    check_gt_3!(
         check_counting_sample_contexts(sampling_heap_profiler::AllocationProfile::get_samples(
-            object as *mut sampling_heap_profiler::AllocationProfile,
+            profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         )),
         0,
+        c"CheckCountingSampleContexts(profile->GetSamples()) > 0"
     );
-    rt::check!(_cmp, v8_fatal, c"CheckCountingSampleContexts(profile->GetSamples()) > 0");
     {
-        rt::temp!(t, VectorAllocationProfileSample);
+        rt::temp!(t, vector<AllocationProfileSample, allocator<AllocationProfileSample>>);
         HeapProfiler::get_sampling_heap_profiler_samples(t.p(), heap_profiler);
         check_counting_sample_contexts(t.live());
     }
@@ -9188,10 +9083,7 @@ pub unsafe fn start_register_test_sampling_heap_profiler_sample_context() {
 
 pub unsafe fn test_sampling_heap_profiler_sample_context_minor_gc() {
     // The samples must be collected by a minor GC.
-    if FlagValues::SINGLE_GENERATION.to_bool()
-        || (*V8_FLAGS.p()).gc_global.to_bool()
-        || (*V8_FLAGS.p()).stress_compaction.to_bool()
-    {
+    if FlagValues::SINGLE_GENERATION.to_bool() || V8_FLAGS.gc_global.to_bool() || V8_FLAGS.stress_compaction.to_bool() {
         return;
     }
     rt::object!(manual_gc_scope = ManualGCScope::construct(*CC_TEST_ISOLATE.p() as *mut isolate::Isolate));
@@ -9217,19 +9109,15 @@ pub unsafe fn test_sampling_heap_profiler_sample_context_minor_gc() {
         Heap::is_young_generation_collector(Heap::current_or_last_garbage_collector(CcTest::heap())),
         c"i::Heap::IsYoungGenerationCollector( CcTest::heap()->current_or_last_garbage_collector())"
     );
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    let object = profile.arrow();
-    let _cmp = cmp_gt_impl_lhs_i32::<usize>(
+    check_gt_3!(
         check_counting_sample_contexts(sampling_heap_profiler::AllocationProfile::get_samples(
-            object as *mut sampling_heap_profiler::AllocationProfile,
+            profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
         )),
         0,
+        c"CheckCountingSampleContexts(profile->GetSamples()) > 0"
     );
-    rt::check!(_cmp, v8_fatal, c"CheckCountingSampleContexts(profile->GetSamples()) > 0");
     HeapProfiler::stop_sampling_heap_profiler(heap_profiler);
 }
 
@@ -9266,10 +9154,7 @@ pub unsafe fn test_sampling_heap_profiler_null_sample_context() {
         *(&raw mut t as *mut Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>) = None;
         *(&raw mut t as *mut Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>).add(1) =
             Some(null_sample_context_extractor);
-        let range = initializer_list::<Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>> {
-            __begin: &raw mut t as *const Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>,
-            __size: 2,
-        };
+        let range = initializer_list::<Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>>::of(&raw mut t);
         for extractor in rt::values(range.begin(), range.end()) {
             *SAMPLE_CONTEXT_CALLS.p() = 0;
             check!(
@@ -9285,26 +9170,22 @@ pub unsafe fn test_sampling_heap_profiler_null_sample_context() {
             compile_run_str(
                 c"var retained = [];\nfor (var i = 0; i < 100; i++) retained.push(new Array(10));\n".as_ptr(),
             );
-            rt::scoped!(
-                UniquePtrAllocationProfile,
-                profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-            );
+            rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
             rt::check!(profile.to_bool(), v8_fatal, c"profile");
-            let object = profile.arrow();
-            rt::check!(
-                !VectorAllocationProfileSample::empty(sampling_heap_profiler::AllocationProfile::get_samples(
-                    object as *mut sampling_heap_profiler::AllocationProfile
-                )),
-                v8_fatal,
+            check!(
+                !vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::empty(
+                    sampling_heap_profiler::AllocationProfile::get_samples(
+                        profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
+                    )
+                ),
                 c"!profile->GetSamples().empty()"
             );
-            let object_2 = profile.arrow();
-            let range_2: *const VectorAllocationProfileSample = sampling_heap_profiler::AllocationProfile::get_samples(
-                object_2 as *mut sampling_heap_profiler::AllocationProfile,
+            let range_2 = sampling_heap_profiler::AllocationProfile::get_samples(
+                profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
             );
             for sample in rt::each(
-                VectorAllocationProfileSample::begin_const(range_2).__i,
-                VectorAllocationProfileSample::end_const(range_2).__i,
+                vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::begin(range_2).__i,
+                vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::end(range_2).__i,
             ) {
                 check_null!((*sample).context, c"(sample.context) == nullptr");
             }
@@ -9473,10 +9354,7 @@ pub unsafe fn test_sampling_heap_profiler_sample_during_deopt() {
     compile_run_str(source);
     // Should not crash.
 
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
     HeapProfiler::stop_sampling_heap_profiler(heap_profiler);
 }
@@ -9499,7 +9377,7 @@ pub unsafe fn start_register_test_sampling_heap_profiler_sample_during_deopt() {
 
 pub unsafe fn test_sampling_heap_profiler_function_name_change() {
     FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-    if (*V8_FLAGS.p()).flush_bytecode.to_bool() || (*V8_FLAGS.p()).flush_baseline_code.to_bool() {
+    if V8_FLAGS.flush_bytecode.to_bool() || V8_FLAGS.flush_baseline_code.to_bool() {
         FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).stress_flush_code, true);
         FlagList::enforce_flag_implications();
     }
@@ -9513,7 +9391,7 @@ pub unsafe fn test_sampling_heap_profiler_function_name_change() {
         )
     );
     let heap_profiler = Isolate::get_heap_profiler(LocalContext::isolate(env));
-    if (*V8_FLAGS.p()).stress_sampling_allocation_profiler.to_i32() > 0 {
+    if V8_FLAGS.stress_sampling_allocation_profiler.to_i32() > 0 {
         HeapProfiler::stop_sampling_heap_profiler(heap_profiler);
     }
     check!(
@@ -9521,22 +9399,19 @@ pub unsafe fn test_sampling_heap_profiler_function_name_change() {
         c"heap_profiler->StartSamplingHeapProfiler(64)"
     );
     compile_run_str(c"var retained = [];\nfunction Outer() {\n  return (function() {\n    var a = {};\n    a.b = function() {\n      for (var i = 0; i < 128; ++i) retained.push(new Array(64));\n    };\n    a.b();\n  });\n}\nvar inner = Outer();\ninner();\n%CollectGarbage(0);\ninner();\nfunction runEvalClass() {\n  var C = eval('class C extends Array {}; for (var i = 0; i < 128; ++i) retained.push(new Array(64)); C');\n  for (var i = 0; i < 128; ++i) retained.push(new C(64));\n}\nrunEvalClass();\n".as_ptr());
-    rt::scoped!(
-        UniquePtrAllocationProfile,
-        profile = UniquePtrAllocationProfile::with_p(HeapProfiler::get_allocation_profile(heap_profiler))
-    );
+    rt::scoped!(unique_ptr<AllocationProfile, default_delete<AllocationProfile>>, profile = unique_ptr::<AllocationProfile, default_delete<AllocationProfile>>::with_p(HeapProfiler::get_allocation_profile(heap_profiler)));
     rt::check!(profile.to_bool(), v8_fatal, c"profile");
-    let object = profile.arrow();
-    rt::check!(
-        !VectorAllocationProfileSample::empty(sampling_heap_profiler::AllocationProfile::get_samples(
-            object as *mut sampling_heap_profiler::AllocationProfile
-        )),
-        v8_fatal,
+    check!(
+        !vector::<AllocationProfileSample, allocator<AllocationProfileSample>>::empty(
+            sampling_heap_profiler::AllocationProfile::get_samples(
+                profile.arrow() as *mut sampling_heap_profiler::AllocationProfile
+            )
+        ),
         c"!profile->GetSamples().empty()"
     );
-    if (*V8_FLAGS.p()).lazy.to_bool() {
+    if V8_FLAGS.lazy.to_bool() {
         let expected_ab_name: *const i8 =
-            if (*V8_FLAGS.p()).max_lazy.to_bool() { c"a.b".as_ptr() } else { c"Outer.a.b".as_ptr() };
+            if V8_FLAGS.max_lazy.to_bool() { c"a.b".as_ptr() } else { c"Outer.a.b".as_ptr() };
         let mut path_to_ab: [*const i8; 3] = [rt::EMPTY.as_ptr(), rt::EMPTY.as_ptr(), expected_ab_name];
         let node_ab = find_allocation_profile_node(
             LocalContext::isolate(env),
@@ -9553,7 +9428,12 @@ pub unsafe fn test_sampling_heap_profiler_function_name_change() {
             array_vector::<*const i8, 1>(&raw mut path_to_script),
         );
         check_not_null!(node_script, c"(node_script) != nullptr");
-        let _cmp = cmp_ge_impl(VectorAllocationProfileNode::size(&raw const (*node_script).children), 2);
+        let _cmp = cmp_ge_impl(
+            vector::<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>::size(
+                &raw const (*node_script).children,
+            ),
+            2,
+        );
         rt::check!(_cmp, v8_fatal, c"node_script->children.size() >= 2u");
     }
     let mut path_to_eval: [*const i8; 3] = [rt::EMPTY.as_ptr(), c"runEvalClass".as_ptr(), rt::EMPTY.as_ptr()];
@@ -9597,7 +9477,7 @@ impl TestQueryObjectPredicate {
     #[inline]
     pub unsafe fn new(context: Local<Context>, symbol: Local<Symbol>) -> Self {
         let mut this = Self { base: QueryObjectPredicate::new(), context, symbol };
-        this.base.vptr = &raw const TEST_QUERY_OBJECT_PREDICATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(TEST_QUERY_OBJECT_PREDICATE_VTABLE);
         this
     }
 
@@ -9647,7 +9527,7 @@ impl IncludeAllQueryObjectPredicate {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: QueryObjectPredicate::new() };
-        this.base.vptr = &raw const INCLUDE_ALL_QUERY_OBJECT_PREDICATE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(INCLUDE_ALL_QUERY_OBJECT_PREDICATE_VTABLE);
         this
     }
 
@@ -9707,21 +9587,21 @@ pub unsafe fn test_query_objects() {
     let heap_profiler = Isolate::get_heap_profiler(isolate);
     {
         let mut predicate = TestQueryObjectPredicate::new(context, sym);
-        rt::scoped!(VectorObjectGlobalAllocator, out = VectorObjectGlobalAllocator::new());
+        rt::scoped!(VectorObjectGlobal, out = VectorObjectGlobal::new());
         HeapProfiler::query_objects(
             heap_profiler,
             context,
             &raw mut predicate as *mut QueryObjectPredicate,
             &raw mut out,
         );
-        let _cmp = cmp_eq_impl_13::<usize, i32>(VectorObjectGlobalAllocator::size(&raw const out), 10);
+        let _cmp = cmp_eq_impl_i32_lhs::<usize>(VectorObjectGlobal::size(&raw const out), 10);
         rt::check!(_cmp, v8_fatal, c"out.size() == 10");
         let mut i: usize = 0;
-        while i < VectorObjectGlobalAllocator::size(&raw const out) {
+        while i < VectorObjectGlobal::size(&raw const out) {
             check!(
                 Object::has_own_property(
                     Local::<Object>::arrow(&PersistentBase::<Object>::get(
-                        VectorObjectGlobalAllocator::index(&raw mut out, i) as *const PersistentBase<Object>,
+                        VectorObjectGlobal::index_mut(&raw mut out, i) as *const PersistentBase<Object>,
                         isolate
                     )),
                     context,
@@ -9735,15 +9615,14 @@ pub unsafe fn test_query_objects() {
     }
     {
         let mut predicate = IncludeAllQueryObjectPredicate::new();
-        rt::scoped!(VectorObjectGlobalAllocator, out = VectorObjectGlobalAllocator::new());
+        rt::scoped!(VectorObjectGlobal, out = VectorObjectGlobal::new());
         HeapProfiler::query_objects(
             heap_profiler,
             context,
             &raw mut predicate as *mut QueryObjectPredicate,
             &raw mut out,
         );
-        let _cmp = cmp_ge_impl_i32_usize(VectorObjectGlobalAllocator::size(&raw const out), 10);
-        rt::check!(_cmp, v8_fatal, c"out.size() >= 10");
+        check_ge_4!(VectorObjectGlobal::size(&raw const out), 10, c"out.size() >= 10");
     }
 }
 
@@ -9814,7 +9693,10 @@ pub unsafe fn test_weak_reference() {
     // Create a Code object.
     rt::object!(
         assm = Assembler::construct_zone(
-            &<variant_2<*mut Zone, *mut AccountingAllocator>>::new(isolate::Isolate::allocator(i_isolate)),
+            &variant_2::<__traits_2<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
+                *mut AccountingAllocator,
+                *mut AccountingAllocator,
+            >(isolate::Isolate::allocator(i_isolate)),
             &AssemblerOptions {
                 record_reloc_info_for_serialization: true,
                 enable_root_relative_access: false,
@@ -9828,7 +9710,7 @@ pub unsafe fn test_weak_reference() {
                 emit_code_comments: FlagValues::CODE_COMMENTS.to_bool(),
                 is_wasm: false
             },
-            UniquePtrAssemblerBuffer::new()
+            unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
         )
     );
     Assembler::nop(assm); // supported on all architectures
@@ -9950,7 +9832,7 @@ pub unsafe fn test_heap_snapshot_delete_during_take_snapshot() {
     let mut gc_calls: i32 = 0;
     rt::scoped!(Global<Object>, handle = Global::<Object>::new());
     let isolate = LocalContext::isolate(env);
-    let heap = isolate::Isolate::heap(isolate as *mut isolate::Isolate);
+    let heap = isolate::Isolate::heap_mut(isolate as *mut isolate::Isolate);
     {
         let data = rt::new_at(
             rt::operator_new(size_of::<WeakData>()) as *mut WeakData,
@@ -9965,8 +9847,12 @@ pub unsafe fn test_heap_snapshot_delete_during_take_snapshot() {
         PersistentBase::<Object>::set_weak_with_parameter::<WeakData>(
             &raw mut handle.base,
             data,
-            TestHeapSnapshotDeleteDuringTakeSnapshotClosure::to_fn(&TestHeapSnapshotDeleteDuringTakeSnapshotClosure {
-                _empty: 0,
+            Some(|data: *const WeakCallbackInfo<WeakData>| {
+                rt::scoped!(unique_ptr<WeakData, default_delete<WeakData>>, weakdata = unique_ptr::<WeakData, default_delete<WeakData>>::with_p(<WeakCallbackInfo<WeakData>>::get_parameter(data)));
+                HeapSnapshot::delete((*weakdata.arrow()).snapshot as *mut HeapSnapshot);
+                let p = (*weakdata.arrow()).gc_calls;
+                *p = (*p).wrapping_add(1);
+                PersistentBase::<Object>::reset((*weakdata.arrow()).handle as *mut PersistentBase<Object>);
             }),
             WeakCallbackType::Parameter,
         );
@@ -10007,34 +9893,6 @@ pub struct WeakData {
     pub snapshot: *const HeapSnapshot,
     pub gc_calls: *mut i32,
     pub handle: *mut Global<Object>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestHeapSnapshotDeleteDuringTakeSnapshotClosure {
-    pub _empty: u8,
-}
-
-impl TestHeapSnapshotDeleteDuringTakeSnapshotClosure {
-    #[inline]
-    pub unsafe fn __invoke(data: *const WeakCallbackInfo<WeakData>) { Self::call(std::ptr::null::<Self>(), data); }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const WeakCallbackInfo<WeakData>)> {
-        Some(Self::__invoke)
-    }
-
-    #[inline]
-    pub unsafe fn call(this: *const Self, data: *const WeakCallbackInfo<WeakData>) {
-        rt::scoped!(
-            UniquePtrWeakData,
-            weakdata = UniquePtrWeakData::with_p(<WeakCallbackInfo<WeakData>>::get_parameter(data))
-        );
-        HeapSnapshot::delete((*weakdata.arrow()).snapshot as *mut HeapSnapshot);
-        let p = (*weakdata.arrow()).gc_calls;
-        *p = (*p).wrapping_add(1);
-        PersistentBase::<Object>::reset((*weakdata.arrow()).handle as *mut PersistentBase<Object>);
-    }
 }
 
 pub unsafe fn test_object_retained_in_handle() {
@@ -10140,14 +9998,10 @@ pub unsafe fn test_allocation_tracker_cons_string_script_source() {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let part1: *const i8 = c"function allocateOnHeap() {\n".as_ptr();
     let part2: *const i8 = c"  return new Array(10000);\n}\nallocateOnHeap;".as_ptr();
-    let mut full_source = rt::room!(basic_string<i8>);
-    {
-        rt::temp!(t, basic_string<i8>);
-        <basic_string<i8>>::construct_with_s(t.p(), part1, rt::zeroed!(allocator<i8>));
-        add_move_str(&raw mut full_source, t.live(), part2);
-    }
+    let mut full_source = rt::room!(string);
+    add_str_string(&raw mut full_source, &mut rt::scoped(string::with_s(part1, rt::zeroed!(allocator<i8>))).0, part2);
     let _full_source = rt::guard(&raw mut full_source);
-    let fn_ = compile_run_str(<basic_string<i8>>::c_str(&raw const full_source)).as_function();
+    let fn_ = compile_run_str(string::c_str(&raw const full_source)).as_function();
     // Make sure the function is compiled, since compiling it would flatten the
     // source again.
     MaybeLocal::<Value>::to_local_checked(&mut Function::call(
@@ -10167,7 +10021,7 @@ pub unsafe fn test_allocation_tracker_cons_string_script_source() {
         )),
         i_isolate,
     );
-    let cons_source = DirectHandle::<string::String>::from_handle(
+    let cons_source = DirectHandle::<crate::src::objects::string::String>::from_handle(
         FactoryBase::<Factory>::new_cons_string_left_handle(
             factory as *mut FactoryBase<Factory>,
             FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -10186,10 +10040,15 @@ pub unsafe fn test_allocation_tracker_cons_string_script_source() {
     );
     script::Script::set_source(
         script.arrow().arrow().arrow(),
-        TaggedStringUnion::from_tagged::<string::String>(cons_source.deref()),
+        <TaggedUnion<Union<crate::src::objects::string::String, Undefined>>>::from_tagged::<
+            crate::src::objects::string::String,
+        >(cons_source.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
-    check!(!string::String::is_flat(cons_source.arrow().arrow().arrow()), c"!cons_source->IsFlat()");
+    check!(
+        !crate::src::objects::string::String::is_flat(cons_source.arrow().arrow().arrow()),
+        c"!cons_source->IsFlat()"
+    );
     check!(!script::Script::has_line_ends(script.arrow().arrow().arrow()), c"!script->has_line_ends()");
     let heap_profiler = Isolate::get_heap_profiler(isolate);
     HeapProfiler::start_tracking_heap_objects(heap_profiler, true);
@@ -10239,16 +10098,24 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
     WasmModuleBuilder::write_to(module_builder, &raw mut buffer);
     let context = Isolate::get_current_context(isolate);
     // Get the "WebAssembly.Module" and "WebAssembly.Instance" functions.
-    let get_property = TestHeapSnapshotWithWasmInstanceClosure { context, isolate };
-    let wasm_class = TestHeapSnapshotWithWasmInstanceClosure::call(
-        &raw const get_property,
-        Context::global(Local::<Context>::arrow(&raw const context)),
-        c"WebAssembly".as_ptr(),
-    );
-    let module_class =
-        TestHeapSnapshotWithWasmInstanceClosure::call(&raw const get_property, wasm_class, c"Module".as_ptr());
-    let instance_class =
-        TestHeapSnapshotWithWasmInstanceClosure::call(&raw const get_property, wasm_class, c"Instance".as_ptr());
+    let get_property = move |obj: Local<Object>, property_name: *const i8| -> Local<Object> {
+        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            property_name,
+            NewStringType::Internalized,
+            -1,
+        ));
+        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
+            Local::<Object>::arrow(&raw const obj),
+            context,
+            Local::<Value>::from_local(name),
+        ))
+        .as_()
+    };
+    let wasm_class: Local<Object> =
+        get_property(Context::global(Local::<Context>::arrow(&raw const context)), c"WebAssembly".as_ptr());
+    let module_class: Local<Object> = get_property(wasm_class, c"Module".as_ptr());
+    let instance_class: Local<Object> = get_property(wasm_class, c"Instance".as_ptr());
     // Create an arraybuffer with the wire bytes.
     let buf = ArrayBuffer::make_usize(
         isolate,
@@ -10274,14 +10141,21 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
         arraysize_2!(module_args),
         &raw mut module_args as *mut Local<Value>,
     ));
-    let set_property = TestHeapSnapshotWithWasmInstanceClosure_2 { context, isolate };
+    let set_property = move |obj: Local<Object>, property_name: *const i8, value: Local<Value>| {
+        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
+            isolate,
+            property_name,
+            NewStringType::Internalized,
+            -1,
+        ));
+        check!(
+            Object::set(Local::<Object>::arrow(&raw const obj), context, Local::<Value>::from_local(name), value)
+                .from_maybe(&false),
+            c"obj->Set(context, name, value).FromMaybe(false)"
+        );
+    };
     // Store the module as global "module".
-    TestHeapSnapshotWithWasmInstanceClosure_2::call(
-        &raw const set_property,
-        Context::global(Local::<Context>::arrow(&raw const context)),
-        c"module".as_ptr(),
-        module_object,
-    );
+    set_property(Context::global(Local::<Context>::arrow(&raw const context)), c"module".as_ptr(), module_object);
     // Create a Wasm instance by calling "WebAssembly.Instance" with the module.
     let mut instance_args: [Local<Value>; 1] = [module_object];
     let instance_object = MaybeLocal::<Value>::to_local_checked(&mut Object::call_as_constructor(
@@ -10291,12 +10165,7 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
         &raw mut instance_args as *mut Local<Value>,
     ));
     // Store the instance object as global "instance".
-    TestHeapSnapshotWithWasmInstanceClosure_2::call(
-        &raw const set_property,
-        Context::global(Local::<Context>::arrow(&raw const context)),
-        c"instance".as_ptr(),
-        instance_object,
-    );
+    set_property(Context::global(Local::<Context>::arrow(&raw const context)), c"instance".as_ptr(), instance_object);
     // Now take a snapshot and check the representation of the Wasm objects.
     let snapshot = HeapProfiler::take_heap_snapshot(heap_profiler, &HeapSnapshotOptions::new());
     check!(validate_snapshot(snapshot, 3), c"ValidateSnapshot(snapshot)");
@@ -10306,55 +10175,43 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
     let instance_node =
         self::get_property(isolate, global, v8_profiler::HeapGraphEdgeType::Property, c"instance".as_ptr());
     check_not_null!(instance_node, c"(instance_node) != nullptr");
-    {
-        rt::temp!(t, [basic_string<i8>; 5]);
-        let a = t.p() as *mut basic_string<i8>;
-        <basic_string<i8>>::construct_with_s(a, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(1), c"exports".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(3), c"module_object".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(4), c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>));
-        check_properties(
-            isolate,
-            instance_node,
-            initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 5 },
-        );
-    }
+    check_properties(
+        isolate,
+        instance_node,
+        initializer_list::<string>::of(
+            &rt::scoped([
+                string::with_s(c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"exports".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"map".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"module_object".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>)),
+            ])
+            .0,
+        ),
+    );
     // Check the properties of the WasmTrustedInstanceData.
     let trusted_instance_data_node =
         self::get_property(isolate, instance_node, v8_profiler::HeapGraphEdgeType::Internal, c"trusted_data".as_ptr());
     check_not_null!(trusted_instance_data_node, c"(trusted_instance_data_node) != nullptr");
     {
-        rt::temp!(t, [basic_string<i8>; 10]);
-        let a = t.p() as *mut basic_string<i8>;
-        <basic_string<i8>>::construct_with_s(a, c"data_segments".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(1), c"dispatch_table0".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(
-            a.add(2),
-            c"dispatch_table_for_imports".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        <basic_string<i8>>::construct_with_s(a.add(3), c"dispatch_tables".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(4), c"instance_object".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(5), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(6), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(7), c"memory_bases_and_sizes".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(8), c"native_context".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(
-            a.add(9),
-            c"shared_memory_backing_stores".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        check_properties(
-            isolate,
-            trusted_instance_data_node,
-            initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 10 },
-        );
+        rt::temp!(t, [string; 10]);
+        let a = t.p() as *mut string;
+        *a = string::with_s(c"data_segments".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(1) = string::with_s(c"dispatch_table0".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(2) = string::with_s(c"dispatch_table_for_imports".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(3) = string::with_s(c"dispatch_tables".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(4) = string::with_s(c"instance_object".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(5) = string::with_s(c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(6) = string::with_s(c"map".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(7) = string::with_s(c"memory_bases_and_sizes".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(8) = string::with_s(c"native_context".as_ptr(), rt::zeroed!(allocator<i8>));
+        *a.add(9) = string::with_s(c"shared_memory_backing_stores".as_ptr(), rt::zeroed!(allocator<i8>));
+        check_properties(isolate, trusted_instance_data_node, initializer_list::<string>::of(t.live()));
     }
     // "module_object" should be the same as the global "module".
     let module_node = self::get_property(isolate, global, v8_profiler::HeapGraphEdgeType::Property, c"module".as_ptr());
     check_not_null!(module_node, c"(module_node) != nullptr");
-    let _cmp = cmp_eq_impl_ptr_ptr_4::<HeapGraphNode>(
+    let _cmp = cmp_eq_impl_ptr_ptr_3::<HeapGraphNode>(
         module_node,
         self::get_property(isolate, instance_node, v8_profiler::HeapGraphEdgeType::Internal, c"module_object".as_ptr()),
     );
@@ -10365,19 +10222,19 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
     );
     // Check that all properties of the WasmModuleObject are there (adapt this
     // when fields are added or removed).
-    {
-        rt::temp!(t, [basic_string<i8>; 4]);
-        let a = t.p() as *mut basic_string<i8>;
-        <basic_string<i8>>::construct_with_s(a, c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(1), c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(2), c"map".as_ptr(), rt::zeroed!(allocator<i8>));
-        <basic_string<i8>>::construct_with_s(a.add(3), c"script".as_ptr(), rt::zeroed!(allocator<i8>));
-        check_properties(
-            isolate,
-            module_node,
-            initializer_list::<basic_string<i8>> { __begin: t.live() as *const basic_string<i8>, __size: 4 },
-        );
-    }
+    check_properties(
+        isolate,
+        module_node,
+        initializer_list::<string>::of(
+            &rt::scoped([
+                string::with_s(c"__proto__".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"map".as_ptr(), rt::zeroed!(allocator<i8>)),
+                string::with_s(c"script".as_ptr(), rt::zeroed!(allocator<i8>)),
+            ])
+            .0,
+        ),
+    );
     // Check the "managed_native_module" specifically. It should say
     // "CppGCManaged<wasm::NativeModule>" and should have a reasonable size.
     let managed_node = self::get_property(
@@ -10391,12 +10248,8 @@ pub unsafe fn test_heap_snapshot_with_wasm_instance() {
         managed_name = Utf8Value::construct(isolate, Local::<Value>::from_local(HeapGraphNode::get_name(managed_node)))
     );
     let _cmp = cmp_eq_impl_string_view(
-        basic_string_view::<i8, CharTraitsI8> {
-            __data: c"system / CppGCManaged (WasmNativeModule)".as_ptr(),
-            __size: 40,
-            _of: std::marker::PhantomData,
-        },
-        basic_string_view::<i8, CharTraitsI8>::from_s(Utf8Value::deref(managed_name)),
+        string_view::of(c"system / CppGCManaged (WasmNativeModule)"),
+        string_view::from_s(Utf8Value::deref_mut(managed_name)),
     );
     rt::check!(
         _cmp,
@@ -10423,58 +10276,4 @@ pub unsafe fn start_register_test_heap_snapshot_with_wasm_instance() {
         None,
     );
     rt::at_exit!(REGISTER_TEST_HEAP_SNAPSHOT_WITH_WASM_INSTANCE.p());
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestHeapSnapshotWithWasmInstanceClosure {
-    pub context: Local<Context>,
-    pub isolate: *mut Isolate,
-}
-
-impl TestHeapSnapshotWithWasmInstanceClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: Local<Object>, property_name: *const i8) -> Local<Object> {
-        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            (*this).isolate,
-            property_name,
-            NewStringType::Internalized,
-            -1,
-        ));
-        MaybeLocal::<Value>::to_local_checked(&mut Object::get(
-            Local::<Object>::arrow(&raw const obj),
-            (*this).context,
-            Local::<Value>::from_local(name),
-        ))
-        .as_()
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TestHeapSnapshotWithWasmInstanceClosure_2 {
-    pub context: Local<Context>,
-    pub isolate: *mut Isolate,
-}
-
-impl TestHeapSnapshotWithWasmInstanceClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, obj: Local<Object>, property_name: *const i8, value: Local<Value>) {
-        let name = MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-            (*this).isolate,
-            property_name,
-            NewStringType::Internalized,
-            -1,
-        ));
-        check!(
-            Object::set(
-                Local::<Object>::arrow(&raw const obj),
-                (*this).context,
-                Local::<Value>::from_local(name),
-                value
-            )
-            .from_maybe(&false),
-            c"obj->Set(context, name, value).FromMaybe(false)"
-        );
-    }
 }

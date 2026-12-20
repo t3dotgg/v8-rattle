@@ -6,18 +6,17 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::minimize_command;
-use crate::experimental::redline::core_::tunable;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::algorithm::CallWithContext;
 use crate::lib::functional::{
-    Construct_18, Construct_3, Construct_5, __policy_func_106, __policy_func_82, __policy_func_85, function_102,
-    function_2, function_54, function_56, function_64,
+    ConstructAddClosure, ConstructAvailableNumberingSystemsClosure, ConstructTestBodyClosure_3, __policy_func_86,
+    __policy_func_88, __policy_func_96, __policy_storage, function, function_2, function_20, function_27, function_3,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::source_location::source_location;
-use crate::src::builtins::builtins_array_gen;
-use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_1688_VALUE;
+use crate::lib::type_traits::{CallWithArgs, CallWithSeed, CallWithSmiValue};
+use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_1686_VALUE;
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_BIGINT, PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T, PHI_MACHINE_REPRESENTATION_OF_SMI,
 };
@@ -27,14 +26,13 @@ use crate::src::codegen::code_stub_assembler::{
 use crate::src::codegen::define_code_stub_assembler_macros::{bind, bind_4};
 use crate::src::codegen::tnode::{
     Float64T, Int32T, IntPtrT, IntegralT, PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_NUMBER,
-    PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, TNodeNumber, UintPtrT, Word32T,
+    PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, UintPtrT, Word32T,
 };
 use crate::src::common::globals::{BinaryOperationFeedbackType, BranchHint, GotoHint};
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, TypedCodeAssemblerVariableHeapNumber,
-    cast_2,
+    CodeAssemblerVariable, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast_2,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -43,7 +41,7 @@ use crate::src::objects::feedback_vector::UpdateFeedbackMode;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::union::{MaybeObject, Number};
 use crate::src::runtime::runtime::FunctionId;
 
 #[repr(C)]
@@ -63,14 +61,15 @@ impl UnaryOpAssembler {
 
     #[inline]
     pub unsafe fn make_embedded_feedback_updater(
-        ret: *mut function_102,
+        ret: *mut function<*const __policy_storage, *mut TNode<Smi>>,
         this: *mut Self,
         bytecode_array: TNode<BytecodeArray>,
         feedback_offset: TNode<IntPtrT>,
     ) {
-        function_102::construct::<UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure>(
-            ret,
-            UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure { this_: this, bytecode_array, feedback_offset },
+        function::<*const __policy_storage, *mut TNode<Smi>>::construct::<
+            UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure,
+        >(
+            ret, UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure { this_: this, bytecode_array, feedback_offset }
         );
     }
 }
@@ -100,12 +99,7 @@ impl rt::Destroy for UnaryOpAssembler {
     unsafe fn destroy(this: *mut UnaryOpAssembler) { UnaryOpAssembler::destroy(this) }
 }
 
-impl builtins_array_gen::Call<TNode<Smi>, ()> for UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, feedback: TNode<Smi>) {
-        UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure::call(this, feedback)
-    }
-}
+rt::forward!(UnaryOpAssemblerMakeEmbeddedFeedbackUpdaterClosure as CallWithArgs<TNode<Smi>, ()>: call(this: *const Self, feedback: TNode<Smi>) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -127,7 +121,7 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         // TODO(jgruber): Make this implementation more consistent with other unary
         // ops (i.e. have them all use unary_op_with_feedback or some other common
@@ -211,12 +205,12 @@ impl UnaryOpAssemblerImpl {
             this as *mut CodeStubAssembler,
             CodeStubAssembler::tagged_is_smi(
                 this as *mut CodeStubAssembler,
-                TNode::<UnionHeapObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_result)),
+                TNode::<MaybeObject>::from_t_node_object(TypedCodeAssemblerVariable::<Object>::value(var_result)),
             ),
             BinaryOperationFeedbackType::SignedSmall as i32,
             BinaryOperationFeedbackType::Number as i32,
         );
-        function_102::call(
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
             feedback_updater,
             CodeStubAssembler::smi_or(
                 this as *mut CodeStubAssembler,
@@ -227,7 +221,7 @@ impl UnaryOpAssemblerImpl {
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, out);
         // BigInt case.
         bind!(this, if_bigint);
-        function_102::call(
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
             feedback_updater,
             CodeAssembler::smi_constant_binary_operation_feedback_type(
                 &raw mut (*this).base.base_code_assembler,
@@ -254,7 +248,7 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         Self::increment_or_decrement::<{ Operation::Decrement as u8 }>(this, context, value, feedback_updater)
     }
@@ -264,7 +258,7 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         Self::increment_or_decrement::<{ Operation::Increment as u8 }>(this, context, value, feedback_updater)
     }
@@ -274,25 +268,24 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
-            function_64,
-            smi_op = function_64::construct::<UnaryOpAssemblerImplNegateClosure>(UnaryOpAssemblerImplNegateClosure {
+            function_27,
+            smi_op = function_27::construct::<UnaryOpAssemblerImplNegateClosure>(UnaryOpAssemblerImplNegateClosure {
                 this_: this
             })
         );
         rt::object!(
-            function_54,
-            float_op =
-                function_54::construct_2::<UnaryOpAssemblerImplNegateClosure_2>(UnaryOpAssemblerImplNegateClosure_2 {
-                    this_: this
-                })
+            function_3<*mut TNode<Float64T>, TNode<Float64T>>,
+            float_op = function_3::<*mut TNode<Float64T>, TNode<Float64T>>::construct_2::<
+                UnaryOpAssemblerImplNegateClosure_2,
+            >(UnaryOpAssemblerImplNegateClosure_2 { this_: this })
         );
         rt::object!(
-            function_56,
+            function_20,
             bigint_op =
-                function_56::construct::<UnaryOpAssemblerImplNegateClosure_3>(UnaryOpAssemblerImplNegateClosure_3 {
+                function_20::construct::<UnaryOpAssemblerImplNegateClosure_3>(UnaryOpAssemblerImplNegateClosure_3 {
                     this_: this
                 })
         );
@@ -314,10 +307,10 @@ impl UnaryOpAssemblerImplNegateClosure {
         var_feedback: *mut TypedCodeAssemblerVariable<Smi>,
         do_float_op: *mut CodeAssemblerLabel,
         var_float: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
+    ) -> TNode<Number> {
         rt::object!(
-            TypedCodeAssemblerVariableHeapNumber,
-            var_result = TypedCodeAssemblerVariableHeapNumber::construct::<
+            TypedCodeAssemblerVariable<Number>,
+            var_result = TypedCodeAssemblerVariable::<Number>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 },
             >(&raw mut (*(*this).this_).base.base_code_assembler)
         );
@@ -367,9 +360,9 @@ impl UnaryOpAssemblerImplNegateClosure {
             var_feedback,
             BinaryOperationFeedbackType::SignedSmall as i32,
         );
-        TypedCodeAssemblerVariableHeapNumber::assign(
+        TypedCodeAssemblerVariable::<Number>::assign(
             var_result,
-            TNodeNumber::from_t_node_smi(CodeStubAssembler::smi_sub(
+            TNode::<Number>::from_t_node_smi(CodeStubAssembler::smi_sub(
                 (*this).this_ as *mut CodeStubAssembler,
                 CodeAssembler::smi_constant_i32(&raw mut (*(*this).this_).base.base_code_assembler, 0),
                 smi_value,
@@ -382,9 +375,9 @@ impl UnaryOpAssemblerImplNegateClosure {
             var_feedback,
             BinaryOperationFeedbackType::Number as i32,
         );
-        TypedCodeAssemblerVariableHeapNumber::assign(
+        TypedCodeAssemblerVariable::<Number>::assign(
             var_result,
-            TNodeNumber::from_t_node_heap_number_read_only(CodeStubAssembler::minus_zero_constant(
+            TNode::<Number>::from_t_node_heap_number_read_only(CodeStubAssembler::minus_zero_constant(
                 (*this).this_ as *mut CodeStubAssembler,
             )),
         );
@@ -396,7 +389,7 @@ impl UnaryOpAssemblerImplNegateClosure {
         );
         CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, do_float_op);
         bind_4!(this, end);
-        TypedCodeAssemblerVariableHeapNumber::value(var_result)
+        TypedCodeAssemblerVariable::<Number>::value(var_result)
     }
 }
 
@@ -449,10 +442,10 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         mut value: TNode<Object>,
-        smi_op: *const function_64,
-        float_op: *const function_54,
-        bigint_op: *const function_56,
-        feedback_updater: *const function_102,
+        smi_op: *const function_27,
+        float_op: *const function_3<*mut TNode<Float64T>, TNode<Float64T>>,
+        bigint_op: *const function_20,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
@@ -493,12 +486,10 @@ impl UnaryOpAssemblerImpl {
         rt::object!(
             start = CodeAssemblerLabel::construct_with_vars(
                 &raw mut (*this).base.base_code_assembler,
-                initializer_list::<*mut CodeAssemblerVariable> {
-                    __begin: &[var_value as *mut CodeAssemblerVariable, var_feedback as *mut CodeAssemblerVariable]
-                        as *const [*mut CodeAssemblerVariable; 2]
-                        as *const *mut CodeAssemblerVariable,
-                    __size: 2
-                },
+                initializer_list::of(&[
+                    var_value as *mut CodeAssemblerVariable,
+                    var_feedback as *mut CodeAssemblerVariable
+                ]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -560,7 +551,7 @@ impl UnaryOpAssemblerImpl {
                 &raw mut (*this).base.base_code_assembler,
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::tagged_is_smi(
                     this as *mut CodeStubAssembler,
-                    TNode::<UnionHeapObject>::from_t_node_object(value),
+                    TNode::<MaybeObject>::from_t_node_object(value),
                 )),
                 if_smi,
                 GotoHint::None,
@@ -572,7 +563,7 @@ impl UnaryOpAssemblerImpl {
                 TNode::<IntegralT>::from_t_node(CodeStubAssembler::is_heap_number_map(
                     this as *mut CodeStubAssembler,
                     TNode::<Object>::from_t_node_map(map),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1688_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1686_VALUE.p() }),
                 )),
                 if_heapnumber,
                 GotoHint::None,
@@ -601,7 +592,7 @@ impl UnaryOpAssemblerImpl {
             bind!(this, if_smi);
             TypedCodeAssemblerVariable::<Object>::assign(
                 var_result,
-                TNode::<Object>::from_t_node_number(function_64::call(
+                TNode::<Object>::from_t_node_number(function_27::call(
                     smi_op,
                     <CodeAssemblerCheckedNode<Object, true>>::to_smi_t_node(&mut CodeAssembler::cast_t_node::<Object>(
                         &raw mut (*this).base.base_code_assembler,
@@ -623,7 +614,7 @@ impl UnaryOpAssemblerImpl {
             bind!(this, if_bigint);
             TypedCodeAssemblerVariable::<Object>::assign(
                 var_result,
-                TNode::<Object>::from_t_node_heap_object(function_56::call(bigint_op, context, value_heap_object)),
+                TNode::<Object>::from_t_node_heap_object(function_20::call(bigint_op, context, value_heap_object)),
             );
             CodeStubAssembler::combine_feedback(
                 this as *mut CodeStubAssembler,
@@ -684,7 +675,10 @@ impl UnaryOpAssemblerImpl {
             CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, start);
         }
         bind!(this, if_exception);
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_feedback),
+        );
         CodeAssembler::call_runtime_object_function_id_2::<Object>(
             &raw mut (*this).base.base_code_assembler,
             FunctionId::ReThrow,
@@ -702,12 +696,18 @@ impl UnaryOpAssemblerImpl {
             var_result,
             TNode::<Object>::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
                 this as *mut CodeStubAssembler,
-                function_54::call_2(float_op, TypedCodeAssemblerVariable::<Float64T>::value(var_float_value)),
+                function_3::<*mut TNode<Float64T>, TNode<Float64T>>::call_2(
+                    float_op,
+                    TypedCodeAssemblerVariable::<Float64T>::value(var_float_value),
+                ),
             )),
         );
         CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, end);
         bind!(this, end);
-        function_102::call(feedback_updater, TypedCodeAssemblerVariable::<Smi>::value(var_feedback));
+        function::<*const __policy_storage, *mut TNode<Smi>>::call(
+            feedback_updater,
+            TypedCodeAssemblerVariable::<Smi>::value(var_feedback),
+        );
         TypedCodeAssemblerVariable::<Object>::value(var_result)
     }
 
@@ -716,28 +716,29 @@ impl UnaryOpAssemblerImpl {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object>
     where
-        __policy_func_106: Construct_18<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>,
-        __policy_func_82: Construct_3<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>>,
-        __policy_func_85: Construct_5<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>,
+        __policy_func_96: ConstructTestBodyClosure_3<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>,
+        __policy_func_86:
+            ConstructAvailableNumberingSystemsClosure<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>>,
+        __policy_func_88: ConstructAddClosure<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>,
     {
         rt::object!(
-            function_64,
-            smi_op = function_64::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>(
+            function_27,
+            smi_op = function_27::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure<OPERATION>>(
                 UnaryOpAssemblerImplIncrementOrDecrementClosure::<OPERATION> { this_: this }
             )
         );
         rt::object!(
-            function_54,
-            float_op = function_54::construct_2::<UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>>(
-                UnaryOpAssemblerImplIncrementOrDecrementClosure_2::<OPERATION> { this_: this }
-            )
+            function_3<*mut TNode<Float64T>, TNode<Float64T>>,
+            float_op = function_3::<*mut TNode<Float64T>, TNode<Float64T>>::construct_2::<
+                UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>,
+            >(UnaryOpAssemblerImplIncrementOrDecrementClosure_2::<OPERATION> { this_: this })
         );
         rt::object!(
-            function_56,
-            bigint_op = function_56::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>(
+            function_20,
+            bigint_op = function_20::construct::<UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>>(
                 UnaryOpAssemblerImplIncrementOrDecrementClosure_3::<OPERATION> { this_: this }
             )
         );
@@ -838,7 +839,7 @@ impl<const OPERATION: u8> UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPER
                 bigint_value,
                 CodeAssembler::smi_constant_operation(
                     &raw mut (*(*this).this_).base.base_code_assembler,
-                    Operation::operation(OPERATION),
+                    Operation::from_raw(OPERATION),
                 ),
             ),
             rt::EMPTY.as_ptr(),
@@ -851,54 +852,12 @@ impl rt::Destroy for UnaryOpAssemblerImpl {
     unsafe fn destroy(this: *mut UnaryOpAssemblerImpl) { UnaryOpAssemblerImpl::destroy(this) }
 }
 
-pub trait Call<T, U, V, W, X, const N: i32>: Sized {
-    unsafe fn call(this: *const Self, smi_value: T, var_feedback: U, do_float_op: V, var_float: W) -> X;
-}
-
-impl
-    Call<
-        TNode<Smi>,
-        *mut TypedCodeAssemblerVariable<Smi>,
-        *mut CodeAssemblerLabel,
-        *mut TypedCodeAssemblerVariable<Float64T>,
-        TNodeNumber,
-        0,
-    > for UnaryOpAssemblerImplNegateClosure
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        smi_value: TNode<Smi>,
-        var_feedback: *mut TypedCodeAssemblerVariable<Smi>,
-        do_float_op: *mut CodeAssemblerLabel,
-        var_float: *mut TypedCodeAssemblerVariable<Float64T>,
-    ) -> TNodeNumber {
-        UnaryOpAssemblerImplNegateClosure::call(this, smi_value, var_feedback, do_float_op, var_float)
-    }
-}
-
-impl minimize_command::Call<TNode<Float64T>, TNode<Float64T>, 0, (), 0> for UnaryOpAssemblerImplNegateClosure_2 {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> {
-        UnaryOpAssemblerImplNegateClosure_2::call(this, float_value)
-    }
-}
-
-impl tunable::Call<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>
-    for UnaryOpAssemblerImplNegateClosure_3
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        context: TNode<Context>,
-        bigint_value: TNode<HeapObject>,
-    ) -> CodeAssemblerCheckedNode<Object, true> {
-        UnaryOpAssemblerImplNegateClosure_3::call(this, context, bigint_value)
-    }
-}
+rt::forward!(UnaryOpAssemblerImplNegateClosure as CallWithSmiValue<TNode<Smi>, *mut TypedCodeAssemblerVariable<Smi>, *mut CodeAssemblerLabel, *mut TypedCodeAssemblerVariable<Float64T>, TNode<Number>, 0>: call(this: *const Self, smi_value: TNode<Smi>, var_feedback: *mut TypedCodeAssemblerVariable<Smi>, do_float_op: *mut CodeAssemblerLabel, var_float: *mut TypedCodeAssemblerVariable<Float64T>) -> TNode<Number> = Self::call);
+rt::forward!(UnaryOpAssemblerImplNegateClosure_2 as CallWithSeed<TNode<Float64T>, TNode<Float64T>, 0, 0>: call(this: *const Self, float_value: TNode<Float64T>) -> TNode<Float64T> = Self::call);
+rt::forward!(UnaryOpAssemblerImplNegateClosure_3 as CallWithContext<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>: call(this: *const Self, context: TNode<Context>, bigint_value: TNode<HeapObject>) -> CodeAssemblerCheckedNode<Object, true> = Self::call);
 
 impl<const OPERATION: u8, const N: i32>
-    Call<
+    CallWithSmiValue<
         TNode<Smi>,
         *mut TypedCodeAssemblerVariable<Smi>,
         *mut CodeAssemblerLabel,
@@ -925,7 +884,7 @@ impl<const OPERATION: u8, const N: i32>
     }
 }
 
-impl<const OPERATION: u8, const N: i32> minimize_command::Call<TNode<Float64T>, TNode<Float64T>, 0, (), N>
+impl<const OPERATION: u8, const N: i32> CallWithSeed<TNode<Float64T>, TNode<Float64T>, 0, N>
     for UnaryOpAssemblerImplIncrementOrDecrementClosure_2<OPERATION>
 {
     #[inline(always)]
@@ -934,7 +893,7 @@ impl<const OPERATION: u8, const N: i32> minimize_command::Call<TNode<Float64T>, 
     }
 }
 
-impl<const OPERATION: u8> tunable::Call<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>
+impl<const OPERATION: u8> CallWithContext<TNode<Context>, TNode<HeapObject>, CodeAssemblerCheckedNode<Object, true>>
     for UnaryOpAssemblerImplIncrementOrDecrementClosure_3<OPERATION>
 {
     #[inline(always)]
@@ -952,7 +911,7 @@ impl UnaryOpAssembler {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -964,7 +923,7 @@ impl UnaryOpAssembler {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -976,7 +935,7 @@ impl UnaryOpAssembler {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
@@ -988,7 +947,7 @@ impl UnaryOpAssembler {
         this: *mut Self,
         context: TNode<Context>,
         value: TNode<Object>,
-        feedback_updater: *const function_102,
+        feedback_updater: *const function<*const __policy_storage, *mut TNode<Smi>>,
     ) -> TNode<Object> {
         rt::object!(
             a = UnaryOpAssemblerImpl::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))

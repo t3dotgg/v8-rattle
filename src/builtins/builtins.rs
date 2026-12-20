@@ -6,73 +6,45 @@
 //
 // From src/builtins/builtins-inl.h, src/builtins/builtins.cc, src/builtins/builtins.h
 
+use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
-use crate::lib::string::basic_string;
+use crate::lib::functional::LtWithA;
+use crate::lib::string::string;
+use crate::src::base::bounds::is_in_range;
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::{check, check_eq, unreachable};
+use crate::src::builtins::data_view_ops::{DataViewOp, to_string};
+use crate::src::codegen::callable::Callable;
+use crate::src::codegen::code_desc::CodeDesc;
+use crate::src::codegen::interface_descriptors::{
+    CallInterfaceDescriptor, InterpreterDispatchDescriptor, JSTrampolineDescriptor,
+};
 use crate::src::common::globals::{
     ArgvMode, ConvertReceiverMode, InterpreterPushArgsMode, OrdinaryToPrimitiveHint, SaveFPRegsMode, ToPrimitiveHint,
     TypeofMode, js_parameter_count, kDontAdaptArgumentsSentinel,
 };
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::interpreter::bytecodes::Bytecodes;
-#[cfg(feature = "v8")]
-use crate::builtin_definitions::builtin;
-#[cfg(feature = "v8")]
-use crate::src::base::bounds::is_in_range;
-#[cfg(feature = "v8")]
-use crate::src::builtins::data_view_ops::{DataViewOp, to_string};
-#[cfg(feature = "v8")]
-use crate::src::codegen::callable::Callable;
-#[cfg(feature = "v8")]
-use crate::src::codegen::code_desc::CodeDesc;
-#[cfg(feature = "v8")]
-use crate::src::codegen::interface_descriptors::{
-    CallInterfaceDescriptor, InterpreterDispatchDescriptor, JSTrampolineDescriptor,
-};
-#[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
-#[cfg(feature = "v8")]
 use crate::src::execution::isolate_data::IsolateData;
-#[cfg(feature = "v8")]
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-#[cfg(feature = "v8")]
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-#[cfg(feature = "v8")]
-use crate::src::handles::handles::HandleScope;
-#[cfg(feature = "v8")]
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::CodeBuilder;
-#[cfg(feature = "v8")]
+use crate::src::interpreter::bytecodes::Bytecodes;
 use crate::src::logging::code_events::{CodeTag, Logger};
-#[cfg(feature = "v8")]
 use crate::src::objects::abstract_code::AbstractCode;
-#[cfg(feature = "v8")]
 use crate::src::objects::casting::{cast, trusted_cast};
-#[cfg(feature = "v8")]
 use crate::src::objects::code::Code;
-#[cfg(feature = "v8")]
 use crate::src::objects::code_kind::CodeKind;
-#[cfg(feature = "v8")]
 use crate::src::objects::heap_object::HeapObject;
-#[cfg(feature = "v8")]
 use crate::src::objects::js_function::JSFunction;
-#[cfg(feature = "v8")]
 use crate::src::objects::js_objects::JSObject;
-#[cfg(feature = "v8")]
 use crate::src::objects::objects::Object;
-#[cfg(feature = "v8")]
 use crate::src::objects::slots::FullObjectSlot;
-#[cfg(feature = "v8")]
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-#[cfg(feature = "v8")]
 use crate::src::objects::type_hints::StringAddFlags;
-#[cfg(feature = "v8")]
 use crate::src::sandbox::code_entrypoint_tag::{BYTECODE_HANDLER_ENTRYPOINT_TAG, CodeEntrypointTag, JS_ENTRYPOINT_TAG};
-#[cfg(feature = "v8")]
 use crate::src::sandbox::code_sandboxing_mode::CodeSandboxingMode;
-#[cfg(feature = "v8")]
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
-#[cfg(feature = "v8")]
 use crate::src::utils::utils::{BytecodeOffset, print_f_io_file};
 
 /// For cpp2rt, which moves the functions of builtins into these: `Generate_X` is
@@ -90,43 +62,31 @@ pub struct CppBuiltin {
     pub _empty: u8,
 }
 
-#[cfg(feature = "v8")]
 pub type Builtin = i32;
 
 pub type TieringBuiltin = i32;
 pub mod tiering_builtin {
-    pub const START_MAGLEV_OPTIMIZE_JOB: i32 = 107;
-    pub const OPTIMIZE_MAGLEV_EAGER: i32 = 108;
-    pub const START_TURBOFAN_OPTIMIZE_JOB: i32 = 109;
-    pub const OPTIMIZE_TURBOFAN_EAGER: i32 = 110;
-    pub const FUNCTION_LOG_NEXT_EXECUTION: i32 = 111;
-    pub const MARK_REOPTIMIZE_LAZY_DEOPTIMIZED: i32 = 112;
-    pub const MARK_LAZY_DEOPTIMIZED: i32 = 113;
-    pub const MARK_FLUSHED: i32 = 114;
+    pub const START_MAGLEV_OPTIMIZE_JOB: i32 = super::builtin::StartMaglevOptimizeJob;
+    pub const OPTIMIZE_MAGLEV_EAGER: i32 = super::builtin::OptimizeMaglevEager;
+    pub const START_TURBOFAN_OPTIMIZE_JOB: i32 = super::builtin::StartTurbofanOptimizeJob;
+    pub const OPTIMIZE_TURBOFAN_EAGER: i32 = super::builtin::OptimizeTurbofanEager;
+    pub const FUNCTION_LOG_NEXT_EXECUTION: i32 = super::builtin::FunctionLogNextExecution;
+    pub const MARK_REOPTIMIZE_LAZY_DEOPTIMIZED: i32 = super::builtin::MarkReoptimizeLazyDeoptimized;
+    pub const MARK_LAZY_DEOPTIMIZED: i32 = super::builtin::MarkLazyDeoptimized;
+    pub const MARK_FLUSHED: i32 = super::builtin::MarkFlushed;
 }
 
-pub trait Lt: Sized {
-    unsafe fn lt(a: Self, b: Self) -> bool;
-}
-
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn lt(a: Builtin, b: Builtin) -> bool { a < b }
 
-#[cfg(feature = "v8")]
-impl Lt for Builtin {
-    #[inline(always)]
-    unsafe fn lt(a: Self, b: Self) -> bool { lt(a, b) }
-}
+rt::forward!(Builtin as LtWithA: lt(a: Self, b: Self) -> bool = lt);
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn inc(builtin: *mut Builtin) -> Builtin {
     *builtin = (*builtin).wrapping_add(1);
     *builtin
 }
 
-#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builtins {
@@ -142,9 +102,7 @@ pub struct Builtins {
 }
 
 /// The different builtin kinds are documented in builtins-definitions.h.
-#[cfg(feature = "v8")]
 pub type Builtins_Kind = u32;
-#[cfg(feature = "v8")]
 impl Builtins {
     pub const CPP: Builtins_Kind = 0;
     pub const TFJ_TSA: Builtins_Kind = 1;
@@ -167,7 +125,7 @@ pub enum ForwardWhichFrame {
 }
 
 /// Flags describing properties of a builtin with JS calling convention.
-/// Builtins with non-JS linkage have DisabledNonJSBuiltin flags.
+/// Builtins with non-JS linkage have DISABLED_NON_JS_BUILTIN flags.
 ///
 /// This machinery is used by V8 Sandbox to ensure that builtins that belong
 /// to disabled features can't be made callable (i.e. can't be installed
@@ -215,11 +173,11 @@ pub enum JSBuiltinStateFlag {
 }
 
 impl JSBuiltinStateFlag {
-    pub const DisabledJSBuiltin: Self = Self::None;
+    pub const DISABLED_JS_BUILTIN: Self = Self::None;
 
-    pub const DisabledNonJSBuiltin: Self = Self::NonJSLinkage;
+    pub const DISABLED_NON_JS_BUILTIN: Self = Self::NonJSLinkage;
 
-    pub const DisabledFlagDependent: Self = Self::FlagDependent;
+    pub const DISABLED_FLAG_DEPENDENT: Self = Self::FlagDependent;
 }
 
 #[repr(i32)]
@@ -241,7 +199,6 @@ pub enum InterpreterEntryTrampolineMode {
     ForProfiling,
 }
 
-#[cfg(feature = "v8")]
 impl Builtins {
     #[inline]
     pub unsafe fn new(isolate: *mut Isolate) -> Self {
@@ -288,15 +245,12 @@ impl Builtins {
     #[inline]
     pub unsafe fn MarkInitialized(this: *mut Self) { (*this).initialized = true; }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn js_entry_handler_offset(this: *const Self) -> i32 { (*this).js_entry_handler_offset }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn jspi_prompt_handler_offset(this: *const Self) -> i32 { (*this).jspi_prompt_handler_offset }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn SetJSEntryHandlerOffset(this: *mut Self, offset: i32) {
         // Check the stored offset is either uninitialized or unchanged (we
@@ -309,7 +263,6 @@ impl Builtins {
         (*this).js_entry_handler_offset = offset;
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn SetJSPIPromptHandlerOffset(this: *mut Self, offset: i32) {
         check_eq!((*this).jspi_prompt_handler_offset, 0, c"jspi_prompt_handler_offset_ == 0");
@@ -317,7 +270,6 @@ impl Builtins {
     }
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_interpreter_trampoline_builtin(builtin_id: Builtin) -> bool {
     // Check for kNoBuiltinId first to abort early when the current
@@ -328,7 +280,6 @@ pub unsafe fn is_interpreter_trampoline_builtin(builtin_id: Builtin) -> bool {
             || builtin_id == builtin::InterpreterEnterAtNextBytecode)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_baseline_trampoline_builtin(builtin_id: Builtin) -> bool {
     // Check for kNoBuiltinId first to abort early when the current
@@ -339,7 +290,6 @@ pub unsafe fn is_baseline_trampoline_builtin(builtin_id: Builtin) -> bool {
 
 /// The Lower/Upper bound macro arguments should match the definition order in
 /// builtins-definitions.h.
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_equal_builtin(builtin_id: Builtin) -> bool {
     // The Lower/Upper bound macro arguments should match the definition order in
@@ -347,141 +297,118 @@ pub unsafe fn is_typed_equal_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Equal_Any_Baseline, builtin::Equal_None_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_strict_equal_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::StrictEqual_Any_Baseline, builtin::StrictEqual_None_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_less_than_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::LessThan_Number_Baseline, builtin::LessThan_None_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_greater_than_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::GreaterThan_Number_Baseline, builtin::GreaterThan_None_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_less_than_or_equal_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::LessThanOrEqual_Number_Baseline, builtin::LessThanOrEqual_None_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_greater_than_or_equal_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::GreaterThanOrEqual_Number_Baseline, builtin::GreaterThanOrEqual_None_Baseline)
 }
 
 /// Binary op typed-stub families.
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_add_builtin(builtin_id: Builtin) -> bool {
     // Binary op typed-stub families.
     is_in_range(builtin_id, builtin::Add_None_Baseline, builtin::Add_String_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_subtract_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Subtract_None_Baseline, builtin::Subtract_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_multiply_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Multiply_None_Baseline, builtin::Multiply_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_divide_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Divide_None_Baseline, builtin::Divide_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_modulus_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Modulus_None_Baseline, builtin::Modulus_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_exponentiate_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Exponentiate_None_Baseline, builtin::Exponentiate_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_bitwise_or_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::BitwiseOr_None_Baseline, builtin::BitwiseOr_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_bitwise_xor_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::BitwiseXor_None_Baseline, builtin::BitwiseXor_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_bitwise_and_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::BitwiseAnd_None_Baseline, builtin::BitwiseAnd_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_shift_left_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::ShiftLeft_None_Baseline, builtin::ShiftLeft_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_shift_right_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::ShiftRight_None_Baseline, builtin::ShiftRight_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_shift_right_logical_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::ShiftRightLogical_None_Baseline, builtin::ShiftRightLogical_SignedSmall_Baseline)
 }
 
 /// Unary op typed-stub families.
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_increment_builtin(builtin_id: Builtin) -> bool {
     // Unary op typed-stub families.
     is_in_range(builtin_id, builtin::Increment_None_Baseline, builtin::Increment_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_decrement_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Decrement_None_Baseline, builtin::Decrement_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_negate_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::Negate_None_Baseline, builtin::Negate_Number_Baseline)
 }
 
-#[cfg(feature = "v8")]
 #[inline(always)]
 pub unsafe fn is_typed_bitwise_not_builtin(builtin_id: Builtin) -> bool {
     is_in_range(builtin_id, builtin::BitwiseNot_None_Baseline, builtin::BitwiseNot_SignedSmall_Baseline)
 }
 
-#[cfg(feature = "v8")]
 impl Builtins {
     ///
     /// Convenience wrappers.
-    ///
     #[inline]
     pub unsafe fn RecordWrite(fp_mode: SaveFPRegsMode) -> Builtin {
         match fp_mode {
@@ -506,7 +433,6 @@ impl Builtins {
         }
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn AdaptorWithBuiltinExitFrame(formal_parameter_count: i32) -> Builtin {
         match formal_parameter_count {
@@ -539,7 +465,6 @@ impl Builtins {
         }
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn NonPrimitiveToPrimitive(hint: ToPrimitiveHint) -> Builtin {
         match hint {
@@ -549,7 +474,6 @@ impl Builtins {
         }
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn OrdinaryToPrimitive(hint: OrdinaryToPrimitiveHint) -> Builtin {
         match hint {
@@ -618,13 +542,11 @@ impl Builtins {
         Self::CEntry(result_size, ArgvMode::Stack, false, switch_to_central_stack)
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn InterpreterCEntry(result_size: i32) -> Builtin {
         Self::CEntry(result_size, ArgvMode::Register, false, false)
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn InterpreterPushArgsThenCall(
         receiver_mode: ConvertReceiverMode,
@@ -646,7 +568,6 @@ impl Builtins {
         }
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn InterpreterPushArgsThenConstruct(mode: InterpreterPushArgsMode) -> Builtin {
         match mode {
@@ -665,7 +586,6 @@ impl Builtins {
         *Isolate::builtin_entry_table(isolate).offset(Self::ToInt(builtin) as isize)
     }
 
-    #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn IsJSEntryVariant(builtin: Builtin) -> bool {
         match builtin {
@@ -710,8 +630,8 @@ impl Builtins {
     #[inline]
     pub unsafe fn IsDisabled(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
-        if bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::NonJSLinkage).not_2()
-            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::Enabled).not_2()
+        if bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::NonJSLinkage).not()
+            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::Enabled).not()
         {
             return true;
         }
@@ -751,7 +671,7 @@ impl Builtins {
     pub unsafe fn IsEnabledAndNotJSTrampoline(builtin: Builtin) -> bool {
         let flags = Self::GetJSBuiltinState(builtin);
         if bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::Enabled).to_i32() != 0
-            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::CoreV8JSTrampoline).not_2()
+            && bitand_4::<JSBuiltinStateFlag, i32>(flags, JSBuiltinStateFlag::CoreV8JSTrampoline).not()
         {
             return true;
         }
@@ -766,7 +686,6 @@ impl Builtins {
     /// This is a similar to JSDispatchTable::is_compatible_code(..) but for
     /// builtins.
     /// LINT.IfChange(is_compatible_js_builtin)
-    /// static
     #[inline]
     pub unsafe fn IsCompatibleJSBuiltin(builtin: Builtin, parameter_count: u16) -> bool {
         parameter_count as i32 == Self::GetFormalParameterCount(builtin) && Self::IsEnabledAndNotJSTrampoline(builtin)
@@ -910,7 +829,7 @@ impl Builtins {
             builtin::ThrowDataViewDetachedError
             | builtin::ThrowDataViewOutOfBounds
             | builtin::ThrowDataViewTypeError => {
-                let op = DataViewOp::data_view_op(Isolate::error_message_param(isolate));
+                let op = DataViewOp::from_raw(Isolate::error_message_param(isolate));
                 to_string(op)
             }
             builtin::StringPrototypeToLocaleLowerCase => c"String.toLocaleLowerCase".as_ptr(),
@@ -1025,12 +944,12 @@ impl Builtins {
             let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
             let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 Logger::code_create_event(
                     Isolate::logger(isolate),
                     CodeTag::BytecodeHandler,
                     code,
-                    <basic_string<i8>>::c_str({
+                    string::c_str({
                         Bytecodes::to_string_with_operand_scale(t.p(), bytecode, scale, c".".as_ptr());
                         t.live()
                     }),
@@ -1151,7 +1070,7 @@ impl Builtins {
         target: DirectHandle<JSFunction>,
         target_global_proxy: DirectHandle<JSObject>,
     ) -> bool {
-        if (*V8_FLAGS.p()).allow_unsafe_function_constructor.to_bool() {
+        if V8_FLAGS.allow_unsafe_function_constructor.to_bool() {
             return true;
         }
         let impl_ = Isolate::handle_scope_implementer(isolate);
@@ -1169,7 +1088,7 @@ impl Builtins {
     pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<JSBuiltinStateFlag, i32> {
         if crate::builtin_table::IsTemporal(builtin) {
             return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                if (*V8_FLAGS.p()).harmony_temporal.to_bool() {
+                if V8_FLAGS.harmony_temporal.to_bool() {
                     JSBuiltinStateFlag::EnabledFlagDependentLazy
                 } else {
                     JSBuiltinStateFlag::DisabledFlagDependentLazy
@@ -1184,7 +1103,7 @@ impl Builtins {
                 // We classify it as (unconditionally) flag dependent just for testing.
                 // See test/mjsunit/sandbox/regress/regress-435630464-disabled.js
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    JSBuiltinStateFlag::DisabledFlagDependent,
+                    JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT,
                 );
             }
             // Helper builtins with JS calling convention which are not supposed to be
@@ -1241,7 +1160,7 @@ impl Builtins {
             | builtin::GeneratorPrototypeNextLazyDeoptContinuation
             | builtin::PromiseConstructorLazyDeoptContinuation => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    JSBuiltinStateFlag::DisabledJSBuiltin,
+                    JSBuiltinStateFlag::DISABLED_JS_BUILTIN,
                 );
             }
             // These builtins with JS calling convention are not JS language builtins
@@ -1346,7 +1265,7 @@ impl Builtins {
                     if !FlagValues::WASM_JITLESS.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
@@ -1369,20 +1288,20 @@ impl Builtins {
             // --enable-experimental-regexp-engine
             builtin::RegExpPrototypeLinearGetter => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).enable_experimental_regexp_engine.to_bool() {
+                    if V8_FLAGS.enable_experimental_regexp_engine.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             // --js-source-phase-imports
             builtin::IllegalInvocationThrower | builtin::AbstractModuleSourceToStringTag => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_source_phase_imports.to_bool() {
+                    if V8_FLAGS.js_source_phase_imports.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
@@ -1392,16 +1311,16 @@ impl Builtins {
             | builtin::ShadowRealmPrototypeImportValue
             | builtin::ShadowRealmImportValueRejected => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).harmony_shadow_realm.to_bool() {
+                    if V8_FLAGS.harmony_shadow_realm.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             builtin::ShadowRealmImportValueFulfilled => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).harmony_shadow_realm.to_bool() {
+                    if V8_FLAGS.harmony_shadow_realm.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependentLazy
                     } else {
                         JSBuiltinStateFlag::DisabledFlagDependentLazy
@@ -1411,20 +1330,20 @@ impl Builtins {
             // --js-iterator-sequencing:
             builtin::IteratorConcat => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_iterator_sequencing.to_bool() {
+                    if V8_FLAGS.js_iterator_sequencing.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             // --js-joint-iteration:
             builtin::IteratorZip | builtin::IteratorZipKeyed => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_joint_iteration.to_bool() {
+                    if V8_FLAGS.js_joint_iteration.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
@@ -1433,40 +1352,40 @@ impl Builtins {
             | builtin::ArrayBufferPrototypeTransferToImmutable
             | builtin::ArrayBufferPrototypeSliceToImmutable => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_immutable_arraybuffer.to_bool() {
+                    if V8_FLAGS.js_immutable_arraybuffer.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             // --enable-queue-microtask
             builtin::GlobalQueueMicrotask => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).enable_queue_microtask.to_bool() {
+                    if V8_FLAGS.enable_queue_microtask.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             // --js-iterator-join
             builtin::IteratorPrototypeJoin => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_iterator_join.to_bool() {
+                    if V8_FLAGS.js_iterator_join.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
             // --js-iterator-includes
             builtin::IteratorPrototypeIncludes => {
                 return <Flags<JSBuiltinStateFlag, i32>>::from_flag_js_builtin_state_flag(
-                    if (*V8_FLAGS.p()).js_iterator_includes.to_bool() {
+                    if V8_FLAGS.js_iterator_includes.to_bool() {
                         JSBuiltinStateFlag::EnabledFlagDependent
                     } else {
-                        JSBuiltinStateFlag::DisabledFlagDependent
+                        JSBuiltinStateFlag::DISABLED_FLAG_DEPENDENT
                     },
                 );
             }
@@ -1479,7 +1398,7 @@ impl Builtins {
                     if Self::HasJSLinkage(builtin) {
                         JSBuiltinStateFlag::CoreJSMandatory
                     } else {
-                        JSBuiltinStateFlag::DisabledNonJSBuiltin
+                        JSBuiltinStateFlag::DISABLED_NON_JS_BUILTIN
                     },
                 );
             }
@@ -1487,7 +1406,6 @@ impl Builtins {
     }
 }
 
-#[cfg(feature = "v8")]
 pub unsafe fn example_builtin_for_torque_function_pointer_type(function_pointer_type_id: usize) -> Builtin {
     match function_pointer_type_id {
         0 => builtin::LoadJoinElement_DictionaryElements_0,

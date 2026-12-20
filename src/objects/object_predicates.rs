@@ -19,7 +19,9 @@ use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::TaggedImpl;
 
 #[inline(always)]
-pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool { obj.is_object() }
+pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool {
+    obj.is_object_strong()
+}
 
 #[inline(always)]
 pub unsafe fn is_smi(obj: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>) -> bool { obj.is_smi() }
@@ -33,7 +35,7 @@ pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { obj.base.is_smi() }
 pub unsafe fn is_smi_smi(obj: TaggedSmi) -> bool { true }
 
 #[inline(always)]
-pub unsafe fn is_heap_object(obj: TaggedObject) -> bool { obj.base.is_heap_object() }
+pub unsafe fn is_heap_object(obj: TaggedObject) -> bool { obj.base.is_heap_object_strong() }
 
 #[inline(always)]
 pub unsafe fn is_heap_object_heap_object(obj: TaggedHeapObject) -> bool { obj.is_heap_object() }

@@ -5,10 +5,10 @@
 //
 // From third_party/jsoncpp/source/include/json/writer.h
 
-use crate::imports::destroy_35;
+use crate::imports::dispose_34;
 use crate::lib::json::value::Value;
 
-/// * \brief A simple abstract factory.
+/// \brief A simple abstract factory.
 /// Factory
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -16,7 +16,7 @@ pub struct StreamWriterFactory {
     pub vptr: *const rt::Table,
 }
 
-/// * \brief Build a StreamWriter implementation.
+/// \brief Build a StreamWriter implementation.
 ///
 /// Usage:
 ///  \code
@@ -36,7 +36,7 @@ pub struct StreamWriterBuilder {
     pub base: StreamWriterFactory,
     /// Note: We use a Json::Value so that we can add data-members to this class
     /// without a major version bump.
-    /// * Configuration of this builder.
+    /// Configuration of this builder.
     /// Available settings (case-sensitive):
     /// - "commentStyle": "None" or "All"
     /// - "indentation":  "<anything>".
@@ -68,5 +68,5 @@ pub struct StreamWriterBuilder {
 
 impl rt::Destroy for StreamWriterBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StreamWriterBuilder) { destroy_35(this) }
+    unsafe fn destroy(this: *mut StreamWriterBuilder) { dispose_34(this) }
 }

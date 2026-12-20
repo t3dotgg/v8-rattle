@@ -5,10 +5,9 @@
 // From src/builtins/builtins-sharedarraybuffer.cc
 
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_move, nothing_2};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, just_copy, nothing_6};
 use crate::lib::math::{isfinite_f64, isnan_f64};
-use crate::opaque::SharedFlagTag;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{
@@ -187,9 +186,9 @@ pub unsafe fn validate_atomic_access(
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        return nothing_2();
+        return nothing_6();
     }
-    just::<usize>(access_index)
+    just_copy::<usize>(access_index)
 }
 
 #[inline]
@@ -254,7 +253,7 @@ pub unsafe fn builtin_impl_atomics_notify(args: BuiltinArguments, isolate: *mut 
     // 10. If IsSharedArrayBuffer(buffer) is false, return 0.
     let array_buffer =
         DirectHandle::<JSArrayBuffer>::from_handle(JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate));
-    if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
+    if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     // Steps 11-17 performed in FutexEmulation::wake.
@@ -283,7 +282,7 @@ pub unsafe fn do_wait(
         isolate
     );
     // 2. If IsSharedArrayBuffer(buffer) is false, throw a TypeError exception.
-    if !*StrongAlias::<SharedFlagTag, bool>::to_bool(&JSArrayBuffer::is_shared(
+    if !*SharedFlag::to_bool(&JSArrayBuffer::is_shared(
         JSTypedArray::get_buffer(sta.arrow().arrow().arrow(), isolate).arrow().arrow(),
     )) {
         return Isolate::throw(
@@ -435,7 +434,7 @@ pub unsafe fn check_atomics_pause_iteration_number(
     if is_number(iteration_number.deref_object()) {
         let iter = Object::number_value_object(iteration_number.deref_object());
         if isfinite_f64(iter) && rt::math::nearbyint(iter) == iter {
-            return just_move::<bool>(true);
+            return just::<bool>(true);
         }
     }
     Isolate::throw(

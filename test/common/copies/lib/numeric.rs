@@ -19,7 +19,7 @@ pub unsafe fn accumulate(
 ) -> u64 {
     while !eq_wrap_iter::<usize>(__first, __last) {
         __init = __init.wrapping_add(*__first.deref() as u64);
-        __wrap_iter::<*mut usize>::inc_2(&raw mut __first);
+        __wrap_iter::<*mut usize>::inc(&raw mut __first);
     }
     __init
 }

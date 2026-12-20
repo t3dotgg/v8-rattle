@@ -9,7 +9,7 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{GarbageCollectionType, Isolate, IsolateScope};
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::memory::allocator;
-use crate::lib::string::{__string_hash, basic_string};
+use crate::lib::string::{__string_hash, string};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::check;
 use crate::src::base::macros::{Use, use_2};
@@ -99,12 +99,9 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         check!(!isolate::Isolate::has_exception(i_isolate), c"!i_isolate->has_exception()");
         rt::object!(try_catch_inner = TryCatch::construct(isolate));
         // Create a string so that we can calculate a hash from the input data.
-        rt::object!(
-            basic_string<i8>,
-            str_ = <basic_string<i8>>::construct_with_s_and_n(data as *const i8, size, rt::zeroed!(allocator<i8>))
-        );
+        rt::scoped!(string, str_ = string::with_s_and_n(data as *const i8, size, rt::zeroed!(allocator<i8>)));
         let flag = <Flags<JSRegExpFlag, u32>>::with_mask(
-            (__string_hash { _empty: 0 }.call(str_) % (ALL_FLAGS + 1) as usize) as u32,
+            (__string_hash { _empty: 0 }.call(&raw const str_) % (ALL_FLAGS + 1) as usize) as u32,
         );
         let maybe_regexp = JSRegExp::make(i_isolate, source, flag, JSRegExp::NO_BACKTRACK_LIMIT);
         if !maybe_regexp.to_handle(&raw mut regexp) {

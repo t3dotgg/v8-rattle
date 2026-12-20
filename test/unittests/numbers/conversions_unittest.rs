@@ -7,30 +7,27 @@
 use crate::imports::nan;
 use crate::lib::math::isnan_f64;
 use crate::lib::memory::{
-    UniquePtrConversionsTestBinaryTest, UniquePtrConversionsTestBitField64Test, UniquePtrConversionsTestBitFieldTest,
-    UniquePtrConversionsTestDoubleToInt32Test, UniquePtrConversionsTestDoubleToStringViewTest,
-    UniquePtrConversionsTestDoubleToWebIDLInt64Test, UniquePtrConversionsTestExponentNumberStrTest,
-    UniquePtrConversionsTestHexTest, UniquePtrConversionsTestImplicitOctalTest,
-    UniquePtrConversionsTestIntToStringViewTest, UniquePtrConversionsTestIntegerStrLiteralTest,
-    UniquePtrConversionsTestLongNumberStrTest, UniquePtrConversionsTestMalformedOctalTest,
-    UniquePtrConversionsTestMaximumExponentTest, UniquePtrConversionsTestMaximumSignificantDigitsTest,
-    UniquePtrConversionsTestMinimumExponentTest, UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest,
-    UniquePtrConversionsTestNonStrDecimalLiteralTest, UniquePtrConversionsTestOctalTest,
-    UniquePtrConversionsTestPositiveNumberToUint32Test, UniquePtrConversionsTestSpecialIndexParsingTest,
-    UniquePtrConversionsTestTrailingJunkTest, UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest,
-    UniquePtrI8Array, allocator, make_unique,
+    UniquePtrArray_2, UniquePtrConversionsTestBinaryTest, UniquePtrConversionsTestBitField64Test,
+    UniquePtrConversionsTestBitFieldTest, UniquePtrConversionsTestDoubleToInt32Test,
+    UniquePtrConversionsTestDoubleToStringViewTest, UniquePtrConversionsTestDoubleToWebIDLInt64Test,
+    UniquePtrConversionsTestExponentNumberStrTest, UniquePtrConversionsTestHexTest,
+    UniquePtrConversionsTestImplicitOctalTest, UniquePtrConversionsTestIntToStringViewTest,
+    UniquePtrConversionsTestIntegerStrLiteralTest, UniquePtrConversionsTestLongNumberStrTest,
+    UniquePtrConversionsTestMalformedOctalTest, UniquePtrConversionsTestMaximumExponentTest,
+    UniquePtrConversionsTestMaximumSignificantDigitsTest, UniquePtrConversionsTestMinimumExponentTest,
+    UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest, UniquePtrConversionsTestNonStrDecimalLiteralTest,
+    UniquePtrConversionsTestOctalTest, UniquePtrConversionsTestPositiveNumberToUint32Test,
+    UniquePtrConversionsTestSpecialIndexParsingTest, UniquePtrConversionsTestTrailingJunkTest,
+    UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest, allocator, make_unique,
 };
-use crate::lib::string::basic_string;
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_31, BIT_FIELD_SHIFT_7, BitFieldI32_31_2, BitFieldI32_61,
-    BitFieldU32_0_1, BitFieldU32_0_8, BitFieldU32_13_8, BitFieldU32_7_1,
-};
+use crate::lib::string::{CharTraitsI8, string};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_31, BIT_FIELD_SHIFT_7, BitField};
 use crate::src::base::logging::{check, check_eq, check_eq_2, check_eq_4, v8_fatal};
 use crate::src::base::vector::{Vector, one_byte_vector};
 use crate::src::common::globals::{
     AllocationType, MAX_INT, MAX_SAFE_INTEGER, MAX_SAFE_INTEGER_UINT64, MIN_INT, MIN_SAFE_INTEGER,
 };
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
+use crate::src::copies::base::logging::cmp_eq_impl_usize;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
 use crate::src::heap::factory::Factory;
@@ -46,10 +43,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedObject, TaggedSmi};
 use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_conversions_test;
-use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixin, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -57,45 +51,35 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConversionsTest {
-    pub base: WithInternalIsolateMixin<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: InternalTestWithIsolate,
 }
 
 impl ConversionsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
-        *(this as *mut *const rt::Table) = &raw const CONVERSIONS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithInternalIsolateMixin::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithInternalIsolateMixin<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
+        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
+            this as *mut InternalTestWithIsolate,
         );
     }
 
     #[inline]
     pub unsafe fn check_non_array_index(this: *mut Self, expected: bool, chars: *const i8) {
-        let isolate = WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>);
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let string = FactoryBase::<Factory>::new_string_from_ascii_checked(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             chars,
@@ -177,31 +161,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestHexTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Hex".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    40,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                40,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -211,13 +184,14 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 40,
             ),
-            UniquePtrConversionsTestHexTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestHexTest>>(TestFactoryImplVtable::<
-                    ConversionsTestHexTest,
-                >::new_conversions_test_hex_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestHexTest::release(
+                &mut rt::scoped(
+                    make_unique::<TestFactoryImpl<ConversionsTestHexTest>, UniquePtrConversionsTestHexTest>(
+                        TestFactoryImpl::<ConversionsTestHexTest>::new_conversions_test_hex_test(),
+                    ),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -226,7 +200,7 @@ impl ConversionsTestHexTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) = &raw const CONVERSIONS_TEST_HEX_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_HEX_TEST_VTABLE);
     }
 
     #[inline]
@@ -312,31 +286,20 @@ pub static CONVERSIONS_TEST_OCTAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_conversions_test_octal_test_test_info() {
     *CONVERSIONS_TEST_OCTAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestOctalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"Octal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    56,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                56,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -346,14 +309,15 @@ pub unsafe fn start_conversions_test_octal_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 56,
             ),
-            UniquePtrConversionsTestOctalTest::release({
-                *t_4.p() =
-                    make_unique::<TestFactoryImplVtable<ConversionsTestOctalTest>>(TestFactoryImplVtable::<
-                        ConversionsTestOctalTest,
-                    >::new_conversions_test_octal_test(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestOctalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestOctalTest>,
+                    UniquePtrConversionsTestOctalTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestOctalTest>::new_conversions_test_octal_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -362,7 +326,7 @@ impl ConversionsTestOctalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) = &raw const CONVERSIONS_TEST_OCTAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_OCTAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -449,31 +413,20 @@ pub static CONVERSIONS_TEST_IMPLICIT_OCTAL_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_conversions_test_implicit_octal_test_test_info() {
     *CONVERSIONS_TEST_IMPLICIT_OCTAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestImplicitOctalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ImplicitOctal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    81,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                81,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -483,13 +436,15 @@ pub unsafe fn start_conversions_test_implicit_octal_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 81,
             ),
-            UniquePtrConversionsTestImplicitOctalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestImplicitOctalTest>>(
-                    TestFactoryImplVtable::<ConversionsTestImplicitOctalTest>::new_conversions_test_implicit_octal_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestImplicitOctalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestImplicitOctalTest>,
+                    UniquePtrConversionsTestImplicitOctalTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestImplicitOctalTest>::new_conversions_test_implicit_octal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -498,8 +453,7 @@ impl ConversionsTestImplicitOctalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_IMPLICIT_OCTAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_IMPLICIT_OCTAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -574,57 +528,48 @@ impl ConversionsTestBinaryTest {
 pub static CONVERSIONS_TEST_BINARY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_conversions_test_binary_test_test_info() {
-    *CONVERSIONS_TEST_BINARY_TEST_TEST_INFO.start() =
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, UniquePtrConversionsTestBinaryTest);
-            <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            make_and_register_test_info(
-                t.live(),
-                c"Binary".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        106,
-                    );
-                    t_2.live()
-                },
-                get_type_id_conversions_test(),
-                SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
+    *CONVERSIONS_TEST_BINARY_TEST_TEST_INFO.start() = {
+        make_and_register_test_info(
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            c"Binary".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
                     c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                    106,
-                ),
-                SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                    106,
-                ),
-                UniquePtrConversionsTestBinaryTest::release({
-                    *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestBinaryTest>>(
-                        TestFactoryImplVtable::<ConversionsTestBinaryTest>::new_conversions_test_binary_test(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                106,
+            ))
+            .0,
+            get_type_id_conversions_test(),
+            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
+                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                106,
+            ),
+            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
+                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                106,
+            ),
+            UniquePtrConversionsTestBinaryTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestBinaryTest>,
+                    UniquePtrConversionsTestBinaryTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestBinaryTest>::new_conversions_test_binary_test()
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
+        )
+    };
 }
 
 impl ConversionsTestBinaryTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) = &raw const CONVERSIONS_TEST_BINARY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_BINARY_TEST_VTABLE);
     }
 
     #[inline]
@@ -707,31 +652,20 @@ pub static CONVERSIONS_TEST_MALFORMED_OCTAL_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_conversions_test_malformed_octal_test_test_info() {
     *CONVERSIONS_TEST_MALFORMED_OCTAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestMalformedOctalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MalformedOctal".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    120,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                120,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -741,10 +675,15 @@ pub unsafe fn start_conversions_test_malformed_octal_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 120,
             ),
-            UniquePtrConversionsTestMalformedOctalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestMalformedOctalTest>>(TestFactoryImplVtable::<ConversionsTestMalformedOctalTest>::new_conversions_test_malformed_octal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestMalformedOctalTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestMalformedOctalTest>,
+                    UniquePtrConversionsTestMalformedOctalTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestMalformedOctalTest>::new_conversions_test_malformed_octal_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -753,8 +692,7 @@ impl ConversionsTestMalformedOctalTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_MALFORMED_OCTAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_MALFORMED_OCTAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -811,31 +749,20 @@ pub static CONVERSIONS_TEST_TRAILING_JUNK_TEST_TEST_INFO: rt::Late<*mut TestInfo
 
 pub unsafe fn start_conversions_test_trailing_junk_test_test_info() {
     *CONVERSIONS_TEST_TRAILING_JUNK_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestTrailingJunkTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TrailingJunk".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    137,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                137,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -845,12 +772,15 @@ pub unsafe fn start_conversions_test_trailing_junk_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 137,
             ),
-            UniquePtrConversionsTestTrailingJunkTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestTrailingJunkTest>>(
-                    TestFactoryImplVtable::<ConversionsTestTrailingJunkTest>::new_conversions_test_trailing_junk_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestTrailingJunkTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestTrailingJunkTest>,
+                    UniquePtrConversionsTestTrailingJunkTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestTrailingJunkTest>::new_conversions_test_trailing_junk_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -859,8 +789,7 @@ impl ConversionsTestTrailingJunkTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_TRAILING_JUNK_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_TRAILING_JUNK_TEST_VTABLE);
     }
 
     #[inline]
@@ -926,45 +855,7 @@ pub static CONVERSIONS_TEST_NON_STR_DECIMAL_LITERAL_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_conversions_test_non_str_decimal_literal_test_test_info() {
     *CONVERSIONS_TEST_NON_STR_DECIMAL_LITERAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestNonStrDecimalLiteralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NonStrDecimalLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    143,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                143,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                143,
-            ),
-            UniquePtrConversionsTestNonStrDecimalLiteralTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestNonStrDecimalLiteralTest>>(TestFactoryImplVtable::<ConversionsTestNonStrDecimalLiteralTest>::new_conversions_test_non_str_decimal_literal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonStrDecimalLiteral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 143)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 143), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 143), UniquePtrConversionsTestNonStrDecimalLiteralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestNonStrDecimalLiteralTest>, UniquePtrConversionsTestNonStrDecimalLiteralTest>(TestFactoryImpl::<ConversionsTestNonStrDecimalLiteralTest>::new_conversions_test_non_str_decimal_literal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -972,8 +863,7 @@ impl ConversionsTestNonStrDecimalLiteralTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_NON_STR_DECIMAL_LITERAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_NON_STR_DECIMAL_LITERAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1070,45 +960,7 @@ pub static CONVERSIONS_TEST_INTEGER_STR_LITERAL_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_conversions_test_integer_str_literal_test_test_info() {
     *CONVERSIONS_TEST_INTEGER_STR_LITERAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestIntegerStrLiteralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"IntegerStrLiteral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    154,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                154,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                154,
-            ),
-            UniquePtrConversionsTestIntegerStrLiteralTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestIntegerStrLiteralTest>>(TestFactoryImplVtable::<ConversionsTestIntegerStrLiteralTest>::new_conversions_test_integer_str_literal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IntegerStrLiteral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 154), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 154), UniquePtrConversionsTestIntegerStrLiteralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestIntegerStrLiteralTest>, UniquePtrConversionsTestIntegerStrLiteralTest>(TestFactoryImpl::<ConversionsTestIntegerStrLiteralTest>::new_conversions_test_integer_str_literal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1116,8 +968,7 @@ impl ConversionsTestIntegerStrLiteralTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_INTEGER_STR_LITERAL_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_INTEGER_STR_LITERAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1229,31 +1080,20 @@ pub static CONVERSIONS_TEST_LONG_NUMBER_STR_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_conversions_test_long_number_str_test_test_info() {
     *CONVERSIONS_TEST_LONG_NUMBER_STR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestLongNumberStrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"LongNumberStr".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    174,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                174,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -1263,10 +1103,15 @@ pub unsafe fn start_conversions_test_long_number_str_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 174,
             ),
-            UniquePtrConversionsTestLongNumberStrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestLongNumberStrTest>>(TestFactoryImplVtable::<ConversionsTestLongNumberStrTest>::new_conversions_test_long_number_str_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestLongNumberStrTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestLongNumberStrTest>,
+                    UniquePtrConversionsTestLongNumberStrTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestLongNumberStrTest>::new_conversions_test_long_number_str_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1275,8 +1120,7 @@ impl ConversionsTestLongNumberStrTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_LONG_NUMBER_STR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_LONG_NUMBER_STR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1329,7 +1173,7 @@ impl ConversionsTestMaximumSignificantDigitsTest {
         );
         rt::check!(_cmp, v8_fatal, c"4.4501477170144017780491e-308 == StringToDouble(num, NO_CONVERSION_FLAG)");
         // Changes the result of strtod (at least in glibc implementation).
-        num[800] = b'1' as i8;
+        num[rt::len(&raw const num) - 8] = b'1' as i8;
         let _cmp = cmp_eq_impl_f64(
             4.4501477170144022721148e-308,
             string_to_double(&raw mut num as *const i8, ConversionFlag::NO_CONVERSION_FLAG, 0.0),
@@ -1342,45 +1186,7 @@ pub static CONVERSIONS_TEST_MAXIMUM_SIGNIFICANT_DIGITS_TEST_TEST_INFO: rt::Late<
 
 pub unsafe fn start_conversions_test_maximum_significant_digits_test_test_info() {
     *CONVERSIONS_TEST_MAXIMUM_SIGNIFICANT_DIGITS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestMaximumSignificantDigitsTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"MaximumSignificantDigits".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    226,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                226,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                226,
-            ),
-            UniquePtrConversionsTestMaximumSignificantDigitsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestMaximumSignificantDigitsTest>>(TestFactoryImplVtable::<ConversionsTestMaximumSignificantDigitsTest>::new_conversions_test_maximum_significant_digits_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MaximumSignificantDigits".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 226), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 226), UniquePtrConversionsTestMaximumSignificantDigitsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestMaximumSignificantDigitsTest>, UniquePtrConversionsTestMaximumSignificantDigitsTest>(TestFactoryImpl::<ConversionsTestMaximumSignificantDigitsTest>::new_conversions_test_maximum_significant_digits_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1388,8 +1194,7 @@ impl ConversionsTestMaximumSignificantDigitsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_MAXIMUM_SIGNIFICANT_DIGITS_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_MAXIMUM_SIGNIFICANT_DIGITS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1443,7 +1248,7 @@ impl ConversionsTestMinimumExponentTest {
         );
         rt::check!(_cmp, v8_fatal, c"4.4501477170144017780491e-308 == StringToDouble(num, NO_CONVERSION_FLAG)");
         // Changes the result of strtod (at least in glibc implementation).
-        num[800] = b'1' as i8;
+        num[rt::len(&raw const num) - 8] = b'1' as i8;
         let _cmp = cmp_eq_impl_f64(
             4.4501477170144022721148e-308,
             string_to_double(&raw mut num as *const i8, ConversionFlag::NO_CONVERSION_FLAG, 0.0),
@@ -1456,31 +1261,20 @@ pub static CONVERSIONS_TEST_MINIMUM_EXPONENT_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_conversions_test_minimum_exponent_test_test_info() {
     *CONVERSIONS_TEST_MINIMUM_EXPONENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestMinimumExponentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MinimumExponent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    252,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                252,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -1490,10 +1284,15 @@ pub unsafe fn start_conversions_test_minimum_exponent_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 252,
             ),
-            UniquePtrConversionsTestMinimumExponentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestMinimumExponentTest>>(TestFactoryImplVtable::<ConversionsTestMinimumExponentTest>::new_conversions_test_minimum_exponent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestMinimumExponentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestMinimumExponentTest>,
+                    UniquePtrConversionsTestMinimumExponentTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestMinimumExponentTest>::new_conversions_test_minimum_exponent_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1502,8 +1301,7 @@ impl ConversionsTestMinimumExponentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_MINIMUM_EXPONENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_MINIMUM_EXPONENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1560,31 +1358,20 @@ pub static CONVERSIONS_TEST_MAXIMUM_EXPONENT_TEST_TEST_INFO: rt::Late<*mut TestI
 
 pub unsafe fn start_conversions_test_maximum_exponent_test_test_info() {
     *CONVERSIONS_TEST_MAXIMUM_EXPONENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestMaximumExponentTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"MaximumExponent".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    279,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                279,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -1594,10 +1381,15 @@ pub unsafe fn start_conversions_test_maximum_exponent_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 279,
             ),
-            UniquePtrConversionsTestMaximumExponentTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestMaximumExponentTest>>(TestFactoryImplVtable::<ConversionsTestMaximumExponentTest>::new_conversions_test_maximum_exponent_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestMaximumExponentTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestMaximumExponentTest>,
+                    UniquePtrConversionsTestMaximumExponentTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestMaximumExponentTest>::new_conversions_test_maximum_exponent_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1606,8 +1398,7 @@ impl ConversionsTestMaximumExponentTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_MAXIMUM_EXPONENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_MAXIMUM_EXPONENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1675,45 +1466,7 @@ pub static CONVERSIONS_TEST_EXPONENT_NUMBER_STR_TEST_TEST_INFO: rt::Late<*mut Te
 
 pub unsafe fn start_conversions_test_exponent_number_str_test_test_info() {
     *CONVERSIONS_TEST_EXPONENT_NUMBER_STR_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestExponentNumberStrTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ExponentNumberStr".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    286,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                286,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                286,
-            ),
-            UniquePtrConversionsTestExponentNumberStrTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestExponentNumberStrTest>>(TestFactoryImplVtable::<ConversionsTestExponentNumberStrTest>::new_conversions_test_exponent_number_str_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExponentNumberStr".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 286)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 286), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 286), UniquePtrConversionsTestExponentNumberStrTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestExponentNumberStrTest>, UniquePtrConversionsTestExponentNumberStrTest>(TestFactoryImpl::<ConversionsTestExponentNumberStrTest>::new_conversions_test_exponent_number_str_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1721,8 +1474,7 @@ impl ConversionsTestExponentNumberStrTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_EXPONENT_NUMBER_STR_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_EXPONENT_NUMBER_STR_TEST_VTABLE);
     }
 
     #[inline]
@@ -1769,58 +1521,90 @@ impl ConversionsTestBitFieldTest {
         let mut x: u32 = 0;
         // One bit bit field can hold values 0 and 1.
         check!(
-            !BitFieldU32_0_1::is_valid::<{ BitFieldU32_0_1::MAX }>(u32::MAX),
+            !BitField::<u32, 0, 1, u32>::is_valid::<{ BitField::<u32, 0, 1, u32>::MAX }>(u32::MAX),
             c"!OneBit1::is_valid(static_cast<uint32_t>(-1))"
         );
         check!(
-            !BitFieldU32_7_1::is_valid::<{ BitFieldU32_7_1::MAX }>(u32::MAX),
+            !BitField::<u32, 7, 1, u32>::is_valid::<{ BitField::<u32, 7, 1, u32>::MAX }>(u32::MAX),
             c"!OneBit2::is_valid(static_cast<uint32_t>(-1))"
         );
         for i in 0..2u32 {
-            check!(BitFieldU32_0_1::is_valid::<{ BitFieldU32_0_1::MAX }>(i), c"OneBit1::is_valid(i)");
-            x = BitFieldU32_0_1::encode_u32::<{ BitFieldU32_0_1::MAX }, { BIT_FIELD_SHIFT_0 }>(i);
+            check!(
+                BitField::<u32, 0, 1, u32>::is_valid::<{ BitField::<u32, 0, 1, u32>::MAX }>(i),
+                c"OneBit1::is_valid(i)"
+            );
+            x = BitField::<u32, 0, 1, u32>::encode::<{ BitField::<u32, 0, 1, u32>::MAX }, { BIT_FIELD_SHIFT_0 }>(i);
             check_eq_2!(
                 i,
-                BitFieldU32_0_1::decode_u32_3::<{ BitFieldU32_0_1::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(x),
+                BitField::<u32, 0, 1, u32>::decode::<{ BitField::<u32, 0, 1, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+                    x
+                ),
                 c"i == OneBit1::decode(x)"
             );
-            check!(BitFieldU32_7_1::is_valid::<{ BitFieldU32_7_1::MAX }>(i), c"OneBit2::is_valid(i)");
-            x = BitFieldU32_7_1::encode_u32::<{ BitFieldU32_7_1::MAX }, { BIT_FIELD_SHIFT_7 }>(i);
+            check!(
+                BitField::<u32, 7, 1, u32>::is_valid::<{ BitField::<u32, 7, 1, u32>::MAX }>(i),
+                c"OneBit2::is_valid(i)"
+            );
+            x = BitField::<u32, 7, 1, u32>::encode::<{ BitField::<u32, 7, 1, u32>::MAX }, { BIT_FIELD_SHIFT_7 }>(i);
             check_eq_2!(
                 i,
-                BitFieldU32_7_1::decode_u32_3::<{ BitFieldU32_7_1::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(x),
+                BitField::<u32, 7, 1, u32>::decode::<{ BitField::<u32, 7, 1, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_7 }>(
+                    x
+                ),
                 c"i == OneBit2::decode(x)"
             );
         }
-        check!(!BitFieldU32_0_1::is_valid::<{ BitFieldU32_0_1::MAX }>(2), c"!OneBit1::is_valid(2)");
-        check!(!BitFieldU32_7_1::is_valid::<{ BitFieldU32_7_1::MAX }>(2), c"!OneBit2::is_valid(2)");
+        check!(
+            !BitField::<u32, 0, 1, u32>::is_valid::<{ BitField::<u32, 0, 1, u32>::MAX }>(2),
+            c"!OneBit1::is_valid(2)"
+        );
+        check!(
+            !BitField::<u32, 7, 1, u32>::is_valid::<{ BitField::<u32, 7, 1, u32>::MAX }>(2),
+            c"!OneBit2::is_valid(2)"
+        );
         // Eight bit bit field can hold values from 0 tp 255.
         check!(
-            !BitFieldU32_0_8::is_valid::<{ BitFieldU32_0_8::MAX }>(u32::MAX),
+            !BitField::<u32, 0, 8, u32>::is_valid::<{ BitField::<u32, 0, 8, u32>::MAX }>(u32::MAX),
             c"!EightBit1::is_valid(static_cast<uint32_t>(-1))"
         );
         check!(
-            !BitFieldU32_13_8::is_valid::<{ BitFieldU32_13_8::MAX }>(u32::MAX),
+            !BitField::<u32, 13, 8, u32>::is_valid::<{ BitField::<u32, 13, 8, u32>::MAX }>(u32::MAX),
             c"!EightBit2::is_valid(static_cast<uint32_t>(-1))"
         );
         for i in 0..256u32 {
-            check!(BitFieldU32_0_8::is_valid::<{ BitFieldU32_0_8::MAX }>(i), c"EightBit1::is_valid(i)");
-            x = BitFieldU32_0_8::encode_u32::<{ BitFieldU32_0_8::MAX }, { BIT_FIELD_SHIFT_0 }>(i);
+            check!(
+                BitField::<u32, 0, 8, u32>::is_valid::<{ BitField::<u32, 0, 8, u32>::MAX }>(i),
+                c"EightBit1::is_valid(i)"
+            );
+            x = BitField::<u32, 0, 8, u32>::encode::<{ BitField::<u32, 0, 8, u32>::MAX }, { BIT_FIELD_SHIFT_0 }>(i);
             check_eq_2!(
                 i,
-                BitFieldU32_0_8::decode_u32_3::<{ BitFieldU32_0_8::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(x),
+                BitField::<u32, 0, 8, u32>::decode::<{ BitField::<u32, 0, 8, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+                    x
+                ),
                 c"i == EightBit1::decode(x)"
             );
-            check!(BitFieldU32_13_8::is_valid::<{ BitFieldU32_13_8::MAX }>(i), c"EightBit2::is_valid(i)");
-            x = BitFieldU32_13_8::encode_u32::<{ BitFieldU32_13_8::MAX }, { BIT_FIELD_SHIFT_13 }>(i);
+            check!(
+                BitField::<u32, 13, 8, u32>::is_valid::<{ BitField::<u32, 13, 8, u32>::MAX }>(i),
+                c"EightBit2::is_valid(i)"
+            );
+            x = BitField::<u32, 13, 8, u32>::encode::<{ BitField::<u32, 13, 8, u32>::MAX }, { BIT_FIELD_SHIFT_13 }>(i);
             check_eq_2!(
                 i,
-                BitFieldU32_13_8::decode_u32_3::<{ BitFieldU32_13_8::MASK_U32 }, { BIT_FIELD_SHIFT_13 }>(x),
+                BitField::<u32, 13, 8, u32>::decode::<{ BitField::<u32, 13, 8, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_13 }>(
+                    x
+                ),
                 c"i == EightBit2::decode(x)"
             );
         }
-        check!(!BitFieldU32_0_8::is_valid::<{ BitFieldU32_0_8::MAX }>(256), c"!EightBit1::is_valid(256)");
-        check!(!BitFieldU32_13_8::is_valid::<{ BitFieldU32_13_8::MAX }>(256), c"!EightBit2::is_valid(256)");
+        check!(
+            !BitField::<u32, 0, 8, u32>::is_valid::<{ BitField::<u32, 0, 8, u32>::MAX }>(256),
+            c"!EightBit1::is_valid(256)"
+        );
+        check!(
+            !BitField::<u32, 13, 8, u32>::is_valid::<{ BitField::<u32, 13, 8, u32>::MAX }>(256),
+            c"!EightBit2::is_valid(256)"
+        );
     }
 }
 
@@ -1828,31 +1612,20 @@ pub static CONVERSIONS_TEST_BIT_FIELD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_conversions_test_bit_field_test_test_info() {
     *CONVERSIONS_TEST_BIT_FIELD_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestBitFieldTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitField".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    300,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                300,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -1862,12 +1635,15 @@ pub unsafe fn start_conversions_test_bit_field_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 300,
             ),
-            UniquePtrConversionsTestBitFieldTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestBitFieldTest>>(
-                    TestFactoryImplVtable::<ConversionsTestBitFieldTest>::new_conversions_test_bit_field_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestBitFieldTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestBitFieldTest>,
+                    UniquePtrConversionsTestBitFieldTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestBitFieldTest>::new_conversions_test_bit_field_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1876,8 +1652,7 @@ impl ConversionsTestBitFieldTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_BIT_FIELD_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_BIT_FIELD_TEST_VTABLE);
     }
 
     #[inline]
@@ -1923,23 +1698,33 @@ impl ConversionsTestBitField64Test {
         // Test most significant bits.
         let mut x: usize = 0xE000_0000_0000_0000;
         check!(
-            x == BitFieldI32_61::encode_i32_2::<{ BitFieldI32_61::MAX }, { BitFieldI32_61::SHIFT }>(7),
+            x == BitField::<i32, 61, 3, usize>::encode::<
+                { BitField::<i32, 61, 3, usize>::MAX },
+                { BitField::<i32, 61, 3, usize>::SHIFT },
+            >(7),
             c"x == UpperBits::encode(7)"
         );
         check_eq!(
             7,
-            BitFieldI32_61::decode_usize_2::<{ BitFieldI32_61::MASK_I32 }, { BitFieldI32_61::SHIFT }>(x),
+            BitField::<i32, 61, 3, usize>::decode::<
+                { BitField::<i32, 61, 3, usize>::MASK_I32 },
+                { BitField::<i32, 61, 3, usize>::SHIFT },
+            >(x),
             c"7 == UpperBits::decode(x)"
         );
         // Test the 32/64-bit boundary bits.
         x = 0x0000_0001_8000_0000;
         check!(
-            x == BitFieldI32_31_2::encode_i32_2::<{ BitFieldI32_31_2::MAX }, { BIT_FIELD_SHIFT_31 }>(3),
+            x == BitField::<i32, 31, 2, usize>::encode::<{ BitField::<i32, 31, 2, usize>::MAX }, { BIT_FIELD_SHIFT_31 }>(
+                3
+            ),
             c"x == MiddleBits::encode(3)"
         );
         check_eq!(
             3,
-            BitFieldI32_31_2::decode_usize_2::<{ BitFieldI32_31_2::MASK_I32 }, { BIT_FIELD_SHIFT_31 }>(x),
+            BitField::<i32, 31, 2, usize>::decode::<{ BitField::<i32, 31, 2, usize>::MASK_I32 }, { BIT_FIELD_SHIFT_31 }>(
+                x
+            ),
             c"3 == MiddleBits::decode(x)"
         );
     }
@@ -1949,31 +1734,20 @@ pub static CONVERSIONS_TEST_BIT_FIELD64_TEST_TEST_INFO: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_conversions_test_bit_field64_test_test_info() {
     *CONVERSIONS_TEST_BIT_FIELD64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestBitField64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BitField64".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    336,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                336,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -1983,12 +1757,15 @@ pub unsafe fn start_conversions_test_bit_field64_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 336,
             ),
-            UniquePtrConversionsTestBitField64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestBitField64Test>>(
-                    TestFactoryImplVtable::<ConversionsTestBitField64Test>::new_conversions_test_bit_field64_test(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestBitField64Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestBitField64Test>,
+                    UniquePtrConversionsTestBitField64Test,
+                >(
+                    TestFactoryImpl::<ConversionsTestBitField64Test>::new_conversions_test_bit_field64_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1997,8 +1774,7 @@ impl ConversionsTestBitField64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_BIT_FIELD64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_BIT_FIELD64_TEST_VTABLE);
     }
 
     #[inline]
@@ -2041,13 +1817,7 @@ pub struct ConversionsTestSpecialIndexParsingTest {
 
 impl ConversionsTestSpecialIndexParsingTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         ConversionsTest::check_non_array_index(this as *mut ConversionsTest, false, rt::EMPTY.as_ptr());
         ConversionsTest::check_non_array_index(this as *mut ConversionsTest, false, c"-".as_ptr());
         ConversionsTest::check_non_array_index(this as *mut ConversionsTest, true, c"0".as_ptr());
@@ -2098,45 +1868,7 @@ pub static CONVERSIONS_TEST_SPECIAL_INDEX_PARSING_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_conversions_test_special_index_parsing_test_test_info() {
     *CONVERSIONS_TEST_SPECIAL_INDEX_PARSING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestSpecialIndexParsingTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"SpecialIndexParsing".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    350,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                350,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                350,
-            ),
-            UniquePtrConversionsTestSpecialIndexParsingTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestSpecialIndexParsingTest>>(TestFactoryImplVtable::<ConversionsTestSpecialIndexParsingTest>::new_conversions_test_special_index_parsing_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpecialIndexParsing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 350)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 350), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 350), UniquePtrConversionsTestSpecialIndexParsingTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestSpecialIndexParsingTest>, UniquePtrConversionsTestSpecialIndexParsingTest>(TestFactoryImpl::<ConversionsTestSpecialIndexParsingTest>::new_conversions_test_special_index_parsing_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2144,8 +1876,7 @@ impl ConversionsTestSpecialIndexParsingTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_SPECIAL_INDEX_PARSING_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_SPECIAL_INDEX_PARSING_TEST_VTABLE);
     }
 
     #[inline]
@@ -2195,41 +1926,25 @@ impl ConversionsTestNoHandlesForTryNumberToSizeTest {
             try_number_to_size(TaggedObject::from_tagged_impl(smi.base), &raw mut result),
             c"TryNumberToSize(smi, &result)"
         );
-        let _cmp = cmp_eq_impl_u32(result, 1);
+        let _cmp = cmp_eq_impl_usize(result, 1);
         rt::check!(_cmp, v8_fatal, c"result == 1u");
         result = 0;
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let heap_number1 = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
-                Isolate::factory(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 2.0,
             ));
             check!(
                 try_number_to_size(TaggedObject::from_tagged_impl(heap_number1.deref().base.base), &raw mut result),
                 c"TryNumberToSize(*heap_number1, &result)"
             );
-            let _cmp = cmp_eq_impl_u32(result, 2);
+            let _cmp = cmp_eq_impl_usize(result, 2);
             rt::check!(_cmp, v8_fatal, c"result == 2u");
             let heap_number2 = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
-                Isolate::factory(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 usize::MAX as f64 + 10000.0,
             ));
             check!(
@@ -2245,45 +1960,7 @@ pub static CONVERSIONS_TEST_NO_HANDLES_FOR_TRY_NUMBER_TO_SIZE_TEST_TEST_INFO: rt
 
 pub unsafe fn start_conversions_test_no_handles_for_try_number_to_size_test_test_info() {
     *CONVERSIONS_TEST_NO_HANDLES_FOR_TRY_NUMBER_TO_SIZE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"NoHandlesForTryNumberToSize".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    385,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                385,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                385,
-            ),
-            UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestNoHandlesForTryNumberToSizeTest>>(TestFactoryImplVtable::<ConversionsTestNoHandlesForTryNumberToSizeTest>::new_conversions_test_no_handles_for_try_number_to_size_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoHandlesForTryNumberToSize".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 385)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 385), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 385), UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestNoHandlesForTryNumberToSizeTest>, UniquePtrConversionsTestNoHandlesForTryNumberToSizeTest>(TestFactoryImpl::<ConversionsTestNoHandlesForTryNumberToSizeTest>::new_conversions_test_no_handles_for_try_number_to_size_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2291,8 +1968,7 @@ impl ConversionsTestNoHandlesForTryNumberToSizeTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_NO_HANDLES_FOR_TRY_NUMBER_TO_SIZE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_NO_HANDLES_FOR_TRY_NUMBER_TO_SIZE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2337,24 +2013,13 @@ pub struct ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest {
 impl ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest {
     pub unsafe fn test_body(this: *mut Self) {
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             // 1 << 64, larger than the limit of size_t.
             let value: f64 = 18446744073709551616.0;
             let mut result: usize = 0;
             let heap_number = DirectHandle::<HeapNumber>::from_handle(FactoryBase::<Factory>::new_heap_number_young(
-                Isolate::factory(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 value,
             ));
             check!(
@@ -2370,31 +2035,20 @@ pub static CONVERSIONS_TEST_TRY_NUMBER_TO_SIZE_WITH_MAX_SIZE_PLUS_ONE_TEST_TEST_
 
 pub unsafe fn start_conversions_test_try_number_to_size_with_max_size_plus_one_test_test_info() {
     *CONVERSIONS_TEST_TRY_NUMBER_TO_SIZE_WITH_MAX_SIZE_PLUS_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryNumberToSizeWithMaxSizePlusOne".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    413,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                413,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -2404,10 +2058,16 @@ pub unsafe fn start_conversions_test_try_number_to_size_with_max_size_plus_one_t
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 413,
             ),
-            UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest>>(TestFactoryImplVtable::<ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest>::new_conversions_test_try_number_to_size_with_max_size_plus_one_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest>,
+                    UniquePtrConversionsTestTryNumberToSizeWithMaxSizePlusOneTest,
+                >(TestFactoryImpl::<
+                    ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest,
+                >::new_conversions_test_try_number_to_size_with_max_size_plus_one_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2417,8 +2077,7 @@ impl ConversionsTestTryNumberToSizeWithMaxSizePlusOneTest {
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
         *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_TRY_NUMBER_TO_SIZE_WITH_MAX_SIZE_PLUS_ONE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CONVERSIONS_TEST_TRY_NUMBER_TO_SIZE_WITH_MAX_SIZE_PLUS_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2463,31 +2122,34 @@ pub struct ConversionsTestPositiveNumberToUint32Test {
 
 impl ConversionsTestPositiveNumberToUint32Test {
     pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let max: u32 = u32::MAX;
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Test Smi conversions.
-        let mut number = DirectHandle::<Object>::with_object_object(TaggedObject::from_tagged_impl(Smi::from_int(0).base), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let mut number = DirectHandle::<Object>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(0).base),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         check_eq_2!(positive_number_to_uint32(number.deref_object()), 0, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(-1), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(-1),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         check_eq_2!(positive_number_to_uint32(number.deref_object()), 0, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(-1), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(-1),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         check_eq_2!(positive_number_to_uint32(number.deref_object()), 0, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(Smi::MIN_VALUE), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(Smi::MIN_VALUE),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         check_eq_2!(positive_number_to_uint32(number.deref_object()), 0, c"PositiveNumberToUint32(*number) == 0u");
-        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(Smi::from_int(Smi::MAX_VALUE), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)));
+        number = DirectHandle::<Object>::from_direct_handle_smi(direct_handle_tagged::<TaggedSmi, Smi>(
+            Smi::from_int(Smi::MAX_VALUE),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         check_eq_2!(
             positive_number_to_uint32(number.deref_object()),
             Smi::MAX_VALUE as u32,
@@ -2569,45 +2231,7 @@ pub static CONVERSIONS_TEST_POSITIVE_NUMBER_TO_UINT32_TEST_TEST_INFO: rt::Late<*
 
 pub unsafe fn start_conversions_test_positive_number_to_uint32_test_test_info() {
     *CONVERSIONS_TEST_POSITIVE_NUMBER_TO_UINT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestPositiveNumberToUint32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PositiveNumberToUint32".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    425,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                425,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                425,
-            ),
-            UniquePtrConversionsTestPositiveNumberToUint32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestPositiveNumberToUint32Test>>(TestFactoryImplVtable::<ConversionsTestPositiveNumberToUint32Test>::new_conversions_test_positive_number_to_uint32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PositiveNumberToUint32".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 425)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 425), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 425), UniquePtrConversionsTestPositiveNumberToUint32Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestPositiveNumberToUint32Test>, UniquePtrConversionsTestPositiveNumberToUint32Test>(TestFactoryImpl::<ConversionsTestPositiveNumberToUint32Test>::new_conversions_test_positive_number_to_uint32_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2615,8 +2239,7 @@ impl ConversionsTestPositiveNumberToUint32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_POSITIVE_NUMBER_TO_UINT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_POSITIVE_NUMBER_TO_UINT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -2658,12 +2281,12 @@ pub static CONVERSIONS_TEST_POSITIVE_NUMBER_TO_UINT32_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct IntStringPair {
     pub integer: i32,
-    pub string: basic_string<i8>,
+    pub string: string,
 }
 
 impl IntStringPair {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).string); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).string); }
 }
 
 impl rt::Destroy for IntStringPair {
@@ -2675,32 +2298,19 @@ pub static INT_PAIRS: rt::Global<[IntStringPair; 9]> = rt::Global::zeroed();
 
 pub unsafe fn start_int_pairs() {
     let a = INT_PAIRS.p() as *mut IntStringPair;
-    (*a).integer = 0;
-    <basic_string<i8>>::construct_with_s(&raw mut (*a).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v = a.add(1);
-    (*v).integer = 101;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v).string, c"101".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_2 = a.add(2);
-    (*v_2).integer = -1;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_2).string, c"-1".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_3 = a.add(3);
-    (*v_3).integer = 1024;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_3).string, c"1024".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_4 = a.add(4);
-    (*v_4).integer = 200000;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_4).string, c"200000".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_5 = a.add(5);
-    (*v_5).integer = -1024;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_5).string, c"-1024".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_6 = a.add(6);
-    (*v_6).integer = -200000;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_6).string, c"-200000".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_7 = a.add(7);
-    (*v_7).integer = MIN_INT;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_7).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_8 = a.add(8);
-    (*v_8).integer = MAX_INT;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_8).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
+    *a = IntStringPair { integer: 0, string: string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(1) = IntStringPair { integer: 101, string: string::with_s(c"101".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(2) = IntStringPair { integer: -1, string: string::with_s(c"-1".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(3) = IntStringPair { integer: 1024, string: string::with_s(c"1024".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(4) =
+        IntStringPair { integer: 200000, string: string::with_s(c"200000".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(5) = IntStringPair { integer: -1024, string: string::with_s(c"-1024".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(6) =
+        IntStringPair { integer: -200000, string: string::with_s(c"-200000".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(7) =
+        IntStringPair { integer: MIN_INT, string: string::with_s(c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(8) =
+        IntStringPair { integer: MAX_INT, string: string::with_s(c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>)) };
     rt::at_exit!(INT_PAIRS.p());
 }
 
@@ -2712,34 +2322,25 @@ pub struct ConversionsTestIntToStringViewTest {
 
 impl ConversionsTestIntToStringViewTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrI8Array,
-            buf = UniquePtrI8Array::with_ptr(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8)
-        );
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buf = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(size_of::<[i8; 4096]>()) as *mut i8));
         let mut i: usize = 0;
         while i < rt::len(INT_PAIRS.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    EqHelper::compare_string_basic_string(
-                        &raw mut gtest_ar,
-                        c"std::string(IntToStringView(int_pairs[i].integer, {buf.get(), 4096}))".as_ptr(),
-                        c"int_pairs[i].string".as_ptr(),
-                        {
-                            <basic_string<i8>>::construct_with_t(
-                                t.p(),
-                                int_to_string_view(
-                                    (*(INT_PAIRS.p() as *mut IntStringPair).add(i)).integer,
-                                    Vector::<i8>::with_data(buf.get(), 4096),
-                                ),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                        &raw const (*(INT_PAIRS.p() as *mut IntStringPair).add(i)).string,
-                    );
-                }
+                EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                    &raw mut gtest_ar,
+                    c"std::string(IntToStringView(int_pairs[i].integer, {buf.get(), 4096}))".as_ptr(),
+                    c"int_pairs[i].string".as_ptr(),
+                    &rt::scoped(string::with_t(
+                        int_to_string_view(
+                            (*(INT_PAIRS.p() as *mut IntStringPair).add(i)).integer,
+                            Vector::<i8>::with_data(buf.get(), 4096),
+                        ),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    &raw const (*(INT_PAIRS.p() as *mut IntStringPair).add(i)).string,
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2768,31 +2369,20 @@ pub static CONVERSIONS_TEST_INT_TO_STRING_VIEW_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_conversions_test_int_to_string_view_test_test_info() {
     *CONVERSIONS_TEST_INT_TO_STRING_VIEW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestIntToStringViewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"IntToStringView".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    487,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                487,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -2802,10 +2392,16 @@ pub unsafe fn start_conversions_test_int_to_string_view_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 487,
             ),
-            UniquePtrConversionsTestIntToStringViewTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestIntToStringViewTest>>(TestFactoryImplVtable::<ConversionsTestIntToStringViewTest>::new_conversions_test_int_to_string_view_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestIntToStringViewTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestIntToStringViewTest>,
+                    UniquePtrConversionsTestIntToStringViewTest,
+                >(
+                    TestFactoryImpl::<ConversionsTestIntToStringViewTest>::new_conversions_test_int_to_string_view_test(
+                    ),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -2814,8 +2410,7 @@ impl ConversionsTestIntToStringViewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_INT_TO_STRING_VIEW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_INT_TO_STRING_VIEW_TEST_VTABLE);
     }
 
     #[inline]
@@ -2855,12 +2450,12 @@ pub static CONVERSIONS_TEST_INT_TO_STRING_VIEW_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct DoubleStringPair {
     pub number: f64,
-    pub string: basic_string<i8>,
+    pub string: string,
 }
 
 impl DoubleStringPair {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <basic_string<i8>>::destroy(&raw mut (*this).string); }
+    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).string); }
 }
 
 impl rt::Destroy for DoubleStringPair {
@@ -2872,23 +2467,18 @@ pub static DOUBLE_PAIRS: rt::Global<[DoubleStringPair; 6]> = rt::Global::zeroed(
 
 pub unsafe fn start_double_pairs() {
     let a = DOUBLE_PAIRS.p() as *mut DoubleStringPair;
-    (*a).number = 0.0;
-    <basic_string<i8>>::construct_with_s(&raw mut (*a).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v = a.add(1);
-    (*v).number = MIN_INT as f64;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v).string, c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_2 = a.add(2);
-    (*v_2).number = MAX_INT as f64;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_2).string, c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_3 = a.add(3);
-    (*v_3).number = -0.0;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_3).string, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_4 = a.add(4);
-    (*v_4).number = 1.1;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_4).string, c"1.1".as_ptr(), rt::zeroed!(allocator<i8>));
-    let v_5 = a.add(5);
-    (*v_5).number = 0.1;
-    <basic_string<i8>>::construct_with_s(&raw mut (*v_5).string, c"0.1".as_ptr(), rt::zeroed!(allocator<i8>));
+    *a = DoubleStringPair { number: 0.0, string: string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(1) = DoubleStringPair {
+        number: MIN_INT as f64,
+        string: string::with_s(c"-2147483648".as_ptr(), rt::zeroed!(allocator<i8>)),
+    };
+    *a.add(2) = DoubleStringPair {
+        number: MAX_INT as f64,
+        string: string::with_s(c"2147483647".as_ptr(), rt::zeroed!(allocator<i8>)),
+    };
+    *a.add(3) = DoubleStringPair { number: -0.0, string: string::with_s(c"0".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(4) = DoubleStringPair { number: 1.1, string: string::with_s(c"1.1".as_ptr(), rt::zeroed!(allocator<i8>)) };
+    *a.add(5) = DoubleStringPair { number: 0.1, string: string::with_s(c"0.1".as_ptr(), rt::zeroed!(allocator<i8>)) };
     rt::at_exit!(DOUBLE_PAIRS.p());
 }
 
@@ -2900,34 +2490,25 @@ pub struct ConversionsTestDoubleToStringViewTest {
 
 impl ConversionsTestDoubleToStringViewTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(
-            UniquePtrI8Array,
-            buf = UniquePtrI8Array::with_ptr(rt::operator_new(size_of::<[i8; 4096]>()) as *mut i8)
-        );
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, buf = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(rt::operator_new_array(size_of::<[i8; 4096]>()) as *mut i8));
         let mut i: usize = 0;
         while i < rt::len(DOUBLE_PAIRS.p()) {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    EqHelper::compare_string_basic_string(
-                        &raw mut gtest_ar,
-                        c"std::string(DoubleToStringView(double_pairs[i].number, {buf.get(), 4096}))".as_ptr(),
-                        c"double_pairs[i].string".as_ptr(),
-                        {
-                            <basic_string<i8>>::construct_with_t(
-                                t.p(),
-                                double_to_string_view(
-                                    (*(DOUBLE_PAIRS.p() as *mut DoubleStringPair).add(i)).number,
-                                    Vector::<i8>::with_data(buf.get(), 4096),
-                                ),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t.live()
-                        },
-                        &raw const (*(DOUBLE_PAIRS.p() as *mut DoubleStringPair).add(i)).string,
-                    );
-                }
+                EqHelper::compare_3::<string, i8, CharTraitsI8, ()>(
+                    &raw mut gtest_ar,
+                    c"std::string(DoubleToStringView(double_pairs[i].number, {buf.get(), 4096}))".as_ptr(),
+                    c"double_pairs[i].string".as_ptr(),
+                    &rt::scoped(string::with_t(
+                        double_to_string_view(
+                            (*(DOUBLE_PAIRS.p() as *mut DoubleStringPair).add(i)).number,
+                            Vector::<i8>::with_data(buf.get(), 4096),
+                        ),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    &raw const (*(DOUBLE_PAIRS.p() as *mut DoubleStringPair).add(i)).string,
+                );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -2956,45 +2537,7 @@ pub static CONVERSIONS_TEST_DOUBLE_TO_STRING_VIEW_TEST_TEST_INFO: rt::Late<*mut 
 
 pub unsafe fn start_conversions_test_double_to_string_view_test_test_info() {
     *CONVERSIONS_TEST_DOUBLE_TO_STRING_VIEW_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestDoubleToStringViewTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoubleToStringView".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    512,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                512,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                512,
-            ),
-            UniquePtrConversionsTestDoubleToStringViewTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestDoubleToStringViewTest>>(TestFactoryImplVtable::<ConversionsTestDoubleToStringViewTest>::new_conversions_test_double_to_string_view_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleToStringView".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 512)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 512), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 512), UniquePtrConversionsTestDoubleToStringViewTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestDoubleToStringViewTest>, UniquePtrConversionsTestDoubleToStringViewTest>(TestFactoryImpl::<ConversionsTestDoubleToStringViewTest>::new_conversions_test_double_to_string_view_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3002,8 +2545,7 @@ impl ConversionsTestDoubleToStringViewTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_DOUBLE_TO_STRING_VIEW_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_DOUBLE_TO_STRING_VIEW_TEST_VTABLE);
     }
 
     #[inline]
@@ -3110,31 +2652,20 @@ pub static CONVERSIONS_TEST_DOUBLE_TO_INT32_TEST_TEST_INFO: rt::Late<*mut TestIn
 
 pub unsafe fn start_conversions_test_double_to_int32_test_test_info() {
     *CONVERSIONS_TEST_DOUBLE_TO_INT32_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestDoubleToInt32Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"DoubleToInt32".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    544,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                544,
+            ))
+            .0,
             get_type_id_conversions_test(),
             SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
@@ -3144,10 +2675,15 @@ pub unsafe fn start_conversions_test_double_to_int32_test_test_info() {
                 c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
                 544,
             ),
-            UniquePtrConversionsTestDoubleToInt32Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestDoubleToInt32Test>>(TestFactoryImplVtable::<ConversionsTestDoubleToInt32Test>::new_conversions_test_double_to_int32_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrConversionsTestDoubleToInt32Test::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<ConversionsTestDoubleToInt32Test>,
+                    UniquePtrConversionsTestDoubleToInt32Test,
+                >(
+                    TestFactoryImpl::<ConversionsTestDoubleToInt32Test>::new_conversions_test_double_to_int32_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3156,8 +2692,7 @@ impl ConversionsTestDoubleToInt32Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_DOUBLE_TO_INT32_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_DOUBLE_TO_INT32_TEST_VTABLE);
     }
 
     #[inline]
@@ -3265,45 +2800,7 @@ pub static CONVERSIONS_TEST_DOUBLE_TO_WEB_IDL_INT64_TEST_TEST_INFO: rt::Late<*mu
 
 pub unsafe fn start_conversions_test_double_to_web_idl_int64_test_test_info() {
     *CONVERSIONS_TEST_DOUBLE_TO_WEB_IDL_INT64_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrConversionsTestDoubleToWebIDLInt64Test);
-        <basic_string<i8>>::construct_with_s(t.p(), c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DoubleToWebIDLInt64".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    577,
-                );
-                t_2.live()
-            },
-            get_type_id_conversions_test(),
-            SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                577,
-            ),
-            SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(),
-                577,
-            ),
-            UniquePtrConversionsTestDoubleToWebIDLInt64Test::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<ConversionsTestDoubleToWebIDLInt64Test>>(TestFactoryImplVtable::<ConversionsTestDoubleToWebIDLInt64Test>::new_conversions_test_double_to_web_idl_int64_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"ConversionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleToWebIDLInt64".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_conversions_test(), SuiteApiResolver::<ConversionsTest>::get_set_up_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 577), SuiteApiResolver::<ConversionsTest>::get_tear_down_case_or_suite(c"../../test/unittests/numbers/conversions-unittest.cc".as_ptr(), 577), UniquePtrConversionsTestDoubleToWebIDLInt64Test::release(&mut rt::scoped(make_unique::<TestFactoryImpl<ConversionsTestDoubleToWebIDLInt64Test>, UniquePtrConversionsTestDoubleToWebIDLInt64Test>(TestFactoryImpl::<ConversionsTestDoubleToWebIDLInt64Test>::new_conversions_test_double_to_web_idl_int64_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3311,8 +2808,7 @@ impl ConversionsTestDoubleToWebIDLInt64Test {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         ConversionsTest::construct(this as *mut ConversionsTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CONVERSIONS_TEST_DOUBLE_TO_WEB_IDL_INT64_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CONVERSIONS_TEST_DOUBLE_TO_WEB_IDL_INT64_TEST_VTABLE);
     }
 
     #[inline]

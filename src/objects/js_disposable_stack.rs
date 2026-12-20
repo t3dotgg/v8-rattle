@@ -4,13 +4,14 @@
 //
 // From src/objects/js-disposable-stack-inl.h, src/objects/js-disposable-stack.cc, src/objects/js-disposable-stack.h
 
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just_move, nothing_bool};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
 use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitFieldBool1U32, BitFieldBool2U32,
-    BitFieldBool3U32, BitFieldDisposeMethodCallType, BitFieldDisposeMethodHint, BitFieldI32_4_27,
+    BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField, DisposeCallTypeBit,
+    DisposeHintBit,
 };
 use crate::src::base::vector::{ConstVector, vector_of_array_ref};
 use crate::src::common::message_template::MessageTemplate;
+use crate::src::copies::include::v8_maybe::nothing_bool;
 use crate::src::debug::debug::SuppressDebug;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
@@ -19,13 +20,12 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::api_callbacks::New;
-use crate::src::objects::bit_field_group::BitFieldGroup;
+use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::contexts::{Context, ContextField, NativeContext};
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::is_js_receiver;
-use crate::src::objects::hole::UninitializedHole;
+use crate::src::objects::hole::{Hole, UninitializedHole};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_promise::JSPromise;
@@ -37,16 +37,16 @@ use crate::src::objects::oddball_predicates::{
 };
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedObjectUnion, TaggedSmi};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMemberObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl DisposableStackState {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn disposable_stack_state(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Disposed as i32 || number > Self::Pending as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -63,8 +63,8 @@ pub enum DisposableStackState {
 impl DisposeMethodCallType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn dispose_method_call_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::ValueIsReceiver as i32 || number > Self::ValueIsArgument as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -81,8 +81,8 @@ pub enum DisposeMethodCallType {
 impl DisposeMethodHint {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn dispose_method_hint(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::SyncDispose as i32 || number > Self::AsyncDispose as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -99,8 +99,8 @@ pub enum DisposeMethodHint {
 impl DisposableStackResourcesType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn disposable_stack_resources_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::AllSync as i32 || number > Self::AtLeastOneAsync as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -120,8 +120,8 @@ pub struct JSDisposableStackBase {
     pub base: JSObject,
     pub stack: TaggedMember<FixedArray>,
     pub status: SmiBitFieldMember<JSDisposableStackBaseStatus>,
-    pub error: TaggedMemberObject,
-    pub error_message: TaggedMemberObject,
+    pub error: TaggedMember<Union<Object, Hole>>,
+    pub error_message: TaggedMember<Union<Object, Hole>>,
 }
 
 #[repr(C)]
@@ -132,15 +132,15 @@ pub struct JSDisposableStackBaseStatus {
 
 pub type AsyncDisposableStackContextSlots = i32;
 pub mod async_disposable_stack_context_slots {
-    pub const STACK: i32 = 2;
-    pub const OUTER_PROMISE: i32 = 3;
-    pub const LENGTH: i32 = 4;
+    pub const STACK: i32 = super::ContextField::MIN_CONTEXT_SLOTS as i32;
+    pub const OUTER_PROMISE: i32 = STACK + 1;
+    pub const LENGTH: i32 = OUTER_PROMISE + 1;
 }
 
 pub type AsyncDisposeFromSyncDisposeContextSlots = i32;
 pub mod async_dispose_from_sync_dispose_context_slots {
-    pub const METHOD: i32 = 2;
-    pub const LENGTH: i32 = 3;
+    pub const METHOD: i32 = super::ContextField::MIN_CONTEXT_SLOTS as i32;
+    pub const LENGTH: i32 = METHOD + 1;
 }
 
 impl JSDisposableStackBaseStatus {
@@ -148,10 +148,7 @@ impl JSDisposableStackBaseStatus {
     pub unsafe fn new(p1: u32) -> Self { Self { base: BitFieldGroup::<Self, u32>::from_value(p1) } }
 }
 
-impl New<u32> for JSDisposableStackBaseStatus {
-    #[inline(always)]
-    unsafe fn new(p1: u32) -> Self { JSDisposableStackBaseStatus::new(p1) }
-}
+rt::forward!(JSDisposableStackBaseStatus as New<u32>: new(p1: u32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -187,11 +184,15 @@ impl JSDisposableStackBase {
     }
 
     #[inline]
-    pub unsafe fn error(this: *const Self) -> TaggedObjectUnion { (*this).error.load_3() }
+    pub unsafe fn error(this: *const Self) -> TaggedUnion<Union<Object, Hole>, TaggedObject> { (*this).error.load_3() }
 
     #[inline]
-    pub unsafe fn set_error(this: *mut Self, value: TaggedObjectUnion, mode: WriteBarrierMode) {
-        TaggedMemberObject::store_heap_object_ptr_2(
+    pub unsafe fn set_error(
+        this: *mut Self,
+        value: TaggedUnion<Union<Object, Hole>, TaggedObject>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Object, Hole>>>::store_heap_object_ptr_2(
             &raw mut (*this).error,
             &raw mut (*this).base.base.base,
             value,
@@ -200,11 +201,17 @@ impl JSDisposableStackBase {
     }
 
     #[inline]
-    pub unsafe fn error_message(this: *const Self) -> TaggedObjectUnion { (*this).error_message.load_3() }
+    pub unsafe fn error_message(this: *const Self) -> TaggedUnion<Union<Object, Hole>, TaggedObject> {
+        (*this).error_message.load_3()
+    }
 
     #[inline]
-    pub unsafe fn set_error_message(this: *mut Self, value: TaggedObjectUnion, mode: WriteBarrierMode) {
-        TaggedMemberObject::store_heap_object_ptr_2(
+    pub unsafe fn set_error_message(
+        this: *mut Self,
+        value: TaggedUnion<Union<Object, Hole>, TaggedObject>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Union<Object, Hole>>>::store_heap_object_ptr_2(
             &raw mut (*this).error_message,
             &raw mut (*this).base.base.base,
             value,
@@ -224,7 +231,7 @@ impl JSDisposableStackBase {
 
     #[inline]
     pub unsafe fn needs_await(this: *const Self) -> bool {
-        Self::status(this).base.get::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, 0, 0, 0>()
+        Self::status(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -233,13 +240,13 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 1, 1, { BitFieldBool1U32::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn has_awaited(this: *const Self) -> bool {
-        Self::status(this).base.get::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, 0, 0, 0>()
+        Self::status(this).base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
@@ -248,7 +255,7 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 2, 1, { BitFieldBool2U32::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
         );
     }
 
@@ -258,30 +265,23 @@ impl JSDisposableStackBase {
             this,
             Self::status(this)
                 .base
-                .with::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
         );
     }
 
     #[inline]
     pub unsafe fn suppressed_error_created(this: *const Self) -> bool {
-        Self::status(this).base.get::<bool, 3, 1, { BitFieldBool3U32::MASK_BOOL }, 0, 0, 0>()
+        Self::status(this).base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn length(this: *const Self) -> i32 {
-        Self::status(this).base.get::<i32, 4, 27, { BitFieldI32_4_27::MASK_I32 }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
+        Self::status(this).base.get::<i32, 4, 27, { <BitField<i32, 4, 27>>::MASK_I32 }, { BIT_FIELD_SHIFT_4 }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: i32) {
-        Self::set_status(
-            this,
-            Self::status(this)
-                .base
-                .with_i32::<4, 27, { BitFieldI32_4_27::MASK_I32 }, { BitFieldI32_4_27::MAX }, { BIT_FIELD_SHIFT_4 }>(
-                    value,
-                ),
-        );
+        Self::set_status(this, Self::status(this).base.with_i32::<4, 27, { <BitField<i32, 4, 27>>::MASK_I32 }, { <BitField<i32, 4, 27>>::MAX }, { BIT_FIELD_SHIFT_4 }>(value));
     }
 
     #[inline]
@@ -295,8 +295,7 @@ impl JSDisposableStackBase {
     ) {
         let int_length = Self::length(disposable_stack.arrow().arrow().arrow());
         let mut length = int_length as u32;
-        let stack_type = (BitFieldDisposeMethodCallType::encode_dispose_method_call_type(type_)
-            | BitFieldDisposeMethodHint::encode_dispose_method_hint(hint)) as i32;
+        let stack_type = (DisposeCallTypeBit::encode(type_) | DisposeHintBit::encode(hint)) as i32;
         let stack_type_handle = DirectHandle::<Smi>::with_object_smi(Smi::from_int(stack_type), isolate);
         let mut array =
             Handle::<FixedArray>::with_object(Self::stack(disposable_stack.arrow().arrow().arrow()), isolate);
@@ -324,7 +323,7 @@ impl JSDisposableStackBase {
     #[inline]
     pub unsafe fn check_value_and_get_dispose_method(
         isolate: *mut Isolate,
-        value: DirectHandle<UnionHeapNumberBigInt>,
+        value: DirectHandle<JSAny>,
         hint: DisposeMethodHint,
     ) -> MaybeDirectHandle<Object> {
         let mut method = DirectHandle::<Object>::new();
@@ -337,7 +336,7 @@ impl JSDisposableStackBase {
             // hint is `SyncDispose`.
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
-            if !is_js_receiver(value.deref_3().base) {
+            if !is_js_receiver(value.deref_2().base) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
@@ -391,14 +390,14 @@ impl JSDisposableStackBase {
             //   a. If V is either null or undefined, then
             //    i. Set V to undefined.
             //    ii. Set method to undefined.
-            if is_null_or_undefined(value.deref_3().base) {
+            if is_null_or_undefined(value.deref_2().base) {
                 return MaybeDirectHandle::from_handle::<Undefined>(FactoryBase::<Factory>::undefined_value(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 ));
             }
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
-            if !is_js_receiver(value.deref_3().base) {
+            if !is_js_receiver(value.deref_2().base) {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
@@ -566,12 +565,12 @@ impl JSDisposableStackBase {
         }
         Self::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged_object(maybe_error.deref_object()),
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(maybe_error.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         Self::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged_object(current_error_message.deref_object()),
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged_object(current_error_message.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -645,8 +644,8 @@ impl JSDisposableStackBase {
             let value = DirectHandle::<Object>::with_object_object(tagged_value, isolate);
             let mut args: [DirectHandle<Object>; 1] = [value];
             let stack_type_case = cast::<TaggedObject, TaggedSmi, Smi, Object>(stack_type).value();
-            let call_type = BitFieldDisposeMethodCallType::decode_dispose_method_call_type(stack_type_case as u32);
-            let hint = BitFieldDisposeMethodHint::decode_dispose_method_hint(stack_type_case as u32);
+            let call_type = DisposeCallTypeBit::decode(stack_type_case as u32);
+            let hint = DisposeHintBit::decode(stack_type_case as u32);
             //  d. If hint is sync-dispose and needsAwait is true and hasAwaited is
             //  false, then
             //    i. Perform ! Await(undefined).
@@ -763,7 +762,7 @@ impl JSDisposableStackBase {
         );
         Self::set_error(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged::<UninitializedHole>(
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
                 FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                     .deref(),
             ),
@@ -771,7 +770,7 @@ impl JSDisposableStackBase {
         );
         Self::set_error_message(
             disposable_stack.arrow().arrow().arrow(),
-            TaggedObjectUnion::from_tagged::<UninitializedHole>(
+            TaggedUnion::<Union<Object, Hole>, TaggedObject>::from_tagged::<UninitializedHole>(
                 FactoryBase::<Factory>::uninitialized_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
                     .deref(),
             ),
@@ -940,6 +939,6 @@ impl JSAsyncDisposableStack {
                 break;
             }
         }
-        just_move::<bool>(true)
+        just::<bool>(true)
     }
 }

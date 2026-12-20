@@ -6,13 +6,13 @@
 
 use crate::include::v8_fast_api_calls::{CTypeInfo, Int64Representation, c_type_info_type};
 use crate::lib::compare::strong_ordering;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
-use crate::src::base::hashing::HashValue;
+use crate::lib::ostream::{ostream, print_str};
+use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::external_reference::Eq;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2};
+use crate::src::compiler::operator::PrintOpcode;
+use crate::src::compiler::turboshaft::utils::Encode;
 
 /// Optional register representation.
 #[repr(C)]
@@ -170,21 +170,21 @@ pub struct RegisterRepresentation {
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RegisterRepresentationEnum {
-    Word32 = 0,
-    Word64 = 1,
-    Float32 = 2,
-    Float64 = 3,
-    Tagged = 4,
-    Compressed = 5,
-    Simd128 = 6,
-    Simd256 = 7,
+    Word32,
+    Word64,
+    Float32,
+    Float64,
+    Tagged,
+    Compressed,
+    Simd128,
+    Simd256,
 }
 
 impl RegisterRepresentationEnum {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn enum_(number: u8) -> Self {
-        if !matches!(number, 0..=7) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Simd256 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -202,14 +202,14 @@ impl RegisterRepresentation {
 
     #[inline]
     pub unsafe fn with_rep(rep: MaybeRegisterRepresentation) -> Self {
-        Self::with_value(RegisterRepresentationEnum::enum_(rep.value()))
+        Self::with_value(RegisterRepresentationEnum::from_raw(rep.value()))
     }
 
     #[inline]
     pub unsafe fn to_register_representation_enum(self) -> RegisterRepresentationEnum { self.value() }
 
     #[inline]
-    pub unsafe fn value(self) -> RegisterRepresentationEnum { RegisterRepresentationEnum::enum_(self.base.value()) }
+    pub unsafe fn value(self) -> RegisterRepresentationEnum { RegisterRepresentationEnum::from_raw(self.base.value()) }
 
     #[inline]
     pub unsafe fn word32() -> Self { Self::with_value(RegisterRepresentationEnum::Word32) }
@@ -354,24 +354,9 @@ impl MultiSwitch<WordRepresentation> {
     }
 }
 
-pub trait Encode<T>: Sized {
-    unsafe fn encode(rep: T) -> usize;
-}
-
-impl Encode<FloatRepresentation> for MultiSwitch<FloatRepresentation> {
-    #[inline(always)]
-    unsafe fn encode(rep: FloatRepresentation) -> usize { MultiSwitch::<FloatRepresentation>::encode(rep) }
-}
-
-impl Encode<RegisterRepresentation> for MultiSwitch<RegisterRepresentation> {
-    #[inline(always)]
-    unsafe fn encode(rep: RegisterRepresentation) -> usize { MultiSwitch::<RegisterRepresentation>::encode(rep) }
-}
-
-impl Encode<WordRepresentation> for MultiSwitch<WordRepresentation> {
-    #[inline(always)]
-    unsafe fn encode(rep: WordRepresentation) -> usize { MultiSwitch::<WordRepresentation>::encode(rep) }
-}
+rt::forward!(MultiSwitch<FloatRepresentation> as Encode<FloatRepresentation>: encode(rep: FloatRepresentation) -> usize = MultiSwitch::<FloatRepresentation>::encode);
+rt::forward!(MultiSwitch<RegisterRepresentation> as Encode<RegisterRepresentation>: encode(rep: RegisterRepresentation) -> usize = MultiSwitch::<RegisterRepresentation>::encode);
+rt::forward!(MultiSwitch<WordRepresentation> as Encode<WordRepresentation>: encode(rep: WordRepresentation) -> usize = MultiSwitch::<WordRepresentation>::encode);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -382,15 +367,15 @@ pub struct WordRepresentation {
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WordRepresentationEnum {
-    Word32 = 0,
-    Word64 = 1,
+    Word32,
+    Word64,
 }
 
 impl WordRepresentationEnum {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn enum_(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::Word64 as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -400,7 +385,7 @@ impl WordRepresentationEnum {
 impl WordRepresentation {
     #[inline]
     pub unsafe fn with_value(value: WordRepresentationEnum) -> Self {
-        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::enum_(value as u8)) }
+        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::from_raw(value as u8)) }
     }
 
     #[inline]
@@ -408,7 +393,7 @@ impl WordRepresentation {
 
     #[inline]
     pub unsafe fn with_rep(rep: RegisterRepresentation) -> Self {
-        Self::with_value(WordRepresentationEnum::enum_(rep.value() as u8))
+        Self::with_value(WordRepresentationEnum::from_raw(rep.value() as u8))
     }
 
     #[inline]
@@ -421,7 +406,7 @@ impl WordRepresentation {
     pub unsafe fn word_ptr() -> Self { Self::with_rep(RegisterRepresentation::word_ptr()) }
 
     #[inline]
-    pub unsafe fn value(self) -> WordRepresentationEnum { WordRepresentationEnum::enum_(self.base.value() as u8) }
+    pub unsafe fn value(self) -> WordRepresentationEnum { WordRepresentationEnum::from_raw(self.base.value() as u8) }
 
     #[inline]
     pub unsafe fn to_word_representation_enum(self) -> WordRepresentationEnum { self.value() }
@@ -451,8 +436,8 @@ pub struct FloatRepresentation {
 
 pub type FloatRepresentationEnum = u8;
 pub mod float_representation_enum {
-    pub const FLOAT32: u8 = 2;
-    pub const FLOAT64: u8 = 3;
+    pub const FLOAT32: u8 = super::RegisterRepresentationEnum::Float32 as u8;
+    pub const FLOAT64: u8 = super::RegisterRepresentationEnum::Float64 as u8;
 }
 
 impl FloatRepresentation {
@@ -464,7 +449,7 @@ impl FloatRepresentation {
 
     #[inline]
     pub unsafe fn new(value: FloatRepresentationEnum) -> Self {
-        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::enum_(value)) }
+        Self { base: RegisterRepresentation::with_value(RegisterRepresentationEnum::from_raw(value)) }
     }
 
     #[inline]
@@ -798,11 +783,6 @@ pub unsafe fn eq_memory_representation(a: MemoryRepresentation, b: MemoryReprese
     a.value() == b.value()
 }
 
-impl Eq for MemoryRepresentation {
-    #[inline(always)]
-    unsafe fn eq(a: Self, b: Self) -> bool { eq_memory_representation(a, b) }
-}
-
 #[inline(always)]
 pub unsafe fn ne_memory_representation(a: MemoryRepresentation, b: MemoryRepresentation) -> bool {
     a.value() != b.value()
@@ -824,15 +804,9 @@ pub unsafe fn cmp_memory_representation(a: MemoryRepresentation, b: MemoryRepres
 #[inline(always)]
 pub unsafe fn hash_value_memory_representation(rep: MemoryRepresentation) -> usize { rep.value() as usize }
 
-impl HashValue for MemoryRepresentation {
-    #[inline(always)]
-    unsafe fn hash_value(rep: Self) -> usize { hash_value_memory_representation(rep) }
-}
+rt::forward!(MemoryRepresentation as HashValueWithId: hash_value(rep: Self) -> usize = hash_value_memory_representation);
 
-pub unsafe fn print_maybe_register_representation(
-    os: *mut basic_ostream,
-    rep: MaybeRegisterRepresentation,
-) -> *mut basic_ostream {
+pub unsafe fn print_maybe_register_representation(os: *mut ostream, rep: MaybeRegisterRepresentation) -> *mut ostream {
     match rep.to_maybe_register_representation_enum() {
         0 => return print_str(os, c"Word32".as_ptr()),
         1 => return print_str(os, c"Word64".as_ptr()),
@@ -848,7 +822,7 @@ pub unsafe fn print_maybe_register_representation(
     unreachable!()
 }
 
-pub unsafe fn print_memory_representation(os: *mut basic_ostream, rep: MemoryRepresentation) -> *mut basic_ostream {
+pub unsafe fn print_memory_representation(os: *mut ostream, rep: MemoryRepresentation) -> *mut ostream {
     match rep.to_memory_representation_enum() {
         0 => return print_str(os, c"Int8".as_ptr()),
         1 => return print_str(os, c"Uint8".as_ptr()),
@@ -877,7 +851,4 @@ pub unsafe fn print_memory_representation(os: *mut basic_ostream, rep: MemoryRep
     unreachable!()
 }
 
-impl PrintOpcode<MemoryRepresentation> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, rep: MemoryRepresentation) -> Self { print_memory_representation(os, rep) }
-}
+rt::forward!(*mut ostream as PrintOpcode<MemoryRepresentation>: print_opcode(os: Self, rep: MemoryRepresentation) -> Self = print_memory_representation);

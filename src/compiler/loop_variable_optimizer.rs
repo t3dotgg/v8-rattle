@@ -4,13 +4,13 @@
 //
 // From src/compiler/loop-variable-optimizer.cc, src/compiler/loop-variable-optimizer.h
 
-use crate::lib::map::{MapInductionVariable, __map_iterator, ne};
-use crate::lib::ostream::{basic_ostream, shl, shl_3, shl_4};
-use crate::lib::queue::QueueNodePtrZoneDeque;
-use crate::lib::tree::{TreeIteratorInductionVariable, TreeNodeInductionVariable};
+use crate::lib::map::{MapInductionVariable, MapIteratorInductionVariable, ne};
+use crate::lib::ostream::{ostream, shl, shl_2, shl_3};
+use crate::lib::queue::queue;
+use crate::lib::tree::TreeNodeInductionVariable;
 use crate::src::codegen::machine_type::MachineRepresentation;
-use crate::src::compiler::branch_elimination::Ne;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
+use crate::src::compiler::control_path_state::Ne;
 use crate::src::compiler::functional_list::{FunctionalList, FunctionalListIterator};
 use crate::src::compiler::node::{Node, UseEdgesIterator, UsesConstIterator};
 use crate::src::compiler::node_aux_data::NodeAuxData;
@@ -25,7 +25,7 @@ use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::print_f;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneMap, ZoneQueue, ZoneVector};
+use crate::src::zone::zone_containers::{NodeDeque, ZoneMap, ZoneQueue, ZoneVector};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -168,10 +168,7 @@ impl rt::Destroy for LoopVariableOptimizer {
     unsafe fn destroy(this: *mut LoopVariableOptimizer) { LoopVariableOptimizer::destroy(this) }
 }
 
-impl Ne for LoopVariableOptimizerConstraint {
-    #[inline(always)]
-    unsafe fn ne(this: *const Self, other: *const Self) -> bool { LoopVariableOptimizerConstraint::ne(this, other) }
-}
+rt::forward!(LoopVariableOptimizerConstraint as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
 
 impl LoopVariableOptimizer {
     pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, common: *mut CommonOperatorBuilder, zone: *mut Zone) {
@@ -190,11 +187,11 @@ impl LoopVariableOptimizer {
 
     pub unsafe fn run(this: *mut Self) {
         rt::scoped!(ZoneQueue<*mut Node>, queue = ZoneQueue::<*mut Node>::new(Self::zone(this)));
-        QueueNodePtrZoneDeque::push_move_move::<64>(&raw mut queue.base, &mut TFGraph::start(Self::graph(this)));
+        queue::<*mut Node, NodeDeque>::push::<64>(&raw mut queue.base, &mut TFGraph::start(Self::graph(this)));
         rt::local!(queued = NodeMarker::<bool>::construct(Self::graph(this), 2));
-        while !QueueNodePtrZoneDeque::empty_2(&raw const queue.base) {
-            let node = *QueueNodePtrZoneDeque::front_2(&raw mut queue.base);
-            QueueNodePtrZoneDeque::pop::<64>(&raw mut queue.base);
+        while !queue::<*mut Node, NodeDeque>::empty(&raw const queue.base) {
+            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut queue.base);
+            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut queue.base);
             NodeMarker::<bool>::set(queued, node, false);
             let mut all_inputs_visited = true;
             let inputs_end: i32 = if matches!(Node::opcode(node), IrOpcodeValue::Loop) {
@@ -226,7 +223,7 @@ impl LoopVariableOptimizer {
                     {
                         Self::visit_backedge(this, node, use_);
                     } else if !NodeMarker::<bool>::get(queued, use_) {
-                        QueueNodePtrZoneDeque::push(&raw mut queue.base, &raw const use_);
+                        queue::<*mut Node, NodeDeque>::push_copy(&raw mut queue.base, &raw const use_);
                         NodeMarker::<bool>::set(queued, use_, true);
                     }
                 }
@@ -242,12 +239,12 @@ impl InductionVariable {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                basic_ostream::shl(
-                    shl_4::<StdoutStream, *const Node>(
+                ostream::shl(
+                    shl_3::<StdoutStream, *const Node>(
                         shl::<StdoutStream, 4>(
-                            shl_3::<StdoutStream, u32>(
+                            shl_2::<StdoutStream, u32>(
                                 shl::<StdoutStream, 8>(
-                                    shl_3::<StdoutStream, u32>(
+                                    shl_2::<StdoutStream, u32>(
                                         shl::<StdoutStream, 21>(t.live(), rt::literal(b"New upper bound for \0")),
                                         Node::id(Self::phi(this)),
                                     ),
@@ -258,12 +255,12 @@ impl InductionVariable {
                             rt::literal(b"): \0"),
                         ),
                         bound,
-                    ) as *mut basic_ostream,
+                    ) as *mut ostream,
                     Some(endl),
                 );
             }
         }
-        ZoneVector::<InductionVariableBound>::push_back_move(
+        ZoneVector::<InductionVariableBound>::push_back(
             &raw mut (*this).upper_bounds,
             &mut InductionVariableBound::new(bound, kind),
         );
@@ -274,11 +271,11 @@ impl InductionVariable {
             {
                 rt::temp!(t, StdoutStream);
                 StdoutStream::construct(t.p());
-                shl_4::<StdoutStream, *const Node>(
+                shl_3::<StdoutStream, *const Node>(
                     shl::<StdoutStream, 4>(
-                        shl_3::<StdoutStream, u32>(
+                        shl_2::<StdoutStream, u32>(
                             shl::<StdoutStream, 8>(
-                                shl_3::<StdoutStream, u32>(
+                                shl_2::<StdoutStream, u32>(
                                     shl::<StdoutStream, 21>(t.live(), rt::literal(b"New lower bound for \0")),
                                     Node::id(Self::phi(this)),
                                 ),
@@ -292,7 +289,7 @@ impl InductionVariable {
                 );
             }
         }
-        ZoneVector::<InductionVariableBound>::push_back_move(
+        ZoneVector::<InductionVariableBound>::push_back(
             &raw mut (*this).lower_bounds,
             &mut InductionVariableBound::new(bound, kind),
         );
@@ -315,16 +312,16 @@ impl LoopVariableOptimizer {
             if matches!(Node::opcode(constraint.left), IrOpcodeValue::Phi)
                 && NodeProperties::get_control_input(constraint.left, 0) == loop_
             {
-                let var = MapInductionVariable::find(
+                let var = MapInductionVariable::find_mut_3(
                     &raw mut (*this).induction_vars.base,
                     &(Node::id(constraint.left) as i32),
                 );
                 if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
                     var,
-                    MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+                    MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
                 ) {
                     InductionVariable::add_upper_bound(
-                        (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second,
+                        (*MapIteratorInductionVariable::arrow(&raw const var)).second,
                         constraint.right,
                         constraint.kind,
                     );
@@ -333,16 +330,16 @@ impl LoopVariableOptimizer {
             if matches!(Node::opcode(constraint.right), IrOpcodeValue::Phi)
                 && NodeProperties::get_control_input(constraint.right, 0) == loop_
             {
-                let var = MapInductionVariable::find(
+                let var = MapInductionVariable::find_mut_3(
                     &raw mut (*this).induction_vars.base,
                     &(Node::id(constraint.right) as i32),
                 );
                 if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
                     var,
-                    MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+                    MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
                 ) {
                     InductionVariable::add_lower_bound(
-                        (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second,
+                        (*MapIteratorInductionVariable::arrow(&raw const var)).second,
                         constraint.left,
                         constraint.kind,
                     );
@@ -498,12 +495,12 @@ impl LoopVariableOptimizer {
     }
 
     pub unsafe fn find_induction_variable(this: *mut Self, node: *mut Node) -> *const InductionVariable {
-        let var = MapInductionVariable::find(&raw mut (*this).induction_vars.base, &(Node::id(node) as i32));
+        let var = MapInductionVariable::find_mut_3(&raw mut (*this).induction_vars.base, &(Node::id(node) as i32));
         if ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(
             var,
-            MapInductionVariable::end(&raw mut (*this).induction_vars.base),
+            MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base),
         ) {
-            return (*__map_iterator::<TreeIteratorInductionVariable>::arrow(&raw const var)).second;
+            return (*MapIteratorInductionVariable::arrow(&raw const var)).second;
         }
         std::ptr::null::<InductionVariable>()
     }
@@ -581,10 +578,8 @@ impl LoopVariableOptimizer {
                 let phi = edge.from();
                 let induction_var = Self::try_get_induction_variable(this, phi);
                 if !induction_var.is_null() {
-                    *MapInductionVariable::index_move(
-                        &raw mut (*this).induction_vars.base,
-                        &mut (Node::id(phi) as i32),
-                    ) = induction_var;
+                    *MapInductionVariable::index(&raw mut (*this).induction_vars.base, &mut (Node::id(phi) as i32)) =
+                        induction_var;
                     if FlagValues::TRACE_TURBO_LOOP.to_bool() {
                         print_f(c" %i".as_ptr(), rt::va!(Node::id(InductionVariable::phi(induction_var))));
                     }
@@ -598,11 +593,11 @@ impl LoopVariableOptimizer {
     }
 
     pub unsafe fn change_to_induction_variable_phis(this: *mut Self) {
-        let mut begin = MapInductionVariable::begin(&raw mut (*this).induction_vars.base);
-        let end = MapInductionVariable::end(&raw mut (*this).induction_vars.base);
+        let mut begin = MapInductionVariable::begin_mut(&raw mut (*this).induction_vars.base);
+        let end = MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base);
         while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
             'next: {
-                let entry = *__map_iterator::<TreeIteratorInductionVariable>::deref(&raw const begin);
+                let entry = *MapIteratorInductionVariable::deref(&raw const begin);
                 // It only make sense to analyze the induction variables if
                 // there is a bound.
                 let induction_var = entry.second;
@@ -621,8 +616,8 @@ impl LoopVariableOptimizer {
                 // Insert the bound inputs to the value inputs.
                 let range = InductionVariable::lower_bounds(induction_var);
                 for bound in rt::values(
-                    ZoneVector::<InductionVariableBound>::begin_const(range),
-                    ZoneVector::<InductionVariableBound>::end_const(range),
+                    ZoneVector::<InductionVariableBound>::begin(range),
+                    ZoneVector::<InductionVariableBound>::end(range),
                 ) {
                     Node::insert_input(
                         InductionVariable::phi(induction_var),
@@ -633,8 +628,8 @@ impl LoopVariableOptimizer {
                 }
                 let range_2 = InductionVariable::upper_bounds(induction_var);
                 for bound in rt::values(
-                    ZoneVector::<InductionVariableBound>::begin_const(range_2),
-                    ZoneVector::<InductionVariableBound>::end_const(range_2),
+                    ZoneVector::<InductionVariableBound>::begin(range_2),
+                    ZoneVector::<InductionVariableBound>::end(range_2),
                 ) {
                     Node::insert_input(
                         InductionVariable::phi(induction_var),
@@ -651,15 +646,15 @@ impl LoopVariableOptimizer {
                     ),
                 );
             }
-            __map_iterator::<TreeIteratorInductionVariable>::inc(&raw mut begin);
+            MapIteratorInductionVariable::inc(&raw mut begin);
         }
     }
 
     pub unsafe fn change_to_phis_and_insert_guards(this: *mut Self) {
-        let mut begin = MapInductionVariable::begin(&raw mut (*this).induction_vars.base);
-        let end = MapInductionVariable::end(&raw mut (*this).induction_vars.base);
+        let mut begin = MapInductionVariable::begin_mut(&raw mut (*this).induction_vars.base);
+        let end = MapInductionVariable::end_mut(&raw mut (*this).induction_vars.base);
         while ne::<i32, *mut InductionVariable, TreeNodeInductionVariable>(begin, end) {
-            let entry = *__map_iterator::<TreeIteratorInductionVariable>::deref(&raw const begin);
+            let entry = *MapIteratorInductionVariable::deref(&raw const begin);
             let induction_var = entry.second;
             if matches!(Node::opcode(InductionVariable::phi(induction_var)), IrOpcodeValue::InductionVariablePhi) {
                 // Turn the induction variable phi back to normal phi.
@@ -692,7 +687,7 @@ impl LoopVariableOptimizer {
                     Node::replace_input(InductionVariable::phi(induction_var), 1, rename);
                 }
             }
-            __map_iterator::<TreeIteratorInductionVariable>::inc(&raw mut begin);
+            MapIteratorInductionVariable::inc(&raw mut begin);
         }
     }
 }

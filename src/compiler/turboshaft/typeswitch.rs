@@ -5,15 +5,16 @@
 // From src/compiler/turboshaft/typeswitch.h
 
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::utility::{PairBoolSmi, pair};
-use crate::opaque::SharedFlagTag;
+use crate::lib::utility::pair;
 use crate::src::base::logging::{check_2, fatal, unreachable};
 use crate::src::base::small_map::{SmallMapBlock, SmallMapIteratorI32Less};
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::BranchHint;
-use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitterVariableReducer, ReducerBase};
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerData, AssemblerOpInterfaceVariableReducer, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V, VNumber, WordWithBits};
+use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V, Word32};
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
@@ -23,7 +24,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::union::UnionHeapObject;
+use crate::src::objects::union::{MaybeObject, Number};
 use crate::test_::unittests::copies::src::base::template_meta_programming::list::{CONTAINS_V_OBJECT, CONTAINS_V_SMI};
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::AssemblerVariableReducer;
 
@@ -124,17 +125,13 @@ impl AssemblerWrapper {
 pub struct MatchState {
     pub value: V<HeapObject>,
     pub map: OptionalV<Map>,
-    pub instance_type: OptionalV<WordWithBits<32>>,
+    pub instance_type: OptionalV<Word32>,
 }
 
 impl MatchState {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            value: V::<HeapObject>::new(),
-            map: OptionalV::<Map>::new(),
-            instance_type: OptionalV::<WordWithBits<32>>::new(),
-        }
+        Self { value: V::<HeapObject>::new(), map: OptionalV::<Map>::new(), instance_type: OptionalV::<Word32>::new() }
     }
 
     #[inline]
@@ -146,21 +143,18 @@ impl MatchState {
     #[inline]
     pub unsafe fn map(this: *mut Self, asm: *mut AssemblerWrapper) -> V<Map> {
         if !(*this).map.base.has_value() {
-            (*this).map = OptionalV::<Map>::from_v(
-                AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::load_map_field(
-                    &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                        as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                    V::<Object>::from_v_heap_object((*this).value),
-                    StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                ),
-            );
+            (*this).map = OptionalV::<Map>::from_v(AssemblerOpInterfaceVariableReducer::load_map_field(
+                rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                V::<Object>::from_v::<HeapObject>((*this).value),
+                SharedFlag::new(false),
+            ));
         }
         (*this).map.value()
     }
 
     #[inline]
     pub unsafe fn with_value(value: V<HeapObject>) -> Self {
-        Self { value, map: OptionalV::<Map>::new(), instance_type: OptionalV::<WordWithBits<32>>::new() }
+        Self { value, map: OptionalV::<Map>::new(), instance_type: OptionalV::<Word32>::new() }
     }
 }
 
@@ -173,22 +167,15 @@ pub struct MatchCaseHeapNumber {
 impl MatchCaseHeapNumber {
     #[inline]
     pub unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto_if_word32(
-            &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tagged_equal(
-                &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionHeapObject>::from_v_map(MatchState::map(state, asm)),
-                V::<UnionHeapObject>::from_v_map(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant::<Map, (), (), ()>(
-                        &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        FactoryBase::<Factory>::heap_number_map(
-                            AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                ),
+        AssemblerOpInterfaceVariableReducer::goto_if_word32(
+            rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tagged_equal(
+                rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                V::<MaybeObject>::from_v::<Map>(MatchState::map(state, asm)),
+                V::<MaybeObject>::from_v::<Map>(AssemblerOpInterfaceVariableReducer::heap_constant_handle::<Map>(
+                    rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                    FactoryBase::<Factory>::heap_number_map(AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>),
+                )),
             ),
             target,
             BranchHint::None,
@@ -205,14 +192,12 @@ pub struct MatchCaseString {
 impl MatchCaseString {
     #[inline]
     pub unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        let is_string = AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::is_string_map(
-            &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            V::<HeapObject>::from_v_map(MatchState::map(state, asm)),
+        let is_string = AssemblerOpInterfaceVariableReducer::is_string_map(
+            rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+            V::<HeapObject>::from_v::<Map>(MatchState::map(state, asm)),
         );
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto_if_word32(
-            &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
+        AssemblerOpInterfaceVariableReducer::goto_if_word32(
+            rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
             is_string,
             target,
             BranchHint::None,
@@ -220,16 +205,7 @@ impl MatchCaseString {
     }
 }
 
-pub trait Match: Sized {
-    unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block);
-}
-
-impl Match for MatchCaseString {
-    #[inline(always)]
-    unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        MatchCaseString::match_(asm, state, target)
-    }
-}
+rt::forward!(MatchCaseString as Match: match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) = Self::match_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -240,27 +216,17 @@ pub struct MatchCaseUndefined {
 impl MatchCaseUndefined {
     #[inline]
     pub unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto_if_word32(
-            &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tagged_equal(
-                &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionHeapObject>::from_v_heap_object(MatchState::value(state)),
-                V::<UnionHeapObject>::from_v_undefined(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant::<
-                        Undefined,
-                        (),
-                        (),
-                        (),
-                    >(
-                        &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        FactoryBase::<Factory>::undefined_value(
-                            AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>
-                        ),
-                    ),
-                ),
+        AssemblerOpInterfaceVariableReducer::goto_if_word32(
+            rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tagged_equal(
+                rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                V::<MaybeObject>::from_v::<HeapObject>(MatchState::value(state)),
+                V::<MaybeObject>::from_v::<Undefined>(AssemblerOpInterfaceVariableReducer::heap_constant_handle::<
+                    Undefined,
+                >(
+                    rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                    FactoryBase::<Factory>::undefined_value(AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>),
+                )),
             ),
             target,
             BranchHint::None,
@@ -268,12 +234,7 @@ impl MatchCaseUndefined {
     }
 }
 
-impl Match for MatchCaseUndefined {
-    #[inline(always)]
-    unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        MatchCaseUndefined::match_(asm, state, target)
-    }
-}
+rt::forward!(MatchCaseUndefined as Match: match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) = Self::match_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -284,22 +245,17 @@ pub struct MatchCaseBigInt {
 impl MatchCaseBigInt {
     #[inline]
     pub unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto_if_word32(
-            &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::tagged_equal(
-                &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                V::<UnionHeapObject>::from_v_map(MatchState::map(state, asm)),
-                V::<UnionHeapObject>::from_v_map(
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::heap_constant::<Map, (), (), ()>(
-                        &raw mut (*AssemblerWrapper::call(asm)).base_reducer_stack
-                            as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                        FactoryBase::<Factory>::bigint_map::<Isolate>(
-                            AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>
-                        ),
+        AssemblerOpInterfaceVariableReducer::goto_if_word32(
+            rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+            AssemblerOpInterfaceVariableReducer::tagged_equal(
+                rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                V::<MaybeObject>::from_v::<Map>(MatchState::map(state, asm)),
+                V::<MaybeObject>::from_v::<Map>(AssemblerOpInterfaceVariableReducer::heap_constant_handle::<Map>(
+                    rt::base_after::<AssemblerData, _, _>(AssemblerWrapper::call(asm)),
+                    FactoryBase::<Factory>::bigint_map::<Isolate>(
+                        AssemblerWrapper::factory(asm) as *mut FactoryBase<Factory>
                     ),
-                ),
+                )),
             ),
             target,
             BranchHint::None,
@@ -307,27 +263,22 @@ impl MatchCaseBigInt {
     }
 }
 
-impl Match for MatchCaseBigInt {
-    #[inline(always)]
-    unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
-        MatchCaseBigInt::match_(asm, state, target)
-    }
-}
+rt::forward!(MatchCaseBigInt as Match: match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) = Self::match_);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MatchCaseNumber {
+pub struct MatchCaseUnion {
     pub _empty: u8,
 }
 
-impl MatchCaseNumber {
+impl MatchCaseUnion {
     #[inline]
     pub unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block) {
         let mut t = rt::room!([i32; 2]);
         *(&raw mut t as *mut i32) = 0;
         MatchCaseHeapNumber::match_(asm, state, target);
         *(&raw mut t as *mut i32).add(1) = 0;
-        let unused_ = initializer_list::<i32> { __begin: &raw mut t as *const i32, __size: 2 };
+        initializer_list::<i32>::of(&raw mut t);
     }
 }
 
@@ -373,41 +324,49 @@ impl TypeswitchBuilder {
     // begin_case is invoked multiple times by the builder for each case (case_ref
     // here is a unique identification for the specific case). The builder's
     // control_state describes what needs to be done for this case.
-    //
 
     #[inline]
     pub unsafe fn begin_case<T: Copy, U: Copy>(this: *mut Self, case_ref: i32) -> pair<bool, V<T>>
     where
         U: Match,
     {
-        match (*this).control_state {
-            0 /* kUninitialized */ | 4 /* kDone */ => {
+        match TypeswitchBuilderControlState::try_from_raw((*this).control_state) {
+            Some(TypeswitchBuilderControlState::Uninitialized | TypeswitchBuilderControlState::Done) => {
                 unreachable!();
             }
-            1 /* kCollectCases */ => {
+            Some(TypeswitchBuilderControlState::CollectCases) => {
                 // 1.) ControlState::CollectCases: We add this case into the internal
                 // array of cases and allocate an entry block for that case, which will
                 // be used as the jump target and which will contain the CASE's
                 // implementation.
-                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) = AssemblerVariableReducer::new_block((*this).assembler);
+                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) =
+                    AssemblerVariableReducer::new_block((*this).assembler);
                 return pair::with_u1(false, V::<T>::invalid());
             }
-            2 /* kEmitBranches */ => {
+            Some(TypeswitchBuilderControlState::EmitBranches) => {
                 // 2.) ControlState::EmitBranches: Now we need to emit the check for
                 // this CASE's type and emit the conditional jump to the CASE's block
                 // allocated in 1. We use the respective MatchCase specialization for
                 // that.
-                let mut asm = AssemblerWrapper::new((*this).assembler, Isolate::factory(PipelineData::isolate((*this).data)));
-                let it = SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                <U as Match>::match_(&raw mut asm, &raw mut (*this).state, (*SmallMapIteratorI32Less::arrow(&raw const it)).second);
+                let mut asm =
+                    AssemblerWrapper::new((*this).assembler, Isolate::factory(PipelineData::isolate((*this).data)));
+                let it = SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                <U as Match>::match_(
+                    &raw mut asm,
+                    &raw mut (*this).state,
+                    (*SmallMapIteratorI32Less::arrow(&raw const it)).second,
+                );
                 return pair::with_u1(false, V::<T>::invalid());
             }
-            3 /* kEmitCases */ => {
+            Some(TypeswitchBuilderControlState::EmitCases) => {
                 // 3.) Now emit all cases in order. We bind the block allocated in 1
                 // and we return `true`, such that we will enter the loop guarded by
                 // this `begin_case` where the CASE's handling is emitted.
-                let it = SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                let bound = AssemblerVariableReducer::bind((*this).assembler, (*SmallMapIteratorI32Less::arrow(&raw const it)).second);
+                let it = SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                let bound = AssemblerVariableReducer::bind(
+                    (*this).assembler,
+                    (*SmallMapIteratorI32Less::arrow(&raw const it)).second,
+                );
                 if !bound {
                     fatal!(c"CASE of TYPESWITCH is unreachable");
                 }
@@ -419,40 +378,44 @@ impl TypeswitchBuilder {
     }
 
     #[inline]
-    pub unsafe fn begin_case_smi(this: *mut Self, case_ref: i32) -> PairBoolSmi {
-        match (*this).control_state {
-            0 /* kUninitialized */ | 4 /* kDone */ => {
+    pub unsafe fn begin_case_smi(this: *mut Self, case_ref: i32) -> pair<bool, V<Smi>> {
+        match TypeswitchBuilderControlState::try_from_raw((*this).control_state) {
+            Some(TypeswitchBuilderControlState::Uninitialized | TypeswitchBuilderControlState::Done) => {
                 unreachable!();
             }
-            1 /* kCollectCases */ => {
+            Some(TypeswitchBuilderControlState::CollectCases) => {
                 // 1.) ControlState::CollectCases: We add this case into the internal
                 // array of cases and allocate an entry block for that case, which will
                 // be used as the jump target and which will contain the CASE's
                 // implementation.
-                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) = AssemblerVariableReducer::new_block((*this).assembler);
+                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) =
+                    AssemblerVariableReducer::new_block((*this).assembler);
                 if (*this).smi_target.is_null() {
                     (*this).smi_target = *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref);
                 }
-                return PairBoolSmi::with_u1(false, V::<Smi>::invalid());
+                return pair::with_u1(false, V::<Smi>::invalid());
             }
-            2 /* kEmitBranches */ => {
+            Some(TypeswitchBuilderControlState::EmitBranches) => {
                 // 2.) ControlState::EmitBranches: Now we need to emit the check for
                 // this CASE's type and emit the conditional jump to the CASE's block
                 // allocated in 1. We use the respective MatchCase specialization for
                 // that.
-                SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                return PairBoolSmi::with_u1(false, V::<Smi>::invalid());
+                SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                return pair::with_u1(false, V::<Smi>::invalid());
             }
-            3 /* kEmitCases */ => {
+            Some(TypeswitchBuilderControlState::EmitCases) => {
                 // 3.) Now emit all cases in order. We bind the block allocated in 1
                 // and we return `true`, such that we will enter the loop guarded by
                 // this `begin_case` where the CASE's handling is emitted.
-                let it = SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                let bound = AssemblerVariableReducer::bind((*this).assembler, (*SmallMapIteratorI32Less::arrow(&raw const it)).second);
+                let it = SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                let bound = AssemblerVariableReducer::bind(
+                    (*this).assembler,
+                    (*SmallMapIteratorI32Less::arrow(&raw const it)).second,
+                );
                 if !bound {
                     fatal!(c"CASE of TYPESWITCH is unreachable");
                 }
-                return PairBoolSmi::with_u1(true, V::<Smi>::cast::<HeapObject>(MatchState::value(&raw mut (*this).state)));
+                return pair::with_u1(true, V::<Smi>::cast::<HeapObject>(MatchState::value(&raw mut (*this).state)));
             }
             _ => {}
         }
@@ -460,42 +423,51 @@ impl TypeswitchBuilder {
     }
 
     #[inline]
-    pub unsafe fn begin_case_number(this: *mut Self, case_ref: i32) -> pair<bool, VNumber> {
-        match (*this).control_state {
-            0 /* kUninitialized */ | 4 /* kDone */ => {
+    pub unsafe fn begin_case_number(this: *mut Self, case_ref: i32) -> pair<bool, V<Number>> {
+        match TypeswitchBuilderControlState::try_from_raw((*this).control_state) {
+            Some(TypeswitchBuilderControlState::Uninitialized | TypeswitchBuilderControlState::Done) => {
                 unreachable!();
             }
-            1 /* kCollectCases */ => {
+            Some(TypeswitchBuilderControlState::CollectCases) => {
                 // 1.) ControlState::CollectCases: We add this case into the internal
                 // array of cases and allocate an entry block for that case, which will
                 // be used as the jump target and which will contain the CASE's
                 // implementation.
-                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) = AssemblerVariableReducer::new_block((*this).assembler);
+                *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref) =
+                    AssemblerVariableReducer::new_block((*this).assembler);
                 if (*this).smi_target.is_null() {
                     (*this).smi_target = *SmallMapBlock::index(&raw mut (*this).cases, &raw const case_ref);
                 }
-                return pair::with_u1(false, VNumber::invalid());
+                return pair::with_u1(false, V::<Number>::invalid());
             }
-            2 /* kEmitBranches */ => {
+            Some(TypeswitchBuilderControlState::EmitBranches) => {
                 // 2.) ControlState::EmitBranches: Now we need to emit the check for
                 // this CASE's type and emit the conditional jump to the CASE's block
                 // allocated in 1. We use the respective MatchCase specialization for
                 // that.
-                let mut asm = AssemblerWrapper::new((*this).assembler, Isolate::factory(PipelineData::isolate((*this).data)));
-                let it = SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                MatchCaseNumber::match_(&raw mut asm, &raw mut (*this).state, (*SmallMapIteratorI32Less::arrow(&raw const it)).second);
-                return pair::with_u1(false, VNumber::invalid());
+                let mut asm =
+                    AssemblerWrapper::new((*this).assembler, Isolate::factory(PipelineData::isolate((*this).data)));
+                let it = SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                MatchCaseUnion::match_(
+                    &raw mut asm,
+                    &raw mut (*this).state,
+                    (*SmallMapIteratorI32Less::arrow(&raw const it)).second,
+                );
+                return pair::with_u1(false, V::<Number>::invalid());
             }
-            3 /* kEmitCases */ => {
+            Some(TypeswitchBuilderControlState::EmitCases) => {
                 // 3.) Now emit all cases in order. We bind the block allocated in 1
                 // and we return `true`, such that we will enter the loop guarded by
                 // this `begin_case` where the CASE's handling is emitted.
-                let it = SmallMapBlock::find_i32(&raw mut (*this).cases, &raw const case_ref);
-                let bound = AssemblerVariableReducer::bind((*this).assembler, (*SmallMapIteratorI32Less::arrow(&raw const it)).second);
+                let it = SmallMapBlock::find(&raw mut (*this).cases, &raw const case_ref);
+                let bound = AssemblerVariableReducer::bind(
+                    (*this).assembler,
+                    (*SmallMapIteratorI32Less::arrow(&raw const it)).second,
+                );
                 if !bound {
                     fatal!(c"CASE of TYPESWITCH is unreachable");
                 }
-                return pair::with_u1(true, VNumber::cast::<HeapObject>(MatchState::value(&raw mut (*this).state)));
+                return pair::with_u1(true, V::<Number>::cast::<HeapObject>(MatchState::value(&raw mut (*this).state)));
             }
             _ => {}
         }
@@ -505,19 +477,19 @@ impl TypeswitchBuilder {
     /// begin_default is invoked similarly to begin_case but for the DEFAULT label.
     #[inline]
     pub unsafe fn begin_default(this: *mut Self) -> bool {
-        match (*this).control_state {
-            0 /* kUninitialized */ | 4 /* kDone */ => {
+        match TypeswitchBuilderControlState::try_from_raw((*this).control_state) {
+            Some(TypeswitchBuilderControlState::Uninitialized | TypeswitchBuilderControlState::Done) => {
                 unreachable!();
             }
-            1 /* kCollectCases */ => {
+            Some(TypeswitchBuilderControlState::CollectCases) => {
                 (*this).default_block = AssemblerVariableReducer::new_block((*this).assembler);
                 return false;
             }
-            2 /* kEmitBranches */ => {
+            Some(TypeswitchBuilderControlState::EmitBranches) => {
                 // Nothing to do here, the goto is emitted by next_state.
                 return false;
             }
-            3 /* kEmitCases */ => {
+            Some(TypeswitchBuilderControlState::EmitCases) => {
                 let bound = AssemblerVariableReducer::bind((*this).assembler, (*this).default_block);
                 if !bound {
                     fatal!(c"DEFAULT of TYPESWITCH is unreachable");
@@ -535,11 +507,10 @@ impl TypeswitchBuilder {
     #[inline]
     pub unsafe fn end_case(this: *mut Self, case_ref: i32) {
         if !AssemblerVariableReducer::generating_unreachable_operations((*this).assembler) {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto(
-                &raw mut (*(*this).assembler).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                (*this).exit_block,
-            );
+            AssemblerOpInterfaceVariableReducer::goto_2::<
+                EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                AssemblerOpInterfaceVariableReducer,
+            >(rt::base_after::<AssemblerData, _, _>((*this).assembler), (*this).exit_block);
         }
     }
 
@@ -547,23 +518,22 @@ impl TypeswitchBuilder {
     #[inline]
     pub unsafe fn end_default(this: *mut Self) {
         if !AssemblerVariableReducer::generating_unreachable_operations((*this).assembler) {
-            AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto(
-                &raw mut (*(*this).assembler).base_reducer_stack
-                    as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>,
-                (*this).exit_block,
-            );
+            AssemblerOpInterfaceVariableReducer::goto_2::<
+                EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                AssemblerOpInterfaceVariableReducer,
+            >(rt::base_after::<AssemblerData, _, _>((*this).assembler), (*this).exit_block);
         }
     }
 
     #[inline]
     pub unsafe fn next_state(this: *mut Self) -> bool {
         (*this).control_state = (*this).control_state.wrapping_add(1);
-        match (*this).control_state {
-            0 /* kUninitialized */ => {
+        match TypeswitchBuilderControlState::try_from_raw((*this).control_state) {
+            Some(TypeswitchBuilderControlState::Uninitialized) => {
                 unreachable!();
             }
-            1 /* kCollectCases */ => return true,
-            2 /* kEmitBranches */ => {
+            Some(TypeswitchBuilderControlState::CollectCases) => return true,
+            Some(TypeswitchBuilderControlState::EmitBranches) => {
                 (*this).exit_block = AssemblerVariableReducer::new_block((*this).assembler);
                 // We explicitly handle smi case here if applicable.
                 if (*this).can_be_smi {
@@ -571,25 +541,40 @@ impl TypeswitchBuilder {
                         check_2!((*this).default_block, c"default_block_");
                         (*this).smi_target = (*this).default_block;
                     }
-                    AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto_if_word32(&raw mut (*(*this).assembler).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::is_smi(&raw mut (*(*this).assembler).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, V::<Object>::from_op_index((*this).value)), (*this).smi_target, BranchHint::None);
+                    AssemblerOpInterfaceVariableReducer::goto_if_word32(
+                        rt::base_after::<AssemblerData, _, _>((*this).assembler),
+                        AssemblerOpInterfaceVariableReducer::is_smi(
+                            rt::base_after::<AssemblerData, _, _>((*this).assembler),
+                            V::<Object>::from_op_index((*this).value),
+                        ),
+                        (*this).smi_target,
+                        BranchHint::None,
+                    );
                 }
                 return true;
             }
-            3 /* kEmitCases */ => {
+            Some(TypeswitchBuilderControlState::EmitCases) => {
                 // Now we are emitting the code for the cases. Before the first case,
                 // though, we emit a jump to the default block, so that we jump to that
                 // for all types that are not handled. If the implementation didn't
                 // provide a default block, we assume that it's unreachable.
                 if !AssemblerVariableReducer::generating_unreachable_operations((*this).assembler) {
                     if !(*this).default_block.is_null() {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::goto(&raw mut (*(*this).assembler).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>, (*this).default_block);
+                        AssemblerOpInterfaceVariableReducer::goto_2::<
+                            EmitProjectionReducer<AssemblerOpInterfaceVariableReducer>,
+                            AssemblerOpInterfaceVariableReducer,
+                        >(
+                            rt::base_after::<AssemblerData, _, _>((*this).assembler), (*this).default_block
+                        );
                     } else {
-                        AssemblerOpInterface::<ReducerBase<GraphEmitterVariableReducer>>::unreachable(&raw mut (*(*this).assembler).base_reducer_stack as *mut AssemblerOpInterface<ReducerBase<GraphEmitterVariableReducer>>);
+                        AssemblerOpInterfaceVariableReducer::unreachable_2(rt::base_after::<AssemblerData, _, _>(
+                            (*this).assembler,
+                        ));
                     }
                 }
                 return true;
             }
-            4 /* kDone */ => {
+            Some(TypeswitchBuilderControlState::Done) => {
                 // We are done emitting cases. Bind the exit block and terminate the
                 // loop.
                 AssemblerVariableReducer::bind((*this).assembler, (*this).exit_block);
@@ -611,7 +596,22 @@ pub enum TypeswitchBuilderControlState {
     Done,
 }
 
+impl TypeswitchBuilderControlState {
+    // The one with this number, if there is one.
+    #[inline(always)]
+    pub const fn try_from_raw(number: i32) -> Option<Self> {
+        if number < Self::Uninitialized as i32 || number > Self::Done as i32 {
+            return None;
+        }
+        Some(unsafe { std::mem::transmute(number) })
+    }
+}
+
 impl rt::Destroy for TypeswitchBuilder {
     #[inline(always)]
     unsafe fn destroy(this: *mut TypeswitchBuilder) { TypeswitchBuilder::destroy(this) }
+}
+
+pub trait Match: Sized {
+    unsafe fn match_(asm: *mut AssemblerWrapper, state: *mut MatchState, target: *mut Block);
 }

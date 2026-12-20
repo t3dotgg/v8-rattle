@@ -4,15 +4,16 @@
 //
 // From src/base/bounded-page-allocator.cc, src/base/bounded-page-allocator.h
 
-use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorVtable,
-};
-use crate::lib::memory::UniquePtrSharedMemory;
+use crate::include::v8_platform::{PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission};
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{check, check_eq_3, cmp_eq_impl_page_freeing_mode, v8_fatal};
 use crate::src::base::macros::{is_aligned, round_up_usize};
-use crate::src::base::platform::mutex::{LockGuard, Mutex};
+use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::region_allocator::{AllocationStrategy, RegionAllocator, RegionState};
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::PageAllocatorSharedMemory;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 
 /// Defines the page initialization mode of a BoundedPageAllocator.
 #[repr(i32)]
@@ -92,9 +93,13 @@ pub struct BoundedPageAllocatorStats {
 }
 
 impl BoundedPageAllocator {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BoundedPageAllocatorVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const BOUNDED_PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BOUNDED_PAGE_ALLOCATOR_VTABLE);
         RegionAllocator::destroy(&raw mut (*this).region_allocator);
         Mutex::destroy(&raw mut (*this).mutex);
         PageAllocator::destroy(this as *mut PageAllocator);
@@ -106,17 +111,16 @@ impl BoundedPageAllocator {
     #[inline]
     pub unsafe fn commit_page_size(this: *mut Self) -> usize { (*this).commit_page_size }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_random_mmap_seed(this: *mut Self, seed: isize) {
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_random_mmap_seed)(
-            (*this).page_allocator,
-            seed,
-        );
+        PageAllocator::set_random_mmap_seed((*this).page_allocator, seed);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_random_mmap_addr(this: *mut Self) -> *mut rt::c_void {
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)((*this).page_allocator)
+        PageAllocator::get_random_mmap_addr((*this).page_allocator)
     }
 
     #[inline]
@@ -125,6 +129,7 @@ impl BoundedPageAllocator {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BoundedPageAllocatorVtable {
@@ -146,7 +151,12 @@ pub struct BoundedPageAllocatorVtable {
     pub decommit_pages: unsafe fn(*mut BoundedPageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe fn(*mut BoundedPageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe fn(*mut BoundedPageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe fn(*mut BoundedPageAllocator, usize, *const rt::c_void) -> UniquePtrSharedMemory,
+    pub allocate_shared_pages:
+        unsafe fn(
+            *mut BoundedPageAllocator,
+            usize,
+            *const rt::c_void,
+        ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>>,
     pub can_allocate_shared_pages: unsafe fn(*mut BoundedPageAllocator) -> bool,
 }
 
@@ -155,6 +165,7 @@ impl rt::Destroy for BoundedPageAllocator {
     unsafe fn destroy(this: *mut BoundedPageAllocator) { BoundedPageAllocator::destroy(this) }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static BOUNDED_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<BoundedPageAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -170,21 +181,21 @@ pub static BOUNDED_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<BoundedPageAlloc
             set_random_mmap_seed: BoundedPageAllocator::set_random_mmap_seed,
             get_random_mmap_addr: BoundedPageAllocator::get_random_mmap_addr,
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                BoundedPageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+                BoundedPageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
             },
             allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
-                BoundedPageAllocator::allocate_pages_usize(p0, p1, p2, PageAllocatorPermission::permission(p3), p4)
+                BoundedPageAllocator::allocate_pages_usize(p0, p1, p2, PageAllocatorPermission::from_raw(p3), p4)
             },
             resize_allocation_at: |p0, p1, p2, p3, p4| unsafe {
-                BoundedPageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::permission(p4))
+                BoundedPageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
             },
             free_pages: BoundedPageAllocator::free_pages,
             release_pages: BoundedPageAllocator::release_pages,
             set_permissions: |p0, p1, p2, p3| unsafe {
-                BoundedPageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::permission(p3))
+                BoundedPageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                BoundedPageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::permission(p3))
+                BoundedPageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
             },
             discard_system_pages: BoundedPageAllocator::discard_system_pages,
             decommit_pages: BoundedPageAllocator::decommit_pages,
@@ -199,6 +210,9 @@ pub static BOUNDED_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<BoundedPageAlloc
         },
     },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(BoundedPageAllocator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 #[inline]
 pub unsafe fn to_string(status: BoundedPageAllocatorAllocationStatus) -> *const i8 {
     match status {
@@ -212,6 +226,7 @@ pub unsafe fn to_string(status: BoundedPageAllocatorAllocationStatus) -> *const 
 }
 
 impl BoundedPageAllocator {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn construct(
         this: *mut Self,
         page_allocator: *mut PageAllocator,
@@ -222,11 +237,10 @@ impl BoundedPageAllocator {
         page_freeing_mode: PageFreeingMode,
     ) {
         *(this as *mut PageAllocator) = PageAllocator::new();
-        (*this).base.vptr = &raw const BOUNDED_PAGE_ALLOCATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(BOUNDED_PAGE_ALLOCATOR_VTABLE);
         Mutex::construct(&raw mut (*this).mutex);
         (*this).allocate_page_size = allocate_page_size;
-        (*this).commit_page_size =
-            ((**(page_allocator as *const *const PageAllocatorVtable)).commit_page_size)(page_allocator);
+        (*this).commit_page_size = PageAllocator::commit_page_size(page_allocator);
         (*this).page_allocator = page_allocator;
         RegionAllocator::construct(&raw mut (*this).region_allocator, start, size, (*this).allocate_page_size);
         (*this).page_initialization_mode = page_initialization_mode;
@@ -239,6 +253,7 @@ impl BoundedPageAllocator {
 
     pub unsafe fn size(this: *const Self) -> usize { RegionAllocator::size(&raw const (*this).region_allocator) }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_pages(
         this: *mut Self,
         hint: *mut rt::c_void,
@@ -249,6 +264,7 @@ impl BoundedPageAllocator {
         Self::allocate_pages_usize(this, size, alignment, access, PageAllocatorAllocationHint::new().with_address(hint))
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn allocate_pages_usize(
         this: *mut Self,
         size: usize,
@@ -256,7 +272,7 @@ impl BoundedPageAllocator {
         access: PageAllocatorPermission,
         hint: PageAllocatorAllocationHint,
     ) -> *mut rt::c_void {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::RanOutOfReservation;
             return std::ptr::null_mut::<rt::c_void>();
@@ -299,21 +315,11 @@ impl BoundedPageAllocator {
             return ptr;
         }
         if matches!((*this).page_initialization_mode, PageInitializationMode::RecommitOnly) {
-            if ((**((*this).page_allocator as *const *const PageAllocatorVtable)).recommit_pages)(
-                (*this).page_allocator,
-                ptr,
-                size,
-                access as u32,
-            ) {
+            if PageAllocator::dyn_recommit_pages((*this).page_allocator, ptr, size, access) {
                 (*this).allocation_status = BoundedPageAllocatorAllocationStatus::Success;
                 return ptr;
             }
-        } else if ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            ptr,
-            size,
-            access as u32,
-        ) {
+        } else if PageAllocator::set_permissions((*this).page_allocator, ptr, size, access) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::Success;
             return ptr;
         }
@@ -331,6 +337,7 @@ impl BoundedPageAllocator {
         std::ptr::null_mut::<rt::c_void>()
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     /// Allocates pages at given address, returns true on success.
     pub unsafe fn allocate_pages_at(
         this: *mut Self,
@@ -338,7 +345,7 @@ impl BoundedPageAllocator {
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::HintedAddressTakenOrNotFound;
             return false;
@@ -353,12 +360,7 @@ impl BoundedPageAllocator {
             return false;
         }
         let ptr = address as *mut rt::c_void;
-        if !((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            ptr,
-            size,
-            access as u32,
-        ) {
+        if !PageAllocator::set_permissions((*this).page_allocator, ptr, size, access) {
             // This most likely means that we ran out of memory.
             check_eq_3!(
                 RegionAllocator::free_region(
@@ -376,6 +378,7 @@ impl BoundedPageAllocator {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn resize_allocation_at(
         this: *mut Self,
         address: *mut rt::c_void,
@@ -383,7 +386,7 @@ impl BoundedPageAllocator {
         new_size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         let address_at = address as usize;
         if new_size < old_size || new_size > RegionAllocator::size(&raw const (*this).region_allocator) {
             // Shrinking is not supported at the moment.
@@ -400,11 +403,11 @@ impl BoundedPageAllocator {
                 return false;
             }
         }
-        if !((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
+        if !PageAllocator::set_permissions(
             (*this).page_allocator,
             address_at.wrapping_add(old_size) as *mut rt::c_void,
             new_size.wrapping_sub(old_size),
-            access as u32,
+            access,
         ) {
             if allocated_old_size < allocated_new_size {
                 // This most likely means that we ran out of memory.
@@ -417,8 +420,9 @@ impl BoundedPageAllocator {
         true
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reserve_for_shared_memory_mapping(this: *mut Self, ptr: *mut rt::c_void, size: usize) -> bool {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::HintedAddressTakenOrNotFound;
             return false;
@@ -436,12 +440,8 @@ impl BoundedPageAllocator {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::HintedAddressTakenOrNotFound;
             return false;
         }
-        let success: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            ptr,
-            size,
-            PageAllocatorPermission::NoAccess as u32,
-        );
+        let success =
+            PageAllocator::set_permissions((*this).page_allocator, ptr, size, PageAllocatorPermission::NoAccess);
         if success {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::Success;
         } else {
@@ -450,6 +450,7 @@ impl BoundedPageAllocator {
         success
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn free_pages(this: *mut Self, raw_address: *mut rt::c_void, size: usize) -> bool {
         if size == 0 || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             return false;
@@ -464,34 +465,26 @@ impl BoundedPageAllocator {
         if matches!((*this).page_initialization_mode, PageInitializationMode::AllocatedPagesMustBeZeroInitialized) {
             // When we are required to return zero-initialized pages, we decommit the
             // pages here, which will cause any wired pages to be removed by the OS.
-            success = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).decommit_pages)(
-                (*this).page_allocator,
-                raw_address,
-                size,
-            );
+            success = PageAllocator::decommit_pages((*this).page_allocator, raw_address, size);
             // Since we require zero-initialized pages, we must fail here if we cannot
             // decomitt the range.
             check!(success, c"success");
         } else {
             match (*this).page_freeing_mode {
                 PageFreeingMode::MakeInaccessible => {
-                    success = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
+                    success = PageAllocator::set_permissions(
                         (*this).page_allocator,
                         raw_address,
                         size,
-                        PageAllocatorPermission::NoAccess as u32,
+                        PageAllocatorPermission::NoAccess,
                     );
                 }
                 PageFreeingMode::Discard => {
-                    success = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).discard_system_pages)(
-                        (*this).page_allocator,
-                        raw_address,
-                        size,
-                    );
+                    success = PageAllocator::dyn_discard_system_pages((*this).page_allocator, raw_address, size);
                 }
             }
         }
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         check_eq_3!(
             size,
             RegionAllocator::free_region(
@@ -504,13 +497,14 @@ impl BoundedPageAllocator {
         success
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn release_pages(this: *mut Self, raw_address: *mut rt::c_void, size: usize, new_size: usize) -> bool {
         if size == 0 || new_size >= size || size > RegionAllocator::size(&raw const (*this).region_allocator) {
             return false;
         }
         let address = raw_address as usize;
         // This must be held until the page permissions are updated.
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         // Check if we freed any allocatable pages by this release.
         let allocated_size = round_up_usize(size, (*this).allocate_page_size as isize);
         let new_allocated_size = round_up_usize(new_size, (*this).allocate_page_size as isize);
@@ -527,87 +521,62 @@ impl BoundedPageAllocator {
         let free_size = size.wrapping_sub(new_size);
         if matches!((*this).page_initialization_mode, PageInitializationMode::AllocatedPagesMustBeZeroInitialized) {
             // See comment in free_pages().
-            return ((**((*this).page_allocator as *const *const PageAllocatorVtable)).decommit_pages)(
-                (*this).page_allocator,
-                free_address,
-                free_size,
-            );
+            return PageAllocator::decommit_pages((*this).page_allocator, free_address, free_size);
         }
         if matches!((*this).page_freeing_mode, PageFreeingMode::MakeInaccessible) {
-            return ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
+            return PageAllocator::set_permissions(
                 (*this).page_allocator,
                 free_address,
                 free_size,
-                PageAllocatorPermission::NoAccess as u32,
+                PageAllocatorPermission::NoAccess,
             );
         }
         let _cmp = cmp_eq_impl_page_freeing_mode((*this).page_freeing_mode, PageFreeingMode::Discard);
         rt::check!(_cmp, v8_fatal, c"page_freeing_mode_ == PageFreeingMode::kDiscard");
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).discard_system_pages)(
-            (*this).page_allocator,
-            free_address,
-            free_size,
-        )
+        PageAllocator::dyn_discard_system_pages((*this).page_allocator, free_address, free_size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn set_permissions(
         this: *mut Self,
         address: *mut rt::c_void,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        let success: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            address,
-            size,
-            access as u32,
-        );
+        let success = PageAllocator::set_permissions((*this).page_allocator, address, size, access);
         if !success {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
         }
         success
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn recommit_pages(
         this: *mut Self,
         address: *mut rt::c_void,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        let success: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).recommit_pages)(
-            (*this).page_allocator,
-            address,
-            size,
-            access as u32,
-        );
+        let success = PageAllocator::dyn_recommit_pages((*this).page_allocator, address, size, access);
         if !success {
             (*this).allocation_status = BoundedPageAllocatorAllocationStatus::FailedToCommit;
         }
         success
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).discard_system_pages)(
-            (*this).page_allocator,
-            address,
-            size,
-        )
+        PageAllocator::dyn_discard_system_pages((*this).page_allocator, address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).decommit_pages)(
-            (*this).page_allocator,
-            address,
-            size,
-        )
+        PageAllocator::decommit_pages((*this).page_allocator, address, size)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn seal_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).seal_pages)(
-            (*this).page_allocator,
-            address,
-            size,
-        )
+        PageAllocator::dyn_seal_pages((*this).page_allocator, address, size)
     }
 
     pub unsafe fn allocation_status_to_string(allocation_status: BoundedPageAllocatorAllocationStatus) -> *const i8 {
@@ -622,7 +591,7 @@ impl BoundedPageAllocator {
     }
 
     pub unsafe fn record_stats(this: *mut Self) -> BoundedPageAllocatorStats {
-        let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
         BoundedPageAllocatorStats {
             free_size: RegionAllocator::free_size(&raw const (*this).region_allocator),
             largest_free_region: RegionAllocator::get_largest_free_region_size(&raw const (*this).region_allocator),
@@ -630,3 +599,9 @@ impl BoundedPageAllocator {
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/base/bounded_page_allocator.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

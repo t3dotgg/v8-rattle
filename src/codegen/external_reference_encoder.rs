@@ -4,9 +4,8 @@
 //
 // From src/codegen/external-reference-encoder.cc, src/codegen/external-reference-encoder.h
 
-use crate::experimental::redline::fast::scope::New;
-use crate::include::v8_maybe::{Maybe, just, nothing};
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_31, BitFieldBool31, BitFieldU32_0_31};
+use crate::include::v8_maybe::{Maybe, New, just_copy, nothing};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_31, BitField};
 use crate::src::base::platform::platform::OS;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
@@ -34,23 +33,24 @@ impl ExternalReferenceEncoderValue {
 
     #[inline]
     pub unsafe fn encode(index: u32, is_from_api: bool) -> u32 {
-        BitFieldU32_0_31::encode_u32::<{ BitFieldU32_0_31::MAX }, { BIT_FIELD_SHIFT_0 }>(index)
-            | BitFieldBool31::encode_bool::<{ BIT_FIELD_SHIFT_31 }>(is_from_api)
+        BitField::<u32, 0, 31, u32>::encode::<{ BitField::<u32, 0, 31, u32>::MAX }, { BIT_FIELD_SHIFT_0 }>(index)
+            | <BitField<bool, 31, 1>>::encode::<{ BIT_FIELD_SHIFT_31 }>(is_from_api)
     }
 
     #[inline]
-    pub unsafe fn is_from_api(self) -> bool { BitFieldBool31::decode::<{ BitFieldBool31::MASK_BOOL }>(self.value) }
+    pub unsafe fn is_from_api(self) -> bool {
+        <BitField<bool, 31, 1>>::decode::<{ <BitField<bool, 31, 1>>::MASK_BOOL }>(self.value)
+    }
 
     #[inline]
     pub unsafe fn index(self) -> u32 {
-        BitFieldU32_0_31::decode_u32_3::<{ BitFieldU32_0_31::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(self.value)
+        BitField::<u32, 0, 31, u32>::decode::<{ BitField::<u32, 0, 31, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
+            self.value,
+        )
     }
 }
 
-impl New for ExternalReferenceEncoderValue {
-    #[inline(always)]
-    unsafe fn new() -> Self { ExternalReferenceEncoderValue::new() }
-}
+rt::forward!(ExternalReferenceEncoderValue as New: new() -> Self = Self::new);
 
 impl ExternalReferenceEncoder {
     pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
@@ -109,7 +109,7 @@ impl ExternalReferenceEncoder {
             return nothing::<ExternalReferenceEncoderValue>();
         }
         let result = ExternalReferenceEncoderValue::with_raw(Maybe::<u32>::from_just(&raw const maybe_index));
-        just::<ExternalReferenceEncoderValue>(result)
+        just_copy::<ExternalReferenceEncoderValue>(result)
     }
 
     pub unsafe fn encode(this: *const Self, address: usize) -> ExternalReferenceEncoderValue {

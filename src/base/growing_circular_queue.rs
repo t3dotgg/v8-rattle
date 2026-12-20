@@ -4,10 +4,12 @@
 //
 // From src/base/growing-circular-queue.h
 
-use crate::lib::memory::{UniquePtrI32, construct_at, uninitialized_move};
+use crate::lib::memory::{construct_at, uninitialized_move};
 use crate::src::base::logging::check_le;
-use crate::src::common::code_memory_access::{Allocate, Deallocate};
-use crate::src::heap::heap::StrongRootAllocatorUsize;
+#[cfg(feature = "v8")]
+use crate::src::copies::base::growing_circular_queue::INITIAL_CAPACITY;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::{default_delete, unique_ptr};
 
 /// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
 /// buffer and two pointers (`head` and `tail`).
@@ -36,8 +38,6 @@ pub struct GrowingCircularQueue<T, Allocator> {
     pub head: *mut T,
     pub tail: *mut T,
 }
-
-pub const INITIAL_CAPACITY: usize = 4;
 
 impl<T: Copy> GrowingCircularQueueAllocator<T> {
     #[inline]
@@ -103,6 +103,7 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).buffer_end, (*this).buffer) as usize }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn enqueue(this: *mut Self, value: T)
     where
@@ -140,6 +141,7 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
         }
     }
 
+    #[cfg(feature = "v8")]
     #[inline(never)]
     pub unsafe fn grow_and_enqueue(this: *mut Self, value: T)
     where
@@ -149,6 +151,7 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
         Self::enqueue_unchecked(this, value);
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn grow(this: *mut Self)
     where
@@ -181,11 +184,6 @@ impl<T: Copy, Allocator: Copy> GrowingCircularQueue<T, Allocator> {
     }
 }
 
-impl GrowingCircularQueue<usize, StrongRootAllocatorUsize> {
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).head.is_null() }
-}
-
 impl<T: Copy> rt::Destroy for GrowingCircularQueueAllocator<T>
 where
     GrowingCircularQueueAllocator<T>: FreeStorage,
@@ -198,14 +196,15 @@ pub trait FreeStorage: Sized {
     unsafe fn free_storage(this: *mut Self);
 }
 
-#[cfg(feature = "unittests")]
-impl FreeStorage for GrowingCircularQueueAllocator<i32> {
-    #[inline(always)]
-    unsafe fn free_storage(this: *mut Self) { GrowingCircularQueueAllocator::<i32>::free_storage(this) }
+pub trait Allocate<T>: Sized {
+    unsafe fn allocate(this: *mut Self, __n: usize) -> *mut T;
+}
+
+pub trait Deallocate<T>: Sized {
+    unsafe fn deallocate(this: *mut Self, __p: *mut T, __n: usize);
 }
 
 #[cfg(feature = "unittests")]
-impl FreeStorage for GrowingCircularQueueAllocator<UniquePtrI32> {
-    #[inline(always)]
-    unsafe fn free_storage(this: *mut Self) { GrowingCircularQueueAllocator::<UniquePtrI32>::free_storage(this) }
-}
+rt::forward!(GrowingCircularQueueAllocator<i32> as FreeStorage: free_storage(this: *mut Self) = GrowingCircularQueueAllocator::<i32>::free_storage);
+#[cfg(feature = "unittests")]
+rt::forward!(GrowingCircularQueueAllocator<unique_ptr<i32, default_delete<i32>>> as FreeStorage: free_storage(this: *mut Self) = GrowingCircularQueueAllocator::<unique_ptr<i32, default_delete<i32>>>::free_storage);

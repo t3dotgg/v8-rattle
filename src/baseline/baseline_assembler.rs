@@ -5,18 +5,16 @@
 // From src/baseline/baseline-assembler-inl.h, src/baseline/baseline-assembler.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_744_VALUE, source_location};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_746_VALUE, source_location};
+use crate::lib::string_view::string_view;
+use crate::src::baseline::baseline_compiler::Move;
 use crate::src::baseline::x64::baseline_assembler_x64::ScratchRegisterScope;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::register_x64;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Operand};
-use crate::src::codegen::x64::macro_assembler_x64::{
-    DECODE_FIELD_MASK_U32_BIT_FIELD, DECODE_FIELD_SHIFT_U32_BIT_FIELD, MacroAssembler,
-};
+use crate::src::codegen::x64::macro_assembler_x64::{DECODE_FIELD_MASK_U32, DECODE_FIELD_SHIFT_U32, MacroAssembler};
 use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::FlagValues;
@@ -73,8 +71,8 @@ impl BaselineAssembler {
         }
         AssemblerBase::record_comment(
             (*this).masm as *mut AssemblerBase,
-            basic_string_view::<i8, CharTraitsI8>::from_s(string),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_744_VALUE.p() }),
+            string_view::from_s(string),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_746_VALUE.p() }),
         );
     }
 
@@ -117,25 +115,14 @@ impl BaselineAssembler {
     pub unsafe fn load_native_context_slot(this: *mut Self, output: register_x64::Register, index: u32) {
         MacroAssembler::load_native_context_slot((*this).masm, output, index as i32);
     }
-}
 
-pub trait Move<T>: Sized {
-    unsafe fn move_(this: *mut BaselineAssembler, output: register_x64::Register, value: T);
-}
-
-impl BaselineAssembler {
     #[inline]
     pub unsafe fn move_(this: *mut Self, output: register_x64::Register, source: Register) {
         MacroAssembler::move_operand_register((*this).masm, output, Self::register_frame_operand(source));
     }
 }
 
-impl Move<Register> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: register_x64::Register, source: Register) {
-        BaselineAssembler::move_(this, output, source)
-    }
-}
+rt::forward!(BaselineAssembler as Move<Register>: move_(this: *mut Self, output: register_x64::Register, source: Register) = Self::move_);
 
 impl BaselineAssembler {
     #[inline]
@@ -144,12 +131,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<RootIndex> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: register_x64::Register, source: RootIndex) {
-        BaselineAssembler::move_root_index(this, output, source)
-    }
-}
+rt::forward!(BaselineAssembler as Move<RootIndex>: move_(this: *mut Self, output: register_x64::Register, source: RootIndex) = Self::move_root_index);
 
 impl BaselineAssembler {
     #[inline]
@@ -158,12 +140,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<register_x64::Register> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: register_x64::Register, source: register_x64::Register) {
-        BaselineAssembler::move__2(this, output, source)
-    }
-}
+rt::forward!(BaselineAssembler as Move<register_x64::Register>: move_(this: *mut Self, output: register_x64::Register, source: register_x64::Register) = Self::move__2);
 
 impl BaselineAssembler {
     #[inline]
@@ -172,12 +149,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<Operand> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: register_x64::Register, operand: Operand) {
-        BaselineAssembler::move_operand(this, output, operand)
-    }
-}
+rt::forward!(BaselineAssembler as Move<Operand>: move_(this: *mut Self, output: register_x64::Register, operand: Operand) = Self::move_operand);
 
 impl BaselineAssembler {
     #[inline]
@@ -186,12 +158,7 @@ impl BaselineAssembler {
     }
 }
 
-impl Move<TaggedSmi> for BaselineAssembler {
-    #[inline(always)]
-    unsafe fn move_(this: *mut Self, output: register_x64::Register, value: TaggedSmi) {
-        BaselineAssembler::move_smi(this, output, value)
-    }
-}
+rt::forward!(BaselineAssembler as Move<TaggedSmi>: move_(this: *mut Self, output: register_x64::Register, value: TaggedSmi) = Self::move_smi);
 
 impl BaselineAssembler {
     #[inline]
@@ -250,9 +217,6 @@ impl BaselineAssembler {
 
     #[inline]
     pub unsafe fn decode_field(this: *mut Self, reg: register_x64::Register) {
-        MacroAssembler::decode_field::<{ DECODE_FIELD_SHIFT_U32_BIT_FIELD }, { DECODE_FIELD_MASK_U32_BIT_FIELD }>(
-            (*this).masm,
-            reg,
-        );
+        MacroAssembler::decode_field::<{ DECODE_FIELD_SHIFT_U32 }, { DECODE_FIELD_MASK_U32 }>((*this).masm, reg);
     }
 }

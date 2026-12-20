@@ -32,11 +32,11 @@ use crate::lib::memory::{
     UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest,
     UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32OneTest,
     UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest,
-    UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest, UniquePtrMaglevCompilationInfo,
-    UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest, UniquePtrPersistentHandles, allocator,
-    make_unique,
+    UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest,
+    UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest, allocator, default_delete, make_unique,
+    unique_ptr,
 };
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
 use crate::src::codegen::code_desc::CodeDesc;
@@ -51,9 +51,9 @@ use crate::src::codegen::x64::register_x64::{FP_RETURN_REGISTER0, NO_REG, RAX, R
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SaveFPRegsMode};
 use crate::src::execution::isolate;
 use crate::src::execution::frame_constants::StandardFrameConstants;
-use crate::src::execution::simulator::GeneratedCode_3;
+use crate::src::execution::simulator::GeneratedCode;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::handles::persistent_handles::PersistentHandlesScope;
+use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
 use crate::src::heap::factory::CodeBuilder;
 use crate::src::maglev::maglev_assembler::MaglevAssembler;
 use crate::src::maglev::maglev_code_gen_state::MaglevCodeGenState;
@@ -71,8 +71,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::maglev::maglev_test::MaglevTest;
 use crate::test_::unittests::test_utils::{
-    WithInternalIsolateMixinTestWithContext, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithZoneMixin,
+    CountersMode, TestWithNativeContext, TestWithNativeContextAndZone, TestWithPlatform, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -81,7 +80,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 
@@ -96,7 +95,7 @@ pub struct MaglevAssemblerTest {
 impl MaglevAssemblerTest {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const MAGLEV_ASSEMBLER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_ASSEMBLER_TEST_VTABLE);
         MaglevAssembler::destroy(&raw mut (*this).as_);
         MaglevCodeGenState::destroy(&raw mut (*this).codegen_state);
         MaglevTest::destroy(this as *mut MaglevTest);
@@ -105,7 +104,7 @@ impl MaglevAssemblerTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         MaglevTest::construct(this as *mut MaglevTest);
-        *(this as *mut *const rt::Table) = &raw const MAGLEV_ASSEMBLER_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_ASSEMBLER_TEST_VTABLE);
         MaglevCodeGenState::construct(
             &raw mut (*this).codegen_state,
             std::ptr::null_mut::<MaglevCompilationInfo>(),
@@ -115,10 +114,8 @@ impl MaglevAssemblerTest {
         );
         MaglevAssembler::construct(
             &raw mut (*this).as_,
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
-            WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::zone(
-                this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-            ),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             &raw mut (*this).codegen_state,
         );
     }
@@ -131,24 +128,22 @@ impl MaglevAssemblerTest {
         let mut desc = CodeDesc::new();
         Assembler::get_code_isolate(
             &raw mut (*this).as_.base.base.base.base.base,
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             &raw mut desc,
         );
         rt::local!(
             build = CodeBuilder::construct(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 &raw const desc,
                 CodeKind::FOR_TESTING
             )
         );
         let res = CodeBuilder::try_build(build).to_handle_checked();
-        let mut fun = <GeneratedCode_3<usize>>::from_address(
-            WithInternalIsolateMixinTestWithContext::isolate(this as *const WithInternalIsolateMixinTestWithContext),
+        let mut fun = GeneratedCode::<unsafe fn() -> usize>::from_address_usize_isolate(
+            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             Code::instruction_start(res.arrow().arrow()),
         );
-        <GeneratedCode_3<usize>>::call(&raw mut fun);
+        GeneratedCode::<unsafe fn() -> usize>::call_usize(&raw mut fun);
         res
     }
 }
@@ -213,31 +208,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32OneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToUint32One".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    54,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                54,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -247,10 +231,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 54,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32OneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32OneTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32OneTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_one_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32OneTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32OneTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32OneTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToUint32OneTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_uint32_one_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -260,8 +250,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32OneTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ONE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -331,31 +320,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ZERO_TEST_TEST_IN
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_zero_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToUint32Zero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    66,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                66,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -365,10 +343,16 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_zero_tes
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 66,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_uint32_zero_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -378,8 +362,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32ZeroTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -453,31 +436,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_LARGE_TEST_TEST_I
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_large_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_LARGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32LargeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToUint32Large".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    78,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                78,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -487,10 +459,16 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_large_te
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 78,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32LargeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32LargeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32LargeTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_large_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32LargeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32LargeTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32LargeTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToUint32LargeTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_uint32_large_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -500,8 +478,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32LargeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_LARGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_LARGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -574,45 +551,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_TOO_LARGE_TEST_TE
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_too_large_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_TOO_LARGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToUint32TooLarge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    90,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                90,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                90,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_too_large_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToUint32TooLarge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 90)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 90), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 90), UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_too_large_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -621,8 +560,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32TooLargeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_TOO_LARGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_TOO_LARGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -691,45 +629,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_TEST_TES
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_negative_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToUint32Negative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    101,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                101,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                101,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_negative_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToUint32Negative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 101), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 101), UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -738,8 +638,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32NegativeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -808,31 +707,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_ZERO_TES
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_negative_zero_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToUint32NegativeZero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    111,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                111,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -842,10 +730,18 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_negative
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 111,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_negative_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest>,
+                        UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest,
+                    >(TestFactoryImpl::<
+                        MaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest,
+                    >::new_maglev_assembler_test_try_truncate_double_to_uint32_negative_zero_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -855,8 +751,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32NegativeZeroTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NEGATIVE_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -926,50 +821,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NOT_ITEGRAL_TEST_
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_uint32_not_itegral_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NOT_ITEGRAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToUint32NotItegral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    121,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                121,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                121,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest>,
-                >(TestFactoryImplVtable::<
-                    MaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest,
-                >::new_maglev_assembler_test_try_truncate_double_to_uint32_not_itegral_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToUint32NotItegral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 121), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 121), UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest>::new_maglev_assembler_test_try_truncate_double_to_uint32_not_itegral_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -978,8 +830,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToUint32NotItegralTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NOT_ITEGRAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_UINT32_NOT_ITEGRAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1050,45 +901,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ONE_TEST_TEST_INFO
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_one_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32OneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32One".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    131,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                131,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                131,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32OneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32OneTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32OneTest>::new_maglev_assembler_test_try_truncate_double_to_int32_one_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32One".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 131), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 131), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32OneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32OneTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32OneTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32OneTest>::new_maglev_assembler_test_try_truncate_double_to_int32_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1097,7 +910,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32OneTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ONE_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1166,45 +979,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_MINUS_ONE_TEST_TES
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_minus_one_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_MINUS_ONE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32MinusOne".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    143,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                143,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                143,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest>::new_maglev_assembler_test_try_truncate_double_to_int32_minus_one_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32MinusOne".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 143)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 143), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 143), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest>::new_maglev_assembler_test_try_truncate_double_to_int32_minus_one_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1213,8 +988,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32MinusOneTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_MINUS_ONE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_MINUS_ONE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1284,31 +1058,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ZERO_TEST_TEST_INF
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_zero_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToInt32Zero".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    155,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                155,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -1318,10 +1081,16 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_zero_test
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 155,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest>::new_maglev_assembler_test_try_truncate_double_to_int32_zero_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_int32_zero_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1331,8 +1100,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32ZeroTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -1406,31 +1174,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_LARGE_TEST_TEST_IN
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_large_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_LARGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32LargeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToInt32Large".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    167,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                167,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -1440,10 +1197,16 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_large_tes
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 167,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32LargeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32LargeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32LargeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_large_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32LargeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32LargeTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32LargeTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToInt32LargeTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_int32_large_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1453,8 +1216,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32LargeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_LARGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_LARGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -1528,31 +1290,20 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_SMALL_TEST_TEST_IN
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_small_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_SMALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32SmallTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"TryTruncateDoubleToInt32Small".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    179,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                179,
+            ))
+            .0,
             get_type_id_maglev_assembler_test(),
             SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
@@ -1562,10 +1313,16 @@ pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_small_tes
                 c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
                 179,
             ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32SmallTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32SmallTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32SmallTest>::new_maglev_assembler_test_try_truncate_double_to_int32_small_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32SmallTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32SmallTest>,
+                    UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32SmallTest,
+                >(TestFactoryImpl::<
+                    MaglevAssemblerTestTryTruncateDoubleToInt32SmallTest,
+                >::new_maglev_assembler_test_try_truncate_double_to_int32_small_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1575,8 +1332,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32SmallTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_SMALL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_SMALL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1645,50 +1401,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NEGATIVE_ZERO_TEST
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_negative_zero_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NEGATIVE_ZERO_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32NegativeZero".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    192,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                192,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                192,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest>,
-                >(TestFactoryImplVtable::<
-                    MaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest,
-                >::new_maglev_assembler_test_try_truncate_double_to_int32_negative_zero_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32NegativeZero".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 192)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 192), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 192), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest>::new_maglev_assembler_test_try_truncate_double_to_int32_negative_zero_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1697,8 +1410,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32NegativeZeroTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NEGATIVE_ZERO_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NEGATIVE_ZERO_TEST_VTABLE);
     }
 
     #[inline]
@@ -1768,50 +1480,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NOT_ITEGRAL_TEST_T
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_not_itegral_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NOT_ITEGRAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32NotItegral".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    202,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                202,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                202,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest>,
-                >(TestFactoryImplVtable::<
-                    MaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest,
-                >::new_maglev_assembler_test_try_truncate_double_to_int32_not_itegral_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32NotItegral".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 202), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 202), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest>::new_maglev_assembler_test_try_truncate_double_to_int32_not_itegral_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1820,8 +1489,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32NotItegralTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NOT_ITEGRAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NOT_ITEGRAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -1894,45 +1562,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_LARGE_TEST_TES
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_too_large_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_LARGE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32TooLarge".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    212,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                212,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                212,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_too_large_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32TooLarge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 212)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 212), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 212), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_too_large_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1941,8 +1571,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32TooLargeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_LARGE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_LARGE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2015,45 +1644,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_SMALL_TEST_TES
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_too_small_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_SMALL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32TooSmall".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    223,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                223,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                223,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest>::new_maglev_assembler_test_try_truncate_double_to_int32_too_small_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32TooSmall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 223)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 223), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 223), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest>::new_maglev_assembler_test_try_truncate_double_to_int32_too_small_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2062,8 +1653,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32TooSmallTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_SMALL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_TOO_SMALL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2132,45 +1722,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_TEST_TEST
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_denormal_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32Denormal".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    234,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                234,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                234,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest>::new_maglev_assembler_test_try_truncate_double_to_int32_denormal_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32Denormal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 234), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 234), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest>::new_maglev_assembler_test_try_truncate_double_to_int32_denormal_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2179,8 +1731,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32DenormalTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_TEST_VTABLE);
     }
 
     #[inline]
@@ -2250,45 +1801,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_NEGATIVE_
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_denormal_negative_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32DenormalNegative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    244,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                244,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                244,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_denormal_negative_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32DenormalNegative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 244), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 244), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_denormal_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2297,8 +1810,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32DenormalNegativeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_NEGATIVE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_DENORMAL_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2368,45 +1880,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NAN_TEST_TEST_INFO
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_nan_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NAN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NaNTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32NaN".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    254,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                254,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                254,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NaNTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32NaNTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32NaNTest>::new_maglev_assembler_test_try_truncate_double_to_int32_nan_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32NaN".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 254)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 254), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 254), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NaNTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32NaNTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32NaNTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32NaNTest>::new_maglev_assembler_test_try_truncate_double_to_int32_nan_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2415,7 +1889,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32NaNTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NAN_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_NAN_TEST_VTABLE);
     }
 
     #[inline]
@@ -2487,45 +1961,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_TEST_TEST_INFO
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_inf_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32Inf".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    264,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                264,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                264,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32InfTest>>(TestFactoryImplVtable::<MaglevAssemblerTestTryTruncateDoubleToInt32InfTest>::new_maglev_assembler_test_try_truncate_double_to_int32_inf_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32Inf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 264)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 264), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 264), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32InfTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32InfTest>::new_maglev_assembler_test_try_truncate_double_to_int32_inf_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2534,7 +1970,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32InfTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_TEST_VTABLE);
     }
 
     #[inline]
@@ -2606,50 +2042,7 @@ pub static MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_NEGATIVE_TEST_
 
 pub unsafe fn start_maglev_assembler_test_try_truncate_double_to_int32_inf_negative_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_NEGATIVE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"TryTruncateDoubleToInt32InfNegative".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    274,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                274,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                274,
-            ),
-            UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<MaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest>,
-                >(TestFactoryImplVtable::<
-                    MaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest,
-                >::new_maglev_assembler_test_try_truncate_double_to_int32_inf_negative_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryTruncateDoubleToInt32InfNegative".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 274)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 274), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 274), UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest>, UniquePtrMaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest>(TestFactoryImpl::<MaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest>::new_maglev_assembler_test_try_truncate_double_to_int32_inf_negative_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2658,8 +2051,7 @@ impl MaglevAssemblerTestTryTruncateDoubleToInt32InfNegativeTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_NEGATIVE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_TRY_TRUNCATE_DOUBLE_TO_INT32_INF_NEGATIVE_TEST_VTABLE);
     }
 
     #[inline]
@@ -2717,10 +2109,7 @@ impl MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest {
                 RegListBase::<Register> { regs: 7, _of: std::marker::PhantomData };
             *(&raw mut t as *mut RegListBase<Register>).add(3) =
                 RegListBase::<Register> { regs: 15, _of: std::marker::PhantomData };
-            let range = initializer_list::<RegListBase<Register>> {
-                __begin: &raw mut t as *const RegListBase<Register>,
-                __size: 4,
-            };
+            let range = initializer_list::<RegListBase<Register>>::of(&raw mut t);
             for regs in rt::values(range.begin(), range.end()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -2787,10 +2176,7 @@ impl MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest {
                 RegListBase::<XMMRegister> { regs: 3, _of: std::marker::PhantomData };
             *(&raw mut t as *mut RegListBase<XMMRegister>).add(2) =
                 RegListBase::<XMMRegister> { regs: 7, _of: std::marker::PhantomData };
-            let range = initializer_list::<RegListBase<XMMRegister>> {
-                __begin: &raw mut t as *const RegListBase<XMMRegister>,
-                __size: 3,
-            };
+            let range = initializer_list::<RegListBase<XMMRegister>>::of(&raw mut t);
             for regs in rt::values(range.begin(), range.end()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -2861,7 +2247,7 @@ impl MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest {
             let mut t = rt::room!([SaveFPRegsMode; 2]);
             *(&raw mut t as *mut SaveFPRegsMode) = SaveFPRegsMode::Ignore;
             *(&raw mut t as *mut SaveFPRegsMode).add(1) = SaveFPRegsMode::Save;
-            let range = initializer_list::<SaveFPRegsMode> { __begin: &raw mut t as *const SaveFPRegsMode, __size: 2 };
+            let range = initializer_list::<SaveFPRegsMode>::of(&raw mut t);
             for fp_mode in rt::values(range.begin(), range.end()) {
                 {
                     let mut gtest_ar = rt::room!(AssertionResult);
@@ -2936,45 +2322,7 @@ pub static MAGLEV_ASSEMBLER_TEST_STACK_ALIGNMENT_SAVED_REGISTER_AND_FRAME_SIZES_
 
 pub unsafe fn start_maglev_assembler_test_stack_alignment_saved_register_and_frame_sizes_test_test_info() {
     *MAGLEV_ASSEMBLER_TEST_STACK_ALIGNMENT_SAVED_REGISTER_AND_FRAME_SIZES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"StackAlignmentSavedRegisterAndFrameSizes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    458,
-                );
-                t_2.live()
-            },
-            get_type_id_maglev_assembler_test(),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                458,
-            ),
-            SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                458,
-            ),
-            UniquePtrMaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest>>(TestFactoryImplVtable::<MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest>::new_maglev_assembler_test_stack_alignment_saved_register_and_frame_sizes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevAssemblerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackAlignmentSavedRegisterAndFrameSizes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_maglev_assembler_test(), SuiteApiResolver::<MaglevAssemblerTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 458), SuiteApiResolver::<MaglevAssemblerTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 458), UniquePtrMaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest>, UniquePtrMaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest>(TestFactoryImpl::<MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest>::new_maglev_assembler_test_stack_alignment_saved_register_and_frame_sizes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2983,8 +2331,7 @@ impl MaglevAssemblerTestStackAlignmentSavedRegisterAndFrameSizesTest {
     pub unsafe fn construct(this: *mut Self) {
         MaglevAssemblerTest::construct(this as *mut MaglevAssemblerTest);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_ASSEMBLER_TEST_STACK_ALIGNMENT_SAVED_REGISTER_AND_FRAME_SIZES_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_ASSEMBLER_TEST_STACK_ALIGNMENT_SAVED_REGISTER_AND_FRAME_SIZES_TEST_VTABLE);
     }
 
     #[inline]
@@ -3025,7 +2372,7 @@ pub static MAGLEV_ASSEMBLER_TEST_STACK_ALIGNMENT_SAVED_REGISTER_AND_FRAME_SIZES_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest {
-    pub base: WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 impl MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest {
@@ -3038,17 +2385,18 @@ impl MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest {
             c"(() => { let a = 1, b = 2, c = 3; return (a + b) * (b + c); })()".as_ptr(),
             c"(() => { let a = 1, b = 2, c = 3, d = 4; return (a + b) * (c + d); })()".as_ptr(),
         ];
-        let context = Isolate::get_current_context(
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            ),
-        );
+        let context = Isolate::get_current_context(WithIsolateMixin::<
+            TestWithPlatform,
+            { CountersMode::NoCounters as u32 },
+        >::v8_isolate(
+            this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
+        ));
         for src in rt::values_in(&raw const sources) {
             let script = MaybeLocal::<Script>::to_local_checked(&mut Script::compile(
                 context,
                 MaybeLocal::<String>::to_local_checked(&mut String::new_from_utf8(
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters::v8_isolate(
-                        this as *const WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
+                    WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
                     ),
                     src,
                     NewStringType::Normal,
@@ -3059,44 +2407,31 @@ impl MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest {
             let top_level = Utils::open_handle_script(Local::<Script>::deref(&raw const script));
             let mut is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
                 JSFunction::shared(top_level.arrow().arrow()).arrow(),
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
             );
             JSFunction::ensure_feedback_vector(
-                WithInternalIsolateMixinTestWithContext::isolate(
-                    this as *const WithInternalIsolateMixinTestWithContext,
-                ),
+                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
                 DirectHandle::<JSFunction>::from_handle(top_level),
                 &raw mut is_compiled_scope,
             );
-            rt::scoped!(
-                UniquePtrMaglevCompilationInfo,
-                info = MaglevCompilationInfo::make(
-                    WithInternalIsolateMixinTestWithContext::isolate(
-                        this as *const WithInternalIsolateMixinTestWithContext
-                    ),
-                    top_level,
-                    BytecodeOffset::none()
-                )
-            );
+            rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), top_level, BytecodeOffset::none()));
             {
                 rt::object!(
-                    persistent_scope =
-                        PersistentHandlesScope::construct(WithInternalIsolateMixinTestWithContext::isolate(
-                            this as *const WithInternalIsolateMixinTestWithContext
-                        ))
+                    persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(
+                        this as *const TestWithNativeContext
+                    ))
                 );
                 check!(
                     MaglevCompiler::compile(
-                        isolate::Isolate::as_local_isolate(WithInternalIsolateMixinTestWithContext::isolate(
-                            this as *const WithInternalIsolateMixinTestWithContext
+                        isolate::Isolate::as_local_isolate(TestWithNativeContext::isolate(
+                            this as *const TestWithNativeContext
                         )),
                         info.get()
                     ),
                     c"MaglevCompiler::Compile(isolate()->AsLocalIsolate(), info.get())"
                 );
-                &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0 as *mut UniquePtrPersistentHandles;
+                &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
+                    as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
             }
             let graph = MaglevCodeGenerator::graph(MaglevCompilationInfo::code_generator(info.arrow()));
             (StandardFrameConstants::FIXED_SLOT_COUNT_FROM_FP as u32)
@@ -3111,68 +2446,21 @@ pub static MAGLEV_SPILL_SLOT_ALIGNMENT_TEST_STACK_ALIGNMENT_SPILL_SLOTS_TEST_TES
 
 pub unsafe fn start_maglev_spill_slot_alignment_test_stack_alignment_spill_slots_test_test_info() {
     *MAGLEV_SPILL_SLOT_ALIGNMENT_TEST_STACK_ALIGNMENT_SPILL_SLOTS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"MaglevSpillSlotAlignmentTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"StackAlignmentSpillSlots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    487,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_native_context_and_zone(),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_set_up_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                487,
-            ),
-            SuiteApiResolver::<WithZoneMixin<WithInternalIsolateMixinTestWithContext>>::get_tear_down_case_or_suite(
-                c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(),
-                487,
-            ),
-            UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest>>(TestFactoryImplVtable::<MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest>::new_maglev_spill_slot_alignment_test_stack_alignment_spill_slots_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"MaglevSpillSlotAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackAlignmentSpillSlots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 487)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 487), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-assembler-unittest.cc".as_ptr(), 487), UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest>, UniquePtrMaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest>(TestFactoryImpl::<MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest>::new_maglev_spill_slot_alignment_test_stack_alignment_spill_slots_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl MaglevSpillSlotAlignmentTestStackAlignmentSpillSlotsTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
-            &raw const MAGLEV_SPILL_SLOT_ALIGNMENT_TEST_STACK_ALIGNMENT_SPILL_SLOTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(MAGLEV_SPILL_SLOT_ALIGNMENT_TEST_STACK_ALIGNMENT_SPILL_SLOTS_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixinTestWithContext>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixinTestWithContext>,
-        );
+        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
     }
 }
 

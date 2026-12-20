@@ -4,44 +4,43 @@
 //
 // From src/flags/flags.cc, src/flags/flags.h
 
-use crate::experimental::redline::core_::tunable::Call;
 use crate::imports::{__errno_location, cerr, exit, stderr, stdout, strcmp, strtod, strtol, strtoll};
 use crate::include::v8_internal::{Internals, KB};
-use crate::lib::algorithm::upper_bound_with_comp;
 use crate::lib::array::array;
 use crate::lib::atomic::{
-    AtomicBaseBool, AtomicBasePerThreadSynchState, AtomicU32, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, atomic,
+    AtomicBaseTrue, AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl,
+    atomic,
 };
 use crate::lib::ctype::isspace;
 use crate::lib::iomanip::print_i8_quoted_output_proxy;
-use crate::lib::ios::{BasicIosVtable, basic_ios};
-use crate::lib::iterator::{WrapIterFlag, __wrap_iter, begin, end, eq_wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{UniquePtrI8Array, allocator};
+use crate::lib::ios::{IosVtable, ios};
+use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::memory::{UniquePtrArray_2, allocator};
 use crate::lib::optional::{
-    NULLOPT, OptionalDestructBaseTrue, OptionalMoveBaseBool, OptionalStorageBaseBool, __optional_copy_assign_base,
-    __optional_copy_base, __optional_move_assign_base, optional,
+    NULLOPT, OptionalCopyAssignBaseTrue, OptionalDestructBaseTrue, OptionalMoveAssignBaseTrue, OptionalMoveBaseTrue,
+    __optional_copy_base, __optional_storage_base, optional,
 };
-use crate::lib::ostream::{BasicOstreamVtable, Shl, basic_ostream, print_i8, print_str, shl, shl_2, shl_4};
-use crate::lib::sstream::{BasicOstringstreamVtable, basic_ostringstream, basic_stringbuf};
-use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, shl, shl_3, shl_4};
+use crate::lib::sstream::{OstringstreamVtable, ostringstream, stringbuf};
+use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::tuple::tuple_2;
 use crate::lib::unordered_map::UnorderedMapFlag;
-use crate::lib::vector::{VectorFlagPtrAllocator, VectorFlagPtrTupleAllocator, VectorStrAllocator};
+use crate::lib::vector::{VectorFlagPtr, vector};
 use crate::src::base::abort_mode::fatal_errors_with_no_security_impact_should_exit;
-use crate::src::base::address_region::PrintOpcode;
 use crate::src::base::build_config::MINIMUM_OS_PAGE_SIZE;
 use crate::src::base::logging::{
-    check, check_not_null, fatal_no_security_impact, print_stack_trace_if_available, unreachable, v8_fatal,
+    Shl, check, check_not_null, fatal_no_security_impact, print_stack_trace_if_available, unreachable, v8_fatal,
 };
 use crate::src::base::platform::platform::OS;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{Vector, array_vector};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::common::globals::DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB;
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::base::bits::is_power_of_two_u32;
-use crate::src::copies::base::hashing::hash_range_str;
+use crate::src::copies::base::hashing::hash_range;
 use crate::src::copies::base::logging::cmp_ne_impl_set_by;
-use crate::src::copies::lib::algorithm::lower_bound_flag;
+use crate::src::copies::lib::algorithm::{lower_bound_flag, upper_bound_i32};
 use crate::src::copies::lib::iomanip::quoted;
 use crate::src::copies::lib::optional::ne_bool;
 use crate::src::copies::lib::ostream::endl;
@@ -721,7 +720,6 @@ impl<T: Copy> FlagValue<T> {
 pub struct FlagValues {
     //
     // Flags in all modes.
-    //
     /// Experimental features: Features that are still considered experimental and
     /// which are not ready for fuzz testing should be defined using this macro. The
     /// feature will then imply --experimental, which will indicate to the user that
@@ -1729,7 +1727,6 @@ pub struct FlagValues {
     pub text_is_readable: FlagValue<bool>,
     ///
     /// Minor mark sweep collector flags.
-    ///
     pub trace_minor_ms_parallel_marking: FlagValue<bool>,
     pub minor_ms: FlagValue<bool>,
     pub concurrent_minor_ms_marking: FlagValue<bool>,
@@ -1739,7 +1736,6 @@ pub struct FlagValues {
     pub handle_weak_ref_weakly_in_minor_gc: FlagValue<bool>,
     //
     // Dev shell flags
-    //
     pub help: FlagValue<bool>,
     pub print_flag_values: FlagValue<bool>,
     pub print_feature_flags_json: FlagValue<bool>,
@@ -1805,16 +1801,13 @@ pub struct FlagValues {
     pub print_builtin_size: FlagValue<bool>,
     //
     // Predictable mode related flags.
-    //
     pub predictable: FlagValue<bool>,
     pub predictable_gc_schedule: FlagValue<bool>,
     //
     // Threading related flags.
-    //
     pub single_threaded: FlagValue<bool>,
     ///
     /// Parallel and concurrent GC (Orinoco) related flags.
-    ///
     pub single_threaded_gc: FlagValue<bool>,
     pub single_threaded_gc_in_background: FlagValue<bool>,
     pub parallel_pause_for_gc_in_background: FlagValue<bool>,
@@ -1912,39 +1905,12 @@ impl HelpOptions {
     pub unsafe fn usage(this: *mut Self) -> *const i8 { (*this).usage }
 }
 
-pub trait Overwrite<T>: Sized {
-    unsafe fn overwrite(this: *mut Self, new_value: T);
-}
-
-impl Overwrite<bool> for FlagValue<bool> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: bool) { FlagValue::<bool>::overwrite(this, new_value) }
-}
-
-impl Overwrite<*const i8> for FlagValue<*const i8> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: *const i8) { FlagValue::<*const i8>::overwrite(this, new_value) }
-}
-
-impl Overwrite<f64> for FlagValue<f64> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: f64) { FlagValue::<f64>::overwrite(this, new_value) }
-}
-
-impl Overwrite<i32> for FlagValue<i32> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: i32) { FlagValue::<i32>::overwrite(this, new_value) }
-}
-
-impl Overwrite<u32> for FlagValue<u32> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: u32) { FlagValue::<u32>::overwrite(this, new_value) }
-}
-
-impl Overwrite<usize> for FlagValue<usize> {
-    #[inline(always)]
-    unsafe fn overwrite(this: *mut Self, new_value: usize) { FlagValue::<usize>::overwrite(this, new_value) }
-}
+rt::forward!(FlagValue<bool> as Overwrite<bool>: overwrite(this: *mut Self, new_value: bool) = FlagValue::<bool>::overwrite);
+rt::forward!(FlagValue<*const i8> as Overwrite<*const i8>: overwrite(this: *mut Self, new_value: *const i8) = FlagValue::<*const i8>::overwrite);
+rt::forward!(FlagValue<f64> as Overwrite<f64>: overwrite(this: *mut Self, new_value: f64) = FlagValue::<f64>::overwrite);
+rt::forward!(FlagValue<i32> as Overwrite<i32>: overwrite(this: *mut Self, new_value: i32) = FlagValue::<i32>::overwrite);
+rt::forward!(FlagValue<u32> as Overwrite<u32>: overwrite(this: *mut Self, new_value: u32) = FlagValue::<u32>::overwrite);
+rt::forward!(FlagValue<usize> as Overwrite<usize>: overwrite(this: *mut Self, new_value: usize) = FlagValue::<usize>::overwrite);
 
 /// Define {v8_flags}, declared in flags.h.
 pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
@@ -2082,11 +2048,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     max_opt: FlagValue::<u32> { value: 999 },
     efficiency_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2099,11 +2065,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     battery_saver_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2116,11 +2082,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     memory_saver_mode: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2645,11 +2611,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     enable_source_at_csa_bind: FlagValue::<bool> { value: false },
     enable_armv7: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2662,11 +2628,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_vfp3: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2679,11 +2645,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_32dregs: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2696,11 +2662,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_neon: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2713,11 +2679,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_sudiv: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2730,11 +2696,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     },
     enable_armv8: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -2880,11 +2846,11 @@ pub static V8_FLAGS: rt::Global<FlagValues> = rt::Global::new(FlagValues {
     testing_bool_flag: FlagValue::<bool> { value: true },
     testing_maybe_bool_flag: FlagValue::<optional<bool>> {
         value: optional::<bool> {
-            base: __optional_move_assign_base::<bool> {
-                base: __optional_copy_assign_base::<bool> {
-                    base: OptionalMoveBaseBool {
+            base: OptionalMoveAssignBaseTrue::<bool> {
+                base: OptionalCopyAssignBaseTrue::<bool> {
+                    base: OptionalMoveBaseTrue::<bool, __optional_copy_base<bool>> {
                         base: __optional_copy_base::<bool> {
-                            base: OptionalStorageBaseBool {
+                            base: __optional_storage_base::<bool, OptionalDestructBaseTrue<bool>> {
                                 base: OptionalDestructBaseTrue::<bool> { __val: false, __engaged: false },
                                 _of: std::marker::PhantomData,
                             },
@@ -3029,7 +2995,7 @@ impl FlagHelpers {
     }
 }
 
-pub unsafe fn print_flag_name(os: *mut basic_ostream, flag_name: FlagName) -> *mut basic_ostream {
+pub unsafe fn print_flag_name(os: *mut ostream, flag_name: FlagName) -> *mut ostream {
     print_str(os, if flag_name.negated { c"--no-".as_ptr() } else { c"--".as_ptr() });
     let mut p = flag_name.name;
     while *p != 0 {
@@ -3039,10 +3005,7 @@ pub unsafe fn print_flag_name(os: *mut basic_ostream, flag_name: FlagName) -> *m
     os
 }
 
-impl PrintOpcode<FlagName> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, flag_name: FlagName) -> Self { print_flag_name(os, flag_name) }
-}
+rt::forward!(*mut ostream as PrintOpcode<FlagName>: print_opcode(os: Self, flag_name: FlagName) -> Self = print_flag_name);
 
 impl Flag {
     pub unsafe fn set_string_value(this: *mut Self, new_value: *const i8, owns_new_value: bool, set_by: SetBy) {
@@ -3070,25 +3033,25 @@ impl FlagList {
         // The default processing mode is "ignore-contradictions" (mostly for
         // historical reasons). However, certain testing tools like d8 and
         // inspector-test explicitly set it to "abort-on-error".
-        if !(*V8_FLAGS.p()).flag_processing_mode.to_str().is_null() {
-            if strcmp((*V8_FLAGS.p()).flag_processing_mode.to_str(), c"exit-on-error".as_ptr()) == 0 {
+        if !V8_FLAGS.flag_processing_mode.to_str().is_null() {
+            if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"exit-on-error".as_ptr()) == 0 {
                 return FlagProcessingMode::ExitOnError;
-            } else if strcmp((*V8_FLAGS.p()).flag_processing_mode.to_str(), c"abort-on-error".as_ptr()) == 0 {
+            } else if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"abort-on-error".as_ptr()) == 0 {
                 // Legacy behavior: --fuzzing disables flag contradiction checking in the
                 // default configuration.
                 // TODO(500181840): avoid the need for this workaround by having fuzzers
                 // (that pass random flags) explicitly set the flag processing mode.
-                if (*V8_FLAGS.p()).fuzzing.to_bool() {
+                if V8_FLAGS.fuzzing.to_bool() {
                     return FlagProcessingMode::IgnoreContradictions;
                 } else {
                     return FlagProcessingMode::AbortOnError;
                 }
-            } else if strcmp((*V8_FLAGS.p()).flag_processing_mode.to_str(), c"ignore-contradictions".as_ptr()) == 0 {
+            } else if strcmp(V8_FLAGS.flag_processing_mode.to_str(), c"ignore-contradictions".as_ptr()) == 0 {
                 return FlagProcessingMode::IgnoreContradictions;
             } else {
                 fatal_no_security_impact(
                     c"Invalid value for --flag-processing-mode: %s\n".as_ptr(),
-                    rt::va!((*V8_FLAGS.p()).flag_processing_mode.value()),
+                    rt::va!(V8_FLAGS.flag_processing_mode.value()),
                 );
             }
         }
@@ -3106,20 +3069,20 @@ impl Flag {
 #[derive(Clone, Copy)]
 pub struct FlagError {
     pub vptr: *const rt::Table,
-    pub __sb: basic_stringbuf,
-    pub base: basic_ios,
+    pub __sb: stringbuf,
+    pub base: ios,
 }
 
 impl FlagError {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        basic_ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         Self::construct_base(this, FLAG_ERROR_VTT.p() as *const *const rt::Table);
     }
 
     #[inline]
     pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        basic_ostringstream::construct_base(this as *mut basic_ostringstream, vtt.add(1));
+        ostringstream::construct_base(this as *mut ostringstream, vtt.add(1));
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
     }
@@ -3131,7 +3094,7 @@ impl FlagError {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) -> ! {
         Self::destroy_base(this, FLAG_ERROR_VTT.p() as *const *const rt::Table);
-        basic_ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut basic_ios);
+        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
         rt::unreachable()
     }
 
@@ -3140,11 +3103,11 @@ impl FlagError {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             OS::print_error(
                 c"Flag processing error: %s.\n".as_ptr(),
-                rt::va!(<basic_string<i8>>::c_str({
-                    basic_ostringstream::str(t.p(), this as *const basic_ostringstream);
+                rt::va!(string::c_str({
+                    ostringstream::str(t.p(), this as *const ostringstream);
                     t.live()
                 })),
             );
@@ -3172,68 +3135,68 @@ impl rt::Destroy for FlagError {
     unsafe fn destroy(this: *mut FlagError) { FlagError::destroy(this) }
 }
 
-unsafe extern "C" fn flag_error_vtt_destroy(p0: *mut basic_ostringstream) { basic_ostringstream::destroy(p0) }
-unsafe extern "C" fn flag_error_vtt_delete(p0: *mut basic_ostringstream) {
-    basic_ostringstream::destroy(p0);
+unsafe extern "C" fn flag_error_vtt_destroy(p0: *mut ostringstream) { ostringstream::destroy(p0) }
+unsafe extern "C" fn flag_error_vtt_delete(p0: *mut ostringstream) {
+    ostringstream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn flag_error_vtt_destroy_2(p0: *mut basic_ios) {
-    basic_ostringstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ostringstream, base)) as *mut basic_ostringstream)
+unsafe extern "C" fn flag_error_vtt_destroy_2(p0: *mut ios) {
+    ostringstream::destroy((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream)
 }
-unsafe extern "C" fn flag_error_vtt_delete_2(p0: *mut basic_ios) {
-    basic_ostringstream::destroy((p0 as *mut u8).sub(offset_of!(basic_ostringstream, base)) as *mut basic_ostringstream);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(basic_ostringstream, base)) as *mut rt::c_void);
+unsafe extern "C" fn flag_error_vtt_delete_2(p0: *mut ios) {
+    ostringstream::destroy((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut ostringstream);
+    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ostringstream, base)) as *mut rt::c_void);
 }
-unsafe extern "C" fn flag_error_vtt_destroy_3(p0: *mut basic_ostream) { basic_ostream::destroy(p0) }
-unsafe extern "C" fn flag_error_vtt_delete_3(p0: *mut basic_ostream) {
-    basic_ostream::destroy(p0);
+unsafe extern "C" fn flag_error_vtt_destroy_3(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn flag_error_vtt_delete_3(p0: *mut ostream) {
+    ostream::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn flag_error_vtt_destroy_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(112) as *mut basic_ostream)
+unsafe extern "C" fn flag_error_vtt_destroy_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(112) as *mut ostream)
 }
-unsafe extern "C" fn flag_error_vtt_delete_4(p0: *mut basic_ios) {
-    basic_ostream::destroy((p0 as *mut u8).sub(112) as *mut basic_ostream);
+unsafe extern "C" fn flag_error_vtt_delete_4(p0: *mut ios) {
+    ostream::destroy((p0 as *mut u8).sub(112) as *mut ostream);
     rt::operator_delete((p0 as *mut u8).sub(112) as *mut rt::c_void);
 }
 static FLAG_ERROR_VTT_TABLES: rt::Const<(
-    rt::VTableOf<BasicOstringstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
-    rt::VTableOf<BasicOstreamVtable, 1>,
-    rt::VTableOf<BasicIosVtable, 1>,
+    rt::VTableOf<OstringstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
+    rt::VTableOf<OstreamVtable, 1>,
+    rt::VTableOf<IosVtable, 1>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOstringstreamVtable { destroy: flag_error_vtt_destroy, delete: flag_error_vtt_delete },
+        slots: OstringstreamVtable { destroy: flag_error_vtt_destroy, delete: flag_error_vtt_delete },
     },
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: flag_error_vtt_destroy_2, delete: flag_error_vtt_delete_2 },
+        slots: IosVtable { destroy: flag_error_vtt_destroy_2, delete: flag_error_vtt_delete_2 },
     },
     rt::VTableOf {
         offsets: [112],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: BasicOstreamVtable { destroy: flag_error_vtt_destroy_3, delete: flag_error_vtt_delete_3 },
+        slots: OstreamVtable { destroy: flag_error_vtt_destroy_3, delete: flag_error_vtt_delete_3 },
     },
     rt::VTableOf {
         offsets: [-112],
         offset_to_top: -112,
         type_info: std::ptr::null(),
-        slots: BasicIosVtable { destroy: flag_error_vtt_destroy_4, delete: flag_error_vtt_delete_4 },
+        slots: IosVtable { destroy: flag_error_vtt_destroy_4, delete: flag_error_vtt_delete_4 },
     },
 ));
 pub static FLAG_ERROR_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::new([
-    &raw const FLAG_ERROR_VTABLE.0.0.slots as *const rt::Table,
-    &raw const FLAG_ERROR_VTT_TABLES.0.0.slots as *const rt::Table,
-    &raw const FLAG_ERROR_VTT_TABLES.0.2.slots as *const rt::Table,
-    &raw const FLAG_ERROR_VTT_TABLES.0.3.slots as *const rt::Table,
-    &raw const FLAG_ERROR_VTT_TABLES.0.1.slots as *const rt::Table,
-    &raw const FLAG_ERROR_VTABLE.0.1.slots as *const rt::Table,
+    rt::table!(FLAG_ERROR_VTABLE),
+    rt::table!(FLAG_ERROR_VTT_TABLES),
+    rt::table!(FLAG_ERROR_VTT_TABLES, 2),
+    rt::table!(FLAG_ERROR_VTT_TABLES, 3),
+    rt::table!(FLAG_ERROR_VTT_TABLES, 1),
+    rt::table!(FLAG_ERROR_VTABLE, 1),
 ]);
 
 unsafe extern "C" fn flag_error_vtable_destroy(p0: *mut FlagError) { FlagError::destroy(p0) }
@@ -3241,14 +3204,14 @@ unsafe extern "C" fn flag_error_vtable_delete(p0: *mut FlagError) {
     FlagError::destroy(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn flag_error_vtable_destroy_2(p0: *mut basic_ios) {
+unsafe extern "C" fn flag_error_vtable_destroy_2(p0: *mut ios) {
     FlagError::destroy((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut FlagError)
 }
-unsafe extern "C" fn flag_error_vtable_delete_2(p0: *mut basic_ios) {
+unsafe extern "C" fn flag_error_vtable_delete_2(p0: *mut ios) {
     FlagError::destroy((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut FlagError);
     rt::operator_delete((p0 as *mut u8).sub(offset_of!(FlagError, base)) as *mut rt::c_void);
 }
-pub static FLAG_ERROR_VTABLE: rt::Const<(rt::VTableOf<FlagErrorVtable, 1>, rt::VTableOf<BasicIosVtable, 1>)> =
+pub static FLAG_ERROR_VTABLE: rt::Const<(rt::VTableOf<FlagErrorVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
             offsets: [offset_of!(FlagError, base) as isize],
@@ -3260,7 +3223,7 @@ pub static FLAG_ERROR_VTABLE: rt::Const<(rt::VTableOf<FlagErrorVtable, 1>, rt::V
             offsets: [-(offset_of!(FlagError, base) as isize)],
             offset_to_top: -(offset_of!(FlagError, base) as isize),
             type_info: std::ptr::null(),
-            slots: BasicIosVtable { destroy: flag_error_vtable_destroy_2, delete: flag_error_vtable_delete_2 },
+            slots: IosVtable { destroy: flag_error_vtable_destroy_2, delete: flag_error_vtable_delete_2 },
         },
     ));
 
@@ -3290,7 +3253,7 @@ impl Flag {
                         rt::temp!(t, FlagError);
                         *t.p() = rt::zeroed!(FlagError);
                         FlagError::construct(t.p());
-                        shl_4::<FlagError, FlagName>(
+                        shl_3::<FlagError, FlagName>(
                             shl::<FlagError, 39>(t.live(), rt::literal(b"Contradictory value for readonly flag \0")),
                             FlagName::new(Self::name(this)),
                         );
@@ -3300,9 +3263,9 @@ impl Flag {
                         rt::temp!(t, FlagError);
                         *t.p() = rt::zeroed!(FlagError);
                         FlagError::construct(t.p());
-                        shl_2::<FlagError, *const i8, CharTraitsI8>(
+                        shl_4::<FlagError, *const i8, CharTraitsI8>(
                             shl::<FlagError, 13>(
-                                shl_4::<FlagError, FlagName>(
+                                shl_3::<FlagError, FlagName>(
                                     shl::<FlagError, 39>(
                                         t.live(),
                                         rt::literal(b"Contradictory value for readonly flag \0"),
@@ -3333,11 +3296,11 @@ impl Flag {
                             rt::temp!(t, FlagError);
                             *t.p() = rt::zeroed!(FlagError);
                             FlagError::construct(t.p());
-                            shl_4::<FlagError, FlagName>(
+                            shl_3::<FlagError, FlagName>(
                                 shl::<FlagError, 11>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 6>(
-                                            shl_4::<FlagError, FlagName>(
+                                            shl_3::<FlagError, FlagName>(
                                                 shl::<FlagError, 43>(
                                                     t.live(),
                                                     rt::literal(b"Contradictory weak flag implications from \0"),
@@ -3361,11 +3324,11 @@ impl Flag {
                             rt::temp!(t, FlagError);
                             *t.p() = rt::zeroed!(FlagError);
                             FlagError::construct(t.p());
-                            shl_4::<FlagError, FlagName>(
+                            shl_3::<FlagError, FlagName>(
                                 shl::<FlagError, 11>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 6>(
-                                            shl_4::<FlagError, FlagName>(
+                                            shl_3::<FlagError, FlagName>(
                                                 shl::<FlagError, 38>(
                                                     t.live(),
                                                     rt::literal(b"Contradictory flag implications from \0"),
@@ -3391,9 +3354,9 @@ impl Flag {
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
                                 shl::<FlagError, 39>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 20>(
-                                            shl_4::<FlagError, FlagName>(
+                                            shl_3::<FlagError, FlagName>(
                                                 shl::<FlagError, 6>(t.live(), rt::literal(b"Flag \0")),
                                                 FlagName::new(Self::name(this)),
                                             ),
@@ -3412,8 +3375,8 @@ impl Flag {
                                 rt::temp!(t, FlagError);
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
-                                shl_2::<FlagError, *const i8, CharTraitsI8>(
-                                    shl_4::<FlagError, FlagName>(
+                                shl_4::<FlagError, *const i8, CharTraitsI8>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 25>(t.live(), rt::literal(b"Invalid value for flag: \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
@@ -3426,9 +3389,9 @@ impl Flag {
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
                                 shl::<FlagError, 31>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 16>(
-                                            shl_4::<FlagError, FlagName>(
+                                            shl_3::<FlagError, FlagName>(
                                                 shl::<FlagError, 6>(t.live(), rt::literal(b"Flag \0")),
                                                 FlagName::new(Self::name(this)),
                                             ),
@@ -3447,7 +3410,7 @@ impl Flag {
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
                                 shl::<FlagError, 34>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 28>(t.live(), rt::literal(b"Command-line provided flag \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
@@ -3460,7 +3423,7 @@ impl Flag {
                                 *t.p() = rt::zeroed!(FlagError);
                                 FlagError::construct(t.p());
                                 shl::<FlagError, 26>(
-                                    shl_4::<FlagError, FlagName>(
+                                    shl_3::<FlagError, FlagName>(
                                         shl::<FlagError, 28>(t.live(), rt::literal(b"Command-line provided flag \0")),
                                         FlagName::new(Self::name(this)),
                                     ),
@@ -12699,18 +12662,18 @@ pub static PRIMARY_TO_ALL_INDICES: rt::Const<array<i32, 999>> = rt::Const::new(a
 impl Flag {
     pub unsafe fn name(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, FLAGS.p() as *const Self) as usize;
-        (*array::<FlagMetadata, 1000>::index_const(
+        (*array::<FlagMetadata, 1000>::index(
             FLAGS_METADATA.p(),
-            *array::<i32, 999>::index_const(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
+            *array::<i32, 999>::index(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
         ))
         .name
     }
 
     pub unsafe fn comment(this: *const Self) -> *const i8 {
         let index = rt::ptr_diff(this, FLAGS.p() as *const Self) as usize;
-        (*array::<FlagMetadata, 1000>::index_const(
+        (*array::<FlagMetadata, 1000>::index(
             FLAGS_METADATA.p(),
-            *array::<i32, 999>::index_const(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
+            *array::<i32, 999>::index(PRIMARY_TO_ALL_INDICES.p(), index) as usize,
         ))
         .comment
     }
@@ -12720,17 +12683,22 @@ impl Flag {
 /// flag for a given name, or nullptr if no flag matches. If 'allow_suffix' is
 /// true, it allows for suffixes as used in implications, e.g. "max_opt < 3".
 pub unsafe fn get_flag_by_name(name: *const i8, allow_suffix: bool) -> *mut Flag {
-    let mut it = upper_bound_with_comp::<__wrap_iter<*const i32>, *const i8, GetFlagByNameClosure>(
-        array::<i32, 1000>::begin_const(SORTED_FLAG_INDICES.p()),
-        array::<i32, 1000>::end_const(SORTED_FLAG_INDICES.p()),
+    let mut it = upper_bound_i32(
+        array::<i32, 1000>::begin(SORTED_FLAG_INDICES.p()),
+        array::<i32, 1000>::end(SORTED_FLAG_INDICES.p()),
         &raw const name,
-        GetFlagByNameClosure { _empty: 0 },
+        |name: *const i8, idx: i32| {
+            FlagHelpers::flag_names_cmp(
+                name,
+                (*array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), idx as usize)).name,
+            ) < 0
+        },
     );
-    if eq_wrap_iter_wrap_iter::<i32>(it, array::<i32, 1000>::begin_const(SORTED_FLAG_INDICES.p())) {
+    if eq_wrap_iter_wrap_iter::<i32>(it, array::<i32, 1000>::begin(SORTED_FLAG_INDICES.p())) {
         return std::ptr::null_mut::<Flag>();
     }
-    let idx = *(*__wrap_iter::<*const i32>::dec_2(&raw mut it)).deref();
-    let found_name = (*array::<FlagMetadata, 1000>::index_const(FLAGS_METADATA.p(), idx as usize)).name;
+    let idx = *(*__wrap_iter::<*const i32>::dec(&raw mut it)).deref();
+    let found_name = (*array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), idx as usize)).name;
     if allow_suffix {
         if !FlagHelpers::equal_name_with_suffix(found_name, name) {
             return std::ptr::null_mut::<Flag>();
@@ -12739,28 +12707,7 @@ pub unsafe fn get_flag_by_name(name: *const i8, allow_suffix: bool) -> *mut Flag
         return std::ptr::null_mut::<Flag>();
     }
     (FLAGS.p() as *mut Flag)
-        .offset((*array::<FlagMetadata, 1000>::index_const(FLAGS_METADATA.p(), idx as usize)).flag_index as isize)
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetFlagByNameClosure {
-    pub _empty: u8,
-}
-
-impl GetFlagByNameClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, name: *const i8, idx: i32) -> bool {
-        FlagHelpers::flag_names_cmp(
-            name,
-            (*array::<FlagMetadata, 1000>::index_const(FLAGS_METADATA.p(), idx as usize)).name,
-        ) < 0
-    }
-}
-
-impl Call<*const i8, i32, bool> for GetFlagByNameClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, name: *const i8, idx: i32) -> bool { GetFlagByNameClosure::call(this, name, idx) }
+        .offset((*array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), idx as usize)).flag_index as isize)
 }
 
 /// This should be used to look up flags that we know were defined.
@@ -12783,39 +12730,21 @@ pub unsafe fn find_flag_by_pointer(ptr: *const rt::c_void) -> *mut Flag {
         begin::<Flag, 999>(FLAGS.p()),
         end::<Flag, 999>(FLAGS.p()),
         &raw const ptr,
-        FindFlagByPointerClosure { _empty: 0 },
+        |flag: *const Flag, ptr: *const rt::c_void| -> bool {
+            // Read-only flags have a null 'valptr_'; scan
+            // back to the preceding mutable flag to
+            // preserve the monotonic pointer order.
+            let mut f = flag;
+            while Flag::is_read_only(f) {
+                if f == begin::<Flag, 999>(FLAGS.p()) as *const Flag {
+                    return true;
+                }
+                f = f.sub(1);
+            }
+            ((*f).valptr as *const rt::c_void) < ptr
+        },
     );
     flag
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FindFlagByPointerClosure {
-    pub _empty: u8,
-}
-
-impl FindFlagByPointerClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const Flag, ptr: *const rt::c_void) -> bool {
-        // Read-only flags have a null 'valptr_'; scan
-        // back to the preceding mutable flag to
-        // preserve the monotonic pointer order.
-        let mut f = flag;
-        while Flag::is_read_only(f) {
-            if f == begin::<Flag, 999>(FLAGS.p()) as *const Flag {
-                return true;
-            }
-            f = f.sub(1);
-        }
-        ((*f).valptr as *const rt::c_void) < ptr
-    }
-}
-
-impl Call<*const Flag, *const rt::c_void, bool> for FindFlagByPointerClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, flag: *const Flag, ptr: *const rt::c_void) -> bool {
-        FindFlagByPointerClosure::call(this, flag, ptr)
-    }
 }
 
 impl FlagValue<u64> {
@@ -12847,7 +12776,7 @@ pub struct PrintFlagValue {
     pub flag: *const Flag,
 }
 
-pub unsafe fn print_print_flag_value(os: *mut basic_ostream, flag_value: PrintFlagValue) -> *mut basic_ostream {
+pub unsafe fn print_print_flag_value(os: *mut ostream, flag_value: PrintFlagValue) -> *mut ostream {
     let flag = flag_value.flag;
     match Flag::type_(flag) {
         FlagType::TYPE_BOOL => {
@@ -12859,26 +12788,26 @@ pub unsafe fn print_print_flag_value(os: *mut basic_ostream, flag_value: PrintFl
                 os,
                 if Flag::maybe_bool_variable(flag).base.base.base.base.base.has_value() {
                     t = Flag::maybe_bool_variable(flag);
-                    if *optional::<bool>::value_mut_3(&raw mut t) { c"true".as_ptr() } else { c"false".as_ptr() }
+                    if *optional::<bool>::value_move(&raw mut t) { c"true".as_ptr() } else { c"false".as_ptr() }
                 } else {
                     c"unset".as_ptr()
                 },
             );
         }
         FlagType::TYPE_INT => {
-            basic_ostream::shl_i32(os, Flag::int_variable(flag));
+            ostream::shl_i32(os, Flag::int_variable(flag));
         }
         FlagType::TYPE_UINT => {
-            basic_ostream::shl_u32(os, Flag::uint_variable(flag));
+            ostream::shl_u32(os, Flag::uint_variable(flag));
         }
         FlagType::TYPE_UINT64 => {
-            basic_ostream::shl_usize(os, Flag::uint64_variable(flag));
+            ostream::shl_usize(os, Flag::uint64_variable(flag));
         }
         FlagType::TYPE_FLOAT => {
-            basic_ostream::shl_f64(os, Flag::float_variable(flag));
+            ostream::shl_f64(os, Flag::float_variable(flag));
         }
         FlagType::TYPE_SIZE_T => {
-            basic_ostream::shl_usize(os, Flag::size_t_variable(flag));
+            ostream::shl_usize(os, Flag::size_t_variable(flag));
         }
         FlagType::TYPE_STRING => {
             let str_ = Flag::string_value(flag);
@@ -12891,7 +12820,7 @@ pub unsafe fn print_print_flag_value(os: *mut basic_ostream, flag_value: PrintFl
     os
 }
 
-pub unsafe fn print_flag(os: *mut basic_ostream, flag: *const Flag) -> *mut basic_ostream {
+pub unsafe fn print_flag(os: *mut ostream, flag: *const Flag) -> *mut ostream {
     if matches!(Flag::type_(flag), FlagType::TYPE_BOOL) {
         print_flag_name(os, FlagName::with_negated(Flag::name(flag), !Flag::bool_variable(flag)));
     } else {
@@ -12903,13 +12832,13 @@ pub unsafe fn print_flag(os: *mut basic_ostream, flag: *const Flag) -> *mut basi
     os
 }
 
-pub static FLAG_HASH: rt::Global<AtomicU32> = rt::Global::zeroed();
+pub static FLAG_HASH: rt::Global<atomic<u32, AtomicBaseTrue<u32>>> = rt::Global::zeroed();
 
-pub static FLAGS_FROZEN: rt::Global<atomic<bool, AtomicBaseBool>> = rt::Global::zeroed();
+pub static FLAGS_FROZEN: rt::Global<AtomicBool> = rt::Global::zeroed();
 
 pub unsafe fn compute_flag_list_hash() -> u32 {
-    rt::object!(modified_args_as_string = basic_ostringstream::construct());
-    print_str(modified_args_as_string as *mut basic_ostream, c"ptr-compr".as_ptr());
+    rt::object!(modified_args_as_string = ostringstream::construct());
+    print_str(modified_args_as_string as *mut ostream, c"ptr-compr".as_ptr());
     for flag in rt::each_in(FLAGS.p()) {
         if Flag::is_default(flag) {
             continue;
@@ -12963,17 +12892,16 @@ pub unsafe fn compute_flag_list_hash() -> u32 {
         {
             continue;
         }
-        print_flag(modified_args_as_string as *mut basic_ostream, flag);
+        print_flag(modified_args_as_string as *mut ostream, flag);
     }
-    let mut args = rt::room!(basic_string<i8>);
-    basic_ostringstream::str(&raw mut args, modified_args_as_string);
+    let mut args = rt::room!(string);
+    ostringstream::str(&raw mut args, modified_args_as_string);
     let _args = rt::guard(&raw mut args);
     // Generate a hash that is not 0.
-    let hash = hash_range_str(
-        <basic_string<i8>>::c_str(&raw const args),
-        <basic_string<i8>>::c_str(&raw const args).add(<basic_string<i8>>::length(&raw const args)),
-    ) as u32
-        | 1;
+    let hash =
+        hash_range(string::c_str(&raw const args), string::c_str(&raw const args).add(string::length(&raw const args)))
+            as u32
+            | 1;
     hash
 }
 
@@ -13022,7 +12950,7 @@ pub unsafe fn split_argument(
                 rt::temp!(t, FlagError);
                 *t.p() = rt::zeroed!(FlagError);
                 FlagError::construct(t.p());
-                shl_2::<FlagError, *const i8, CharTraitsI8>(
+                shl_4::<FlagError, *const i8, CharTraitsI8>(
                     shl::<FlagError, 24>(t.live(), rt::literal(b"Flag name is too long: \0")),
                     orig_arg,
                 );
@@ -13260,7 +13188,7 @@ impl FlagList {
                 }
             }
         }
-        if (*V8_FLAGS.p()).help.to_bool() {
+        if V8_FLAGS.help.to_bool() {
             if HelpOptions::has_usage(&raw mut help_options) {
                 print_f_io_file(*stdout.p(), c"%s".as_ptr(), rt::va!(HelpOptions::usage(&raw mut help_options)));
             }
@@ -13269,7 +13197,7 @@ impl FlagList {
                 exit(0);
             }
         }
-        if (*V8_FLAGS.p()).print_feature_flags_json.to_bool() {
+        if V8_FLAGS.print_feature_flags_json.to_bool() {
             Self::print_feature_flags_json();
             if HelpOptions::should_exit(&raw mut help_options) {
                 exit(0);
@@ -13326,7 +13254,7 @@ impl FlagList {
     /// and then calls set_flags_from_command_line() and returns its result.
     pub unsafe fn set_flags_from_string(str_: *const i8, len: usize) -> i32 {
         // Make a 0-terminated copy of str.
-        rt::scoped!(UniquePtrI8Array, copy0 = UniquePtrI8Array::with_ptr(new_array::<i8>(len.wrapping_add(1))));
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, copy0 = UniquePtrArray_2::<[i8; 0], *mut i8>::with_ptr(new_array::<i8>(len.wrapping_add(1))));
         mem_copy(copy0.get() as *mut rt::c_void, str_ as *const rt::c_void, len);
         *copy0.index(len) = 0;
         // Strip leading white space.
@@ -13368,7 +13296,11 @@ impl FlagList {
     /// Freeze the current flag values (disallow changes via the API).
     pub unsafe fn freeze_flags() {
         // Disallow changes via the API by setting {flags_frozen}.
-        AtomicBaseBool::store(FLAGS_FROZEN.p() as *mut AtomicBaseBool, true, MEMORY_ORDER_RELAXED);
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::store(
+            FLAGS_FROZEN.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
         // Also memory-protect the memory that holds the flag values. This makes it
         // impossible for attackers to overwrite values, except if they find a way to
         // first unprotect the memory again.
@@ -13379,13 +13311,16 @@ impl FlagList {
 
     /// Returns true if the flags are currently frozen.
     pub unsafe fn is_frozen() -> bool {
-        AtomicBaseBool::load(FLAGS_FROZEN.p() as *const AtomicBaseBool, MEMORY_ORDER_RELAXED)
+        __atomic_base::<bool, __cxx_atomic_base_impl<bool>>::load(
+            FLAGS_FROZEN.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     /// Free dynamically allocated memory of strings. This is called during
     /// teardown; flag values cannot be used afterwards any more.
     pub unsafe fn release_dynamic_allocations() {
-        AtomicU32::assign(FLAG_HASH.p(), 0);
+        atomic::<u32, AtomicBaseTrue<u32>>::assign(FLAG_HASH.p(), 0);
         for i in 0..NUM_FLAGS {
             Flag::release_dynamic_allocations((FLAGS.p() as *mut Flag).add(i));
         }
@@ -13395,29 +13330,29 @@ impl FlagList {
     pub unsafe fn print_help() {
         CpuFeatures::print_information();
         rt::object!(os = StdoutStream::construct());
-        print_str(os as *mut basic_ostream, c"The following syntax for options is accepted (both '-' and '--' are ok):\n  --flag        (bool flags only)\n  --no-flag     (bool flags only)\n  --flag=value  (non-bool flags only, no spaces around '=')\n  --flag value  (non-bool flags only)\n  --            (captures all remaining args in JavaScript)\n\n".as_ptr());
-        print_str(os as *mut basic_ostream, c"Options:\n".as_ptr());
+        print_str(os as *mut ostream, c"The following syntax for options is accepted (both '-' and '--' are ok):\n  --flag        (bool flags only)\n  --no-flag     (bool flags only)\n  --flag=value  (non-bool flags only, no spaces around '=')\n  --flag value  (non-bool flags only)\n  --            (captures all remaining args in JavaScript)\n\n".as_ptr());
+        print_str(os as *mut ostream, c"Options:\n".as_ptr());
         for entry in rt::each(
-            array::<FlagMetadata, 1000>::begin_const(FLAGS_METADATA.p()).__i,
-            array::<FlagMetadata, 1000>::end_const(FLAGS_METADATA.p()).__i,
+            array::<FlagMetadata, 1000>::begin(FLAGS_METADATA.p()).__i,
+            array::<FlagMetadata, 1000>::end(FLAGS_METADATA.p()).__i,
         ) {
             let f = (FLAGS.p() as *mut Flag).offset((*entry).flag_index as isize);
-            print_flag_name(print_str(os as *mut basic_ostream, c"  ".as_ptr()), FlagName::new((*entry).name));
+            print_flag_name(print_str(os as *mut ostream, c"  ".as_ptr()), FlagName::new((*entry).name));
             let canonical_entry =
-                array::<FlagMetadata, 1000>::index_const(FLAGS_METADATA.p(), (*entry).canonical_index as usize);
+                array::<FlagMetadata, 1000>::index(FLAGS_METADATA.p(), (*entry).canonical_index as usize);
             if entry != canonical_entry {
                 print_flag_name(
-                    print_str(os as *mut basic_ostream, c" (alias for ".as_ptr()),
+                    print_str(os as *mut ostream, c" (alias for ".as_ptr()),
                     FlagName::new((*canonical_entry).name),
                 );
                 if !(*entry).comment.is_null() && *(*entry).comment.add(0) != 0 {
-                    print_str(print_str(os as *mut basic_ostream, c", ".as_ptr()), (*entry).comment);
+                    print_str(print_str(os as *mut ostream, c", ".as_ptr()), (*entry).comment);
                 }
-                print_str(os as *mut basic_ostream, c")\n".as_ptr());
+                print_str(os as *mut ostream, c")\n".as_ptr());
             } else {
                 if !(*entry).comment.is_null() && *(*entry).comment.add(0) != 0 {
                     print_str(
-                        print_str(print_str(os as *mut basic_ostream, c" (".as_ptr()), (*entry).comment),
+                        print_str(print_str(os as *mut ostream, c" (".as_ptr()), (*entry).comment),
                         c")".as_ptr(),
                     );
                 }
@@ -13425,7 +13360,7 @@ impl FlagList {
                     print_flag(
                         print_str(
                             print_str(
-                                print_str(os as *mut basic_ostream, c"\n        type: ".as_ptr()),
+                                print_str(os as *mut ostream, c"\n        type: ".as_ptr()),
                                 type2_string(Flag::type_(f)),
                             ),
                             c"  default: ".as_ptr(),
@@ -13436,25 +13371,28 @@ impl FlagList {
                 );
             }
         }
-        basic_ostream::flush(os as *mut basic_ostream);
+        ostream::flush(os as *mut ostream);
     }
 
     pub unsafe fn print_values() {
         rt::object!(os = StdoutStream::construct());
         for f in rt::each_in(FLAGS.p()) {
-            print_str(print_flag(os as *mut basic_ostream, f), c"\n".as_ptr());
+            print_str(print_flag(os as *mut ostream, f), c"\n".as_ptr());
         }
-        basic_ostream::flush(os as *mut basic_ostream);
+        ostream::flush(os as *mut ostream);
     }
 }
 
-pub unsafe fn print_flags_json_array(os: *mut basic_ostream, flags: *const VectorStrAllocator) {
-    if VectorStrAllocator::empty(flags) {
+pub unsafe fn print_flags_json_array(os: *mut ostream, flags: *const vector<*const i8, allocator<*const i8>>) {
+    if vector::<*const i8, allocator<*const i8>>::empty(flags) {
         print_str(os, c"[]".as_ptr());
     } else {
         print_str(os, c"[\n".as_ptr());
         let mut first = true;
-        for flag in rt::each(VectorStrAllocator::begin_const(flags).__i, VectorStrAllocator::end_const(flags).__i) {
+        for flag in rt::each(
+            vector::<*const i8, allocator<*const i8>>::begin(flags).__i,
+            vector::<*const i8, allocator<*const i8>>::end(flags).__i,
+        ) {
             if !first {
                 print_str(os, c",\n".as_ptr());
             }
@@ -13466,10 +13404,10 @@ pub unsafe fn print_flags_json_array(os: *mut basic_ostream, flags: *const Vecto
 }
 
 pub unsafe fn print_feature_flags_json_object(
-    os: *mut basic_ostream,
-    inprogress_flags: *const VectorStrAllocator,
-    staged_flags: *const VectorStrAllocator,
-    shipping_flags: *const VectorStrAllocator,
+    os: *mut ostream,
+    inprogress_flags: *const vector<*const i8, allocator<*const i8>>,
+    staged_flags: *const vector<*const i8, allocator<*const i8>>,
+    shipping_flags: *const vector<*const i8, allocator<*const i8>>,
 ) {
     print_str(os, c"{\n".as_ptr());
     print_str(os, c"    \"in-progress\": ".as_ptr());
@@ -13489,33 +13427,60 @@ impl FlagList {
     /// shipping, as JSON. Used by scripts to clean up flags in test files.
     pub unsafe fn print_feature_flags_json() {
         rt::object!(os = StdoutStream::construct());
-        print_str(os as *mut basic_ostream, c"{\n".as_ptr());
+        print_str(os as *mut ostream, c"{\n".as_ptr());
         {
-            rt::scoped!(VectorStrAllocator, inprogress_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, inprogress_harmony_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, staged_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, staged_harmony_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, shipping_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, shipping_harmony_flags = VectorStrAllocator::new());
-            VectorStrAllocator::push_back_move_move(
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                inprogress_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                inprogress_harmony_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                staged_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                staged_harmony_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                shipping_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                shipping_harmony_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
                 &raw mut inprogress_harmony_flags,
                 c"harmony_shadow_realm".as_ptr(),
             );
-            VectorStrAllocator::push_back_move_move(
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
                 &raw mut inprogress_harmony_flags,
                 c"harmony_intl_best_fit_matcher".as_ptr(),
             );
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"js_decorators".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"js_source_phase_imports".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"js_immutable_arraybuffer".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"js_import_bytes".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"js_defer_import_eval".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"js_regexp_buffer_boundaries".as_ptr());
-            VectorStrAllocator::push_back_move_move(
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"js_decorators".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"js_source_phase_imports".as_ptr(),
+            );
+            add_js_staged_flag!(staged_flags, c"js_immutable_arraybuffer");
+            add_js_staged_flag!(staged_flags, c"js_import_bytes");
+            add_js_staged_flag!(staged_flags, c"js_defer_import_eval");
+            add_js_staged_flag!(staged_flags, c"js_regexp_buffer_boundaries");
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
                 &raw mut shipping_harmony_flags,
                 c"harmony_import_attributes".as_ptr(),
             );
-            VectorStrAllocator::push_back_move_move(&raw mut shipping_harmony_flags, c"harmony_temporal".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut shipping_harmony_flags,
+                c"harmony_temporal".as_ptr(),
+            );
             add_js_shipping_flag!(shipping_flags, c"js_esm_ns_reexport");
             add_js_shipping_flag!(shipping_flags, c"js_iterator_join");
             add_js_shipping_flag!(shipping_flags, c"js_iterator_sequencing");
@@ -13523,67 +13488,124 @@ impl FlagList {
             add_js_shipping_flag!(shipping_flags, c"js_pr_3883");
             add_js_shipping_flag!(shipping_flags, c"js_iterator_includes");
             add_js_shipping_flag!(shipping_flags, c"js_import_text");
-            print_str(os as *mut basic_ostream, c"  \"js\": ".as_ptr());
+            print_str(os as *mut ostream, c"  \"js\": ".as_ptr());
             print_feature_flags_json_object(
-                os as *mut basic_ostream,
+                os as *mut ostream,
                 &raw const inprogress_flags,
                 &raw const staged_flags,
                 &raw const shipping_flags,
             );
-            print_str(os as *mut basic_ostream, c",\n".as_ptr());
-            print_str(os as *mut basic_ostream, c"  \"harmony\": ".as_ptr());
+            print_str(os as *mut ostream, c",\n".as_ptr());
+            print_str(os as *mut ostream, c"  \"harmony\": ".as_ptr());
             print_feature_flags_json_object(
-                os as *mut basic_ostream,
+                os as *mut ostream,
                 &raw const inprogress_harmony_flags,
                 &raw const staged_harmony_flags,
                 &raw const shipping_harmony_flags,
             );
-            print_str(os as *mut basic_ostream, c",\n".as_ptr());
+            print_str(os as *mut ostream, c",\n".as_ptr());
         }
         {
-            rt::scoped!(VectorStrAllocator, inprogress_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, staged_flags = VectorStrAllocator::new());
-            rt::scoped!(VectorStrAllocator, shipping_flags = VectorStrAllocator::new());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_instruction_tracing".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_shared".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_fp16".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_memory_control".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_wasmfx".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_compilation_hints".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_growable_stacks".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_stringref".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_imported_strings_utf8".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_acquire_release".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut inprogress_flags, c"wasm_compact_imports".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"wasm_custom_descriptors".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut staged_flags, c"wasm_wide_arithmetic".as_ptr());
-            VectorStrAllocator::push_back_move_move(&raw mut shipping_flags, c"wasm_legacy_eh".as_ptr());
-            print_str(os as *mut basic_ostream, c"  \"wasm\": ".as_ptr());
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                inprogress_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                staged_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            rt::scoped!(
+                vector<*const i8, allocator<*const i8>>,
+                shipping_flags = vector::<*const i8, allocator<*const i8>>::new()
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_instruction_tracing".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_shared".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(&raw mut inprogress_flags, c"wasm_fp16".as_ptr());
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_memory_control".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_wasmfx".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_compilation_hints".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_growable_stacks".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_stringref".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_imported_strings_utf8".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_acquire_release".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut inprogress_flags,
+                c"wasm_compact_imports".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut staged_flags,
+                c"wasm_custom_descriptors".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut staged_flags,
+                c"wasm_wide_arithmetic".as_ptr(),
+            );
+            vector::<*const i8, allocator<*const i8>>::push_back_move(
+                &raw mut shipping_flags,
+                c"wasm_legacy_eh".as_ptr(),
+            );
+            print_str(os as *mut ostream, c"  \"wasm\": ".as_ptr());
             print_feature_flags_json_object(
-                os as *mut basic_ostream,
+                os as *mut ostream,
                 &raw const inprogress_flags,
                 &raw const staged_flags,
                 &raw const shipping_flags,
             );
-            print_str(os as *mut basic_ostream, c"\n".as_ptr());
+            print_str(os as *mut ostream, c"\n".as_ptr());
         }
-        print_str(os as *mut basic_ostream, c"}\n".as_ptr());
-        basic_ostream::flush(os as *mut basic_ostream);
+        print_str(os as *mut ostream, c"}\n".as_ptr());
+        ostream::flush(os as *mut ostream);
     }
 }
 
+macro_rules! add_js_staged_flag {
+    ($staged_flags:expr, $text:literal) => {
+        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back_move(
+            &raw mut $staged_flags,
+            $text.as_ptr(),
+        );
+    };
+}
+pub(crate) use add_js_staged_flag;
+
 macro_rules! add_js_shipping_flag {
     ($shipping_flags:expr, $text:literal) => {
-        crate::lib::vector::VectorStrAllocator::push_back_move_move(&raw mut $shipping_flags, $text.as_ptr());
+        crate::lib::vector::vector::<*const i8, crate::lib::memory::allocator<*const i8>>::push_back_move(
+            &raw mut $shipping_flags,
+            $text.as_ptr(),
+        );
     };
 }
 pub(crate) use add_js_shipping_flag;
 
 pub unsafe fn flag_value_equals_bool(a: bool, b: bool) -> bool { a == b }
-
-pub trait FlagValueEquals: Sized {
-    unsafe fn flag_value_equals(a: Self, b: Self) -> bool;
-}
 
 pub unsafe fn flag_value_equals_f64(a: f64, b: f64) -> bool { a == b }
 
@@ -13593,25 +13615,10 @@ pub unsafe fn flag_value_equals_u32(a: u32, b: u32) -> bool { a == b }
 
 pub unsafe fn flag_value_equals_usize(a: usize, b: usize) -> bool { a == b }
 
-impl FlagValueEquals for f64 {
-    #[inline(always)]
-    unsafe fn flag_value_equals(a: Self, b: Self) -> bool { flag_value_equals_f64(a, b) }
-}
-
-impl FlagValueEquals for i32 {
-    #[inline(always)]
-    unsafe fn flag_value_equals(a: Self, b: Self) -> bool { flag_value_equals_i32(a, b) }
-}
-
-impl FlagValueEquals for u32 {
-    #[inline(always)]
-    unsafe fn flag_value_equals(a: Self, b: Self) -> bool { flag_value_equals_u32(a, b) }
-}
-
-impl FlagValueEquals for usize {
-    #[inline(always)]
-    unsafe fn flag_value_equals(a: Self, b: Self) -> bool { flag_value_equals_usize(a, b) }
-}
+rt::forward!(f64 as FlagValueEquals: flag_value_equals(a: Self, b: Self) -> bool = flag_value_equals_f64);
+rt::forward!(i32 as FlagValueEquals: flag_value_equals(a: Self, b: Self) -> bool = flag_value_equals_i32);
+rt::forward!(u32 as FlagValueEquals: flag_value_equals(a: Self, b: Self) -> bool = flag_value_equals_u32);
+rt::forward!(usize as FlagValueEquals: flag_value_equals(a: Self, b: Self) -> bool = flag_value_equals_usize);
 
 pub unsafe fn flag_value_equals_str(a: *const i8, b: *const i8) -> bool {
     if a == b {
@@ -13638,7 +13645,7 @@ pub struct ImplicationProcessor {
     /// After {MAX_NUM_ITERATIONS} we use the following two fields for finding
     /// cycles in flags.
     pub cycle_start_hash: u32,
-    pub cycle: basic_ostringstream,
+    pub cycle: ostringstream,
     pub implied_by_map: UnorderedMapFlag,
 }
 
@@ -13646,14 +13653,14 @@ impl ImplicationProcessor {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         (*this).num_iterations = 0;
-        basic_ostringstream::construct(&raw mut (*this).cycle);
+        ostringstream::construct(&raw mut (*this).cycle);
         (*this).implied_by_map = UnorderedMapFlag::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapFlag::destroy_7(&raw mut (*this).implied_by_map);
-        basic_ostringstream::destroy(&raw mut (*this).cycle);
+        UnorderedMapFlag::destroy_6(&raw mut (*this).implied_by_map);
+        ostringstream::destroy(&raw mut (*this).cycle);
     }
 }
 
@@ -14581,7 +14588,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).scavenger_chaos_mode_threshold.to_u32() > 100,
+            V8_FLAGS.scavenger_chaos_mode_threshold.to_u32() > 100,
             c"scavenger_chaos_mode_threshold > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_chaos_mode_threshold,
             c"scavenger_chaos_mode_threshold".as_ptr(),
@@ -14590,7 +14597,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).scavenger_high_survival_threshold.to_u32() > 100,
+            V8_FLAGS.scavenger_high_survival_threshold.to_u32() > 100,
             c"scavenger_high_survival_threshold > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).scavenger_high_survival_threshold,
             c"scavenger_high_survival_threshold".as_ptr(),
@@ -16928,7 +16935,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<i32>(
             this,
-            (*V8_FLAGS.p()).invocation_count_for_early_optimization.to_i32() > 254,
+            V8_FLAGS.invocation_count_for_early_optimization.to_i32() > 254,
             c"invocation_count_for_early_optimization > 254".as_ptr(),
             &raw mut (*V8_FLAGS.p()).invocation_count_for_early_optimization,
             c"invocation_count_for_early_optimization".as_ptr(),
@@ -17448,7 +17455,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).wasm_unsafe_fast_api_wrapper.value(),
+                V8_FLAGS.wasm_unsafe_fast_api_wrapper.value(),
                 FLAGDEFAULT_WASM_UNSAFE_FAST_API_WRAPPER,
             ),
             neg_value_premise_name_bool(
@@ -17490,7 +17497,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).wasm_max_code_space_size_mb.to_u32() > DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB,
+            V8_FLAGS.wasm_max_code_space_size_mb.to_u32() > DEFAULT_MAX_WASM_CODE_SPACE_SIZE_MB,
             c"wasm_max_code_space_size_mb > kDefaultMaxWasmCodeSpaceSizeMb".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_max_code_space_size_mb,
             c"wasm_max_code_space_size_mb".as_ptr(),
@@ -17520,7 +17527,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication::<i32>(
             this,
-            (*V8_FLAGS.p()).wasm_wrapper_tiering_budget.to_i32() < 1,
+            V8_FLAGS.wasm_wrapper_tiering_budget.to_i32() < 1,
             c"wasm_wrapper_tiering_budget < 1".as_ptr(),
             &raw mut (*V8_FLAGS.p()).wasm_wrapper_tiering_budget,
             c"wasm_wrapper_tiering_budget".as_ptr(),
@@ -17659,7 +17666,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_pgo_to_file.value(), FLAGDEFAULT_WASM_PGO_TO_FILE),
+            !flag_value_equals_bool(V8_FLAGS.wasm_pgo_to_file.value(), FLAGDEFAULT_WASM_PGO_TO_FILE),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_PGO_TO_FILE,
                 c"wasm_pgo_to_file".as_ptr(),
@@ -17690,7 +17697,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_pgo_from_file.value(), FLAGDEFAULT_WASM_PGO_FROM_FILE),
+            !flag_value_equals_bool(V8_FLAGS.wasm_pgo_from_file.value(), FLAGDEFAULT_WASM_PGO_FROM_FILE),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_PGO_FROM_FILE,
                 c"wasm_pgo_from_file".as_ptr(),
@@ -17742,7 +17749,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).wasm_assume_ref_cast_succeeds.value(),
+                V8_FLAGS.wasm_assume_ref_cast_succeeds.value(),
                 FLAGDEFAULT_WASM_ASSUME_REF_CAST_SUCCEEDS,
             ),
             neg_value_premise_name_bool(
@@ -17766,7 +17773,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_ref_cast_nop.value(), FLAGDEFAULT_WASM_REF_CAST_NOP),
+            !flag_value_equals_bool(V8_FLAGS.wasm_ref_cast_nop.value(), FLAGDEFAULT_WASM_REF_CAST_NOP),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_REF_CAST_NOP,
                 c"wasm_ref_cast_nop".as_ptr(),
@@ -17788,7 +17795,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_skip_null_checks.value(), FLAGDEFAULT_WASM_SKIP_NULL_CHECKS),
+            !flag_value_equals_bool(V8_FLAGS.wasm_skip_null_checks.value(), FLAGDEFAULT_WASM_SKIP_NULL_CHECKS),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_SKIP_NULL_CHECKS,
                 c"wasm_skip_null_checks".as_ptr(),
@@ -17810,10 +17817,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool(
-                (*V8_FLAGS.p()).wasm_skip_bounds_checks.value(),
-                FLAGDEFAULT_WASM_SKIP_BOUNDS_CHECKS,
-            ),
+            !flag_value_equals_bool(V8_FLAGS.wasm_skip_bounds_checks.value(), FLAGDEFAULT_WASM_SKIP_BOUNDS_CHECKS),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_SKIP_BOUNDS_CHECKS,
                 c"wasm_skip_bounds_checks".as_ptr(),
@@ -17863,7 +17867,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_bounds_checks.value(), FLAGDEFAULT_WASM_BOUNDS_CHECKS),
+            !flag_value_equals_bool(V8_FLAGS.wasm_bounds_checks.value(), FLAGDEFAULT_WASM_BOUNDS_CHECKS),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_BOUNDS_CHECKS,
                 c"wasm_bounds_checks".as_ptr(),
@@ -17885,7 +17889,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).wasm_stack_checks.value(), FLAGDEFAULT_WASM_STACK_CHECKS),
+            !flag_value_equals_bool(V8_FLAGS.wasm_stack_checks.value(), FLAGDEFAULT_WASM_STACK_CHECKS),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_WASM_STACK_CHECKS,
                 c"wasm_stack_checks".as_ptr(),
@@ -18203,7 +18207,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).wasm_generate_compilation_hints.value(),
+                V8_FLAGS.wasm_generate_compilation_hints.value(),
                 FLAGDEFAULT_WASM_GENERATE_COMPILATION_HINTS,
             ),
             neg_value_premise_name_bool(
@@ -18228,7 +18232,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).trace_wasm_generate_compilation_hints.value(),
+                V8_FLAGS.trace_wasm_generate_compilation_hints.value(),
                 FLAGDEFAULT_TRACE_WASM_GENERATE_COMPILATION_HINTS,
             ),
             neg_value_premise_name_bool(
@@ -18438,7 +18442,7 @@ impl ImplicationProcessor {
         // Set minimum semi space growth factor
         changed |= Self::trigger_implication::<i32>(
             this,
-            (*V8_FLAGS.p()).semi_space_growth_factor.to_i32() < 2,
+            V8_FLAGS.semi_space_growth_factor.to_i32() < 2,
             c"semi_space_growth_factor < 2".as_ptr(),
             &raw mut (*V8_FLAGS.p()).semi_space_growth_factor,
             c"semi_space_growth_factor".as_ptr(),
@@ -18456,7 +18460,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<i32>(
             this,
-            (*V8_FLAGS.p()).cppgc_random_gc_interval.to_i32() < 0,
+            V8_FLAGS.cppgc_random_gc_interval.to_i32() < 0,
             c"cppgc_random_gc_interval < 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).cppgc_random_gc_interval,
             c"cppgc_random_gc_interval".as_ptr(),
@@ -18980,7 +18984,7 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         if (*trace_zone_stats).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*ZONE_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19005,7 +19009,7 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         if (*trace_zone_type_stats).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*ZONE_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19021,14 +19025,14 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         if (*track_gc_object_stats).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*GC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
             );
         }
         if (*trace_gc_object_stats).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*GC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19126,7 +19130,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).memory_reducer_gc_count.to_u32() < 1,
+            V8_FLAGS.memory_reducer_gc_count.to_u32() < 1,
             c"memory_reducer_gc_count < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer_gc_count,
             c"memory_reducer_gc_count".as_ptr(),
@@ -19135,7 +19139,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).memory_reducer_delay_ms.to_u32() < 1,
+            V8_FLAGS.memory_reducer_delay_ms.to_u32() < 1,
             c"memory_reducer_delay_ms < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).memory_reducer_delay_ms,
             c"memory_reducer_delay_ms".as_ptr(),
@@ -19144,7 +19148,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).gc_memory_reducer_start_delay_ms.to_u32() < 1,
+            V8_FLAGS.gc_memory_reducer_start_delay_ms.to_u32() < 1,
             c"gc_memory_reducer_start_delay_ms < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).gc_memory_reducer_start_delay_ms,
             c"gc_memory_reducer_start_delay_ms".as_ptr(),
@@ -19225,7 +19229,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).stress_marking.to_u32() > 100,
+            V8_FLAGS.stress_marking.to_u32() > 100,
             c"stress_marking > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_marking,
             c"stress_marking".as_ptr(),
@@ -19234,7 +19238,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).stress_scavenge.to_u32() > 100,
+            V8_FLAGS.stress_scavenge.to_u32() > 100,
             c"stress_scavenge > 100u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).stress_scavenge,
             c"stress_scavenge".as_ptr(),
@@ -19387,7 +19391,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication::<u32>(
             this,
-            (*V8_FLAGS.p()).switch_table_min_cases.to_u32() < 1,
+            V8_FLAGS.switch_table_min_cases.to_u32() < 1,
             c"switch_table_min_cases < 1u".as_ptr(),
             &raw mut (*V8_FLAGS.p()).switch_table_min_cases,
             c"switch_table_min_cases".as_ptr(),
@@ -19740,7 +19744,7 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         if (*log_ic).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*IC_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -19931,7 +19935,7 @@ impl ImplicationProcessor {
             ImplicationStrength::StrongImplication,
         );
         if (*runtime_call_stats).to_bool() {
-            AtomicBasePerThreadSynchState::store(
+            __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
                 &raw mut (*RUNTIME_STATS.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 MEMORY_ORDER_SEQ_CST,
@@ -20029,7 +20033,7 @@ impl ImplicationProcessor {
         }
         changed |= Self::trigger_implication::<i32>(
             this,
-            (*V8_FLAGS.p()).regexp_tier_up_ticks.to_i32() < 0,
+            V8_FLAGS.regexp_tier_up_ticks.to_i32() < 0,
             c"regexp_tier_up_ticks < 0".as_ptr(),
             &raw mut (*V8_FLAGS.p()).regexp_tier_up_ticks,
             c"regexp_tier_up_ticks".as_ptr(),
@@ -20401,7 +20405,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).mock_arraybuffer_allocator.value(),
+                V8_FLAGS.mock_arraybuffer_allocator.value(),
                 FLAGDEFAULT_MOCK_ARRAYBUFFER_ALLOCATOR,
             ),
             neg_value_premise_name_bool(
@@ -20426,7 +20430,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).multi_mapped_mock_allocator.value(),
+                V8_FLAGS.multi_mapped_mock_allocator.value(),
                 FLAGDEFAULT_MULTI_MAPPED_MOCK_ALLOCATOR,
             ),
             neg_value_premise_name_bool(
@@ -21528,7 +21532,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).turbo_profiling.value(), FLAGDEFAULT_TURBO_PROFILING),
+            !flag_value_equals_bool(V8_FLAGS.turbo_profiling.value(), FLAGDEFAULT_TURBO_PROFILING),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_TURBO_PROFILING,
                 c"turbo_profiling".as_ptr(),
@@ -21550,10 +21554,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool(
-                (*V8_FLAGS.p()).turbo_profiling_verbose.value(),
-                FLAGDEFAULT_TURBO_PROFILING_VERBOSE,
-            ),
+            !flag_value_equals_bool(V8_FLAGS.turbo_profiling_verbose.value(), FLAGDEFAULT_TURBO_PROFILING_VERBOSE),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_TURBO_PROFILING_VERBOSE,
                 c"turbo_profiling_verbose".as_ptr(),
@@ -21575,7 +21576,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).perf_prof.value(), FLAGDEFAULT_PERF_PROF),
+            !flag_value_equals_bool(V8_FLAGS.perf_prof.value(), FLAGDEFAULT_PERF_PROF),
             neg_value_premise_name_bool(FLAGDEFAULT_PERF_PROF, c"perf_prof".as_ptr(), c"!perf_prof".as_ptr()),
             &raw mut (*V8_FLAGS.p()).test_only_unsafe,
             c"test_only_unsafe".as_ptr(),
@@ -21593,10 +21594,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool(
-                (*V8_FLAGS.p()).perf_prof_annotate_wasm.value(),
-                FLAGDEFAULT_PERF_PROF_ANNOTATE_WASM,
-            ),
+            !flag_value_equals_bool(V8_FLAGS.perf_prof_annotate_wasm.value(), FLAGDEFAULT_PERF_PROF_ANNOTATE_WASM),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_PERF_PROF_ANNOTATE_WASM,
                 c"perf_prof_annotate_wasm".as_ptr(),
@@ -21618,10 +21616,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool(
-                (*V8_FLAGS.p()).vtune_prof_annotate_wasm.value(),
-                FLAGDEFAULT_VTUNE_PROF_ANNOTATE_WASM,
-            ),
+            !flag_value_equals_bool(V8_FLAGS.vtune_prof_annotate_wasm.value(), FLAGDEFAULT_VTUNE_PROF_ANNOTATE_WASM),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_VTUNE_PROF_ANNOTATE_WASM,
                 c"vtune_prof_annotate_wasm".as_ptr(),
@@ -21645,7 +21640,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).array_destructure_bytecode.value(),
+                V8_FLAGS.array_destructure_bytecode.value(),
                 FLAGDEFAULT_ARRAY_DESTRUCTURE_BYTECODE,
             ),
             neg_value_premise_name_bool(
@@ -21670,7 +21665,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).turboshaft_random_rescheduling.value(),
+                V8_FLAGS.turboshaft_random_rescheduling.value(),
                 FLAGDEFAULT_TURBOSHAFT_RANDOM_RESCHEDULING,
             ),
             neg_value_premise_name_bool(
@@ -21696,7 +21691,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).abort_on_bad_builtin_profile_data.value(),
+                V8_FLAGS.abort_on_bad_builtin_profile_data.value(),
                 FLAGDEFAULT_ABORT_ON_BAD_BUILTIN_PROFILE_DATA,
             ),
             neg_value_premise_name_bool(
@@ -21721,7 +21716,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).abort_on_uncaught_exception.value(),
+                V8_FLAGS.abort_on_uncaught_exception.value(),
                 FLAGDEFAULT_ABORT_ON_UNCAUGHT_EXCEPTION,
             ),
             neg_value_premise_name_bool(
@@ -21745,10 +21740,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool(
-                (*V8_FLAGS.p()).abort_on_far_code_range.value(),
-                FLAGDEFAULT_ABORT_ON_FAR_CODE_RANGE,
-            ),
+            !flag_value_equals_bool(V8_FLAGS.abort_on_far_code_range.value(), FLAGDEFAULT_ABORT_ON_FAR_CODE_RANGE),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_ABORT_ON_FAR_CODE_RANGE,
                 c"abort_on_far_code_range".as_ptr(),
@@ -21771,7 +21763,7 @@ impl ImplicationProcessor {
         changed |= Self::trigger_implication_bool(
             this,
             !flag_value_equals_bool(
-                (*V8_FLAGS.p()).force_memory_protection_keys.value(),
+                V8_FLAGS.force_memory_protection_keys.value(),
                 FLAGDEFAULT_FORCE_MEMORY_PROTECTION_KEYS,
             ),
             neg_value_premise_name_bool(
@@ -21795,7 +21787,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).expose_trigger_failure.value(), FLAGDEFAULT_EXPOSE_TRIGGER_FAILURE),
+            !flag_value_equals_bool(V8_FLAGS.expose_trigger_failure.value(), FLAGDEFAULT_EXPOSE_TRIGGER_FAILURE),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_EXPOSE_TRIGGER_FAILURE,
                 c"expose_trigger_failure".as_ptr(),
@@ -21817,7 +21809,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).redirect_code_traces.value(), FLAGDEFAULT_REDIRECT_CODE_TRACES),
+            !flag_value_equals_bool(V8_FLAGS.redirect_code_traces.value(), FLAGDEFAULT_REDIRECT_CODE_TRACES),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_REDIRECT_CODE_TRACES,
                 c"redirect_code_traces".as_ptr(),
@@ -21840,7 +21832,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_i32((*V8_FLAGS.p()).max_wasm_functions.value(), FLAGDEFAULT_MAX_WASM_FUNCTIONS),
+            !flag_value_equals_i32(V8_FLAGS.max_wasm_functions.value(), FLAGDEFAULT_MAX_WASM_FUNCTIONS),
             neg_value_premise_name::<i32>(
                 FLAGDEFAULT_MAX_WASM_FUNCTIONS,
                 c"max_wasm_functions".as_ptr(),
@@ -21863,7 +21855,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).cppgc_young_generation.value(), FLAGDEFAULT_CPPGC_YOUNG_GENERATION),
+            !flag_value_equals_bool(V8_FLAGS.cppgc_young_generation.value(), FLAGDEFAULT_CPPGC_YOUNG_GENERATION),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_CPPGC_YOUNG_GENERATION,
                 c"cppgc_young_generation".as_ptr(),
@@ -21917,7 +21909,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_bool((*V8_FLAGS.p()).maglev_break_on_entry.value(), FLAGDEFAULT_MAGLEV_BREAK_ON_ENTRY),
+            !flag_value_equals_bool(V8_FLAGS.maglev_break_on_entry.value(), FLAGDEFAULT_MAGLEV_BREAK_ON_ENTRY),
             neg_value_premise_name_bool(
                 FLAGDEFAULT_MAGLEV_BREAK_ON_ENTRY,
                 c"maglev_break_on_entry".as_ptr(),
@@ -21939,7 +21931,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_str((*V8_FLAGS.p()).csa_trap_on_node.value(), *FLAGDEFAULT_CSA_TRAP_ON_NODE.p()),
+            !flag_value_equals_str(V8_FLAGS.csa_trap_on_node.value(), *FLAGDEFAULT_CSA_TRAP_ON_NODE.p()),
             neg_value_premise_name::<*const i8>(
                 *FLAGDEFAULT_CSA_TRAP_ON_NODE.p(),
                 c"csa_trap_on_node".as_ptr(),
@@ -21961,7 +21953,7 @@ impl ImplicationProcessor {
         );
         changed |= Self::trigger_implication_bool(
             this,
-            !flag_value_equals_str((*V8_FLAGS.p()).gc_fake_mmap.value(), *FLAGDEFAULT_GC_FAKE_MMAP.p()),
+            !flag_value_equals_str(V8_FLAGS.gc_fake_mmap.value(), *FLAGDEFAULT_GC_FAKE_MMAP.p()),
             neg_value_premise_name::<*const i8>(
                 *FLAGDEFAULT_GC_FAKE_MMAP.p(),
                 c"gc_fake_mmap".as_ptr(),
@@ -21987,7 +21979,7 @@ impl ImplicationProcessor {
             );
             changed |= Self::trigger_implication_bool(
                 this,
-                !flag_value_equals_i32((*V8_FLAGS.p()).stack_size.value(), FLAGDEFAULT_STACK_SIZE),
+                !flag_value_equals_i32(V8_FLAGS.stack_size.value(), FLAGDEFAULT_STACK_SIZE),
                 neg_value_premise_name::<i32>(FLAGDEFAULT_STACK_SIZE, c"stack_size".as_ptr(), c"!stack_size".as_ptr()),
                 &raw mut (*V8_FLAGS.p()).test_only_unsafe,
                 c"test_only_unsafe".as_ptr(),
@@ -22305,23 +22297,24 @@ impl ImplicationProcessor {
     #[inline]
     pub unsafe fn reset_flags_implied_by(this: *mut Self, implier_flag: *const Flag) {
         let implier_flag_name = FlagName::new(Flag::name(implier_flag)).name;
-        let range: *mut VectorFlagPtrAllocator = {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
-            UnorderedMapFlag::index_move(&raw mut (*this).implied_by_map, t.live())
-        };
-        for flag in rt::values(VectorFlagPtrAllocator::begin(range).__i, VectorFlagPtrAllocator::end(range).__i) {
+        let range = UnorderedMapFlag::index_move(
+            &raw mut (*this).implied_by_map,
+            &mut rt::scoped(string::with_s(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
+        );
+        for flag in rt::values(
+            vector::<*mut Flag, allocator<*mut Flag>>::begin_mut(range).__i,
+            vector::<*mut Flag, allocator<*mut Flag>>::end_mut(range).__i,
+        ) {
             if Flag::is_default(flag) {
                 continue;
             }
             Flag::reset(flag);
             Self::reset_flags_implied_by(this, flag);
         }
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_s(t.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
-            UnorderedMapFlag::erase_k(&raw mut (*this).implied_by_map, t.live());
-        }
+        UnorderedMapFlag::erase_k(
+            &raw mut (*this).implied_by_map,
+            &rt::scoped(string::with_s(implier_flag_name, rt::zeroed!(allocator<i8>))).0,
+        );
     }
 
     /// Called from {DEFINE_*_IMPLICATION} in flag-definitions.h.
@@ -22355,13 +22348,13 @@ impl ImplicationProcessor {
         if (*this).num_iterations >= Self::MAX_NUM_ITERATIONS {
             print_str(
                 print_flag_name(
-                    print_str(&raw mut (*this).cycle as *mut basic_ostream, c"\n".as_ptr()),
+                    print_str(&raw mut (*this).cycle as *mut ostream, c"\n".as_ptr()),
                     FlagName::new(premise_name),
                 ),
                 c" -> ".as_ptr(),
             );
             print_flag_name(
-                &raw mut (*this).cycle as *mut basic_ostream,
+                &raw mut (*this).cycle as *mut ostream,
                 FlagName::with_negated(Flag::name(conclusion_flag), !value),
             );
         }
@@ -22372,18 +22365,13 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    FlagName::new(premise_name).name,
-                    rt::zeroed!(allocator<i8>),
-                );
-                VectorFlagPtrAllocator::push_back(
-                    UnorderedMapFlag::index_move(&raw mut (*this).implied_by_map, t.live()),
-                    conclusion_flag,
-                );
-            }
+            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+                UnorderedMapFlag::index_move(
+                    &raw mut (*this).implied_by_map,
+                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                ),
+                conclusion_flag,
+            );
         }
         true
     }
@@ -22418,17 +22406,14 @@ impl ImplicationProcessor {
         if (*this).num_iterations >= Self::MAX_NUM_ITERATIONS {
             print_str(
                 print_flag_name(
-                    print_str(&raw mut (*this).cycle as *mut basic_ostream, c"\n".as_ptr()),
+                    print_str(&raw mut (*this).cycle as *mut ostream, c"\n".as_ptr()),
                     FlagName::new(premise_name),
                 ),
                 c" -> ".as_ptr(),
             );
             print_str(
                 print_str(
-                    print_flag_name(
-                        &raw mut (*this).cycle as *mut basic_ostream,
-                        FlagName::new(Flag::name(conclusion_flag)),
-                    ),
+                    print_flag_name(&raw mut (*this).cycle as *mut ostream, FlagName::new(Flag::name(conclusion_flag))),
                     c" = ".as_ptr(),
                 ),
                 value,
@@ -22445,18 +22430,13 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    FlagName::new(premise_name).name,
-                    rt::zeroed!(allocator<i8>),
-                );
-                VectorFlagPtrAllocator::push_back(
-                    UnorderedMapFlag::index_move(&raw mut (*this).implied_by_map, t.live()),
-                    conclusion_flag,
-                );
-            }
+            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+                UnorderedMapFlag::index_move(
+                    &raw mut (*this).implied_by_map,
+                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                ),
+                conclusion_flag,
+            );
         }
         true
     }
@@ -22473,7 +22453,7 @@ impl ImplicationProcessor {
     ) -> bool
     where
         T: FlagValueEquals,
-        basic_ostream: Shl<T>,
+        ostream: Shl<T>,
         FlagValue<T>: Overwrite<T>,
     {
         if !premise {
@@ -22496,17 +22476,14 @@ impl ImplicationProcessor {
         if (*this).num_iterations >= Self::MAX_NUM_ITERATIONS {
             print_str(
                 print_flag_name(
-                    print_str(&raw mut (*this).cycle as *mut basic_ostream, c"\n".as_ptr()),
+                    print_str(&raw mut (*this).cycle as *mut ostream, c"\n".as_ptr()),
                     FlagName::new(premise_name),
                 ),
                 c" -> ".as_ptr(),
             );
-            <basic_ostream as Shl<T>>::shl(
+            <ostream as Shl<T>>::shl(
                 print_str(
-                    print_flag_name(
-                        &raw mut (*this).cycle as *mut basic_ostream,
-                        FlagName::new(Flag::name(conclusion_flag)),
-                    ),
+                    print_flag_name(&raw mut (*this).cycle as *mut ostream, FlagName::new(Flag::name(conclusion_flag))),
                     c" = ".as_ptr(),
                 ),
                 value,
@@ -22519,18 +22496,13 @@ impl ImplicationProcessor {
             // implied by some other flag, they will be reimplied in the next
             // implication iteration.
             Self::reset_flags_implied_by(this, conclusion_flag);
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    FlagName::new(premise_name).name,
-                    rt::zeroed!(allocator<i8>),
-                );
-                VectorFlagPtrAllocator::push_back(
-                    UnorderedMapFlag::index_move(&raw mut (*this).implied_by_map, t.live()),
-                    conclusion_flag,
-                );
-            }
+            vector::<*mut Flag, allocator<*mut Flag>>::push_back_copy(
+                UnorderedMapFlag::index_move(
+                    &raw mut (*this).implied_by_map,
+                    &mut rt::scoped(string::with_s(FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>))).0,
+                ),
+                conclusion_flag,
+            );
         }
         true
     }
@@ -22588,11 +22560,11 @@ impl ImplicationProcessor {
         if compute_flag_list_hash() == (*this).cycle_start_hash {
             // {cycle} starts with a newline.
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 fatal_no_security_impact(
                     c"Cycle in flag implications:%s".as_ptr(),
-                    rt::va!(<basic_string<i8>>::c_str({
-                        basic_ostringstream::str(t.p(), &raw const (*this).cycle);
+                    rt::va!(string::c_str({
+                        ostringstream::str(t.p(), &raw const (*this).cycle);
                         t.live()
                     })),
                 )
@@ -22609,444 +22581,437 @@ impl rt::Destroy for ImplicationProcessor {
     unsafe fn destroy(this: *mut ImplicationProcessor) { ImplicationProcessor::destroy(this) }
 }
 
+pub trait FlagValueEquals: Sized {
+    unsafe fn flag_value_equals(a: Self, b: Self) -> bool;
+}
+
+pub trait Overwrite<T>: Sized {
+    unsafe fn overwrite(this: *mut Self, new_value: T);
+}
+
 impl FlagList {
     /// Reset some contradictory flags provided on the command line during
     /// fuzzing.
     pub unsafe fn resolve_contradictions_when_fuzzing() {
-        if !(*V8_FLAGS.p()).fuzzing.to_bool() {
+        if !V8_FLAGS.fuzzing.to_bool() {
             return;
         }
-        rt::scoped!(VectorFlagPtrTupleAllocator, contradictions = VectorFlagPtrTupleAllocator::new());
+        rt::scoped!(VectorFlagPtr, contradictions = VectorFlagPtr::new());
         // List of flags that lead to known contradictory cycles when both
         // deviate from their defaults. One of them will be reset with precedence
         // left to right.
-        if (*V8_FLAGS.p()).always_osr_from_maglev.to_bool() || (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.disable_optimizing_compilers.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[148],
             );
         }
-        if (*V8_FLAGS.p()).always_osr_from_maglev.to_bool() || (*V8_FLAGS.p()).jitless.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.jitless.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[147],
             );
         }
-        if (*V8_FLAGS.p()).always_osr_from_maglev.to_bool() || (*V8_FLAGS.p()).lite_mode.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.lite_mode.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[21],
             );
         }
-        if (*V8_FLAGS.p()).always_osr_from_maglev.to_bool() || (*V8_FLAGS.p()).turbofan.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.turbofan.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[241],
             );
         }
-        if (*V8_FLAGS.p()).always_osr_from_maglev.to_bool() || (*V8_FLAGS.p()).turboshaft.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.always_osr_from_maglev.to_bool() || V8_FLAGS.turboshaft.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[180],
                 &raw mut (*FLAGS.p())[339],
             );
         }
-        if (*V8_FLAGS.p()).osr_from_maglev.to_i32() != 0 || (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.disable_optimizing_compilers.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[148],
             );
         }
-        if (*V8_FLAGS.p()).osr_from_maglev.to_i32() != 0 || (*V8_FLAGS.p()).jitless.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.jitless.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[147],
             );
         }
-        if (*V8_FLAGS.p()).osr_from_maglev.to_i32() != 0 || (*V8_FLAGS.p()).lite_mode.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.lite_mode.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[21],
             );
         }
-        if (*V8_FLAGS.p()).osr_from_maglev.to_i32() != 0 || (*V8_FLAGS.p()).turbofan.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.turbofan.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[241],
             );
         }
-        if (*V8_FLAGS.p()).osr_from_maglev.to_i32() != 0 || (*V8_FLAGS.p()).turboshaft.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.osr_from_maglev.to_i32() != 0 || V8_FLAGS.turboshaft.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[178],
                 &raw mut (*FLAGS.p())[339],
             );
         }
-        if (*V8_FLAGS.p()).assert_types.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).assert_types.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() || (*V8_FLAGS.p()).maglev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.maglev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool()
-            || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool()
-            || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool()
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool()
         {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() || (*V8_FLAGS.p()).stress_maglev.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() || (*V8_FLAGS.p()).wasm_in_js_inlining_body.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool() || (*V8_FLAGS.p()).turbolev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if (*V8_FLAGS.p()).disable_optimizing_compilers.to_bool()
-            || (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.disable_optimizing_compilers.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[148],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if (*V8_FLAGS.p()).empty_shared_heap.to_bool() || (*V8_FLAGS.p()).shared_strings.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_bool() || V8_FLAGS.shared_strings.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[218],
             );
         }
-        if (*V8_FLAGS.p()).empty_shared_heap.to_bool() || FlagValues::SHARED_STRING_TABLE.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_bool() || FlagValues::SHARED_STRING_TABLE.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[219],
             );
         }
-        if (*V8_FLAGS.p()).empty_shared_heap.to_bool() || (*V8_FLAGS.p()).wasm_shared.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.empty_shared_heap.to_bool() || V8_FLAGS.wasm_shared.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[986],
                 &raw mut (*FLAGS.p())[392],
             );
         }
-        if (*V8_FLAGS.p()).jit_fuzzing.to_bool() || (*V8_FLAGS.p()).max_lazy.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jit_fuzzing.to_bool() || V8_FLAGS.max_lazy.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[187],
                 &raw mut (*FLAGS.p())[742],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).maglev_as_top_tier.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.maglev_as_top_tier.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[47],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).maglev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.maglev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).stress_maglev.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).turbolev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || (*V8_FLAGS.p()).wasm_in_js_inlining_body.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if (*V8_FLAGS.p()).jitless.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.jitless.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[147],
                 &raw mut (*FLAGS.p())[371],
             );
         }
-        if (*V8_FLAGS.p()).wasm_jitless_if_available_for_testing.to_bool() || (*V8_FLAGS.p()).turbolev.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.turbolev.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[356],
             );
         }
-        if (*V8_FLAGS.p()).wasm_jitless_if_available_for_testing.to_bool() || (*V8_FLAGS.p()).turbolev_future.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if (*V8_FLAGS.p()).wasm_jitless_if_available_for_testing.to_bool()
-            || (*V8_FLAGS.p()).wasm_in_js_inlining_wrapper.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_jitless_if_available_for_testing.to_bool() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[521],
                 &raw mut (*FLAGS.p())[343],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).maglev_as_top_tier.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.maglev_as_top_tier.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[47],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).maglev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.maglev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[43],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).predictable_gc_schedule.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).stress_maglev.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.stress_maglev.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[45],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).turbolev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || (*V8_FLAGS.p()).wasm_in_js_inlining_body.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || V8_FLAGS.wasm_in_js_inlining_body.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[342],
             );
         }
-        if (*V8_FLAGS.p()).lite_mode.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.lite_mode.to_bool() || FlagValues::VERIFY_TURBOSHAFT.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[21],
                 &raw mut (*FLAGS.p())[371],
             );
         }
-        if (*V8_FLAGS.p()).maglev_as_top_tier.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).maglev_as_top_tier.to_bool()
-            || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).maglev_as_top_tier.to_bool() || (*V8_FLAGS.p()).turbolev_future.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_as_top_tier.to_bool() || V8_FLAGS.turbolev_future.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[47],
                 &raw mut (*FLAGS.p())[360],
             );
         }
-        if (*V8_FLAGS.p()).optimize_for_size.to_bool() || (*V8_FLAGS.p()).predictable_gc_schedule.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.optimize_for_size.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[376],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if (*V8_FLAGS.p()).predictable.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.predictable.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[978],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).predictable_gc_schedule.to_bool() || (*V8_FLAGS.p()).stress_compaction.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.predictable_gc_schedule.to_bool() || V8_FLAGS.stress_compaction.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[979],
                 &raw mut (*FLAGS.p())[639],
             );
         }
-        if (*V8_FLAGS.p()).stress_scavenger_conservative_object_pinning.to_bool()
-            || (*V8_FLAGS.p()).predictable_gc_schedule.to_bool()
+        if V8_FLAGS.stress_scavenger_conservative_object_pinning.to_bool() || V8_FLAGS.predictable_gc_schedule.to_bool()
         {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[29],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if (*V8_FLAGS.p()).stress_scavenger_conservative_object_pinning_random.to_bool()
-            || (*V8_FLAGS.p()).predictable_gc_schedule.to_bool()
+        if V8_FLAGS.stress_scavenger_conservative_object_pinning_random.to_bool()
+            || V8_FLAGS.predictable_gc_schedule.to_bool()
         {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[30],
                 &raw mut (*FLAGS.p())[979],
             );
         }
-        if (*V8_FLAGS.p()).single_threaded.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.single_threaded.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[980],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).wasm_test_streaming.to_bool() || (*V8_FLAGS.p()).predictable.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_test_streaming.to_bool() || V8_FLAGS.predictable.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[430],
                 &raw mut (*FLAGS.p())[978],
             );
         }
-        if (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() || (*V8_FLAGS.p()).turboshaft_assert_types.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_concurrent_inlining.to_bool() || V8_FLAGS.turboshaft_assert_types.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[230],
                 &raw mut (*FLAGS.p())[152],
             );
         }
-        if (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool()
-            || (*V8_FLAGS.p()).turboshaft_assert_types.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() || V8_FLAGS.turboshaft_assert_types.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[233],
                 &raw mut (*FLAGS.p())[152],
             );
         }
-        if (*V8_FLAGS.p()).turboshaft.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.stress_concurrent_inlining.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[230],
             );
         }
-        if (*V8_FLAGS.p()).turboshaft.to_bool() || (*V8_FLAGS.p()).stress_concurrent_inlining_attach_code.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.stress_concurrent_inlining_attach_code.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[233],
             );
         }
-        if (*V8_FLAGS.p()).minor_ms.to_bool() || (*V8_FLAGS.p()).handle_weak_ref_weakly_in_minor_gc.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.minor_ms.to_bool() || V8_FLAGS.handle_weak_ref_weakly_in_minor_gc.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[892],
                 &raw mut (*FLAGS.p())[899],
@@ -23055,29 +23020,29 @@ impl FlagList {
         // These stresses enable additional CHECKs that are classified as
         // non-issues by the sandbox fuzzer crash filters, and hence may result in
         // masking real issues from the fuzzer.
-        if (*V8_FLAGS.p()).stress_lazy_source_positions.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_source_positions.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[199],
                 &raw mut (*FLAGS.p())[872],
             );
         }
-        if (*V8_FLAGS.p()).stress_lazy_source_positions.to_bool() || (*V8_FLAGS.p()).sandbox_testing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_source_positions.to_bool() || V8_FLAGS.sandbox_testing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[199],
                 &raw mut (*FLAGS.p())[868],
             );
         }
-        if (*V8_FLAGS.p()).stress_lazy.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy.to_bool() || FlagValues::SANDBOX_FUZZING.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[200],
                 &raw mut (*FLAGS.p())[872],
             );
         }
-        if (*V8_FLAGS.p()).stress_lazy.to_bool() || (*V8_FLAGS.p()).sandbox_testing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy.to_bool() || V8_FLAGS.sandbox_testing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[200],
                 &raw mut (*FLAGS.p())[868],
@@ -23088,60 +23053,56 @@ impl FlagList {
         // to their defaults.
 
         // https://crbug.com/419424082
-        if (*V8_FLAGS.p()).default_to_experimental_regexp_engine.to_bool()
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
+        if V8_FLAGS.default_to_experimental_regexp_engine.to_bool()
+            || V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
         {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[847],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).enable_experimental_regexp_engine.to_bool()
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.enable_experimental_regexp_engine.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[846],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).experimental_regexp_engine_capture_group_opt.to_bool()
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
+        if V8_FLAGS.experimental_regexp_engine_capture_group_opt.to_bool()
+            || V8_FLAGS.correctness_fuzzer_suppressions.to_bool()
         {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[848],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/369652671
-        if (*V8_FLAGS.p()).stress_lazy_compilation.to_u32() != 0
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_lazy_compilation.to_u32() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[737],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/380327159
-        if (*V8_FLAGS.p()).turbo_stats.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[273],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).turbo_stats_nvp.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats_nvp.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[274],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).turbo_stats_wasm.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turbo_stats_wasm.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[275],
                 &raw mut (*FLAGS.p())[800],
@@ -23150,95 +23111,90 @@ impl FlagList {
         // Don't use any asserting modes with differential fuzzing as it ignores
         // crashes anyways and sometimes can't digest the output from these
         // flags.
-        if (*V8_FLAGS.p()).assert_types.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[151],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).maglev_assert_types.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.maglev_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[96],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).turboshaft_assert_types.to_bool()
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[152],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).verify_bytecode_full.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.verify_bytecode_full.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[876],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).verify_bytecode_light.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.verify_bytecode_light.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[875],
                 &raw mut (*FLAGS.p())[800],
             );
         }
-        if (*V8_FLAGS.p()).wasm_assert_types.to_bool() || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.wasm_assert_types.to_bool() || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[468],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // Not useful for differential fuzzing: https://crbug.com/496356383
-        if (*V8_FLAGS.p()).heap_snapshot_on_gc.to_i32() != 0
-            || (*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool()
-        {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.heap_snapshot_on_gc.to_i32() != 0 || V8_FLAGS.correctness_fuzzer_suppressions.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[777],
                 &raw mut (*FLAGS.p())[800],
             );
         }
         // https://crbug.com/369974230
-        if (*V8_FLAGS.p()).expose_async_hooks.to_bool() || (*V8_FLAGS.p()).fuzzing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.expose_async_hooks.to_bool() || V8_FLAGS.fuzzing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[726],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/371061101
-        if (*V8_FLAGS.p()).parallel_compile_tasks_for_lazy.to_bool() || (*V8_FLAGS.p()).fuzzing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.parallel_compile_tasks_for_lazy.to_bool() || V8_FLAGS.fuzzing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[760],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/366671002
-        if (*V8_FLAGS.p()).stress_snapshot.to_bool() || (*V8_FLAGS.p()).fuzzing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.stress_snapshot.to_bool() || V8_FLAGS.fuzzing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[20],
                 &raw mut (*FLAGS.p())[866],
             );
         }
         // https://crbug.com/393401455
-        if (*V8_FLAGS.p()).turboshaft.to_bool() || (*V8_FLAGS.p()).fuzzing.to_bool() {
-            VectorFlagPtrTupleAllocator::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
+        if V8_FLAGS.turboshaft.to_bool() || V8_FLAGS.fuzzing.to_bool() {
+            VectorFlagPtr::emplace_back::<*mut Flag, *mut Flag, *mut Flag, *mut Flag>(
                 &raw mut contradictions,
                 &raw mut (*FLAGS.p())[339],
                 &raw mut (*FLAGS.p())[866],
             );
         }
-        let mut begin = VectorFlagPtrTupleAllocator::begin(&raw mut contradictions);
-        let end = VectorFlagPtrTupleAllocator::end(&raw mut contradictions);
+        let mut begin = VectorFlagPtr::begin_mut(&raw mut contradictions);
+        let end = VectorFlagPtr::end_mut(&raw mut contradictions);
         while !eq_wrap_iter::<tuple_2<*mut Flag, *mut Flag>>(begin, end) {
             'next: {
                 let (flag1, flag2) = (*begin.deref()).parts();
@@ -23283,7 +23239,7 @@ impl FlagList {
                     !Flag::points_to(flag1, &raw mut (*V8_FLAGS.p()).run_as_sandbox_security_poc as *const rt::c_void),
                     c"!flag1->PointsTo(&v8_flags.run_as_sandbox_security_poc)"
                 );
-                basic_ostream::shl(
+                ostream::shl(
                     print_str(
                         print_str(print_str(cerr.p(), c"Warning: resetting flag --".as_ptr()), Flag::name(flag1)),
                         c" due to conflicting flags".as_ptr(),
@@ -23292,14 +23248,14 @@ impl FlagList {
                 );
                 Flag::reset(flag1);
             }
-            WrapIterFlag::inc_2(&raw mut begin);
+            __wrap_iter::<*mut tuple_2<*mut Flag, *mut Flag>>::inc(&raw mut begin);
         }
-        if !is_power_of_two_u32((*V8_FLAGS.p()).homomorphic_ic_count.value()) {
+        if !is_power_of_two_u32(V8_FLAGS.homomorphic_ic_count.value()) {
             print_str(cerr.p(), c"Warning: resetting flag --homomorphic-ic-count due to invalid value\n".as_ptr());
             Flag::reset(&raw mut (*FLAGS.p())[789]);
         }
-        if ((*V8_FLAGS.p()).trace_turbo.to_bool() || (*V8_FLAGS.p()).trace_turbo_graph.to_bool())
-            && (*V8_FLAGS.p()).fuzzing_and_concurrent_recompilation.to_bool()
+        if (V8_FLAGS.trace_turbo.to_bool() || V8_FLAGS.trace_turbo_graph.to_bool())
+            && V8_FLAGS.fuzzing_and_concurrent_recompilation.to_bool()
         {
             print_str(cerr.p(), c"Use --nofuzzing-and-concurrent-recompilation to force enable --trace-turbo, and friends. This is not thread-safe.\n".as_ptr());
         }
@@ -23319,12 +23275,19 @@ impl FlagList {
     /// Hash of flags (to quickly determine mismatching flag expectations).
     /// This hash is calculated during V8::Initialize and cached.
     pub unsafe fn hash() -> u32 {
-        let hash = AtomicBasePerThreadSynchState::load(&raw const (*FLAG_HASH.p()).base.base, MEMORY_ORDER_RELAXED);
+        let hash = __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::load(
+            &raw const (*FLAG_HASH.p()).base.base,
+            MEMORY_ORDER_RELAXED,
+        );
         if hash != 0 {
             return hash;
         }
         let hash = compute_flag_list_hash();
-        AtomicBasePerThreadSynchState::store(&raw mut (*FLAG_HASH.p()).base.base, hash, MEMORY_ORDER_RELAXED);
+        __atomic_base::<u32, __cxx_atomic_base_impl<u32>>::store(
+            &raw mut (*FLAG_HASH.p()).base.base,
+            hash,
+            MEMORY_ORDER_RELAXED,
+        );
         hash
     }
 
@@ -23335,6 +23298,6 @@ impl FlagList {
         // If flags are frozen, we should not need to reset the hash since we cannot
         // change flag values anyway.
         check!(!Self::is_frozen(), c"!IsFrozen()");
-        AtomicU32::assign(FLAG_HASH.p(), 0);
+        atomic::<u32, AtomicBaseTrue<u32>>::assign(FLAG_HASH.p(), 0);
     }
 }

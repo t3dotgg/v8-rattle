@@ -5,14 +5,14 @@
 // From src/base/platform/time.cc, src/base/platform/time.h
 
 use crate::imports::{clock_gettime, gettimeofday};
+use crate::lib::atomic::New_2;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
-use crate::lib::ostream::basic_ostream;
+use crate::lib::ostream::ostream;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
-use crate::src::base::enum_set;
-use crate::src::base::address_region::PrintOpcode;
 use crate::src::base::bits::{signed_saturated_add64, signed_saturated_sub64};
 use crate::src::base::logging::{cmp_gt_impl_lhs_isize, unreachable, v8_fatal};
+use crate::src::compiler::operator::PrintOpcode;
 #[cfg(feature = "v8")]
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED, SaturateFastOpF64, saturated_cast};
 #[cfg(feature = "v8")]
@@ -45,7 +45,7 @@ impl TimeConstants {
 
     /// Support defaulted comparison of subclasses.
     #[inline]
-    pub unsafe fn cmp(self, p1: Self) -> strong_ordering { strong_ordering::EQUAL }
+    pub unsafe fn cmp(self, other: Self) -> strong_ordering { strong_ordering::EQUAL }
 }
 
 // -----------------------------------------------------------------------------
@@ -171,10 +171,10 @@ impl TimeDelta {
     }
 
     #[inline]
-    pub unsafe fn cmp(self, p1: Self) -> strong_ordering {
-        let cmp: strong_ordering = if self.delta < p1.delta {
+    pub unsafe fn cmp(self, other: Self) -> strong_ordering {
+        let cmp: strong_ordering = if self.delta < other.delta {
             strong_ordering::LESS
-        } else if self.delta > p1.delta {
+        } else if self.delta > other.delta {
             strong_ordering::GREATER
         } else {
             strong_ordering::EQUAL
@@ -227,8 +227,8 @@ pub struct TimeBase<TimeClass> {
 impl<TimeClass: Copy> TimeBase<TimeClass> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn eq(self, p1: Self) -> bool {
-        TimeConstants { _empty: 0 }.eq(TimeConstants { _empty: 0 }) && self.us == p1.us
+    pub unsafe fn eq(self, other: Self) -> bool {
+        TimeConstants { _empty: 0 }.eq(TimeConstants { _empty: 0 }) && self.us == other.us
     }
 
     /// Returns true if this object has not been initialized.
@@ -267,14 +267,14 @@ impl<TimeClass: Copy> TimeBase<TimeClass> {
     }
 
     #[inline]
-    pub unsafe fn cmp(self, p1: Self) -> strong_ordering {
+    pub unsafe fn cmp(self, other: Self) -> strong_ordering {
         let cmp = TimeConstants { _empty: 0 }.cmp(TimeConstants { _empty: 0 });
         if !eq_strong_ordering_2(cmp, CmpUnspecifiedParam { _empty: 0 }) {
             return cmp;
         }
-        let cmp: strong_ordering = if self.us < p1.us {
+        let cmp: strong_ordering = if self.us < other.us {
             strong_ordering::LESS
-        } else if self.us > p1.us {
+        } else if self.us > other.us {
             strong_ordering::GREATER
         } else {
             strong_ordering::EQUAL
@@ -304,6 +304,10 @@ impl TimeBase<TimeTicks> {
     }
 }
 
+pub trait New: Sized {
+    unsafe fn new(us: isize) -> Self;
+}
+
 // -----------------------------------------------------------------------------
 // Time
 //
@@ -329,14 +333,7 @@ impl Time {
     pub unsafe fn with_us(us: isize) -> Self { Self { base: TimeBase::<Self>::new(us) } }
 }
 
-pub trait New: Sized {
-    unsafe fn new(us: isize) -> Self;
-}
-
-impl New for Time {
-    #[inline(always)]
-    unsafe fn new(us: isize) -> Self { Time::with_us(us) }
-}
+rt::forward!(Time as New: new(us: isize) -> Self = Self::with_us);
 
 #[inline]
 pub unsafe fn add(delta: TimeDelta, time: Time) -> Time { time.base.add(delta) }
@@ -372,15 +369,8 @@ impl TimeTicks {
     pub unsafe fn with_ticks(ticks: isize) -> Self { Self { base: TimeBase::<Self>::new(ticks) } }
 }
 
-impl enum_set::New for TimeTicks {
-    #[inline(always)]
-    unsafe fn new() -> Self { TimeTicks::new() }
-}
-
-impl New for TimeTicks {
-    #[inline(always)]
-    unsafe fn new(ticks: isize) -> Self { TimeTicks::with_ticks(ticks) }
-}
+rt::forward!(TimeTicks as New_2: new() -> Self = Self::new);
+rt::forward!(TimeTicks as New: new(ticks: isize) -> Self = Self::with_ticks);
 
 #[inline]
 pub unsafe fn add_time_ticks(delta: TimeDelta, ticks: TimeTicks) -> TimeTicks { ticks.base.add(delta) }
@@ -670,14 +660,11 @@ impl Time {
     }
 }
 
-pub unsafe fn print_time(os: *mut basic_ostream, time: *const Time) -> *mut basic_ostream {
-    basic_ostream::shl_f64(os, Time::to_js_time(time))
+pub unsafe fn print_time(os: *mut ostream, time: *const Time) -> *mut ostream {
+    ostream::shl_f64(os, Time::to_js_time(time))
 }
 
-impl PrintOpcode<*const Time> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, time: *const Time) -> Self { print_time(os, time) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const Time>: print_opcode(os: Self, time: *const Time) -> Self = print_time);
 
 impl TimeTicks {
     /// Platform-dependent tick count representing "right now." When

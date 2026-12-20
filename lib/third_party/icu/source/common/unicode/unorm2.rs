@@ -19,7 +19,6 @@
 // From third_party/icu/source/common/unicode/unorm2.h
 
 pub type UNormalization2Mode = u32;
-/// *
 /// Decomposition followed by composition.
 /// Same as standard NFC when using an "nfc" instance.
 /// Same as standard NFKC when using an "nfkc" instance.
@@ -27,7 +26,6 @@ pub type UNormalization2Mode = u32;
 /// see http://www.unicode.org/unicode/reports/tr15/
 /// @stable ICU 4.4
 pub const UNORM2_COMPOSE: UNormalization2Mode = 0;
-/// *
 /// Map, and reorder canonically.
 /// Same as standard NFD when using an "nfc" instance.
 /// Same as standard NFKD when using an "nfkc" instance.
@@ -35,7 +33,6 @@ pub const UNORM2_COMPOSE: UNormalization2Mode = 0;
 /// see http://www.unicode.org/unicode/reports/tr15/
 /// @stable ICU 4.4
 pub const UNORM2_DECOMPOSE: UNormalization2Mode = 1;
-/// *
 /// "Fast C or D" form.
 /// If a string is in this form, then further decomposition <i>without reordering</i>
 /// would yield the same form as DECOMPOSE.
@@ -47,7 +44,6 @@ pub const UNORM2_DECOMPOSE: UNormalization2Mode = 1;
 /// For details see http://www.unicode.org/notes/tn5/#FCD
 /// @stable ICU 4.4
 pub const UNORM2_FCD: UNormalization2Mode = 2;
-/// *
 /// Compose only contiguously.
 /// Also known as "FCC" or "Fast C Contiguous".
 /// The result will often but not always be in NFC.
@@ -58,15 +54,12 @@ pub const UNORM2_FCD: UNormalization2Mode = 2;
 pub const UNORM2_COMPOSE_CONTIGUOUS: UNormalization2Mode = 3;
 
 pub type UNormalizationCheckResult = u32;
-/// *
 /// The input string is not in the normalization form.
 /// @stable ICU 2.0
 pub const UNORM_NO: UNormalizationCheckResult = 0;
-/// *
 /// The input string is in the normalization form.
 /// @stable ICU 2.0
 pub const UNORM_YES: UNormalizationCheckResult = 1;
-/// *
 /// The input string may or may not be in the normalization form.
 /// This value is only returned for composition forms like NFC and FCC,
 /// when a backward-combining character is found for which the surrounding text

@@ -5,19 +5,19 @@
 // From src/maglev/maglev-map-inference.h
 
 use crate::lib::optional::{NULLOPT, optional};
-use crate::src::base::address_region::New;
 use crate::src::base::small_vector::SmallVectorZoneAllocator;
-use crate::src::base::vector::vector_of_small_zone_vector_ref;
+use crate::src::base::vector::{ConstVector, vector_of_small_zone_vector};
 use crate::src::compiler::heap_refs::MapRef;
 use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::New;
 use crate::src::maglev::maglev_known_node_aspects;
-use crate::src::maglev::maglev_graph_builder::{IsTracing, KnownNodeAspects, MaglevGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::PrintNodeLabel;
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_known_node_aspects::NodeInfo;
 use crate::src::maglev::maglev_reducer::{
-    BuildCheckMaps, MaglevReducer, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, ReduceResult,
+    IsTracing, MaglevReducer, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, ReduceResult,
     return_if_abort,
 };
 use crate::src::maglev::maglev_tracer::{TraceColor, TraceLogger, Tracer};
@@ -57,7 +57,7 @@ impl<ReducerT: Copy> MapInference<ReducerT> {
         Self::with_variant(
             reducer,
             object,
-            if (*V8_FLAGS.p()).maglev_use_unreliable_maps.to_bool() {
+            if V8_FLAGS.maglev_use_unreliable_maps.to_bool() {
                 MapInferenceVariant::All
             } else {
                 MapInferenceVariant::OnlyFresh
@@ -111,7 +111,7 @@ impl<ReducerT: Copy> MapInference<ReducerT> {
 
 impl MapInference<MaglevGraphBuilder> {
     #[inline]
-    pub unsafe fn insert_map_checks_maglev_graph_builder(this: *mut Self, zone: *mut Zone) -> ReduceResult {
+    pub unsafe fn insert_map_checks(this: *mut Self, zone: *mut Zone) -> ReduceResult {
         if matches!((*this).variant, MapInferenceVariant::OnlyFresh) {
             return ReduceResult::done();
         }
@@ -133,9 +133,9 @@ impl MapInference<MaglevGraphBuilder> {
                         MaglevGraphBuilder::tracer(t.p(), (*this).reducer);
                         t.live()
                     });
-                    TraceLogger::shl_4::<*const PrintNodeLabel>(
+                    TraceLogger::shl_2::<*const PrintNodeLabel>(
                         TraceLogger::shl_i8::<42>(
-                            TraceLogger::shl_4::<TraceColor>(t_2.live(), TraceColor::Info),
+                            TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO),
                             rt::literal(b"  * MapInference emitting map checks for \0"),
                         ),
                         &PrintNodeLabel::new(&raw const (*(*this).object).base.base),
@@ -163,8 +163,8 @@ impl MapInference<MaglevGraphBuilder> {
             return_if_abort!(MaglevGraphBuilder::build_check_maps(
                 (*this).reducer,
                 (*this).object,
-                vector_of_small_zone_vector_ref::<MapRef, 8>(maps_vector).to_map_ref_vector(),
-                optional::<*mut ValueNode>::new_4(),
+                vector_of_small_zone_vector::<MapRef, 8>(maps_vector).to_map_ref_vector(),
+                optional::<*mut ValueNode>::new_2(),
                 false,
                 false
             ));
@@ -217,7 +217,7 @@ impl<T: Copy, U: Copy>
                         MaglevReducer::<T, MaglevReducerLazyDeoptFrameScope<T, U>, MaglevReducerEagerDeoptFrameScope<T, U>, U>::tracer(t.p(), (*this).reducer);
                         t.live()
                     });
-                    TraceLogger::shl_4::<*const PrintNodeLabel>(TraceLogger::shl_i8::<42>(TraceLogger::shl_4::<TraceColor>(t_2.live(), TraceColor::Info), rt::literal(b"  * MapInference emitting map checks for \0")), &PrintNodeLabel::new(&raw const (*(*this).object).base.base));
+                    TraceLogger::shl_2::<*const PrintNodeLabel>(TraceLogger::shl_i8::<42>(TraceLogger::shl_2::<TraceColor>(t_2.live(), TraceColor::INFO), rt::literal(b"  * MapInference emitting map checks for \0")), &PrintNodeLabel::new(&raw const (*(*this).object).base.base));
                 }
             }
             // `maps` uses linear storage, but unfortunately we cannot exploit that
@@ -246,8 +246,8 @@ impl<T: Copy, U: Copy>
             > as BuildCheckMaps>::build_check_maps(
                 (*this).reducer,
                 (*this).object,
-                vector_of_small_zone_vector_ref::<MapRef, 8>(maps_vector).to_map_ref_vector(),
-                optional::<*mut ValueNode>::from_nullopt_t_nullopt_t_3(NULLOPT),
+                vector_of_small_zone_vector::<MapRef, 8>(maps_vector).to_map_ref_vector(),
+                optional::<*mut ValueNode>::from_nullopt_t_nullopt_t(NULLOPT),
                 false,
                 false
             ));
@@ -279,4 +279,19 @@ where
     unsafe fn new(reducer: *mut ReducerT, object: *mut ValueNode) -> Self {
         MapInference::<ReducerT>::new(reducer, object)
     }
+}
+
+pub trait KnownNodeAspects: Sized {
+    unsafe fn known_node_aspects(this: *mut Self) -> *mut maglev_known_node_aspects::KnownNodeAspects;
+}
+
+pub trait BuildCheckMaps: Sized {
+    unsafe fn build_check_maps(
+        this: *mut Self,
+        object: *mut ValueNode,
+        maps: ConstVector<MapRef>,
+        map: optional<*mut ValueNode>,
+        has_deprecated_map_without_migration_target: bool,
+        migration_done_outside: bool,
+    ) -> ReduceResult;
 }

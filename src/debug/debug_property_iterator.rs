@@ -5,15 +5,14 @@
 // From src/debug/debug-property-iterator.cc, src/debug/debug-property-iterator.h
 
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, just_move, just_move_4, nothing, nothing_6};
+use crate::include::v8_maybe::{Maybe, just, just_4, nothing, nothing_2};
 use crate::include::v8_object::PropertyAttribute;
 use crate::include::v8_primitive::Name;
 use crate::include::v8_value::Value;
-use crate::lib::memory::UniquePtrDebugPropertyIterator;
-use crate::opaque::HeapObjectSizeTag;
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::api::api::Utils;
 use crate::src::base::flags::Flags;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::WhereToStart;
 use crate::src::debug::debug_interface::{NativeAccessorType, PropertyDescriptor, PropertyIterator};
 use crate::src::execution::isolate::Isolate;
@@ -38,7 +37,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::{ALL_PROPERTIES, ENUMERABLE_STRINGS, PropertyFilter};
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::{UnionHeapNumberBigInt, UnionHeapNumberFunctionTemplateInfo};
+use crate::src::objects::union::{JSAny, UnionStringFunctionTemplateInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -62,6 +61,9 @@ impl DebugPropertyIterator {
     pub const EXOTIC_INDICES: DebugPropertyIteratorEnum = 0;
     pub const ENUMERABLE_STRINGS: DebugPropertyIteratorEnum = 1;
     pub const ALL_PROPERTIES: DebugPropertyIteratorEnum = 2;
+
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DebugPropertyIteratorVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { PropertyIterator::destroy(this as *mut PropertyIterator); }
@@ -107,26 +109,28 @@ pub static DEBUG_PROPERTY_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugPropertyIt
         },
     },));
 
+rt::forward!(DebugPropertyIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 impl DebugPropertyIterator {
     pub unsafe fn create(
         isolate: *mut Isolate,
         receiver: DirectHandle<JSReceiver>,
         skip_indices: bool,
-    ) -> UniquePtrDebugPropertyIterator {
+    ) -> unique_ptr<Self, default_delete<Self>> {
         // Can't use std::make_unique as Ctor is private.
         let p = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::construct(p, isolate, receiver, skip_indices);
-        rt::scoped!(UniquePtrDebugPropertyIterator, iterator = UniquePtrDebugPropertyIterator::with_p(p));
+        rt::scoped!(unique_ptr<Self, default_delete<Self>>, iterator = unique_ptr::<Self, default_delete<Self>>::with_p(p));
         if is_js_proxy_heap_object(receiver.deref().base) {
             Self::advance_to_prototype(iterator.arrow());
         }
         if !Self::fill_keys_for_current_prototype_and_stage(iterator.arrow()) {
-            return UniquePtrDebugPropertyIterator::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         if Self::should_move_to_next_stage(iterator.arrow()) && !Self::advance_internal(iterator.arrow()) {
-            return UniquePtrDebugPropertyIterator::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
+            return unique_ptr::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
-        UniquePtrDebugPropertyIterator::new_move(&raw mut iterator)
+        unique_ptr::new_move(&raw mut iterator)
     }
 
     pub unsafe fn construct(
@@ -136,7 +140,7 @@ impl DebugPropertyIterator {
         skip_indices: bool,
     ) {
         *(this as *mut PropertyIterator) = PropertyIterator::new();
-        (*this).base.vptr = &raw const DEBUG_PROPERTY_ITERATOR_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DEBUG_PROPERTY_ITERATOR_VTABLE);
         (*this).isolate = isolate;
         PrototypeIterator::construct(
             &raw mut (*this).prototype_iterator,
@@ -246,9 +250,9 @@ impl DebugPropertyIterator {
             PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator);
         let result = JSReceiver::get_property_attributes_isolate((*this).isolate, receiver, Self::raw_name(this));
         if result.is_nothing() {
-            return nothing_6();
+            return nothing_2();
         }
-        just_move::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
+        just::<PropertyAttribute>(Maybe::<u32>::from_just(&raw const result))
     }
 
     pub unsafe fn descriptor(this: *mut Self) -> Maybe<PropertyDescriptor> {
@@ -271,7 +275,7 @@ impl DebugPropertyIterator {
             // value
             // get
             // set
-            return just_move_4::<PropertyDescriptor>(&mut {
+            return just_4::<PropertyDescriptor>(&mut {
                 let mut v = rt::room!(PropertyDescriptor);
                 v.bits = 0;
                 v.value = Local::<Value>::new();
@@ -280,7 +284,7 @@ impl DebugPropertyIterator {
                 v
             });
         }
-        just_move_4::<PropertyDescriptor>(&mut {
+        just_4::<PropertyDescriptor>(&mut {
             let mut v = rt::room!(PropertyDescriptor);
             v.bits = 0;
             v.set_enumerable(property_descriptor::PropertyDescriptor::enumerable(&raw const descriptor));
@@ -290,21 +294,19 @@ impl DebugPropertyIterator {
             v.set_writable(property_descriptor::PropertyDescriptor::writable(&raw const descriptor));
             v.set_has_writable(property_descriptor::PropertyDescriptor::has_writable(&raw const descriptor));
             v.value = if property_descriptor::PropertyDescriptor::has_value(&raw const descriptor) {
-                Utils::to_local_2::<UnionHeapNumberBigInt>(property_descriptor::PropertyDescriptor::value(
-                    &raw const descriptor,
-                ))
+                Utils::to_local_2::<JSAny>(property_descriptor::PropertyDescriptor::value(&raw const descriptor))
             } else {
                 Local::<Value>::new()
             };
             v.get = if property_descriptor::PropertyDescriptor::has_get(&raw const descriptor) {
-                Utils::to_local_2::<UnionHeapNumberFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::get(
+                Utils::to_local_2::<UnionStringFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::get(
                     &raw const descriptor,
                 ))
             } else {
                 Local::<Value>::new()
             };
             v.set = if property_descriptor::PropertyDescriptor::has_set(&raw const descriptor) {
-                Utils::to_local_2::<UnionHeapNumberFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::set(
+                Utils::to_local_2::<UnionStringFunctionTemplateInfo>(property_descriptor::PropertyDescriptor::set(
                     &raw const descriptor,
                 ))
             } else {
@@ -382,7 +384,7 @@ impl DebugPropertyIterator {
         )
         .to_handle(&raw mut (*this).current_keys)
         {
-            (*this).current_keys_length = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+            (*this).current_keys_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
                 (*this).current_keys.arrow().arrow() as *const FixedArrayBase,
             )) as usize;
             return true;
@@ -407,7 +409,7 @@ pub unsafe fn get_native_accessor_descriptor_internal(
     rt::local!(
         it = LookupIterator::construct_with_key(
             isolate,
-            DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_receiver(object),
+            DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
             *key,
             LookupIteratorConfiguration::OWN
         )
@@ -422,7 +424,7 @@ pub unsafe fn get_native_accessor_descriptor_internal(
     if !is_accessor_info(structure.deref_object()) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    let mut result = <Flags<NativeAccessorType, i32>>::new_2();
+    let mut result = <Flags<NativeAccessorType, i32>>::new();
     if structure
         .deref_object()
         .base

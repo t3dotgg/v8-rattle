@@ -3,13 +3,12 @@
 //
 // From third_party/icu/source/common/unicode/localebuilder.h
 
-use crate::imports::destroy_6;
+use crate::imports::dispose_5;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::FixedString;
 
-/// *
 /// <code>LocaleBuilder</code> is used to build instances of <code>Locale</code>
 /// from values configured by the setters.  Unlike the <code>Locale</code>
 /// constructors, the <code>LocaleBuilder</code> checks if a value configured by a
@@ -62,5 +61,5 @@ pub struct LocaleBuilder {
 
 impl rt::Destroy for LocaleBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocaleBuilder) { destroy_6(this) }
+    unsafe fn destroy(this: *mut LocaleBuilder) { dispose_5(this) }
 }

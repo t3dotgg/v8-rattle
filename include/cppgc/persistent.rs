@@ -4,55 +4,55 @@
 //
 // From include/cppgc/persistent.h
 
-use crate::experimental::fuzztests::modules_fuzztest::{AssignMove, Destroy};
-use crate::experimental::redline::base::json_parser;
 use crate::include::v8_microtask_queue;
-use crate::include::cppgc::cross_thread_persistent::{ClearFromGc, GetFromGc, GetFromGc_2, New, ToBool, ToGCedPtr};
 use crate::include::cppgc::internal::persistent_node::{PersistentNode, PersistentRegion};
 use crate::include::cppgc::internal::pointer_policies::{KeepLocationPolicy, StrongPersistentPolicy, WeakPersistentPolicy};
-use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::sentinel_pointer::{SENTINEL_POINTER, SentinelPointer};
-use crate::include::cppgc::visitor::RootVisitor;
+use crate::include::cppgc::visitor::{GetFromGc, GetFromGc_2, RootVisitor};
 use crate::include::v8_inspector::ManagedChannel;
+use crate::include::v8_maybe::{AssignMove, Destroy};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::source_location::{ToValue, source_location};
+use crate::lib::memory::NewWithLoc;
+use crate::lib::source_location::source_location_impl;
 use crate::src::debug::interface_types::ConsoleDelegate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
-use crate::src::heap::cppgc_internal::pointer_policies::GetPersistentRegion;
+use crate::src::heap::cppgc_internal::persistent_node::ClearFromGc;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::inspector::v8_console::{CommandLineAPIScopeData, V8Console};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::ToGCedPtr;
 #[cfg(feature = "unittests")]
-use crate::include::cppgc::cross_thread_persistent::{ConstructCopy, ToDerivedGCedPtr};
+use crate::lib::memory::ConstructCopyWithOther;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::include::cppgc::persistent;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::{
-    concurrent_marking_unittest, cross_thread_persistent_unittest, marker_unittest, persistent_family_unittest,
-    sweeper_unittest,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::concurrent_marking_unittest::{
-    ConcurrentlyTraceable, GCedHolder, GCedWithCallback, Mixin, NotConcurrentlyTraceable,
-};
+use crate::test_::unittests::heap::cppgc::{cross_thread_persistent_unittest, heap_page_unittest, marker_unittest};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::ephemeron_pair_unittest::EphemeronHolderForKeyWithCallback;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::heap_page_unittest::GCedVtable;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::heap_statistics_collector_unittest::GCed;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::heap_unittest::Cloner;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithInlinedArray, InConstructionWithYoungRef, SimpleGCedVtable,
+    ConstructGCedWithInlinedArray, GCedWithInlinedArray, Large, SimpleGCed, Small,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{Child, DerivedGCed, DestructionCounter, Parent};
+use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{
+    Child, DerivedGCed, DestructionCounter, GCed, Parent,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::workloads_unittest::{SubClass, SuperClass};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{Wrappable, WrappedData};
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::EqWithP1;
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::ToDerivedGCedPtr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::member::BasicMember;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::source_location::source_location;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest;
 
 /// PersistentBase always refers to the object as const object and defers to
 /// BasicPersistent on casting to the right type as needed.
@@ -95,10 +95,7 @@ impl PersistentBase {
     }
 }
 
-impl ClearFromGc for PersistentBase {
-    #[inline(always)]
-    unsafe fn clear_from_gc(this: *const Self) { PersistentBase::clear_from_gc(this) }
-}
+rt::forward!(PersistentBase as ClearFromGc: clear_from_gc(this: *const Self) = Self::clear_from_gc);
 
 /// The basic class from which all Persistent classes are generated.
 #[repr(C)]
@@ -108,70 +105,6 @@ pub struct BasicPersistent<T, WeaknessPolicy> {
     pub base_location_policy: KeepLocationPolicy,
     pub _of: std::marker::PhantomData<(T, WeaknessPolicy)>,
 }
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent10 = BasicPersistent<CompactableHolder<10, 10>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent1CompactableHolder = BasicPersistent<CompactableHolder<1, 1>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent3 = BasicPersistent<CompactableHolder<3, 3>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent131072GCed = BasicPersistent<GCedVtable<131072>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent1GCed = BasicPersistent<GCed<1>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent240 = BasicPersistent<sweeper_unittest::GCed<240>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent256 = BasicPersistent<sweeper_unittest::GCed<256>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent8 = BasicPersistent<GCedVtable<8>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentConcurrentlyTraceable =
-    BasicPersistent<GCedHolder<ConcurrentlyTraceable>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentGCed = BasicPersistent<GCedHolder<concurrent_marking_unittest::GCed>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentGCedWithCallback = BasicPersistent<GCedHolder<GCedWithCallback>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentMixin = BasicPersistent<GCedHolder<Mixin>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentNotConcurrentlyTraceable =
-    BasicPersistent<GCedHolder<NotConcurrentlyTraceable>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentLarge = BasicPersistent<GCedWithInlinedArray<SimpleGCedVtable<131072>>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentSmall = BasicPersistent<GCedWithInlinedArray<SimpleGCedVtable<64>>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentMajor =
-    BasicPersistent<InConstructionWithYoungRef<{ GCType::Major as i32 }>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistentMinor =
-    BasicPersistent<InConstructionWithYoungRef<{ GCType::Minor as i32 }>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent131072Large = BasicPersistent<SimpleGCedVtable<131072>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent16 = BasicPersistent<SimpleGCedVtable<16>, StrongPersistentPolicy>;
-
-#[cfg(feature = "unittests")]
-pub type BasicPersistent64 = BasicPersistent<SimpleGCedVtable<64>, StrongPersistentPolicy>;
 
 impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
     /// Null-state/sentinel constructors.
@@ -350,7 +283,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
         // other hand, having Persistent aware of it is beneficial since no node
         // gets wasted.
         !PersistentBase::get_value(this as *const PersistentBase).is_null()
-            && PersistentBase::get_value(this as *const PersistentBase) != SENTINEL_POINTER.to_void_ptr_void_const()
+            && PersistentBase::get_value(this as *const PersistentBase) != SENTINEL_POINTER.to_void_ptr_const()
     }
 
     /// Set Get() for details.
@@ -366,7 +299,7 @@ impl<T: Copy, WeaknessPolicy: Copy> BasicPersistent<T, WeaknessPolicy> {
 }
 
 #[cfg(feature = "unittests")]
-impl<WeaknessPolicy: Copy> BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy> {
+impl<WeaknessPolicy: Copy> BasicPersistent<GCed, WeaknessPolicy> {
     #[inline]
     pub unsafe fn new_mutrtcvoid(p1: *mut rt::c_void, loc: SourceLocation) -> Self {
         Self {
@@ -379,7 +312,7 @@ impl<WeaknessPolicy: Copy> BasicPersistent<persistent_family_unittest::GCed, Wea
     #[inline]
     pub unsafe fn with_s(s: SentinelPointer, loc: SourceLocation) -> Self {
         Self {
-            base_persistent_base: PersistentBase::with_raw(s.to_void_ptr_void_const()),
+            base_persistent_base: PersistentBase::with_raw(s.to_void_ptr_const()),
             base_location_policy: KeepLocationPolicy::with_location(loc),
             _of: std::marker::PhantomData,
         }
@@ -389,23 +322,23 @@ impl<WeaknessPolicy: Copy> BasicPersistent<persistent_family_unittest::GCed, Wea
     #[inline]
     pub unsafe fn construct_copy(this: *mut Self, other: *const Self, loc: SourceLocation)
     where
-        Self: Construct<persistent_family_unittest::GCed>,
+        Self: Construct<GCed>,
     {
-        <Self as Construct<persistent_family_unittest::GCed>>::construct(this, Self::get(other), loc);
+        <Self as Construct<GCed>>::construct(this, Self::get(other), loc);
     }
 
     /// Constructor from member.
     #[inline]
     pub unsafe fn construct_with_member<MemberBarrierPolicy: Copy, MemberWeaknessTag: Copy>(
         this: *mut Self,
-        member: *const BasicMember<persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>,
+        member: *const BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>,
         loc: SourceLocation,
     ) where
-        Self: Construct<persistent_family_unittest::GCed>,
+        Self: Construct<GCed>,
     {
-        <Self as Construct<persistent_family_unittest::GCed>>::construct(
+        <Self as Construct<GCed>>::construct(
             this,
-            <BasicMember<persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(member),
+            <BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(member),
             loc,
         );
     }
@@ -416,53 +349,45 @@ impl<WeaknessPolicy: Copy> BasicPersistent<persistent_family_unittest::GCed, Wea
         other: *const BasicPersistent<DerivedGCed, OtherWeaknessPolicy>,
     ) -> *mut Self
     where
-        Self: Assign<persistent_family_unittest::GCed>,
+        Self: Assign<GCed>,
     {
-        Self::assign_2(
-            this,
-            BasicPersistent::<DerivedGCed, OtherWeaknessPolicy>::get(other) as *mut persistent_family_unittest::GCed,
-        )
+        Self::assign_2(this, BasicPersistent::<DerivedGCed, OtherWeaknessPolicy>::get(other) as *mut GCed)
     }
 
     #[inline]
     pub unsafe fn assign_basic_persistent_keep_location_policy_g_ced<OtherWeaknessPolicy: Copy>(
         this: *mut Self,
-        other: *const BasicPersistent<persistent_family_unittest::GCed, OtherWeaknessPolicy>,
+        other: *const BasicPersistent<GCed, OtherWeaknessPolicy>,
     ) -> *mut Self
     where
-        Self: Assign<persistent_family_unittest::GCed>,
+        Self: Assign<GCed>,
     {
-        Self::assign_2(this, BasicPersistent::<persistent_family_unittest::GCed, OtherWeaknessPolicy>::get(other))
+        Self::assign_2(this, BasicPersistent::<GCed, OtherWeaknessPolicy>::get(other))
     }
 
     /// Assignment from member.
     #[inline]
     pub unsafe fn assign_g_ced<MemberBarrierPolicy: Copy, MemberWeaknessTag: Copy>(
         this: *mut Self,
-        member: *const BasicMember<persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>,
+        member: *const BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>,
     ) -> *mut Self
     where
-        Self: Assign<persistent_family_unittest::GCed>,
+        Self: Assign<GCed>,
     {
-        Self::assign_2(
-            this,
-            <BasicMember<persistent_family_unittest::GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(member),
-        )
+        Self::assign_2(this, <BasicMember<GCed, MemberBarrierPolicy, MemberWeaknessTag>>::get(member))
     }
 
     #[inline]
     pub unsafe fn assign_sentinel_pointer(this: *mut Self, s: SentinelPointer) -> *mut Self
     where
-        Self: Assign<persistent_family_unittest::GCed>,
+        Self: Assign<GCed>,
     {
-        <Self as Assign<persistent_family_unittest::GCed>>::assign(
-            this,
-            s.to_g_ced_ptr::<persistent_family_unittest::GCed>(),
-        );
+        <Self as Assign<GCed>>::assign(this, s.to_g_ced_ptr::<GCed>());
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
@@ -488,6 +413,7 @@ impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_command_line_api_scope_data(
@@ -516,6 +442,7 @@ impl BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<ManagedChannel, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn construct_managed_channel(this: *mut Self, raw: *mut ManagedChannel, loc: SourceLocation) {
@@ -550,11 +477,13 @@ impl BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn to_microtask_queue_ptr(this: *const Self) -> *mut MicrotaskQueue { Self::get(this) }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn trace_as_root_microtask_queue(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
         RootVisitor::trace::<MicrotaskQueue>(root_visitor, ptr as *const Self);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn assign(this: *mut Self, ptr: *mut MicrotaskQueue) {
         if Self::is_valid(this) {
@@ -594,10 +523,10 @@ impl<WeaknessPolicy: Copy> BasicPersistent<Parent, WeaknessPolicy> {
     #[inline]
     pub unsafe fn to(ret: *mut BasicPersistent<Child, WeaknessPolicy>, this: *const Self)
     where
-        BasicPersistent<Child, WeaknessPolicy>: Construct_3,
+        BasicPersistent<Child, WeaknessPolicy>: ConstructChild,
         Parent: ToValue<WeaknessPolicy>,
     {
-        <BasicPersistent<Child, WeaknessPolicy> as Construct_3>::construct(
+        <BasicPersistent<Child, WeaknessPolicy> as ConstructChild>::construct(
             ret,
             Self::get(this) as *mut Child,
             SourceLocation::current(source_location { __ptr: <Parent as ToValue<WeaknessPolicy>>::value().p() }),
@@ -605,6 +534,7 @@ impl<WeaknessPolicy: Copy> BasicPersistent<Parent, WeaknessPolicy> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_microtask_queue(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
@@ -641,6 +571,7 @@ impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_console_delegate(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
@@ -676,6 +607,7 @@ impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl BasicPersistent<V8Console, StrongPersistentPolicy> {
     #[inline]
     pub unsafe fn trace_as_root_v8_console(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
@@ -734,134 +666,57 @@ where
     }
 }
 
-impl<T: Copy, WeaknessPolicy: Copy> New for BasicPersistent<T, WeaknessPolicy> {
+impl<T: Copy, WeaknessPolicy: Copy> NewWithLoc for BasicPersistent<T, WeaknessPolicy> {
     #[inline(always)]
     unsafe fn new(loc: SourceLocation) -> Self { BasicPersistent::<T, WeaknessPolicy>::new(loc) }
 }
 
 #[cfg(feature = "unittests")]
-pub trait Construct_3: Sized {
-    unsafe fn construct(this: *mut Self, raw: *mut Child, loc: SourceLocation);
-}
+rt::forward!(BasicPersistent<Child, StrongPersistentPolicy> as ConstructChild: construct(this: *mut Self, raw: *mut Child, loc: SourceLocation) = BasicPersistent::<Child, StrongPersistentPolicy>::construct_child);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<Child, WeakPersistentPolicy> as ConstructChild: construct(this: *mut Self, raw: *mut Child, loc: SourceLocation) = BasicPersistent::<Child, WeakPersistentPolicy>::construct_child);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<GCed, StrongPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<cross_thread_persistent_unittest::GCed, StrongPersistentPolicy> as Construct<cross_thread_persistent_unittest::GCed>: construct(this: *mut Self, raw: *mut cross_thread_persistent_unittest::GCed, loc: SourceLocation) = BasicPersistent::<cross_thread_persistent_unittest::GCed, StrongPersistentPolicy>::construct_g_ced_ptr);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<marker_unittest::GCed, WeakPersistentPolicy> as Construct<marker_unittest::GCed>: construct(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) = BasicPersistent::<marker_unittest::GCed, WeakPersistentPolicy>::construct_g_ced_ptr);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<GCed, WeakPersistentPolicy> as Construct<GCed>: construct(this: *mut Self, raw: *mut GCed, loc: SourceLocation) = BasicPersistent::<GCed, WeakPersistentPolicy>::construct_g_ced_ptr);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<GCedWithInlinedArray<Large>, StrongPersistentPolicy> as ConstructGCedWithInlinedArray<131072>: construct(this: *mut Self, raw: *mut GCedWithInlinedArray<Large>, loc: SourceLocation) = BasicPersistent::<GCedWithInlinedArray<Large>, StrongPersistentPolicy>::construct_large);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<GCedWithInlinedArray<Small>, StrongPersistentPolicy> as ConstructGCedWithInlinedArray<64>: construct(this: *mut Self, raw: *mut GCedWithInlinedArray<Small>, loc: SourceLocation) = BasicPersistent::<GCedWithInlinedArray<Small>, StrongPersistentPolicy>::construct_small);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<Parent, StrongPersistentPolicy> as Construct<Parent>: construct(this: *mut Self, raw: *mut Parent, loc: SourceLocation) = BasicPersistent::<Parent, StrongPersistentPolicy>::construct_parent);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<Parent, WeakPersistentPolicy> as Construct<Parent>: construct(this: *mut Self, raw: *mut Parent, loc: SourceLocation) = BasicPersistent::<Parent, WeakPersistentPolicy>::construct_parent);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<Large, StrongPersistentPolicy> as minor_gc_unittest::Construct<131072>: construct(this: *mut Self, raw: *mut Large, loc: SourceLocation) = BasicPersistent::<Large, StrongPersistentPolicy>::construct_131072);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<Small, StrongPersistentPolicy> as minor_gc_unittest::Construct<64>: construct(this: *mut Self, raw: *mut Small, loc: SourceLocation) = BasicPersistent::<Small, StrongPersistentPolicy>::construct_64);
 
 pub trait Construct<T>: Sized {
     unsafe fn construct(this: *mut Self, raw: *mut T, loc: SourceLocation);
 }
 
 #[cfg(feature = "unittests")]
-pub trait Construct_2<const N: usize>: Sized {
-    unsafe fn construct(this: *mut Self, raw: *mut SimpleGCedVtable<N>, loc: SourceLocation);
-}
-
-#[cfg(feature = "unittests")]
-impl Construct_3 for BasicPersistent<Child, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut Child, loc: SourceLocation) {
-        BasicPersistent::<Child, StrongPersistentPolicy>::construct_child(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct_3 for BasicPersistent<Child, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut Child, loc: SourceLocation) {
-        BasicPersistent::<Child, WeakPersistentPolicy>::construct_child(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<persistent_family_unittest::GCed>
-    for BasicPersistent<persistent_family_unittest::GCed, StrongPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut persistent_family_unittest::GCed, loc: SourceLocation) {
-        BasicPersistent::<persistent_family_unittest::GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-            this, raw, loc,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<cross_thread_persistent_unittest::GCed>
-    for BasicPersistent<cross_thread_persistent_unittest::GCed, StrongPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut cross_thread_persistent_unittest::GCed, loc: SourceLocation) {
-        BasicPersistent::<cross_thread_persistent_unittest::GCed, StrongPersistentPolicy>::construct_g_ced_ptr_g_ced(
-            this, raw, loc,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<marker_unittest::GCed> for BasicPersistent<marker_unittest::GCed, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut marker_unittest::GCed, loc: SourceLocation) {
-        BasicPersistent::<marker_unittest::GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<persistent_family_unittest::GCed>
-    for BasicPersistent<persistent_family_unittest::GCed, WeakPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut persistent_family_unittest::GCed, loc: SourceLocation) {
-        BasicPersistent::<persistent_family_unittest::GCed, WeakPersistentPolicy>::construct_g_ced_ptr_g_ced(
-            this, raw, loc,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<Parent> for BasicPersistent<Parent, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut Parent, loc: SourceLocation) {
-        BasicPersistent::<Parent, StrongPersistentPolicy>::construct_parent(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct<Parent> for BasicPersistent<Parent, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut Parent, loc: SourceLocation) {
-        BasicPersistent::<Parent, WeakPersistentPolicy>::construct_parent(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct_2<131072> for BasicPersistent131072Large {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut SimpleGCedVtable<131072>, loc: SourceLocation) {
-        BasicPersistent131072Large::construct_131072(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Construct_2<64> for BasicPersistent64 {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, raw: *mut SimpleGCedVtable<64>, loc: SourceLocation) {
-        BasicPersistent64::construct_64(this, raw, loc)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<WeaknessPolicy: Copy> ConstructCopy for BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy>
+impl<WeaknessPolicy: Copy> ConstructCopyWithOther for BasicPersistent<GCed, WeaknessPolicy>
 where
-    Self: Construct<persistent_family_unittest::GCed>,
+    Self: Construct<GCed>,
 {
     #[inline(always)]
     unsafe fn construct_copy(this: *mut Self, other: *const Self, loc: SourceLocation) {
-        BasicPersistent::<persistent_family_unittest::GCed, WeaknessPolicy>::construct_copy(this, other, loc)
+        BasicPersistent::<GCed, WeaknessPolicy>::construct_copy(this, other, loc)
     }
 }
 
 impl<T: Copy, WeaknessPolicy: Copy>
-    json_parser::ConstructCopy<*mut BasicPersistent<T, WeaknessPolicy>, 0, (), (), (), (), (), (), (), (), (), (), 0>
+    ConstructMove<*mut BasicPersistent<T, WeaknessPolicy>, 0, (), (), (), (), (), (), (), (), (), ()>
     for BasicPersistent<T, WeaknessPolicy>
 {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) {
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) {
         BasicPersistent::<T, WeaknessPolicy>::construct_move(this, other)
     }
 }
@@ -874,7 +729,7 @@ where
     unsafe fn destroy(this: *mut Self) { BasicPersistent::<T, WeaknessPolicy>::destroy(this) }
 }
 
-impl<T: Copy, WeaknessPolicy: Copy> AssignMove<*mut BasicPersistent<T, WeaknessPolicy>, (), ()>
+impl<T: Copy, WeaknessPolicy: Copy> AssignMove<*mut BasicPersistent<T, WeaknessPolicy>, (), (), ()>
     for BasicPersistent<T, WeaknessPolicy>
 where
     WeaknessPolicy: GetPersistentRegion,
@@ -883,6 +738,10 @@ where
     unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
         BasicPersistent::<T, WeaknessPolicy>::assign_move(this, other)
     }
+}
+
+pub trait Assign<T>: Sized {
+    unsafe fn assign(this: *mut Self, ptr: *mut T);
 }
 
 impl<T: Copy, WeaknessPolicy: Copy> ToBool for BasicPersistent<T, WeaknessPolicy> {
@@ -903,141 +762,49 @@ impl<T: Copy, WeaknessPolicy: Copy> ToGCedPtr<T> for BasicPersistent<T, Weakness
     unsafe fn to_g_ced_ptr(this: *const Self) -> *mut T { BasicPersistent::<T, WeaknessPolicy>::to_g_ced_ptr(this) }
 }
 
-pub trait Assign<T>: Sized {
-    unsafe fn assign(this: *mut Self, ptr: *mut T);
+pub trait GetPersistentRegion: Sized {
+    unsafe fn get_persistent_region(object: *const rt::c_void) -> *mut PersistentRegion;
 }
 
 #[cfg(feature = "unittests")]
-impl Assign<Cloner> for BasicPersistent<Cloner, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut Cloner) {
-        BasicPersistent::<Cloner, StrongPersistentPolicy>::assign(this, ptr)
-    }
+pub trait ConstructChild: Sized {
+    unsafe fn construct(this: *mut Self, raw: *mut Child, loc: SourceLocation);
+}
+
+pub trait ToValue<WeaknessPolicy>: Sized {
+    unsafe fn value() -> &'static rt::Const<source_location_impl>;
 }
 
 #[cfg(feature = "unittests")]
-impl Assign<Cloner> for BasicPersistent<Cloner, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut Cloner) {
-        BasicPersistent::<Cloner, WeakPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<Cloner, StrongPersistentPolicy> as Assign<Cloner>: assign(this: *mut Self, ptr: *mut Cloner) = BasicPersistent::<Cloner, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<DestructionCounter> for BasicPersistent<DestructionCounter, WeakPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut DestructionCounter) {
-        BasicPersistent::<DestructionCounter, WeakPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<Cloner, WeakPersistentPolicy> as Assign<Cloner>: assign(this: *mut Self, ptr: *mut Cloner) = BasicPersistent::<Cloner, WeakPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<EphemeronHolderForKeyWithCallback>
-    for BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut EphemeronHolderForKeyWithCallback) {
-        BasicPersistent::<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<DestructionCounter, WeakPersistentPolicy> as Assign<DestructionCounter>: assign(this: *mut Self, ptr: *mut DestructionCounter) = BasicPersistent::<DestructionCounter, WeakPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<persistent_family_unittest::GCed>
-    for BasicPersistent<persistent_family_unittest::GCed, StrongPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut persistent_family_unittest::GCed) {
-        BasicPersistent::<persistent_family_unittest::GCed, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy> as Assign<EphemeronHolderForKeyWithCallback>: assign(this: *mut Self, ptr: *mut EphemeronHolderForKeyWithCallback) = BasicPersistent::<EphemeronHolderForKeyWithCallback, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<persistent_family_unittest::GCed>
-    for BasicPersistent<persistent_family_unittest::GCed, WeakPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut persistent_family_unittest::GCed) {
-        BasicPersistent::<persistent_family_unittest::GCed, WeakPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<GCed, StrongPersistentPolicy> as Assign<GCed>: assign(this: *mut Self, ptr: *mut GCed) = BasicPersistent::<GCed, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<GCedVtable<131072>> for BasicPersistent131072GCed {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut GCedVtable<131072>) { BasicPersistent131072GCed::assign(this, ptr) }
-}
-
+rt::forward!(BasicPersistent<GCed, WeakPersistentPolicy> as Assign<GCed>: assign(this: *mut Self, ptr: *mut GCed) = BasicPersistent::<GCed, WeakPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<GCedVtable<8>> for BasicPersistent8 {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut GCedVtable<8>) { BasicPersistent8::assign(this, ptr) }
-}
-
+rt::forward!(BasicPersistent<heap_page_unittest::GCed<131072>, StrongPersistentPolicy> as Assign<heap_page_unittest::GCed<131072>>: assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<131072>) = BasicPersistent::<heap_page_unittest::GCed<131072>, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<SimpleGCedVtable<131072>> for BasicPersistent131072Large {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<131072>) {
-        BasicPersistent131072Large::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<heap_page_unittest::GCed<8>, StrongPersistentPolicy> as Assign<heap_page_unittest::GCed<8>>: assign(this: *mut Self, ptr: *mut heap_page_unittest::GCed<8>) = BasicPersistent::<heap_page_unittest::GCed<8>, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<SimpleGCedVtable<16>> for BasicPersistent16 {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<16>) { BasicPersistent16::assign(this, ptr) }
-}
-
+rt::forward!(BasicPersistent<Large, StrongPersistentPolicy> as Assign<Large>: assign(this: *mut Self, ptr: *mut Large) = BasicPersistent::<Large, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<SimpleGCedVtable<64>> for BasicPersistent64 {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut SimpleGCedVtable<64>) { BasicPersistent64::assign(this, ptr) }
-}
-
-impl Assign<v8_microtask_queue::MicrotaskQueue>
-    for BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>
-{
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut v8_microtask_queue::MicrotaskQueue) {
-        BasicPersistent::<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::assign(this, ptr)
-    }
-}
-
-impl Assign<ConsoleDelegate> for BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut ConsoleDelegate) {
-        BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<SimpleGCed<16>, StrongPersistentPolicy> as Assign<SimpleGCed<16>>: assign(this: *mut Self, ptr: *mut SimpleGCed<16>) = BasicPersistent::<SimpleGCed<16>, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<Wrappable> for BasicPersistent<Wrappable, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut Wrappable) {
-        BasicPersistent::<Wrappable, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
+rt::forward!(BasicPersistent<Small, StrongPersistentPolicy> as Assign<Small>: assign(this: *mut Self, ptr: *mut Small) = BasicPersistent::<Small, StrongPersistentPolicy>::assign);
+rt::forward!(BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> as Assign<v8_microtask_queue::MicrotaskQueue>: assign(this: *mut Self, ptr: *mut v8_microtask_queue::MicrotaskQueue) = BasicPersistent::<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy>::assign);
+rt::forward!(BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> as Assign<ConsoleDelegate>: assign(this: *mut Self, ptr: *mut ConsoleDelegate) = BasicPersistent::<ConsoleDelegate, StrongPersistentPolicy>::assign);
 #[cfg(feature = "unittests")]
-impl Assign<WrappedData> for BasicPersistent<WrappedData, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut WrappedData) {
-        BasicPersistent::<WrappedData, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
-impl Assign<MicrotaskQueue> for BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut MicrotaskQueue) {
-        BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
-
-impl Assign<V8Console> for BasicPersistent<V8Console, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn assign(this: *mut Self, ptr: *mut V8Console) {
-        BasicPersistent::<V8Console, StrongPersistentPolicy>::assign(this, ptr)
-    }
-}
+rt::forward!(BasicPersistent<Wrappable, StrongPersistentPolicy> as Assign<Wrappable>: assign(this: *mut Self, ptr: *mut Wrappable) = BasicPersistent::<Wrappable, StrongPersistentPolicy>::assign);
+#[cfg(feature = "unittests")]
+rt::forward!(BasicPersistent<WrappedData, StrongPersistentPolicy> as Assign<WrappedData>: assign(this: *mut Self, ptr: *mut WrappedData) = BasicPersistent::<WrappedData, StrongPersistentPolicy>::assign);
+rt::forward!(BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> as Assign<MicrotaskQueue>: assign(this: *mut Self, ptr: *mut MicrotaskQueue) = BasicPersistent::<MicrotaskQueue, StrongPersistentPolicy>::assign);
+rt::forward!(BasicPersistent<V8Console, StrongPersistentPolicy> as Assign<V8Console>: assign(this: *mut Self, ptr: *mut V8Console) = BasicPersistent::<V8Console, StrongPersistentPolicy>::assign);
 
 impl<T: Copy, WeaknessPolicy: Copy> GetFromGc<T> for BasicPersistent<T, WeaknessPolicy> {
     #[inline(always)]
@@ -1052,66 +819,60 @@ impl<T: Copy, WeaknessPolicy: Copy> GetFromGc_2<T> for BasicPersistent<T, Weakne
 #[cfg(feature = "unittests")]
 pub unsafe fn eq_derived_g_ced<WeaknessPolicy1: Copy>(
     p1: *const BasicPersistent<DerivedGCed, WeaknessPolicy1>,
-    p2: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy1>,
+    p2: *const BasicPersistent<GCed, WeaknessPolicy1>,
 ) -> bool {
-    BasicPersistent::<DerivedGCed, WeaknessPolicy1>::get(p1) as *mut persistent_family_unittest::GCed
-        == BasicPersistent::<persistent_family_unittest::GCed, WeaknessPolicy1>::get(p2)
-}
-
-pub trait Eq<T2, WeaknessPolicy2>: Sized {
-    unsafe fn eq(p1: Self, p2: *const BasicPersistent<T2, WeaknessPolicy2>) -> bool;
+    BasicPersistent::<DerivedGCed, WeaknessPolicy1>::get(p1) as *mut GCed
+        == BasicPersistent::<GCed, WeaknessPolicy1>::get(p2)
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn eq<WeaknessPolicy1: Copy, WeaknessPolicy2: Copy>(
-    p1: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy1>,
-    p2: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy2>,
+    p1: *const BasicPersistent<GCed, WeaknessPolicy1>,
+    p2: *const BasicPersistent<GCed, WeaknessPolicy2>,
 ) -> bool {
-    BasicPersistent::<persistent_family_unittest::GCed, WeaknessPolicy1>::get(p1)
-        == BasicPersistent::<persistent_family_unittest::GCed, WeaknessPolicy2>::get(p2)
+    BasicPersistent::<GCed, WeaknessPolicy1>::get(p1) == BasicPersistent::<GCed, WeaknessPolicy2>::get(p2)
 }
 
 #[cfg(feature = "unittests")]
-impl<WeaknessPolicy1: Copy> Eq<persistent_family_unittest::GCed, WeaknessPolicy1>
-    for *const BasicPersistent<DerivedGCed, WeaknessPolicy1>
-{
+impl<WeaknessPolicy1: Copy> EqWithP1<GCed, WeaknessPolicy1> for *const BasicPersistent<DerivedGCed, WeaknessPolicy1> {
     #[inline(always)]
-    unsafe fn eq(p1: Self, p2: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy1>) -> bool {
+    unsafe fn eq(p1: Self, p2: *const BasicPersistent<GCed, WeaknessPolicy1>) -> bool {
         eq_derived_g_ced::<WeaknessPolicy1>(p1, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<WeaknessPolicy2: Copy, WeaknessPolicy1: Copy> Eq<persistent_family_unittest::GCed, WeaknessPolicy2>
-    for *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy1>
+impl<WeaknessPolicy2: Copy, WeaknessPolicy1: Copy> EqWithP1<GCed, WeaknessPolicy2>
+    for *const BasicPersistent<GCed, WeaknessPolicy1>
 {
     #[inline(always)]
-    unsafe fn eq(p1: Self, p2: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy2>) -> bool {
+    unsafe fn eq(p1: Self, p2: *const BasicPersistent<GCed, WeaknessPolicy2>) -> bool {
         eq::<WeaknessPolicy1, WeaknessPolicy2>(p1, p2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Eq<SubClass, StrongPersistentPolicy> for *const BasicPersistent<SuperClass, StrongPersistentPolicy> {
-    #[inline(always)]
-    unsafe fn eq(p1: Self, p2: *const BasicPersistent<SubClass, StrongPersistentPolicy>) -> bool {
-        persistent::eq(p1, p2)
-    }
-}
+rt::forward!(*const BasicPersistent<SuperClass, StrongPersistentPolicy> as EqWithP1<SubClass, StrongPersistentPolicy>: eq(p1: Self, p2: *const BasicPersistent<SubClass, StrongPersistentPolicy>) -> bool = persistent::eq);
 
 #[cfg(feature = "unittests")]
 pub unsafe fn ne<WeaknessPolicy1: Copy, WeaknessPolicy2: Copy>(
-    p1: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy1>,
-    p2: *const BasicPersistent<persistent_family_unittest::GCed, WeaknessPolicy2>,
+    p1: *const BasicPersistent<GCed, WeaknessPolicy1>,
+    p2: *const BasicPersistent<GCed, WeaknessPolicy2>,
 ) -> bool {
     !eq::<WeaknessPolicy1, WeaknessPolicy2>(p1, p2)
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn eq_g_ced<MemberWeaknessTag: Copy, MemberWriteBarrierPolicy: Copy, PersistentWeaknessPolicy: Copy>(
-    m: *const BasicMember<persistent_family_unittest::GCed, MemberWeaknessTag, MemberWriteBarrierPolicy>,
-    p: *const BasicPersistent<persistent_family_unittest::GCed, PersistentWeaknessPolicy>,
+    m: *const BasicMember<GCed, MemberWeaknessTag, MemberWriteBarrierPolicy>,
+    p: *const BasicPersistent<GCed, PersistentWeaknessPolicy>,
 ) -> bool {
-    <BasicMember<persistent_family_unittest::GCed, MemberWeaknessTag, MemberWriteBarrierPolicy>>::get(m)
-        == BasicPersistent::<persistent_family_unittest::GCed, PersistentWeaknessPolicy>::get(p)
+    <BasicMember<GCed, MemberWeaknessTag, MemberWriteBarrierPolicy>>::get(m)
+        == BasicPersistent::<GCed, PersistentWeaknessPolicy>::get(p)
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/persistent.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

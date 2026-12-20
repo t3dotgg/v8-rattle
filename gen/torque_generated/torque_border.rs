@@ -2,7 +2,6 @@
 
 use crate::instance_types;
 use crate::builtin_definitions::builtin;
-use crate::experimental::redline::commands::selftest_selection;
 use crate::gen_::torque_generated::csa_types::{
     TorqueStructArguments, TorqueStructInt64AsInt32Pair, TorqueStructIteratorRecord, TorqueStructKeyIndexPair,
     TorqueStructKeyValueIndexTuple, TorqueStructKeyValuePair, TorqueStructOrderedHashSetIndexPair,
@@ -27,11 +26,12 @@ use crate::include::v8_internal::{HEAP_OBJECT_TAG, SMI_MAX_VALUE, SMI_TAG_SIZE, 
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::type_traits;
 use crate::lib::functional::function_2;
 use crate::lib::optional::{NULLOPT, optional};
 use crate::lib::source_location::source_location;
-use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SIZE_2, BitFieldCallFeedbackContent, BitFieldI32_10_20};
-use crate::src::base::flags::{Flags, FlagsPropertyHandlerFlags};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_2, BIT_FIELD_SIZE_2, BitField};
+use crate::src::base::flags::Flags;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::builtins_array_gen::{ArrayBuiltins, ArrayBuiltinsAssembler, ArrayFromAsyncLabels};
 use crate::src::builtins::builtins_bigint_gen::BigIntBuiltinsAssembler;
@@ -51,14 +51,14 @@ use crate::src::builtins::builtins_string_gen::StringBuiltinsAssembler;
 use crate::src::builtins::builtins_typed_array_gen::TypedArrayBuiltinsAssembler;
 use crate::src::builtins::builtins_wasm_gen::WasmBuiltinsAssembler;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1164_VALUE, SOURCE_LOCATION_IMPL_1524_VALUE, SOURCE_LOCATION_IMPL_1889_VALUE,
-    SOURCE_LOCATION_IMPL_227_VALUE, SOURCE_LOCATION_IMPL_437_VALUE, SOURCE_LOCATION_IMPL_536_VALUE,
-    SOURCE_LOCATION_IMPL_579_VALUE, SOURCE_LOCATION_IMPL_595_VALUE, SOURCE_LOCATION_IMPL_652_VALUE,
-    SOURCE_LOCATION_IMPL_686_VALUE, SOURCE_LOCATION_IMPL_969_VALUE, SOURCE_LOCATION_IMPL_983_VALUE,
+    SOURCE_LOCATION_IMPL_1013_VALUE, SOURCE_LOCATION_IMPL_1066_VALUE, SOURCE_LOCATION_IMPL_1069_VALUE,
+    SOURCE_LOCATION_IMPL_1492_VALUE, SOURCE_LOCATION_IMPL_1581_VALUE, SOURCE_LOCATION_IMPL_1779_VALUE,
+    SOURCE_LOCATION_IMPL_1808_VALUE, SOURCE_LOCATION_IMPL_1856_VALUE, SOURCE_LOCATION_IMPL_314_VALUE,
+    SOURCE_LOCATION_IMPL_386_VALUE, SOURCE_LOCATION_IMPL_591_VALUE, SOURCE_LOCATION_IMPL_916_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode;
 use crate::src::builtins::copies::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE;
-use crate::src::builtins::copies::src::objects::union::{UnionContext, UnionFixedArrayBaseContext};
+use crate::src::builtins::copies::src::objects::union::{UnionFunctionTemplateInfo, UnionHoleContext};
 use crate::src::builtins::torque_runtime::{LazyFunction, LazyNode, ToInt128, ToLiteral};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::code_stub_assembler::{
@@ -71,23 +71,13 @@ use crate::src::codegen::interface_descriptors::{
     DebugPrintWord32DescriptorParameterIndices, DebugPrintWord64DescriptorParameterIndices,
     Float64ToStringDescriptorParameterIndices,
 };
-use crate::src::codegen::signature::Signature;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::tnode::{
     BoolT, CppHeapPointerT, ExternalPointerT, Float16RawBitsT, Float32T, Float64T, I8x16T, Int16T, Int32T, Int64T,
     IntPtrT, IntegralT, MACHINE_REPRESENTATION_OF_VALUE_2, MACHINE_REPRESENTATION_OF_VALUE_3, MachineRepresentationOf,
-    MachineRepresentationOf_3, RawPtrT, TNode, TNodeAccessCheckInfo, TNodeArrayList, TNodeAsyncGeneratorRequest,
-    TNodeByteArrayFixedArray, TNodeByteArraySmi, TNodeCellSmi, TNodeCellUndefined, TNodeCode, TNodeCoverageInfo,
-    TNodeCppGCManagedBase, TNodeDescriptorArray, TNodeFeedbackVector, TNodeFixedArraySmi, TNodeFixedArrayUndefined,
-    TNodeFunctionTemplateInfo, TNodeFunctionTemplateRareData, TNodeHeapNumberSmi, TNodeHeapObject,
-    TNodeInterceptorInfo, TNodeJSArrayBuffer, TNodeJSFinalizationRegistry, TNodeJSFunctionSmi,
-    TNodeJSFunctionUndefined, TNodeJSMessageObject, TNodeJSModuleNamespace, TNodeJSObject, TNodeJSObjectOrUndefined,
-    TNodeJSPromise, TNodeJSPrototype, TNodeJSProxy, TNodeJSReceiver, TNodeLoadHandler, TNodeMap,
-    TNodeNullWasmCustomMapWrapper, TNodeNumber, TNodeObjectTemplateInfo, TNodePromiseReaction,
-    TNodePropertyDescriptorObject, TNodePrototypeSharedClosureInfo, TNodeScopeInfo, TNodeScriptSharedFunctionInfo,
-    TNodeScriptUndefined, TNodeSeqOneByteString, TNodeSeqTwoByteString, TNodeSharedFunctionInfoSmi,
-    TNodeSharedFunctionInfoUndefined, TNodeSmiTheHole, TNodeSmiUndefined, TNodeSmiWeakArrayList, TNodeSourceTextModule,
-    TNodeStackTraceInfo, TNodeString, TNodeTheHole, TNodeUndefinedWeakArrayList, TNodeUndefinedWeakCell,
-    TNodeWeakArrayList, TrustedPointerHandleT, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
+    MachineRepresentationOf_3, RawPtrT, TNode, TNodeBigInt, TNodeCell, TNodeFixedArray, TNodeFixedArrayBase,
+    TNodeHeapObject, TNodeJSReceiverTheHole, TNodeJSReceiverTuple2, TrustedPointerHandleT, Uint16T, Uint32T, Uint64T,
+    Uint8T, UintPtrT, Word32T, Word64T, WordT,
 };
 use crate::src::common::globals::{
     AllocationAlignment, AllocationSiteMode, BITS_PER_BYTE, CallFeedbackContent, ContextMode, DOUBLE_SIZE,
@@ -239,6 +229,7 @@ use crate::src::objects::struct_::ForInEnumeratorHolder;
 use crate::src::objects::swiss_hash_table_helpers::{DELETED, EMPTY, GroupPortableImpl, GroupSse2Impl, H2_BITS};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::synthetic_module::SyntheticModule;
+use crate::src::objects::tagged::Weak;
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{
@@ -255,21 +246,16 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
 };
 use crate::src::objects::union::{
-    Union, UnionAccessorPair, UnionBigInt_2, UnionBooleanNullFixedArray, UnionBooleanNullFunctionTemplateInfo,
-    UnionBooleanNullHeapNumber, UnionBooleanPromiseReaction, UnionBooleanSmiSourceTextModule, UnionBooleanSmiString,
-    UnionBooleanString, UnionBooleanSymbol, UnionFeedbackVectorClosureFeedbackCellArray, UnionFixedArrayBreakPoint,
-    UnionHeapNumberBigInt, UnionHeapNumberBigInt_4, UnionHeapNumberSmi, UnionHeapObject, UnionHeapObjectWeakNull,
-    UnionJSFunctionJSBoundFunction, UnionJSFunctionJSWrappedFunction, UnionJSFunctionUndefined,
-    UnionJSGeneratorObjectJSFunction, UnionMapTheHole, UnionMapTuple2, UnionNameDictionary, UnionObject,
-    UnionPromiseCapability, UnionPropertyArrayFixedArrayBase, UnionPrototypeInfoMap, UnionScopeInfo,
-    UnionSharedFunctionInfo, UnionSmiCell, UnionSmiFixedArray, UnionSmiForeign, UnionSmiHeapObject,
-    UnionSmiInterceptorInfo, UnionSmiScopeInfo, UnionSymbol,
+    JSAny, JSAnyNotSmi, JSCallable, JSObjectOrUndefined, JSPrototype, MaybeObject, Number, Numeric, Union, Union3,
+    Union4, UnionBooleanAccessorInfo, UnionHeapNumberFixedArray, UnionHeapNumberFunctionTemplateInfo, UnionHeapObject,
+    UnionHoleBigInt, UnionJSObject, UnionJSProxyUndefined, UnionJSReceiverSmi, UnionJSReceiverSourceTextModule,
+    UnionJSReceiverString, UnionJSReceiverSymbol, UnionNull, UnionSmi,
 };
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::strings::unicode::Utf8Variant;
 use crate::src::wasm::module_instantiate::Promise;
-use crate::src::wasm::value_type::{StandardType, ValueType, ValueTypeBase};
+use crate::src::wasm::value_type::{StandardType, ValueTypeBase};
 use crate::src::wasm::wasm_constants::MAX_POLYMORPHISM;
 use crate::src::wasm::wasm_linkage::{
     FP32_NEED_NAN_BOX, FP_PARAM_REGISTERS, FP_RETURN_REGISTERS, GP_PARAM_REGISTERS, GP_RETURN_REGISTERS, IS_BIG_ENDIAN,
@@ -403,7 +389,7 @@ pub const BigInt_kMaxBits: isize = BigIntBase::MAX_BITS as isize;
 pub const BigInt_kMaxLength: isize = BigIntBase::MAX_LENGTH as isize;
 
 pub const Builtin_CheckTurboshaftFloat32Type_InterfaceDescriptor_kContext: isize =
-    CheckTurboshaftFloat32TypeDescriptorParameterIndices::Context as isize;
+    CheckTurboshaftFloat32TypeDescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_CheckTurboshaftFloat32Type_InterfaceDescriptor_kExpectedType: isize =
     CheckTurboshaftFloat32TypeDescriptorParameterIndices::ExpectedType as isize;
@@ -415,7 +401,7 @@ pub const Builtin_CheckTurboshaftFloat32Type_InterfaceDescriptor_kValue: isize =
     CheckTurboshaftFloat32TypeDescriptorParameterIndices::Value as isize;
 
 pub const Builtin_CheckTurboshaftFloat64Type_InterfaceDescriptor_kContext: isize =
-    CheckTurboshaftFloat64TypeDescriptorParameterIndices::Context as isize;
+    CheckTurboshaftFloat64TypeDescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_CheckTurboshaftFloat64Type_InterfaceDescriptor_kExpectedType: isize =
     CheckTurboshaftFloat64TypeDescriptorParameterIndices::ExpectedType as isize;
@@ -427,7 +413,7 @@ pub const Builtin_CheckTurboshaftFloat64Type_InterfaceDescriptor_kValue: isize =
     CheckTurboshaftFloat64TypeDescriptorParameterIndices::Value as isize;
 
 pub const Builtin_DebugPrintFloat32_InterfaceDescriptor_kContext: isize =
-    DebugPrintFloat32DescriptorParameterIndices::Context as isize;
+    DebugPrintFloat32DescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_DebugPrintFloat32_InterfaceDescriptor_kPrefix: isize =
     DebugPrintFloat32DescriptorParameterIndices::Prefix as isize;
@@ -436,7 +422,7 @@ pub const Builtin_DebugPrintFloat32_InterfaceDescriptor_kValue: isize =
     DebugPrintFloat32DescriptorParameterIndices::Value as isize;
 
 pub const Builtin_DebugPrintFloat64_InterfaceDescriptor_kContext: isize =
-    DebugPrintFloat64DescriptorParameterIndices::Context as isize;
+    DebugPrintFloat64DescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_DebugPrintFloat64_InterfaceDescriptor_kPrefix: isize =
     DebugPrintFloat64DescriptorParameterIndices::Prefix as isize;
@@ -445,7 +431,7 @@ pub const Builtin_DebugPrintFloat64_InterfaceDescriptor_kValue: isize =
     DebugPrintFloat64DescriptorParameterIndices::Value as isize;
 
 pub const Builtin_DebugPrintWord32_InterfaceDescriptor_kContext: isize =
-    DebugPrintWord32DescriptorParameterIndices::Context as isize;
+    DebugPrintWord32DescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_DebugPrintWord32_InterfaceDescriptor_kPrefix: isize =
     DebugPrintWord32DescriptorParameterIndices::Prefix as isize;
@@ -454,7 +440,7 @@ pub const Builtin_DebugPrintWord32_InterfaceDescriptor_kValue: isize =
     DebugPrintWord32DescriptorParameterIndices::Value as isize;
 
 pub const Builtin_DebugPrintWord64_InterfaceDescriptor_kContext: isize =
-    DebugPrintWord64DescriptorParameterIndices::Context as isize;
+    DebugPrintWord64DescriptorParameterIndices::CONTEXT as isize;
 
 pub const Builtin_DebugPrintWord64_InterfaceDescriptor_kPrefix: isize =
     DebugPrintWord64DescriptorParameterIndices::Prefix as isize;
@@ -771,7 +757,7 @@ pub const ElementsKind_UINT8_ELEMENTS: isize = ElementsKind::UINT8_ELEMENTS as i
 pub const ExtendedMapKind_kJSInterceptorMap: isize = ExtendedMapKind::JSInterceptorMap as isize;
 
 pub const FeedbackNexus_CallFeedbackContentField_kMask: isize =
-    BitFieldCallFeedbackContent::MASK_CALL_FEEDBACK_CONTENT as isize;
+    <BitField<CallFeedbackContent, 2, 1>>::MASK_CALL_FEEDBACK_CONTENT as isize;
 
 pub const FeedbackNexus_CallFeedbackContentField_kShift: isize = BIT_FIELD_SHIFT_2 as isize;
 
@@ -2642,19 +2628,19 @@ pub const Operation_kShiftRight: isize = Operation::ShiftRight as isize;
 
 pub const Operation_kShiftRightLogical: isize = Operation::ShiftRightLogical as isize;
 
-pub const OrderedHashMap_NumberOfBucketsIndex: isize = 2;
+pub const OrderedHashMap_NumberOfBucketsIndex: isize = (OrderedHashMap::PREFIX_SIZE + 1 + 1) as isize;
 
-pub const OrderedHashMap_NumberOfDeletedElementsIndex: isize = 1;
+pub const OrderedHashMap_NumberOfDeletedElementsIndex: isize = (OrderedHashMap::PREFIX_SIZE + 1) as isize;
 
-pub const OrderedHashMap_NumberOfElementsIndex: isize = 0;
+pub const OrderedHashMap_NumberOfElementsIndex: isize = OrderedHashMap::PREFIX_SIZE as isize;
 
 pub const OrderedHashMap_kEntrySize: isize = OrderedHashTable::<OrderedHashMap, 2>::ENTRY_SIZE as isize;
 
-pub const OrderedHashSet_NumberOfBucketsIndex: isize = 2;
+pub const OrderedHashSet_NumberOfBucketsIndex: isize = (OrderedHashSet::PREFIX_SIZE + 1 + 1) as isize;
 
-pub const OrderedHashSet_NumberOfDeletedElementsIndex: isize = 1;
+pub const OrderedHashSet_NumberOfDeletedElementsIndex: isize = (OrderedHashSet::PREFIX_SIZE + 1) as isize;
 
-pub const OrderedHashSet_NumberOfElementsIndex: isize = 0;
+pub const OrderedHashSet_NumberOfElementsIndex: isize = OrderedHashSet::PREFIX_SIZE as isize;
 
 pub const PrimitiveType_kBoolean: isize = PrimitiveType::Boolean as isize;
 
@@ -2727,7 +2713,7 @@ pub const Promise_PromiseState_kPending: isize = PromiseState::Pending as isize;
 
 pub const Promise_PromiseState_kRejected: isize = PromiseState::Rejected as isize;
 
-pub const PropertyArray_HashField_kMax: isize = BitFieldI32_10_20::MAX as isize;
+pub const PropertyArray_HashField_kMax: isize = <BitField<i32, 10, 20>>::MAX as isize;
 
 pub const PropertyAttributes_DONT_ENUM: isize = DONT_ENUM as isize;
 
@@ -3086,7 +3072,10 @@ pub const String_TrimMode_kTrimStart: isize = TrimMode::TrimStart as isize;
 
 pub const String_kMaxLength: isize = String::MAX_LENGTH as isize;
 
-pub const SwissNameDictionary_DataTableStartOffset_minus_kHeapObjectTag: isize = 15;
+pub const SwissNameDictionary_DataTableStartOffset_minus_kHeapObjectTag: isize =
+    (((size_of::<HeapObject>() as u32 as usize + size_of::<u32>()) as u32 as usize + size_of::<u32>()) as u32
+        + TAGGED_SIZE as u32
+        - HEAP_OBJECT_TAG as u32) as isize;
 
 pub const SwissNameDictionary_kDataTableEntryCount: isize = SwissNameDictionary::DATA_TABLE_ENTRY_COUNT as isize;
 
@@ -3283,11 +3272,11 @@ pub const v8_Isolate_kStringWellFormed: isize = UseCounterFeature::StringWellFor
 
 pub const v8_Isolate_kWeakReferences: isize = UseCounterFeature::WeakReferences as isize;
 
-pub const wasm_FunctionSig_kParameterCountOffset: isize = Signature::<ValueType>::PARAMETER_COUNT_OFFSET as isize;
+pub const wasm_FunctionSig_kParameterCountOffset: isize = FunctionSig::PARAMETER_COUNT_OFFSET as isize;
 
-pub const wasm_FunctionSig_kRepsOffset: isize = Signature::<ValueType>::REPS_OFFSET as isize;
+pub const wasm_FunctionSig_kRepsOffset: isize = FunctionSig::REPS_OFFSET as isize;
 
-pub const wasm_FunctionSig_kReturnCountOffset: isize = Signature::<ValueType>::RETURN_COUNT_OFFSET as isize;
+pub const wasm_FunctionSig_kReturnCountOffset: isize = FunctionSig::RETURN_COUNT_OFFSET as isize;
 
 pub const wasm_Promise_kNoPromise: isize = Promise::NoPromise as isize;
 
@@ -3339,7 +3328,7 @@ pub unsafe fn Abort(state_: *mut CodeAssemblerState, p_0: isize) {
     {
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
-        CodeStubAssembler::abort(t.live(), AbortReason::abort_reason(p_0 as u8));
+        CodeStubAssembler::abort(t.live(), AbortReason::from_raw(p_0 as u8));
     }
 }
 
@@ -3356,7 +3345,7 @@ pub unsafe fn AddToSetTable(
         t.live(),
         TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
         TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
         TNode::<String>::unchecked_cast(p_3),
     )
     .to_node_ptr()
@@ -3376,7 +3365,7 @@ pub unsafe fn AddValueToKeyedGroup(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<OrderedHashMap>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
         TNode::<Object>::unchecked_cast(p_3),
         TNode::<String>::unchecked_cast(p_4),
     )
@@ -3395,7 +3384,7 @@ pub unsafe fn AdvanceStringIndex(
     RegExpBuiltinsAssembler::advance_string_index(
         t.live(),
         TNode::<String>::unchecked_cast(p_0),
-        TNodeNumber::unchecked_cast(p_1),
+        TNode::<Number>::unchecked_cast(p_1),
         TNode::<BoolT>::unchecked_cast(p_2),
         p_3,
     )
@@ -3430,7 +3419,7 @@ pub unsafe fn AdvanceStringIndexSlow(
     RegExpBuiltinsAssembler::advance_string_index_slow(
         t.live(),
         TNode::<String>::unchecked_cast(p_0),
-        TNodeNumber::unchecked_cast(p_1),
+        TNode::<Number>::unchecked_cast(p_1),
         TNode::<BoolT>::unchecked_cast(p_2),
     )
     .to_node_ptr()
@@ -3488,7 +3477,7 @@ pub unsafe fn AllocateFixedArray(state_: *mut CodeAssemblerState, p_0: isize, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_fixed_array_int_ptr_t(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<IntPtrT>::unchecked_cast(p_1),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
@@ -3513,7 +3502,7 @@ pub unsafe fn AllocateFixedArrayWithHoles_2(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::allocate_fixed_array_with_holes(
         t.live(),
         TNode::<IntPtrT>::unchecked_cast(p_0),
-        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::allocation_flag(p_1 as u8)),
+        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_1 as u8)),
     )
     .to_node_ptr()
 }
@@ -3528,9 +3517,9 @@ pub unsafe fn AllocateFixedArray_3(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_fixed_array_int_ptr_t(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<IntPtrT>::unchecked_cast(p_1),
-        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::allocation_flag(p_2 as u8)),
+        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_2 as u8)),
         optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
     )
     .to_node_ptr()
@@ -3584,7 +3573,7 @@ pub unsafe fn AllocateJSArrayFolded(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_array_folded(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<Map>::unchecked_cast(p_1),
         TNode::<Smi>::unchecked_cast(p_2),
         TNode::<Smi>::unchecked_cast(p_3),
@@ -3605,7 +3594,7 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_Smi(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_array(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<Map>::unchecked_cast(p_1),
         TNode::<Smi>::unchecked_cast(p_2),
         TNode::<Smi>::unchecked_cast(p_3),
@@ -3625,7 +3614,7 @@ pub unsafe fn AllocateJSArray_constexpr_ElementsKind_Map_intptr_Smi(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::allocate_js_array_int_ptr_t(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<Map>::unchecked_cast(p_1),
         TNode::<IntPtrT>::unchecked_cast(p_2),
         TNode::<Smi>::unchecked_cast(p_3),
@@ -3645,7 +3634,7 @@ pub unsafe fn AllocateJSIteratorResult(
     CodeStubAssembler::allocate_js_iterator_result(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         TNode::<Boolean>::unchecked_cast(p_2),
     )
     .to_node_ptr()
@@ -3671,11 +3660,10 @@ pub unsafe fn AllocateJSObjectFromMap_2(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::allocate_js_object_from_map(
         t.live(),
         TNode::<Map>::unchecked_cast(p_0),
-        optional::<TNode<HeapObject>>::from_v_6::<TNode<UnionNameDictionary>, UnionNameDictionary>(TNode::<
-            UnionNameDictionary,
-        >::unchecked_cast(
-            p_1
-        )),
+        optional::<TNode<HeapObject>>::from_v_3::<
+            TNodeFixedArray,
+            Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>,
+        >(TNodeFixedArray::unchecked_cast(p_1)),
         optional::<TNode<FixedArray>>::from_nullopt_t(NULLOPT),
         <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         SlackTrackingMode::NoSlackTracking,
@@ -3696,14 +3684,13 @@ pub unsafe fn AllocateJSObjectFromMap_5(
     CodeStubAssembler::allocate_js_object_from_map(
         t.live(),
         TNode::<Map>::unchecked_cast(p_0),
-        optional::<TNode<HeapObject>>::from_v_6::<TNode<UnionNameDictionary>, UnionNameDictionary>(TNode::<
-            UnionNameDictionary,
-        >::unchecked_cast(
-            p_1
-        )),
+        optional::<TNode<HeapObject>>::from_v_3::<
+            TNodeFixedArray,
+            Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>,
+        >(TNodeFixedArray::unchecked_cast(p_1)),
         optional::<TNode<FixedArray>>::from_v(TNode::<FixedArray>::unchecked_cast(p_2)),
-        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::allocation_flag(p_3 as u8)),
-        SlackTrackingMode::slack_tracking_mode(p_4 as u32),
+        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_3 as u8)),
+        SlackTrackingMode::from_raw(p_4 as u32),
     )
     .to_node_ptr()
 }
@@ -3755,9 +3742,9 @@ pub unsafe fn AllocatePromiseWithResolversResult(
     CodeStubAssembler::allocate_promise_with_resolvers_result(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_3)),
     )
     .to_node_ptr()
 }
@@ -3855,7 +3842,7 @@ pub unsafe fn Allocate_constexpr_AllocationFlag(
     CodeStubAssembler::allocate(
         t.live(),
         TNode::<IntPtrT>::unchecked_cast(p_0),
-        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::allocation_flag(p_1 as u8)),
+        <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::from_raw(p_1 as u8)),
     )
     .to_node_ptr()
 }
@@ -3875,8 +3862,12 @@ pub unsafe fn ArrayBufferWasmMemorySymbol(state_: *mut CodeAssemblerState) -> *m
 pub unsafe fn ArrayCreate(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::array_create(t.live(), TNode::<Context>::unchecked_cast(p_0), TNodeNumber::unchecked_cast(p_1))
-        .to_node_ptr()
+    CodeStubAssembler::array_create(
+        t.live(),
+        TNode::<Context>::unchecked_cast(p_0),
+        TNode::<Number>::unchecked_cast(p_1),
+    )
+    .to_node_ptr()
 }
 
 pub unsafe fn ArrayListElements(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -3896,8 +3887,8 @@ pub unsafe fn ArraySpeciesCreate(
     CodeStubAssembler::array_species_create(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        TNodeNumber::unchecked_cast(p_2),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::<Number>::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -4022,7 +4013,7 @@ pub unsafe fn BitwiseOp(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *m
         t.live(),
         TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_0)),
         TNode::<Word32T>::from_t_node_int32_t(TNode::<Int32T>::unchecked_cast(p_1)),
-        Operation::operation(p_2 as u8),
+        Operation::from_raw(p_2 as u8),
     )
     .to_node_ptr()
 }
@@ -4138,8 +4129,8 @@ pub unsafe fn BranchIfNumberEqual(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_equal(
             t.live(),
-            TNodeNumber::unchecked_cast(p_0),
-            TNodeNumber::unchecked_cast(p_1),
+            TNode::<Number>::unchecked_cast(p_0),
+            TNode::<Number>::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4158,8 +4149,8 @@ pub unsafe fn BranchIfNumberLessThan(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_less_than(
             t.live(),
-            TNodeNumber::unchecked_cast(p_0),
-            TNodeNumber::unchecked_cast(p_1),
+            TNode::<Number>::unchecked_cast(p_0),
+            TNode::<Number>::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4178,8 +4169,8 @@ pub unsafe fn BranchIfNumberLessThanOrEqual(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_number_less_than_or_equal(
             t.live(),
-            TNodeNumber::unchecked_cast(p_0),
-            TNodeNumber::unchecked_cast(p_1),
+            TNode::<Number>::unchecked_cast(p_0),
+            TNode::<Number>::unchecked_cast(p_1),
             p_2,
             p_3,
         );
@@ -4218,8 +4209,8 @@ pub unsafe fn BranchIfSameValue(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_same_value(
             t.live(),
-            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionContext>::unchecked_cast(p_0)),
-            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionContext>::unchecked_cast(p_1)),
+            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionFunctionTemplateInfo>::unchecked_cast(p_0)),
+            TNode::<Object>::from_t_node_bigint_union_object(TNode::<UnionFunctionTemplateInfo>::unchecked_cast(p_1)),
             p_2,
             p_3,
             SameValueMode::Full,
@@ -4238,7 +4229,7 @@ pub unsafe fn BranchIfToBooleanIsTrue(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_to_boolean_is_true(
             t.live(),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
             p_1,
             p_2,
         );
@@ -4257,7 +4248,7 @@ pub unsafe fn BranchIfToBooleanIsTrue_2(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::branch_if_to_boolean_is_true_bool(
             t.live(),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
             p_1,
             p_2,
             p_3,
@@ -4277,9 +4268,9 @@ pub unsafe fn BuildAppendJSArray(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::build_append_js_array(
             t.live(),
-            ElementsKind::elements_kind(p_0 as u8),
+            ElementsKind::from_raw(p_0 as u8),
             TNode::<JSArray>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
             p_3,
         );
     }
@@ -4301,11 +4292,11 @@ pub unsafe fn CalculateNewElementsCapacity_intptr(state_: *mut CodeAssemblerStat
 pub unsafe fn Call(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node, p_2: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_2::<UnionHeapNumberBigInt>(
+    CodeStubAssembler::call_js_any_2::<JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -4465,12 +4456,12 @@ pub unsafe fn Call_4(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_js_any::<UnionHeapNumberBigInt, UnionHeapNumberBigInt>(
+    CodeStubAssembler::call_js_any_js_any::<JSAny, JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -4485,13 +4476,13 @@ pub unsafe fn Call_5(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_t_node::<UnionHeapNumberBigInt, UnionHeapNumberBigInt>(
+    CodeStubAssembler::call_js_any_t_node::<JSAny, JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_4),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -4507,19 +4498,14 @@ pub unsafe fn Call_6(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_context::<
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-        UnionHeapNumberBigInt,
-    >(
+    CodeStubAssembler::call_js_any_context::<JSAny, JSAny, JSAny, JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_4),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_5),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_4),
+        TNode::<JSAny>::unchecked_cast(p_5),
     )
     .to_node_ptr()
 }
@@ -4536,15 +4522,15 @@ pub unsafe fn Call_7(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::call_js_any_t_node_js_any::<UnionHeapNumberBigInt>(
+    CodeStubAssembler::call_js_any_t_node_js_any::<JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_4),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_5),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_6),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_4),
+        TNode::<JSAny>::unchecked_cast(p_5),
+        TNode::<JSAny>::unchecked_cast(p_6),
     )
     .to_node_ptr()
 }
@@ -4627,7 +4613,7 @@ pub unsafe fn ChangeInt32ToTagged(state_: *mut CodeAssemblerState, p_0: *mut Nod
 pub unsafe fn ChangeNumberToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::change_number_to_float64(t.live(), TNodeNumber::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::change_number_to_float64(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn ChangeTaggedNonSmiToInt32(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -4647,7 +4633,7 @@ pub unsafe fn ChangeTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut N
     CodeStubAssembler::change_tagged_to_float64(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -4751,7 +4737,7 @@ pub unsafe fn CheckHolderValidity(state_: *mut CodeAssemblerState, p_0: *mut Nod
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::check_holder_validity(
         t.live(),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object(TNode::<UnionBooleanString>::unchecked_cast(p_0)),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object(TNode::<UnionJSReceiverSymbol>::unchecked_cast(p_0)),
         TNode::<ForInEnumeratorHolder>::unchecked_cast(p_1),
     )
     .to_node_ptr()
@@ -6425,7 +6411,7 @@ pub unsafe fn CloneFixedArray(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::clone_fixed_array(
         t.live(),
         TNode::<FixedArrayBase>::unchecked_cast(p_0),
-        FlagsPropertyHandlerFlags::from_flag(p_1 as ExtractFixedArrayFlag),
+        Flags::<i32, i32, i32>::from_flag(p_1 as ExtractFixedArrayFlag),
     )
     .to_node_ptr()
 }
@@ -6438,7 +6424,7 @@ pub unsafe fn Comment(state_: *mut CodeAssemblerState, p_0: *const i8) {
             t.live() as *mut CodeAssembler,
             MessageWithSourceLocation::new(
                 p_0,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1889_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_386_VALUE.p() }),
             ),
         );
     }
@@ -6655,7 +6641,7 @@ pub unsafe fn ConstructNewResultFromMatchInfo(
         TNode::<JSRegExp>::unchecked_cast(p_1),
         TNode::<RegExpMatchInfo>::unchecked_cast(p_2),
         TNode::<String>::unchecked_cast(p_3),
-        TNodeNumber::unchecked_cast(p_4),
+        TNode::<Number>::unchecked_cast(p_4),
     ))
     .to_node_ptr()
 }
@@ -6668,11 +6654,11 @@ pub unsafe fn Construct_3(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::construct_context::<UnionHeapNumberBigInt>(
+    CodeStubAssembler::construct_context::<JSAny>(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -6690,8 +6676,8 @@ pub unsafe fn Construct_4(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
     )
     .to_node_ptr()
 }
@@ -6710,9 +6696,9 @@ pub unsafe fn Construct_5(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_4),
+        TNode::<JSAny>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_3),
+        TNode::<JSAny>::unchecked_cast(p_4),
     )
     .to_node_ptr()
 }
@@ -6738,7 +6724,7 @@ pub unsafe fn CopyElements(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::copy_elements(
             t.live(),
-            ElementsKind::elements_kind(p_0 as u8),
+            ElementsKind::from_raw(p_0 as u8),
             TNode::<FixedArrayBase>::unchecked_cast(p_1),
             TNode::<IntPtrT>::unchecked_cast(p_2),
             TNode::<FixedArrayBase>::unchecked_cast(p_3),
@@ -7098,7 +7084,7 @@ pub unsafe fn CreateAsyncFromSyncIterator(
     CodeStubAssembler::create_async_from_sync_iterator(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -7161,7 +7147,7 @@ pub unsafe fn CreateRegExpStringIterator(
     RegExpMatchAllAssembler::create_regexp_string_iterator(
         t.live(),
         TNode::<NativeContext>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
         TNode::<String>::unchecked_cast(p_2),
         TNode::<BoolT>::unchecked_cast(p_3),
         TNode::<BoolT>::unchecked_cast(p_4),
@@ -7184,7 +7170,7 @@ pub unsafe fn CreateShallowArrayLiteral(
         TNode::<FeedbackVector>::unchecked_cast(p_0),
         TNode::<TaggedIndex>::unchecked_cast(p_1),
         TNode::<Context>::unchecked_cast(p_2),
-        AllocationSiteMode::allocation_site_mode(p_3 as u32),
+        AllocationSiteMode::from_raw(p_3 as u32),
         p_4,
     ))
     .to_node_ptr()
@@ -7224,7 +7210,7 @@ pub unsafe fn DataViewDecodeBigIntSign(state_: *mut CodeAssemblerState, p_0: *mu
 pub unsafe fn DataViewElementSize(state_: *mut CodeAssemblerState, p_0: isize) -> isize {
     rt::temp!(t, DataViewBuiltinsAssembler);
     DataViewBuiltinsAssembler::construct(t.p(), state_);
-    DataViewBuiltinsAssembler::data_view_element_size(t.live(), ElementsKind::elements_kind(p_0 as u8)) as isize
+    DataViewBuiltinsAssembler::data_view_element_size(t.live(), ElementsKind::from_raw(p_0 as u8)) as isize
 }
 
 pub unsafe fn DefaultStringConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -7247,7 +7233,7 @@ pub unsafe fn DeleteFromSetTable(
         t.live(),
         TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
         TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
         p_3,
     )
     .to_node_ptr()
@@ -7258,8 +7244,8 @@ pub unsafe fn ElementsKindEqual(state_: *mut CodeAssemblerState, p_0: isize, p_1
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::elements_kind_equal_elements_kind(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
-        ElementsKind::elements_kind(p_1 as u8),
+        ElementsKind::from_raw(p_0 as u8),
+        ElementsKind::from_raw(p_1 as u8),
     )
 }
 
@@ -7325,8 +7311,8 @@ pub unsafe fn Equal(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut N
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::equal(
         t.live(),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         TNode::<Context>::unchecked_cast(p_2),
         std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
     )
@@ -7379,7 +7365,7 @@ pub unsafe fn FastFlagGetter(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     RegExpBuiltinsAssembler::fast_flag_getter(
         t.live(),
         TNode::<JSRegExp>::unchecked_cast(p_0),
-        JSRegExpFlag::flag(p_1 as u32),
+        JSRegExpFlag::from_raw(p_1 as u32),
     )
     .to_node_ptr()
 }
@@ -7414,7 +7400,7 @@ pub unsafe fn FastIterableToList(
     IteratorBuiltinsAssembler::fast_iterable_to_list(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
         p_2,
     )
     .to_node_ptr()
@@ -7447,8 +7433,8 @@ pub unsafe fn FastNewFunctionContext(
         TNode::<ScopeInfo>::unchecked_cast(p_0),
         TNode::<Uint32T>::unchecked_cast(p_1),
         TNode::<Context>::unchecked_cast(p_2),
-        ScopeType::scope_type(p_3 as u8),
-        ContextMode::context_mode(p_4 as i32),
+        ScopeType::from_raw(p_3 as u8),
+        ContextMode::from_raw(p_4 as i32),
     )
     .to_node_ptr()
 }
@@ -7505,7 +7491,7 @@ pub unsafe fn FillEntireFixedArrayWithSmiZero(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::fill_entire_fixed_array_with_smi_zero(
             t.live(),
-            ElementsKind::elements_kind(p_0 as u8),
+            ElementsKind::from_raw(p_0 as u8),
             TNode::<FixedArray>::unchecked_cast(p_1),
             TNode::<IntPtrT>::unchecked_cast(p_2),
         );
@@ -7524,7 +7510,7 @@ pub unsafe fn FillFixedArrayWithSmiZero(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::fill_fixed_array_with_smi_zero(
             t.live(),
-            ElementsKind::elements_kind(p_0 as u8),
+            ElementsKind::from_raw(p_0 as u8),
             TNode::<FixedArray>::unchecked_cast(p_1),
             TNode::<IntPtrT>::unchecked_cast(p_2),
             TNode::<IntPtrT>::unchecked_cast(p_3),
@@ -7574,7 +7560,7 @@ pub unsafe fn FlagsGetter(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     RegExpBuiltinsAssembler::flags_getter(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
         p_2,
     )
     .to_node_ptr()
@@ -7989,12 +7975,12 @@ pub unsafe fn ForOfNextHelper(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionBooleanNullHeapNumber>::from_t_node_smi_union_smi_union_t_node(CodeStubAssembler::for_of_next_helper(
+    TNode::<UnionHoleBigInt>::from_t_node_smi_union_smi_t_node(CodeStubAssembler::for_of_next_helper(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<Object>::unchecked_cast(p_1),
         TNode::<Object>::unchecked_cast(p_2),
-        TNodeFeedbackVector::unchecked_cast(p_3),
+        TNode::<Union<FeedbackVector, Undefined>>::unchecked_cast(p_3),
         TNode::<UintPtrT>::unchecked_cast(p_4),
     ))
     .to_node_ptr()
@@ -8003,13 +7989,11 @@ pub unsafe fn ForOfNextHelper(
 pub unsafe fn FromPropertyDescriptor(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, ObjectBuiltinsAssembler);
     ObjectBuiltinsAssembler::construct(t.p(), state_);
-    TNode::<UnionHeapNumberBigInt>::from_t_node_undefined_union(
-        ObjectBuiltinsAssembler::from_property_descriptor_object(
-            t.live(),
-            TNode::<Context>::unchecked_cast(p_0),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        ),
-    )
+    TNode::<JSAny>::from_t_node_undefined_union(ObjectBuiltinsAssembler::from_property_descriptor_object(
+        t.live(),
+        TNode::<Context>::unchecked_cast(p_0),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+    ))
     .to_node_ptr()
 }
 
@@ -8018,7 +8002,9 @@ pub unsafe fn GCUnsafeReferenceToRawPtr(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::gc_unsafe_reference_to_raw_ptr(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object_union_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::<Object>::from_t_node_heap_object_union_object(TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(
+            p_0,
+        )),
         TNode::<IntPtrT>::unchecked_cast(p_1),
     )
     .to_node_ptr()
@@ -8035,9 +8021,9 @@ pub unsafe fn Generate_BitwiseBinaryOp(
     BinaryOpAssembler::construct(t.p(), state_);
     BinaryOpAssembler::generate_bitwise_binary_op(
         t.live(),
-        Operation::operation(p_0 as u8),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+        Operation::from_raw(p_0 as u8),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
         TNode::<Context>::unchecked_cast(p_3),
     )
     .to_node_ptr()
@@ -9792,9 +9778,7 @@ pub unsafe fn GetHeapObjectAssumeWeak(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::get_heap_object_assume_weak_with_if_cleared(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(
-            TNode::<UnionSmiHeapObject>::unchecked_cast(p_0),
-        ),
+        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
         p_1,
     )
     .to_node_ptr()
@@ -9832,7 +9816,7 @@ pub unsafe fn GetIterator(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
         IteratorBuiltinsAssembler::get_iterator(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+            TNode::<JSAny>::unchecked_cast(p_1),
         )
     };
     *to.add(0) = result.object.to_node_ptr();
@@ -9845,7 +9829,7 @@ pub unsafe fn GetIteratorMethod(state_: *mut CodeAssemblerState, p_0: *mut Node,
     IteratorBuiltinsAssembler::get_iterator_method(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -9863,8 +9847,8 @@ pub unsafe fn GetIterator_3(
         IteratorBuiltinsAssembler::get_iterator_with_method(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+            TNode::<JSAny>::unchecked_cast(p_1),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
         )
     };
     *to.add(0) = result.object.to_node_ptr();
@@ -9884,7 +9868,10 @@ pub unsafe fn GetNumberDictionaryNumberOfElements(state_: *mut CodeAssemblerStat
 pub unsafe fn GetPendingMessage(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNodeJSMessageObject::from_t_node_the_hole_union(CodeStubAssembler::get_pending_message(t.live())).to_node_ptr()
+    TNode::<Union<JSMessageObject, TheHole>>::from_t_node_the_hole_union(CodeStubAssembler::get_pending_message(
+        t.live(),
+    ))
+    .to_node_ptr()
 }
 
 pub unsafe fn GetProperty(
@@ -9898,8 +9885,8 @@ pub unsafe fn GetProperty(
     CodeStubAssembler::get_property_object(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -9969,7 +9956,7 @@ pub unsafe fn GotoIfCannotBeHeldWeakly(state_: *mut CodeAssemblerState, p_0: *mu
         WeakCollectionsBuiltinsAssembler::construct(t.p(), state_);
         BaseCollectionsAssembler::goto_if_cannot_be_held_weakly(
             t.live() as *mut BaseCollectionsAssembler,
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
             p_1,
         );
     }
@@ -10013,7 +10000,7 @@ pub unsafe fn HasProperty_Inline(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSReceiver>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -10254,7 +10241,7 @@ pub unsafe fn IntPtrConstant(state_: *mut CodeAssemblerState, p_0: isize) -> *mu
 pub unsafe fn IntPtrConstant_constexpr_ContextSlot(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::int_ptr_constant(t.live() as *mut CodeAssembler, ContextField::field(p_0 as u32) as isize)
+    CodeAssembler::int_ptr_constant(t.live() as *mut CodeAssembler, ContextField::from_raw(p_0 as u32) as isize)
         .to_node_ptr()
 }
 
@@ -10496,7 +10483,7 @@ pub unsafe fn IsDictionaryMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -
 pub unsafe fn IsDoubleElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_double_elements_kind(t.live(), ElementsKind::elements_kind(p_0 as u8))
+    CodeStubAssembler::is_double_elements_kind(t.live(), ElementsKind::from_raw(p_0 as u8))
 }
 
 pub unsafe fn IsDoubleElementsKind_ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10533,7 +10520,7 @@ pub unsafe fn IsElementsKindGreaterThan(state_: *mut CodeAssemblerState, p_0: *m
     CodeStubAssembler::is_elements_kind_greater_than(
         t.live(),
         TNode::<Int32T>::unchecked_cast(p_0),
-        ElementsKind::elements_kind(p_1 as u8),
+        ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
 }
@@ -10548,7 +10535,7 @@ pub unsafe fn IsElementsKindGreaterThanOrEqual(
     CodeStubAssembler::is_elements_kind_greater_than_or_equal(
         t.live(),
         TNode::<Int32T>::unchecked_cast(p_0),
-        ElementsKind::elements_kind(p_1 as u8),
+        ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
 }
@@ -10564,8 +10551,8 @@ pub unsafe fn IsElementsKindInRange(
     CodeStubAssembler::is_elements_kind_in_range(
         t.live(),
         TNode::<Int32T>::unchecked_cast(p_0),
-        ElementsKind::elements_kind(p_1 as u8),
-        ElementsKind::elements_kind(p_2 as u8),
+        ElementsKind::from_raw(p_1 as u8),
+        ElementsKind::from_raw(p_2 as u8),
     )
     .to_node_ptr()
 }
@@ -10576,7 +10563,7 @@ pub unsafe fn IsElementsKindLessThanOrEqual(state_: *mut CodeAssemblerState, p_0
     CodeStubAssembler::is_elements_kind_less_than_or_equal(
         t.live(),
         TNode::<Int32T>::unchecked_cast(p_0),
-        ElementsKind::elements_kind(p_1 as u8),
+        ElementsKind::from_raw(p_1 as u8),
     )
     .to_node_ptr()
 }
@@ -10599,7 +10586,7 @@ pub unsafe fn IsFalse(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut N
     CodeStubAssembler::is_false(
         t.live(),
         TNode::<Object>::from_t_node_boolean(TNode::<Boolean>::unchecked_cast(p_0)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_227_VALUE.p() }),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1581_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -10618,7 +10605,7 @@ pub unsafe fn IsFastAliasedArgumentsMap(state_: *mut CodeAssemblerState, p_0: *m
 pub unsafe fn IsFastElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_fast_elements_kind(t.live(), ElementsKind::elements_kind(p_0 as u8))
+    CodeStubAssembler::is_fast_elements_kind(t.live(), ElementsKind::from_raw(p_0 as u8))
 }
 
 pub unsafe fn IsFastElementsKind_ElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10660,7 +10647,7 @@ pub unsafe fn IsFastSmiOrTaggedElementsKind(state_: *mut CodeAssemblerState, p_0
 pub unsafe fn IsHoleyElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_holey_elements_kind(t.live(), ElementsKind::elements_kind(p_0 as u8))
+    CodeStubAssembler::is_holey_elements_kind(t.live(), ElementsKind::from_raw(p_0 as u8))
 }
 
 pub unsafe fn IsHoleyFastElementsKind(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10678,11 +10665,8 @@ pub unsafe fn IsIntPtrAbsWithOverflowSupported(state_: *mut CodeAssemblerState) 
 pub unsafe fn IsInteger(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_integer(
-        t.live(),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
-    )
-    .to_node_ptr()
+    CodeStubAssembler::is_integer(t.live(), TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)))
+        .to_node_ptr()
 }
 
 pub unsafe fn IsInteger_HeapNumber(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10762,7 +10746,7 @@ pub unsafe fn IsJSArrayBufferViewValid(
         CodeStubAssembler::is_js_array_buffer_view_valid(
             t.live(),
             TNode::<JSArrayBufferView>::unchecked_cast(p_0),
-            TypedArrayAccessMode::typed_array_access_mode(p_1 as i32),
+            TypedArrayAccessMode::from_raw(p_1 as i32),
             p_2,
             p_3,
         );
@@ -10900,7 +10884,7 @@ pub unsafe fn IsSlowAliasedArgumentsMap(state_: *mut CodeAssemblerState, p_0: *m
 pub unsafe fn IsSmiElementsKind(state_: *mut CodeAssemblerState, p_0: isize) -> bool {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::is_smi_elements_kind(t.live(), ElementsKind::elements_kind(p_0 as u8))
+    CodeStubAssembler::is_smi_elements_kind(t.live(), ElementsKind::from_raw(p_0 as u8))
 }
 
 pub unsafe fn IsSpecialReceiverInstanceType(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
@@ -10954,7 +10938,7 @@ pub unsafe fn IsUndefined(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *m
     CodeStubAssembler::is_undefined(
         t.live(),
         TNode::<Object>::unchecked_cast(p_0),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_686_VALUE.p() }),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1066_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -10965,7 +10949,7 @@ pub unsafe fn IsUndefinedContextCell(state_: *mut CodeAssemblerState, p_0: *mut 
     CodeStubAssembler::is_undefined_context_cell(
         t.live(),
         TNode::<Object>::unchecked_cast(p_0),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_536_VALUE.p() }),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1808_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -10981,9 +10965,7 @@ pub unsafe fn IsWeakOrCleared(state_: *mut CodeAssemblerState, p_0: *mut Node) -
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_weak_or_cleared(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(
-            TNode::<UnionSmiHeapObject>::unchecked_cast(p_0),
-        ),
+        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -10993,9 +10975,7 @@ pub unsafe fn IsWeakReferenceToObject(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::is_weak_reference_to_object(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(
-            TNode::<UnionSmiHeapObject>::unchecked_cast(p_0),
-        ),
+        TNode::<MaybeObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
         TNode::<Object>::unchecked_cast(p_1),
     )
     .to_node_ptr()
@@ -11012,8 +10992,8 @@ pub unsafe fn IterableToList(
     IteratorBuiltinsAssembler::iterable_to_list(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
     )
     .to_node_ptr()
 }
@@ -11031,7 +11011,7 @@ pub unsafe fn IteratorComplete_3(
         IteratorBuiltinsAssembler::iterator_complete(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<UnionBigInt_2>::from_t_node_js_receiver(TNode::<JSReceiver>::unchecked_cast(p_1)),
+            TNode::<JSAnyNotSmi>::from_t_node_js_receiver(TNode::<JSReceiver>::unchecked_cast(p_1)),
             optional::<TNode<Map>>::from_v(TNode::<Map>::unchecked_cast(p_2)),
             p_3,
         );
@@ -11052,7 +11032,7 @@ pub unsafe fn IteratorStep(
         TNode::<Context>::unchecked_cast(p_0),
         &TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(p_1),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+            next: TNode::<JSAny>::unchecked_cast(p_2),
         },
         p_3,
         optional::<TNode<Map>>::from_nullopt_t(NULLOPT),
@@ -11075,7 +11055,7 @@ pub unsafe fn IteratorStep_3(
         TNode::<Context>::unchecked_cast(p_0),
         &TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(p_1),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+            next: TNode::<JSAny>::unchecked_cast(p_2),
         },
         optional::<TNode<Map>>::from_v(TNode::<Map>::unchecked_cast(p_3)),
         p_4,
@@ -11269,7 +11249,7 @@ pub unsafe fn LoadFeedbackVectorFromBaseline(state_: *mut CodeAssemblerState) ->
 pub unsafe fn LoadFeedbackVectorSlot(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionSmiHeapObject>::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
         t.live(),
         TNode::<FeedbackVector>::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
@@ -11286,7 +11266,7 @@ pub unsafe fn LoadFeedbackVectorSlot_3(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionSmiHeapObject>::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::load_feedback_vector_slot::<UintPtrT>(
         t.live(),
         TNode::<FeedbackVector>::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
@@ -11320,7 +11300,7 @@ pub unsafe fn LoadFixedTypedArrayElementAsTagged(
         t.live(),
         TNode::<RawPtrT>::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
-        ElementsKind::elements_kind(p_2 as u8),
+        ElementsKind::from_raw(p_2 as u8),
     )
     .to_node_ptr()
 }
@@ -11408,7 +11388,7 @@ pub unsafe fn LoadJSArrayElementsMap(state_: *mut CodeAssemblerState, p_0: isize
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::load_js_array_elements_map_elements_kind(
         t.live(),
-        ElementsKind::elements_kind(p_0 as u8),
+        ElementsKind::from_raw(p_0 as u8),
         TNode::<NativeContext>::unchecked_cast(p_1),
     )
     .to_node_ptr()
@@ -11432,7 +11412,7 @@ pub unsafe fn LoadJSArrayElementsMap_ElementsKind(
 pub unsafe fn LoadJSFunctionPrototypeOrInitialMap(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionMapTuple2>::from_t_node_js_receiver_union_js_receiver_union_t_node(
+    TNodeJSReceiverTheHole::from_t_node_js_receiver_union_t_node(
         CodeStubAssembler::load_js_function_prototype_or_initial_map(
             t.live(),
             TNode::<JSFunction>::unchecked_cast(p_0),
@@ -11480,7 +11460,7 @@ pub unsafe fn LoadJSTypedArrayLengthAndValidate(
     CodeStubAssembler::load_js_typed_array_length_and_validate(
         t.live(),
         TNode::<JSTypedArray>::unchecked_cast(p_0),
-        TypedArrayAccessMode::typed_array_access_mode(p_1 as i32),
+        TypedArrayAccessMode::from_raw(p_1 as i32),
         p_2,
         optional::<TNode<Int32T>>::from_nullopt_t(NULLOPT),
     )
@@ -12118,7 +12098,7 @@ pub unsafe fn LoadReference_MaybeObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionHeapObject>(
+    CodeStubAssembler::load_reference::<MaybeObject>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -12545,7 +12525,7 @@ pub unsafe fn LoadReference_Union_AccessorInfo_AccessorPair_BigInt_Boolean_Class
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionAccessorPair>(
+    CodeStubAssembler::load_reference::<UnionBooleanAccessorInfo>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -12766,7 +12746,7 @@ pub unsafe fn LoadReference_Union_Cell_Smi_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionSmiCell>(
+    CodeStubAssembler::load_reference::<Union3<Cell, Smi, Weak<HeapObject>>>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -13072,7 +13052,7 @@ pub unsafe fn LoadReference_Union_HeapObject_Smi_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionSmiHeapObject>(
+    CodeStubAssembler::load_reference::<Union3<HeapObject, Smi, Weak<HeapObject>>>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -13429,7 +13409,7 @@ pub unsafe fn LoadReference_Union_Map_PrototypeInfo_PrototypeSharedClosureInfo_S
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionPrototypeInfoMap>(
+    CodeStubAssembler::load_reference::<UnionSmi>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -13497,7 +13477,7 @@ pub unsafe fn LoadReference_Union_Null_Weak_HeapObject(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::load_reference::<UnionHeapObjectWeakNull>(
+    CodeStubAssembler::load_reference::<Union<Null, Weak<HeapObject>>>(
         t.live(),
         CodeStubAssemblerReference {
             object: TNode::<Object>::unchecked_cast(object),
@@ -13967,7 +13947,7 @@ pub unsafe fn LoadSurrogatePairAt(
         TNode::<String>::unchecked_cast(p_0),
         TNode::<IntPtrT>::unchecked_cast(p_1),
         TNode::<IntPtrT>::unchecked_cast(p_2),
-        UnicodeEncoding::unicode_encoding(p_3 as u8),
+        UnicodeEncoding::from_raw(p_3 as u8),
     )
     .to_node_ptr()
 }
@@ -14046,7 +14026,7 @@ pub unsafe fn LoadVariableLengthJSArrayBufferViewByteLength(
         t.live(),
         TNode::<JSArrayBufferView>::unchecked_cast(p_0),
         TNode::<JSArrayBuffer>::unchecked_cast(p_1),
-        TypedArrayAccessMode::typed_array_access_mode(p_2 as i32),
+        TypedArrayAccessMode::from_raw(p_2 as i32),
         p_3,
     )
     .to_node_ptr()
@@ -14074,7 +14054,9 @@ pub unsafe fn LoadWasmRefFromSlot(state_: *mut CodeAssemblerState, p_0: *mut Nod
     WasmBuiltinsAssembler::construct(t.p(), state_);
     WasmBuiltinsAssembler::load_wasm_ref_from_slot(
         t.live(),
-        TNode::<Object>::from_t_node_heap_object_union_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::<Object>::from_t_node_heap_object_union_object(TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(
+            p_0,
+        )),
         TNode::<IntPtrT>::unchecked_cast(p_1),
     )
     .to_node_ptr()
@@ -14133,7 +14115,7 @@ pub unsafe fn MoveElements(
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::move_elements(
             t.live(),
-            ElementsKind::elements_kind(p_0 as u8),
+            ElementsKind::from_raw(p_0 as u8),
             TNode::<FixedArrayBase>::unchecked_cast(p_1),
             TNode::<IntPtrT>::unchecked_cast(p_2),
             TNode::<IntPtrT>::unchecked_cast(p_3),
@@ -14263,7 +14245,7 @@ pub unsafe fn NonNumberToNumber(state_: *mut CodeAssemblerState, p_0: *mut Node,
     CodeStubAssembler::non_number_to_number(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionBooleanSymbol>::unchecked_cast(p_1)),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionNull>::unchecked_cast(p_1)),
         BigIntHandling::Throw,
     )
     .to_node_ptr()
@@ -14275,7 +14257,7 @@ pub unsafe fn NonNumberToNumeric(state_: *mut CodeAssemblerState, p_0: *mut Node
     CodeStubAssembler::non_number_to_numeric(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionBooleanSymbol>::unchecked_cast(p_1)),
+        TNode::<HeapObject>::from_t_node_bigint_union_heap_object_2(TNode::<UnionNull>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -14283,8 +14265,7 @@ pub unsafe fn NonNumberToNumeric(state_: *mut CodeAssemblerState, p_0: *mut Node
 pub unsafe fn NormalizeNumberKey(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CollectionsBuiltinsAssembler);
     CollectionsBuiltinsAssembler::construct(t.p(), state_);
-    CollectionsBuiltinsAssembler::normalize_number_key(t.live(), TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0))
-        .to_node_ptr()
+    CollectionsBuiltinsAssembler::normalize_number_key(t.live(), TNode::<JSAny>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn NullConstant(state_: *mut CodeAssemblerState) -> *mut Node {
@@ -14296,7 +14277,7 @@ pub unsafe fn NullConstant(state_: *mut CodeAssemblerState) -> *mut Node {
 pub unsafe fn NumberAdd(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_add(t.live(), TNodeNumber::unchecked_cast(p_0), TNodeNumber::unchecked_cast(p_1))
+    CodeStubAssembler::number_add(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
         .to_node_ptr()
 }
 
@@ -14309,14 +14290,14 @@ pub unsafe fn NumberConstant(state_: *mut CodeAssemblerState, p_0: f64) -> *mut 
 pub unsafe fn NumberMax(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_max(t.live(), TNodeNumber::unchecked_cast(p_0), TNodeNumber::unchecked_cast(p_1))
+    CodeStubAssembler::number_max(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
         .to_node_ptr()
 }
 
 pub unsafe fn NumberMin(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_min(t.live(), TNodeNumber::unchecked_cast(p_0), TNodeNumber::unchecked_cast(p_1))
+    CodeStubAssembler::number_min(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
         .to_node_ptr()
 }
 
@@ -14330,14 +14311,14 @@ pub unsafe fn NumberStringConstant(state_: *mut CodeAssemblerState) -> *mut Node
 pub unsafe fn NumberSub(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_sub(t.live(), TNodeNumber::unchecked_cast(p_0), TNodeNumber::unchecked_cast(p_1))
+    CodeStubAssembler::number_sub(t.live(), TNode::<Number>::unchecked_cast(p_0), TNode::<Number>::unchecked_cast(p_1))
         .to_node_ptr()
 }
 
 pub unsafe fn NumberToString(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::number_to_string(t.live(), TNodeNumber::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::number_to_string(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn OrdinaryHasInstance(
@@ -14348,7 +14329,7 @@ pub unsafe fn OrdinaryHasInstance(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionHeapNumberBigInt>::from_t_node_boolean(CodeStubAssembler::ordinary_has_instance(
+    TNode::<JSAny>::from_t_node_boolean(CodeStubAssembler::ordinary_has_instance(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<Object>::unchecked_cast(p_1),
@@ -14369,9 +14350,9 @@ pub unsafe fn PartiallyValidateTypedArrayMaybeOOB(
     TypedArrayBuiltinsAssembler::partially_validate_typed_array_maybe_oob(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         p_2,
-        TypedArrayAccessMode::typed_array_access_mode(p_3 as i32),
+        TypedArrayAccessMode::from_raw(p_3 as i32),
     )
     .to_node_ptr()
 }
@@ -14406,7 +14387,7 @@ pub unsafe fn PrintErr_Object(state_: *mut CodeAssemblerState, p_0: *mut Node) {
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::print_err(
             t.live(),
-            TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
+            TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
         );
     }
 }
@@ -14486,7 +14467,7 @@ pub unsafe fn Print_constexpr_string_Object(state_: *mut CodeAssemblerState, p_0
         CodeStubAssembler::print_str_with_tagged_value(
             t.live(),
             p_0,
-            TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+            TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
         );
     }
 }
@@ -14585,7 +14566,7 @@ pub unsafe fn PromiseResolveThenableJobTaskMapConstant(state_: *mut CodeAssemble
 pub unsafe fn PrototypeChainInvalidConstant(state_: *mut CodeAssemblerState) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionSmiHeapObject>::from_t_node_maybe_object(CodeStubAssembler::prototype_chain_invalid_constant(t.live()))
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::prototype_chain_invalid_constant(t.live()))
         .to_node_ptr()
 }
 
@@ -14627,7 +14608,7 @@ pub unsafe fn RegExpExecInternal_Single(
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSRegExp>::unchecked_cast(p_1),
         TNode::<String>::unchecked_cast(p_2),
-        TNodeNumber::unchecked_cast(p_3),
+        TNode::<Number>::unchecked_cast(p_3),
         p_4,
     )
     .to_node_ptr()
@@ -14642,7 +14623,7 @@ pub unsafe fn RegExpMatchGlobal(
 ) -> *mut Node {
     rt::temp!(t, RegExpBuiltinsAssembler);
     RegExpBuiltinsAssembler::construct(t.p(), state_);
-    TNode::<UnionHeapNumberBigInt>::from_t_node_null_union_js_any(RegExpBuiltinsAssembler::regexp_match_global(
+    TNode::<JSAny>::from_t_node_null_union_js_any(RegExpBuiltinsAssembler::regexp_match_global(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
         TNode::<JSRegExp>::unchecked_cast(p_1),
@@ -14703,9 +14684,9 @@ pub unsafe fn RelationalComparison(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::relational_comparison(
         t.live(),
-        Operation::operation(p_0 as u8),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+        Operation::from_raw(p_0 as u8),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
         TNode::<Context>::unchecked_cast(p_3),
         std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
     )
@@ -14802,20 +14783,14 @@ impl RunLazy_Lambda {
     }
 }
 
-impl selftest_selection::Call<TNode<Smi>, 0> for RunLazy_Lambda {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<Smi> { RunLazy_Lambda::call(this) }
-}
+rt::forward!(RunLazy_Lambda as type_traits::Call<TNode<Smi>, 0, (), ()>: call(this: *const Self) -> TNode<Smi> = Self::call);
 
 pub unsafe fn RunLazy_Lazy_JSAny(state_: *mut CodeAssemblerState, p_0: *const LazyNode) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
-    rt::temp!(t_2, function_2<TNode<UnionHeapNumberBigInt>>);
+    rt::temp!(t_2, function_2<TNode<JSAny>>);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::run_lazy::<UnionHeapNumberBigInt>(t.live(), {
-        function_2::<TNode<UnionHeapNumberBigInt>>::construct::<RunLazy_Lazy_JSAny_Lambda>(
-            t_2.p(),
-            RunLazy_Lazy_JSAny_Lambda { p_0 },
-        );
+    CodeStubAssembler::run_lazy::<JSAny>(t.live(), {
+        function_2::<TNode<JSAny>>::construct::<RunLazy_Lazy_JSAny_Lambda>(t_2.p(), RunLazy_Lazy_JSAny_Lambda { p_0 });
         t_2.live()
     })
     .to_node_ptr()
@@ -14829,15 +14804,12 @@ pub struct RunLazy_Lazy_JSAny_Lambda {
 
 impl RunLazy_Lazy_JSAny_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<UnionHeapNumberBigInt> {
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
+    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
+        TNode::<JSAny>::unchecked_cast(rt::known((*(*this).p_0).run)((*this).p_0))
     }
 }
 
-impl selftest_selection::Call<TNode<UnionHeapNumberBigInt>, 0> for RunLazy_Lazy_JSAny_Lambda {
-    #[inline(always)]
-    unsafe fn call(this: *const Self) -> TNode<UnionHeapNumberBigInt> { RunLazy_Lazy_JSAny_Lambda::call(this) }
-}
+rt::forward!(RunLazy_Lazy_JSAny_Lambda as type_traits::Call<TNode<JSAny>, 0, (), ()>: call(this: *const Self) -> TNode<JSAny> = Self::call);
 
 pub unsafe fn SearchOneByteInOneByteString(
     state_: *mut CodeAssemblerState,
@@ -15016,7 +14988,9 @@ pub unsafe fn SetPendingMessage(state_: *mut CodeAssemblerState, p_0: *mut Node)
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::set_pending_message(
             t.live(),
-            TNodeTheHole::from_t_node_js_message_object(TNodeJSMessageObject::unchecked_cast(p_0)),
+            TNode::<Union<TheHole, JSMessageObject>>::from_t_node_js_message_object(TNode::<
+                Union<JSMessageObject, TheHole>,
+            >::unchecked_cast(p_0)),
         );
     }
 }
@@ -15028,8 +15002,8 @@ pub unsafe fn SetPropertyLength(state_: *mut CodeAssemblerState, p_0: *mut Node,
         CodeStubAssembler::set_property_length(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-            TNodeNumber::unchecked_cast(p_2),
+            TNode::<JSAny>::unchecked_cast(p_1),
+            TNode::<Number>::unchecked_cast(p_2),
         );
     }
 }
@@ -15046,7 +15020,7 @@ pub unsafe fn SetPropertyStrict(
     CodeStubAssembler::set_property_strict(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
         TNode::<Object>::unchecked_cast(p_2),
         TNode::<Object>::unchecked_cast(p_3),
     )
@@ -15123,7 +15097,7 @@ pub unsafe fn SlowLoadLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node,
     RegExpBuiltinsAssembler::slow_load_last_index(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
     )
     .to_node_ptr()
 }
@@ -15135,8 +15109,8 @@ pub unsafe fn SlowStoreLastIndex(state_: *mut CodeAssemblerState, p_0: *mut Node
         RegExpBuiltinsAssembler::slow_store_last_index(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2)),
+            TNode::<JSAny>::unchecked_cast(p_1),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_2)),
         );
     }
 }
@@ -15177,21 +15151,15 @@ pub unsafe fn SmiConstant_constexpr_BuiltinsName(state_: *mut CodeAssemblerState
 pub unsafe fn SmiConstant_constexpr_MessageTemplate(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::smi_constant_message_template(
-        t.live() as *mut CodeAssembler,
-        MessageTemplate::message_template(p_0 as i32),
-    )
-    .to_node_ptr()
+    CodeAssembler::smi_constant_message_template(t.live() as *mut CodeAssembler, MessageTemplate::from_raw(p_0 as i32))
+        .to_node_ptr()
 }
 
 pub unsafe fn SmiConstant_constexpr_OnNonExistent(state_: *mut CodeAssemblerState, p_0: isize) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeAssembler::smi_constant_on_non_existent(
-        t.live() as *mut CodeAssembler,
-        OnNonExistent::on_non_existent(p_0 as i32),
-    )
-    .to_node_ptr()
+    CodeAssembler::smi_constant_on_non_existent(t.live() as *mut CodeAssembler, OnNonExistent::from_raw(p_0 as i32))
+        .to_node_ptr()
 }
 
 pub unsafe fn SmiConstant_constexpr_bool(state_: *mut CodeAssemblerState, p_0: bool) -> *mut Node {
@@ -15393,7 +15361,7 @@ pub unsafe fn SpeciesConstructor(
     CodeStubAssembler::species_constructor(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
+        TNode::<JSAny>::unchecked_cast(p_1),
         TNode::<JSReceiver>::unchecked_cast(p_2),
     )
     .to_node_ptr()
@@ -15476,9 +15444,7 @@ pub unsafe fn StoreFeedbackVectorSlot(state_: *mut CodeAssemblerState, p_0: *mut
             t.live(),
             TNode::<FeedbackVector>::unchecked_cast(p_0),
             TNode::<UintPtrT>::unchecked_cast(p_1),
-            TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(
-                TNode::<UnionSmiHeapObject>::unchecked_cast(p_2),
-            ),
+            TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
         );
@@ -15500,10 +15466,8 @@ pub unsafe fn StoreFeedbackVectorSlot_5(
             t.live(),
             TNode::<FeedbackVector>::unchecked_cast(p_0),
             TNode::<UintPtrT>::unchecked_cast(p_1),
-            TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(
-                TNode::<UnionSmiHeapObject>::unchecked_cast(p_2),
-            ),
-            WriteBarrierMode::write_barrier_mode(p_3 as u32),
+            TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_2)),
+            WriteBarrierMode::from_raw(p_3 as u32),
             p_4 as i32,
         );
     }
@@ -15564,7 +15528,7 @@ pub unsafe fn StoreFixedArrayElement_Smi_Object_constexpr_WriteBarrierMode(
             TNode::<FixedArray>::unchecked_cast(p_0),
             TNode::<Smi>::unchecked_cast(p_1),
             TNode::<Object>::unchecked_cast(p_2),
-            WriteBarrierMode::write_barrier_mode(p_3 as u32),
+            WriteBarrierMode::from_raw(p_3 as u32),
             0,
             CheckBounds::Always,
         );
@@ -15645,9 +15609,7 @@ pub unsafe fn StoreJSFunctionPrototypeOrInitialMap(state_: *mut CodeAssemblerSta
         CodeStubAssembler::store_js_function_prototype_or_initial_map(
             t.live(),
             TNode::<JSFunction>::unchecked_cast(p_0),
-            TNode::<UnionMapTheHole>::from_t_node_js_receiver_union_js_receiver_union(
-                TNode::<UnionMapTuple2>::unchecked_cast(p_1),
-            ),
+            TNodeJSReceiverTuple2::from_t_node_js_receiver_union(TNodeJSReceiverTheHole::unchecked_cast(p_1)),
         );
     }
 }
@@ -15668,8 +15630,8 @@ pub unsafe fn StoreJSTypedArrayElementFromNumeric(
             TNode::<Context>::unchecked_cast(p_0),
             TNode::<JSTypedArray>::unchecked_cast(p_1),
             TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<UnionHeapNumberBigInt_4>::unchecked_cast(p_3),
-            ElementsKind::elements_kind(p_4 as u8),
+            TNode::<Numeric>::unchecked_cast(p_3),
+            ElementsKind::from_raw(p_4 as u8),
         );
     }
 }
@@ -15691,8 +15653,8 @@ pub unsafe fn StoreJSTypedArrayElementFromTagged(
             TNode::<Context>::unchecked_cast(p_0),
             TNode::<JSTypedArray>::unchecked_cast(p_1),
             TNode::<UintPtrT>::unchecked_cast(p_2),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_3)),
-            ElementsKind::elements_kind(p_4 as u8),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_3)),
+            ElementsKind::from_raw(p_4 as u8),
             p_5,
         );
     }
@@ -16270,7 +16232,7 @@ pub unsafe fn StoreReference_JSAny(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapNumberBigInt,
+            JSAny,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -16279,7 +16241,7 @@ pub unsafe fn StoreReference_JSAny(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionHeapNumberBigInt>::unchecked_cast(value),
+            TNode::<JSAny>::unchecked_cast(value),
         );
     }
 }
@@ -16534,7 +16496,7 @@ pub unsafe fn StoreReference_MaybeObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapObject,
+            MaybeObject,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -16543,7 +16505,7 @@ pub unsafe fn StoreReference_MaybeObject(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionHeapObject>::unchecked_cast(value),
+            TNode::<MaybeObject>::unchecked_cast(value),
         );
     }
 }
@@ -16654,7 +16616,7 @@ pub unsafe fn StoreReference_Number(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<Smi, HeapNumber>,
+            Number,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -16663,7 +16625,7 @@ pub unsafe fn StoreReference_Number(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeNumber::unchecked_cast(value),
+            TNode::<Number>::unchecked_cast(value),
         );
     }
 }
@@ -17077,7 +17039,7 @@ pub unsafe fn StoreReference_Union_AccessCheckInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeAccessCheckInfo::unchecked_cast(value),
+            TNode::<Union<AccessCheckInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17101,7 +17063,7 @@ pub unsafe fn StoreReference_Union_ArrayList_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeArrayList::unchecked_cast(value),
+            TNode::<Union<ArrayList, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17125,7 +17087,7 @@ pub unsafe fn StoreReference_Union_AsyncGeneratorRequest_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeAsyncGeneratorRequest::unchecked_cast(value),
+            TNode::<Union<AsyncGeneratorRequest, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17140,7 +17102,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FixedArray_HeapNumber_JSReceiv
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionBooleanNullFixedArray,
+            UnionHeapNumberFixedArray,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17149,7 +17111,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FixedArray_HeapNumber_JSReceiv
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionBooleanNullFixedArray>::unchecked_cast(value),
+            TNode::<UnionHeapNumberFixedArray>::unchecked_cast(value),
         );
     }
 }
@@ -17164,7 +17126,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FunctionTemplateInfo_HeapNumbe
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionBooleanNullFunctionTemplateInfo,
+            UnionHeapNumberFunctionTemplateInfo,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17173,7 +17135,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_FunctionTemplateInfo_HeapNumbe
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionBooleanNullFunctionTemplateInfo>::unchecked_cast(value),
+            TNode::<UnionHeapNumberFunctionTemplateInfo>::unchecked_cast(value),
         );
     }
 }
@@ -17188,7 +17150,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Pro
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionBooleanPromiseReaction,
+            UnionJSReceiverSmi,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17197,7 +17159,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Pro
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionBooleanPromiseReaction>::unchecked_cast(value),
+            TNode::<UnionJSReceiverSmi>::unchecked_cast(value),
         );
     }
 }
@@ -17212,7 +17174,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionBooleanSmiSourceTextModule,
+            UnionJSReceiverSourceTextModule,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17221,7 +17183,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionBooleanSmiSourceTextModule>::unchecked_cast(value),
+            TNode::<UnionJSReceiverSourceTextModule>::unchecked_cast(value),
         );
     }
 }
@@ -17236,7 +17198,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionBooleanSmiString,
+            UnionJSReceiverString,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17245,7 +17207,7 @@ pub unsafe fn StoreReference_Union_BigInt_Boolean_HeapNumber_JSReceiver_Null_Smi
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionBooleanSmiString>::unchecked_cast(value),
+            TNode::<UnionJSReceiverString>::unchecked_cast(value),
         );
     }
 }
@@ -17260,7 +17222,7 @@ pub unsafe fn StoreReference_Union_BigInt_HeapNumber_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapNumberSmi,
+            Union4<BigInt, HeapNumber, Smi, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17269,7 +17231,7 @@ pub unsafe fn StoreReference_Union_BigInt_HeapNumber_Smi_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionHeapNumberSmi>::unchecked_cast(value),
+            TNodeBigInt::unchecked_cast(value),
         );
     }
 }
@@ -17284,7 +17246,7 @@ pub unsafe fn StoreReference_Union_BreakPoint_FixedArray_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionFixedArrayBreakPoint,
+            Union3<BreakPoint, FixedArray, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17293,7 +17255,7 @@ pub unsafe fn StoreReference_Union_BreakPoint_FixedArray_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionFixedArrayBreakPoint>::unchecked_cast(value),
+            TNode::<Union3<BreakPoint, FixedArray, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17317,7 +17279,7 @@ pub unsafe fn StoreReference_Union_ByteArray_FixedArray(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeByteArrayFixedArray::unchecked_cast(value),
+            TNode::<Union<ByteArray, FixedArray>>::unchecked_cast(value),
         );
     }
 }
@@ -17341,7 +17303,7 @@ pub unsafe fn StoreReference_Union_ByteArray_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeByteArraySmi::unchecked_cast(value),
+            TNode::<Union<ByteArray, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17365,7 +17327,7 @@ pub unsafe fn StoreReference_Union_Cell_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeCellSmi::unchecked_cast(value),
+            TNode::<Union<Cell, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17380,7 +17342,7 @@ pub unsafe fn StoreReference_Union_Cell_Smi_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiCell,
+            Union3<Cell, Smi, Weak<HeapObject>>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17389,7 +17351,7 @@ pub unsafe fn StoreReference_Union_Cell_Smi_Weak_HeapObject(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiCell>::unchecked_cast(value),
+            TNodeCell::unchecked_cast(value),
         );
     }
 }
@@ -17413,7 +17375,7 @@ pub unsafe fn StoreReference_Union_Cell_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeCellUndefined::unchecked_cast(value),
+            TNode::<Union<Cell, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17428,7 +17390,7 @@ pub unsafe fn StoreReference_Union_ClosureFeedbackCellArray_FeedbackVector_Undef
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionFeedbackVectorClosureFeedbackCellArray,
+            Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17437,7 +17399,7 @@ pub unsafe fn StoreReference_Union_ClosureFeedbackCellArray_FeedbackVector_Undef
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionFeedbackVectorClosureFeedbackCellArray>::unchecked_cast(value),
+            TNode::<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17461,7 +17423,7 @@ pub unsafe fn StoreReference_Union_Code_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeCode::unchecked_cast(value),
+            TNode::<Union<Code, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17485,7 +17447,7 @@ pub unsafe fn StoreReference_Union_CoverageInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeCoverageInfo::unchecked_cast(value),
+            TNode::<Union<CoverageInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17509,7 +17471,7 @@ pub unsafe fn StoreReference_Union_CppGCManagedBase_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeCppGCManagedBase::unchecked_cast(value),
+            TNode::<Union<CppGCManagedBase, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17533,7 +17495,7 @@ pub unsafe fn StoreReference_Union_DescriptorArray_WasmStruct(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeDescriptorArray::unchecked_cast(value),
+            TNode::<Union<DescriptorArray, WasmStruct>>::unchecked_cast(value),
         );
     }
 }
@@ -17548,7 +17510,7 @@ pub unsafe fn StoreReference_Union_FeedbackMetadata_ScopeInfo_TheHole(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionScopeInfo,
+            Union3<FeedbackMetadata, ScopeInfo, TheHole>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17557,7 +17519,7 @@ pub unsafe fn StoreReference_Union_FeedbackMetadata_ScopeInfo_TheHole(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionScopeInfo>::unchecked_cast(value),
+            TNode::<Union3<FeedbackMetadata, ScopeInfo, TheHole>>::unchecked_cast(value),
         );
     }
 }
@@ -17572,7 +17534,7 @@ pub unsafe fn StoreReference_Union_FixedArrayBase_PropertyArray_Smi_SwissNameDic
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionPropertyArrayFixedArrayBase,
+            Union4<FixedArrayBase, PropertyArray, Smi, SwissNameDictionary>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17581,7 +17543,7 @@ pub unsafe fn StoreReference_Union_FixedArrayBase_PropertyArray_Smi_SwissNameDic
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionPropertyArrayFixedArrayBase>::unchecked_cast(value),
+            TNodeFixedArrayBase::unchecked_cast(value),
         );
     }
 }
@@ -17596,7 +17558,7 @@ pub unsafe fn StoreReference_Union_FixedArray_SharedFunctionInfo_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSharedFunctionInfo,
+            Union3<FixedArray, SharedFunctionInfo, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17605,7 +17567,7 @@ pub unsafe fn StoreReference_Union_FixedArray_SharedFunctionInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSharedFunctionInfo>::unchecked_cast(value),
+            TNode::<Union3<FixedArray, SharedFunctionInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17629,7 +17591,7 @@ pub unsafe fn StoreReference_Union_FixedArray_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeFixedArraySmi::unchecked_cast(value),
+            TNode::<Union<FixedArray, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17644,7 +17606,7 @@ pub unsafe fn StoreReference_Union_FixedArray_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiFixedArray,
+            Union3<FixedArray, Smi, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17653,7 +17615,7 @@ pub unsafe fn StoreReference_Union_FixedArray_Smi_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiFixedArray>::unchecked_cast(value),
+            TNode::<Union3<FixedArray, Smi, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17677,7 +17639,7 @@ pub unsafe fn StoreReference_Union_FixedArray_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeFixedArrayUndefined::unchecked_cast(value),
+            TNode::<Union<FixedArray, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17692,7 +17654,7 @@ pub unsafe fn StoreReference_Union_Foreign_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiForeign,
+            Union3<Foreign, Smi, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17701,7 +17663,7 @@ pub unsafe fn StoreReference_Union_Foreign_Smi_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiForeign>::unchecked_cast(value),
+            TNode::<Union3<Foreign, Smi, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17725,7 +17687,7 @@ pub unsafe fn StoreReference_Union_FunctionTemplateInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeFunctionTemplateInfo::unchecked_cast(value),
+            TNode::<Union<FunctionTemplateInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17749,7 +17711,7 @@ pub unsafe fn StoreReference_Union_FunctionTemplateRareData_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeFunctionTemplateRareData::unchecked_cast(value),
+            TNode::<Union<FunctionTemplateRareData, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17773,7 +17735,7 @@ pub unsafe fn StoreReference_Union_HeapNumber_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeHeapNumberSmi::unchecked_cast(value),
+            TNode::<Union<HeapNumber, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -17788,7 +17750,7 @@ pub unsafe fn StoreReference_Union_HeapObject_Smi_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiHeapObject,
+            Union3<HeapObject, Smi, Weak<HeapObject>>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17797,7 +17759,7 @@ pub unsafe fn StoreReference_Union_HeapObject_Smi_Weak_HeapObject(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiHeapObject>::unchecked_cast(value),
+            TNodeHeapObject::unchecked_cast(value),
         );
     }
 }
@@ -17812,7 +17774,7 @@ pub unsafe fn StoreReference_Union_InterceptorInfo_Smi_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiInterceptorInfo,
+            Union3<InterceptorInfo, Smi, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17821,7 +17783,7 @@ pub unsafe fn StoreReference_Union_InterceptorInfo_Smi_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiInterceptorInfo>::unchecked_cast(value),
+            TNode::<Union3<InterceptorInfo, Smi, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17845,7 +17807,7 @@ pub unsafe fn StoreReference_Union_InterceptorInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeInterceptorInfo::unchecked_cast(value),
+            TNode::<Union<InterceptorInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17869,7 +17831,7 @@ pub unsafe fn StoreReference_Union_JSArrayBuffer_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSArrayBuffer::unchecked_cast(value),
+            TNode::<Union<JSArrayBuffer, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17884,7 +17846,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSGeneratorObject_
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSFunctionJSWrappedFunction,
+            UnionJSObject,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17893,7 +17855,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSGeneratorObject_
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionJSFunctionJSWrappedFunction>::unchecked_cast(value),
+            TNode::<UnionJSObject>::unchecked_cast(value),
         );
     }
 }
@@ -17908,7 +17870,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSFunctionJSBoundFunction,
+            JSCallable,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17917,7 +17879,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionJSFunctionJSBoundFunction>::unchecked_cast(value),
+            TNode::<JSCallable>::unchecked_cast(value),
         );
     }
 }
@@ -17932,7 +17894,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSFunctionUndefined,
+            UnionJSProxyUndefined,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17941,7 +17903,7 @@ pub unsafe fn StoreReference_Union_JSBoundFunction_JSFunction_JSObject_JSProxy_J
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionJSFunctionUndefined>::unchecked_cast(value),
+            TNode::<UnionJSProxyUndefined>::unchecked_cast(value),
         );
     }
 }
@@ -17965,7 +17927,7 @@ pub unsafe fn StoreReference_Union_JSFinalizationRegistry_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSFinalizationRegistry::unchecked_cast(value),
+            TNode::<Union<JSFinalizationRegistry, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -17980,7 +17942,7 @@ pub unsafe fn StoreReference_Union_JSFunction_JSGeneratorObject_SharedFunctionIn
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionJSGeneratorObjectJSFunction,
+            Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -17989,7 +17951,7 @@ pub unsafe fn StoreReference_Union_JSFunction_JSGeneratorObject_SharedFunctionIn
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionJSGeneratorObjectJSFunction>::unchecked_cast(value),
+            TNode::<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>>::unchecked_cast(value),
         );
     }
 }
@@ -18013,7 +17975,7 @@ pub unsafe fn StoreReference_Union_JSFunction_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSFunctionSmi::unchecked_cast(value),
+            TNode::<Union<JSFunction, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -18037,7 +17999,7 @@ pub unsafe fn StoreReference_Union_JSFunction_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSFunctionUndefined::unchecked_cast(value),
+            TNode::<Union<JSFunction, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18061,7 +18023,7 @@ pub unsafe fn StoreReference_Union_JSModuleNamespace_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSModuleNamespace::unchecked_cast(value),
+            TNode::<Union<JSModuleNamespace, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18085,7 +18047,7 @@ pub unsafe fn StoreReference_Union_JSObject_TheHole(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSObject::unchecked_cast(value),
+            TNode::<Union<JSObject, TheHole>>::unchecked_cast(value),
         );
     }
 }
@@ -18100,7 +18062,7 @@ pub unsafe fn StoreReference_Union_JSObject_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSObject, Undefined>,
+            JSObjectOrUndefined,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18109,7 +18071,7 @@ pub unsafe fn StoreReference_Union_JSObject_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSObjectOrUndefined::unchecked_cast(value),
+            TNode::<JSObjectOrUndefined>::unchecked_cast(value),
         );
     }
 }
@@ -18124,7 +18086,7 @@ pub unsafe fn StoreReference_Union_JSPromise_PromiseCapability_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionPromiseCapability,
+            Union3<JSPromise, PromiseCapability, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18133,7 +18095,7 @@ pub unsafe fn StoreReference_Union_JSPromise_PromiseCapability_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionPromiseCapability>::unchecked_cast(value),
+            TNode::<Union3<JSPromise, PromiseCapability, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18157,7 +18119,7 @@ pub unsafe fn StoreReference_Union_JSPromise_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSPromise::unchecked_cast(value),
+            TNode::<Union<JSPromise, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18181,7 +18143,7 @@ pub unsafe fn StoreReference_Union_JSProxy_Null(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSProxy::unchecked_cast(value),
+            TNode::<Union<JSProxy, Null>>::unchecked_cast(value),
         );
     }
 }
@@ -18196,7 +18158,7 @@ pub unsafe fn StoreReference_Union_JSReceiver_Null(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            Union<JSReceiver, Null>,
+            JSPrototype,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18205,7 +18167,7 @@ pub unsafe fn StoreReference_Union_JSReceiver_Null(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSPrototype::unchecked_cast(value),
+            TNode::<JSPrototype>::unchecked_cast(value),
         );
     }
 }
@@ -18220,7 +18182,7 @@ pub unsafe fn StoreReference_Union_JSReceiver_Symbol_Undefined(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSymbol,
+            Union3<JSReceiver, Symbol, Undefined>,
             { MACHINE_REPRESENTATION_OF_VALUE_2 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18229,7 +18191,7 @@ pub unsafe fn StoreReference_Union_JSReceiver_Symbol_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSymbol>::unchecked_cast(value),
+            TNode::<Union3<JSReceiver, Symbol, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18253,7 +18215,7 @@ pub unsafe fn StoreReference_Union_JSReceiver_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeJSReceiver::unchecked_cast(value),
+            TNode::<Union<JSReceiver, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18277,7 +18239,7 @@ pub unsafe fn StoreReference_Union_LoadHandler_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeLoadHandler::unchecked_cast(value),
+            TNode::<Union<LoadHandler, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -18292,7 +18254,7 @@ pub unsafe fn StoreReference_Union_Map_PrototypeInfo_PrototypeSharedClosureInfo_
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionPrototypeInfoMap,
+            UnionSmi,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18301,7 +18263,7 @@ pub unsafe fn StoreReference_Union_Map_PrototypeInfo_PrototypeSharedClosureInfo_
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionPrototypeInfoMap>::unchecked_cast(value),
+            TNode::<UnionSmi>::unchecked_cast(value),
         );
     }
 }
@@ -18325,7 +18287,7 @@ pub unsafe fn StoreReference_Union_Map_WeakArrayList(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeMap::unchecked_cast(value),
+            TNode::<Union<Map, WeakArrayList>>::unchecked_cast(value),
         );
     }
 }
@@ -18349,7 +18311,7 @@ pub unsafe fn StoreReference_Union_Null_WasmCustomMapWrapper(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeNullWasmCustomMapWrapper::unchecked_cast(value),
+            TNode::<Union<Null, WasmCustomMapWrapper>>::unchecked_cast(value),
         );
     }
 }
@@ -18364,7 +18326,7 @@ pub unsafe fn StoreReference_Union_Null_Weak_HeapObject(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionHeapObjectWeakNull,
+            Union<Null, Weak<HeapObject>>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18373,7 +18335,7 @@ pub unsafe fn StoreReference_Union_Null_Weak_HeapObject(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionHeapObjectWeakNull>::unchecked_cast(value),
+            TNode::<Union<Null, Weak<HeapObject>>>::unchecked_cast(value),
         );
     }
 }
@@ -18397,7 +18359,7 @@ pub unsafe fn StoreReference_Union_ObjectTemplateInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeObjectTemplateInfo::unchecked_cast(value),
+            TNode::<Union<ObjectTemplateInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18421,7 +18383,7 @@ pub unsafe fn StoreReference_Union_PromiseReaction_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodePromiseReaction::unchecked_cast(value),
+            TNode::<Union<PromiseReaction, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -18445,7 +18407,7 @@ pub unsafe fn StoreReference_Union_PrototypeSharedClosureInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodePrototypeSharedClosureInfo::unchecked_cast(value),
+            TNode::<Union<PrototypeSharedClosureInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18460,7 +18422,7 @@ pub unsafe fn StoreReference_Union_ScopeInfo_Smi_String(
         rt::temp!(t, CodeStubAssembler);
         CodeStubAssembler::construct(t.p(), state_);
         CodeStubAssembler::store_reference::<
-            UnionSmiScopeInfo,
+            Union3<ScopeInfo, Smi, String>,
             { MACHINE_REPRESENTATION_OF_VALUE_3 as u8 },
             { StoreToObjectWriteBarrier::Full as i32 },
         >(
@@ -18469,7 +18431,7 @@ pub unsafe fn StoreReference_Union_ScopeInfo_Smi_String(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNode::<UnionSmiScopeInfo>::unchecked_cast(value),
+            TNode::<Union3<ScopeInfo, Smi, String>>::unchecked_cast(value),
         );
     }
 }
@@ -18493,7 +18455,7 @@ pub unsafe fn StoreReference_Union_ScopeInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeScopeInfo::unchecked_cast(value),
+            TNode::<Union<ScopeInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18517,7 +18479,7 @@ pub unsafe fn StoreReference_Union_Script_SharedFunctionInfo(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeScriptSharedFunctionInfo::unchecked_cast(value),
+            TNode::<Union<Script, SharedFunctionInfo>>::unchecked_cast(value),
         );
     }
 }
@@ -18541,7 +18503,7 @@ pub unsafe fn StoreReference_Union_Script_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeScriptUndefined::unchecked_cast(value),
+            TNode::<Union<Script, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18565,7 +18527,7 @@ pub unsafe fn StoreReference_Union_SharedFunctionInfo_Smi(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSharedFunctionInfoSmi::unchecked_cast(value),
+            TNode::<Union<SharedFunctionInfo, Smi>>::unchecked_cast(value),
         );
     }
 }
@@ -18589,7 +18551,7 @@ pub unsafe fn StoreReference_Union_SharedFunctionInfo_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSharedFunctionInfoUndefined::unchecked_cast(value),
+            TNode::<Union<SharedFunctionInfo, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18613,7 +18575,7 @@ pub unsafe fn StoreReference_Union_Smi_TheHole(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSmiTheHole::unchecked_cast(value),
+            TNode::<Union<Smi, TheHole>>::unchecked_cast(value),
         );
     }
 }
@@ -18637,7 +18599,7 @@ pub unsafe fn StoreReference_Union_Smi_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSmiUndefined::unchecked_cast(value),
+            TNode::<Union<Smi, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18661,7 +18623,7 @@ pub unsafe fn StoreReference_Union_Smi_WeakArrayList(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSmiWeakArrayList::unchecked_cast(value),
+            TNode::<Union<Smi, WeakArrayList>>::unchecked_cast(value),
         );
     }
 }
@@ -18685,7 +18647,7 @@ pub unsafe fn StoreReference_Union_SourceTextModule_TheHole(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeSourceTextModule::unchecked_cast(value),
+            TNode::<Union<SourceTextModule, TheHole>>::unchecked_cast(value),
         );
     }
 }
@@ -18709,7 +18671,7 @@ pub unsafe fn StoreReference_Union_StackTraceInfo_TheHole(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeStackTraceInfo::unchecked_cast(value),
+            TNode::<Union<StackTraceInfo, TheHole>>::unchecked_cast(value),
         );
     }
 }
@@ -18733,7 +18695,7 @@ pub unsafe fn StoreReference_Union_String_Undefined(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeString::unchecked_cast(value),
+            TNode::<Union<String, Undefined>>::unchecked_cast(value),
         );
     }
 }
@@ -18757,7 +18719,7 @@ pub unsafe fn StoreReference_Union_Undefined_WeakArrayList(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeUndefinedWeakArrayList::unchecked_cast(value),
+            TNode::<Union<Undefined, WeakArrayList>>::unchecked_cast(value),
         );
     }
 }
@@ -18781,7 +18743,7 @@ pub unsafe fn StoreReference_Union_Undefined_WeakCell(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeUndefinedWeakCell::unchecked_cast(value),
+            TNode::<Union<Undefined, WeakCell>>::unchecked_cast(value),
         );
     }
 }
@@ -18805,7 +18767,7 @@ pub unsafe fn StoreReference_Union_WeakArrayList_WeakFixedArray(
                 object: TNode::<Object>::unchecked_cast(object),
                 offset: TNode::<IntPtrT>::unchecked_cast(offset),
             },
-            TNodeWeakArrayList::unchecked_cast(value),
+            TNode::<Union<WeakArrayList, WeakFixedArray>>::unchecked_cast(value),
         );
     }
 }
@@ -18998,7 +18960,7 @@ pub unsafe fn StoreWeakReferenceInFeedbackVector(
 ) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    TNode::<UnionSmiHeapObject>::from_t_node_maybe_object(CodeStubAssembler::store_weak_reference_in_feedback_vector(
+    TNodeHeapObject::from_t_node_maybe_object(CodeStubAssembler::store_weak_reference_in_feedback_vector(
         t.live(),
         TNode::<FeedbackVector>::unchecked_cast(p_0),
         TNode::<UintPtrT>::unchecked_cast(p_1),
@@ -19026,8 +18988,8 @@ pub unsafe fn StrictEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::strict_equal(
         t.live(),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_0)),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_0)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         std::ptr::null_mut::<TypedCodeAssemblerVariable<Smi>>(),
     )
     .to_node_ptr()
@@ -19231,7 +19193,7 @@ pub unsafe fn TableHasKey(
         t.live(),
         TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
         TNode::<OrderedHashSet>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19248,7 +19210,7 @@ pub unsafe fn TableHasKey_OrderedHashMap(
         t.live(),
         TNode::<Object>::from_t_node_context(TNode::<Context>::unchecked_cast(p_0)),
         TNode::<OrderedHashMap>::unchecked_cast(p_1),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_2),
+        TNode::<JSAny>::unchecked_cast(p_2),
     )
     .to_node_ptr()
 }
@@ -19258,9 +19220,9 @@ pub unsafe fn TaggedEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: 
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1524_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1492_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19274,13 +19236,9 @@ pub unsafe fn TaggedEqual_MaybeObject_MaybeObject(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(TNode::<UnionSmiHeapObject>::unchecked_cast(
-            p_0,
-        )),
-        TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(TNode::<UnionSmiHeapObject>::unchecked_cast(
-            p_1,
-        )),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_595_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_916_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19294,9 +19252,9 @@ pub unsafe fn TaggedEqual_Object_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_969_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_591_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19310,9 +19268,9 @@ pub unsafe fn TaggedEqual_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_983_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1013_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19334,7 +19292,7 @@ pub unsafe fn TaggedIsNotSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) ->
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_is_not_smi(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
+        TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -19350,7 +19308,7 @@ pub unsafe fn TaggedIsSmi(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *m
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_is_smi(
         t.live(),
-        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
+        TNode::<MaybeObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
     )
     .to_node_ptr()
 }
@@ -19360,9 +19318,9 @@ pub unsafe fn TaggedNotEqual(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_652_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_314_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19376,13 +19334,9 @@ pub unsafe fn TaggedNotEqual_MaybeObject_MaybeObject(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(TNode::<UnionSmiHeapObject>::unchecked_cast(
-            p_0,
-        )),
-        TNode::<UnionObject>::from_t_node_heap_object_union_heap_object(TNode::<UnionSmiHeapObject>::unchecked_cast(
-            p_1,
-        )),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_579_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_heap_object_union_heap_object(TNodeHeapObject::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1856_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19396,9 +19350,9 @@ pub unsafe fn TaggedNotEqual_Object_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1164_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_object(TNode::<Object>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1069_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19412,9 +19366,9 @@ pub unsafe fn TaggedNotEqual_TaggedWithIdentity(
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::tagged_not_equal(
         t.live(),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_0)),
-        TNode::<UnionObject>::from_t_node_context_union(TNode::<UnionFixedArrayBaseContext>::unchecked_cast(p_1)),
-        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_437_VALUE.p() }),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_0)),
+        TNode::<UnionHeapObject>::from_t_node_context_union(TNode::<UnionHoleContext>::unchecked_cast(p_1)),
+        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1779_VALUE.p() }),
     )
     .to_node_ptr()
 }
@@ -19495,8 +19449,8 @@ pub unsafe fn ThrowIfNotJSReceiver(
         CodeStubAssembler::throw_if_not_js_receiver(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-            MessageTemplate::message_template(p_2 as i32),
+            TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+            MessageTemplate::from_raw(p_2 as i32),
             p_3,
         );
     }
@@ -19509,7 +19463,7 @@ pub unsafe fn ThrowRangeError(state_: *mut CodeAssemblerState, p_0: *mut Node, p
         CodeStubAssembler::throw_range_error(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
@@ -19524,7 +19478,7 @@ pub unsafe fn ThrowRangeError_3(state_: *mut CodeAssemblerState, p_0: *mut Node,
         CodeStubAssembler::throw_range_error(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
@@ -19545,7 +19499,7 @@ pub unsafe fn ThrowRangeError_4(
         CodeStubAssembler::throw_range_error(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
@@ -19560,7 +19514,7 @@ pub unsafe fn ThrowTypeError(state_: *mut CodeAssemblerState, p_0: *mut Node, p_
         CodeStubAssembler::throw_type_error(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
         );
@@ -19580,7 +19534,7 @@ pub unsafe fn ThrowTypeError_4(
         CodeStubAssembler::throw_type_error_object(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
@@ -19602,7 +19556,7 @@ pub unsafe fn ThrowTypeError_5(
         CodeStubAssembler::throw_type_error_object(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_3)),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_4)),
@@ -19617,7 +19571,7 @@ pub unsafe fn ThrowTypeError_Object(state_: *mut CodeAssemblerState, p_0: *mut N
         CodeStubAssembler::throw_type_error_object(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             optional::<TNode<Object>>::from_v(TNode::<Object>::unchecked_cast(p_2)),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
             optional::<TNode<Object>>::from_nullopt_t(NULLOPT),
@@ -19637,7 +19591,7 @@ pub unsafe fn ThrowTypeError_constexpr_string(
         CodeStubAssembler::throw_type_error(
             t.live(),
             TNode::<Context>::unchecked_cast(p_0),
-            MessageTemplate::message_template(p_1 as i32),
+            MessageTemplate::from_raw(p_1 as i32),
             p_2,
             std::ptr::null::<i8>(),
         );
@@ -19650,7 +19604,7 @@ pub unsafe fn ToBigInt(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
     CodeStubAssembler::to_bigint(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19661,7 +19615,7 @@ pub unsafe fn ToLength_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::to_length_inline(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19672,7 +19626,7 @@ pub unsafe fn ToNumber(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mu
     CodeStubAssembler::to_number(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         BigIntHandling::Throw,
     )
     .to_node_ptr()
@@ -19684,8 +19638,8 @@ pub unsafe fn ToNumber_3(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *
     CodeStubAssembler::to_number(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
-        BigIntHandling::bigint_handling(p_2 as i32),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
+        BigIntHandling::from_raw(p_2 as i32),
     )
     .to_node_ptr()
 }
@@ -19696,7 +19650,7 @@ pub unsafe fn ToNumber_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::to_number_inline(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19707,7 +19661,7 @@ pub unsafe fn ToObject_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::to_object_inline(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19737,7 +19691,7 @@ pub unsafe fn ToString_Inline(state_: *mut CodeAssemblerState, p_0: *mut Node, p
     CodeStubAssembler::to_string_inline(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -19753,7 +19707,7 @@ pub unsafe fn ToThisString(
     CodeStubAssembler::to_this_string_string(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         TNode::<String>::unchecked_cast(p_2),
     )
     .to_node_ptr()
@@ -19771,8 +19725,8 @@ pub unsafe fn ToThisValue(
     CodeStubAssembler::to_this_value(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1),
-        PrimitiveType::primitive_type(p_2 as i32),
+        TNode::<JSAny>::unchecked_cast(p_1),
+        PrimitiveType::from_raw(p_2 as i32),
         p_3,
     )
     .to_node_ptr()
@@ -19846,7 +19800,7 @@ pub unsafe fn TruncateIntPtrToInt32(state_: *mut CodeAssemblerState, p_0: *mut N
 pub unsafe fn TruncateNumberToWord32(state_: *mut CodeAssemblerState, p_0: *mut Node) -> *mut Node {
     rt::temp!(t, CodeStubAssembler);
     CodeStubAssembler::construct(t.p(), state_);
-    CodeStubAssembler::truncate_number_to_word32(t.live(), TNodeNumber::unchecked_cast(p_0)).to_node_ptr()
+    CodeStubAssembler::truncate_number_to_word32(t.live(), TNode::<Number>::unchecked_cast(p_0)).to_node_ptr()
 }
 
 pub unsafe fn TruncateTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut Node, p_1: *mut Node) -> *mut Node {
@@ -19855,7 +19809,7 @@ pub unsafe fn TruncateTaggedToFloat64(state_: *mut CodeAssemblerState, p_0: *mut
     CodeStubAssembler::truncate_tagged_to_float64(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
     )
     .to_node_ptr()
 }
@@ -20252,9 +20206,11 @@ pub unsafe fn UpdateFeedback(
         CodeStubAssembler::update_feedback_heap_object(
             t.live(),
             TNode::<Smi>::unchecked_cast(p_0),
-            TNode::<HeapObject>::from_t_node_feedback_vector_union(TNodeFeedbackVector::unchecked_cast(p_1)),
+            TNode::<HeapObject>::from_t_node_feedback_vector_union(
+                TNode::<Union<FeedbackVector, Undefined>>::unchecked_cast(p_1),
+            ),
             TNode::<UintPtrT>::unchecked_cast(p_2),
-            UpdateFeedbackMode::update_feedback_mode(p_3 as i32),
+            UpdateFeedbackMode::from_raw(p_3 as i32),
         );
     }
 }
@@ -20264,8 +20220,8 @@ pub unsafe fn UpdateFeedbackModeEqual(state_: *mut CodeAssemblerState, p_0: isiz
     CodeStubAssembler::construct(t.p(), state_);
     CodeStubAssembler::update_feedback_mode_equal(
         t.live(),
-        UpdateFeedbackMode::update_feedback_mode(p_0 as i32),
-        UpdateFeedbackMode::update_feedback_mode(p_1 as i32),
+        UpdateFeedbackMode::from_raw(p_0 as i32),
+        UpdateFeedbackMode::from_raw(p_1 as i32),
     )
 }
 
@@ -20281,9 +20237,9 @@ pub unsafe fn ValidateTypedArrayAndGetLength(
     TypedArrayBuiltinsAssembler::validate_typed_array_and_get_length(
         t.live(),
         TNode::<Context>::unchecked_cast(p_0),
-        TNode::<Object>::from_t_node_js_any(TNode::<UnionHeapNumberBigInt>::unchecked_cast(p_1)),
+        TNode::<Object>::from_t_node_js_any(TNode::<JSAny>::unchecked_cast(p_1)),
         p_2,
-        TypedArrayAccessMode::typed_array_access_mode(p_3 as i32),
+        TypedArrayAccessMode::from_raw(p_3 as i32),
     )
     .to_node_ptr()
 }
@@ -20800,12 +20756,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/base.tq?l=781&c=1
-    pub unsafe fn ToInteger_Inline(
-        this: *mut Self,
-        p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::ToInteger_Inline_0(
+    pub unsafe fn ToInteger_Inline(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::ToInteger_Inline_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -20816,9 +20768,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn RequireObjectCoercible(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
         p_2: *const i8,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RequireObjectCoercible_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -20828,14 +20780,14 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1805&c=1
-    pub unsafe fn ChangeUintPtrNumberToUintPtr(this: *mut Self, p_0: TNodeNumber) -> TNode<UintPtrT> {
+    pub unsafe fn ChangeUintPtrNumberToUintPtr(this: *mut Self, p_0: TNode<Number>) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ChangeUintPtrNumberToUintPtr_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1815&c=1
     pub unsafe fn ChangeSafeIntegerNumberToUintPtr(
         this: *mut Self,
-        p_0: TNodeNumber,
+        p_0: TNode<Number>,
         label_if_uint_ptr_overflow: *mut CodeAssemblerLabel,
     ) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ChangeSafeIntegerNumberToUintPtr_0(
@@ -20849,7 +20801,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn ToIndex(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
         label_if_range_error: *mut CodeAssemblerLabel,
     ) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ToIndex_0(
@@ -20864,7 +20816,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn ConvertAndClampRelativeIndex(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
         p_2: TNode<UintPtrT>,
     ) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ConvertAndClampRelativeIndex_1(
@@ -20878,7 +20830,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     /// https://crsrc.org/c/v8/src/builtins/base.tq?l=1948&c=1
     pub unsafe fn ConvertAndClampRelativeIndex_2(
         this: *mut Self,
-        p_0: TNodeNumber,
+        p_0: TNode<Number>,
         p_1: TNode<UintPtrT>,
     ) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ConvertAndClampRelativeIndex_2(
@@ -20892,7 +20844,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn ClampToIndexRange(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
         p_2: TNode<UintPtrT>,
     ) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ClampToIndexRange_0(
@@ -20904,7 +20856,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/base.tq?l=2016&c=1
-    pub unsafe fn ClampToIndexRange_2(this: *mut Self, p_0: TNodeNumber, p_1: TNode<UintPtrT>) -> TNode<UintPtrT> {
+    pub unsafe fn ClampToIndexRange_2(this: *mut Self, p_0: TNode<Number>, p_1: TNode<UintPtrT>) -> TNode<UintPtrT> {
         TNode::unchecked_cast(crate::torque_generated::ClampToIndexRange_1(
             (*this).state,
             p_0.to_node_ptr(),
@@ -20982,11 +20934,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/builtins-string.tq?l=15&c=1
-    pub unsafe fn ToStringImpl(
-        this: *mut Self,
-        p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<String> {
+    pub unsafe fn ToStringImpl(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<String> {
         TNode::unchecked_cast(crate::torque_generated::ToStringImpl_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21144,7 +21092,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadKeyValuePairNoSideEffects(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
         label_may_have_side_effects: *mut CodeAssemblerLabel,
     ) -> TorqueStructKeyValuePair {
         let mut nodes = rt::room!([*mut Node; 2]);
@@ -21156,8 +21104,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructKeyValuePair {
-            key: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[0]),
-            value: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            key: TNode::<JSAny>::unchecked_cast(nodes[0]),
+            value: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -21165,7 +21113,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadKeyValuePair(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
     ) -> TorqueStructKeyValuePair {
         let mut nodes = rt::room!([*mut Node; 2]);
         crate::torque_generated::LoadKeyValuePair_0_to(
@@ -21175,8 +21123,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructKeyValuePair {
-            key: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[0]),
-            value: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            key: TNode::<JSAny>::unchecked_cast(nodes[0]),
+            value: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -21188,18 +21136,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     /// https://crsrc.org/c/v8/src/builtins/ic.tq?l=9&c=1
     pub unsafe fn CollectCallFeedback(
         this: *mut Self,
-        p_0: TNode<UnionHeapNumberBigInt>,
-        p_1: *mut function_2<TNode<UnionHeapNumberBigInt>>,
+        p_0: TNode<JSAny>,
+        p_1: *mut function_2<TNode<JSAny>>,
         p_2: TNode<Context>,
-        p_3: TNodeFeedbackVector,
+        p_3: TNode<Union<FeedbackVector, Undefined>>,
         p_4: TNode<UintPtrT>,
     ) {
         crate::torque_generated::CollectCallFeedback_1(
             (*this).state,
             p_0.to_node_ptr(),
-            LazyFunction::<UnionHeapNumberBigInt>::get(
-                &mut rt::scoped(LazyFunction::<UnionHeapNumberBigInt>::new(
-                    &mut rt::scoped(function_2::<TNode<UnionHeapNumberBigInt>>::new_copy(p_1)).0,
+            LazyFunction::<JSAny>::get(
+                &mut rt::scoped(LazyFunction::<JSAny>::new(
+                    &mut rt::scoped(function_2::<TNode<JSAny>>::new_copy(p_1)).0,
                 ))
                 .0,
             ),
@@ -21212,9 +21160,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
     /// https://crsrc.org/c/v8/src/builtins/ic.tq?l=17&c=1
     pub unsafe fn CollectInstanceOfFeedback(
         this: *mut Self,
-        p_0: TNode<UnionHeapNumberBigInt>,
+        p_0: TNode<JSAny>,
         p_1: TNode<Context>,
-        p_2: TNodeFeedbackVector,
+        p_2: TNode<Union<FeedbackVector, Undefined>>,
         p_3: TNode<UintPtrT>,
     ) {
         crate::torque_generated::CollectInstanceOfFeedback_1(
@@ -21230,9 +21178,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn CollectConstructFeedback(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: TNode<UnionHeapNumberBigInt>,
-        p_3: TNodeFeedbackVector,
+        p_1: TNode<JSAny>,
+        p_2: TNode<JSAny>,
+        p_3: TNode<Union<FeedbackVector, Undefined>>,
         p_4: TNode<TaggedIndex>,
         p_5: UpdateFeedbackMode,
         label_construct_generic: *mut CodeAssemblerLabel,
@@ -21258,12 +21206,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<UintPtrT>,
-        p_2: TNode<UnionBooleanString>,
-        p_3: TNode<UnionHeapNumberBigInt>,
+        p_2: TNode<UnionJSReceiverSymbol>,
+        p_3: TNode<JSAny>,
         p_4: TNode<Object>,
-        p_5: TNodeFeedbackVector,
+        p_5: TNode<Union<FeedbackVector, Undefined>>,
         p_6: UpdateFeedbackMode,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::ForInNextSlow_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21292,7 +21240,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
         TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -21315,10 +21263,10 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn MathPowImpl(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: TNode<UnionHeapNumberBigInt>,
-    ) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::MathPowImpl_0(
+        p_1: TNode<JSAny>,
+        p_2: TNode<JSAny>,
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::MathPowImpl_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -21335,9 +21283,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn ToPropertyDescriptor(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) -> TNodePropertyDescriptorObject {
-        TNodePropertyDescriptorObject::unchecked_cast(crate::torque_generated::ToPropertyDescriptor_1(
+        p_1: TNode<JSAny>,
+    ) -> TNode<Union<PropertyDescriptorObject, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::ToPropertyDescriptor_1(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -21345,11 +21293,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/object.tq?l=353&c=1
-    pub unsafe fn FromPropertyDescriptor(
-        this: *mut Self,
-        p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn FromPropertyDescriptor(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::FromPropertyDescriptor_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21373,9 +21317,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
     /// https://crsrc.org/c/v8/src/builtins/promise-abstract-operations.tq?l=311&c=1
     pub unsafe fn CreatePromiseCapability(
         this: *mut Self,
-        p_0: TNodeJSReceiver,
-        p_1: TNodeJSFunctionUndefined,
-        p_2: TNodeJSFunctionUndefined,
+        p_0: TNode<Union<JSReceiver, Undefined>>,
+        p_1: TNode<Union<JSFunction, Undefined>>,
+        p_2: TNode<Union<JSFunction, Undefined>>,
     ) -> TNode<PromiseCapability> {
         TNode::unchecked_cast(crate::torque_generated::CreatePromiseCapability_0(
             (*this).state,
@@ -21414,9 +21358,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<JSPromise>,
-        p_2: TNode<UnionJSFunctionUndefined>,
-        p_3: TNode<UnionJSFunctionUndefined>,
-        p_4: TNode<UnionPromiseCapability>,
+        p_2: TNode<UnionJSProxyUndefined>,
+        p_3: TNode<UnionJSProxyUndefined>,
+        p_4: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
     ) {
         crate::torque_generated::PerformPromiseThenImpl_0(
             (*this).state,
@@ -21451,9 +21395,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<Context>,
         p_1: TNode<JSPromise>,
         p_2: TNode<JSReceiver>,
-        p_3: TNode<UnionHeapNumberBigInt>,
+        p_3: TNode<JSAny>,
         label_slow: *mut CodeAssemblerLabel,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::PromiseResolveThenableJobFast_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21513,7 +21457,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn RunContextPromiseHookBefore(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionPromiseCapability>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
     ) {
         crate::torque_generated::RunContextPromiseHookBefore_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -21522,7 +21466,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn RunContextPromiseHookBefore_2(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionPromiseCapability>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
         p_2: TNode<Uint32T>,
     ) {
         crate::torque_generated::RunContextPromiseHookBefore_1(
@@ -21534,7 +21478,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/promise-misc.tq?l=194&c=1
-    pub unsafe fn RunContextPromiseHookAfter(this: *mut Self, p_0: TNode<Context>, p_1: TNode<UnionPromiseCapability>) {
+    pub unsafe fn RunContextPromiseHookAfter(
+        this: *mut Self,
+        p_0: TNode<Context>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
+    ) {
         crate::torque_generated::RunContextPromiseHookAfter_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -21542,7 +21490,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn RunContextPromiseHookAfter_2(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionPromiseCapability>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
         p_2: TNode<Uint32T>,
     ) {
         crate::torque_generated::RunContextPromiseHookAfter_1(
@@ -21572,7 +21520,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: PromiseState,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_2: TNode<JSAny>,
     ) -> TNode<JSPromise> {
         TNode::unchecked_cast(crate::torque_generated::NewJSPromise_2(
             (*this).state,
@@ -21586,8 +21534,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn PromiseFulfillReactionJobInline(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
+        p_2: TNode<JSAny>,
         p_3: TNode<HeapObject>,
         label_slow: *mut CodeAssemblerLabel,
     ) {
@@ -21605,8 +21553,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn PromiseRejectReactionJobInline(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
+        p_2: TNode<JSAny>,
         p_3: TNode<HeapObject>,
         label_slow: *mut CodeAssemblerLabel,
     ) {
@@ -21626,7 +21574,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<Context>,
         p_1: TNode<JSReceiver>,
         p_2: TNode<String>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RegExpPrototypeExecBodyFast_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21640,9 +21588,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<NativeContext>,
-        p_2: TNode<UnionHeapNumberBigInt>,
-        p_3: TNode<UnionHeapNumberBigInt>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+        p_2: TNode<JSAny>,
+        p_3: TNode<JSAny>,
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RegExpPrototypeMatchAllImpl_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21667,7 +21615,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<Context>,
         p_1: TNode<JSReceiver>,
         p_2: TNode<String>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RegExpExec_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21694,12 +21642,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=330&c=1
-    pub unsafe fn LoadLastIndex(
-        this: *mut Self,
-        p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: bool,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadLastIndex(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>, p_2: bool) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadLastIndex_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21714,8 +21657,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<Context>,
         p_1: TNode<JSRegExp>,
         p_2: bool,
-    ) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadLastIndexAsLength_0(
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadLastIndexAsLength_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -21727,8 +21670,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreLastIndex(
         this: *mut Self,
         p_0: TNode<Context>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-        p_2: TNodeNumber,
+        p_1: TNode<JSAny>,
+        p_2: TNode<Number>,
         p_3: bool,
     ) {
         crate::torque_generated::StoreLastIndex_0(
@@ -21741,7 +21684,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/builtins/regexp.tq?l=385&c=1
-    pub unsafe fn IsRegExp(this: *mut Self, p_0: TNode<Context>, p_1: TNode<UnionHeapNumberBigInt>) -> TNode<BoolT> {
+    pub unsafe fn IsRegExp(this: *mut Self, p_0: TNode<Context>, p_1: TNode<JSAny>) -> TNode<BoolT> {
         TNode::unchecked_cast(crate::torque_generated::IsRegExp_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr()))
     }
 
@@ -21750,9 +21693,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<NativeContext>,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_2: TNode<JSAny>,
         p_3: TNode<String>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RegExpCreate_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21767,9 +21710,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<Map>,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_2: TNode<JSAny>,
         p_3: TNode<String>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::RegExpCreate_1(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21789,7 +21732,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<Context>,
         p_1: TNode<JSReceiver>,
-        p_2: TNodeNumber,
+        p_2: TNode<Number>,
         p_3: *const i8,
         p_4: TypedArrayAccessMode,
     ) -> TNode<JSTypedArray> {
@@ -21895,7 +21838,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<JSObject>,
         p_1: TNode<Object>,
         label_bailout: *mut CodeAssemblerLabel,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::SloppyArgumentsLoad_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21910,7 +21853,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<JSObject>,
         p_1: TNode<Object>,
         label_bailout: *mut CodeAssemblerLabel,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::SloppyArgumentsHas_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -21924,9 +21867,9 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<JSObject>,
         p_1: TNode<Object>,
-        p_2: TNode<UnionHeapNumberBigInt>,
+        p_2: TNode<JSAny>,
         label_bailout: *mut CodeAssemblerLabel,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    ) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::SloppyArgumentsStore_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -22110,7 +22053,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         p_0: TNode<NativeContext>,
         p_1: TNode<JSReceiver>,
         p_2: IterationKind,
-        p_3: TNodeNumber,
+        p_3: TNode<Number>,
     ) -> TNode<JSArrayIterator> {
         TNode::unchecked_cast(crate::torque_generated::CreateArrayIterator_0(
             (*this).state,
@@ -22188,8 +22131,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn IsCompatiblePropertyDescriptor(
         this: *mut Self,
         p_0: TNode<BoolT>,
-        p_1: TNodePropertyDescriptorObject,
-        p_2: TNodePropertyDescriptorObject,
+        p_1: TNode<Union<PropertyDescriptorObject, Undefined>>,
+        p_2: TNode<Union<PropertyDescriptorObject, Undefined>>,
     ) -> TNode<BoolT> {
         TNode::unchecked_cast(crate::torque_generated::IsCompatiblePropertyDescriptor_2(
             (*this).state,
@@ -22254,19 +22197,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/string.tq?l=213&c=1
-    pub unsafe fn AllocateSeqOneByteString(this: *mut Self, p_0: TNode<Uint32T>) -> TNodeSeqOneByteString {
-        TNodeSeqOneByteString::unchecked_cast(crate::torque_generated::AllocateSeqOneByteString_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn AllocateSeqOneByteString(
+        this: *mut Self,
+        p_0: TNode<Uint32T>,
+    ) -> TNode<Union<SeqOneByteString, String>> {
+        TNode::unchecked_cast(crate::torque_generated::AllocateSeqOneByteString_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/string.tq?l=219&c=1
-    pub unsafe fn AllocateSeqTwoByteString(this: *mut Self, p_0: TNode<Uint32T>) -> TNodeSeqTwoByteString {
-        TNodeSeqTwoByteString::unchecked_cast(crate::torque_generated::AllocateSeqTwoByteString_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn AllocateSeqTwoByteString(
+        this: *mut Self,
+        p_0: TNode<Uint32T>,
+    ) -> TNode<Union<SeqTwoByteString, String>> {
+        TNode::unchecked_cast(crate::torque_generated::AllocateSeqTwoByteString_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/swiss-name-dictionary.tq?l=61&c=1
@@ -22479,7 +22422,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/test/torque/test-torque.tq?l=231&c=1
-    pub unsafe fn TestUnsafeCast(this: *mut Self, p_0: TNode<Context>, p_1: TNodeNumber) -> TNode<Boolean> {
+    pub unsafe fn TestUnsafeCast(this: *mut Self, p_0: TNode<Context>, p_1: TNode<Number>) -> TNode<Boolean> {
         TNode::unchecked_cast(crate::torque_generated::TestUnsafeCast_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -22532,7 +22475,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         TorqueStructTestStructA0 {
             indexes: TNode::<FixedArray>::unchecked_cast(nodes[0]),
             i: TNode::<Smi>::unchecked_cast(nodes[1]),
-            k: TNodeNumber::unchecked_cast(nodes[2]),
+            k: TNode::<Number>::unchecked_cast(nodes[2]),
         }
     }
 
@@ -22543,7 +22486,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         TorqueStructTestStructA0 {
             indexes: TNode::<FixedArray>::unchecked_cast(nodes[0]),
             i: TNode::<Smi>::unchecked_cast(nodes[1]),
-            k: TNodeNumber::unchecked_cast(nodes[2]),
+            k: TNode::<Number>::unchecked_cast(nodes[2]),
         }
     }
 
@@ -22555,12 +22498,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
             x: TorqueStructTestStructA0 {
                 indexes: TNode::<FixedArray>::unchecked_cast((*nodes)[0]),
                 i: TNode::<Smi>::unchecked_cast((*nodes)[1]),
-                k: TNodeNumber::unchecked_cast((*nodes)[2]),
+                k: TNode::<Number>::unchecked_cast((*nodes)[2]),
             },
             y: TorqueStructTestStructA0 {
                 indexes: TNode::<FixedArray>::unchecked_cast((*nodes)[3]),
                 i: TNode::<Smi>::unchecked_cast((*nodes)[4]),
-                k: TNodeNumber::unchecked_cast((*nodes)[5]),
+                k: TNode::<Number>::unchecked_cast((*nodes)[5]),
             },
         }
     }
@@ -22920,7 +22863,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -22987,12 +22930,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/name.tq?l=50&c=3
-    pub unsafe fn LoadSymbolDescription(this: *mut Self, p_0: TNode<Symbol>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadSymbolDescription_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadSymbolDescription(this: *mut Self, p_0: TNode<Symbol>) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSymbolDescription_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/name.tq?l=50&c=3
-    pub unsafe fn StoreSymbolDescription(this: *mut Self, p_0: TNode<Symbol>, p_1: TNodeString) {
+    pub unsafe fn StoreSymbolDescription(this: *mut Self, p_0: TNode<Symbol>, p_1: TNode<Union<String, Undefined>>) {
         crate::torque_generated::StoreSymbolDescription_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23017,12 +22960,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=11&c=3
-    pub unsafe fn LoadOddballToNumber(this: *mut Self, p_0: TNode<Oddball>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadOddballToNumber_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadOddballToNumber(this: *mut Self, p_0: TNode<Oddball>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadOddballToNumber_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/oddball.tq?l=11&c=3
-    pub unsafe fn StoreOddballToNumber(this: *mut Self, p_0: TNode<Oddball>, p_1: TNodeNumber) {
+    pub unsafe fn StoreOddballToNumber(this: *mut Self, p_0: TNode<Oddball>, p_1: TNode<Number>) {
         crate::torque_generated::StoreOddballToNumber_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23047,22 +22990,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=10&c=3
-    pub unsafe fn LoadJSReceiverPropertiesOrHash(
-        this: *mut Self,
-        p_0: TNode<JSReceiver>,
-    ) -> TNode<UnionPropertyArrayFixedArrayBase> {
-        TNode::unchecked_cast(crate::torque_generated::LoadJSReceiverPropertiesOrHash_0(
+    pub unsafe fn LoadJSReceiverPropertiesOrHash(this: *mut Self, p_0: TNode<JSReceiver>) -> TNodeFixedArrayBase {
+        TNodeFixedArrayBase::unchecked_cast(crate::torque_generated::LoadJSReceiverPropertiesOrHash_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=10&c=3
-    pub unsafe fn StoreJSReceiverPropertiesOrHash(
-        this: *mut Self,
-        p_0: TNode<JSReceiver>,
-        p_1: TNode<UnionPropertyArrayFixedArrayBase>,
-    ) {
+    pub unsafe fn StoreJSReceiverPropertiesOrHash(this: *mut Self, p_0: TNode<JSReceiver>, p_1: TNodeFixedArrayBase) {
         crate::torque_generated::StoreJSReceiverPropertiesOrHash_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23083,7 +23019,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -23120,10 +23056,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-promise.tq?l=37&c=3
-    pub unsafe fn LoadJSPromiseReactionsOrResult(
-        this: *mut Self,
-        p_0: TNode<JSPromise>,
-    ) -> TNode<UnionBooleanPromiseReaction> {
+    pub unsafe fn LoadJSPromiseReactionsOrResult(this: *mut Self, p_0: TNode<JSPromise>) -> TNode<UnionJSReceiverSmi> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSPromiseReactionsOrResult_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -23134,7 +23067,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSPromiseReactionsOrResult(
         this: *mut Self,
         p_0: TNode<JSPromise>,
-        p_1: TNode<UnionBooleanPromiseReaction>,
+        p_1: TNode<UnionJSReceiverSmi>,
     ) {
         crate::torque_generated::StoreJSPromiseReactionsOrResult_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -23215,7 +23148,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -23227,8 +23160,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakFixedArray>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadWeakFixedArrayObjects_0(
+    ) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadWeakFixedArrayObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -23240,7 +23173,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakFixedArray>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionSmiHeapObject>,
+        p_2: TNodeHeapObject,
     ) {
         crate::torque_generated::StoreWeakFixedArrayObjects_0(
             (*this).state,
@@ -23261,25 +23194,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=7&c=3
-    pub unsafe fn LoadJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>) -> TNodeJSPrototype {
-        TNodeJSPrototype::unchecked_cast(crate::torque_generated::LoadJSProxyTarget_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>) -> TNode<JSPrototype> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSProxyTarget_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=7&c=3
-    pub unsafe fn StoreJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNodeJSPrototype) {
+    pub unsafe fn StoreJSProxyTarget(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNode<JSPrototype>) {
         crate::torque_generated::StoreJSProxyTarget_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=8&c=3
-    pub unsafe fn LoadJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>) -> TNodeJSPrototype {
-        TNodeJSPrototype::unchecked_cast(crate::torque_generated::LoadJSProxyHandler_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>) -> TNode<JSPrototype> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSProxyHandler_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=8&c=3
-    pub unsafe fn StoreJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNodeJSPrototype) {
+    pub unsafe fn StoreJSProxyHandler(this: *mut Self, p_0: TNode<JSProxy>, p_1: TNode<JSPrototype>) {
         crate::torque_generated::StoreJSProxyHandler_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23297,7 +23227,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSBoundFunctionBoundTargetFunction(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    ) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSBoundFunctionBoundTargetFunction_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -23308,7 +23238,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSBoundFunctionBoundTargetFunction(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSBoundFunctionBoundTargetFunction_0(
             (*this).state,
@@ -23321,7 +23251,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSBoundFunctionBoundThis(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
-    ) -> TNode<UnionBooleanSmiSourceTextModule> {
+    ) -> TNode<UnionJSReceiverSourceTextModule> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSBoundFunctionBoundThis_0((*this).state, p_0.to_node_ptr()))
     }
 
@@ -23329,7 +23259,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSBoundFunctionBoundThis(
         this: *mut Self,
         p_0: TNode<JSBoundFunction>,
-        p_1: TNode<UnionBooleanSmiSourceTextModule>,
+        p_1: TNode<UnionJSReceiverSourceTextModule>,
     ) {
         crate::torque_generated::StoreJSBoundFunctionBoundThis_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -23359,7 +23289,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSWrappedFunctionWrappedTargetFunction(
         this: *mut Self,
         p_0: TNode<JSWrappedFunction>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    ) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSWrappedFunctionWrappedTargetFunction_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -23370,7 +23300,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSWrappedFunctionWrappedTargetFunction(
         this: *mut Self,
         p_0: TNode<JSWrappedFunction>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSWrappedFunctionWrappedTargetFunction_0(
             (*this).state,
@@ -23543,12 +23473,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=89&c=3
-    pub unsafe fn LoadMapPrototype(this: *mut Self, p_0: TNode<Map>) -> TNodeJSPrototype {
-        TNodeJSPrototype::unchecked_cast(crate::torque_generated::LoadMapPrototype_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadMapPrototype(this: *mut Self, p_0: TNode<Map>) -> TNode<JSPrototype> {
+        TNode::unchecked_cast(crate::torque_generated::LoadMapPrototype_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=89&c=3
-    pub unsafe fn StoreMapPrototype(this: *mut Self, p_0: TNode<Map>, p_1: TNodeJSPrototype) {
+    pub unsafe fn StoreMapPrototype(this: *mut Self, p_0: TNode<Map>, p_1: TNode<JSPrototype>) {
         crate::torque_generated::StoreMapPrototype_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23574,43 +23504,44 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=92&c=30
-    pub unsafe fn LoadMapInstanceDescriptors(this: *mut Self, p_0: TNode<Map>) -> TNodeDescriptorArray {
-        TNodeDescriptorArray::unchecked_cast(crate::torque_generated::LoadMapInstanceDescriptors_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadMapInstanceDescriptors(
+        this: *mut Self,
+        p_0: TNode<Map>,
+    ) -> TNode<Union<DescriptorArray, WasmStruct>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadMapInstanceDescriptors_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=92&c=30
-    pub unsafe fn StoreMapInstanceDescriptors(this: *mut Self, p_0: TNode<Map>, p_1: TNodeDescriptorArray) {
+    pub unsafe fn StoreMapInstanceDescriptors(
+        this: *mut Self,
+        p_0: TNode<Map>,
+        p_1: TNode<Union<DescriptorArray, WasmStruct>>,
+    ) {
         crate::torque_generated::StoreMapInstanceDescriptors_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=98&c=30
-    pub unsafe fn LoadMapDependentCode(this: *mut Self, p_0: TNode<Map>) -> TNodeMap {
-        TNodeMap::unchecked_cast(crate::torque_generated::LoadMapDependentCode_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadMapDependentCode(this: *mut Self, p_0: TNode<Map>) -> TNode<Union<Map, WeakArrayList>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadMapDependentCode_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=98&c=30
-    pub unsafe fn StoreMapDependentCode(this: *mut Self, p_0: TNode<Map>, p_1: TNodeMap) {
+    pub unsafe fn StoreMapDependentCode(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Union<Map, WeakArrayList>>) {
         crate::torque_generated::StoreMapDependentCode_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=101&c=3
-    pub unsafe fn LoadMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>) -> TNodeCellSmi {
-        TNodeCellSmi::unchecked_cast(crate::torque_generated::LoadMapPrototypeValidityCell_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>) -> TNode<Union<Cell, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadMapPrototypeValidityCell_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=101&c=3
-    pub unsafe fn StoreMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>, p_1: TNodeCellSmi) {
+    pub unsafe fn StoreMapPrototypeValidityCell(this: *mut Self, p_0: TNode<Map>, p_1: TNode<Union<Cell, Smi>>) {
         crate::torque_generated::StoreMapPrototypeValidityCell_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=102&c=3
-    pub unsafe fn LoadMapTransitionsOrPrototypeInfo(this: *mut Self, p_0: TNode<Map>) -> TNode<UnionPrototypeInfoMap> {
+    pub unsafe fn LoadMapTransitionsOrPrototypeInfo(this: *mut Self, p_0: TNode<Map>) -> TNode<UnionSmi> {
         TNode::unchecked_cast(crate::torque_generated::LoadMapTransitionsOrPrototypeInfo_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -23618,11 +23549,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/map.tq?l=102&c=3
-    pub unsafe fn StoreMapTransitionsOrPrototypeInfo(
-        this: *mut Self,
-        p_0: TNode<Map>,
-        p_1: TNode<UnionPrototypeInfoMap>,
-    ) {
+    pub unsafe fn StoreMapTransitionsOrPrototypeInfo(this: *mut Self, p_0: TNode<Map>, p_1: TNode<UnionSmi>) {
         crate::torque_generated::StoreMapTransitionsOrPrototypeInfo_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -23655,84 +23582,94 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=26&c=3
-    pub unsafe fn LoadWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadWeakCellHoldings_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=26&c=3
-    pub unsafe fn StoreWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<UnionHeapNumberBigInt>) {
+    pub unsafe fn StoreWeakCellHoldings(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreWeakCellHoldings_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=27&c=3
-    pub unsafe fn LoadWeakCellTarget(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<UnionSymbol> {
+    pub unsafe fn LoadWeakCellTarget(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+    ) -> TNode<Union3<JSReceiver, Symbol, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadWeakCellTarget_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=27&c=3
-    pub unsafe fn StoreWeakCellTarget(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<UnionSymbol>) {
+    pub unsafe fn StoreWeakCellTarget(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+        p_1: TNode<Union3<JSReceiver, Symbol, Undefined>>,
+    ) {
         crate::torque_generated::StoreWeakCellTarget_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=28&c=3
-    pub unsafe fn LoadWeakCellUnregisterToken(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<UnionSymbol> {
+    pub unsafe fn LoadWeakCellUnregisterToken(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+    ) -> TNode<Union3<JSReceiver, Symbol, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadWeakCellUnregisterToken_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=28&c=3
-    pub unsafe fn StoreWeakCellUnregisterToken(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<UnionSymbol>) {
+    pub unsafe fn StoreWeakCellUnregisterToken(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+        p_1: TNode<Union3<JSReceiver, Symbol, Undefined>>,
+    ) {
         crate::torque_generated::StoreWeakCellUnregisterToken_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=32&c=3
-    pub unsafe fn LoadWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadWeakCellPrev_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWeakCellPrev_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=32&c=3
-    pub unsafe fn StoreWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNodeUndefinedWeakCell) {
+    pub unsafe fn StoreWeakCellPrev(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<Union<Undefined, WeakCell>>) {
         crate::torque_generated::StoreWeakCellPrev_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=33&c=3
-    pub unsafe fn LoadWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadWeakCellNext_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWeakCellNext_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=33&c=3
-    pub unsafe fn StoreWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNodeUndefinedWeakCell) {
+    pub unsafe fn StoreWeakCellNext(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNode<Union<Undefined, WeakCell>>) {
         crate::torque_generated::StoreWeakCellNext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=41&c=3
-    pub unsafe fn LoadWeakCellKeyListPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadWeakCellKeyListPrev_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadWeakCellKeyListPrev(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWeakCellKeyListPrev_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=41&c=3
-    pub unsafe fn StoreWeakCellKeyListPrev(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNodeUndefinedWeakCell) {
+    pub unsafe fn StoreWeakCellKeyListPrev(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+        p_1: TNode<Union<Undefined, WeakCell>>,
+    ) {
         crate::torque_generated::StoreWeakCellKeyListPrev_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=42&c=3
-    pub unsafe fn LoadWeakCellKeyListNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadWeakCellKeyListNext_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadWeakCellKeyListNext(this: *mut Self, p_0: TNode<WeakCell>) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWeakCellKeyListNext_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=42&c=3
-    pub unsafe fn StoreWeakCellKeyListNext(this: *mut Self, p_0: TNode<WeakCell>, p_1: TNodeUndefinedWeakCell) {
+    pub unsafe fn StoreWeakCellKeyListNext(
+        this: *mut Self,
+        p_0: TNode<WeakCell>,
+        p_1: TNode<Union<Undefined, WeakCell>>,
+    ) {
         crate::torque_generated::StoreWeakCellKeyListNext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -23781,8 +23718,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadTemplateInfoWithPropertiesPropertyList(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
-    ) -> TNodeArrayList {
-        TNodeArrayList::unchecked_cast(crate::torque_generated::LoadTemplateInfoWithPropertiesPropertyList_0(
+    ) -> TNode<Union<ArrayList, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadTemplateInfoWithPropertiesPropertyList_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23792,7 +23729,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreTemplateInfoWithPropertiesPropertyList(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
-        p_1: TNodeArrayList,
+        p_1: TNode<Union<ArrayList, Undefined>>,
     ) {
         crate::torque_generated::StoreTemplateInfoWithPropertiesPropertyList_0(
             (*this).state,
@@ -23805,8 +23742,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadTemplateInfoWithPropertiesPropertyAccessors(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
-    ) -> TNodeArrayList {
-        TNodeArrayList::unchecked_cast(crate::torque_generated::LoadTemplateInfoWithPropertiesPropertyAccessors_0(
+    ) -> TNode<Union<ArrayList, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadTemplateInfoWithPropertiesPropertyAccessors_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23816,7 +23753,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreTemplateInfoWithPropertiesPropertyAccessors(
         this: *mut Self,
         p_0: TNode<TemplateInfoWithProperties>,
-        p_1: TNodeArrayList,
+        p_1: TNode<Union<ArrayList, Undefined>>,
     ) {
         crate::torque_generated::StoreTemplateInfoWithPropertiesPropertyAccessors_0(
             (*this).state,
@@ -23826,8 +23763,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=61&c=3
-    pub unsafe fn LoadFunctionTemplateInfoClassName(this: *mut Self, p_0: TNode<FunctionTemplateInfo>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoClassName_0(
+    pub unsafe fn LoadFunctionTemplateInfoClassName(
+        this: *mut Self,
+        p_0: TNode<FunctionTemplateInfo>,
+    ) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoClassName_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23837,7 +23777,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFunctionTemplateInfoClassName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-        p_1: TNodeString,
+        p_1: TNode<Union<String, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateInfoClassName_0(
             (*this).state,
@@ -23850,8 +23790,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateInfoInterfaceName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-    ) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoInterfaceName_0(
+    ) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoInterfaceName_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23861,7 +23801,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFunctionTemplateInfoInterfaceName(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-        p_1: TNodeString,
+        p_1: TNode<Union<String, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateInfoInterfaceName_0(
             (*this).state,
@@ -23874,8 +23814,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateInfoSignature(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-    ) -> TNodeFunctionTemplateInfo {
-        TNodeFunctionTemplateInfo::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoSignature_0(
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoSignature_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23885,7 +23825,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFunctionTemplateInfoSignature(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-        p_1: TNodeFunctionTemplateInfo,
+        p_1: TNode<Union<FunctionTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateInfoSignature_0(
             (*this).state,
@@ -23898,8 +23838,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateInfoRareData(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-    ) -> TNodeFunctionTemplateRareData {
-        TNodeFunctionTemplateRareData::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoRareData_0(
+    ) -> TNode<Union<FunctionTemplateRareData, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoRareData_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -23909,7 +23849,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFunctionTemplateInfoRareData(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-        p_1: TNodeFunctionTemplateRareData,
+        p_1: TNode<Union<FunctionTemplateRareData, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateInfoRareData_0(
             (*this).state,
@@ -23922,17 +23862,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateInfoSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-    ) -> TNodeSharedFunctionInfoUndefined {
-        TNodeSharedFunctionInfoUndefined::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateInfoSharedFunctionInfo_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<SharedFunctionInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateInfoSharedFunctionInfo_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=77&c=3
     pub unsafe fn StoreFunctionTemplateInfoSharedFunctionInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateInfo>,
-        p_1: TNodeSharedFunctionInfoUndefined,
+        p_1: TNode<Union<SharedFunctionInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateInfoSharedFunctionInfo_0(
             (*this).state,
@@ -24114,49 +24055,39 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=7&c=3
-    pub unsafe fn LoadPromiseCapabilityPromise(this: *mut Self, p_0: TNode<PromiseCapability>) -> TNodeJSReceiver {
-        TNodeJSReceiver::unchecked_cast(crate::torque_generated::LoadPromiseCapabilityPromise_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadPromiseCapabilityPromise(
+        this: *mut Self,
+        p_0: TNode<PromiseCapability>,
+    ) -> TNode<Union<JSReceiver, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPromiseCapabilityPromise_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=7&c=3
-    pub unsafe fn StorePromiseCapabilityPromise(this: *mut Self, p_0: TNode<PromiseCapability>, p_1: TNodeJSReceiver) {
+    pub unsafe fn StorePromiseCapabilityPromise(
+        this: *mut Self,
+        p_0: TNode<PromiseCapability>,
+        p_1: TNode<Union<JSReceiver, Undefined>>,
+    ) {
         crate::torque_generated::StorePromiseCapabilityPromise_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=13&c=3
-    pub unsafe fn LoadPromiseCapabilityResolve(
-        this: *mut Self,
-        p_0: TNode<PromiseCapability>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadPromiseCapabilityResolve(this: *mut Self, p_0: TNode<PromiseCapability>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseCapabilityResolve_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=13&c=3
-    pub unsafe fn StorePromiseCapabilityResolve(
-        this: *mut Self,
-        p_0: TNode<PromiseCapability>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StorePromiseCapabilityResolve(this: *mut Self, p_0: TNode<PromiseCapability>, p_1: TNode<JSAny>) {
         crate::torque_generated::StorePromiseCapabilityResolve_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=14&c=3
-    pub unsafe fn LoadPromiseCapabilityReject(
-        this: *mut Self,
-        p_0: TNode<PromiseCapability>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadPromiseCapabilityReject(this: *mut Self, p_0: TNode<PromiseCapability>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseCapabilityReject_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=14&c=3
-    pub unsafe fn StorePromiseCapabilityReject(
-        this: *mut Self,
-        p_0: TNode<PromiseCapability>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StorePromiseCapabilityReject(this: *mut Self, p_0: TNode<PromiseCapability>, p_1: TNode<JSAny>) {
         crate::torque_generated::StorePromiseCapabilityReject_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -24263,41 +24194,39 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=126&c=3
-    pub unsafe fn LoadJSTypedArrayBasePointer(this: *mut Self, p_0: TNode<JSTypedArray>) -> TNodeByteArraySmi {
-        TNodeByteArraySmi::unchecked_cast(crate::torque_generated::LoadJSTypedArrayBasePointer_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSTypedArrayBasePointer(
+        this: *mut Self,
+        p_0: TNode<JSTypedArray>,
+    ) -> TNode<Union<ByteArray, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSTypedArrayBasePointer_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=126&c=3
-    pub unsafe fn StoreJSTypedArrayBasePointer(this: *mut Self, p_0: TNode<JSTypedArray>, p_1: TNodeByteArraySmi) {
+    pub unsafe fn StoreJSTypedArrayBasePointer(
+        this: *mut Self,
+        p_0: TNode<JSTypedArray>,
+        p_1: TNode<Union<ByteArray, Smi>>,
+    ) {
         crate::torque_generated::StoreJSTypedArrayBasePointer_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=8&c=3
-    pub unsafe fn LoadDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>) -> TNodeCode {
-        TNodeCode::unchecked_cast(crate::torque_generated::LoadDataHandlerSmiHandler_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>) -> TNode<Union<Code, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadDataHandlerSmiHandler_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=8&c=3
-    pub unsafe fn StoreDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNodeCode) {
+    pub unsafe fn StoreDataHandlerSmiHandler(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNode<Union<Code, Smi>>) {
         crate::torque_generated::StoreDataHandlerSmiHandler_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=9&c=3
-    pub unsafe fn LoadDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>) -> TNodeCellSmi {
-        TNodeCellSmi::unchecked_cast(crate::torque_generated::LoadDataHandlerValidityCell_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>) -> TNode<Union<Cell, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadDataHandlerValidityCell_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/data-handler.tq?l=9&c=3
-    pub unsafe fn StoreDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNodeCellSmi) {
+    pub unsafe fn StoreDataHandlerValidityCell(this: *mut Self, p_0: TNode<DataHandler>, p_1: TNode<Union<Cell, Smi>>) {
         crate::torque_generated::StoreDataHandlerValidityCell_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -24470,7 +24399,10 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/api-callbacks.tq?l=34&c=3
-    pub unsafe fn LoadAccessCheckInfoCallback(this: *mut Self, p_0: TNode<AccessCheckInfo>) -> TNode<UnionSmiForeign> {
+    pub unsafe fn LoadAccessCheckInfoCallback(
+        this: *mut Self,
+        p_0: TNode<AccessCheckInfo>,
+    ) -> TNode<Union3<Foreign, Smi, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadAccessCheckInfoCallback_0((*this).state, p_0.to_node_ptr()))
     }
 
@@ -24478,7 +24410,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreAccessCheckInfoCallback(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
-        p_1: TNode<UnionSmiForeign>,
+        p_1: TNode<Union3<Foreign, Smi, Undefined>>,
     ) {
         crate::torque_generated::StoreAccessCheckInfoCallback_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -24487,7 +24419,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadAccessCheckInfoNamedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
-    ) -> TNode<UnionSmiInterceptorInfo> {
+    ) -> TNode<Union3<InterceptorInfo, Smi, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadAccessCheckInfoNamedInterceptor_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24498,7 +24430,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreAccessCheckInfoNamedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
-        p_1: TNode<UnionSmiInterceptorInfo>,
+        p_1: TNode<Union3<InterceptorInfo, Smi, Undefined>>,
     ) {
         crate::torque_generated::StoreAccessCheckInfoNamedInterceptor_0(
             (*this).state,
@@ -24511,7 +24443,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadAccessCheckInfoIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
-    ) -> TNode<UnionSmiInterceptorInfo> {
+    ) -> TNode<Union3<InterceptorInfo, Smi, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadAccessCheckInfoIndexedInterceptor_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24522,7 +24454,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreAccessCheckInfoIndexedInterceptor(
         this: *mut Self,
         p_0: TNode<AccessCheckInfo>,
-        p_1: TNode<UnionSmiInterceptorInfo>,
+        p_1: TNode<Union3<InterceptorInfo, Smi, Undefined>>,
     ) {
         crate::torque_generated::StoreAccessCheckInfoIndexedInterceptor_0(
             (*this).state,
@@ -24592,10 +24524,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=19&c=3
-    pub unsafe fn LoadJSSloppyArgumentsObjectLength(
-        this: *mut Self,
-        p_0: TNode<JSArgumentsObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSSloppyArgumentsObjectLength(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSSloppyArgumentsObjectLength_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24606,7 +24535,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSSloppyArgumentsObjectLength(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
     ) {
         crate::torque_generated::StoreJSSloppyArgumentsObjectLength_0(
             (*this).state,
@@ -24616,10 +24545,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=20&c=3
-    pub unsafe fn LoadJSSloppyArgumentsObjectCallee(
-        this: *mut Self,
-        p_0: TNode<JSArgumentsObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSSloppyArgumentsObjectCallee(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSSloppyArgumentsObjectCallee_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24630,7 +24556,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSSloppyArgumentsObjectCallee(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
     ) {
         crate::torque_generated::StoreJSSloppyArgumentsObjectCallee_0(
             (*this).state,
@@ -24640,10 +24566,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/arguments.tq?l=25&c=3
-    pub unsafe fn LoadJSStrictArgumentsObjectLength(
-        this: *mut Self,
-        p_0: TNode<JSArgumentsObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSStrictArgumentsObjectLength(this: *mut Self, p_0: TNode<JSArgumentsObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSStrictArgumentsObjectLength_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24654,7 +24577,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSStrictArgumentsObjectLength(
         this: *mut Self,
         p_0: TNode<JSArgumentsObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
     ) {
         crate::torque_generated::StoreJSStrictArgumentsObjectLength_0(
             (*this).state,
@@ -24723,7 +24646,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceSmiORTheHoleMutableReferenceSmiORTheHole0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -24735,8 +24658,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
         p_1: TNode<IntPtrT>,
-    ) -> TNodeSmiTheHole {
-        TNodeSmiTheHole::unchecked_cast(crate::torque_generated::LoadSloppyArgumentsElementsObjects_0(
+    ) -> TNode<Union<Smi, TheHole>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSloppyArgumentsElementsObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -24748,7 +24671,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<SloppyArgumentsElements>,
         p_1: TNode<IntPtrT>,
-        p_2: TNodeSmiTheHole,
+        p_2: TNode<Union<Smi, TheHole>>,
     ) {
         crate::torque_generated::StoreSloppyArgumentsElementsObjects_0(
             (*this).state,
@@ -24800,10 +24723,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=29&c=3
-    pub unsafe fn LoadCallSiteInfoReceiverOrInstance(
-        this: *mut Self,
-        p_0: TNode<CallSiteInfo>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadCallSiteInfoReceiverOrInstance(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadCallSiteInfoReceiverOrInstance_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24811,11 +24731,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=29&c=3
-    pub unsafe fn StoreCallSiteInfoReceiverOrInstance(
-        this: *mut Self,
-        p_0: TNode<CallSiteInfo>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreCallSiteInfoReceiverOrInstance(this: *mut Self, p_0: TNode<CallSiteInfo>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreCallSiteInfoReceiverOrInstance_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24824,15 +24740,16 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=30&c=3
-    pub unsafe fn LoadCallSiteInfoFunction(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNodeJSFunctionSmi {
-        TNodeJSFunctionSmi::unchecked_cast(crate::torque_generated::LoadCallSiteInfoFunction_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadCallSiteInfoFunction(this: *mut Self, p_0: TNode<CallSiteInfo>) -> TNode<Union<JSFunction, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadCallSiteInfoFunction_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/call-site-info.tq?l=30&c=3
-    pub unsafe fn StoreCallSiteInfoFunction(this: *mut Self, p_0: TNode<CallSiteInfo>, p_1: TNodeJSFunctionSmi) {
+    pub unsafe fn StoreCallSiteInfoFunction(
+        this: *mut Self,
+        p_0: TNode<CallSiteInfo>,
+        p_1: TNode<Union<JSFunction, Smi>>,
+    ) {
         crate::torque_generated::StoreCallSiteInfoFunction_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -24868,12 +24785,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/cell.tq?l=7&c=3
-    pub unsafe fn LoadCellMaybeValue(this: *mut Self, p_0: TNode<Cell>) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadCellMaybeValue_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadCellMaybeValue(this: *mut Self, p_0: TNode<Cell>) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadCellMaybeValue_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/cell.tq?l=7&c=3
-    pub unsafe fn StoreCellMaybeValue(this: *mut Self, p_0: TNode<Cell>, p_1: TNode<UnionSmiHeapObject>) {
+    pub unsafe fn StoreCellMaybeValue(this: *mut Self, p_0: TNode<Cell>, p_1: TNodeHeapObject) {
         crate::torque_generated::StoreCellMaybeValue_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -24904,7 +24821,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -24916,8 +24833,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakArrayList>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadWeakArrayListObjects_0(
+    ) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadWeakArrayListObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -24929,7 +24846,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakArrayList>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionSmiHeapObject>,
+        p_2: TNodeHeapObject,
     ) {
         crate::torque_generated::StoreWeakArrayListObjects_0(
             (*this).state,
@@ -24982,7 +24899,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadBytecodeArraySourcePositionTable(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadBytecodeArraySourcePositionTable_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -24993,7 +24910,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreBytecodeArraySourcePositionTable(
         this: *mut Self,
         p_0: TNode<BytecodeArray>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreBytecodeArraySourcePositionTable_0(
             (*this).state,
@@ -25003,7 +24920,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=12&c=3
-    pub unsafe fn LoadBytecodeArrayHandlerTable(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadBytecodeArrayHandlerTable(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadBytecodeArrayHandlerTable_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25011,16 +24928,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=12&c=3
-    pub unsafe fn StoreBytecodeArrayHandlerTable(
-        this: *mut Self,
-        p_0: TNode<BytecodeArray>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreBytecodeArrayHandlerTable(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreBytecodeArrayHandlerTable_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=13&c=3
-    pub unsafe fn LoadBytecodeArrayConstantPool(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadBytecodeArrayConstantPool(this: *mut Self, p_0: TNode<BytecodeArray>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadBytecodeArrayConstantPool_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25028,11 +24941,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/bytecode-array.tq?l=13&c=3
-    pub unsafe fn StoreBytecodeArrayConstantPool(
-        this: *mut Self,
-        p_0: TNode<BytecodeArray>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreBytecodeArrayConstantPool(this: *mut Self, p_0: TNode<BytecodeArray>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreBytecodeArrayConstantPool_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -25108,7 +25017,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25214,7 +25123,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceContextMutableReferenceContext0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25250,16 +25159,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=25&c=3
-    pub unsafe fn LoadContextCellTaggedValue(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadContextCellTaggedValue(this: *mut Self, p_0: TNode<ContextCell>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadContextCellTaggedValue_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/contexts.tq?l=25&c=3
-    pub unsafe fn StoreContextCellTaggedValue(
-        this: *mut Self,
-        p_0: TNode<ContextCell>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreContextCellTaggedValue(this: *mut Self, p_0: TNode<ContextCell>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreContextCellTaggedValue_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -25352,7 +25257,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFloat64OrUndefinedOrHoleMutableReferenceFloat64OrUndefinedOrHole0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25371,7 +25276,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25461,7 +25366,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceSmiMutableReferenceSmi0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25561,7 +25466,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadBreakPointInfoBreakPoints(
         this: *mut Self,
         p_0: TNode<BreakPointInfo>,
-    ) -> TNode<UnionFixedArrayBreakPoint> {
+    ) -> TNode<Union3<BreakPoint, FixedArray, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadBreakPointInfoBreakPoints_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25572,7 +25477,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreBreakPointInfoBreakPoints(
         this: *mut Self,
         p_0: TNode<BreakPointInfo>,
-        p_1: TNode<UnionFixedArrayBreakPoint>,
+        p_1: TNode<Union3<BreakPoint, FixedArray, Undefined>>,
     ) {
         crate::torque_generated::StoreBreakPointInfoBreakPoints_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -25618,20 +25523,24 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=47&c=3
-    pub unsafe fn LoadDebugInfoCoverageInfo(this: *mut Self, p_0: TNode<DebugInfo>) -> TNodeCoverageInfo {
-        TNodeCoverageInfo::unchecked_cast(crate::torque_generated::LoadDebugInfoCoverageInfo_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadDebugInfoCoverageInfo(
+        this: *mut Self,
+        p_0: TNode<DebugInfo>,
+    ) -> TNode<Union<CoverageInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadDebugInfoCoverageInfo_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=47&c=3
-    pub unsafe fn StoreDebugInfoCoverageInfo(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNodeCoverageInfo) {
+    pub unsafe fn StoreDebugInfoCoverageInfo(
+        this: *mut Self,
+        p_0: TNode<DebugInfo>,
+        p_1: TNode<Union<CoverageInfo, Undefined>>,
+    ) {
         crate::torque_generated::StoreDebugInfoCoverageInfo_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=51&c=3
-    pub unsafe fn LoadDebugInfoOriginalBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadDebugInfoOriginalBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadDebugInfoOriginalBytecodeArray_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25639,11 +25548,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=51&c=3
-    pub unsafe fn StoreDebugInfoOriginalBytecodeArray(
-        this: *mut Self,
-        p_0: TNode<DebugInfo>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreDebugInfoOriginalBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreDebugInfoOriginalBytecodeArray_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25652,7 +25557,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=55&c=3
-    pub unsafe fn LoadDebugInfoDebugBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadDebugInfoDebugBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadDebugInfoDebugBytecodeArray_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25660,11 +25565,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/debug-objects.tq?l=55&c=3
-    pub unsafe fn StoreDebugInfoDebugBytecodeArray(
-        this: *mut Self,
-        p_0: TNode<DebugInfo>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreDebugInfoDebugBytecodeArray(this: *mut Self, p_0: TNode<DebugInfo>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreDebugInfoDebugBytecodeArray_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25689,7 +25590,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceCoverageInfoSlotMutableReferenceCoverageInfoSlot0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25700,8 +25601,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadStackFrameInfoSharedOrScript(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
-    ) -> TNodeScriptSharedFunctionInfo {
-        TNodeScriptSharedFunctionInfo::unchecked_cast(crate::torque_generated::LoadStackFrameInfoSharedOrScript_0(
+    ) -> TNode<Union<Script, SharedFunctionInfo>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadStackFrameInfoSharedOrScript_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -25711,7 +25612,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreStackFrameInfoSharedOrScript(
         this: *mut Self,
         p_0: TNode<StackFrameInfo>,
-        p_1: TNodeScriptSharedFunctionInfo,
+        p_1: TNode<Union<Script, SharedFunctionInfo>>,
     ) {
         crate::torque_generated::StoreStackFrameInfoSharedOrScript_0(
             (*this).state,
@@ -25791,7 +25692,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadErrorStackDataRawDataForCallSiteInfosOrFormattedStack(
         this: *mut Self,
         p_0: TNode<ErrorStackData>,
-    ) -> TNode<UnionBooleanNullFixedArray> {
+    ) -> TNode<UnionHeapNumberFixedArray> {
         TNode::unchecked_cast(crate::torque_generated::LoadErrorStackDataRawDataForCallSiteInfosOrFormattedStack_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -25802,7 +25703,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreErrorStackDataRawDataForCallSiteInfosOrFormattedStack(
         this: *mut Self,
         p_0: TNode<ErrorStackData>,
-        p_1: TNode<UnionBooleanNullFixedArray>,
+        p_1: TNode<UnionHeapNumberFixedArray>,
     ) {
         crate::torque_generated::StoreErrorStackDataRawDataForCallSiteInfosOrFormattedStack_0(
             (*this).state,
@@ -25960,7 +25861,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceDescriptorEntryMutableReferenceDescriptorEntry0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -25981,7 +25882,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFeedbackCellValue(
         this: *mut Self,
         p_0: TNode<FeedbackCell>,
-    ) -> TNode<UnionFeedbackVectorClosureFeedbackCellArray> {
+    ) -> TNode<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadFeedbackCellValue_0((*this).state, p_0.to_node_ptr()))
     }
 
@@ -25989,7 +25890,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFeedbackCellValue(
         this: *mut Self,
         p_0: TNode<FeedbackCell>,
-        p_1: TNode<UnionFeedbackVectorClosureFeedbackCellArray>,
+        p_1: TNode<Union3<ClosureFeedbackCellArray, FeedbackVector, Undefined>>,
     ) {
         crate::torque_generated::StoreFeedbackCellValue_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -26036,7 +25937,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFeedbackCellMutableReferenceFeedbackCell0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26221,7 +26122,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26233,8 +26134,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadFeedbackVectorRawFeedbackSlots_0(
+    ) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadFeedbackVectorRawFeedbackSlots_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -26246,7 +26147,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<FeedbackVector>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionSmiHeapObject>,
+        p_2: TNodeHeapObject,
     ) {
         crate::torque_generated::StoreFeedbackVectorRawFeedbackSlots_0(
             (*this).state,
@@ -26316,7 +26217,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26363,7 +26264,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceProtectedPointerSmiORTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26375,7 +26276,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<ProtectedFixedArray>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadProtectedFixedArrayObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -26388,7 +26289,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<ProtectedFixedArray>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionHeapObject>,
+        p_2: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreProtectedFixedArrayObjects_0(
             (*this).state,
@@ -26410,7 +26311,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26422,8 +26323,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakHomomorphicFixedArray>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadWeakHomomorphicFixedArrayObjects_0(
+    ) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadWeakHomomorphicFixedArrayObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -26435,7 +26336,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<WeakHomomorphicFixedArray>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionSmiHeapObject>,
+        p_2: TNodeHeapObject,
     ) {
         crate::torque_generated::StoreWeakHomomorphicFixedArrayObjects_0(
             (*this).state,
@@ -26457,7 +26358,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceMaybeObjectMutableReferenceMaybeObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26469,8 +26370,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<TrustedWeakFixedArray>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadTrustedWeakFixedArrayObjects_0(
+    ) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadTrustedWeakFixedArrayObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -26482,7 +26383,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<TrustedWeakFixedArray>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionSmiHeapObject>,
+        p_2: TNodeHeapObject,
     ) {
         crate::torque_generated::StoreTrustedWeakFixedArrayObjects_0(
             (*this).state,
@@ -26500,7 +26401,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             p_0.to_node_ptr(),
             &raw mut nodes as *mut *mut Node,
         );
-        TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObjectORWeakTrustedObject0 { object: TNodeHeapObject::unchecked_cast(nodes[0]), offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]), length: TNode::<IntPtrT>::unchecked_cast(nodes[2]), unsafe_marker: TorqueStructUnsafe0 { _empty: 0 } }
+        TorqueStructSliceProtectedPointerSmiORTrustedObjectORWeakTrustedObjectMutableReferenceProtectedPointerSmiORTrustedObjectORWeakTrustedObject0 { object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]), offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]), length: TNode::<IntPtrT>::unchecked_cast(nodes[2]), unsafe_marker: TorqueStructUnsafe0 { _empty: 0 } }
     }
 
     /// https://crsrc.org/c/v8/src/objects/fixed-array.tq?l=39&c=3
@@ -26508,7 +26409,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<ProtectedWeakFixedArray>,
         p_1: TNode<IntPtrT>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadProtectedWeakFixedArrayObjects_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -26521,7 +26422,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<ProtectedWeakFixedArray>,
         p_1: TNode<IntPtrT>,
-        p_2: TNode<UnionHeapObject>,
+        p_2: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreProtectedWeakFixedArrayObjects_0(
             (*this).state,
@@ -26558,7 +26459,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26601,7 +26502,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -26678,19 +26579,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=20&c=3
-    pub unsafe fn LoadJSArrayBufferViewsOrDetachKey(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNode<UnionSmiCell> {
-        TNode::unchecked_cast(crate::torque_generated::LoadJSArrayBufferViewsOrDetachKey_0(
+    pub unsafe fn LoadJSArrayBufferViewsOrDetachKey(this: *mut Self, p_0: TNode<JSArrayBuffer>) -> TNodeCell {
+        TNodeCell::unchecked_cast(crate::torque_generated::LoadJSArrayBufferViewsOrDetachKey_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array-buffer.tq?l=20&c=3
-    pub unsafe fn StoreJSArrayBufferViewsOrDetachKey(
-        this: *mut Self,
-        p_0: TNode<JSArrayBuffer>,
-        p_1: TNode<UnionSmiCell>,
-    ) {
+    pub unsafe fn StoreJSArrayBufferViewsOrDetachKey(this: *mut Self, p_0: TNode<JSArrayBuffer>, p_1: TNodeCell) {
         crate::torque_generated::StoreJSArrayBufferViewsOrDetachKey_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -26793,18 +26690,20 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSFunctionWithPrototypePrototypeOrInitialMap(
         this: *mut Self,
         p_0: TNode<JSFunctionWithPrototype>,
-    ) -> TNode<UnionMapTuple2> {
-        TNode::unchecked_cast(crate::torque_generated::LoadJSFunctionWithPrototypePrototypeOrInitialMap_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    ) -> TNodeJSReceiverTheHole {
+        TNodeJSReceiverTheHole::unchecked_cast(
+            crate::torque_generated::LoadJSFunctionWithPrototypePrototypeOrInitialMap_0(
+                (*this).state,
+                p_0.to_node_ptr(),
+            ),
+        )
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-function.tq?l=74&c=3
     pub unsafe fn StoreJSFunctionWithPrototypePrototypeOrInitialMap(
         this: *mut Self,
         p_0: TNode<JSFunctionWithPrototype>,
-        p_1: TNode<UnionMapTuple2>,
+        p_1: TNodeJSReceiverTheHole,
     ) {
         crate::torque_generated::StoreJSFunctionWithPrototypePrototypeOrInitialMap_0(
             (*this).state,
@@ -26835,15 +26734,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=34&c=3
-    pub unsafe fn LoadJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSArrayIteratorNextIndex_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSArrayIteratorNextIndex_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=34&c=3
-    pub unsafe fn StoreJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>, p_1: TNodeNumber) {
+    pub unsafe fn StoreJSArrayIteratorNextIndex(this: *mut Self, p_0: TNode<JSArrayIterator>, p_1: TNode<Number>) {
         crate::torque_generated::StoreJSArrayIteratorNextIndex_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -26858,12 +26754,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=67&c=3
-    pub unsafe fn LoadJSArrayLength(this: *mut Self, p_0: TNode<JSArray>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSArrayLength_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSArrayLength(this: *mut Self, p_0: TNode<JSArray>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSArrayLength_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-array.tq?l=67&c=3
-    pub unsafe fn StoreJSArrayLength(this: *mut Self, p_0: TNode<JSArray>, p_1: TNodeNumber) {
+    pub unsafe fn StoreJSArrayLength(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<Number>) {
         crate::torque_generated::StoreJSArrayLength_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -27080,10 +26976,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=21&c=3
-    pub unsafe fn LoadJSGeneratorObjectReceiver(
-        this: *mut Self,
-        p_0: TNode<JSGeneratorObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSGeneratorObjectReceiver(this: *mut Self, p_0: TNode<JSGeneratorObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSGeneratorObjectReceiver_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -27091,11 +26984,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=21&c=3
-    pub unsafe fn StoreJSGeneratorObjectReceiver(
-        this: *mut Self,
-        p_0: TNode<JSGeneratorObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreJSGeneratorObjectReceiver(this: *mut Self, p_0: TNode<JSGeneratorObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSGeneratorObjectReceiver_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -27209,17 +27098,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSAsyncFunctionObjectAwaitResolveClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(
-            crate::torque_generated::LoadJSAsyncFunctionObjectAwaitResolveClosure_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSAsyncFunctionObjectAwaitResolveClosure_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=46&c=3
     pub unsafe fn StoreJSAsyncFunctionObjectAwaitResolveClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSAsyncFunctionObjectAwaitResolveClosure_0(
             (*this).state,
@@ -27232,17 +27122,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSAsyncFunctionObjectAwaitRejectClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(
-            crate::torque_generated::LoadJSAsyncFunctionObjectAwaitRejectClosure_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSAsyncFunctionObjectAwaitRejectClosure_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-generator.tq?l=47&c=3
     pub unsafe fn StoreJSAsyncFunctionObjectAwaitRejectClosure(
         this: *mut Self,
         p_0: TNode<JSAsyncFunctionObject>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSAsyncFunctionObjectAwaitRejectClosure_0(
             (*this).state,
@@ -27255,8 +27146,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSAsyncGeneratorObjectQueue(
         this: *mut Self,
         p_0: TNode<JSAsyncGeneratorObject>,
-    ) -> TNodeAsyncGeneratorRequest {
-        TNodeAsyncGeneratorRequest::unchecked_cast(crate::torque_generated::LoadJSAsyncGeneratorObjectQueue_0(
+    ) -> TNode<Union<AsyncGeneratorRequest, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSAsyncGeneratorObjectQueue_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27266,7 +27157,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSAsyncGeneratorObjectQueue(
         this: *mut Self,
         p_0: TNode<JSAsyncGeneratorObject>,
-        p_1: TNodeAsyncGeneratorRequest,
+        p_1: TNode<Union<AsyncGeneratorRequest, Undefined>>,
     ) {
         crate::torque_generated::StoreJSAsyncGeneratorObjectQueue_0(
             (*this).state,
@@ -27303,8 +27194,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadAsyncGeneratorRequestNext(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
-    ) -> TNodeAsyncGeneratorRequest {
-        TNodeAsyncGeneratorRequest::unchecked_cast(crate::torque_generated::LoadAsyncGeneratorRequestNext_0(
+    ) -> TNode<Union<AsyncGeneratorRequest, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadAsyncGeneratorRequestNext_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27314,7 +27205,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreAsyncGeneratorRequestNext(
         this: *mut Self,
         p_0: TNode<AsyncGeneratorRequest>,
-        p_1: TNodeAsyncGeneratorRequest,
+        p_1: TNode<Union<AsyncGeneratorRequest, Undefined>>,
     ) {
         crate::torque_generated::StoreAsyncGeneratorRequestNext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -27416,7 +27307,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -27546,7 +27437,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
         TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -27565,10 +27456,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=28&c=3
-    pub unsafe fn LoadJSIteratorMapHelperMapper(
-        this: *mut Self,
-        p_0: TNode<JSIteratorMapHelper>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    pub unsafe fn LoadJSIteratorMapHelperMapper(this: *mut Self, p_0: TNode<JSIteratorMapHelper>) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorMapHelperMapper_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -27579,21 +27467,25 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorMapHelper>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSIteratorMapHelperMapper_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=29&c=3
-    pub unsafe fn LoadJSIteratorMapHelperCounter(this: *mut Self, p_0: TNode<JSIteratorMapHelper>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSIteratorMapHelperCounter_0(
+    pub unsafe fn LoadJSIteratorMapHelperCounter(this: *mut Self, p_0: TNode<JSIteratorMapHelper>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorMapHelperCounter_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=29&c=3
-    pub unsafe fn StoreJSIteratorMapHelperCounter(this: *mut Self, p_0: TNode<JSIteratorMapHelper>, p_1: TNodeNumber) {
+    pub unsafe fn StoreJSIteratorMapHelperCounter(
+        this: *mut Self,
+        p_0: TNode<JSIteratorMapHelper>,
+        p_1: TNode<Number>,
+    ) {
         crate::torque_generated::StoreJSIteratorMapHelperCounter_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -27601,7 +27493,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSIteratorFilterHelperPredicate(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    ) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorFilterHelperPredicate_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -27612,7 +27504,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorFilterHelperPredicate(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSIteratorFilterHelperPredicate_0(
             (*this).state,
@@ -27625,8 +27517,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSIteratorFilterHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
-    ) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSIteratorFilterHelperCounter_0(
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorFilterHelperCounter_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27636,7 +27528,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorFilterHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFilterHelper>,
-        p_1: TNodeNumber,
+        p_1: TNode<Number>,
     ) {
         crate::torque_generated::StoreJSIteratorFilterHelperCounter_0(
             (*this).state,
@@ -27646,8 +27538,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=40&c=3
-    pub unsafe fn LoadJSIteratorTakeHelperRemaining(this: *mut Self, p_0: TNode<JSIteratorTakeHelper>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSIteratorTakeHelperRemaining_0(
+    pub unsafe fn LoadJSIteratorTakeHelperRemaining(
+        this: *mut Self,
+        p_0: TNode<JSIteratorTakeHelper>,
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorTakeHelperRemaining_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27657,7 +27552,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorTakeHelperRemaining(
         this: *mut Self,
         p_0: TNode<JSIteratorTakeHelper>,
-        p_1: TNodeNumber,
+        p_1: TNode<Number>,
     ) {
         crate::torque_generated::StoreJSIteratorTakeHelperRemaining_0(
             (*this).state,
@@ -27667,8 +27562,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-iterator-helpers.tq?l=45&c=3
-    pub unsafe fn LoadJSIteratorDropHelperRemaining(this: *mut Self, p_0: TNode<JSIteratorDropHelper>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSIteratorDropHelperRemaining_0(
+    pub unsafe fn LoadJSIteratorDropHelperRemaining(
+        this: *mut Self,
+        p_0: TNode<JSIteratorDropHelper>,
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorDropHelperRemaining_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27678,7 +27576,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorDropHelperRemaining(
         this: *mut Self,
         p_0: TNode<JSIteratorDropHelper>,
-        p_1: TNodeNumber,
+        p_1: TNode<Number>,
     ) {
         crate::torque_generated::StoreJSIteratorDropHelperRemaining_0(
             (*this).state,
@@ -27691,7 +27589,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSIteratorFlatMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    ) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorFlatMapHelperMapper_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -27702,7 +27600,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorFlatMapHelperMapper(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSIteratorFlatMapHelperMapper_0(
             (*this).state,
@@ -27715,8 +27613,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSIteratorFlatMapHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
-    ) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSIteratorFlatMapHelperCounter_0(
+    ) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSIteratorFlatMapHelperCounter_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -27726,7 +27624,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSIteratorFlatMapHelperCounter(
         this: *mut Self,
         p_0: TNode<JSIteratorFlatMapHelper>,
-        p_1: TNodeNumber,
+        p_1: TNode<Number>,
     ) {
         crate::torque_generated::StoreJSIteratorFlatMapHelperCounter_0(
             (*this).state,
@@ -27748,7 +27646,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
         TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -27966,19 +27864,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=156&c=3
-    pub unsafe fn LoadJSPrimitiveWrapperValue(
-        this: *mut Self,
-        p_0: TNode<JSPrimitiveWrapper>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSPrimitiveWrapperValue(this: *mut Self, p_0: TNode<JSPrimitiveWrapper>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSPrimitiveWrapperValue_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=156&c=3
-    pub unsafe fn StoreJSPrimitiveWrapperValue(
-        this: *mut Self,
-        p_0: TNode<JSPrimitiveWrapper>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreJSPrimitiveWrapperValue(this: *mut Self, p_0: TNode<JSPrimitiveWrapper>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSPrimitiveWrapperValue_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -28016,8 +27907,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=168&c=3
-    pub unsafe fn LoadJSMessageObjectStackTrace(this: *mut Self, p_0: TNode<JSMessageObject>) -> TNodeStackTraceInfo {
-        TNodeStackTraceInfo::unchecked_cast(crate::torque_generated::LoadJSMessageObjectStackTrace_0(
+    pub unsafe fn LoadJSMessageObjectStackTrace(
+        this: *mut Self,
+        p_0: TNode<JSMessageObject>,
+    ) -> TNode<Union<StackTraceInfo, TheHole>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSMessageObjectStackTrace_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -28027,7 +27921,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSMessageObjectStackTrace(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
-        p_1: TNodeStackTraceInfo,
+        p_1: TNode<Union<StackTraceInfo, TheHole>>,
     ) {
         crate::torque_generated::StoreJSMessageObjectStackTrace_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -28036,8 +27930,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSMessageObjectSharedInfo(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
-    ) -> TNodeSharedFunctionInfoSmi {
-        TNodeSharedFunctionInfoSmi::unchecked_cast(crate::torque_generated::LoadJSMessageObjectSharedInfo_0(
+    ) -> TNode<Union<SharedFunctionInfo, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSMessageObjectSharedInfo_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -28047,7 +27941,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSMessageObjectSharedInfo(
         this: *mut Self,
         p_0: TNode<JSMessageObject>,
-        p_1: TNodeSharedFunctionInfoSmi,
+        p_1: TNode<Union<SharedFunctionInfo, Smi>>,
     ) {
         crate::torque_generated::StoreJSMessageObjectSharedInfo_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -28123,88 +28017,82 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=187&c=3
-    pub unsafe fn LoadJSDateYear(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateYear_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateYear(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateYear_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=187&c=3
-    pub unsafe fn StoreJSDateYear(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateYear(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateYear_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=188&c=3
-    pub unsafe fn LoadJSDateMonth(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateMonth_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateMonth(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateMonth_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=188&c=3
-    pub unsafe fn StoreJSDateMonth(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateMonth(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateMonth_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=189&c=3
-    pub unsafe fn LoadJSDateDay(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateDay_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateDay(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateDay_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=189&c=3
-    pub unsafe fn StoreJSDateDay(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateDay(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateDay_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=190&c=3
-    pub unsafe fn LoadJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateWeekday_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateWeekday_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=190&c=3
-    pub unsafe fn StoreJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateWeekday(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateWeekday_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=191&c=3
-    pub unsafe fn LoadJSDateHour(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateHour_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateHour(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateHour_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=191&c=3
-    pub unsafe fn StoreJSDateHour(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateHour(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateHour_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=192&c=3
-    pub unsafe fn LoadJSDateMin(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateMin_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateMin(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateMin_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=192&c=3
-    pub unsafe fn StoreJSDateMin(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateMin(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateMin_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=193&c=3
-    pub unsafe fn LoadJSDateSec(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateSec_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadJSDateSec(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateSec_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=193&c=3
-    pub unsafe fn StoreJSDateSec(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateSec(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateSec_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=197&c=3
-    pub unsafe fn LoadJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>) -> TNodeHeapNumberSmi {
-        TNodeHeapNumberSmi::unchecked_cast(crate::torque_generated::LoadJSDateCacheStamp_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>) -> TNode<Union<HeapNumber, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateCacheStamp_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-objects.tq?l=197&c=3
-    pub unsafe fn StoreJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>, p_1: TNodeHeapNumberSmi) {
+    pub unsafe fn StoreJSDateCacheStamp(this: *mut Self, p_0: TNode<JSDate>, p_1: TNode<Union<HeapNumber, Smi>>) {
         crate::torque_generated::StoreJSDateCacheStamp_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -28289,7 +28177,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         );
         TorqueStructIteratorRecord {
             object: TNode::<JSReceiver>::unchecked_cast(nodes[0]),
-            next: TNode::<UnionHeapNumberBigInt>::unchecked_cast(nodes[1]),
+            next: TNode::<JSAny>::unchecked_cast(nodes[1]),
         }
     }
 
@@ -28308,10 +28196,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=14&c=3
-    pub unsafe fn LoadJSProxyRevocableResultProxy(
-        this: *mut Self,
-        p_0: TNode<JSObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSProxyRevocableResultProxy(this: *mut Self, p_0: TNode<JSObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSProxyRevocableResultProxy_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28319,11 +28204,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=14&c=3
-    pub unsafe fn StoreJSProxyRevocableResultProxy(
-        this: *mut Self,
-        p_0: TNode<JSObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreJSProxyRevocableResultProxy(this: *mut Self, p_0: TNode<JSObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSProxyRevocableResultProxy_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28332,10 +28213,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=15&c=3
-    pub unsafe fn LoadJSProxyRevocableResultRevoke(
-        this: *mut Self,
-        p_0: TNode<JSObject>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSProxyRevocableResultRevoke(this: *mut Self, p_0: TNode<JSObject>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSProxyRevocableResultRevoke_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28343,11 +28221,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-proxy.tq?l=15&c=3
-    pub unsafe fn StoreJSProxyRevocableResultRevoke(
-        this: *mut Self,
-        p_0: TNode<JSObject>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreJSProxyRevocableResultRevoke(this: *mut Self, p_0: TNode<JSObject>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSProxyRevocableResultRevoke_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28509,7 +28383,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -28565,7 +28439,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=48&c=3
-    pub unsafe fn LoadIrRegExpDataLatin1Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadIrRegExpDataLatin1Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadIrRegExpDataLatin1Bytecode_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28573,30 +28447,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=48&c=3
-    pub unsafe fn StoreIrRegExpDataLatin1Bytecode(
-        this: *mut Self,
-        p_0: TNode<IrRegExpData>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreIrRegExpDataLatin1Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataLatin1Bytecode_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=49&c=3
-    pub unsafe fn LoadIrRegExpDataUc16Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadIrRegExpDataUc16Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadIrRegExpDataUc16Bytecode_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=49&c=3
-    pub unsafe fn StoreIrRegExpDataUc16Bytecode(
-        this: *mut Self,
-        p_0: TNode<IrRegExpData>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreIrRegExpDataUc16Bytecode(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataUc16Bytecode_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=50&c=3
-    pub unsafe fn LoadIrRegExpDataCaptureNameMap(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadIrRegExpDataCaptureNameMap(this: *mut Self, p_0: TNode<IrRegExpData>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadIrRegExpDataCaptureNameMap_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28604,11 +28470,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=50&c=3
-    pub unsafe fn StoreIrRegExpDataCaptureNameMap(
-        this: *mut Self,
-        p_0: TNode<IrRegExpData>,
-        p_1: TNode<UnionHeapObject>,
-    ) {
+    pub unsafe fn StoreIrRegExpDataCaptureNameMap(this: *mut Self, p_0: TNode<IrRegExpData>, p_1: TNode<MaybeObject>) {
         crate::torque_generated::StoreIrRegExpDataCaptureNameMap_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -28738,45 +28600,42 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=68&c=3
-    pub unsafe fn LoadJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>) -> TNodeSmiUndefined {
-        TNodeSmiUndefined::unchecked_cast(crate::torque_generated::LoadJSRegExpFlags_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>) -> TNode<Union<Smi, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpFlags_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=68&c=3
-    pub unsafe fn StoreJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>, p_1: TNodeSmiUndefined) {
+    pub unsafe fn StoreJSRegExpFlags(this: *mut Self, p_0: TNode<JSRegExp>, p_1: TNode<Union<Smi, Undefined>>) {
         crate::torque_generated::StoreJSRegExpFlags_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=109&c=3
-    pub unsafe fn LoadJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpResultIndex_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=109&c=3
-    pub unsafe fn StoreJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<UnionHeapNumberBigInt>) {
+    pub unsafe fn StoreJSRegExpResultIndex(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultIndex_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=110&c=3
-    pub unsafe fn LoadJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpResultInput_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=110&c=3
-    pub unsafe fn StoreJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<UnionHeapNumberBigInt>) {
+    pub unsafe fn StoreJSRegExpResultInput(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultInput_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=111&c=3
-    pub unsafe fn LoadJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpResultGroups_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=111&c=3
-    pub unsafe fn StoreJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<UnionHeapNumberBigInt>) {
+    pub unsafe fn StoreJSRegExpResultGroups(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultGroups_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -28811,10 +28670,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=119&c=3
-    pub unsafe fn LoadJSRegExpResultWithIndicesIndices(
-        this: *mut Self,
-        p_0: TNode<JSRegExpResult>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSRegExpResultWithIndicesIndices(this: *mut Self, p_0: TNode<JSRegExpResult>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpResultWithIndicesIndices_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28825,7 +28681,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSRegExpResultWithIndicesIndices(
         this: *mut Self,
         p_0: TNode<JSRegExpResult>,
-        p_1: TNode<UnionHeapNumberBigInt>,
+        p_1: TNode<JSAny>,
     ) {
         crate::torque_generated::StoreJSRegExpResultWithIndicesIndices_0(
             (*this).state,
@@ -28835,10 +28691,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=125&c=3
-    pub unsafe fn LoadJSRegExpResultIndicesGroups(
-        this: *mut Self,
-        p_0: TNode<JSArray>,
-    ) -> TNode<UnionHeapNumberBigInt> {
+    pub unsafe fn LoadJSRegExpResultIndicesGroups(this: *mut Self, p_0: TNode<JSArray>) -> TNode<JSAny> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSRegExpResultIndicesGroups_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28846,11 +28699,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=125&c=3
-    pub unsafe fn StoreJSRegExpResultIndicesGroups(
-        this: *mut Self,
-        p_0: TNode<JSArray>,
-        p_1: TNode<UnionHeapNumberBigInt>,
-    ) {
+    pub unsafe fn StoreJSRegExpResultIndicesGroups(this: *mut Self, p_0: TNode<JSArray>, p_1: TNode<JSAny>) {
         crate::torque_generated::StoreJSRegExpResultIndicesGroups_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28903,7 +28752,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSFinalizationRegistryCleanup(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-    ) -> TNode<UnionJSFunctionJSBoundFunction> {
+    ) -> TNode<JSCallable> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryCleanup_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -28914,7 +28763,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSFinalizationRegistryCleanup(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-        p_1: TNode<UnionJSFunctionJSBoundFunction>,
+        p_1: TNode<JSCallable>,
     ) {
         crate::torque_generated::StoreJSFinalizationRegistryCleanup_0(
             (*this).state,
@@ -28927,8 +28776,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSFinalizationRegistryActiveCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-    ) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryActiveCells_0(
+    ) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryActiveCells_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -28938,7 +28787,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSFinalizationRegistryActiveCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-        p_1: TNodeUndefinedWeakCell,
+        p_1: TNode<Union<Undefined, WeakCell>>,
     ) {
         crate::torque_generated::StoreJSFinalizationRegistryActiveCells_0(
             (*this).state,
@@ -28951,8 +28800,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSFinalizationRegistryClearedCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-    ) -> TNodeUndefinedWeakCell {
-        TNodeUndefinedWeakCell::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryClearedCells_0(
+    ) -> TNode<Union<Undefined, WeakCell>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryClearedCells_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -28962,7 +28811,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSFinalizationRegistryClearedCells(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-        p_1: TNodeUndefinedWeakCell,
+        p_1: TNode<Union<Undefined, WeakCell>>,
     ) {
         crate::torque_generated::StoreJSFinalizationRegistryClearedCells_0(
             (*this).state,
@@ -28999,8 +28848,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSFinalizationRegistryNextDirty(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-    ) -> TNodeJSFinalizationRegistry {
-        TNodeJSFinalizationRegistry::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryNextDirty_0(
+    ) -> TNode<Union<JSFinalizationRegistry, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSFinalizationRegistryNextDirty_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -29010,7 +28859,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSFinalizationRegistryNextDirty(
         this: *mut Self,
         p_0: TNode<JSFinalizationRegistry>,
-        p_1: TNodeJSFinalizationRegistry,
+        p_1: TNode<Union<JSFinalizationRegistry, Undefined>>,
     ) {
         crate::torque_generated::StoreJSFinalizationRegistryNextDirty_0(
             (*this).state,
@@ -29041,12 +28890,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=47&c=3
-    pub unsafe fn LoadJSWeakRefTarget(this: *mut Self, p_0: TNode<JSWeakRef>) -> TNode<UnionSymbol> {
+    pub unsafe fn LoadJSWeakRefTarget(
+        this: *mut Self,
+        p_0: TNode<JSWeakRef>,
+    ) -> TNode<Union3<JSReceiver, Symbol, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadJSWeakRefTarget_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-weak-refs.tq?l=47&c=3
-    pub unsafe fn StoreJSWeakRefTarget(this: *mut Self, p_0: TNode<JSWeakRef>, p_1: TNode<UnionSymbol>) {
+    pub unsafe fn StoreJSWeakRefTarget(
+        this: *mut Self,
+        p_0: TNode<JSWeakRef>,
+        p_1: TNode<Union3<JSReceiver, Symbol, Undefined>>,
+    ) {
         crate::torque_generated::StoreJSWeakRefTarget_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -29110,7 +28966,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -29499,30 +29355,28 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=9&c=3
-    pub unsafe fn LoadMegaDomHandlerAccessor(this: *mut Self, p_0: TNode<MegaDomHandler>) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadMegaDomHandlerAccessor_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadMegaDomHandlerAccessor(this: *mut Self, p_0: TNode<MegaDomHandler>) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadMegaDomHandlerAccessor_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=9&c=3
-    pub unsafe fn StoreMegaDomHandlerAccessor(
-        this: *mut Self,
-        p_0: TNode<MegaDomHandler>,
-        p_1: TNode<UnionSmiHeapObject>,
-    ) {
+    pub unsafe fn StoreMegaDomHandlerAccessor(this: *mut Self, p_0: TNode<MegaDomHandler>, p_1: TNodeHeapObject) {
         crate::torque_generated::StoreMegaDomHandlerAccessor_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=10&c=3
-    pub unsafe fn LoadMegaDomHandlerContext(this: *mut Self, p_0: TNode<MegaDomHandler>) -> TNode<UnionSmiHeapObject> {
-        TNode::unchecked_cast(crate::torque_generated::LoadMegaDomHandlerContext_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadMegaDomHandlerContext(this: *mut Self, p_0: TNode<MegaDomHandler>) -> TNodeHeapObject {
+        TNodeHeapObject::unchecked_cast(crate::torque_generated::LoadMegaDomHandlerContext_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/megadom-handler.tq?l=10&c=3
-    pub unsafe fn StoreMegaDomHandlerContext(
-        this: *mut Self,
-        p_0: TNode<MegaDomHandler>,
-        p_1: TNode<UnionSmiHeapObject>,
-    ) {
+    pub unsafe fn StoreMegaDomHandlerContext(this: *mut Self, p_0: TNode<MegaDomHandler>, p_1: TNodeHeapObject) {
         crate::torque_generated::StoreMegaDomHandlerContext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -29658,28 +29512,32 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=13&c=3
-    pub unsafe fn LoadModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>) -> TNodeCellUndefined {
-        TNodeCellUndefined::unchecked_cast(crate::torque_generated::LoadModuleModuleNamespace_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>) -> TNode<Union<Cell, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadModuleModuleNamespace_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=13&c=3
-    pub unsafe fn StoreModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>, p_1: TNodeCellUndefined) {
+    pub unsafe fn StoreModuleModuleNamespace(this: *mut Self, p_0: TNode<Module>, p_1: TNode<Union<Cell, Undefined>>) {
         crate::torque_generated::StoreModuleModuleNamespace_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=14&c=3
-    pub unsafe fn LoadModuleDeferredModuleNamespace(this: *mut Self, p_0: TNode<Module>) -> TNodeCellUndefined {
-        TNodeCellUndefined::unchecked_cast(crate::torque_generated::LoadModuleDeferredModuleNamespace_0(
+    pub unsafe fn LoadModuleDeferredModuleNamespace(
+        this: *mut Self,
+        p_0: TNode<Module>,
+    ) -> TNode<Union<Cell, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadModuleDeferredModuleNamespace_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=14&c=3
-    pub unsafe fn StoreModuleDeferredModuleNamespace(this: *mut Self, p_0: TNode<Module>, p_1: TNodeCellUndefined) {
+    pub unsafe fn StoreModuleDeferredModuleNamespace(
+        this: *mut Self,
+        p_0: TNode<Module>,
+        p_1: TNode<Union<Cell, Undefined>>,
+    ) {
         crate::torque_generated::StoreModuleDeferredModuleNamespace_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -29698,15 +29556,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=19&c=3
-    pub unsafe fn LoadModuleTopLevelCapability(this: *mut Self, p_0: TNode<Module>) -> TNodeJSPromise {
-        TNodeJSPromise::unchecked_cast(crate::torque_generated::LoadModuleTopLevelCapability_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadModuleTopLevelCapability(
+        this: *mut Self,
+        p_0: TNode<Module>,
+    ) -> TNode<Union<JSPromise, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadModuleTopLevelCapability_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/module.tq?l=19&c=3
-    pub unsafe fn StoreModuleTopLevelCapability(this: *mut Self, p_0: TNode<Module>, p_1: TNodeJSPromise) {
+    pub unsafe fn StoreModuleTopLevelCapability(
+        this: *mut Self,
+        p_0: TNode<Module>,
+        p_1: TNode<Union<JSPromise, Undefined>>,
+    ) {
         crate::torque_generated::StoreModuleTopLevelCapability_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -29828,7 +29690,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -29934,7 +29796,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -30064,7 +29926,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint8MutableReferenceUint8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -30124,15 +29986,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=38&c=3
-    pub unsafe fn LoadPromiseReactionNext(this: *mut Self, p_0: TNode<PromiseReaction>) -> TNodePromiseReaction {
-        TNodePromiseReaction::unchecked_cast(crate::torque_generated::LoadPromiseReactionNext_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadPromiseReactionNext(
+        this: *mut Self,
+        p_0: TNode<PromiseReaction>,
+    ) -> TNode<Union<PromiseReaction, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionNext_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/promise.tq?l=38&c=3
-    pub unsafe fn StorePromiseReactionNext(this: *mut Self, p_0: TNode<PromiseReaction>, p_1: TNodePromiseReaction) {
+    pub unsafe fn StorePromiseReactionNext(
+        this: *mut Self,
+        p_0: TNode<PromiseReaction>,
+        p_1: TNode<Union<PromiseReaction, Smi>>,
+    ) {
         crate::torque_generated::StorePromiseReactionNext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30140,7 +30006,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPromiseReactionRejectHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-    ) -> TNode<UnionJSFunctionJSWrappedFunction> {
+    ) -> TNode<UnionJSObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionRejectHandler_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30151,7 +30017,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePromiseReactionRejectHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-        p_1: TNode<UnionJSFunctionJSWrappedFunction>,
+        p_1: TNode<UnionJSObject>,
     ) {
         crate::torque_generated::StorePromiseReactionRejectHandler_0(
             (*this).state,
@@ -30164,7 +30030,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPromiseReactionFulfillHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-    ) -> TNode<UnionJSFunctionJSWrappedFunction> {
+    ) -> TNode<UnionJSObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionFulfillHandler_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30175,7 +30041,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePromiseReactionFulfillHandler(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-        p_1: TNode<UnionJSFunctionJSWrappedFunction>,
+        p_1: TNode<UnionJSObject>,
     ) {
         crate::torque_generated::StorePromiseReactionFulfillHandler_0(
             (*this).state,
@@ -30188,7 +30054,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPromiseReactionPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-    ) -> TNode<UnionPromiseCapability> {
+    ) -> TNode<Union3<JSPromise, PromiseCapability, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionPromiseOrCapability_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30199,7 +30065,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePromiseReactionPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReaction>,
-        p_1: TNode<UnionPromiseCapability>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
     ) {
         crate::torque_generated::StorePromiseReactionPromiseOrCapability_0(
             (*this).state,
@@ -30260,7 +30126,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPromiseReactionJobTaskHandler(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
-    ) -> TNode<UnionJSFunctionJSWrappedFunction> {
+    ) -> TNode<UnionJSObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionJobTaskHandler_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30271,7 +30137,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePromiseReactionJobTaskHandler(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
-        p_1: TNode<UnionJSFunctionJSWrappedFunction>,
+        p_1: TNode<UnionJSObject>,
     ) {
         crate::torque_generated::StorePromiseReactionJobTaskHandler_0(
             (*this).state,
@@ -30284,7 +30150,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPromiseReactionJobTaskPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
-    ) -> TNode<UnionPromiseCapability> {
+    ) -> TNode<Union3<JSPromise, PromiseCapability, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadPromiseReactionJobTaskPromiseOrCapability_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30295,7 +30161,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePromiseReactionJobTaskPromiseOrCapability(
         this: *mut Self,
         p_0: TNode<PromiseReactionJobTask>,
-        p_1: TNode<UnionPromiseCapability>,
+        p_1: TNode<Union3<JSPromise, PromiseCapability, Undefined>>,
     ) {
         crate::torque_generated::StorePromiseReactionJobTaskPromiseOrCapability_0(
             (*this).state,
@@ -30491,7 +30357,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPropertyDescriptorObjectValue(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-    ) -> TNode<UnionBooleanSmiString> {
+    ) -> TNode<UnionJSReceiverString> {
         TNode::unchecked_cast(crate::torque_generated::LoadPropertyDescriptorObjectValue_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30502,7 +30368,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePropertyDescriptorObjectValue(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-        p_1: TNode<UnionBooleanSmiString>,
+        p_1: TNode<UnionJSReceiverString>,
     ) {
         crate::torque_generated::StorePropertyDescriptorObjectValue_0(
             (*this).state,
@@ -30515,7 +30381,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPropertyDescriptorObjectGet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-    ) -> TNode<UnionBooleanNullFunctionTemplateInfo> {
+    ) -> TNode<UnionHeapNumberFunctionTemplateInfo> {
         TNode::unchecked_cast(crate::torque_generated::LoadPropertyDescriptorObjectGet_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30526,7 +30392,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePropertyDescriptorObjectGet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-        p_1: TNode<UnionBooleanNullFunctionTemplateInfo>,
+        p_1: TNode<UnionHeapNumberFunctionTemplateInfo>,
     ) {
         crate::torque_generated::StorePropertyDescriptorObjectGet_0(
             (*this).state,
@@ -30539,7 +30405,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPropertyDescriptorObjectSet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-    ) -> TNode<UnionBooleanNullFunctionTemplateInfo> {
+    ) -> TNode<UnionHeapNumberFunctionTemplateInfo> {
         TNode::unchecked_cast(crate::torque_generated::LoadPropertyDescriptorObjectSet_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30550,7 +30416,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePropertyDescriptorObjectSet(
         this: *mut Self,
         p_0: TNode<PropertyDescriptorObject>,
-        p_1: TNode<UnionBooleanNullFunctionTemplateInfo>,
+        p_1: TNode<UnionHeapNumberFunctionTemplateInfo>,
     ) {
         crate::torque_generated::StorePropertyDescriptorObjectSet_0(
             (*this).state,
@@ -30563,8 +30429,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPrototypeInfoModuleNamespace(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-    ) -> TNodeJSModuleNamespace {
-        TNodeJSModuleNamespace::unchecked_cast(crate::torque_generated::LoadPrototypeInfoModuleNamespace_0(
+    ) -> TNode<Union<JSModuleNamespace, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoModuleNamespace_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -30574,7 +30440,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePrototypeInfoModuleNamespace(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-        p_1: TNodeJSModuleNamespace,
+        p_1: TNode<Union<JSModuleNamespace, Undefined>>,
     ) {
         crate::torque_generated::StorePrototypeInfoModuleNamespace_0(
             (*this).state,
@@ -30584,8 +30450,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=23&c=3
-    pub unsafe fn LoadPrototypeInfoPrototypeUsers(this: *mut Self, p_0: TNode<PrototypeInfo>) -> TNodeSmiWeakArrayList {
-        TNodeSmiWeakArrayList::unchecked_cast(crate::torque_generated::LoadPrototypeInfoPrototypeUsers_0(
+    pub unsafe fn LoadPrototypeInfoPrototypeUsers(
+        this: *mut Self,
+        p_0: TNode<PrototypeInfo>,
+    ) -> TNode<Union<Smi, WeakArrayList>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoPrototypeUsers_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -30595,7 +30464,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePrototypeInfoPrototypeUsers(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-        p_1: TNodeSmiWeakArrayList,
+        p_1: TNode<Union<Smi, WeakArrayList>>,
     ) {
         crate::torque_generated::StorePrototypeInfoPrototypeUsers_0(
             (*this).state,
@@ -30608,7 +30477,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPrototypeInfoPrototypeChainEnumCache(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-    ) -> TNode<UnionSmiFixedArray> {
+    ) -> TNode<Union3<FixedArray, Smi, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoPrototypeChainEnumCache_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30619,7 +30488,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StorePrototypeInfoPrototypeChainEnumCache(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-        p_1: TNode<UnionSmiFixedArray>,
+        p_1: TNode<Union3<FixedArray, Smi, Undefined>>,
     ) {
         crate::torque_generated::StorePrototypeInfoPrototypeChainEnumCache_0(
             (*this).state,
@@ -30655,18 +30524,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPrototypeInfoDerivedMaps(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-    ) -> TNodeUndefinedWeakArrayList {
-        TNodeUndefinedWeakArrayList::unchecked_cast(crate::torque_generated::LoadPrototypeInfoDerivedMaps_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    ) -> TNode<Union<Undefined, WeakArrayList>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoDerivedMaps_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=36&c=3
     pub unsafe fn StorePrototypeInfoDerivedMaps(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-        p_1: TNodeUndefinedWeakArrayList,
+        p_1: TNode<Union<Undefined, WeakArrayList>>,
     ) {
         crate::torque_generated::StorePrototypeInfoDerivedMaps_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -30675,17 +30541,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadPrototypeInfoPrototypeSharedClosureInfo(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-    ) -> TNodePrototypeSharedClosureInfo {
-        TNodePrototypeSharedClosureInfo::unchecked_cast(
-            crate::torque_generated::LoadPrototypeInfoPrototypeSharedClosureInfo_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<PrototypeSharedClosureInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoPrototypeSharedClosureInfo_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/prototype-info.tq?l=40&c=3
     pub unsafe fn StorePrototypeInfoPrototypeSharedClosureInfo(
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
-        p_1: TNodePrototypeSharedClosureInfo,
+        p_1: TNode<Union<PrototypeSharedClosureInfo, Undefined>>,
     ) {
         crate::torque_generated::StorePrototypeInfoPrototypeSharedClosureInfo_0(
             (*this).state,
@@ -30706,7 +30573,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceZeroORLoadHandlerMutableReferenceZeroORLoadHandler0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -30718,8 +30585,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
         p_1: TNode<IntPtrT>,
-    ) -> TNodeLoadHandler {
-        TNodeLoadHandler::unchecked_cast(crate::torque_generated::LoadPrototypeInfoCachedHandler_0(
+    ) -> TNode<Union<LoadHandler, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadPrototypeInfoCachedHandler_0(
             (*this).state,
             p_0.to_node_ptr(),
             p_1.to_node_ptr(),
@@ -30731,7 +30598,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
         this: *mut Self,
         p_0: TNode<PrototypeInfo>,
         p_1: TNode<IntPtrT>,
-        p_2: TNodeLoadHandler,
+        p_2: TNode<Union<LoadHandler, Smi>>,
     ) {
         crate::torque_generated::StorePrototypeInfoCachedHandler_0(
             (*this).state,
@@ -30742,12 +30609,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=26&c=3
-    pub unsafe fn LoadScriptSource(this: *mut Self, p_0: TNode<Script>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadScriptSource_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadScriptSource(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptSource_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=26&c=3
-    pub unsafe fn StoreScriptSource(this: *mut Self, p_0: TNode<Script>, p_1: TNodeString) {
+    pub unsafe fn StoreScriptSource(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Union<String, Undefined>>) {
         crate::torque_generated::StoreScriptSource_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30792,15 +30659,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=41&c=3
-    pub unsafe fn LoadScriptLineEnds(this: *mut Self, p_0: TNode<Script>) -> TNodeFixedArraySmi {
-        TNodeFixedArraySmi::unchecked_cast(crate::torque_generated::LoadScriptLineEnds_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadScriptLineEnds(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<FixedArray, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptLineEnds_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=41&c=3
-    pub unsafe fn StoreScriptLineEnds(this: *mut Self, p_0: TNode<Script>, p_1: TNodeFixedArraySmi) {
+    pub unsafe fn StoreScriptLineEnds(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Union<FixedArray, Smi>>) {
         crate::torque_generated::StoreScriptLineEnds_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30818,7 +30682,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadScriptEvalFromSharedOrWrappedArguments(
         this: *mut Self,
         p_0: TNode<Script>,
-    ) -> TNode<UnionSharedFunctionInfo> {
+    ) -> TNode<Union3<FixedArray, SharedFunctionInfo, Undefined>> {
         TNode::unchecked_cast(crate::torque_generated::LoadScriptEvalFromSharedOrWrappedArguments_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30829,7 +30693,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreScriptEvalFromSharedOrWrappedArguments(
         this: *mut Self,
         p_0: TNode<Script>,
-        p_1: TNode<UnionSharedFunctionInfo>,
+        p_1: TNode<Union3<FixedArray, SharedFunctionInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreScriptEvalFromSharedOrWrappedArguments_0(
             (*this).state,
@@ -30839,51 +30703,70 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=51&c=3
-    pub unsafe fn LoadScriptEvalFromPosition(this: *mut Self, p_0: TNode<Script>) -> TNodeCppGCManagedBase {
-        TNodeCppGCManagedBase::unchecked_cast(crate::torque_generated::LoadScriptEvalFromPosition_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadScriptEvalFromPosition(
+        this: *mut Self,
+        p_0: TNode<Script>,
+    ) -> TNode<Union<CppGCManagedBase, Smi>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptEvalFromPosition_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=51&c=3
-    pub unsafe fn StoreScriptEvalFromPosition(this: *mut Self, p_0: TNode<Script>, p_1: TNodeCppGCManagedBase) {
+    pub unsafe fn StoreScriptEvalFromPosition(
+        this: *mut Self,
+        p_0: TNode<Script>,
+        p_1: TNode<Union<CppGCManagedBase, Smi>>,
+    ) {
         crate::torque_generated::StoreScriptEvalFromPosition_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=53&c=3
-    pub unsafe fn LoadScriptEvalFromScopeInfo(this: *mut Self, p_0: TNode<Script>) -> TNodeScopeInfo {
-        TNodeScopeInfo::unchecked_cast(crate::torque_generated::LoadScriptEvalFromScopeInfo_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadScriptEvalFromScopeInfo(
+        this: *mut Self,
+        p_0: TNode<Script>,
+    ) -> TNode<Union<ScopeInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptEvalFromScopeInfo_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=53&c=3
-    pub unsafe fn StoreScriptEvalFromScopeInfo(this: *mut Self, p_0: TNode<Script>, p_1: TNodeScopeInfo) {
+    pub unsafe fn StoreScriptEvalFromScopeInfo(
+        this: *mut Self,
+        p_0: TNode<Script>,
+        p_1: TNode<Union<ScopeInfo, Undefined>>,
+    ) {
         crate::torque_generated::StoreScriptEvalFromScopeInfo_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=54&c=3
-    pub unsafe fn LoadScriptInfos(this: *mut Self, p_0: TNode<Script>) -> TNodeWeakArrayList {
-        TNodeWeakArrayList::unchecked_cast(crate::torque_generated::LoadScriptInfos_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadScriptInfos(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<WeakArrayList, WeakFixedArray>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptInfos_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=54&c=3
-    pub unsafe fn StoreScriptInfos(this: *mut Self, p_0: TNode<Script>, p_1: TNodeWeakArrayList) {
+    pub unsafe fn StoreScriptInfos(
+        this: *mut Self,
+        p_0: TNode<Script>,
+        p_1: TNode<Union<WeakArrayList, WeakFixedArray>>,
+    ) {
         crate::torque_generated::StoreScriptInfos_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=58&c=3
-    pub unsafe fn LoadScriptCompiledLazyFunctionPositions(this: *mut Self, p_0: TNode<Script>) -> TNodeArrayList {
-        TNodeArrayList::unchecked_cast(crate::torque_generated::LoadScriptCompiledLazyFunctionPositions_0(
+    pub unsafe fn LoadScriptCompiledLazyFunctionPositions(
+        this: *mut Self,
+        p_0: TNode<Script>,
+    ) -> TNode<Union<ArrayList, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptCompiledLazyFunctionPositions_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=58&c=3
-    pub unsafe fn StoreScriptCompiledLazyFunctionPositions(this: *mut Self, p_0: TNode<Script>, p_1: TNodeArrayList) {
+    pub unsafe fn StoreScriptCompiledLazyFunctionPositions(
+        this: *mut Self,
+        p_0: TNode<Script>,
+        p_1: TNode<Union<ArrayList, Undefined>>,
+    ) {
         crate::torque_generated::StoreScriptCompiledLazyFunctionPositions_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30902,12 +30785,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=64&c=3
-    pub unsafe fn LoadScriptSourceUrl(this: *mut Self, p_0: TNode<Script>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadScriptSourceUrl_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadScriptSourceUrl(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptSourceUrl_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=64&c=3
-    pub unsafe fn StoreScriptSourceUrl(this: *mut Self, p_0: TNode<Script>, p_1: TNodeString) {
+    pub unsafe fn StoreScriptSourceUrl(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Union<String, Undefined>>) {
         crate::torque_generated::StoreScriptSourceUrl_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30922,12 +30805,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=70&c=3
-    pub unsafe fn LoadScriptDebugId(this: *mut Self, p_0: TNode<Script>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadScriptDebugId_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadScriptDebugId(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptDebugId_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=70&c=3
-    pub unsafe fn StoreScriptDebugId(this: *mut Self, p_0: TNode<Script>, p_1: TNodeString) {
+    pub unsafe fn StoreScriptDebugId(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Union<String, Undefined>>) {
         crate::torque_generated::StoreScriptDebugId_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30942,12 +30825,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=82&c=3
-    pub unsafe fn LoadScriptSourceHash(this: *mut Self, p_0: TNode<Script>) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadScriptSourceHash_0((*this).state, p_0.to_node_ptr()))
+    pub unsafe fn LoadScriptSourceHash(this: *mut Self, p_0: TNode<Script>) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadScriptSourceHash_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/script.tq?l=82&c=3
-    pub unsafe fn StoreScriptSourceHash(this: *mut Self, p_0: TNode<Script>, p_1: TNodeString) {
+    pub unsafe fn StoreScriptSourceHash(this: *mut Self, p_0: TNode<Script>, p_1: TNode<Union<String, Undefined>>) {
         crate::torque_generated::StoreScriptSourceHash_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -30975,10 +30858,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=16&c=3
-    pub unsafe fn LoadInterpreterDataBytecodeArray(
-        this: *mut Self,
-        p_0: TNode<InterpreterData>,
-    ) -> TNode<UnionHeapObject> {
+    pub unsafe fn LoadInterpreterDataBytecodeArray(this: *mut Self, p_0: TNode<InterpreterData>) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadInterpreterDataBytecodeArray_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -30989,7 +30869,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreInterpreterDataBytecodeArray(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreInterpreterDataBytecodeArray_0(
             (*this).state,
@@ -31002,7 +30882,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadInterpreterDataInterpreterTrampoline(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadInterpreterDataInterpreterTrampoline_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -31013,7 +30893,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreInterpreterDataInterpreterTrampoline(
         this: *mut Self,
         p_0: TNode<InterpreterData>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreInterpreterDataInterpreterTrampoline_0(
             (*this).state,
@@ -31074,7 +30954,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSharedFunctionInfoNameOrScopeInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-    ) -> TNode<UnionSmiScopeInfo> {
+    ) -> TNode<Union3<ScopeInfo, Smi, String>> {
         TNode::unchecked_cast(crate::torque_generated::LoadSharedFunctionInfoNameOrScopeInfo_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -31085,7 +30965,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSharedFunctionInfoNameOrScopeInfo(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-        p_1: TNode<UnionSmiScopeInfo>,
+        p_1: TNode<Union3<ScopeInfo, Smi, String>>,
     ) {
         crate::torque_generated::StoreSharedFunctionInfoNameOrScopeInfo_0(
             (*this).state,
@@ -31098,7 +30978,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-    ) -> TNode<UnionScopeInfo> {
+    ) -> TNode<Union3<FeedbackMetadata, ScopeInfo, TheHole>> {
         TNode::unchecked_cast(crate::torque_generated::LoadSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -31109,7 +30989,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-        p_1: TNode<UnionScopeInfo>,
+        p_1: TNode<Union3<FeedbackMetadata, ScopeInfo, TheHole>>,
     ) {
         crate::torque_generated::StoreSharedFunctionInfoOuterScopeInfoOrFeedbackMetadata_0(
             (*this).state,
@@ -31122,18 +31002,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSharedFunctionInfoScript(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-    ) -> TNodeScriptUndefined {
-        TNodeScriptUndefined::unchecked_cast(crate::torque_generated::LoadSharedFunctionInfoScript_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    ) -> TNode<Union<Script, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSharedFunctionInfoScript_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/shared-function-info.tq?l=82&c=3
     pub unsafe fn StoreSharedFunctionInfoScript(
         this: *mut Self,
         p_0: TNode<SharedFunctionInfo>,
-        p_1: TNodeScriptUndefined,
+        p_1: TNode<Union<Script, Undefined>>,
     ) {
         crate::torque_generated::StoreSharedFunctionInfoScript_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -31622,7 +31499,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSourceTextModuleCode(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
-    ) -> TNode<UnionJSGeneratorObjectJSFunction> {
+    ) -> TNode<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>> {
         TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleCode_0((*this).state, p_0.to_node_ptr()))
     }
 
@@ -31630,7 +31507,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSourceTextModuleCode(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
-        p_1: TNode<UnionJSGeneratorObjectJSFunction>,
+        p_1: TNode<Union3<JSFunction, JSGeneratorObject, SharedFunctionInfo>>,
     ) {
         crate::torque_generated::StoreSourceTextModuleCode_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -31708,15 +31585,22 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=33&c=36
-    pub unsafe fn LoadSourceTextModuleImportMeta(this: *mut Self, p_0: TNode<SourceTextModule>) -> TNodeJSObject {
-        TNodeJSObject::unchecked_cast(crate::torque_generated::LoadSourceTextModuleImportMeta_0(
+    pub unsafe fn LoadSourceTextModuleImportMeta(
+        this: *mut Self,
+        p_0: TNode<SourceTextModule>,
+    ) -> TNode<Union<JSObject, TheHole>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleImportMeta_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/source-text-module.tq?l=33&c=36
-    pub unsafe fn StoreSourceTextModuleImportMeta(this: *mut Self, p_0: TNode<SourceTextModule>, p_1: TNodeJSObject) {
+    pub unsafe fn StoreSourceTextModuleImportMeta(
+        this: *mut Self,
+        p_0: TNode<SourceTextModule>,
+        p_1: TNode<Union<JSObject, TheHole>>,
+    ) {
         crate::torque_generated::StoreSourceTextModuleImportMeta_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -31724,8 +31608,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSourceTextModuleCycleRoot(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
-    ) -> TNodeSourceTextModule {
-        TNodeSourceTextModule::unchecked_cast(crate::torque_generated::LoadSourceTextModuleCycleRoot_0(
+    ) -> TNode<Union<SourceTextModule, TheHole>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleCycleRoot_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -31735,7 +31619,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSourceTextModuleCycleRoot(
         this: *mut Self,
         p_0: TNode<SourceTextModule>,
-        p_1: TNodeSourceTextModule,
+        p_1: TNode<Union<SourceTextModule, TheHole>>,
     ) {
         crate::torque_generated::StoreSourceTextModuleCycleRoot_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -31874,8 +31758,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSourceTextModuleInfoEntryExportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-    ) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryExportName_0(
+    ) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryExportName_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -31885,7 +31769,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSourceTextModuleInfoEntryExportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-        p_1: TNodeString,
+        p_1: TNode<Union<String, Undefined>>,
     ) {
         crate::torque_generated::StoreSourceTextModuleInfoEntryExportName_0(
             (*this).state,
@@ -31898,8 +31782,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSourceTextModuleInfoEntryLocalName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-    ) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryLocalName_0(
+    ) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryLocalName_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -31909,7 +31793,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSourceTextModuleInfoEntryLocalName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-        p_1: TNodeString,
+        p_1: TNode<Union<String, Undefined>>,
     ) {
         crate::torque_generated::StoreSourceTextModuleInfoEntryLocalName_0(
             (*this).state,
@@ -31922,8 +31806,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadSourceTextModuleInfoEntryImportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-    ) -> TNodeString {
-        TNodeString::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryImportName_0(
+    ) -> TNode<Union<String, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSourceTextModuleInfoEntryImportName_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -31933,7 +31817,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreSourceTextModuleInfoEntryImportName(
         this: *mut Self,
         p_0: TNode<SourceTextModuleInfoEntry>,
-        p_1: TNodeString,
+        p_1: TNode<Union<String, Undefined>>,
     ) {
         crate::torque_generated::StoreSourceTextModuleInfoEntryImportName_0(
             (*this).state,
@@ -32104,7 +31988,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceChar8ConstReferenceChar8_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -32136,7 +32020,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceChar16ConstReferenceChar16_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -32445,17 +32329,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataPrototypeTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeObjectTemplateInfo {
-        TNodeObjectTemplateInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataPrototypeTemplate_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<ObjectTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataPrototypeTemplate_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=29&c=3
     pub unsafe fn StoreFunctionTemplateRareDataPrototypeTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeObjectTemplateInfo,
+        p_1: TNode<Union<ObjectTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataPrototypeTemplate_0(
             (*this).state,
@@ -32468,20 +32353,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataPrototypeProviderTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeFunctionTemplateInfo {
-        TNodeFunctionTemplateInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataPrototypeProviderTemplate_0(
-                (*this).state,
-                p_0.to_node_ptr(),
-            ),
-        )
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataPrototypeProviderTemplate_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=30&c=3
     pub unsafe fn StoreFunctionTemplateRareDataPrototypeProviderTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeFunctionTemplateInfo,
+        p_1: TNode<Union<FunctionTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataPrototypeProviderTemplate_0(
             (*this).state,
@@ -32494,17 +32377,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataParentTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeFunctionTemplateInfo {
-        TNodeFunctionTemplateInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataParentTemplate_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataParentTemplate_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=31&c=3
     pub unsafe fn StoreFunctionTemplateRareDataParentTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeFunctionTemplateInfo,
+        p_1: TNode<Union<FunctionTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataParentTemplate_0(
             (*this).state,
@@ -32517,20 +32401,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataNamedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeInterceptorInfo {
-        TNodeInterceptorInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataNamedPropertyHandler_0(
-                (*this).state,
-                p_0.to_node_ptr(),
-            ),
-        )
+    ) -> TNode<Union<InterceptorInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataNamedPropertyHandler_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=32&c=3
     pub unsafe fn StoreFunctionTemplateRareDataNamedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeInterceptorInfo,
+        p_1: TNode<Union<InterceptorInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataNamedPropertyHandler_0(
             (*this).state,
@@ -32543,20 +32425,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataIndexedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeInterceptorInfo {
-        TNodeInterceptorInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataIndexedPropertyHandler_0(
-                (*this).state,
-                p_0.to_node_ptr(),
-            ),
-        )
+    ) -> TNode<Union<InterceptorInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataIndexedPropertyHandler_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=33&c=3
     pub unsafe fn StoreFunctionTemplateRareDataIndexedPropertyHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeInterceptorInfo,
+        p_1: TNode<Union<InterceptorInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataIndexedPropertyHandler_0(
             (*this).state,
@@ -32569,17 +32449,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataInstanceTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeObjectTemplateInfo {
-        TNodeObjectTemplateInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataInstanceTemplate_0((*this).state, p_0.to_node_ptr()),
-        )
+    ) -> TNode<Union<ObjectTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataInstanceTemplate_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=34&c=3
     pub unsafe fn StoreFunctionTemplateRareDataInstanceTemplate(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeObjectTemplateInfo,
+        p_1: TNode<Union<ObjectTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataInstanceTemplate_0(
             (*this).state,
@@ -32592,20 +32473,18 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataInstanceCallHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeFunctionTemplateInfo {
-        TNodeFunctionTemplateInfo::unchecked_cast(
-            crate::torque_generated::LoadFunctionTemplateRareDataInstanceCallHandler_0(
-                (*this).state,
-                p_0.to_node_ptr(),
-            ),
-        )
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataInstanceCallHandler_0(
+            (*this).state,
+            p_0.to_node_ptr(),
+        ))
     }
 
     /// https://crsrc.org/c/v8/src/objects/templates.tq?l=35&c=3
     pub unsafe fn StoreFunctionTemplateRareDataInstanceCallHandler(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeFunctionTemplateInfo,
+        p_1: TNode<Union<FunctionTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataInstanceCallHandler_0(
             (*this).state,
@@ -32618,8 +32497,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadFunctionTemplateRareDataAccessCheckInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-    ) -> TNodeAccessCheckInfo {
-        TNodeAccessCheckInfo::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataAccessCheckInfo_0(
+    ) -> TNode<Union<AccessCheckInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadFunctionTemplateRareDataAccessCheckInfo_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -32629,7 +32508,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreFunctionTemplateRareDataAccessCheckInfo(
         this: *mut Self,
         p_0: TNode<FunctionTemplateRareData>,
-        p_1: TNodeAccessCheckInfo,
+        p_1: TNode<Union<AccessCheckInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreFunctionTemplateRareDataAccessCheckInfo_0(
             (*this).state,
@@ -32666,8 +32545,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadObjectTemplateInfoConstructor(
         this: *mut Self,
         p_0: TNode<ObjectTemplateInfo>,
-    ) -> TNodeFunctionTemplateInfo {
-        TNodeFunctionTemplateInfo::unchecked_cast(crate::torque_generated::LoadObjectTemplateInfoConstructor_0(
+    ) -> TNode<Union<FunctionTemplateInfo, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadObjectTemplateInfoConstructor_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -32677,7 +32556,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreObjectTemplateInfoConstructor(
         this: *mut Self,
         p_0: TNode<ObjectTemplateInfo>,
-        p_1: TNodeFunctionTemplateInfo,
+        p_1: TNode<Union<FunctionTemplateInfo, Undefined>>,
     ) {
         crate::torque_generated::StoreObjectTemplateInfoConstructor_0(
             (*this).state,
@@ -32929,7 +32808,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -33083,7 +32962,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceUint32MutableReferenceUint32_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -33237,7 +33116,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceFloat64MutableReferenceFloat64_0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -33300,15 +33179,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=33&c=3
-    pub unsafe fn LoadSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadSortStateInitialReceiverLength_0(
+    pub unsafe fn LoadSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadSortStateInitialReceiverLength_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=33&c=3
-    pub unsafe fn StoreSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>, p_1: TNodeNumber) {
+    pub unsafe fn StoreSortStateInitialReceiverLength(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<Number>) {
         crate::torque_generated::StoreSortStateInitialReceiverLength_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -33317,16 +33196,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=36&c=3
-    pub unsafe fn LoadSortStateUserCmpFn(this: *mut Self, p_0: TNode<SortState>) -> TNode<UnionJSFunctionUndefined> {
+    pub unsafe fn LoadSortStateUserCmpFn(this: *mut Self, p_0: TNode<SortState>) -> TNode<UnionJSProxyUndefined> {
         TNode::unchecked_cast(crate::torque_generated::LoadSortStateUserCmpFn_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/third_party/v8/builtins/array-sort.tq?l=36&c=3
-    pub unsafe fn StoreSortStateUserCmpFn(
-        this: *mut Self,
-        p_0: TNode<SortState>,
-        p_1: TNode<UnionJSFunctionUndefined>,
-    ) {
+    pub unsafe fn StoreSortStateUserCmpFn(this: *mut Self, p_0: TNode<SortState>, p_1: TNode<UnionJSProxyUndefined>) {
         crate::torque_generated::StoreSortStateUserCmpFn_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -33464,8 +33339,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSV8BreakIteratorBoundAdoptText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundAdoptText_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundAdoptText_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33475,7 +33350,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSV8BreakIteratorBoundAdoptText(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSV8BreakIteratorBoundAdoptText_0(
             (*this).state,
@@ -33488,8 +33363,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSV8BreakIteratorBoundFirst(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundFirst_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundFirst_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33499,7 +33374,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSV8BreakIteratorBoundFirst(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSV8BreakIteratorBoundFirst_0(
             (*this).state,
@@ -33512,8 +33387,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSV8BreakIteratorBoundNext(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundNext_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundNext_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33523,7 +33398,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSV8BreakIteratorBoundNext(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSV8BreakIteratorBoundNext_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -33532,8 +33407,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSV8BreakIteratorBoundCurrent(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundCurrent_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundCurrent_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33543,7 +33418,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSV8BreakIteratorBoundCurrent(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSV8BreakIteratorBoundCurrent_0(
             (*this).state,
@@ -33556,8 +33431,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSV8BreakIteratorBoundBreakType(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundBreakType_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSV8BreakIteratorBoundBreakType_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33567,7 +33442,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSV8BreakIteratorBoundBreakType(
         this: *mut Self,
         p_0: TNode<JSV8BreakIterator>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSV8BreakIteratorBoundBreakType_0(
             (*this).state,
@@ -33587,15 +33462,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=10&c=3
-    pub unsafe fn LoadJSCollatorBoundCompare(this: *mut Self, p_0: TNode<JSCollator>) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSCollatorBoundCompare_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSCollatorBoundCompare(
+        this: *mut Self,
+        p_0: TNode<JSCollator>,
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSCollatorBoundCompare_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-collator.tq?l=10&c=3
-    pub unsafe fn StoreJSCollatorBoundCompare(this: *mut Self, p_0: TNode<JSCollator>, p_1: TNodeJSFunctionUndefined) {
+    pub unsafe fn StoreJSCollatorBoundCompare(
+        this: *mut Self,
+        p_0: TNode<JSCollator>,
+        p_1: TNode<Union<JSFunction, Undefined>>,
+    ) {
         crate::torque_generated::StoreJSCollatorBoundCompare_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -33684,8 +33563,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSDateTimeFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSDateTimeFormatBoundFormat_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSDateTimeFormatBoundFormat_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33695,7 +33574,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSDateTimeFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSDateTimeFormat>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSDateTimeFormatBoundFormat_0(
             (*this).state,
@@ -33880,8 +33759,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadJSNumberFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSNumberFormat>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadJSNumberFormatBoundFormat_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSNumberFormatBoundFormat_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -33891,7 +33770,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreJSNumberFormatBoundFormat(
         this: *mut Self,
         p_0: TNode<JSNumberFormat>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreJSNumberFormatBoundFormat_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -34069,15 +33948,12 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=25&c=3
-    pub unsafe fn LoadJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>) -> TNodeNumber {
-        TNodeNumber::unchecked_cast(crate::torque_generated::LoadJSSegmentDataObjectIndex_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>) -> TNode<Number> {
+        TNode::unchecked_cast(crate::torque_generated::LoadJSSegmentDataObjectIndex_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/objects/js-segment-iterator.tq?l=25&c=3
-    pub unsafe fn StoreJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>, p_1: TNodeNumber) {
+    pub unsafe fn StoreJSSegmentDataObjectIndex(this: *mut Self, p_0: TNode<JSSegmentDataObject>, p_1: TNode<Number>) {
         crate::torque_generated::StoreJSSegmentDataObjectIndex_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -34367,7 +34243,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmImportDataProtectedImportingInstanceData(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmImportDataProtectedImportingInstanceData_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34378,7 +34254,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmImportDataProtectedImportingInstanceData(
         this: *mut Self,
         p_0: TNode<WasmImportData>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreWasmImportDataProtectedImportingInstanceData_0(
             (*this).state,
@@ -34409,15 +34285,19 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=56&c=3
-    pub unsafe fn LoadWasmImportDataCallable(this: *mut Self, p_0: TNode<WasmImportData>) -> TNodeJSReceiver {
-        TNodeJSReceiver::unchecked_cast(crate::torque_generated::LoadWasmImportDataCallable_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    pub unsafe fn LoadWasmImportDataCallable(
+        this: *mut Self,
+        p_0: TNode<WasmImportData>,
+    ) -> TNode<Union<JSReceiver, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmImportDataCallable_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=56&c=3
-    pub unsafe fn StoreWasmImportDataCallable(this: *mut Self, p_0: TNode<WasmImportData>, p_1: TNodeJSReceiver) {
+    pub unsafe fn StoreWasmImportDataCallable(
+        this: *mut Self,
+        p_0: TNode<WasmImportData>,
+        p_1: TNode<Union<JSReceiver, Undefined>>,
+    ) {
         crate::torque_generated::StoreWasmImportDataCallable_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
@@ -34582,7 +34462,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmFastApiCallDataCachedMap(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
-    ) -> TNode<UnionHeapObjectWeakNull> {
+    ) -> TNode<Union<Null, Weak<HeapObject>>> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmFastApiCallDataCachedMap_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34593,7 +34473,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmFastApiCallDataCachedMap(
         this: *mut Self,
         p_0: TNode<WasmFastApiCallData>,
-        p_1: TNode<UnionHeapObjectWeakNull>,
+        p_1: TNode<Union<Null, Weak<HeapObject>>>,
     ) {
         crate::torque_generated::StoreWasmFastApiCallDataCachedMap_0(
             (*this).state,
@@ -34606,7 +34486,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmInternalFunctionProtectedImplicitArg(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmInternalFunctionProtectedImplicitArg_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34617,8 +34497,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmInternalFunctionExternal(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
-    ) -> TNodeJSFunctionUndefined {
-        TNodeJSFunctionUndefined::unchecked_cast(crate::torque_generated::LoadWasmInternalFunctionExternal_0(
+    ) -> TNode<Union<JSFunction, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmInternalFunctionExternal_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -34628,7 +34508,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmInternalFunctionExternal(
         this: *mut Self,
         p_0: TNode<WasmInternalFunction>,
-        p_1: TNodeJSFunctionUndefined,
+        p_1: TNode<Union<JSFunction, Undefined>>,
     ) {
         crate::torque_generated::StoreWasmInternalFunctionExternal_0(
             (*this).state,
@@ -34695,7 +34575,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmFunctionDataProtectedInternal(
         this: *mut Self,
         p_0: TNode<WasmFunctionData>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmFunctionDataProtectedInternal_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34706,7 +34586,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmFunctionDataProtectedInternal(
         this: *mut Self,
         p_0: TNode<WasmFunctionData>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreWasmFunctionDataProtectedInternal_0(
             (*this).state,
@@ -34719,7 +34599,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmExportedFunctionDataProtectedInstanceData(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmExportedFunctionDataProtectedInstanceData_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34730,7 +34610,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmExportedFunctionDataProtectedInstanceData(
         this: *mut Self,
         p_0: TNode<WasmExportedFunctionData>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreWasmExportedFunctionDataProtectedInstanceData_0(
             (*this).state,
@@ -34907,7 +34787,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmSuspenderObjectParent(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-    ) -> TNode<UnionHeapObject> {
+    ) -> TNode<MaybeObject> {
         TNode::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectParent_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -34918,14 +34798,17 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmSuspenderObjectParent(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-        p_1: TNode<UnionHeapObject>,
+        p_1: TNode<MaybeObject>,
     ) {
         crate::torque_generated::StoreWasmSuspenderObjectParent_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=171&c=3
-    pub unsafe fn LoadWasmSuspenderObjectPromise(this: *mut Self, p_0: TNode<WasmSuspenderObject>) -> TNodeJSPromise {
-        TNodeJSPromise::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectPromise_0(
+    pub unsafe fn LoadWasmSuspenderObjectPromise(
+        this: *mut Self,
+        p_0: TNode<WasmSuspenderObject>,
+    ) -> TNode<Union<JSPromise, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectPromise_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -34935,7 +34818,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmSuspenderObjectPromise(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-        p_1: TNodeJSPromise,
+        p_1: TNode<Union<JSPromise, Undefined>>,
     ) {
         crate::torque_generated::StoreWasmSuspenderObjectPromise_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -34944,8 +34827,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmSuspenderObjectResume(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-    ) -> TNodeJSObjectOrUndefined {
-        TNodeJSObjectOrUndefined::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectResume_0(
+    ) -> TNode<JSObjectOrUndefined> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectResume_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -34955,7 +34838,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmSuspenderObjectResume(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-        p_1: TNodeJSObjectOrUndefined,
+        p_1: TNode<JSObjectOrUndefined>,
     ) {
         crate::torque_generated::StoreWasmSuspenderObjectResume_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -34964,8 +34847,8 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmSuspenderObjectReject(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-    ) -> TNodeJSObjectOrUndefined {
-        TNodeJSObjectOrUndefined::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectReject_0(
+    ) -> TNode<JSObjectOrUndefined> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmSuspenderObjectReject_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -34975,7 +34858,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmSuspenderObjectReject(
         this: *mut Self,
         p_0: TNode<WasmSuspenderObject>,
-        p_1: TNodeJSObjectOrUndefined,
+        p_1: TNode<JSObjectOrUndefined>,
     ) {
         crate::torque_generated::StoreWasmSuspenderObjectReject_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -35090,22 +34973,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=222&c=3
-    pub unsafe fn LoadWasmTableObjectMaximumLength(
-        this: *mut Self,
-        p_0: TNode<WasmTableObject>,
-    ) -> TNode<UnionHeapNumberSmi> {
-        TNode::unchecked_cast(crate::torque_generated::LoadWasmTableObjectMaximumLength_0(
+    pub unsafe fn LoadWasmTableObjectMaximumLength(this: *mut Self, p_0: TNode<WasmTableObject>) -> TNodeBigInt {
+        TNodeBigInt::unchecked_cast(crate::torque_generated::LoadWasmTableObjectMaximumLength_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=222&c=3
-    pub unsafe fn StoreWasmTableObjectMaximumLength(
-        this: *mut Self,
-        p_0: TNode<WasmTableObject>,
-        p_1: TNode<UnionHeapNumberSmi>,
-    ) {
+    pub unsafe fn StoreWasmTableObjectMaximumLength(this: *mut Self, p_0: TNode<WasmTableObject>, p_1: TNodeBigInt) {
         crate::torque_generated::StoreWasmTableObjectMaximumLength_0(
             (*this).state,
             p_0.to_node_ptr(),
@@ -35229,8 +35105,11 @@ impl TorqueGeneratedExportedMacrosAssembler {
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=244&c=3
-    pub unsafe fn LoadWasmMemoryObjectArrayBuffer(this: *mut Self, p_0: TNode<WasmMemoryObject>) -> TNodeJSArrayBuffer {
-        TNodeJSArrayBuffer::unchecked_cast(crate::torque_generated::LoadWasmMemoryObjectArrayBuffer_0(
+    pub unsafe fn LoadWasmMemoryObjectArrayBuffer(
+        this: *mut Self,
+        p_0: TNode<WasmMemoryObject>,
+    ) -> TNode<Union<JSArrayBuffer, Undefined>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmMemoryObjectArrayBuffer_0(
             (*this).state,
             p_0.to_node_ptr(),
         ))
@@ -35240,7 +35119,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn StoreWasmMemoryObjectArrayBuffer(
         this: *mut Self,
         p_0: TNode<WasmMemoryObject>,
-        p_1: TNodeJSArrayBuffer,
+        p_1: TNode<Union<JSArrayBuffer, Undefined>>,
     ) {
         crate::torque_generated::StoreWasmMemoryObjectArrayBuffer_0(
             (*this).state,
@@ -35397,18 +35276,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmGlobalObjectBuffer(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
-    ) -> TNodeByteArrayFixedArray {
-        TNodeByteArrayFixedArray::unchecked_cast(crate::torque_generated::LoadWasmGlobalObjectBuffer_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    ) -> TNode<Union<ByteArray, FixedArray>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmGlobalObjectBuffer_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=271&c=3
     pub unsafe fn StoreWasmGlobalObjectBuffer(
         this: *mut Self,
         p_0: TNode<WasmGlobalObject>,
-        p_1: TNodeByteArrayFixedArray,
+        p_1: TNode<Union<ByteArray, FixedArray>>,
     ) {
         crate::torque_generated::StoreWasmGlobalObjectBuffer_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }
@@ -35544,7 +35420,7 @@ impl TorqueGeneratedExportedMacrosAssembler {
             &raw mut nodes as *mut *mut Node,
         );
         TorqueStructSliceObjectMutableReferenceObject0 {
-            object: TNodeHeapObject::unchecked_cast(nodes[0]),
+            object: TNode::<Union<HeapObject, TaggedIndex>>::unchecked_cast(nodes[0]),
             offset: TNode::<IntPtrT>::unchecked_cast(nodes[1]),
             length: TNode::<IntPtrT>::unchecked_cast(nodes[2]),
             unsafe_marker: TorqueStructUnsafe0 { _empty: 0 },
@@ -35593,18 +35469,15 @@ impl TorqueGeneratedExportedMacrosAssembler {
     pub unsafe fn LoadWasmCustomMapJsWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
-    ) -> TNodeNullWasmCustomMapWrapper {
-        TNodeNullWasmCustomMapWrapper::unchecked_cast(crate::torque_generated::LoadWasmCustomMapJsWrapper_0(
-            (*this).state,
-            p_0.to_node_ptr(),
-        ))
+    ) -> TNode<Union<Null, WasmCustomMapWrapper>> {
+        TNode::unchecked_cast(crate::torque_generated::LoadWasmCustomMapJsWrapper_0((*this).state, p_0.to_node_ptr()))
     }
 
     /// https://crsrc.org/c/v8/src/wasm/wasm-objects.tq?l=323&c=3
     pub unsafe fn StoreWasmCustomMapJsWrapper(
         this: *mut Self,
         p_0: TNode<WasmCustomMap>,
-        p_1: TNodeNullWasmCustomMapWrapper,
+        p_1: TNode<Union<Null, WasmCustomMapWrapper>>,
     ) {
         crate::torque_generated::StoreWasmCustomMapJsWrapper_0((*this).state, p_0.to_node_ptr(), p_1.to_node_ptr());
     }

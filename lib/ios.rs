@@ -9,25 +9,25 @@
 //
 // From third_party/libc++/src/include/__ios/fpos.h, third_party/libc++/src/include/ios
 
-use crate::imports::{basic_ios_vtable, clear, destroy_49, getloc, init_with_sb, ios_base_vtable};
-use crate::lib::locale_dir::{ctype, locale, use_facet_i8_ctype};
-use crate::lib::ostream::basic_ostream;
-use crate::lib::streambuf::basic_streambuf;
+use crate::imports::{basic_ios_vtable, clear, dispose_48, getloc, init_with_sb, ios_base_vtable};
+use crate::lib::locale_dir::{ctype, locale, use_facet_ctype};
+use crate::lib::ostream::ostream;
+use crate::lib::streambuf::streambuf;
 use crate::lib::string::CharTraitsI8;
 use crate::lib::utility::__private_constructor_tag;
 use crate::lib::x86_64_linux_gnu::bits::types::mbstate_t::__mbstate_t;
 use crate::opaque::locale_imp;
 #[cfg(feature = "benchmarks")]
-use crate::imports::destroy_50;
+use crate::imports::dispose_49;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct fpos {
+pub struct streampos {
     pub __st: __mbstate_t,
     pub __off: i64,
 }
 
-impl fpos {
+impl streampos {
     #[inline]
     pub unsafe fn new(__off: i64) -> Self { Self { __st: rt::zeroed!(__mbstate_t), __off } }
 
@@ -159,7 +159,7 @@ impl ios_base {
 
 impl rt::Destroy for ios_base {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ios_base) { destroy_49(this) }
+    unsafe fn destroy(this: *mut ios_base) { dispose_48(this) }
 }
 
 pub static IOS_BASE_TYPE_INFO: rt::Const<rt::TypeInfo> = rt::Const::new(rt::TypeInfo::new(c"NSt4__Cr8ios_baseE"));
@@ -173,7 +173,7 @@ pub struct IosBaseInit {
 #[cfg(feature = "benchmarks")]
 impl rt::Destroy for IosBaseInit {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IosBaseInit) { destroy_50(this) }
+    unsafe fn destroy(this: *mut IosBaseInit) { dispose_49(this) }
 }
 
 impl ios_base {
@@ -297,13 +297,13 @@ impl FillHelper {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_ios {
+pub struct ios {
     pub base: ios_base,
-    pub __tie: *mut basic_ostream,
+    pub __tie: *mut ostream,
     pub __fill: FillHelper,
 }
 
-impl basic_ios {
+impl ios {
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool { !Self::fail(this) }
 
@@ -330,29 +330,29 @@ impl basic_ios {
         // since the destructor does nothing this does not have ios_base issues.
     }
 
-    pub unsafe fn destroy(this: *mut Self) { destroy_49(this as *mut ios_base); }
+    pub unsafe fn destroy(this: *mut Self) { dispose_48(this as *mut ios_base); }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self, __sb: *mut basic_streambuf) {
+    pub unsafe fn init(this: *mut Self, __sb: *mut streambuf) {
         init_with_sb(this as *mut ios_base, __sb as *mut rt::c_void);
-        (*this).__tie = std::ptr::null_mut::<basic_ostream>();
+        (*this).__tie = std::ptr::null_mut::<ostream>();
         FillHelper::__init(&raw mut (*this).__fill);
     }
 
     /// 27.5.4.2 Members:
     #[inline]
-    pub unsafe fn tie(this: *const Self) -> *mut basic_ostream { (*this).__tie }
+    pub unsafe fn tie(this: *const Self) -> *mut ostream { (*this).__tie }
 
     #[inline]
-    pub unsafe fn rdbuf(this: *const Self) -> *mut basic_streambuf {
-        ios_base::rdbuf(this as *const ios_base) as *mut basic_streambuf
+    pub unsafe fn rdbuf(this: *const Self) -> *mut streambuf {
+        ios_base::rdbuf(this as *const ios_base) as *mut streambuf
     }
 
     #[inline]
     pub unsafe fn widen(this: *const Self, __c: i8) -> i8 {
         rt::temp!(t, locale);
         ctype::widen(
-            use_facet_i8_ctype({
+            use_facet_ctype({
                 getloc(t.p(), this as *const ios_base);
                 t.live()
             }),
@@ -381,14 +381,14 @@ impl basic_ios {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BasicIosVtable {
-    pub destroy: unsafe extern "C" fn(*mut basic_ios),
-    pub delete: unsafe extern "C" fn(*mut basic_ios),
+pub struct IosVtable {
+    pub destroy: unsafe extern "C" fn(*mut ios),
+    pub delete: unsafe extern "C" fn(*mut ios),
 }
 
-impl rt::Destroy for basic_ios {
+impl rt::Destroy for ios {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_ios) { basic_ios::destroy(this) }
+    unsafe fn destroy(this: *mut ios) { ios::destroy(this) }
 }
 
 #[inline]

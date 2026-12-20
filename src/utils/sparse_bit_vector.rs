@@ -4,11 +4,11 @@
 //
 // From src/utils/sparse-bit-vector.h
 
-use crate::lib::algorithm::{all_of_ptr, copy};
+use crate::lib::algorithm::{all_of, copy};
 use crate::lib::iterator::{begin, begin_const, end, end_const};
+use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::lib::utility::pair;
 use crate::src::base::bits::count_trailing_zeros;
-use crate::src::base::container_utils::Call;
 use crate::src::common::globals::{BITS_PER_BYTE, SYSTEM_POINTER_SIZE};
 use crate::src::copies::lib::algorithm::transform_usize;
 use crate::src::copies::lib::functional::bit_or;
@@ -41,7 +41,7 @@ pub struct SparseBitVectorSegment {
 impl SparseBitVectorSegment {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool {
-        all_of_ptr::<usize, EmptyClosure>(
+        all_of::<*const usize, EmptyClosure>(
             begin_const::<usize, 6>(&raw const (*this).words),
             end_const::<usize, 6>(&raw const (*this).words),
             EmptyClosure { _empty: 0 },
@@ -373,7 +373,4 @@ impl SparseBitVector {
     }
 }
 
-impl Call<usize, bool, usize, 0, 0, 0> for EmptyClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, segment: usize) -> bool { EmptyClosure::call(this, segment) }
-}
+rt::forward!(EmptyClosure as CallWithArgsAndArgs<usize, bool, usize, (), 0, 0, 0>: call(this: *const Self, segment: usize) -> bool = Self::call);

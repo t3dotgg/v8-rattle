@@ -8,11 +8,11 @@ use crate::lib::algorithm::{MAX_ELEMENT, MIN_ELEMENT};
 use crate::lib::functional::{RangesLess, identity};
 use crate::lib::math::isfinite_f64;
 use crate::lib::optional::optional;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::bits::signed_mul_overflow64;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{MAX_SAFE_INTEGER, MIN_SAFE_INTEGER};
+use crate::src::compiler::operator::PrintOpcode;
 use crate::src::copies::lib::math::abs;
 use crate::src::objects::smi::Smi;
 
@@ -542,7 +542,7 @@ impl Range {
 }
 
 #[inline]
-pub unsafe fn print_range(os: *mut basic_ostream, r: *const Range) -> *mut basic_ostream {
+pub unsafe fn print_range(os: *mut ostream, r: *const Range) -> *mut ostream {
     if (*r).is_empty() {
         print_str(os, c"[]".as_ptr());
         return os;
@@ -551,19 +551,16 @@ pub unsafe fn print_range(os: *mut basic_ostream, r: *const Range) -> *mut basic
     if (*r).min == Range::INF_MIN {
         print_str(os, c"-∞".as_ptr());
     } else {
-        basic_ostream::shl_isize(os, (*r).min);
+        ostream::shl_isize(os, (*r).min);
     }
     print_str(os, c", ".as_ptr());
     if (*r).max == Range::INF_MAX {
         print_str(os, c"+∞".as_ptr());
     } else {
-        basic_ostream::shl_isize(os, (*r).max);
+        ostream::shl_isize(os, (*r).max);
     }
     print_str(os, c"]".as_ptr());
     os
 }
 
-impl PrintOpcode<*const Range> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, r: *const Range) -> Self { print_range(os, r) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const Range>: print_opcode(os: Self, r: *const Range) -> Self = print_range);

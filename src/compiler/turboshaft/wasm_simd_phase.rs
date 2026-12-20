@@ -4,7 +4,7 @@
 //
 // From src/compiler/turboshaft/wasm-simd-phase.cc, src/compiler/turboshaft/wasm-simd-phase.h
 
-use crate::src::compiler::turboshaft::copying_phase::CopyingPhase_5;
+use crate::src::compiler::turboshaft::copying_phase::CopyingPhase1;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleAnalyzer;
 use crate::src::zone::zone::Zone;
@@ -21,7 +21,7 @@ impl WasmSimdPhase {
         WasmShuffleAnalyzer::run(analyzer);
         if WasmShuffleAnalyzer::should_reduce(analyzer) {
             PipelineData::set_wasm_shuffle_analyzer(data, analyzer);
-            CopyingPhase_5::run_wasm_shuffle_reducer(data, temp_zone);
+            CopyingPhase1::run_wasm_shuffle_reducer(data, temp_zone);
             PipelineData::clear_wasm_shuffle_analyzer(data);
         }
     }

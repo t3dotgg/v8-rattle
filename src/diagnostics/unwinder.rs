@@ -4,9 +4,8 @@
 //
 // From src/diagnostics/unwinder.cc
 
-use crate::experimental::redline::core_::tunable::Call;
 use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwinder};
-use crate::lib::algorithm::upper_bound_with_comp;
+use crate::src::copies::lib::algorithm::upper_bound_memory_range;
 use crate::src::diagnostics::x64::unwinder_x64::get_callee_saved_registers_from_entry_frame;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 
@@ -32,11 +31,11 @@ pub unsafe fn pcis_in_code_pages(
     pc: *mut rt::c_void,
 ) -> bool {
     let fake_range = MemoryRange { start: pc, length_in_bytes: 1 };
-    let mut it = upper_bound_with_comp::<*const MemoryRange, MemoryRange, PCIsInCodePagesClosure>(
+    let mut it = upper_bound_memory_range(
         code_pages,
         code_pages.add(code_pages_length),
         &raw const fake_range,
-        PCIsInCodePagesClosure { _empty: 0 },
+        |a: MemoryRange, b: MemoryRange| a.start < b.start,
     );
     if it == code_pages {
         return false;
@@ -44,24 +43,6 @@ pub unsafe fn pcis_in_code_pages(
     it = it.sub(1);
     (*it).start <= pc as *const rt::c_void
         && (pc as *const rt::c_void) < calculate_end((*it).start, (*it).length_in_bytes) as *const rt::c_void
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PCIsInCodePagesClosure {
-    pub _empty: u8,
-}
-
-impl PCIsInCodePagesClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, a: MemoryRange, b: MemoryRange) -> bool { a.start < b.start }
-}
-
-impl Call<MemoryRange, MemoryRange, bool> for PCIsInCodePagesClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: MemoryRange, b: MemoryRange) -> bool {
-        PCIsInCodePagesClosure::call(this, a, b)
-    }
 }
 
 pub unsafe fn is_in_js_entry_range(entry_stubs: *const JSEntryStubs, pc: *mut rt::c_void) -> bool {
@@ -111,7 +92,6 @@ pub unsafe fn get_caller_sp_from_fp(
 }
 
 impl Unwinder {
-    /// *
     /// Attempt to unwind the stack to the most recent C++ frame. This function is
     /// signal-safe and does not access any V8 state and thus doesn't require an
     /// Isolate.
@@ -187,7 +167,6 @@ impl Unwinder {
         false
     }
 
-    /// *
     /// Whether the PC is within the V8 code range represented by code_pages.
     ///
     /// If this returns false, then calling UnwindV8Frames() with the same PC
@@ -199,3 +178,9 @@ impl Unwinder {
         !pc.is_null() && pcis_in_code_pages(code_pages_length, code_pages, pc)
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/diagnostics/unwinder.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

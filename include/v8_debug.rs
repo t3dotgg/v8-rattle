@@ -4,13 +4,12 @@
 //
 // From include/v8-debug.h
 
-use crate::experimental::redline::fast::scope::New;
 use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::New;
 use crate::include::v8_script::Location;
 
-/// *
 /// A single JavaScript stack frame.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,7 +18,6 @@ pub struct StackFrame {
 }
 
 impl StackFrame {
-    /// *
     /// Returns the number, 1-based, of the line for the associate function call.
     /// This method will return Message::NO_LINE_NUMBER_INFO if it is unable to
     /// retrieve the line number, or if LINE_NUMBER was not passed as an option
@@ -29,7 +27,6 @@ impl StackFrame {
         Location::get_line_number(&mut Self::get_location(this)).wrapping_add(1)
     }
 
-    /// *
     /// Returns the 1-based column offset on the line for the associated function
     /// call.
     /// This method will return Message::NO_COLUMN_INFO if it is unable to retrieve
@@ -41,7 +38,6 @@ impl StackFrame {
     }
 }
 
-/// *
 /// Representation of a JavaScript stack trace. The information collected is a
 /// snapshot of the execution stack and the information remains valid after
 /// execution continues.
@@ -51,7 +47,6 @@ pub struct StackTrace {
     pub _empty: u8,
 }
 
-/// *
 /// Flags that determine what information is placed captured for each
 /// StackFrame when grabbing the current stack trace.
 /// Note: these options are deprecated and we always collect all available
@@ -98,12 +93,5 @@ impl StackTraceScriptData {
     pub unsafe fn new() -> Self { Self { id: 0, function: Local::<Function>::new(), context: Local::<Context>::new() } }
 }
 
-impl New for ScriptIdAndContext {
-    #[inline(always)]
-    unsafe fn new() -> Self { ScriptIdAndContext::new() }
-}
-
-impl New for StackTraceScriptData {
-    #[inline(always)]
-    unsafe fn new() -> Self { StackTraceScriptData::new() }
-}
+rt::forward!(ScriptIdAndContext as New: new() -> Self = Self::new);
+rt::forward!(StackTraceScriptData as New: new() -> Self = Self::new);

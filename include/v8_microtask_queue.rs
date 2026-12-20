@@ -10,7 +10,6 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
 use crate::src::execution::{isolate, microtask_queue};
 
-/// *
 /// Represents the microtask queue, where microtasks are stored and processed.
 /// https://html.spec.whatwg.org/multipage/webappapis.html#microtask-queue
 /// https://html.spec.whatwg.org/multipage/webappapis.html#enqueuejob(queuename,-job,-arguments)
@@ -31,6 +30,12 @@ pub struct MicrotaskQueue {
 }
 
 impl MicrotaskQueue {
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor) {
+        ((**(this as *const *const MicrotaskQueueVtable)).trace)(this, visitor)
+    }
+
     #[inline]
     pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
 
@@ -40,11 +45,12 @@ impl MicrotaskQueue {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new() };
-        this.base.vptr = &raw const MICROTASK_QUEUE_VTABLE.0.0.slots as *const rt::Table;
+        this.base.vptr = rt::table!(MICROTASK_QUEUE_VTABLE);
         this
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotaskQueueVtable {
@@ -67,6 +73,7 @@ pub struct MicrotaskQueueVtable {
     pub get_microtasks_policy: unsafe fn(*const MicrotaskQueue) -> i32,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -91,7 +98,6 @@ pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)
     },
 },));
 
-/// *
 /// This scope is used to control microtasks when MicrotasksPolicy::Scoped
 /// is used on Isolate. In this mode every non-primitive call to V8 should be
 /// done inside some MicrotasksScope.
@@ -118,3 +124,9 @@ impl rt::Destroy for MicrotasksScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut MicrotasksScope) { MicrotasksScope::destroy(this) }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_microtask_queue.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

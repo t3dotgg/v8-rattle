@@ -5,11 +5,10 @@
 // From src/diagnostics/x64/disasm-x64.cc
 
 use crate::builtin::__va_list_tag;
-use crate::experimental::redline::base::json_parser::Construct;
 use crate::lib::array::array;
 use crate::lib::span::span;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::base::lazy_instance::LeakyObject;
+use crate::src::base::lazy_instance::{Construct, LeakyObject};
 use crate::src::base::logging::{fatal, unreachable};
 use crate::src::base::memory::read_unaligned_value;
 use crate::src::base::strings::{sn_print_f, vsn_print_f};
@@ -208,10 +207,7 @@ impl InstructionTable {
     }
 }
 
-impl Construct for InstructionTable {
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { InstructionTable::construct(this) }
-}
+rt::forward!(InstructionTable as Construct: construct(this: *mut Self) = Self::construct);
 
 impl InstructionTable {
     pub unsafe fn clear(this: *mut Self) {
@@ -284,7 +280,7 @@ impl InstructionTable {
 
 pub unsafe fn get_instruction_table() -> *mut InstructionTable {
     if GET_INSTRUCTION_TABLE_OBJECT_GUARD.begin() {
-        LeakyObject::<InstructionTable>::construct_3(GET_INSTRUCTION_TABLE_OBJECT.p());
+        LeakyObject::<InstructionTable>::construct_2(GET_INSTRUCTION_TABLE_OBJECT.p());
         GET_INSTRUCTION_TABLE_OBJECT_GUARD.end();
     }
     LeakyObject::<InstructionTable>::get(GET_INSTRUCTION_TABLE_OBJECT.p())
@@ -501,7 +497,7 @@ impl DisassemblerX64 {
         (*this).byte_size_operand = false;
         (*this).hit_unimplemented_opcode = false;
         (*this).instruction_table = get_instruction_table();
-        *array::<i8, 128>::index(&raw mut (*this).tmp_buffer, 0) = 0;
+        *array::<i8, 128>::index_mut(&raw mut (*this).tmp_buffer, 0) = 0;
     }
 
     #[inline]
@@ -852,8 +848,8 @@ impl DisassemblerX64 {
         if !Self::is_evex(this) || Self::evex_aaa(this) == 0 {
             return rt::EMPTY.as_ptr();
         }
-        *((EVEX_MASKING_MASKING.p() as *const [*const i8; 8])
-            .offset(if Self::evex_z(this) { 1i32 } else { 0i32 } as isize) as *const *const i8)
+        *((&raw const (*EVEX_MASKING_MASKING.p())[0]).offset(if Self::evex_z(this) { 1i32 } else { 0i32 } as isize)
+            as *const *const i8)
             .offset(Self::evex_aaa(this) as isize)
     }
 }
@@ -923,6 +919,7 @@ impl DisassemblerX64 {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn append_to_buffer(this: *mut Self, format: *const i8, va_: rt::Varargs) {
         let buf = vector_of::<array<i8, 128>, i8>(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
@@ -932,7 +929,7 @@ impl DisassemblerX64 {
     }
 
     pub unsafe fn try_append_root_relative_name(this: *mut Self, offset: i32) {
-        let maybe_name: *const i8 = NameConverter::root_relative_name((*this).converter, offset);
+        let maybe_name = NameConverter::root_relative_name((*this).converter, offset);
         if !maybe_name.is_null() {
             Self::append_to_buffer(this, c" (%s)".as_ptr(), rt::va!(maybe_name));
         }
@@ -6650,7 +6647,7 @@ impl DisassemblerX64 {
             }
         } // !processed
         if ((*this).tmp_buffer_pos as usize) < size_of::<array<i8, 128>>() {
-            *array::<i8, 128>::index(&raw mut (*this).tmp_buffer, (*this).tmp_buffer_pos as usize) = 0;
+            *array::<i8, 128>::index_mut(&raw mut (*this).tmp_buffer, (*this).tmp_buffer_pos as usize) = 0;
         }
         let instr_len = rt::ptr_diff(data, instr) as i32;
         let mut outp: i32 = 0;
@@ -6676,7 +6673,7 @@ impl DisassemblerX64 {
         outp = outp.wrapping_add(sn_print_f(
             <span<i8>>::from_r(out_buffer.add(outp as usize)),
             c" %s".as_ptr(),
-            rt::va!(array::<i8, 128>::data(&raw mut (*this).tmp_buffer)),
+            rt::va!(array::<i8, 128>::data_mut(&raw mut (*this).tmp_buffer)),
         ));
         instr_len
     }
@@ -6840,11 +6837,11 @@ const _: () = assert!(rt::len(ZMM_REGS.p()) == 32);
 impl NameConverter {
     pub unsafe fn name_of_address(this: *const Self, addr: *mut u8) -> *const i8 {
         sn_print_f(
-            <span<i8>>::from_array::<array<i8, 128>, 128>(&raw mut (*(this as *mut Self)).tmp_buffer),
+            <span<i8>>::from_array_mut::<array<i8, 128>, 128>(&raw mut (*(this as *mut Self)).tmp_buffer),
             c"%p".as_ptr(),
             rt::va!(addr as *mut rt::c_void),
         );
-        array::<i8, 128>::data(&raw mut (*(this as *mut Self)).tmp_buffer)
+        array::<i8, 128>::data_mut(&raw mut (*(this as *mut Self)).tmp_buffer)
     }
 
     pub unsafe fn name_of_constant(this: *const Self, addr: *mut u8) -> *const i8 { Self::name_of_address(this, addr) }
@@ -6926,7 +6923,7 @@ impl Disassembler {
         let mut pc = begin;
         while pc < end {
             rt::local!(buffer, array<i8, 128>);
-            *array::<i8, 128>::index(buffer, 0) = 0;
+            *array::<i8, 128>::index_mut(buffer, 0) = 0;
             let prev_pc = pc;
             pc = pc.offset(Self::instruction_decode(&raw mut d, Vector::<i8>::from_array::<128>(buffer), pc) as isize);
             rt::fprintf(f, c"%p".as_ptr(), rt::va!(prev_pc as *mut rt::c_void));
@@ -6941,7 +6938,13 @@ impl Disassembler {
                 rt::fprintf(f, c"  ".as_ptr(), rt::va!());
                 i -= 1;
             }
-            rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(array::<i8, 128>::data(buffer)));
+            rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(array::<i8, 128>::data_mut(buffer)));
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/diagnostics/x64/disasm_x64.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

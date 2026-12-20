@@ -10,8 +10,8 @@
 // From third_party/libc++/src/include/__numeric/accumulate.h, third_party/libc++/src/include/__numeric/inner_product.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::vector::VectorIsizeAllocator;
-use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::ArgsProductClosure;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 
 #[inline]
 pub unsafe fn accumulate(
@@ -28,14 +28,14 @@ pub unsafe fn accumulate(
 
 #[inline]
 pub unsafe fn accumulate_isize(
-    mut __first: __wrap_iter<*const VectorIsizeAllocator>,
-    __last: __wrap_iter<*const VectorIsizeAllocator>,
+    mut __first: __wrap_iter<*const vector<isize, allocator<isize>>>,
+    __last: __wrap_iter<*const vector<isize, allocator<isize>>>,
     mut __init: usize,
-    __binary_op: ArgsProductClosure,
+    __binary_op: impl Fn(usize, *const vector<isize, allocator<isize>>) -> usize + Copy,
 ) -> usize {
-    while !eq_wrap_iter_wrap_iter::<VectorIsizeAllocator>(__first, __last) {
-        __init = ArgsProductClosure::call(&raw const __binary_op, __init, __first.deref());
-        __wrap_iter::<*const VectorIsizeAllocator>::inc(&raw mut __first);
+    while !eq_wrap_iter_wrap_iter::<vector<isize, allocator<isize>>>(__first, __last) {
+        __init = __binary_op(__init, __first.deref());
+        __wrap_iter::<*const vector<isize, allocator<isize>>>::inc(&raw mut __first);
     }
     __init
 }

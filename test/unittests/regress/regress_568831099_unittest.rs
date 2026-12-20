@@ -11,11 +11,10 @@ use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest, allocator, make_unique};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::opaque::{CreateSourcePositionsTag, HeapObjectSizeTag};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{CreateSourcePositions, SafeHeapObjectSize};
 use crate::src::common::globals::{FUNCTION_LITERAL_ID_TOP_LEVEL, ParseRestriction};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::casting::cast;
@@ -27,14 +26,11 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::{CompilationKind, Script};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnion};
-use crate::src::objects::union::{UnionHeapObject, UnionInterpreterData};
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnionInterpreterData};
+use crate::src::objects::union::MaybeObject;
 use crate::src::parsing::parse_info::UnoptimizedCompileFlags;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
-use crate::test_::unittests::test_utils::{
-    WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -44,7 +40,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolverTestWithContext, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
@@ -53,53 +49,36 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Regress568831099TestReparseFunctionConstructorToplevelTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl Regress568831099TestReparseFunctionConstructorToplevelTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        )));
-        WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"var anonymous = 40;\nvar fn = new Function('a', 'if (a === 0) { anonymous; a.x } a.s = 1; return a.s + anonymous;');\nfor (var i = 0; i < 20; i++) fn({s: 0});\n".as_ptr());
-        let global = Context::global(Local::<Context>::arrow(&WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::context(
-            this as *const WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"var anonymous = 40;\nvar fn = new Function('a', 'if (a === 0) { anonymous; a.x } a.s = 1; return a.s + anonymous;');\nfor (var i = 0; i < 20; i++) fn({s: 0});\n".as_ptr());
+        let global =
+            Context::global(Local::<Context>::arrow(&TestWithContext::context(this as *const TestWithContext)));
         let fn_ =
             cast::<DirectHandle<Object>, DirectHandle<JSFunction>, JSFunction, Object>(Utils::open_direct_handle_data(
                 Local::<Value>::deref(&MaybeLocal::<Value>::to_local_checked(&mut v8_object::Object::get(
                     Local::<v8_object::Object>::arrow(&raw const global),
-                    WithContextMixinVtable::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::context(
-                        this as *const WithContextMixinVtable<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
-                    Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >::new_string(
-                        this as *mut WithIsolateScopeMixinVtable<
-                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                        >,
+                    TestWithContext::context(this as *const TestWithContext),
+                    Local::<Value>::from_local(TestWithIsolate::new_string(
+                        this as *mut TestWithIsolate,
                         c"fn".as_ptr(),
                     )),
                 ))) as *const Data,
             ));
-        let inner_sfi = Handle::<SharedFunctionInfo>::with_object(JSFunction::shared(fn_.arrow().arrow().arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let script = DirectHandle::<Script>::with_object(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(inner_sfi.arrow().arrow())), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let inner_sfi = Handle::<SharedFunctionInfo>::with_object(
+            JSFunction::shared(fn_.arrow().arrow().arrow()),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let script = DirectHandle::<Script>::with_object(
+            cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                inner_sfi.arrow().arrow(),
+            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<CompilationKind, CompilationKind>(
@@ -169,20 +148,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         41,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -204,7 +179,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 &raw mut gtest_ar,
                 c"static_cast<int>(fn->feedback_vector()->length().value())".as_ptr(),
                 c"expected_slot_count".as_ptr(),
-                &(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FeedbackVector::length(
+                &(*SafeHeapObjectSize::value_move(&mut FeedbackVector::length(
                     JSFunction::feedback_vector(fn_.arrow().arrow().arrow()).arrow(),
                 )) as i32),
                 &raw const expected_slot_count,
@@ -227,12 +202,17 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 }
             }
         }
-        let maybe_toplevel = <TaggedArrayBase<WeakFixedArray, UnionHeapObject>>::get_u32_2(
+        let maybe_toplevel = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
             Script::infos(script.arrow().arrow().arrow()).arrow()
-                as *const TaggedArrayBase<WeakFixedArray, UnionHeapObject>,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             FUNCTION_LITERAL_ID_TOP_LEVEL as u32,
         );
-        let toplevel_sfi = Handle::<SharedFunctionInfo>::with_object(cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(maybe_toplevel.base.get_heap_object_assume_weak()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+        let toplevel_sfi = Handle::<SharedFunctionInfo>::with_object(
+            cast::<TaggedHeapObject, Tagged<SharedFunctionInfo>, SharedFunctionInfo, HeapObject>(
+                maybe_toplevel.base.get_heap_object_assume_weak_weak(),
+            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -246,20 +226,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         50,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -278,7 +254,10 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         // Top-level compiles for FunctionConstructor scripts must restore the
         // ONLY_SINGLE_FUNCTION_LITERAL parse restriction, while inner function
         // compiles must not.
-        let toplevel_flags = UnoptimizedCompileFlags::for_function_compile(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), toplevel_sfi.deref());
+        let toplevel_flags = UnoptimizedCompileFlags::for_function_compile(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            toplevel_sfi.deref(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<ParseRestriction, ParseRestriction>(
@@ -306,7 +285,10 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 }
             }
         }
-        let inner_flags = UnoptimizedCompileFlags::for_function_compile(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), inner_sfi.deref());
+        let inner_flags = UnoptimizedCompileFlags::for_function_compile(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            inner_sfi.deref(),
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<ParseRestriction, ParseRestriction>(
@@ -335,14 +317,20 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             }
         }
         // Exercise source position collection on the top-level SFI while compiled.
-        SharedFunctionInfo::ensure_source_positions_available(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi));
+        SharedFunctionInfo::ensure_source_positions_available(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi),
+        );
         // Flush bytecode from both the top-level SFI and the inner function SFI,
         // while `fn` keeps its FeedbackVector.
         if SharedFunctionInfo::can_discard_compiled(
             toplevel_sfi.arrow().arrow(),
-            std::ptr::null_mut::<TaggedUnion<UnionInterpreterData>>(),
+            std::ptr::null_mut::<TaggedUnionInterpreterData>(),
         ) {
-            SharedFunctionInfo::discard_compiled(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi));
+            SharedFunctionInfo::discard_compiled(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                DirectHandle::<SharedFunctionInfo>::from_handle(toplevel_sfi),
+            );
         }
         {
             rt::scoped!(
@@ -350,7 +338,7 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::from_bool(SharedFunctionInfo::can_discard_compiled(
                         inner_sfi.arrow().arrow(),
-                        std::ptr::null_mut::<TaggedUnion<UnionInterpreterData>>()
+                        std::ptr::null_mut::<TaggedUnionInterpreterData>()
                     )),
                     expected_result: true
                 }
@@ -358,20 +346,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         71,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -387,7 +371,10 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 return;
             }
         }
-        SharedFunctionInfo::discard_compiled(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), DirectHandle::<SharedFunctionInfo>::from_handle(inner_sfi));
+        SharedFunctionInfo::discard_compiled(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            DirectHandle::<SharedFunctionInfo>::from_handle(inner_sfi),
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -401,20 +388,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         73,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -443,20 +426,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::FatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         74,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -477,7 +456,12 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
         // an anonymous dynamic function declaration rather than a named function
         // expression.
         let mut is_compiled_scope = IsCompiledScope::new();
-        SharedFunctionInfo::ensure_bytecode_array_available(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), toplevel_sfi, &raw mut is_compiled_scope, StrongAlias::<CreateSourcePositionsTag, bool>::from_move(true));
+        SharedFunctionInfo::ensure_bytecode_array_available(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            toplevel_sfi,
+            &raw mut is_compiled_scope,
+            CreateSourcePositions::new(true),
+        );
         {
             rt::scoped!(
                 AssertionResultExpectation,
@@ -491,20 +475,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         84,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -532,20 +512,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            __size: 58,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/regress/regress-568831099-unittest.cc"),
                         85,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -614,30 +590,16 @@ impl Regress568831099TestReparseFunctionConstructorToplevelTest {
                 }
             }
         }
-        let result =
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::run_js(
-                this as *mut WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-                c"fn({s: 0})".as_ptr(),
-            );
+        let result = TestWithIsolate::run_js(this as *mut TestWithIsolate, c"fn({s: 0})".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<i32, i32>(
                 &raw mut gtest_ar,
                 c"result->Int32Value(context()).FromJust()".as_ptr(),
                 c"41".as_ptr(),
-                &Maybe::<i32>::from_just_mut(&mut Value::int32_value(
+                &Maybe::<i32>::from_just_move(&mut Value::int32_value(
                     Local::<Value>::arrow(&raw const result),
-                    WithContextMixinVtable::<
-                        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-                    >::context(
-                        this as *const WithContextMixinVtable<
-                            WithIsolateScopeMixinVtable<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >,
-                        >,
-                    ),
+                    TestWithContext::context(this as *const TestWithContext),
                 )),
                 &41,
             );
@@ -666,77 +628,21 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ReparseFunctionConstructorToplevel".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    21,
-                );
-                t_2.live()
-            },
-            get_type_id_test_with_context(),
-            SuiteApiResolverTestWithContext::get_set_up_case_or_suite(
-                c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                21,
-            ),
-            SuiteApiResolverTestWithContext::get_tear_down_case_or_suite(
-                c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(),
-                21,
-            ),
-            UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest::release({
-                *t_4.p() = make_unique::<
-                    TestFactoryImplVtable<Regress568831099TestReparseFunctionConstructorToplevelTest>,
-                >(TestFactoryImplVtable::<
-                    Regress568831099TestReparseFunctionConstructorToplevelTest,
-                >::new_regress568831099_test_reparse_function_constructor_toplevel_test(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"Regress568831099Test".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReparseFunctionConstructorToplevel".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 21)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-568831099-unittest.cc".as_ptr(), 21), UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<Regress568831099TestReparseFunctionConstructorToplevelTest>, UniquePtrRegress568831099TestReparseFunctionConstructorToplevelTest>(TestFactoryImpl::<Regress568831099TestReparseFunctionConstructorToplevelTest>::new_regress568831099_test_reparse_function_constructor_toplevel_test())).0) as *mut TestFactoryBase)
     };
 }
 
 impl Regress568831099TestReparseFunctionConstructorToplevelTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
         *(this as *mut *const rt::Table) =
-            &raw const REGRESS568831099_TEST_REPARSE_FUNCTION_CONSTRUCTOR_TOPLEVEL_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(REGRESS568831099_TEST_REPARSE_FUNCTION_CONSTRUCTOR_TOPLEVEL_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 }
 

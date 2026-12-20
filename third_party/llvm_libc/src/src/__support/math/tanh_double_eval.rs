@@ -13,7 +13,7 @@
 //
 // From third_party/llvm-libc/src/src/__support/math/tanh_double_eval.h
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPBitsF64;
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_fast2_sum, exact_sub};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::{
     round_result_slightly_down, round_result_slightly_up,
@@ -90,8 +90,8 @@ pub unsafe fn tanh_small_poly(x2: f64) -> f64 {
 ///   tanh(|x|) = (e^u - m) / (e^u + m) = 1 - (2 * m) / (e^u + m).
 #[inline(always)]
 pub unsafe fn tanh_eval(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
-    let x_a = FPBitsF64::get_val(&xbits.base.abs());
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
+    let x_a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
     let x_2: f64 = 2.0 * x_a;
     let log2_e_scale: f64 = 184.6649652337873;
     // Using ROUND_BIAS, ROUND_SHIFT, and ROUND_MASK (see exp_utils.h), we compute
@@ -207,7 +207,9 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
         }
         let res = multiply_add(x, -2.7755575615628914e-17, x);
         if x_abs <= 0x0010_0000_0000_0000 {
-            if FPBitsF64::new(res).base.abs().base.uintval() < 0x0010_0000_0000_0000 {}
+            if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.abs().base.uintval()
+                < 0x0010_0000_0000_0000
+            {}
         }
         return res;
     }
@@ -264,7 +266,7 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
 /// |x| >= 0x1.30fc1931f09cap+4:
 #[inline(never)]
 pub unsafe fn tanh_exceptional(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     if xbits.base.base.is_nan() {
         return x + 1.0;
     }
@@ -276,7 +278,7 @@ pub unsafe fn tanh_exceptional(x: f64) -> f64 {
 
 #[inline(always)]
 pub unsafe fn tanh(x: f64) -> f64 {
-    let xbits = FPBitsF64::new(x);
+    let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let x_abs = xbits.base.abs().base.uintval();
     // - Small bound: 2^-3 = 0x1.0p-3
     let small_bound: usize = 0x3fc0_0000_0000_0000;

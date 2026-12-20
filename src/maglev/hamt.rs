@@ -4,22 +4,17 @@
 //
 // From src/maglev/hamt.h
 
-use crate::include::v8_maybe::Eq_2;
 use crate::lib::bit::{countr_zero, popcount};
-use crate::lib::memory::allocator;
+use crate::lib::memory::{New, allocator};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStackEntry_2, vector};
 use crate::src::base::hashing::hash;
-use crate::src::base::pointer_with_payload::PointerWithPayloadVoidNodeType;
-use crate::src::compiler::turboshaft::layered_hash_map::New;
+use crate::src::base::pointer_with_payload::PointerWithPayload;
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_range::Range;
-use crate::src::maglev::maglev_range_analysis::NodeRangesJoinClosure;
 use crate::src::zone::zone::Zone;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::maglev::hamt_unittest::Call;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::Eq;
 
-/// *
 /// A persistent (immutable) Hash Array Mapped Trie (HAMT).
 ///
 /// Characteristics:
@@ -103,7 +98,7 @@ pub enum HAMTNodeType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HAMTNode<Key, Value> {
-    pub payload: PointerWithPayloadVoidNodeType,
+    pub payload: PointerWithPayload<(), HAMTNodeType, 1>,
     pub _of: std::marker::PhantomData<(Key, Value)>,
 }
 
@@ -111,7 +106,7 @@ impl<Key: Copy, Value: Copy> HAMTNode<Key, Value> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            payload: PointerWithPayloadVoidNodeType::with_pointer_and_payload::<*mut rt::c_void>(
+            payload: PointerWithPayload::<(), HAMTNodeType, 1>::with_pointer_and_payload::<*mut rt::c_void>(
                 std::ptr::null_mut::<rt::c_void>(),
                 HAMTNodeType::Leaf,
             ),
@@ -122,7 +117,7 @@ impl<Key: Copy, Value: Copy> HAMTNode<Key, Value> {
     #[inline]
     pub unsafe fn with_leaf(leaf: *mut HAMTLeaf<Key, Value>) -> Self {
         Self {
-            payload: PointerWithPayloadVoidNodeType::with_pointer_and_payload::<*mut rt::c_void>(
+            payload: PointerWithPayload::<(), HAMTNodeType, 1>::with_pointer_and_payload::<*mut rt::c_void>(
                 leaf as *mut rt::c_void,
                 HAMTNodeType::Leaf,
             ),
@@ -133,7 +128,7 @@ impl<Key: Copy, Value: Copy> HAMTNode<Key, Value> {
     #[inline]
     pub unsafe fn with_branch(branch: *mut HAMTBranch<Key, Value>) -> Self {
         Self {
-            payload: PointerWithPayloadVoidNodeType::with_pointer_and_payload::<*mut rt::c_void>(
+            payload: PointerWithPayload::<(), HAMTNodeType, 1>::with_pointer_and_payload::<*mut rt::c_void>(
                 branch as *mut rt::c_void,
                 HAMTNodeType::Branch,
             ),
@@ -160,7 +155,7 @@ impl<Key: Copy, Value: Copy> HAMTNode<Key, Value> {
 
 impl HAMTNode<*mut ValueNode, Range> {
     #[inline]
-    pub unsafe fn type_(self) -> HAMTNodeType { self.payload.get_payload_node_type_2() }
+    pub unsafe fn type_(self) -> HAMTNodeType { self.payload.get_payload_node_type() }
 }
 
 /// Branch nodes contain a bitmap and array of nodes (allocated after the
@@ -226,7 +221,6 @@ impl<Key: Copy, Value: Copy> HAMTLeaf<Key, Value> {
     pub unsafe fn new(key: Key, value: Value, hash: usize, next: *mut Self) -> Self { Self { key, value, hash, next } }
 }
 
-/// *
 /// Iterator for traversing all entries in the HAMT.
 ///
 /// Iteration Strategy:
@@ -262,13 +256,16 @@ pub struct IteratorStackEntry<Key, Value> {
 
 impl<Key: Copy, Value: Copy> HAMTIterator<Key, Value> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, root: HAMTNode<Key, Value>)
+    pub unsafe fn new(root: HAMTNode<Key, Value>) -> Self
     where
         Self: Push<Key, Value>,
     {
-        (*this).current = std::ptr::null::<HAMTLeaf<Key, Value>>();
-        (*this).stack = vector::<IteratorStackEntry<Key, Value>, allocator<IteratorStackEntry<Key, Value>>>::new();
-        <Self as Push<Key, Value>>::push(this, root);
+        let mut this = Self {
+            current: std::ptr::null::<HAMTLeaf<Key, Value>>(),
+            stack: vector::<IteratorStackEntry<Key, Value>, allocator<IteratorStackEntry<Key, Value>>>::new(),
+        };
+        <Self as Push<Key, Value>>::push(&raw mut this, root);
+        this
     }
 
     #[inline]
@@ -294,7 +291,7 @@ impl<Key: Copy, Value: Copy> HAMTIterator<Key, Value> {
         while !vector::<IteratorStackEntry<Key, Value>, allocator<IteratorStackEntry<Key, Value>>>::empty(
             &raw const (*this).stack,
         ) {
-            let entry = vector::<IteratorStackEntry<Key, Value>, allocator<IteratorStackEntry<Key, Value>>>::back(
+            let entry = vector::<IteratorStackEntry<Key, Value>, allocator<IteratorStackEntry<Key, Value>>>::back_mut(
                 &raw mut (*this).stack,
             );
             (*entry).idx = (*entry).idx.wrapping_add(1);
@@ -336,7 +333,7 @@ impl HAMTIterator<*mut ValueNode, Range> {
                 return;
             }
             let branch = node.as_branch();
-            VectorStackEntry_2::push_back_move_move(
+            VectorStackEntry_2::push_back_move(
                 &raw mut (*this).stack,
                 IteratorStackEntry::<*mut ValueNode, Range> { node: branch, idx: 0, _of: std::marker::PhantomData },
             );
@@ -360,8 +357,8 @@ pub enum MergeMode {
 impl HAMTNodeType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn node_type_value_node(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw_value_node(number: u8) -> Self {
+        if number > Self::Branch as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -377,7 +374,7 @@ impl<Key: Copy, Value: Copy> HAMT<Key, Value> {
     where
         HAMTIterator<Key, Value>: Push<Key, Value>,
     {
-        HAMTIterator::<Key, Value>::construct(ret, this.root);
+        *ret = HAMTIterator::<Key, Value>::new(this.root);
     }
 
     #[inline]
@@ -385,58 +382,7 @@ impl<Key: Copy, Value: Copy> HAMT<Key, Value> {
     where
         HAMTIterator<Key, Value>: Push<Key, Value>,
     {
-        HAMTIterator::<Key, Value>::construct(ret, HAMTNode::<Key, Value>::new());
-    }
-
-    /// WARNING: This is not symmetrical.
-    /// Merges 'other' into 'this'. If a key exists in both, 'f' is called to
-    /// resolve the conflict: f(this_value, other_value).
-    #[inline]
-    pub unsafe fn merge_into<Func: Copy>(this: *const Self, zone: *mut Zone, other: Self, f: Func) -> Self
-    where
-        Self: MergeIntoRec_2<Key, Value, Func>,
-    {
-        if (*this).root.eq(other.root) {
-            return *this;
-        }
-        if (*this).root.is_null() {
-            return *this;
-        }
-        if other.root.is_null() {
-            return *this;
-        }
-        Self::with_root(<Self as MergeIntoRec_2<Key, Value, Func>>::merge_into_rec(
-            this,
-            zone,
-            (*this).root,
-            other.root,
-            0,
-            f,
-        ))
-    }
-
-    /// Intersects 'this' and 'other'. Only keys present in both trees are kept,
-    /// with their values combined via f(this_value, other_value). Shared subtrees
-    /// are reused without calling 'f', so f(v, v) must be v.
-    #[inline]
-    pub unsafe fn intersect<Func: Copy>(this: *const Self, zone: *mut Zone, other: Self, f: Func) -> Self
-    where
-        Self: MergeIntoRec<Key, Value, Func>,
-    {
-        if (*this).root.eq(other.root) {
-            return *this;
-        }
-        if (*this).root.is_null() || other.root.is_null() {
-            return Self::new();
-        }
-        Self::with_root(<Self as MergeIntoRec<Key, Value, Func>>::merge_into_rec(
-            this,
-            zone,
-            (*this).root,
-            other.root,
-            0,
-            f,
-        ))
+        *ret = HAMTIterator::<Key, Value>::new(HAMTNode::<Key, Value>::new());
     }
 
     #[inline]
@@ -488,88 +434,60 @@ impl<Key: Copy, Value: Copy> HAMT<Key, Value> {
         }
         true
     }
-
-    #[inline]
-    pub unsafe fn merge_into_branch<Func: Copy, const N: i32>(
-        this: *const Self,
-        zone: *mut Zone,
-        branch: *mut HAMTBranch<Key, Value>,
-        leaf: *mut HAMTLeaf<Key, Value>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<Key, Value>
-    where
-        Self: MergeIntoRec<Key, Value, Func>,
-    {
-        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & N;
-        if !HAMTBranch::<Key, Value>::has_child_in_bit(branch, bit) {
-            return if MergeMode::Intersect == MergeMode::LeftJoin {
-                HAMTNode::<Key, Value>::with_branch(branch)
-            } else {
-                HAMTNode::<Key, Value>::new()
-            };
-        }
-        let idx = HAMTBranch::<Key, Value>::get_index(branch, bit);
-        let merged = <Self as MergeIntoRec<Key, Value, Func>>::merge_into_rec(
-            this,
-            zone,
-            HAMTBranch::<Key, Value>::get_child_mut(branch, idx),
-            HAMTNode::<Key, Value>::with_leaf(leaf),
-            shift.wrapping_add(HAMT_BITS),
-            f,
-        );
-        merged
-    }
-
-    #[inline]
-    pub unsafe fn merge_into_branch_left_join<Func: Copy, const N: i32>(
-        this: *const Self,
-        zone: *mut Zone,
-        branch: *mut HAMTBranch<Key, Value>,
-        leaf: *mut HAMTLeaf<Key, Value>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<Key, Value>
-    where
-        Self: MergeIntoRec_2<Key, Value, Func>,
-    {
-        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & N;
-        if !HAMTBranch::<Key, Value>::has_child_in_bit(branch, bit) {
-            return if MergeMode::LeftJoin == MergeMode::LeftJoin {
-                HAMTNode::<Key, Value>::with_branch(branch)
-            } else {
-                HAMTNode::<Key, Value>::new()
-            };
-        }
-        let idx = HAMTBranch::<Key, Value>::get_index(branch, bit);
-        let merged = <Self as MergeIntoRec_2<Key, Value, Func>>::merge_into_rec(
-            this,
-            zone,
-            HAMTBranch::<Key, Value>::get_child_mut(branch, idx),
-            HAMTNode::<Key, Value>::with_leaf(leaf),
-            shift.wrapping_add(HAMT_BITS),
-            f,
-        );
-        if HAMTBranch::<Key, Value>::get_child_mut(branch, idx).eq(merged) {
-            return HAMTNode::with_branch(branch);
-        }
-        let new_branch = (*this).clone_branch(zone, branch);
-        HAMTBranch::<Key, Value>::set_child(new_branch, idx, merged);
-        HAMTNode::with_branch(new_branch)
-    }
 }
 
 impl HAMT<*mut ValueNode, Range> {
     #[inline]
     pub unsafe fn insert(this: *const Self, zone: *mut Zone, key: *mut ValueNode, value: Range) -> Self {
-        let hash = rt::zeroed!(hash<*mut ValueNode>).call_2::<ValueNode>(key);
+        let hash = rt::zeroed!(hash<*mut ValueNode>).call_3::<ValueNode>(key);
         Self::with_root(Self::insert_rec(this, zone, (*this).root, &raw const key, &raw const value, hash, 0))
     }
 
     #[inline]
     pub unsafe fn find(this: *const Self, key: *const *mut ValueNode) -> *const Range {
-        let hash = rt::zeroed!(hash<*mut ValueNode>).call_2::<ValueNode>(*key);
+        let hash = rt::zeroed!(hash<*mut ValueNode>).call_3::<ValueNode>(*key);
         (*this).find_helper((*this).root, key, hash, 0)
+    }
+
+    /// WARNING: This is not symmetrical.
+    /// Merges 'other' into 'this'. If a key exists in both, 'f' is called to
+    /// resolve the conflict: f(this_value, other_value).
+    #[inline]
+    pub unsafe fn merge_into(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: impl Fn(Range, Range) -> Range + Copy,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() {
+            return *this;
+        }
+        if other.root.is_null() {
+            return *this;
+        }
+        Self::with_root(Self::merge_into_rec_value_node(this, zone, (*this).root, other.root, 0, f))
+    }
+
+    /// Intersects 'this' and 'other'. Only keys present in both trees are kept,
+    /// with their values combined via f(this_value, other_value). Shared subtrees
+    /// are reused without calling 'f', so f(v, v) must be v.
+    #[inline]
+    pub unsafe fn intersect(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: impl Fn(Range, Range) -> Range + Copy,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() || other.root.is_null() {
+            return Self::new();
+        }
+        Self::with_root(Self::merge_into_rec(this, zone, (*this).root, other.root, 0, f))
     }
 
     pub const WIDTH: i32 = 1 << HAMT_BITS;
@@ -775,13 +693,76 @@ impl HAMT<*mut ValueNode, Range> {
     }
 
     #[inline]
-    pub unsafe fn merge_into_rec_intersect(
+    pub unsafe fn merge_into_branch(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<*mut ValueNode, Range>,
+        leaf: *mut HAMTLeaf<*mut ValueNode, Range>,
+        shift: i32,
+        f: impl Fn(Range, Range) -> Range + Copy,
+    ) -> HAMTNode<*mut ValueNode, Range> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & Self::MASK;
+        if !HAMTBranch::<*mut ValueNode, Range>::has_child_in_bit(branch, bit) {
+            return if MergeMode::Intersect == MergeMode::LeftJoin {
+                HAMTNode::<*mut ValueNode, Range>::with_branch(branch)
+            } else {
+                HAMTNode::<*mut ValueNode, Range>::new()
+            };
+        }
+        let idx = HAMTBranch::<*mut ValueNode, Range>::get_index(branch, bit);
+        let merged = Self::merge_into_rec(
+            this,
+            zone,
+            HAMTBranch::<*mut ValueNode, Range>::get_child_mut(branch, idx),
+            HAMTNode::<*mut ValueNode, Range>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        merged
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_branch_value_node(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<*mut ValueNode, Range>,
+        leaf: *mut HAMTLeaf<*mut ValueNode, Range>,
+        shift: i32,
+        f: impl Fn(Range, Range) -> Range + Copy,
+    ) -> HAMTNode<*mut ValueNode, Range> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & Self::MASK;
+        if !HAMTBranch::<*mut ValueNode, Range>::has_child_in_bit(branch, bit) {
+            return if MergeMode::LeftJoin == MergeMode::LeftJoin {
+                HAMTNode::<*mut ValueNode, Range>::with_branch(branch)
+            } else {
+                HAMTNode::<*mut ValueNode, Range>::new()
+            };
+        }
+        let idx = HAMTBranch::<*mut ValueNode, Range>::get_index(branch, bit);
+        let merged = Self::merge_into_rec_value_node(
+            this,
+            zone,
+            HAMTBranch::<*mut ValueNode, Range>::get_child_mut(branch, idx),
+            HAMTNode::<*mut ValueNode, Range>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        if HAMTBranch::<*mut ValueNode, Range>::get_child_mut(branch, idx).eq(merged) {
+            return HAMTNode::with_branch(branch);
+        }
+        let new_branch = (*this).clone_branch(zone, branch);
+        HAMTBranch::<*mut ValueNode, Range>::set_child(new_branch, idx, merged);
+        HAMTNode::with_branch(new_branch)
+    }
+
+    #[inline]
+    pub unsafe fn merge_into_rec(
         this: *const Self,
         zone: *mut Zone,
         a: HAMTNode<*mut ValueNode, Range>,
         b: HAMTNode<*mut ValueNode, Range>,
         shift: i32,
-        f: *mut NodeRangesJoinClosure,
+        f: impl Fn(Range, Range) -> Range + Copy,
     ) -> HAMTNode<*mut ValueNode, Range> {
         if a.eq(b) {
             // Always return the left side!
@@ -814,14 +795,7 @@ impl HAMT<*mut ValueNode, Range> {
             ));
         }
         if matches!(b.type_(), HAMTNodeType::Leaf) {
-            return Self::merge_into_branch::<*mut NodeRangesJoinClosure, { Self::MASK }>(
-                this,
-                zone,
-                a.as_branch(),
-                b.as_leaf(),
-                shift,
-                f,
-            );
+            return Self::merge_into_branch(this, zone, a.as_branch(), b.as_leaf(), shift, f);
         }
         // Both are Branches.
         let br_a = a.as_branch();
@@ -847,8 +821,7 @@ impl HAMT<*mut ValueNode, Range> {
                     br_b,
                     HAMTBranch::<*mut ValueNode, Range>::get_index(br_b, bit),
                 );
-                let child =
-                    Self::merge_into_rec_intersect(this, zone, child_a, child_b, shift.wrapping_add(HAMT_BITS), f);
+                let child = Self::merge_into_rec(this, zone, child_a, child_b, shift.wrapping_add(HAMT_BITS), f);
                 same_as_a &= child.eq(child_a);
                 same_as_b &= child.eq(child_b);
                 if !child.is_null() {
@@ -884,13 +857,13 @@ impl HAMT<*mut ValueNode, Range> {
     }
 
     #[inline]
-    pub unsafe fn merge_into_rec_left_join(
+    pub unsafe fn merge_into_rec_value_node(
         this: *const Self,
         zone: *mut Zone,
         a: HAMTNode<*mut ValueNode, Range>,
         b: HAMTNode<*mut ValueNode, Range>,
         shift: i32,
-        f: *mut NodeRangesJoinClosure,
+        f: impl Fn(Range, Range) -> Range + Copy,
     ) -> HAMTNode<*mut ValueNode, Range> {
         if a.eq(b) {
             // Always return the left side!
@@ -923,14 +896,7 @@ impl HAMT<*mut ValueNode, Range> {
             ));
         }
         if matches!(b.type_(), HAMTNodeType::Leaf) {
-            return Self::merge_into_branch_left_join::<*mut NodeRangesJoinClosure, { Self::MASK }>(
-                this,
-                zone,
-                a.as_branch(),
-                b.as_leaf(),
-                shift,
-                f,
-            );
+            return Self::merge_into_branch_value_node(this, zone, a.as_branch(), b.as_leaf(), shift, f);
         }
         // Both are Branches.
         let br_a = a.as_branch();
@@ -943,7 +909,7 @@ impl HAMT<*mut ValueNode, Range> {
                 let bit = countr_zero::<u32>(bits);
                 let idx = HAMTBranch::<*mut ValueNode, Range>::get_index(br_a, bit);
                 let old_child = HAMTBranch::<*mut ValueNode, Range>::get_child_mut(br_a, idx);
-                let child = Self::merge_into_rec_left_join(
+                let child = Self::merge_into_rec_value_node(
                     this,
                     zone,
                     old_child,
@@ -968,45 +934,65 @@ impl HAMT<*mut ValueNode, Range> {
     }
 }
 
-/// Each level uses 5 bits from the hash.
-pub const HAMT_BITS: i32 = 5;
-
-impl MergeMode {
-    // The one with this number. There has to be one.
-    #[inline(always)]
-    pub const fn merge_mode(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
-            rt::no_enumerator();
-        }
-        unsafe { std::mem::transmute(number) }
-    }
-}
-
 impl HAMT<i32, i32> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn merge_into(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() {
+            return *this;
+        }
+        if other.root.is_null() {
+            return *this;
+        }
+        Self::with_root(Self::merge_into_rec_zone(this, zone, (*this).root, other.root, 0, f))
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn intersect(
+        this: *const Self,
+        zone: *mut Zone,
+        other: Self,
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> Self {
+        if (*this).root.eq(other.root) {
+            return *this;
+        }
+        if (*this).root.is_null() || other.root.is_null() {
+            return Self::new();
+        }
+        Self::with_root(Self::merge_into_rec(this, zone, (*this).root, other.root, 0, f))
+    }
+
     /// Merges list2 into list1, i.e. keys that are only in list2 are dropped.
     /// A leaf is only reallocated if its value, or the value of a leaf behind it
     /// in the chain, actually changes.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn merge_collision_lists_test_body_closure<T: Copy, const MODE: i32>(
+    pub unsafe fn merge_collision_lists<const MODE: i32>(
         this: *const Self,
         zone: *mut Zone,
         list1: *mut HAMTLeaf<i32, i32>,
         list2: *mut HAMTLeaf<i32, i32>,
-        f: *mut T,
-    ) -> *mut HAMTLeaf<i32, i32>
-    where
-        T: Call,
-    {
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> *mut HAMTLeaf<i32, i32> {
         if list1.is_null() {
             return std::ptr::null_mut::<HAMTLeaf<i32, i32>>();
         }
-        let new_next = Self::merge_collision_lists_test_body_closure::<T, MODE>(this, zone, (*list1).next, list2, f);
+        let new_next = Self::merge_collision_lists::<MODE>(this, zone, (*list1).next, list2, f);
         let value = (*this).find_in_collision_list(list2, (*list1).key);
         if MODE == MergeMode::Intersect as i32 && value.is_null() {
             return new_next;
         }
-        let merged: i32 = if !value.is_null() { <T as Call>::call(f, (*list1).value, *value) } else { (*list1).value };
+        let merged: i32 = if !value.is_null() { f((*list1).value, *value) } else { (*list1).value };
         if new_next == (*list1).next && merged == (*list1).value {
             return list1;
         }
@@ -1037,31 +1023,93 @@ impl HAMT<i32, i32> {
         (*this).new_leaf(zone, (*list1).key, merged, (*list1).hash, new_next)
     }
 
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn merge_into_branch(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<i32, i32>,
+        leaf: *mut HAMTLeaf<i32, i32>,
+        shift: i32,
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> HAMTNode<i32, i32> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & HAMT::<i32, i32>::MASK;
+        if !HAMTBranch::<i32, i32>::has_child_in_bit(branch, bit) {
+            return if MergeMode::Intersect == MergeMode::LeftJoin {
+                HAMTNode::<i32, i32>::with_branch(branch)
+            } else {
+                HAMTNode::<i32, i32>::new()
+            };
+        }
+        let idx = HAMTBranch::<i32, i32>::get_index(branch, bit);
+        let merged = Self::merge_into_rec(
+            this,
+            zone,
+            HAMTBranch::<i32, i32>::get_child_mut(branch, idx),
+            HAMTNode::<i32, i32>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        merged
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn merge_into_branch_zone(
+        this: *const Self,
+        zone: *mut Zone,
+        branch: *mut HAMTBranch<i32, i32>,
+        leaf: *mut HAMTLeaf<i32, i32>,
+        shift: i32,
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> HAMTNode<i32, i32> {
+        let bit = (*leaf).hash.wrapping_shr(shift as u32) as i32 & HAMT::<i32, i32>::MASK;
+        if !HAMTBranch::<i32, i32>::has_child_in_bit(branch, bit) {
+            return if MergeMode::LeftJoin == MergeMode::LeftJoin {
+                HAMTNode::<i32, i32>::with_branch(branch)
+            } else {
+                HAMTNode::<i32, i32>::new()
+            };
+        }
+        let idx = HAMTBranch::<i32, i32>::get_index(branch, bit);
+        let merged = Self::merge_into_rec_zone(
+            this,
+            zone,
+            HAMTBranch::<i32, i32>::get_child_mut(branch, idx),
+            HAMTNode::<i32, i32>::with_leaf(leaf),
+            shift.wrapping_add(HAMT_BITS),
+            f,
+        );
+        if HAMTBranch::<i32, i32>::get_child_mut(branch, idx).eq(merged) {
+            return HAMTNode::with_branch(branch);
+        }
+        let new_branch = (*this).clone_branch(zone, branch);
+        HAMTBranch::<i32, i32>::set_child(new_branch, idx, merged);
+        HAMTNode::with_branch(new_branch)
+    }
+
     /// Merges the entries of branch into the collision chain list. Leaves are
     /// reused unless their value changes.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn merge_into_leaf_test_body_closure<T: Copy, const MODE: i32>(
+    pub unsafe fn merge_into_leaf<const MODE: i32>(
         this: *const Self,
         zone: *mut Zone,
         list: *mut HAMTLeaf<i32, i32>,
         branch: *mut HAMTBranch<i32, i32>,
         shift: i32,
-        f: *mut T,
-    ) -> *mut HAMTLeaf<i32, i32>
-    where
-        T: Call,
-    {
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> *mut HAMTLeaf<i32, i32> {
         if list.is_null() {
             return std::ptr::null_mut::<HAMTLeaf<i32, i32>>();
         }
-        let new_next = Self::merge_into_leaf_test_body_closure::<T, MODE>(this, zone, (*list).next, branch, shift, f);
+        let new_next = Self::merge_into_leaf::<MODE>(this, zone, (*list).next, branch, shift, f);
         let value =
             (*this).find_helper(HAMTNode::<i32, i32>::with_branch(branch), &raw const (*list).key, (*list).hash, shift);
         if MODE == MergeMode::Intersect as i32 && value.is_null() {
             return new_next;
         }
-        let merged: i32 = if !value.is_null() { <T as Call>::call(f, (*list).value, *value) } else { (*list).value };
+        let merged: i32 = if !value.is_null() { f((*list).value, *value) } else { (*list).value };
         if new_next == (*list).next && merged == (*list).value {
             return list;
         }
@@ -1096,18 +1144,14 @@ impl HAMT<i32, i32> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn merge_into_rec<Func: Copy>(
+    pub unsafe fn merge_into_rec(
         this: *const Self,
         zone: *mut Zone,
         a: HAMTNode<i32, i32>,
         b: HAMTNode<i32, i32>,
         shift: i32,
-        f: Func,
-    ) -> HAMTNode<i32, i32>
-    where
-        Self: MergeCollisionLists<Func, { MergeMode::Intersect as i32 }>
-            + MergeIntoLeaf<Func, { MergeMode::Intersect as i32 }>,
-    {
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> HAMTNode<i32, i32> {
         if a.eq(b) {
             // Always return the left side!
             return a;
@@ -1116,37 +1160,26 @@ impl HAMT<i32, i32> {
             return if MergeMode::Intersect == MergeMode::LeftJoin { a } else { HAMTNode::<i32, i32>::new() };
         }
         if matches!(a.type_(), HAMTNodeType::Leaf) && matches!(b.type_(), HAMTNodeType::Leaf) {
-            return HAMTNode::with_leaf(
-                <Self as MergeCollisionLists<Func, { MergeMode::Intersect as i32 }>>::merge_collision_lists(
-                    this,
-                    zone,
-                    a.as_leaf(),
-                    b.as_leaf(),
-                    f,
-                ),
-            );
-        }
-        if matches!(a.type_(), HAMTNodeType::Leaf) {
-            return HAMTNode::with_leaf(
-                <Self as MergeIntoLeaf<Func, { MergeMode::Intersect as i32 }>>::merge_into_leaf(
-                    this,
-                    zone,
-                    a.as_leaf(),
-                    b.as_branch(),
-                    shift,
-                    f,
-                ),
-            );
-        }
-        if matches!(b.type_(), HAMTNodeType::Leaf) {
-            return Self::merge_into_branch::<Func, { HAMT::<i32, i32>::MASK }>(
+            return HAMTNode::with_leaf(Self::merge_collision_lists::<{ MergeMode::Intersect as i32 }>(
                 this,
                 zone,
-                a.as_branch(),
+                a.as_leaf(),
                 b.as_leaf(),
+                f,
+            ));
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_into_leaf::<{ MergeMode::Intersect as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_branch(),
                 shift,
                 f,
-            );
+            ));
+        }
+        if matches!(b.type_(), HAMTNodeType::Leaf) {
+            return Self::merge_into_branch(this, zone, a.as_branch(), b.as_leaf(), shift, f);
         }
         // Both are Branches.
         let br_a = a.as_branch();
@@ -1166,8 +1199,7 @@ impl HAMT<i32, i32> {
                 let bit = countr_zero::<u32>(bits);
                 let child_a = HAMTBranch::<i32, i32>::get_child_mut(br_a, HAMTBranch::<i32, i32>::get_index(br_a, bit));
                 let child_b = HAMTBranch::<i32, i32>::get_child_mut(br_b, HAMTBranch::<i32, i32>::get_index(br_b, bit));
-                let child =
-                    Self::merge_into_rec::<Func>(this, zone, child_a, child_b, shift.wrapping_add(HAMT_BITS), f);
+                let child = Self::merge_into_rec(this, zone, child_a, child_b, shift.wrapping_add(HAMT_BITS), f);
                 same_as_a &= child.eq(child_a);
                 same_as_b &= child.eq(child_b);
                 if !child.is_null() {
@@ -1204,18 +1236,14 @@ impl HAMT<i32, i32> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn merge_into_rec_left_join<Func: Copy>(
+    pub unsafe fn merge_into_rec_zone(
         this: *const Self,
         zone: *mut Zone,
         a: HAMTNode<i32, i32>,
         b: HAMTNode<i32, i32>,
         shift: i32,
-        f: Func,
-    ) -> HAMTNode<i32, i32>
-    where
-        Self: MergeCollisionLists<Func, { MergeMode::LeftJoin as i32 }>
-            + MergeIntoLeaf<Func, { MergeMode::LeftJoin as i32 }>,
-    {
+        f: impl Fn(i32, i32) -> i32 + Copy,
+    ) -> HAMTNode<i32, i32> {
         if a.eq(b) {
             // Always return the left side!
             return a;
@@ -1224,37 +1252,26 @@ impl HAMT<i32, i32> {
             return if MergeMode::LeftJoin == MergeMode::LeftJoin { a } else { HAMTNode::<i32, i32>::new() };
         }
         if matches!(a.type_(), HAMTNodeType::Leaf) && matches!(b.type_(), HAMTNodeType::Leaf) {
-            return HAMTNode::with_leaf(
-                <Self as MergeCollisionLists<Func, { MergeMode::LeftJoin as i32 }>>::merge_collision_lists(
-                    this,
-                    zone,
-                    a.as_leaf(),
-                    b.as_leaf(),
-                    f,
-                ),
-            );
-        }
-        if matches!(a.type_(), HAMTNodeType::Leaf) {
-            return HAMTNode::with_leaf(
-                <Self as MergeIntoLeaf<Func, { MergeMode::LeftJoin as i32 }>>::merge_into_leaf(
-                    this,
-                    zone,
-                    a.as_leaf(),
-                    b.as_branch(),
-                    shift,
-                    f,
-                ),
-            );
-        }
-        if matches!(b.type_(), HAMTNodeType::Leaf) {
-            return Self::merge_into_branch_left_join::<Func, { HAMT::<i32, i32>::MASK }>(
+            return HAMTNode::with_leaf(Self::merge_collision_lists::<{ MergeMode::LeftJoin as i32 }>(
                 this,
                 zone,
-                a.as_branch(),
+                a.as_leaf(),
                 b.as_leaf(),
+                f,
+            ));
+        }
+        if matches!(a.type_(), HAMTNodeType::Leaf) {
+            return HAMTNode::with_leaf(Self::merge_into_leaf::<{ MergeMode::LeftJoin as i32 }>(
+                this,
+                zone,
+                a.as_leaf(),
+                b.as_branch(),
                 shift,
                 f,
-            );
+            ));
+        }
+        if matches!(b.type_(), HAMTNodeType::Leaf) {
+            return Self::merge_into_branch_zone(this, zone, a.as_branch(), b.as_leaf(), shift, f);
         }
         // Both are Branches.
         let br_a = a.as_branch();
@@ -1267,7 +1284,7 @@ impl HAMT<i32, i32> {
                 let bit = countr_zero::<u32>(bits);
                 let idx = HAMTBranch::<i32, i32>::get_index(br_a, bit);
                 let old_child = HAMTBranch::<i32, i32>::get_child_mut(br_a, idx);
-                let child = Self::merge_into_rec_left_join::<Func>(
+                let child = Self::merge_into_rec_zone(
                     this,
                     zone,
                     old_child,
@@ -1289,6 +1306,20 @@ impl HAMT<i32, i32> {
     }
 }
 
+/// Each level uses 5 bits from the hash.
+pub const HAMT_BITS: i32 = 5;
+
+impl MergeMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::LeftJoin as i32 || number > Self::Intersect as i32 {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
 impl HAMT<*mut ValueNode, Range> {
     #[inline]
     pub unsafe fn merge_collision_lists<const MODE: i32>(
@@ -1296,7 +1327,7 @@ impl HAMT<*mut ValueNode, Range> {
         zone: *mut Zone,
         list1: *mut HAMTLeaf<*mut ValueNode, Range>,
         list2: *mut HAMTLeaf<*mut ValueNode, Range>,
-        f: *mut NodeRangesJoinClosure,
+        f: impl Fn(Range, Range) -> Range + Copy,
     ) -> *mut HAMTLeaf<*mut ValueNode, Range> {
         if list1.is_null() {
             return std::ptr::null_mut::<HAMTLeaf<*mut ValueNode, Range>>();
@@ -1306,8 +1337,7 @@ impl HAMT<*mut ValueNode, Range> {
         if MODE == MergeMode::Intersect as i32 && value.is_null() {
             return new_next;
         }
-        let merged: Range =
-            if !value.is_null() { NodeRangesJoinClosure::call(f, (*list1).value, *value) } else { (*list1).value };
+        let merged: Range = if !value.is_null() { f((*list1).value, *value) } else { (*list1).value };
         if new_next == (*list1).next && merged.eq((*list1).value) {
             return list1;
         }
@@ -1321,7 +1351,7 @@ impl HAMT<*mut ValueNode, Range> {
         list: *mut HAMTLeaf<*mut ValueNode, Range>,
         branch: *mut HAMTBranch<*mut ValueNode, Range>,
         shift: i32,
-        f: *mut NodeRangesJoinClosure,
+        f: impl Fn(Range, Range) -> Range + Copy,
     ) -> *mut HAMTLeaf<*mut ValueNode, Range> {
         if list.is_null() {
             return std::ptr::null_mut::<HAMTLeaf<*mut ValueNode, Range>>();
@@ -1336,8 +1366,7 @@ impl HAMT<*mut ValueNode, Range> {
         if MODE == MergeMode::Intersect as i32 && value.is_null() {
             return new_next;
         }
-        let merged: Range =
-            if !value.is_null() { NodeRangesJoinClosure::call(f, (*list).value, *value) } else { (*list).value };
+        let merged: Range = if !value.is_null() { f((*list).value, *value) } else { (*list).value };
         if new_next == (*list).next && merged.eq((*list).value) {
             return list;
         }
@@ -1350,197 +1379,15 @@ impl<Key: Copy, Value: Copy> New for HAMT<Key, Value> {
     unsafe fn new() -> Self { HAMT::<Key, Value>::new() }
 }
 
-impl<Key: Copy, Value: Copy> Eq_2 for HAMTIterator<Key, Value> {
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { HAMTIterator::<Key, Value>::eq(this, other) }
-}
-
 pub trait Push<Key, Value>: Sized {
     unsafe fn push(this: *mut Self, node: HAMTNode<Key, Value>);
 }
 
-#[cfg(feature = "unittests")]
-impl Push<i32, i32> for HAMTIterator<i32, i32> {
+impl<Key: Copy, Value: Copy> Eq for HAMTIterator<Key, Value> {
     #[inline(always)]
-    unsafe fn push(this: *mut Self, node: HAMTNode<i32, i32>) { HAMTIterator::<i32, i32>::push(this, node) }
-}
-
-impl Push<*mut ValueNode, Range> for HAMTIterator<*mut ValueNode, Range> {
-    #[inline(always)]
-    unsafe fn push(this: *mut Self, node: HAMTNode<*mut ValueNode, Range>) {
-        HAMTIterator::<*mut ValueNode, Range>::push(this, node)
-    }
-}
-
-pub trait MergeCollisionLists<Func, const MODE: i32>: Sized {
-    unsafe fn merge_collision_lists(
-        this: *const HAMT<i32, i32>,
-        zone: *mut Zone,
-        list1: *mut HAMTLeaf<i32, i32>,
-        list2: *mut HAMTLeaf<i32, i32>,
-        f: Func,
-    ) -> *mut HAMTLeaf<i32, i32>;
+    unsafe fn eq(this: *const Self, other: *const Self) -> bool { HAMTIterator::<Key, Value>::eq(this, other) }
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, const MODE: i32> MergeCollisionLists<*mut T, MODE> for HAMT<i32, i32>
-where
-    T: Call,
-{
-    #[inline(always)]
-    unsafe fn merge_collision_lists(
-        this: *const Self,
-        zone: *mut Zone,
-        list1: *mut HAMTLeaf<i32, i32>,
-        list2: *mut HAMTLeaf<i32, i32>,
-        f: *mut T,
-    ) -> *mut HAMTLeaf<i32, i32> {
-        HAMT::<i32, i32>::merge_collision_lists_test_body_closure::<T, MODE>(this, zone, list1, list2, f)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<const MODE: i32> MergeCollisionLists<Option<unsafe fn(i32, i32) -> i32>, MODE> for HAMT<i32, i32> {
-    #[inline(always)]
-    unsafe fn merge_collision_lists(
-        this: *const Self,
-        zone: *mut Zone,
-        list1: *mut HAMTLeaf<i32, i32>,
-        list2: *mut HAMTLeaf<i32, i32>,
-        f: Option<unsafe fn(i32, i32) -> i32>,
-    ) -> *mut HAMTLeaf<i32, i32> {
-        HAMT::<i32, i32>::merge_collision_lists_fn::<MODE>(this, zone, list1, list2, f)
-    }
-}
-
-pub trait MergeIntoLeaf<Func, const MODE: i32>: Sized {
-    unsafe fn merge_into_leaf(
-        this: *const HAMT<i32, i32>,
-        zone: *mut Zone,
-        list: *mut HAMTLeaf<i32, i32>,
-        branch: *mut HAMTBranch<i32, i32>,
-        shift: i32,
-        f: Func,
-    ) -> *mut HAMTLeaf<i32, i32>;
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy, const MODE: i32> MergeIntoLeaf<*mut T, MODE> for HAMT<i32, i32>
-where
-    T: Call,
-{
-    #[inline(always)]
-    unsafe fn merge_into_leaf(
-        this: *const Self,
-        zone: *mut Zone,
-        list: *mut HAMTLeaf<i32, i32>,
-        branch: *mut HAMTBranch<i32, i32>,
-        shift: i32,
-        f: *mut T,
-    ) -> *mut HAMTLeaf<i32, i32> {
-        HAMT::<i32, i32>::merge_into_leaf_test_body_closure::<T, MODE>(this, zone, list, branch, shift, f)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<const MODE: i32> MergeIntoLeaf<Option<unsafe fn(i32, i32) -> i32>, MODE> for HAMT<i32, i32> {
-    #[inline(always)]
-    unsafe fn merge_into_leaf(
-        this: *const Self,
-        zone: *mut Zone,
-        list: *mut HAMTLeaf<i32, i32>,
-        branch: *mut HAMTBranch<i32, i32>,
-        shift: i32,
-        f: Option<unsafe fn(i32, i32) -> i32>,
-    ) -> *mut HAMTLeaf<i32, i32> {
-        HAMT::<i32, i32>::merge_into_leaf_fn::<MODE>(this, zone, list, branch, shift, f)
-    }
-}
-
-pub trait MergeIntoRec<Key, Value, Func>: Sized {
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<Key, Value>,
-        b: HAMTNode<Key, Value>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<Key, Value>;
-}
-
-pub trait MergeIntoRec_2<Key, Value, Func>: Sized {
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<Key, Value>,
-        b: HAMTNode<Key, Value>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<Key, Value>;
-}
-
-#[cfg(feature = "unittests")]
-impl<Func: Copy> MergeIntoRec<i32, i32, Func> for HAMT<i32, i32>
-where
-    Self: MergeCollisionLists<Func, { MergeMode::Intersect as i32 }>
-        + MergeIntoLeaf<Func, { MergeMode::Intersect as i32 }>,
-{
-    #[inline(always)]
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<i32, i32>,
-        b: HAMTNode<i32, i32>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<i32, i32> {
-        HAMT::<i32, i32>::merge_into_rec::<Func>(this, zone, a, b, shift, f)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<Func: Copy> MergeIntoRec_2<i32, i32, Func> for HAMT<i32, i32>
-where
-    Self:
-        MergeCollisionLists<Func, { MergeMode::LeftJoin as i32 }> + MergeIntoLeaf<Func, { MergeMode::LeftJoin as i32 }>,
-{
-    #[inline(always)]
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<i32, i32>,
-        b: HAMTNode<i32, i32>,
-        shift: i32,
-        f: Func,
-    ) -> HAMTNode<i32, i32> {
-        HAMT::<i32, i32>::merge_into_rec_left_join::<Func>(this, zone, a, b, shift, f)
-    }
-}
-
-impl MergeIntoRec<*mut ValueNode, Range, *mut NodeRangesJoinClosure> for HAMT<*mut ValueNode, Range> {
-    #[inline(always)]
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<*mut ValueNode, Range>,
-        b: HAMTNode<*mut ValueNode, Range>,
-        shift: i32,
-        f: *mut NodeRangesJoinClosure,
-    ) -> HAMTNode<*mut ValueNode, Range> {
-        HAMT::<*mut ValueNode, Range>::merge_into_rec_intersect(this, zone, a, b, shift, f)
-    }
-}
-
-impl MergeIntoRec_2<*mut ValueNode, Range, *mut NodeRangesJoinClosure> for HAMT<*mut ValueNode, Range> {
-    #[inline(always)]
-    unsafe fn merge_into_rec(
-        this: *const Self,
-        zone: *mut Zone,
-        a: HAMTNode<*mut ValueNode, Range>,
-        b: HAMTNode<*mut ValueNode, Range>,
-        shift: i32,
-        f: *mut NodeRangesJoinClosure,
-    ) -> HAMTNode<*mut ValueNode, Range> {
-        HAMT::<*mut ValueNode, Range>::merge_into_rec_left_join(this, zone, a, b, shift, f)
-    }
-}
+rt::forward!(HAMTIterator<i32, i32> as Push<i32, i32>: push(this: *mut Self, node: HAMTNode<i32, i32>) = HAMTIterator::<i32, i32>::push);
+rt::forward!(HAMTIterator<*mut ValueNode, Range> as Push<*mut ValueNode, Range>: push(this: *mut Self, node: HAMTNode<*mut ValueNode, Range>) = HAMTIterator::<*mut ValueNode, Range>::push);

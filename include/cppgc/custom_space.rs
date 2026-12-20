@@ -4,7 +4,9 @@
 //
 // From include/cppgc/custom-space.h
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::memory::Delete;
+
 /// Index identifying a custom space.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,7 +20,6 @@ impl CustomSpaceIndex {
     pub unsafe fn new(value: usize) -> Self { Self { value } }
 }
 
-/// *
 /// Top-level base class for custom spaces. Users must inherit from CustomSpace
 /// below.
 #[repr(C)]
@@ -29,12 +30,23 @@ pub struct CustomSpaceBase {
 
 impl CustomSpaceBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const CUSTOM_SPACE_BASE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CUSTOM_SPACE_BASE_VTABLE) } }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CustomSpaceBaseVtable)).delete)(this) }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(always)]
+    pub unsafe fn is_compactable(this: *const Self) -> bool {
+        ((**(this as *const *const CustomSpaceBaseVtable)).is_compactable)(this)
+    }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceBaseVtable {
@@ -44,6 +56,7 @@ pub struct CustomSpaceBaseVtable {
     pub is_compactable: unsafe fn(*const CustomSpaceBase) -> bool,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static CUSTOM_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<CustomSpaceBaseVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -58,7 +71,9 @@ pub static CUSTOM_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<CustomSpaceBaseVtable
     },
 },));
 
-/// *
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(CustomSpaceBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 /// Base class custom spaces should directly inherit from. The class inheriting
 /// from `CustomSpace` must define `SPACE_INDEX` as unique space index. These
 /// indices need for form a sequence starting at 0.
@@ -81,12 +96,19 @@ pub struct CustomSpace<ConcreteCustomSpace> {
     pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CustomSpace_2<ConcreteCustomSpace> {
+pub struct CustomSpaceVtable<ConcreteCustomSpace> {
     pub destroy: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
     pub delete: unsafe fn(*mut CustomSpace<ConcreteCustomSpace>),
     pub get_custom_space_index: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> CustomSpaceIndex,
     pub is_compactable: unsafe fn(*const CustomSpace<ConcreteCustomSpace>) -> bool,
     pub _of: std::marker::PhantomData<ConcreteCustomSpace>,
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/include/cppgc/custom_space.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

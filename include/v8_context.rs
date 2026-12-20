@@ -4,15 +4,14 @@
 //
 // From include/v8-context.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, VALUE_HELPER_EMPTY, ValueHelper};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
+use crate::include::v8_maybe::Destroy;
 use crate::include::v8_object::Object;
 
 // Defined using gn arg `v8_embedder_data_array_size`.
 
-/// *
 /// A container for extension names.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,7 +34,6 @@ impl ExtensionConfiguration {
     pub unsafe fn end(self) -> *mut *const i8 { self.names.offset(self.name_count as isize) }
 }
 
-/// *
 /// A sandboxed execution context with its own set of built-in objects
 /// and functions.
 #[repr(C)]
@@ -44,7 +42,6 @@ pub struct Context {
     pub _empty: u8,
 }
 
-/// *
 /// Delegate to help with Deep freezing embedder-specific objects (such as
 /// JSApiObjects) that can not be frozen natively.
 #[repr(C)]
@@ -53,6 +50,30 @@ pub struct DeepFreezeDelegate {
     pub vptr: *const rt::Table,
 }
 
+#[cfg(not(feature = "libv8.so"))]
+impl DeepFreezeDelegate {
+    /// Performs embedder-specific operations to freeze the provided embedder
+    /// object. The provided object *will* be frozen by deep_freeze after this
+    /// function returns, so only embedder-specific objects need to be frozen.
+    /// This function *may not* create new JS objects or perform JS allocations.
+    /// Any v8 objects reachable from the provided embedder object that should
+    /// also be considered for freezing should be added to the children_out
+    /// parameter. Returns true if the operation completed successfully.
+    #[inline(always)]
+    pub unsafe fn freeze_embedder_object_and_get_children(
+        this: *mut Self,
+        obj: Local<Object>,
+        children_out: *mut LocalVector<Object>,
+    ) -> bool {
+        ((**(this as *const *const DeepFreezeDelegateVtable)).freeze_embedder_object_and_get_children)(
+            this,
+            rt::same_bytes(obj),
+            children_out,
+        )
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeepFreezeDelegateVtable {
@@ -60,7 +81,6 @@ pub struct DeepFreezeDelegateVtable {
         unsafe fn(*mut DeepFreezeDelegate, usize, *mut LocalVector<Object>) -> bool,
 }
 
-/// *
 /// Stack-allocated class which sets the execution context for all
 /// operations executed within a local scope.
 #[repr(C)]
@@ -85,7 +105,6 @@ impl rt::Destroy for ContextScope {
     unsafe fn destroy(this: *mut ContextScope) { ContextScope::destroy(this) }
 }
 
-/// *
 /// Stack-allocated class to support the backup incumbent settings object
 /// stack.
 /// https://html.spec.whatwg.org/multipage/webappapis.html#backup-incumbent-settings-object-stack
@@ -111,9 +130,10 @@ impl rt::Destroy for BackupIncumbentScope {
 
 impl DeepFreezeDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const DEEP_FREEZE_DELEGATE_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DEEP_FREEZE_DELEGATE_VTABLE) } }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub static DEEP_FREEZE_DELEGATE_VTABLE: rt::Const<(rt::VTable<DeepFreezeDelegateVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
@@ -121,13 +141,9 @@ pub static DEEP_FREEZE_DELEGATE_VTABLE: rt::Const<(rt::VTable<DeepFreezeDelegate
         slots: DeepFreezeDelegateVtable { freeze_embedder_object_and_get_children: |p0, p1, p2| rt::pure_virtual() },
     },));
 
-impl Destroy<(), (), (), 0, 0, 0> for ContextScope {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { ContextScope::destroy(this) }
-}
+rt::forward!(ContextScope as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl Context {
-    /// *
     /// Gets the embedder data with the given index, which must have been set by a
     /// previous call to set_embedder_data with the same index.
     #[inline(always)]
@@ -146,17 +162,21 @@ impl Context {
         Local::<Data>::make_usize(isolate, value)
     }
 
-    /// *
     /// Return data that was previously attached to the context snapshot via
     /// SnapshotCreator, and removes the reference to it.
     /// Repeated call with the same index returns an empty MaybeLocal.
-    #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn get_data_from_snapshot_once<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
-        let repr = Self::get_data_from_snapshot_once_2(this, index);
+    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
+        let repr = Self::get_data_from_snapshot_once(this, index);
         if repr != *VALUE_HELPER_EMPTY.p() {
             return MaybeLocal::from_local(Local::<T>::from_repr(repr));
         }
         MaybeLocal::new()
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../embed/include/v8_context.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

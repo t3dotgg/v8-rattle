@@ -4,19 +4,19 @@
 //
 // From third_party/re2/src/util/strutil.cc
 
-use crate::lib::string::basic_string;
+use crate::lib::string::string;
 
-pub unsafe fn prefix_successor(prefix: *mut basic_string<i8>) {
+pub unsafe fn prefix_successor(prefix: *mut string) {
     // We can increment the last character in the string and be done
     // unless that character is 255, in which case we have to erase the
     // last character and increment the previous character, unless that
     // is 255, etc. If the string is empty or consists entirely of
     // 255's, we just return the empty string.
-    while !<basic_string<i8>>::empty(prefix) {
-        let c = <basic_string<i8>>::back(prefix);
+    while !string::empty(prefix) {
+        let c = string::back_mut(prefix);
         if *c == -1 {
             // char literal avoids signed/unsigned.
-            <basic_string<i8>>::pop_back(prefix);
+            string::pop_back(prefix);
         } else {
             *c = (*c).wrapping_add(1);
             break;

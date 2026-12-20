@@ -10,9 +10,9 @@
 // From third_party/libc++/src/include/__bit_reference
 
 use crate::lib::bit_reference::__bit_reference;
-use crate::src::copies::lib::vector::VectorBoolAllocator;
+use crate::src::copies::lib::vector::VectorBool;
 
-impl __bit_reference<VectorBoolAllocator> {
+impl __bit_reference<VectorBool> {
     #[inline]
     pub unsafe fn assign_vector(this: *mut Self, __x: Self) -> *mut Self { Self::assign(this, __x.to_bool()) }
 }

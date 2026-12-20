@@ -9,16 +9,27 @@
 //
 // From third_party/libc++/src/include/istream
 
-use crate::copies::lib::istream::{basic_istream, basic_istream_sentry};
+use crate::copies::lib::istream::{basic_istream_sentry, istream};
 use crate::imports::getloc;
-use crate::lib::ios::{basic_ios, ios_base};
+use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::istreambuf_iterator;
-use crate::lib::locale_dir::{Get, locale};
-use crate::lib::streambuf::basic_streambuf;
+use crate::lib::locale_dir::locale;
+use crate::lib::streambuf::streambuf;
 use crate::lib::string::CharTraitsI8;
 use crate::test_::common::copies::lib::locale_dir::{num_get, use_facet};
 
-pub unsafe fn __input_arithmetic<_Tp: Copy>(__is: *mut basic_istream, __n: *mut _Tp) -> *mut basic_istream
+pub trait Get<T>: Sized {
+    unsafe fn get(
+        this: *const num_get,
+        __b: istreambuf_iterator,
+        __e: istreambuf_iterator,
+        __iob: *mut ios_base,
+        __err: *mut u32,
+        __v: *mut T,
+    ) -> istreambuf_iterator;
+}
+
+pub unsafe fn __input_arithmetic<_Tp: Copy>(__is: *mut istream, __n: *mut _Tp) -> *mut istream
 where
     num_get: Get<_Tp>,
 {
@@ -27,22 +38,22 @@ where
     if basic_istream_sentry::to_bool(&raw const s) {
         {
             rt::temp!(t, locale);
-            getloc(t.p(), rt::virtual_base_const::<basic_istream, ios_base>(__is, -3));
+            getloc(t.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
             <num_get as Get<_Tp>>::get(
                 use_facet(t.live()),
                 istreambuf_iterator::from_istream(__is),
                 istreambuf_iterator::new(),
-                rt::virtual_base::<basic_istream, ios_base>(__is, -3),
+                rt::virtual_base::<istream, ios_base>(__is, -3),
                 &raw mut state,
                 __n,
             );
         }
-        basic_ios::setstate(rt::virtual_base::<basic_istream, basic_ios>(__is, -3), state);
+        ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
     }
     __is
 }
 
-impl basic_istream {
+impl istream {
     pub unsafe fn shr_usize(this: *mut Self, __n: *mut usize) -> *mut Self { __input_arithmetic::<usize>(this, __n) }
 
     pub unsafe fn get(this: *mut Self) -> i32 {
@@ -51,13 +62,13 @@ impl basic_istream {
         let mut r = CharTraitsI8::eof_2();
         let s = basic_istream_sentry::new(this, true);
         if basic_istream_sentry::to_bool(&raw const s) {
-            r = basic_streambuf::sbumpc(basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)));
+            r = streambuf::sbumpc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)));
             if CharTraitsI8::eq_int_type_2(r, CharTraitsI8::eof_2()) {
                 state |= ios_base::FAILBIT | ios_base::EOFBIT;
             } else {
                 (*this).__gc = 1;
             }
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), state);
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
         }
         r
     }
@@ -68,23 +79,23 @@ impl basic_istream {
         let mut r = CharTraitsI8::eof_2();
         let sen = basic_istream_sentry::new(this, true);
         if basic_istream_sentry::to_bool(&raw const sen) {
-            r = basic_streambuf::sgetc(basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)));
+            r = streambuf::sgetc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)));
             if CharTraitsI8::eq_int_type_2(r, CharTraitsI8::eof_2()) {
                 state |= ios_base::EOFBIT;
             }
-            basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), state);
+            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
         }
         r
     }
 
     pub unsafe fn putback(this: *mut Self, __c: i8) -> *mut Self {
-        let mut state = basic_ios::rdstate(rt::virtual_base::<Self, basic_ios>(this, -3)) & !ios_base::EOFBIT;
+        let mut state = ios::rdstate(rt::virtual_base::<Self, ios>(this, -3)) & !ios_base::EOFBIT;
         (*this).__gc = 0;
-        basic_ios::clear(rt::virtual_base::<Self, basic_ios>(this, -3), state);
+        ios::clear(rt::virtual_base::<Self, ios>(this, -3), state);
         let sen = basic_istream_sentry::new(this, true);
         if basic_istream_sentry::to_bool(&raw const sen) {
-            if basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)).is_null()
-                || basic_streambuf::sputbackc(basic_ios::rdbuf(rt::virtual_base::<Self, basic_ios>(this, -3)), __c)
+            if ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)).is_null()
+                || streambuf::sputbackc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __c)
                     == CharTraitsI8::eof_2()
             {
                 state |= ios_base::BADBIT;
@@ -92,7 +103,7 @@ impl basic_istream {
         } else {
             state |= ios_base::FAILBIT;
         }
-        basic_ios::setstate(rt::virtual_base::<Self, basic_ios>(this, -3), state);
+        ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
         this
     }
 }

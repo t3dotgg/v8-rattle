@@ -10,7 +10,7 @@
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
-    FPBitsF64, FPRepSemIEEE754Binary64, FPStorage, FPType, eq_fp_rep_impl,
+    FPBits, FPRepSemIEEE754Binary64, FPStorage, FPType, eq_fp_rep_impl,
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_a_f64_f64;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_add_fast2_sum;
@@ -3169,7 +3169,7 @@ pub unsafe fn log_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
 
 #[inline]
 pub unsafe fn log(x: f64) -> f64 {
-    let mut xbits = FPBitsF64::new(x);
+    let mut xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     let mut x_u = xbits.base.uintval();
     let mut x_e = -FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
     if eq_fp_rep_impl(xbits.base, FPRepSemIEEE754Binary64::one(Sign::POS).base) {
@@ -3181,16 +3181,20 @@ pub unsafe fn log(x: f64) -> f64 {
     {
         if x == 0.0 {
             // return -Inf and raise FE_DIVBYZERO.
-            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::inf(Sign::NEG));
+            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
+                Sign::NEG,
+            ));
         }
         if xbits.base.is_neg() && !xbits.base.base.is_nan() {
-            return FPBitsF64::get_val(&FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0));
+            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
+                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
+            );
         }
         if xbits.base.is_inf_or_nan() {
             return x;
         }
         // Normalize denormal inputs.
-        xbits = FPBitsF64::new(x * 4503599627370496.0);
+        xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x * 4503599627370496.0);
         x_e = x_e.wrapping_sub(52);
         x_u = xbits.base.uintval();
     }
@@ -3214,7 +3218,11 @@ pub unsafe fn log(x: f64) -> f64 {
     let lo = multiply_add(e_x, LOG_2_LO, (*(LOG_R_DD.p() as *const NumberPair).offset(index as isize)).lo);
     // Set m = 1.mantissa.
     let x_m = (x_u & 0x000F_FFFF_FFFF_FFFF) | 0x3FF0_0000_0000_0000;
-    let m = FPBitsF64::get_val(&FPBitsF64::from_usize(x_m));
+    let m = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
+        f64,
+        { FPType::IEEE754_Binary64 as i32 },
+        usize,
+    >::from_usize(x_m));
     // Perform exact range reduction
 
     let u = multiply_add(r, m, -1.0);

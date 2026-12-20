@@ -11,10 +11,8 @@ use crate::include::cppgc::internal::api_constants::{
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject};
 use crate::include::cppgc::visitor::Visitor;
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref};
-use crate::src::base::bit_field::{
-    BIT_FIELD_SHIFT_0, BitFieldBool0U16, BitFieldBool15U16, BitFieldU16_0, BitFieldUsize15_1,
-};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, atomic_ref, memory_order_};
+use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::heap::cppgc_internal::gc_info_table::GlobalGCInfoTable;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, FREE_LIST_GC_INFO_INDEX};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -70,8 +68,8 @@ impl HeapObjectHeader {
 impl EncodedHalf {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn encoded_half(number: u8) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: u8) -> Self {
+        if number > Self::High as u8 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -82,13 +80,13 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn decode_size(encoded: u16) -> usize {
         // Essentially, gets optimized to << 1.
-        BitFieldUsize15_1::decode_usize_1(encoded).wrapping_mul(ALLOCATION_GRANULARITY)
+        BitField::<usize, 1, 15, u16>::decode(encoded).wrapping_mul(ALLOCATION_GRANULARITY)
     }
 
     #[inline]
     pub unsafe fn encode_size(size: usize) -> u16 {
         // Essentially, gets optimized to >> 1.
-        BitFieldUsize15_1::encode_usize_1(size / ALLOCATION_GRANULARITY)
+        BitField::<usize, 1, 15, u16>::encode(size / ALLOCATION_GRANULARITY)
     }
 }
 
@@ -99,20 +97,20 @@ const _: () = assert!(
 
 impl HeapObjectHeader {
     #[inline]
-    pub unsafe fn from_object(object: *mut rt::c_void) -> *mut Self {
+    pub unsafe fn from_object_mut(object: *mut rt::c_void) -> *mut Self {
         (object as *mut u8).offset((size_of::<Self>() as isize).wrapping_neg()) as *mut Self
     }
 
     #[inline]
-    pub unsafe fn from_object_2(object: *const rt::c_void) -> *const Self {
+    pub unsafe fn from_object(object: *const rt::c_void) -> *const Self {
         (object as *const u8).offset((size_of::<Self>() as isize).wrapping_neg()) as *const Self
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self, size: usize, gc_info_index: u16) {
         (*this).next_unfinalized = 0;
-        let header_word =
-            ((BitFieldU16_0::encode_u16(gc_info_index) as usize) << 32) | ((Self::encode_size(size) as usize) << 48);
+        let header_word = ((BitField::<u16, 0, 14, u16>::encode(gc_info_index) as usize) << 32)
+            | ((Self::encode_size(size) as usize) << 48);
         atomic_ref::<usize>::new::<8>(this as *mut usize).base.store(header_word, MEMORY_ORDER_RELAXED);
     }
 
@@ -128,20 +126,22 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn get_gc_info_index<const MODE: u8>(this: *const Self) -> u16
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>,
+        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
     {
-        let encoded = <Self as LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>>::load_encoded(this);
-        BitFieldU16_0::decode_u16_0(encoded)
+        let encoded =
+            <Self as LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>>::load_encoded(this);
+        BitField::<u16, 0, 14, u16>::decode(encoded)
     }
 
     #[inline]
     pub unsafe fn allocated_size<const MODE: u8>(this: *const Self) -> usize
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>,
+        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         // Size is immutable after construction while either marking or sweeping
         // is running so relaxed load (if mode == Atomic) is enough.
-        let encoded_low_value = <Self as LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>>::load_encoded(this);
+        let encoded_low_value =
+            <Self as LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>>::load_encoded(this);
         let size = Self::decode_size(encoded_low_value);
         size
     }
@@ -149,7 +149,7 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn object_size<const MODE: u8>(this: *const Self) -> usize
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>,
+        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         // The following DCHECK also fails for large objects.
         Self::allocated_size::<MODE>(this).wrapping_sub(size_of::<Self>())
@@ -158,27 +158,29 @@ impl HeapObjectHeader {
     #[inline]
     pub unsafe fn is_large_object<const MODE: u8>(this: *const Self) -> bool
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>,
+        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
         Self::allocated_size::<MODE>(this) == Self::LARGE_OBJECT_SIZE_IN_HEADER as usize
     }
 
     pub unsafe fn is_in_construction<const MODE: u8>(this: *const Self) -> bool
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>,
+        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
     {
-        let encoded = <Self as LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>>::load_encoded(this);
-        !BitFieldBool15U16::decode_u16::<{ BitFieldBool15U16::MASK_BOOL }>(encoded)
+        let encoded =
+            <Self as LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>>::load_encoded(this);
+        !BitField::<bool, 15, 1, u16>::decode::<{ BitField::<bool, 15, 1, u16>::MASK_BOOL }>(encoded)
     }
 
     // Use mark_object_as_fully_constructed() to mark an object as being constructed.
 
     pub unsafe fn is_marked<const MODE: u8>(this: *const Self) -> bool
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>,
+        Self: LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>,
     {
-        let encoded = <Self as LoadEncoded<MODE, { EncodedHalf::Low as u8 }, 0>>::load_encoded(this);
-        BitFieldBool0U16::decode_u16::<{ BitFieldBool0U16::MASK_BOOL }>(encoded)
+        let encoded =
+            <Self as LoadEncoded<MODE, { EncodedHalf::Low as u8 }, { memory_order_::RELAXED }>>::load_encoded(this);
+        BitField::<bool, 0, 1, u16>::decode::<{ BitField::<bool, 0, 1, u16>::MASK_BOOL }>(encoded)
     }
 
     pub unsafe fn unmark<const MODE: u8>(this: *mut Self)
@@ -187,21 +189,22 @@ impl HeapObjectHeader {
     {
         <Self as StoreEncoded<MODE>>::store_encoded(
             this,
-            BitFieldBool0U16::encode_bool_3::<{ BIT_FIELD_SHIFT_0 }>(false),
-            BitFieldBool0U16::MASK_BOOL,
+            BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(false),
+            BitField::<bool, 0, 1, u16>::MASK_BOOL,
         );
     }
 
     pub unsafe fn is_free<const MODE: u8>(this: *const Self) -> bool
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>,
+        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
     {
         Self::get_gc_info_index::<MODE>(this) == FREE_LIST_GC_INFO_INDEX
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn trace_impl<const MODE: u8>(this: *const Self, visitor: *mut Visitor)
     where
-        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, 2>,
+        Self: LoadEncoded<MODE, { EncodedHalf::High as u8 }, { memory_order_::ACQUIRE }>,
     {
         let gc_info = GlobalGCInfoTable::gc_info_from_index(Self::get_gc_info_index::<MODE>(this));
         rt::known((*gc_info).trace)(visitor, Self::object_start(this) as *const rt::c_void);
@@ -226,20 +229,32 @@ impl HeapObjectHeader {
         };
         *half
     }
+}
 
+pub trait LoadEncoded<const A0: u8, const PART: u8, const MEMORY_ORDER: u32>: Sized {
+    unsafe fn load_encoded(this: *const HeapObjectHeader) -> u16;
+}
+
+impl HeapObjectHeader {
     #[inline]
     pub unsafe fn set_allocated_size(this: *mut Self, size: usize) {
         // The object may be marked (i.e. old, in case young generation is enabled).
         // Make sure to not overwrite the mark bit.
-        (*this).encoded_low &= !BitFieldUsize15_1::encode_usize_1(BitFieldUsize15_1::MAX as usize);
+        (*this).encoded_low &= !BitField::<usize, 1, 15, u16>::encode(BitField::<usize, 1, 15, u16>::MAX as usize);
         (*this).encoded_low |= Self::encode_size(size);
     }
+}
 
+pub trait StoreEncoded<const MODE: u8>: Sized {
+    unsafe fn store_encoded(this: *mut HeapObjectHeader, bits: u16, mask: u16);
+}
+
+impl HeapObjectHeader {
     #[inline]
     pub unsafe fn try_mark_atomic(this: *mut Self) -> bool {
         let atomic_encoded = atomic_ref::<u16>::new::<2>(&raw mut (*this).encoded_low);
         let mut old_value = atomic_encoded.base.load(MEMORY_ORDER_RELAXED);
-        let new_value = old_value | BitFieldBool0U16::encode_bool_3::<{ BIT_FIELD_SHIFT_0 }>(true);
+        let new_value = old_value | BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(true);
         if new_value == old_value {
             return false;
         }
@@ -248,7 +263,7 @@ impl HeapObjectHeader {
 
     #[inline]
     pub unsafe fn mark_non_atomic(this: *mut Self) {
-        (*this).encoded_low |= BitFieldBool0U16::encode_bool_3::<{ BIT_FIELD_SHIFT_0 }>(true);
+        (*this).encoded_low |= BitField::<bool, 0, 1, u16>::encode::<{ BIT_FIELD_SHIFT_0 }>(true);
     }
 
     pub unsafe fn is_young(this: *const Self) -> bool { !Self::is_marked::<{ AccessMode::NonAtomic as u8 }>(this) }
@@ -271,10 +286,6 @@ impl HeapObjectHeader {
     }
 }
 
-pub trait LoadEncoded<const A0: u8, const PART: u8, const MEMORY_ORDER: u32>: Sized {
-    unsafe fn load_encoded(this: *const HeapObjectHeader) -> u16;
-}
-
 impl<const PART: u8, const MEMORY_ORDER: u32> LoadEncoded<{ AccessMode::Atomic as u8 }, PART, MEMORY_ORDER>
     for HeapObjectHeader
 {
@@ -285,10 +296,6 @@ impl<const PART: u8, const MEMORY_ORDER: u32> LoadEncoded<{ AccessMode::Atomic a
 impl<const PART: u8, const N: u32> LoadEncoded<{ AccessMode::NonAtomic as u8 }, PART, N> for HeapObjectHeader {
     #[inline(always)]
     unsafe fn load_encoded(this: *const Self) -> u16 { HeapObjectHeader::load_encoded_non_atomic::<PART>(this) }
-}
-
-pub trait StoreEncoded<const MODE: u8>: Sized {
-    unsafe fn store_encoded(this: *mut HeapObjectHeader, bits: u16, mask: u16);
 }
 
 impl HeapObjectHeader {
@@ -309,7 +316,7 @@ impl HeapObjectHeader {
         let atomic_encoded = atomic_ref::<u16>::new::<2>(half);
         let mut value = atomic_encoded.base.load(MEMORY_ORDER_RELAXED);
         value = (value & !mask) | bits;
-        atomic_encoded.base.store(value, 0);
+        atomic_encoded.base.store(value, memory_order_::RELAXED);
     }
 
     #[inline]
@@ -328,25 +335,14 @@ impl HeapObjectHeader {
     }
 }
 
-impl StoreEncoded<{ AccessMode::Atomic as u8 }> for HeapObjectHeader {
-    #[inline(always)]
-    unsafe fn store_encoded(this: *mut Self, bits: u16, mask: u16) {
-        HeapObjectHeader::store_encoded_atomic(this, bits, mask)
-    }
-}
-
-impl StoreEncoded<{ AccessMode::NonAtomic as u8 }> for HeapObjectHeader {
-    #[inline(always)]
-    unsafe fn store_encoded(this: *mut Self, bits: u16, mask: u16) {
-        HeapObjectHeader::store_encoded_non_atomic(this, bits, mask)
-    }
-}
+rt::forward!(HeapObjectHeader as StoreEncoded<{ AccessMode::Atomic as u8 }>: store_encoded(this: *mut Self, bits: u16, mask: u16) = Self::store_encoded_atomic);
+rt::forward!(HeapObjectHeader as StoreEncoded<{ AccessMode::NonAtomic as u8 }>: store_encoded(this: *mut Self, bits: u16, mask: u16) = Self::store_encoded_non_atomic);
 
 const _: () = assert!(ALLOCATION_GRANULARITY % size_of::<HeapObjectHeader>() == 0);
 
 impl HeapObjectHeader {
     pub unsafe fn check_api_constants(this: *mut Self) {
-        const { assert!(FULLY_CONSTRUCTED_BIT_MASK as i32 == BitFieldBool15U16::MASK_BOOL as i32) };
+        const { assert!(FULLY_CONSTRUCTED_BIT_MASK as i32 == BitField::<bool, 15, 1, u16>::MASK_BOOL as i32) };
         const { assert!(FULLY_CONSTRUCTED_BIT_FIELD_OFFSET_FROM_PAYLOAD == size_of::<u16>() + size_of::<u16>()) };
     }
 
@@ -361,7 +357,7 @@ impl HeapObjectHeader {
     pub unsafe fn get_name(this: *const Self) -> HeapObjectName {
         Self::get_name_with_heap_object_name(
             this,
-            HeapBase::name_of_unnamed_object(BasePage::heap(BasePage::from_payload_2(this as *const rt::c_void))),
+            HeapBase::name_of_unnamed_object(BasePage::heap(BasePage::from_payload(this as *const rt::c_void))),
         )
     }
 
@@ -380,3 +376,9 @@ impl HeapObjectHeader {
         );
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/heap_object_header.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

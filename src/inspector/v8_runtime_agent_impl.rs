@@ -30,12 +30,12 @@
 // From src/inspector/v8-runtime-agent-impl.cc, src/inspector/v8-runtime-agent-impl.h
 
 use crate::gen_::src::inspector::protocol::Protocol;
-use crate::gen_::src::inspector::protocol::Protocol::{DictionaryValue, ValueVtable};
+use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::gen_::src::inspector::protocol::Runtime::{
     AwaitPromiseCallback, AwaitPromiseCallbackImpl, Backend, BackendEvaluateCallback, CallFunctionOnCallback,
     CallFunctionOnCallbackImpl, EvaluateCallbackImpl, ExceptionDetails, ExecutionContextDescription,
-    ExecutionContextDescriptionBuilder, Frontend, ID_ONLY, RunScriptCallback, RunScriptCallbackImpl,
-    SERIALIZATION_ENUM_DEEP, SERIALIZATION_ENUM_JSON, SendFailure, SendSuccess, SerializationOptions,
+    ExecutionContextDescriptionBuilder, Frontend, ID_ONLY, RemoteObject, RunScriptCallback, RunScriptCallbackImpl,
+    SERIALIZATION_ENUM_DEEP, SERIALIZATION_ENUM_JSON, SerializationOptions, TerminateExecutionCallback,
     TerminateExecutionCallbackImpl,
 };
 use crate::include::cppgc::heap_statistics;
@@ -46,7 +46,7 @@ use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
-use crate::include::v8_inspector::{ClientTrustLevel, V8InspectorClientVtable};
+use crate::include::v8_inspector::ClientTrustLevel;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
 use crate::include::v8_message::Message;
@@ -62,28 +62,22 @@ use crate::include::v8_value::Value;
 use crate::lib::deque::deque;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::memory::{
-    New_5, SharedPtrPointerVtable, UniquePtrAwaitPromiseCallback, UniquePtrCallArgumentUniquePtrVector,
-    UniquePtrCallFunctionOnCallback, UniquePtrDictionaryValue, UniquePtrEvaluateCallback, UniquePtrExceptionDetails,
-    UniquePtrExecutionContextDescription, UniquePtrInternalPropertyDescriptorUniquePtrVector,
-    UniquePtrPrivatePropertyDescriptorUniquePtrVector, UniquePtrPropertyDescriptorUniquePtrVector,
-    UniquePtrRemoteObject_2, UniquePtrRunScriptCallback, UniquePtrScript, UniquePtrSerializationOptions,
-    UniquePtrString16Vector, UniquePtrTerminateExecutionCallback, UniquePtrV8ConsoleMessage, UniquePtrWrapOptions,
-    allocator, default_delete, make_unique, make_unique_5, shared_ptr, shared_ptr_shared_ptr_default_delete,
-    unique_ptr,
+    Delete, NewWithPMockTaskRunner, UniquePtrScript, UniquePtrString16Vector, __shared_ptr_pointer, allocator,
+    default_delete, make_unique, make_unique_4, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
-use crate::lib::optional::{OptionalMoveBaseString16, OptionalStorageBaseString16, optional, optional_2};
+use crate::lib::optional::{OptionalString16, __optional_destruct_base, __optional_storage_base, optional};
 use crate::lib::span::span;
-use crate::lib::string::{add_str_move, basic_string};
+use crate::lib::string::{add_str, string};
+use crate::lib::type_traits::CallWithArgs;
 use crate::lib::unordered_map::{UnorderedMapI32UnorderedSet, UnorderedMapScript, eq};
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::lib::utility::pair;
 use crate::lib::vector::{
-    VectorCallArgument, VectorInternalPropertyDescriptor, VectorPrivatePropertyDescriptor, VectorString16Allocator,
-    VectorStringGlobalAllocator, VectorWasmType,
+    VectorCallArgument, VectorInternalPropertyDescriptor, VectorPrivatePropertyDescriptor, VectorPropertyDescriptor,
+    VectorStringGlobal, vector,
 };
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::vector::vector_of;
-use crate::src::builtins::builtins_array_gen::Call;
 use crate::src::common::globals::MAX_INT;
 use crate::src::debug::debug_interface::{
     EvaluateGlobalMode, SideEffectCheckScope, call_function_on, create_message_from_exception, evaluate_global,
@@ -106,6 +100,8 @@ use crate::src::inspector::v8_stack_trace_impl::V8StackTraceImpl;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
 use crate::third_party::inspector_protocol::crdtp::json::convert_json_to_cbor_u16;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_inspector::V8InspectorClient;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -123,6 +119,9 @@ pub struct V8RuntimeAgentImpl {
 }
 
 impl V8RuntimeAgentImpl {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const V8RuntimeAgentImplVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn enabled(this: *const Self) -> bool { (*this).m_enabled }
 }
@@ -136,7 +135,7 @@ pub struct V8RuntimeAgentImplVtable {
     pub call_function_on: unsafe fn(
         *mut V8RuntimeAgentImpl,
         *const String16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         usize,
         u16,
         u16,
@@ -144,9 +143,9 @@ pub struct V8RuntimeAgentImplVtable {
         u16,
         u16,
         usize,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         u16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         usize,
         usize,
     ),
@@ -157,8 +156,8 @@ pub struct V8RuntimeAgentImplVtable {
         *const String16,
         bool,
         usize,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
-        *mut UniquePtrExceptionDetails,
+        *mut OptionalString16,
+        *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ),
     pub disable: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl),
     pub discard_console_entries: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl),
@@ -166,7 +165,7 @@ pub struct V8RuntimeAgentImplVtable {
     pub evaluate: unsafe fn(
         *mut V8RuntimeAgentImpl,
         *const String16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         u16,
         u16,
         usize,
@@ -179,7 +178,7 @@ pub struct V8RuntimeAgentImplVtable {
         u16,
         u16,
         u16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         usize,
         usize,
     ),
@@ -194,10 +193,10 @@ pub struct V8RuntimeAgentImplVtable {
         u16,
         u16,
         u16,
-        *mut UniquePtrPropertyDescriptorUniquePtrVector,
-        *mut UniquePtrInternalPropertyDescriptorUniquePtrVector,
-        *mut UniquePtrPrivatePropertyDescriptorUniquePtrVector,
-        *mut UniquePtrExceptionDetails,
+        *mut unique_ptr<VectorPropertyDescriptor, default_delete<VectorPropertyDescriptor>>,
+        *mut unique_ptr<VectorInternalPropertyDescriptor, default_delete<VectorInternalPropertyDescriptor>>,
+        *mut unique_ptr<VectorPrivatePropertyDescriptor, default_delete<VectorPrivatePropertyDescriptor>>,
+        *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ),
     pub global_lexical_scope_names:
         unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, usize, *mut UniquePtrString16Vector),
@@ -205,8 +204,8 @@ pub struct V8RuntimeAgentImplVtable {
         *mut DispatchResponse,
         *mut V8RuntimeAgentImpl,
         *const String16,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
-        *mut UniquePtrRemoteObject_2,
+        *mut OptionalString16,
+        *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>,
     ),
     pub release_object: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16),
     pub release_object_group: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16),
@@ -215,7 +214,7 @@ pub struct V8RuntimeAgentImplVtable {
         *mut V8RuntimeAgentImpl,
         *const String16,
         usize,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut OptionalString16,
         u16,
         u16,
         u16,
@@ -226,16 +225,15 @@ pub struct V8RuntimeAgentImplVtable {
     pub set_custom_object_formatter_enabled: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, bool),
     pub set_max_call_stack_size_to_capture: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, i32),
     pub terminate_execution: unsafe fn(*mut V8RuntimeAgentImpl, usize),
-    pub add_binding: unsafe fn(
+    pub add_binding:
+        unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16, usize, *mut OptionalString16),
+    pub remove_binding: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16),
+    pub get_exception_details: unsafe fn(
         *mut DispatchResponse,
         *mut V8RuntimeAgentImpl,
         *const String16,
-        usize,
-        *mut optional_2<String16, OptionalMoveBaseString16>,
+        *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ),
-    pub remove_binding: unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16),
-    pub get_exception_details:
-        unsafe fn(*mut DispatchResponse, *mut V8RuntimeAgentImpl, *const String16, *mut UniquePtrExceptionDetails),
 }
 
 pub static V8_RUNTIME_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8RuntimeAgentImplVtable>,)> =
@@ -347,6 +345,8 @@ pub static V8_RUNTIME_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8RuntimeAgentImp
         },
     },));
 
+rt::forward!(V8RuntimeAgentImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 pub static CUSTOM_OBJECT_FORMATTER_ENABLED: rt::Const<[i8; 29]> =
     rt::Const::new(rt::chars(b"customObjectFormatterEnabled"));
 
@@ -361,117 +361,17 @@ pub static GLOBAL_BINDINGS: rt::Const<[i8; 15]> = rt::Const::new(rt::chars(b"glo
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EvaluateCallbackWrapperVtable<ProtocolCallback> {
+pub struct EvaluateCallbackWrapper<ProtocolCallback> {
     pub base: EvaluateCallback,
     pub m_callback: unique_ptr<ProtocolCallback, default_delete<ProtocolCallback>>,
 }
 
-impl EvaluateCallbackWrapperVtable<AwaitPromiseCallback> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const EVALUATE_CALLBACK_WRAPPER_AWAIT_PROMISE_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrAwaitPromiseCallback::destroy::<(), (), ()>(&raw mut (*this).m_callback);
-        EvaluateCallback::destroy(this as *mut EvaluateCallback);
+impl<ProtocolCallback: Copy> EvaluateCallbackWrapper<ProtocolCallback> {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) {
+        ((**(this as *const *const EvaluateCallbackWrapperVtable<ProtocolCallback>)).delete)(this)
     }
 
-    #[inline]
-    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
-        let object = (*this).m_callback.arrow();
-        AwaitPromiseCallbackImpl::send_failure(object as *mut AwaitPromiseCallbackImpl, response);
-    }
-
-    #[inline]
-    pub unsafe fn new(mut callback: UniquePtrAwaitPromiseCallback) -> Self {
-        let _callback = rt::guard(&raw mut callback);
-        let mut this = Self {
-            base: EvaluateCallback::new(),
-            m_callback: UniquePtrAwaitPromiseCallback::new_move(&raw mut callback),
-        };
-        this.base.vptr =
-            &raw const EVALUATE_CALLBACK_WRAPPER_AWAIT_PROMISE_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl EvaluateCallbackWrapperVtable<CallFunctionOnCallback> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const EVALUATE_CALLBACK_WRAPPER_CALL_FUNCTION_ON_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrCallFunctionOnCallback::destroy::<(), (), ()>(&raw mut (*this).m_callback);
-        EvaluateCallback::destroy(this as *mut EvaluateCallback);
-    }
-
-    #[inline]
-    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
-        let object = (*this).m_callback.arrow();
-        CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
-    }
-
-    #[inline]
-    pub unsafe fn new(mut callback: UniquePtrCallFunctionOnCallback) -> Self {
-        let _callback = rt::guard(&raw mut callback);
-        let mut this = Self {
-            base: EvaluateCallback::new(),
-            m_callback: UniquePtrCallFunctionOnCallback::new_move(&raw mut callback),
-        };
-        this.base.vptr =
-            &raw const EVALUATE_CALLBACK_WRAPPER_CALL_FUNCTION_ON_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl EvaluateCallbackWrapperVtable<BackendEvaluateCallback> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const EVALUATE_CALLBACK_WRAPPER_EVALUATE_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrEvaluateCallback::destroy::<(), (), ()>(&raw mut (*this).m_callback);
-        EvaluateCallback::destroy(this as *mut EvaluateCallback);
-    }
-
-    #[inline]
-    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
-        let object = (*this).m_callback.arrow();
-        EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
-    }
-
-    #[inline]
-    pub unsafe fn new(mut callback: UniquePtrEvaluateCallback) -> Self {
-        let _callback = rt::guard(&raw mut callback);
-        let mut this =
-            Self { base: EvaluateCallback::new(), m_callback: UniquePtrEvaluateCallback::new_move(&raw mut callback) };
-        this.base.vptr = &raw const EVALUATE_CALLBACK_WRAPPER_EVALUATE_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl EvaluateCallbackWrapperVtable<RunScriptCallback> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr =
-            &raw const EVALUATE_CALLBACK_WRAPPER_RUN_SCRIPT_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        UniquePtrRunScriptCallback::destroy::<(), (), ()>(&raw mut (*this).m_callback);
-        EvaluateCallback::destroy(this as *mut EvaluateCallback);
-    }
-
-    #[inline]
-    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
-        let object = (*this).m_callback.arrow();
-        RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, response);
-    }
-
-    #[inline]
-    pub unsafe fn new(mut callback: UniquePtrRunScriptCallback) -> Self {
-        let _callback = rt::guard(&raw mut callback);
-        let mut this =
-            Self { base: EvaluateCallback::new(), m_callback: UniquePtrRunScriptCallback::new_move(&raw mut callback) };
-        this.base.vptr = &raw const EVALUATE_CALLBACK_WRAPPER_RUN_SCRIPT_CALLBACK_VTABLE.0.0.slots as *const rt::Table;
-        this
-    }
-}
-
-impl<ProtocolCallback: Copy> EvaluateCallbackWrapperVtable<ProtocolCallback> {
     #[inline]
     pub unsafe fn wrap(
         mut callback: unique_ptr<ProtocolCallback, default_delete<ProtocolCallback>>,
@@ -479,15 +379,12 @@ impl<ProtocolCallback: Copy> EvaluateCallbackWrapperVtable<ProtocolCallback> {
     where
         unique_ptr<Self, default_delete<Self>>: rt::Destroy,
         unique_ptr<ProtocolCallback, default_delete<ProtocolCallback>>: rt::Destroy,
-        SharedPtrPointerVtable<
-            *mut Self,
-            shared_ptr_shared_ptr_default_delete<EvaluateCallback, Self>,
-            allocator<Self>,
-        >: New_5<Self, EvaluateCallback>,
+        __shared_ptr_pointer<*mut Self, shared_ptr_shared_ptr_default_delete<EvaluateCallback, Self>, allocator<Self>>:
+            NewWithPMockTaskRunner<Self, EvaluateCallback>,
         Self: New<ProtocolCallback>,
     {
         let _callback = rt::guard(&raw mut callback);
-        <shared_ptr<EvaluateCallback>>::with_p_3::<EvaluateCallbackWrapperVtable<ProtocolCallback>>(rt::new_at(
+        <shared_ptr<EvaluateCallback>>::with_p_2::<EvaluateCallbackWrapper<ProtocolCallback>>(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             <Self as New<ProtocolCallback>>::new(
                 unique_ptr::<ProtocolCallback, default_delete<ProtocolCallback>>::new_move(&raw mut callback),
@@ -498,116 +395,241 @@ impl<ProtocolCallback: Copy> EvaluateCallbackWrapperVtable<ProtocolCallback> {
     #[inline]
     pub unsafe fn send_success<T: Copy>(
         this: *mut Self,
-        mut result: UniquePtrRemoteObject_2,
-        mut exception_details: UniquePtrExceptionDetails,
+        mut result: unique_ptr<RemoteObject, default_delete<RemoteObject>>,
+        mut exception_details: unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ) where
         T: SendSuccess,
     {
         let _result = rt::guard(&raw mut result);
         let _exception_details = rt::guard(&raw mut exception_details);
-        let object = (*this).m_callback.arrow();
         <T as SendSuccess>::send_success(
-            object as *mut T,
-            UniquePtrRemoteObject_2::new_move(&raw mut result),
-            UniquePtrExceptionDetails::new_move(&raw mut exception_details),
+            (*this).m_callback.arrow() as *mut T,
+            unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut result),
+            unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new_move(&raw mut exception_details),
         );
     }
 }
 
+impl EvaluateCallbackWrapper<AwaitPromiseCallback> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_AWAIT_PROMISE_CALLBACK_VTABLE);
+        unique_ptr::<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_callback,
+        );
+        EvaluateCallback::destroy(this as *mut EvaluateCallback);
+    }
+
+    #[inline]
+    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        AwaitPromiseCallbackImpl::send_failure((*this).m_callback.arrow() as *mut AwaitPromiseCallbackImpl, response);
+    }
+
+    #[inline]
+    pub unsafe fn new(mut callback: unique_ptr<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>) -> Self {
+        let _callback = rt::guard(&raw mut callback);
+        let mut this = Self {
+            base: EvaluateCallback::new(),
+            m_callback: unique_ptr::<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>::new_move(
+                &raw mut callback,
+            ),
+        };
+        this.base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_AWAIT_PROMISE_CALLBACK_VTABLE);
+        this
+    }
+}
+
+impl EvaluateCallbackWrapper<CallFunctionOnCallback> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_CALL_FUNCTION_ON_CALLBACK_VTABLE);
+        unique_ptr::<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_callback,
+        );
+        EvaluateCallback::destroy(this as *mut EvaluateCallback);
+    }
+
+    #[inline]
+    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        CallFunctionOnCallbackImpl::send_failure(
+            (*this).m_callback.arrow() as *mut CallFunctionOnCallbackImpl,
+            response,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn new(
+        mut callback: unique_ptr<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>,
+    ) -> Self {
+        let _callback = rt::guard(&raw mut callback);
+        let mut this = Self {
+            base: EvaluateCallback::new(),
+            m_callback: unique_ptr::<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>::new_move(
+                &raw mut callback,
+            ),
+        };
+        this.base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_CALL_FUNCTION_ON_CALLBACK_VTABLE);
+        this
+    }
+}
+
+impl EvaluateCallbackWrapper<BackendEvaluateCallback> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_EVALUATE_CALLBACK_VTABLE);
+        unique_ptr::<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_callback,
+        );
+        EvaluateCallback::destroy(this as *mut EvaluateCallback);
+    }
+
+    #[inline]
+    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        EvaluateCallbackImpl::send_failure((*this).m_callback.arrow() as *mut EvaluateCallbackImpl, response);
+    }
+
+    #[inline]
+    pub unsafe fn new(
+        mut callback: unique_ptr<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>,
+    ) -> Self {
+        let _callback = rt::guard(&raw mut callback);
+        let mut this = Self {
+            base: EvaluateCallback::new(),
+            m_callback: unique_ptr::<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>::new_move(
+                &raw mut callback,
+            ),
+        };
+        this.base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_EVALUATE_CALLBACK_VTABLE);
+        this
+    }
+}
+
+impl EvaluateCallbackWrapper<RunScriptCallback> {
+    #[inline]
+    pub unsafe fn destroy(this: *mut Self) {
+        (*this).base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_RUN_SCRIPT_CALLBACK_VTABLE);
+        unique_ptr::<RunScriptCallback, default_delete<RunScriptCallback>>::destroy::<(), (), ()>(
+            &raw mut (*this).m_callback,
+        );
+        EvaluateCallback::destroy(this as *mut EvaluateCallback);
+    }
+
+    #[inline]
+    pub unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse) {
+        RunScriptCallbackImpl::send_failure((*this).m_callback.arrow() as *mut RunScriptCallbackImpl, response);
+    }
+
+    #[inline]
+    pub unsafe fn new(mut callback: unique_ptr<RunScriptCallback, default_delete<RunScriptCallback>>) -> Self {
+        let _callback = rt::guard(&raw mut callback);
+        let mut this = Self {
+            base: EvaluateCallback::new(),
+            m_callback: unique_ptr::<RunScriptCallback, default_delete<RunScriptCallback>>::new_move(&raw mut callback),
+        };
+        this.base.vptr = rt::table!(EVALUATE_CALLBACK_WRAPPER_RUN_SCRIPT_CALLBACK_VTABLE);
+        this
+    }
+}
+
+impl<ProtocolCallback: Copy> Delete<(), (), ()> for EvaluateCallbackWrapper<ProtocolCallback> {
+    #[inline(always)]
+    unsafe fn delete(this: *mut Self) { EvaluateCallbackWrapper::<ProtocolCallback>::delete(this) }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EvaluateCallbackWrapperVtable_2<ProtocolCallback> {
-    pub destroy: unsafe fn(*mut EvaluateCallbackWrapperVtable<ProtocolCallback>),
-    pub delete: unsafe fn(*mut EvaluateCallbackWrapperVtable<ProtocolCallback>),
-    pub send_success: unsafe fn(*mut EvaluateCallbackWrapperVtable<ProtocolCallback>, usize, usize),
-    pub send_failure: unsafe fn(*mut EvaluateCallbackWrapperVtable<ProtocolCallback>, *const DispatchResponse),
+pub struct EvaluateCallbackWrapperVtable<ProtocolCallback> {
+    pub destroy: unsafe fn(*mut EvaluateCallbackWrapper<ProtocolCallback>),
+    pub delete: unsafe fn(*mut EvaluateCallbackWrapper<ProtocolCallback>),
+    pub send_success: unsafe fn(*mut EvaluateCallbackWrapper<ProtocolCallback>, usize, usize),
+    pub send_failure: unsafe fn(*mut EvaluateCallbackWrapper<ProtocolCallback>, *const DispatchResponse),
 }
 
 pub static EVALUATE_CALLBACK_WRAPPER_AWAIT_PROMISE_CALLBACK_VTABLE: rt::Const<(
-    rt::VTable<EvaluateCallbackWrapperVtable_2<AwaitPromiseCallback>>,
+    rt::VTable<EvaluateCallbackWrapperVtable<AwaitPromiseCallback>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: EvaluateCallbackWrapperVtable_2::<AwaitPromiseCallback> {
-        destroy: EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::destroy,
+    slots: EvaluateCallbackWrapperVtable::<AwaitPromiseCallback> {
+        destroy: EvaluateCallbackWrapper::<AwaitPromiseCallback>::destroy,
         delete: |p0| unsafe {
-            EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::destroy(p0);
+            EvaluateCallbackWrapper::<AwaitPromiseCallback>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         send_success: |p0, p1, p2| unsafe {
-            EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::send_success::<AwaitPromiseCallbackImpl>(
+            EvaluateCallbackWrapper::<AwaitPromiseCallback>::send_success::<AwaitPromiseCallbackImpl>(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
             )
         },
-        send_failure: EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::send_failure,
+        send_failure: EvaluateCallbackWrapper::<AwaitPromiseCallback>::send_failure,
     },
 },));
 
 pub static EVALUATE_CALLBACK_WRAPPER_CALL_FUNCTION_ON_CALLBACK_VTABLE: rt::Const<(
-    rt::VTable<EvaluateCallbackWrapperVtable_2<CallFunctionOnCallback>>,
+    rt::VTable<EvaluateCallbackWrapperVtable<CallFunctionOnCallback>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: EvaluateCallbackWrapperVtable_2::<CallFunctionOnCallback> {
-        destroy: EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::destroy,
+    slots: EvaluateCallbackWrapperVtable::<CallFunctionOnCallback> {
+        destroy: EvaluateCallbackWrapper::<CallFunctionOnCallback>::destroy,
         delete: |p0| unsafe {
-            EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::destroy(p0);
+            EvaluateCallbackWrapper::<CallFunctionOnCallback>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         send_success: |p0, p1, p2| unsafe {
-            EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::send_success::<CallFunctionOnCallbackImpl>(
+            EvaluateCallbackWrapper::<CallFunctionOnCallback>::send_success::<CallFunctionOnCallbackImpl>(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
             )
         },
-        send_failure: EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::send_failure,
+        send_failure: EvaluateCallbackWrapper::<CallFunctionOnCallback>::send_failure,
     },
 },));
 
 pub static EVALUATE_CALLBACK_WRAPPER_EVALUATE_CALLBACK_VTABLE: rt::Const<(
-    rt::VTable<EvaluateCallbackWrapperVtable_2<BackendEvaluateCallback>>,
+    rt::VTable<EvaluateCallbackWrapperVtable<BackendEvaluateCallback>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: EvaluateCallbackWrapperVtable_2::<BackendEvaluateCallback> {
-        destroy: EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::destroy,
+    slots: EvaluateCallbackWrapperVtable::<BackendEvaluateCallback> {
+        destroy: EvaluateCallbackWrapper::<BackendEvaluateCallback>::destroy,
         delete: |p0| unsafe {
-            EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::destroy(p0);
+            EvaluateCallbackWrapper::<BackendEvaluateCallback>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         send_success: |p0, p1, p2| unsafe {
-            EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::send_success::<EvaluateCallbackImpl>(
+            EvaluateCallbackWrapper::<BackendEvaluateCallback>::send_success::<EvaluateCallbackImpl>(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
             )
         },
-        send_failure: EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::send_failure,
+        send_failure: EvaluateCallbackWrapper::<BackendEvaluateCallback>::send_failure,
     },
 },));
 
 pub static EVALUATE_CALLBACK_WRAPPER_RUN_SCRIPT_CALLBACK_VTABLE: rt::Const<(
-    rt::VTable<EvaluateCallbackWrapperVtable_2<RunScriptCallback>>,
+    rt::VTable<EvaluateCallbackWrapperVtable<RunScriptCallback>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: EvaluateCallbackWrapperVtable_2::<RunScriptCallback> {
-        destroy: EvaluateCallbackWrapperVtable::<RunScriptCallback>::destroy,
+    slots: EvaluateCallbackWrapperVtable::<RunScriptCallback> {
+        destroy: EvaluateCallbackWrapper::<RunScriptCallback>::destroy,
         delete: |p0| unsafe {
-            EvaluateCallbackWrapperVtable::<RunScriptCallback>::destroy(p0);
+            EvaluateCallbackWrapper::<RunScriptCallback>::destroy(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         send_success: |p0, p1, p2| unsafe {
-            EvaluateCallbackWrapperVtable::<RunScriptCallback>::send_success::<RunScriptCallbackImpl>(
+            EvaluateCallbackWrapper::<RunScriptCallback>::send_success::<RunScriptCallbackImpl>(
                 p0,
                 rt::same_bytes(p1),
                 rt::same_bytes(p2),
             )
         },
-        send_failure: EvaluateCallbackWrapperVtable::<RunScriptCallback>::send_failure,
+        send_failure: EvaluateCallbackWrapper::<RunScriptCallback>::send_failure,
     },
 },));
 
@@ -615,32 +637,21 @@ pub trait New<ProtocolCallback>: Sized {
     unsafe fn new(callback: unique_ptr<ProtocolCallback, default_delete<ProtocolCallback>>) -> Self;
 }
 
-impl New<AwaitPromiseCallback> for EvaluateCallbackWrapperVtable<AwaitPromiseCallback> {
-    #[inline(always)]
-    unsafe fn new(callback: UniquePtrAwaitPromiseCallback) -> Self {
-        EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::new(callback)
-    }
+pub trait SendSuccess: Sized {
+    unsafe fn send_success(
+        this: *mut Self,
+        result: unique_ptr<RemoteObject, default_delete<RemoteObject>>,
+        exception_details: unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
+    );
 }
 
-impl New<CallFunctionOnCallback> for EvaluateCallbackWrapperVtable<CallFunctionOnCallback> {
-    #[inline(always)]
-    unsafe fn new(callback: UniquePtrCallFunctionOnCallback) -> Self {
-        EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::new(callback)
-    }
-}
+rt::forward!(EvaluateCallbackWrapper<AwaitPromiseCallback> as New<AwaitPromiseCallback>: new(callback: unique_ptr<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>) -> Self = EvaluateCallbackWrapper::<AwaitPromiseCallback>::new);
+rt::forward!(EvaluateCallbackWrapper<CallFunctionOnCallback> as New<CallFunctionOnCallback>: new(callback: unique_ptr<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>) -> Self = EvaluateCallbackWrapper::<CallFunctionOnCallback>::new);
+rt::forward!(EvaluateCallbackWrapper<BackendEvaluateCallback> as New<BackendEvaluateCallback>: new(callback: unique_ptr<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>) -> Self = EvaluateCallbackWrapper::<BackendEvaluateCallback>::new);
+rt::forward!(EvaluateCallbackWrapper<RunScriptCallback> as New<RunScriptCallback>: new(callback: unique_ptr<RunScriptCallback, default_delete<RunScriptCallback>>) -> Self = EvaluateCallbackWrapper::<RunScriptCallback>::new);
 
-impl New<BackendEvaluateCallback> for EvaluateCallbackWrapperVtable<BackendEvaluateCallback> {
-    #[inline(always)]
-    unsafe fn new(callback: UniquePtrEvaluateCallback) -> Self {
-        EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::new(callback)
-    }
-}
-
-impl New<RunScriptCallback> for EvaluateCallbackWrapperVtable<RunScriptCallback> {
-    #[inline(always)]
-    unsafe fn new(callback: UniquePtrRunScriptCallback) -> Self {
-        EvaluateCallbackWrapperVtable::<RunScriptCallback>::new(callback)
-    }
+pub trait SendFailure: Sized {
+    unsafe fn send_failure(this: *mut Self, response: *const DispatchResponse);
 }
 
 pub unsafe fn wrap_evaluate_result_async<ProtocolCallback: Copy, T: Copy>(
@@ -655,8 +666,8 @@ pub unsafe fn wrap_evaluate_result_async<ProtocolCallback: Copy, T: Copy>(
 where
     T: SendSuccess + SendFailure,
 {
-    rt::scoped!(UniquePtrRemoteObject_2, result = UniquePtrRemoteObject_2::new());
-    rt::scoped!(UniquePtrExceptionDetails, exception_details = UniquePtrExceptionDetails::new());
+    rt::scoped!(unique_ptr<RemoteObject, default_delete<RemoteObject>>, result = unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new());
+    rt::scoped!(unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>, exception_details = unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new());
     rt::object!(
         DispatchResponse,
         response = InjectedScript::wrap_evaluate_result(
@@ -673,8 +684,8 @@ where
     if DispatchResponse::is_success(response) {
         <T as SendSuccess>::send_success(
             callback as *mut T,
-            UniquePtrRemoteObject_2::new_move(&raw mut result),
-            UniquePtrExceptionDetails::new_move(&raw mut exception_details),
+            unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut result),
+            unique_ptr::<ExceptionDetails, default_delete<ExceptionDetails>>::new_move(&raw mut exception_details),
         );
         return true;
     }
@@ -732,14 +743,14 @@ pub unsafe fn inner_call_function_on(
     scope: *mut InjectedScriptScope,
     recv: Local<Value>,
     expression: *const String16,
-    mut optional_arguments: UniquePtrCallArgumentUniquePtrVector,
+    mut optional_arguments: unique_ptr<VectorCallArgument, default_delete<VectorCallArgument>>,
     silent: bool,
-    mut wrap_options: UniquePtrWrapOptions,
+    mut wrap_options: unique_ptr<WrapOptions, default_delete<WrapOptions>>,
     user_gesture: bool,
     await_promise: bool,
     object_group: *const String16,
     throw_on_side_effect: bool,
-    mut callback: UniquePtrCallFunctionOnCallback,
+    mut callback: unique_ptr<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>,
 ) {
     let _optional_arguments = rt::guard(&raw mut optional_arguments);
     let _wrap_options = rt::guard(&raw mut wrap_options);
@@ -755,13 +766,12 @@ pub unsafe fn inner_call_function_on(
                 DispatchResponse,
                 response = InjectedScript::resolve_call_argument(
                     InjectedScriptScope::injected_script(scope),
-                    (*VectorCallArgument::index(arguments, i as usize)).get(),
+                    (*VectorCallArgument::index_mut(arguments, i as usize)).get(),
                     LocalVector::<Value>::index(&raw mut args, i as usize)
                 )
             );
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
         }
@@ -778,8 +788,8 @@ pub unsafe fn inner_call_function_on(
     let mut function_script = Local::<Script>::new();
     if {
         rt::temp!(t, String16);
-        rt::temp!(t_3, String16);
         rt::temp!(t_2, String16);
+        rt::temp!(t_3, String16);
         rt::temp!(t_4, String16);
         MaybeLocal::<Script>::to_local(
             &V8InspectorImpl::compile_script(
@@ -787,20 +797,20 @@ pub unsafe fn inner_call_function_on(
                 InjectedScriptScope::context(scope),
                 {
                     String16::add(
-                        t_2.p(),
+                        t_3.p(),
                         {
                             add(t.p(), c"(".as_ptr(), expression);
                             t.live()
                         },
                         {
-                            String16::construct_from_str(t_3.p(), c")".as_ptr());
-                            t_3.live()
+                            String16::construct_from_str(t_2.p(), c")".as_ptr());
+                            t_2.live()
                         },
                     );
-                    t_2.live()
+                    t_3.live()
                 },
                 {
-                    String16::construct(t_4.p());
+                    *t_4.p() = String16::new();
                     t_4.live()
                 },
             ),
@@ -824,8 +834,7 @@ pub unsafe fn inner_call_function_on(
     // context or session.
     rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope));
     if !DispatchResponse::is_success(response) {
-        let object = callback.arrow();
-        CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+        CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
         return;
     }
     if TryCatch::has_caught(InjectedScriptScope::try_catch(scope)) {
@@ -861,13 +870,11 @@ pub unsafe fn inner_call_function_on(
         || !Value::is_function(Local::<Value>::arrow(&raw const function_value))
     {
         {
-            rt::temp!(t, basic_string<i8>);
+            rt::temp!(t, string);
             rt::temp!(t_2, DispatchResponse);
-            let object = callback.arrow();
-            CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, {
+            CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, {
                 DispatchResponse::server_error(t_2.p(), {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
+                    *t.p() = string::with_s(
                         c"Given expression does not evaluate to a function".as_ptr(),
                         rt::zeroed!(allocator<i8>),
                     );
@@ -905,8 +912,7 @@ pub unsafe fn inner_call_function_on(
         DispatchResponse::assign_move(response, t.live());
     }
     if !DispatchResponse::is_success(response) {
-        let object = callback.arrow();
-        CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+        CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
         return;
     }
     if await_promise && throw_on_side_effect && !TryCatch::has_caught(InjectedScriptScope::try_catch(scope)) {
@@ -915,8 +921,7 @@ pub unsafe fn inner_call_function_on(
         if maybe_result_value.is_empty() {
             {
                 rt::temp!(t, DispatchResponse);
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, {
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, {
                     DispatchResponse::internal_error(t.p());
                     t.live()
                 });
@@ -954,83 +959,74 @@ pub unsafe fn inner_call_function_on(
         session,
         maybe_result_value,
         object_group,
-        UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+        unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
         false,
-        EvaluateCallbackWrapperVtable::<CallFunctionOnCallback>::wrap(UniquePtrCallFunctionOnCallback::new_move(
-            &raw mut callback,
-        )),
+        EvaluateCallbackWrapper::<CallFunctionOnCallback>::wrap(unique_ptr::<
+            CallFunctionOnCallback,
+            default_delete<CallFunctionOnCallback>,
+        >::new_move(&raw mut callback)),
     );
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn ensure_context(
     ret: *mut DispatchResponse,
     inspector: *mut V8InspectorImpl,
     context_group_id: i32,
     mut execution_context_id: optional<i32>,
-    unique_context_id: *mut optional_2<String16, OptionalMoveBaseString16>,
+    unique_context_id: *mut OptionalString16,
     context_id: *mut i32,
 ) {
     if execution_context_id.base.base.base.base.base.has_value() {
-        if OptionalStorageBaseString16::has_value_2(&raw const (*unique_context_id).base.base.base.base.base) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*unique_context_id).base.base.base.base.base,
+        ) {
+            DispatchResponse::invalid_params(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"contextId and uniqueContextId are mutually exclusive".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::invalid_params(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         *context_id = *optional::<i32>::value_mut(&raw mut execution_context_id);
-    } else if OptionalStorageBaseString16::has_value_2(&raw const (*unique_context_id).base.base.base.base.base) {
-        rt::local!(
-            unique_id = V8DebuggerId::construct_from_string16(
-                optional_2::<String16, OptionalMoveBaseString16>::value_mut(unique_context_id)
-            )
-        );
+    } else if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+        &raw const (*unique_context_id).base.base.base.base.base,
+    ) {
+        rt::local!(unique_id = V8DebuggerId::construct_from_string16(OptionalString16::value_mut(unique_context_id)));
         if !V8DebuggerId::is_valid(unique_id) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"invalid uniqueContextId".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::invalid_params(ret, t.live());
-            }
+            DispatchResponse::invalid_params(
+                ret,
+                &mut rt::scoped(string::with_s(c"invalid uniqueContextId".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         let id = V8InspectorImpl::resolve_unique_context_id(inspector, *unique_id);
         if id == 0 {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"uniqueContextId not found".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::invalid_params(ret, t.live());
-            }
+            DispatchResponse::invalid_params(
+                ret,
+                &mut rt::scoped(string::with_s(c"uniqueContextId not found".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         *context_id = id;
     } else {
         let _handles = rt::scoped(HandleScope::new(V8InspectorImpl::isolate(inspector)));
-        let object = V8InspectorImpl::client(inspector);
-        let default_context: Local<Context> = ((**(object as *const *const V8InspectorClientVtable))
-            .ensure_default_context_in_group)(object, context_group_id);
+        let default_context = V8InspectorClient::dyn_ensure_default_context_in_group(
+            V8InspectorImpl::client(inspector),
+            context_group_id,
+        );
         if default_context.base.base.is_empty() {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"Cannot find default execution context".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         *context_id = InspectedContext::context_id_with_context(default_context);
@@ -1050,45 +1046,48 @@ pub unsafe fn parse_additional_serialization_parameters(
         let mut i: usize = 0;
         while i < DictionaryValue::size(additional_parameters) {
             'next: {
-                rt::local!(key, String16);
-                {
-                    rt::temp!(t, pair<String16, *mut Protocol::Value>);
-                    DictionaryValue::at(t.p(), additional_parameters, i);
-                    String16::construct_move(key, &raw mut (*t.live()).first);
-                }
-                let _key = rt::guard(key);
-                LocalVector::<Name>::push_back(&raw mut keys, Local::<Name>::from_local(to_v8_string(isolate, key)));
+                rt::scoped!(
+                    String16,
+                    key = {
+                        rt::temp!(t, pair<String16, *mut Protocol::Value>);
+                        DictionaryValue::at(t.p(), additional_parameters, i);
+                        String16::new_move(&raw mut (*t.live()).first)
+                    }
+                );
+                LocalVector::<Name>::push_back(
+                    &raw mut keys,
+                    Local::<Name>::from_local(to_v8_string(isolate, &raw const key)),
+                );
                 let value: *mut Protocol::Value = {
                     rt::temp!(t, pair<String16, *mut Protocol::Value>);
                     DictionaryValue::at(t.p(), additional_parameters, i);
                     (*t.live()).second
                 };
-                rt::object!(string_value = String16::construct());
-                if ((**(value as *const *const ValueVtable)).as_string)(value, string_value) {
+                rt::scoped!(String16, string_value = String16::new());
+                if Protocol::Value::dyn_as_string(value, &raw mut string_value) {
                     LocalVector::<Value>::push_back(
                         &raw mut values,
-                        Local::<Value>::from_local(to_v8_string(isolate, string_value)),
+                        Local::<Value>::from_local(to_v8_string(isolate, &raw const string_value)),
                     );
                     break 'next;
                 }
                 let mut int_value: i32 = 0;
-                if ((**(value as *const *const ValueVtable)).as_integer)(value, &raw mut int_value) {
+                if Protocol::Value::dyn_as_integer(value, &raw mut int_value) {
                     LocalVector::<Value>::push_back(
                         &raw mut values,
                         Local::<Value>::from_local_integer(Integer::make(isolate, int_value)),
                     );
                     break 'next;
                 }
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
+                DispatchResponse::invalid_params(
+                    ret,
+                    &mut rt::scoped(string::with_s(
                         c"Values of serializationOptions.additionalParameters can be only of type string or integer."
                             .as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    DispatchResponse::invalid_params(ret, t.live());
-                }
+                    ))
+                    .0,
+                );
                 return;
             }
             i += 1;
@@ -1108,13 +1107,14 @@ pub unsafe fn parse_additional_serialization_parameters(
     DispatchResponse::success(ret);
 }
 
+#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn get_wrap_options_serialization_options(
     ret: *mut DispatchResponse,
     return_by_value: optional<bool>,
     generate_preview: optional<bool>,
-    mut maybe_serialization_options: UniquePtrSerializationOptions,
+    mut maybe_serialization_options: unique_ptr<SerializationOptions, default_delete<SerializationOptions>>,
     isolate: *mut Isolate,
-    result: *mut UniquePtrWrapOptions,
+    result: *mut unique_ptr<WrapOptions, default_delete<WrapOptions>>,
 ) {
     let _maybe_serialization_options = rt::guard(&raw mut maybe_serialization_options);
     if maybe_serialization_options.to_bool() {
@@ -1139,12 +1139,12 @@ pub unsafe fn get_wrap_options_serialization_options(
                 )
             );
             if !DispatchResponse::is_success(response) {
-                DispatchResponse::construct_move(ret, response);
+                *ret = DispatchResponse::new_move(response);
                 return;
             }
-            UniquePtrWrapOptions::assign_move_unique_ptr_move(
+            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
                 result,
-                &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+                &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
                     &mut rt::scoped(WrapOptions {
                         mode: WrapMode::Deep,
                         serialization_options: WrapSerializationOptions {
@@ -1167,9 +1167,9 @@ pub unsafe fn get_wrap_options_serialization_options(
             String16::construct_from_str(t.p(), *SERIALIZATION_ENUM_JSON.p());
             String16::eq(&raw const serialization_mode_str, t.live())
         } {
-            UniquePtrWrapOptions::assign_move_unique_ptr_move(
+            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
                 result,
-                &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+                &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
                     &mut rt::scoped(WrapOptions {
                         mode: WrapMode::Json,
                         serialization_options: WrapSerializationOptions {
@@ -1189,9 +1189,9 @@ pub unsafe fn get_wrap_options_serialization_options(
             String16::construct_from_str(t.p(), *ID_ONLY.p());
             String16::eq(&raw const serialization_mode_str, t.live())
         } {
-            UniquePtrWrapOptions::assign_move_unique_ptr_move(
+            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
                 result,
-                &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+                &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
                     &mut rt::scoped(WrapOptions {
                         mode: WrapMode::IdOnly,
                         serialization_options: WrapSerializationOptions {
@@ -1207,9 +1207,9 @@ pub unsafe fn get_wrap_options_serialization_options(
             return;
         }
         {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_2, basic_string<i8>);
-            add_str_move(t_2.p(), c"Unknown serializationOptions.serialization value ".as_ptr(), {
+            rt::temp!(t, string);
+            rt::temp!(t_2, string);
+            add_str(t_2.p(), c"Unknown serializationOptions.serialization value ".as_ptr(), {
                 String16::utf8(t.p(), &raw const serialization_mode_str);
                 t.live()
             });
@@ -1218,9 +1218,9 @@ pub unsafe fn get_wrap_options_serialization_options(
         return;
     }
     if optional::<bool>::value_or(&raw const return_by_value, &mut false) {
-        UniquePtrWrapOptions::assign_move_unique_ptr_move(
+        unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
             result,
-            &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+            &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
                 &mut rt::scoped(WrapOptions {
                     mode: WrapMode::Json,
                     serialization_options: WrapSerializationOptions {
@@ -1236,9 +1236,9 @@ pub unsafe fn get_wrap_options_serialization_options(
         return;
     }
     if optional::<bool>::value_or(&raw const generate_preview, &mut false) {
-        UniquePtrWrapOptions::assign_move_unique_ptr_move(
+        unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
             result,
-            &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+            &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
                 &mut rt::scoped(WrapOptions {
                     mode: WrapMode::Preview,
                     serialization_options: WrapSerializationOptions {
@@ -1253,9 +1253,9 @@ pub unsafe fn get_wrap_options_serialization_options(
         DispatchResponse::success(ret);
         return;
     }
-    UniquePtrWrapOptions::assign_move_unique_ptr_move(
+    unique_ptr::<WrapOptions, default_delete<WrapOptions>>::assign_move_unique_ptr(
         result,
-        &mut rt::scoped(make_unique_5::<*mut WrapOptions, UniquePtrWrapOptions, WrapOptions>(
+        &mut rt::scoped(make_unique_4::<*mut WrapOptions, WrapOptions>(
             &mut rt::scoped(WrapOptions {
                 mode: WrapMode::IdOnly,
                 serialization_options: WrapSerializationOptions {
@@ -1275,14 +1275,16 @@ pub unsafe fn get_wrap_options(
     return_by_value: optional<bool>,
     generate_preview: optional<bool>,
     isolate: *mut Isolate,
-    result: *mut UniquePtrWrapOptions,
+    result: *mut unique_ptr<WrapOptions, default_delete<WrapOptions>>,
 ) {
     // empty serialization options
     get_wrap_options_serialization_options(
         ret,
         return_by_value,
         generate_preview,
-        UniquePtrSerializationOptions::from_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()),
+        unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::from_mutrtcvoid(
+            std::ptr::null_mut::<rt::c_void>(),
+        ),
         isolate,
         result,
     );
@@ -1298,7 +1300,7 @@ impl V8RuntimeAgentImpl {
     ) {
         let _debugger_barrier = rt::guard(&raw mut debugger_barrier);
         *(this as *mut Backend) = Backend::new();
-        (*this).base.vptr = &raw const V8_RUNTIME_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_RUNTIME_AGENT_IMPL_VTABLE);
         (*this).m_session = session;
         (*this).m_state = state;
         (*this).m_frontend = Frontend::new(frontend_channel);
@@ -1310,8 +1312,8 @@ impl V8RuntimeAgentImpl {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const V8_RUNTIME_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
-        UnorderedMapI32UnorderedSet::destroy_7(&raw mut (*this).m_active_bindings);
+        (*this).base.vptr = rt::table!(V8_RUNTIME_AGENT_IMPL_VTABLE);
+        UnorderedMapI32UnorderedSet::destroy_6(&raw mut (*this).m_active_bindings);
         UnorderedMapScript::destroy_8(&raw mut (*this).m_compiled_scripts);
         <shared_ptr<V8DebuggerBarrier>>::destroy(&raw mut (*this).m_debugger_barrier);
         Backend::destroy(this as *mut Backend);
@@ -1320,7 +1322,7 @@ impl V8RuntimeAgentImpl {
     pub unsafe fn evaluate(
         this: *mut Self,
         expression: *const String16,
-        object_group: *mut optional_2<String16, OptionalMoveBaseString16>,
+        object_group: *mut OptionalString16,
         include_command_line_api: optional<bool>,
         silent: optional<bool>,
         execution_context_id: optional<i32>,
@@ -1333,26 +1335,23 @@ impl V8RuntimeAgentImpl {
         disable_breaks: optional<bool>,
         maybe_repl_mode: optional<bool>,
         allow_unsafe_eval_blocked_by_csp: optional<bool>,
-        unique_context_id: *mut optional_2<String16, OptionalMoveBaseString16>,
-        mut serialization_options: UniquePtrSerializationOptions,
-        mut callback: UniquePtrEvaluateCallback,
+        unique_context_id: *mut OptionalString16,
+        mut serialization_options: unique_ptr<SerializationOptions, default_delete<SerializationOptions>>,
+        mut callback: unique_ptr<BackendEvaluateCallback, default_delete<BackendEvaluateCallback>>,
     ) {
         let _serialization_options = rt::guard(&raw mut serialization_options);
         let _callback = rt::guard(&raw mut callback);
         let mut context_id: i32 = 0;
         rt::local!(response, DispatchResponse);
         {
-            rt::temp!(t, optional_2<String16, OptionalMoveBaseString16>);
+            rt::temp!(t, OptionalString16);
             ensure_context(
                 response,
                 (*this).m_inspector,
                 V8InspectorSessionImpl::context_group_id((*this).m_session),
                 execution_context_id,
                 {
-                    optional_2::<String16, OptionalMoveBaseString16>::construct_move_optional_move(
-                        t.p(),
-                        unique_context_id,
-                    );
+                    OptionalString16::construct_move(t.p(), unique_context_id);
                     t.live()
                 },
                 &raw mut context_id,
@@ -1360,8 +1359,7 @@ impl V8RuntimeAgentImpl {
         }
         let _response = rt::guard(response);
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
+            EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, response);
             return;
         }
         rt::object!(scope = InjectedScriptContextScope::construct((*this).m_session, context_id));
@@ -1371,8 +1369,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
+            EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, response);
             return;
         }
         if optional::<bool>::value_or(&raw const silent, &mut false) {
@@ -1385,13 +1382,11 @@ impl V8RuntimeAgentImpl {
             InjectedScriptScope::install_command_line_api(scope as *mut InjectedScriptScope);
             if TryCatch::has_caught(InjectedScriptScope::try_catch(scope as *const InjectedScriptScope)) {
                 {
-                    rt::temp!(t, basic_string<i8>);
+                    rt::temp!(t, string);
                     rt::temp!(t_2, DispatchResponse);
-                    let object = callback.arrow();
-                    EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, {
+                    EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, {
                         DispatchResponse::server_error(t_2.p(), {
-                            <basic_string<i8>>::construct_with_s(
-                                t.p(),
+                            *t.p() = string::with_s(
                                 c"Failed to install command line API".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
@@ -1421,8 +1416,7 @@ impl V8RuntimeAgentImpl {
                     DispatchResponse::assign_move(response, t.live());
                 }
                 if !DispatchResponse::is_success(response) {
-                    let object = callback.arrow();
-                    EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
+                    EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, response);
                     return;
                 }
             }
@@ -1453,26 +1447,26 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
+            EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, response);
             return;
         }
-        rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+        rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
         {
             rt::temp!(t, DispatchResponse);
             get_wrap_options_serialization_options(
                 t.p(),
                 return_by_value,
                 generate_preview,
-                UniquePtrSerializationOptions::new_move(&raw mut serialization_options),
+                unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new_move(
+                    &raw mut serialization_options,
+                ),
                 V8InspectorImpl::isolate((*this).m_inspector),
                 &raw mut wrap_options,
             );
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, response);
+            EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, response);
             return;
         }
         // REPL mode always returns a promise that must be awaited.
@@ -1486,8 +1480,7 @@ impl V8RuntimeAgentImpl {
             if maybe_result_value.is_empty() {
                 {
                     rt::temp!(t, DispatchResponse);
-                    let object = callback.arrow();
-                    EvaluateCallbackImpl::send_failure(object as *mut EvaluateCallbackImpl, {
+                    EvaluateCallbackImpl::send_failure(callback.arrow() as *mut EvaluateCallbackImpl, {
                         DispatchResponse::internal_error(t.p());
                         t.live()
                     });
@@ -1507,11 +1500,7 @@ impl V8RuntimeAgentImpl {
                     maybe_result_value,
                     InjectedScriptScope::try_catch(scope as *const InjectedScriptScope),
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                            t.p(),
-                            object_group,
-                            rt::EMPTY.as_ptr() as *const [i8; 1],
-                        );
+                        OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                         t.live()
                     },
                     wrap_options.deref(),
@@ -1529,11 +1518,7 @@ impl V8RuntimeAgentImpl {
                     maybe_result_value,
                     InjectedScriptScope::try_catch(scope as *const InjectedScriptScope),
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                            t.p(),
-                            object_group,
-                            rt::EMPTY.as_ptr() as *const [i8; 1],
-                        );
+                        OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                         t.live()
                     },
                     wrap_options.deref(),
@@ -1550,18 +1535,15 @@ impl V8RuntimeAgentImpl {
                 (*this).m_session,
                 maybe_result_value,
                 {
-                    optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                        t.p(),
-                        object_group,
-                        rt::EMPTY.as_ptr() as *const [i8; 1],
-                    );
+                    OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                     t.live()
                 },
-                UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+                unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
                 repl_mode,
-                EvaluateCallbackWrapperVtable::<BackendEvaluateCallback>::wrap(UniquePtrEvaluateCallback::new_move(
-                    &raw mut callback,
-                )),
+                EvaluateCallbackWrapper::<BackendEvaluateCallback>::wrap(unique_ptr::<
+                    BackendEvaluateCallback,
+                    default_delete<BackendEvaluateCallback>,
+                >::new_move(&raw mut callback)),
             );
         }
     }
@@ -1571,25 +1553,22 @@ impl V8RuntimeAgentImpl {
         promise_object_id: *const String16,
         return_by_value: optional<bool>,
         generate_preview: optional<bool>,
-        mut callback: UniquePtrAwaitPromiseCallback,
+        mut callback: unique_ptr<AwaitPromiseCallback, default_delete<AwaitPromiseCallback>>,
     ) {
         let _callback = rt::guard(&raw mut callback);
         rt::object!(scope = ObjectScope::construct((*this).m_session, promise_object_id));
         rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope));
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            AwaitPromiseCallbackImpl::send_failure(object as *mut AwaitPromiseCallbackImpl, response);
+            AwaitPromiseCallbackImpl::send_failure(callback.arrow() as *mut AwaitPromiseCallbackImpl, response);
             return;
         }
         if !Value::is_promise(Local::<Value>::arrow(&ObjectScope::object(scope))) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                AwaitPromiseCallbackImpl::send_failure(object as *mut AwaitPromiseCallbackImpl, {
+                AwaitPromiseCallbackImpl::send_failure(callback.arrow() as *mut AwaitPromiseCallbackImpl, {
                     DispatchResponse::server_error(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
+                        *t.p() = string::with_s(
                             c"Could not find promise with given id".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
@@ -1600,7 +1579,7 @@ impl V8RuntimeAgentImpl {
             }
             return;
         }
-        rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+        rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
         {
             rt::temp!(t, DispatchResponse);
             get_wrap_options(
@@ -1613,8 +1592,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            AwaitPromiseCallbackImpl::send_failure(object as *mut AwaitPromiseCallbackImpl, response);
+            AwaitPromiseCallbackImpl::send_failure(callback.arrow() as *mut AwaitPromiseCallbackImpl, response);
             return;
         }
         // replMode
@@ -1623,55 +1601,56 @@ impl V8RuntimeAgentImpl {
             (*this).m_session,
             MaybeLocal::<Value>::from_local(ObjectScope::object(scope)),
             ObjectScope::object_group_name(scope),
-            UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+            unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
             false,
-            EvaluateCallbackWrapperVtable::<AwaitPromiseCallback>::wrap(UniquePtrAwaitPromiseCallback::new_move(
-                &raw mut callback,
-            )),
+            EvaluateCallbackWrapper::<AwaitPromiseCallback>::wrap(unique_ptr::<
+                AwaitPromiseCallback,
+                default_delete<AwaitPromiseCallback>,
+            >::new_move(&raw mut callback)),
         );
     }
 
     pub unsafe fn call_function_on(
         this: *mut Self,
         expression: *const String16,
-        object_id: *mut optional_2<String16, OptionalMoveBaseString16>,
-        mut optional_arguments: UniquePtrCallArgumentUniquePtrVector,
+        object_id: *mut OptionalString16,
+        mut optional_arguments: unique_ptr<VectorCallArgument, default_delete<VectorCallArgument>>,
         silent: optional<bool>,
         return_by_value: optional<bool>,
         generate_preview: optional<bool>,
         user_gesture: optional<bool>,
         await_promise: optional<bool>,
         execution_context_id: optional<i32>,
-        object_group: *mut optional_2<String16, OptionalMoveBaseString16>,
+        object_group: *mut OptionalString16,
         throw_on_side_effect: optional<bool>,
-        unique_context_id: *mut optional_2<String16, OptionalMoveBaseString16>,
-        mut serialization_options: UniquePtrSerializationOptions,
-        mut callback: UniquePtrCallFunctionOnCallback,
+        unique_context_id: *mut OptionalString16,
+        mut serialization_options: unique_ptr<SerializationOptions, default_delete<SerializationOptions>>,
+        mut callback: unique_ptr<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>,
     ) {
         let _optional_arguments = rt::guard(&raw mut optional_arguments);
         let _serialization_options = rt::guard(&raw mut serialization_options);
         let _callback = rt::guard(&raw mut callback);
-        let just_count: i32 =
-            if OptionalStorageBaseString16::has_value_2(&raw const (*object_id).base.base.base.base.base) {
+        let just_count: i32 = if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*object_id).base.base.base.base.base,
+        ) {
+            1
+        } else {
+            0
+        } + if execution_context_id.base.base.base.base.base.has_value() { 1 } else { 0 }
+            + if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+                &raw const (*unique_context_id).base.base.base.base.base,
+            ) {
                 1
             } else {
                 0
-            } + if execution_context_id.base.base.base.base.base.has_value() { 1 } else { 0 }
-                + if OptionalStorageBaseString16::has_value_2(&raw const (*unique_context_id).base.base.base.base.base)
-                {
-                    1
-                } else {
-                    0
-                };
+            };
         if just_count > 1 {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, {
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, {
                     DispatchResponse::invalid_params(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
+                        *t.p() = string::with_s(
                             c"ObjectId, executionContextId and uniqueContextId must mutually exclude each other"
                                 .as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1685,13 +1664,11 @@ impl V8RuntimeAgentImpl {
         }
         if just_count < 1 {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, {
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, {
                     DispatchResponse::invalid_params(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
+                        *t.p() = string::with_s(
                             c"Either objectId or executionContextId or uniqueContextId must be specified".as_ptr(),
                             rt::zeroed!(allocator<i8>),
                         );
@@ -1702,38 +1679,35 @@ impl V8RuntimeAgentImpl {
             }
             return;
         }
-        if OptionalStorageBaseString16::has_value_2(&raw const (*object_id).base.base.base.base.base) {
-            rt::object!(
-                scope = ObjectScope::construct(
-                    (*this).m_session,
-                    optional_2::<String16, OptionalMoveBaseString16>::value_mut(object_id)
-                )
-            );
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*object_id).base.base.base.base.base,
+        ) {
+            rt::object!(scope = ObjectScope::construct((*this).m_session, OptionalString16::value_mut(object_id)));
             rt::object!(
                 DispatchResponse,
                 response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope)
             );
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
-            rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+            rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
             {
                 rt::temp!(t, DispatchResponse);
                 get_wrap_options_serialization_options(
                     t.p(),
                     return_by_value,
                     generate_preview,
-                    UniquePtrSerializationOptions::new_move(&raw mut serialization_options),
+                    unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new_move(
+                        &raw mut serialization_options,
+                    ),
                     V8InspectorImpl::isolate((*this).m_inspector),
                     &raw mut wrap_options,
                 );
                 DispatchResponse::assign_move(response, t.live());
             }
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
             {
@@ -1743,13 +1717,15 @@ impl V8RuntimeAgentImpl {
                     scope as *mut InjectedScriptScope,
                     ObjectScope::object(scope),
                     expression,
-                    UniquePtrCallArgumentUniquePtrVector::new_move(&raw mut optional_arguments),
+                    unique_ptr::<VectorCallArgument, default_delete<VectorCallArgument>>::new_move(
+                        &raw mut optional_arguments,
+                    ),
                     optional::<bool>::value_or(&raw const silent, &mut false),
-                    UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+                    unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
                     optional::<bool>::value_or(&raw const user_gesture, &mut false),
                     optional::<bool>::value_or(&raw const await_promise, &mut false),
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::value_or::<*const String16>(
+                        OptionalString16::value_or::<*const String16>(
                             t.p(),
                             object_group,
                             ObjectScope::object_group_name(scope),
@@ -1757,24 +1733,23 @@ impl V8RuntimeAgentImpl {
                         t.live()
                     },
                     optional::<bool>::value_or(&raw const throw_on_side_effect, &mut false),
-                    UniquePtrCallFunctionOnCallback::new_move(&raw mut callback),
+                    unique_ptr::<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>::new_move(
+                        &raw mut callback,
+                    ),
                 );
             }
         } else {
             let mut context_id: i32 = 0;
             rt::local!(response, DispatchResponse);
             {
-                rt::temp!(t, optional_2<String16, OptionalMoveBaseString16>);
+                rt::temp!(t, OptionalString16);
                 ensure_context(
                     response,
                     (*this).m_inspector,
                     V8InspectorSessionImpl::context_group_id((*this).m_session),
                     execution_context_id,
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::construct_move_optional_move(
-                            t.p(),
-                            unique_context_id,
-                        );
+                        OptionalString16::construct_move(t.p(), unique_context_id);
                         t.live()
                     },
                     &raw mut context_id,
@@ -1782,8 +1757,7 @@ impl V8RuntimeAgentImpl {
             }
             let _response = rt::guard(response);
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
             rt::object!(scope = InjectedScriptContextScope::construct((*this).m_session, context_id));
@@ -1793,26 +1767,26 @@ impl V8RuntimeAgentImpl {
                 DispatchResponse::assign_move(response, t.live());
             }
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
-            rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+            rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
             {
                 rt::temp!(t, DispatchResponse);
                 get_wrap_options_serialization_options(
                     t.p(),
                     return_by_value,
                     generate_preview,
-                    UniquePtrSerializationOptions::new_move(&raw mut serialization_options),
+                    unique_ptr::<SerializationOptions, default_delete<SerializationOptions>>::new_move(
+                        &raw mut serialization_options,
+                    ),
                     V8InspectorImpl::isolate((*this).m_inspector),
                     &raw mut wrap_options,
                 );
                 DispatchResponse::assign_move(response, t.live());
             }
             if !DispatchResponse::is_success(response) {
-                let object = callback.arrow();
-                CallFunctionOnCallbackImpl::send_failure(object as *mut CallFunctionOnCallbackImpl, response);
+                CallFunctionOnCallbackImpl::send_failure(callback.arrow() as *mut CallFunctionOnCallbackImpl, response);
                 return;
             }
             {
@@ -1824,21 +1798,21 @@ impl V8RuntimeAgentImpl {
                         &InjectedScriptScope::context(scope as *const InjectedScriptScope),
                     ))),
                     expression,
-                    UniquePtrCallArgumentUniquePtrVector::new_move(&raw mut optional_arguments),
+                    unique_ptr::<VectorCallArgument, default_delete<VectorCallArgument>>::new_move(
+                        &raw mut optional_arguments,
+                    ),
                     optional::<bool>::value_or(&raw const silent, &mut false),
-                    UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+                    unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
                     optional::<bool>::value_or(&raw const user_gesture, &mut false),
                     optional::<bool>::value_or(&raw const await_promise, &mut false),
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                            t.p(),
-                            object_group,
-                            rt::EMPTY.as_ptr() as *const [i8; 1],
-                        );
+                        OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                         t.live()
                     },
                     optional::<bool>::value_or(&raw const throw_on_side_effect, &mut false),
-                    UniquePtrCallFunctionOnCallback::new_move(&raw mut callback),
+                    unique_ptr::<CallFunctionOnCallback, default_delete<CallFunctionOnCallback>>::new_move(
+                        &raw mut callback,
+                    ),
                 );
             }
         }
@@ -1852,15 +1826,21 @@ impl V8RuntimeAgentImpl {
         accessor_properties_only: optional<bool>,
         generate_preview: optional<bool>,
         non_indexed_properties_only: optional<bool>,
-        result: *mut UniquePtrPropertyDescriptorUniquePtrVector,
-        internal_properties: *mut UniquePtrInternalPropertyDescriptorUniquePtrVector,
-        private_properties: *mut UniquePtrPrivatePropertyDescriptorUniquePtrVector,
-        exception_details: *mut UniquePtrExceptionDetails,
+        result: *mut unique_ptr<VectorPropertyDescriptor, default_delete<VectorPropertyDescriptor>>,
+        internal_properties: *mut unique_ptr<
+            VectorInternalPropertyDescriptor,
+            default_delete<VectorInternalPropertyDescriptor>,
+        >,
+        private_properties: *mut unique_ptr<
+            VectorPrivatePropertyDescriptor,
+            default_delete<VectorPrivatePropertyDescriptor>,
+        >,
+        exception_details: *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ) {
         rt::object!(scope = ObjectScope::construct((*this).m_session, object_id));
         rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope));
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         InjectedScriptScope::ignore_exceptions_and_mute_console(scope as *mut InjectedScriptScope);
@@ -1871,19 +1851,18 @@ impl V8RuntimeAgentImpl {
             )
         );
         if !Value::is_object(Local::<Value>::arrow(&ObjectScope::object(scope))) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"Value with given id is not an object".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         let object = ObjectScope::object(scope).as_();
-        rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+        rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
         // returnByValue
         {
             rt::temp!(t, DispatchResponse);
@@ -1897,44 +1876,38 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         {
             let mut t = false;
-            let mut t_2 = false;
+            let mut t_3 = false;
             let mut t_4 = false;
-            rt::temp!(t_3, DispatchResponse);
+            rt::temp!(t_2, DispatchResponse);
             InjectedScript::get_properties(
-                t_3.p(),
+                t_2.p(),
                 InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                 object,
                 ObjectScope::object_group_name(scope),
                 optional::<bool>::value_or(&raw const own_properties, &raw mut t),
-                optional::<bool>::value_or(&raw const accessor_properties_only, &raw mut t_2),
+                optional::<bool>::value_or(&raw const accessor_properties_only, &raw mut t_3),
                 optional::<bool>::value_or(&raw const non_indexed_properties_only, &raw mut t_4),
                 wrap_options.deref(),
                 result,
                 exception_details,
             );
-            DispatchResponse::assign_move(response, t_3.live());
+            DispatchResponse::assign_move(response, t_2.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         if (*exception_details).to_bool() {
             DispatchResponse::success(ret);
             return;
         }
-        rt::scoped!(
-            UniquePtrInternalPropertyDescriptorUniquePtrVector,
-            internal_properties_protocol_array = UniquePtrInternalPropertyDescriptorUniquePtrVector::new()
-        );
-        rt::scoped!(
-            UniquePtrPrivatePropertyDescriptorUniquePtrVector,
-            private_properties_protocol_array = UniquePtrPrivatePropertyDescriptorUniquePtrVector::new()
-        );
+        rt::scoped!(unique_ptr<VectorInternalPropertyDescriptor, default_delete<VectorInternalPropertyDescriptor>>, internal_properties_protocol_array = unique_ptr::<VectorInternalPropertyDescriptor, default_delete<VectorInternalPropertyDescriptor>>::new());
+        rt::scoped!(unique_ptr<VectorPrivatePropertyDescriptor, default_delete<VectorPrivatePropertyDescriptor>>, private_properties_protocol_array = unique_ptr::<VectorPrivatePropertyDescriptor, default_delete<VectorPrivatePropertyDescriptor>>::new());
         {
             let mut t = false;
             rt::temp!(t_2, DispatchResponse);
@@ -1950,20 +1923,14 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t_2.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         if !VectorInternalPropertyDescriptor::empty(internal_properties_protocol_array.arrow()) {
-            UniquePtrInternalPropertyDescriptorUniquePtrVector::assign_move_vector_unique_ptr_move(
-                internal_properties,
-                &raw mut internal_properties_protocol_array,
-            );
+            unique_ptr::<VectorInternalPropertyDescriptor, default_delete<VectorInternalPropertyDescriptor>>::assign_move_vector(internal_properties, &raw mut internal_properties_protocol_array);
         }
         if !VectorPrivatePropertyDescriptor::empty(private_properties_protocol_array.arrow()) {
-            UniquePtrPrivatePropertyDescriptorUniquePtrVector::assign_move_vector_unique_ptr_move(
-                private_properties,
-                &raw mut private_properties_protocol_array,
-            );
+            unique_ptr::<VectorPrivatePropertyDescriptor, default_delete<VectorPrivatePropertyDescriptor>>::assign_move_vector(private_properties, &raw mut private_properties_protocol_array);
         }
         DispatchResponse::success(ret);
     }
@@ -1972,7 +1939,7 @@ impl V8RuntimeAgentImpl {
         rt::object!(scope = ObjectScope::construct((*this).m_session, object_id));
         rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope));
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         InjectedScript::release_object(
@@ -1987,6 +1954,7 @@ impl V8RuntimeAgentImpl {
         DispatchResponse::success(ret);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn run_if_waiting_for_debugger(ret: *mut DispatchResponse, this: *mut Self) {
         if (*this).m_debugger_barrier.to_bool() {
             <shared_ptr<V8DebuggerBarrier>>::reset(&raw mut (*this).m_debugger_barrier);
@@ -1996,9 +1964,8 @@ impl V8RuntimeAgentImpl {
         // TODO(chromium:1352175): the below is provisional until client-side changes
         // land. The call should come through the barrier only once client properly
         // communicates whether the session is waiting for debugger.
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).run_if_waiting_for_debugger)(
-            object,
+        V8InspectorClient::dyn_run_if_waiting_for_debugger(
+            V8InspectorImpl::client((*this).m_inspector),
             V8InspectorSessionImpl::context_group_id((*this).m_session),
         );
         DispatchResponse::success(ret);
@@ -2017,15 +1984,10 @@ impl V8RuntimeAgentImpl {
             );
         }
         if !(*this).m_enabled {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Runtime agent is not enabled".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         V8InspectorSessionImpl::set_custom_object_formatter_enabled((*this).m_session, enabled);
@@ -2034,27 +1996,21 @@ impl V8RuntimeAgentImpl {
 
     pub unsafe fn set_max_call_stack_size_to_capture(ret: *mut DispatchResponse, this: *mut Self, size: i32) {
         if size < 0 {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"maxCallStackSizeToCapture should be non-negative".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         if !(*this).m_enabled {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Runtime agent is not enabled".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         {
@@ -2088,19 +2044,14 @@ impl V8RuntimeAgentImpl {
         source_url: *const String16,
         persist_script: bool,
         execution_context_id: optional<i32>,
-        script_id: *mut optional_2<String16, OptionalMoveBaseString16>,
-        exception_details: *mut UniquePtrExceptionDetails,
+        script_id: *mut OptionalString16,
+        exception_details: *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ) {
         if !(*this).m_enabled {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
-                    c"Runtime agent is not enabled".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            );
             return;
         }
         let mut context_id: i32 = 0;
@@ -2110,12 +2061,12 @@ impl V8RuntimeAgentImpl {
                 (*this).m_inspector,
                 V8InspectorSessionImpl::context_group_id((*this).m_session),
                 execution_context_id,
-                /* uniqueContextId */ &mut rt::scoped(optional_2::<String16, OptionalMoveBaseString16>::new()).0,
+                /* uniqueContextId */ &mut rt::scoped(OptionalString16::new()).0,
                 &raw mut context_id
             )
         );
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         rt::object!(scope = InjectedScriptContextScope::construct((*this).m_session, context_id));
@@ -2125,7 +2076,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         if !persist_script {
@@ -2154,7 +2105,7 @@ impl V8RuntimeAgentImpl {
                         InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                         InjectedScriptScope::try_catch(scope as *const InjectedScriptScope),
                         {
-                            String16::construct(t.p());
+                            *t.p() = String16::new();
                             t.live()
                         },
                         exception_details,
@@ -2162,21 +2113,17 @@ impl V8RuntimeAgentImpl {
                     DispatchResponse::assign_move(response, t_2.live());
                 }
                 if !DispatchResponse::is_success(response) {
-                    DispatchResponse::construct_move(ret, response);
+                    *ret = DispatchResponse::new_move(response);
                     return;
                 }
                 DispatchResponse::success(ret);
                 return;
             } else {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"Script compilation failed".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    DispatchResponse::server_error(ret, t.live());
-                }
+                DispatchResponse::server_error(
+                    ret,
+                    &mut rt::scoped(string::with_s(c"Script compilation failed".as_ptr(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                );
                 return;
             }
         }
@@ -2196,11 +2143,11 @@ impl V8RuntimeAgentImpl {
                 Global::<Script>::with_isolate(V8InspectorImpl::isolate((*this).m_inspector), script)
             ))
         );
-        UniquePtrScript::assign_move_unique_ptr_move(
-            UnorderedMapScript::index(&raw mut (*this).m_compiled_scripts, script_value_id),
+        UniquePtrScript::assign_move_unique_ptr(
+            UnorderedMapScript::index_copy(&raw mut (*this).m_compiled_scripts, script_value_id),
             &raw mut global,
         );
-        optional_2::<String16, OptionalMoveBaseString16>::assign_v_ref_2(script_id, script_value_id);
+        OptionalString16::assign_v_ref(script_id, script_value_id);
         DispatchResponse::success(ret);
     }
 
@@ -2208,27 +2155,22 @@ impl V8RuntimeAgentImpl {
         this: *mut Self,
         script_id: *const String16,
         execution_context_id: optional<i32>,
-        object_group: *mut optional_2<String16, OptionalMoveBaseString16>,
+        object_group: *mut OptionalString16,
         silent: optional<bool>,
         include_command_line_api: optional<bool>,
         return_by_value: optional<bool>,
         generate_preview: optional<bool>,
         await_promise: optional<bool>,
-        mut callback: UniquePtrRunScriptCallback,
+        mut callback: unique_ptr<RunScriptCallback, default_delete<RunScriptCallback>>,
     ) {
         let _callback = rt::guard(&raw mut callback);
         if !(*this).m_enabled {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, {
+                RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, {
                     DispatchResponse::server_error(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"Runtime agent is not enabled".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     });
                     t_2.live()
@@ -2236,19 +2178,14 @@ impl V8RuntimeAgentImpl {
             }
             return;
         }
-        let it = UnorderedMapScript::find(&raw mut (*this).m_compiled_scripts, script_id);
-        if eq::<String16, UniquePtrScript>(it, UnorderedMapScript::end(&raw mut (*this).m_compiled_scripts)) {
+        let it = UnorderedMapScript::find_mut(&raw mut (*this).m_compiled_scripts, script_id);
+        if eq::<String16, UniquePtrScript>(it, UnorderedMapScript::end_mut(&raw mut (*this).m_compiled_scripts)) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, {
+                RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, {
                     DispatchResponse::server_error(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"No script with given id".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(c"No script with given id".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     });
                     t_2.live()
@@ -2263,13 +2200,12 @@ impl V8RuntimeAgentImpl {
                 (*this).m_inspector,
                 V8InspectorSessionImpl::context_group_id((*this).m_session),
                 execution_context_id,
-                /* uniqueContextId */ &mut rt::scoped(optional_2::<String16, OptionalMoveBaseString16>::new()).0,
+                /* uniqueContextId */ &mut rt::scoped(OptionalString16::new()).0,
                 &raw mut context_id
             )
         );
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, response);
+            RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, response);
             return;
         }
         rt::object!(scope = InjectedScriptContextScope::construct((*this).m_session, context_id));
@@ -2279,8 +2215,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, response);
+            RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, response);
             return;
         }
         if optional::<bool>::value_or(&raw const silent, &mut false) {
@@ -2294,16 +2229,11 @@ impl V8RuntimeAgentImpl {
         );
         if script.base.base.is_empty() {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, {
+                RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, {
                     DispatchResponse::server_error(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"Script execution failed".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
+                        *t.p() = string::with_s(c"Script execution failed".as_ptr(), rt::zeroed!(allocator<i8>));
                         t.live()
                     });
                     t_2.live()
@@ -2334,11 +2264,10 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, response);
+            RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, response);
             return;
         }
-        rt::scoped!(UniquePtrWrapOptions, wrap_options = UniquePtrWrapOptions::new());
+        rt::scoped!(unique_ptr<WrapOptions, default_delete<WrapOptions>>, wrap_options = unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new());
         {
             rt::temp!(t, DispatchResponse);
             get_wrap_options(
@@ -2351,8 +2280,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            let object = callback.arrow();
-            RunScriptCallbackImpl::send_failure(object as *mut RunScriptCallbackImpl, response);
+            RunScriptCallbackImpl::send_failure(callback.arrow() as *mut RunScriptCallbackImpl, response);
             return;
         }
         if !optional::<bool>::value_or(&raw const await_promise, &mut false)
@@ -2366,11 +2294,7 @@ impl V8RuntimeAgentImpl {
                     maybe_result_value,
                     InjectedScriptScope::try_catch(scope as *const InjectedScriptScope),
                     {
-                        optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                            t.p(),
-                            object_group,
-                            rt::EMPTY.as_ptr() as *const [i8; 1],
-                        );
+                        OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                         t.live()
                     },
                     wrap_options.deref(),
@@ -2388,18 +2312,15 @@ impl V8RuntimeAgentImpl {
                 (*this).m_session,
                 MaybeLocal::<Value>::from_local(MaybeLocal::<Value>::to_local_checked(&raw mut maybe_result_value)),
                 {
-                    optional_2::<String16, OptionalMoveBaseString16>::value_or_i8_array(
-                        t.p(),
-                        object_group,
-                        rt::EMPTY.as_ptr() as *const [i8; 1],
-                    );
+                    OptionalString16::value_or_i8(t.p(), object_group, rt::EMPTY.as_ptr() as *const [i8; 1]);
                     t.live()
                 },
-                UniquePtrWrapOptions::new_move(&raw mut wrap_options),
+                unique_ptr::<WrapOptions, default_delete<WrapOptions>>::new_move(&raw mut wrap_options),
                 false,
-                EvaluateCallbackWrapperVtable::<RunScriptCallback>::wrap(UniquePtrRunScriptCallback::new_move(
-                    &raw mut callback,
-                )),
+                EvaluateCallbackWrapper::<RunScriptCallback>::wrap(unique_ptr::<
+                    RunScriptCallback,
+                    default_delete<RunScriptCallback>,
+                >::new_move(&raw mut callback)),
             );
         }
     }
@@ -2408,25 +2329,24 @@ impl V8RuntimeAgentImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         prototype_object_id: *const String16,
-        object_group: *mut optional_2<String16, OptionalMoveBaseString16>,
-        objects: *mut UniquePtrRemoteObject_2,
+        object_group: *mut OptionalString16,
+        objects: *mut unique_ptr<RemoteObject, default_delete<RemoteObject>>,
     ) {
         rt::object!(scope = ObjectScope::construct((*this).m_session, prototype_object_id));
         rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope));
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         if !Value::is_object(Local::<Value>::arrow(&ObjectScope::object(scope))) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"Prototype should be instance of Object".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         let result_array = V8Debugger::query_objects(
@@ -2436,14 +2356,14 @@ impl V8RuntimeAgentImpl {
         );
         {
             rt::temp!(t, String16);
-            rt::temp!(t_2, WrapOptions);
             rt::temp!(t_3, WrapOptions);
+            rt::temp!(t_2, WrapOptions);
             InjectedScript::wrap_object(
                 ret,
                 InjectedScriptScope::injected_script(scope as *const InjectedScriptScope),
                 Local::<Value>::from_local_array(result_array),
                 {
-                    optional_2::<String16, OptionalMoveBaseString16>::value_or::<*const String16>(
+                    OptionalString16::value_or::<*const String16>(
                         t.p(),
                         object_group,
                         ObjectScope::object_group_name(scope),
@@ -2451,17 +2371,17 @@ impl V8RuntimeAgentImpl {
                     t.live()
                 },
                 {
-                    WrapOptions::construct_move(t_3.p(), {
-                        *t_2.p() = WrapOptions {
+                    WrapOptions::construct_move(t_2.p(), {
+                        *t_3.p() = WrapOptions {
                             mode: WrapMode::IdOnly,
                             serialization_options: WrapSerializationOptions {
                                 max_depth: MAX_INT,
                                 additional_parameters: Global::<Object>::new(),
                             },
                         };
-                        t_2.live()
+                        t_3.live()
                     });
-                    t_3.live()
+                    t_2.live()
                 },
                 objects,
             );
@@ -2481,12 +2401,12 @@ impl V8RuntimeAgentImpl {
                 (*this).m_inspector,
                 V8InspectorSessionImpl::context_group_id((*this).m_session),
                 execution_context_id,
-                /* uniqueContextId */ &mut rt::scoped(optional_2::<String16, OptionalMoveBaseString16>::new()).0,
+                /* uniqueContextId */ &mut rt::scoped(OptionalString16::new()).0,
                 &raw mut context_id
             )
         );
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         rt::object!(scope = InjectedScriptContextScope::construct((*this).m_session, context_id));
@@ -2496,25 +2416,30 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
-        rt::scoped!(VectorStringGlobalAllocator, names = VectorStringGlobalAllocator::new());
+        rt::scoped!(VectorStringGlobal, names = VectorStringGlobal::new());
         global_lexical_scope_names(InjectedScriptScope::context(scope as *const InjectedScriptScope), &raw mut names);
-        UniquePtrString16Vector::assign_move_vector_unique_ptr_move(
+        UniquePtrString16Vector::assign_move_vector(
             out_names,
-            &mut rt::scoped(make_unique::<VectorString16Allocator>(VectorString16Allocator::new())).0,
+            &mut rt::scoped(make_unique::<vector<String16, allocator<String16>>, UniquePtrString16Vector>(vector::<
+                String16,
+                allocator<String16>,
+            >::new(
+            )))
+            .0,
         );
         let mut i: usize = 0;
-        while i < VectorStringGlobalAllocator::size(&raw const names) {
+        while i < VectorStringGlobal::size(&raw const names) {
             {
                 rt::temp!(t, String16);
-                VectorString16Allocator::emplace_back_5::<*mut String16>((*out_names).arrow(), {
+                vector::<String16, allocator<String16>>::emplace_back_12::<*mut String16>((*out_names).arrow(), {
                     to_protocol_string(
                         t.p(),
                         V8InspectorImpl::isolate((*this).m_inspector),
                         PersistentBase::<String>::get(
-                            VectorStringGlobalAllocator::index(&raw mut names, i) as *const PersistentBase<String>,
+                            VectorStringGlobal::index_mut(&raw mut names, i) as *const PersistentBase<String>,
                             V8InspectorImpl::isolate((*this).m_inspector),
                         ),
                     );
@@ -2526,23 +2451,23 @@ impl V8RuntimeAgentImpl {
         DispatchResponse::success(ret);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_isolate_id(ret: *mut DispatchResponse, this: *mut Self, out_isolate_id: *mut String16) {
         if !matches!(V8InspectorSessionImpl::client_trust_level((*this).m_session), ClientTrustLevel::FullyTrusted) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"Runtime.getIsolateId is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         rt::local!(buf, [i8; 40]);
         rt::snprintf(
             buf as *mut i8,
-            size_of::<[i8; 40]>(),
+            rt::len(buf),
             c"%lx".as_ptr(),
             rt::va!(V8InspectorImpl::isolate_id((*this).m_inspector)),
         );
@@ -2563,15 +2488,14 @@ impl V8RuntimeAgentImpl {
         out_backing_storage_size: *mut f64,
     ) {
         if !matches!(V8InspectorSessionImpl::client_trust_level((*this).m_session), ClientTrustLevel::FullyTrusted) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"Runtime.getHeapUsage is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         rt::local!(stats = HeapStatistics::construct());
@@ -2588,37 +2512,43 @@ impl V8RuntimeAgentImpl {
         DispatchResponse::success(ret);
     }
 
-    pub unsafe fn terminate_execution(this: *mut Self, mut callback: UniquePtrTerminateExecutionCallback) {
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn terminate_execution(
+        this: *mut Self,
+        mut callback: unique_ptr<TerminateExecutionCallback, default_delete<TerminateExecutionCallback>>,
+    ) {
         let _callback = rt::guard(&raw mut callback);
         if !matches!(V8InspectorSessionImpl::client_trust_level((*this).m_session), ClientTrustLevel::FullyTrusted) {
             {
-                rt::temp!(t, basic_string<i8>);
+                rt::temp!(t, string);
                 rt::temp!(t_2, DispatchResponse);
-                let object = callback.arrow();
-                TerminateExecutionCallbackImpl::send_failure(object as *mut TerminateExecutionCallbackImpl, {
-                    DispatchResponse::server_error(t_2.p(), {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"Runtime.terminateExecution is not allowed for untrusted clients".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    });
-                    t_2.live()
-                });
+                TerminateExecutionCallbackImpl::send_failure(
+                    callback.arrow() as *mut TerminateExecutionCallbackImpl,
+                    {
+                        DispatchResponse::server_error(t_2.p(), {
+                            *t.p() = string::with_s(
+                                c"Runtime.terminateExecution is not allowed for untrusted clients".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t.live()
+                        });
+                        t_2.live()
+                    },
+                );
             }
             return;
         }
         let _handles = rt::scoped(HandleScope::new(V8InspectorImpl::isolate((*this).m_inspector)));
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        let default_context: Local<Context> = ((**(object as *const *const V8InspectorClientVtable))
-            .ensure_default_context_in_group)(
-            object, V8InspectorSessionImpl::context_group_id((*this).m_session)
+        let default_context = V8InspectorClient::dyn_ensure_default_context_in_group(
+            V8InspectorImpl::client((*this).m_inspector),
+            V8InspectorSessionImpl::context_group_id((*this).m_session),
         );
         V8Debugger::terminate_execution(
             V8InspectorImpl::debugger((*this).m_inspector),
             default_context,
-            UniquePtrTerminateExecutionCallback::new_move(&raw mut callback),
+            unique_ptr::<TerminateExecutionCallback, default_delete<TerminateExecutionCallback>>::new_move(
+                &raw mut callback,
+            ),
         );
     }
 }
@@ -2638,20 +2568,21 @@ impl V8RuntimeAgentImpl {
         this: *mut Self,
         name: *const String16,
         mut execution_context_id: optional<i32>,
-        execution_context_name: *mut optional_2<String16, OptionalMoveBaseString16>,
+        execution_context_name: *mut OptionalString16,
     ) {
         if execution_context_id.base.base.base.base.base.has_value()
-            && OptionalStorageBaseString16::has_value_2(&raw const (*execution_context_name).base.base.base.base.base)
+            && __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+                &raw const (*execution_context_name).base.base.base.base.base,
+            )
         {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::invalid_params(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"executionContextName is mutually exclusive with executionContextId".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::invalid_params(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         if execution_context_id.base.base.base.base.base.has_value() {
@@ -2665,15 +2596,14 @@ impl V8RuntimeAgentImpl {
                 )
             );
             if !context.to_bool() {
-                {
-                    rt::temp!(t, basic_string<i8>);
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
+                DispatchResponse::invalid_params(
+                    ret,
+                    &mut rt::scoped(string::with_s(
                         c"Cannot find execution context with given executionContextId".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    DispatchResponse::invalid_params(ret, t.live());
-                }
+                    ))
+                    .0,
+                );
                 return;
             }
             Self::add_binding(this, context.get(), name);
@@ -2688,7 +2618,9 @@ impl V8RuntimeAgentImpl {
         // * There is no need in persisting bindings by context id, as it is
         // guaranteed that a context with the same id will not be created later on, so
         // the bindings will never be applied in that context.
-        if OptionalStorageBaseString16::has_value_2(&raw const (*execution_context_name).base.base.base.base.base) {
+        if __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
+            &raw const (*execution_context_name).base.base.base.base.base,
+        ) {
             let context_bindings: *mut DictionaryValue = {
                 rt::temp!(t, String16);
                 get_or_create_dictionary((*this).m_state, {
@@ -2696,10 +2628,8 @@ impl V8RuntimeAgentImpl {
                     t.live()
                 })
             };
-            let bindings = get_or_create_dictionary(
-                context_bindings,
-                optional_2::<String16, OptionalMoveBaseString16>::value_mut(execution_context_name),
-            );
+            let bindings =
+                get_or_create_dictionary(context_bindings, OptionalString16::value_mut(execution_context_name));
             DictionaryValue::set_boolean(bindings, name, true);
         } else {
             let global_bindings: *mut DictionaryValue = {
@@ -2733,7 +2663,7 @@ impl V8RuntimeAgentImpl {
 #[derive(Clone, Copy)]
 pub struct AddBindingClosure {
     pub name: *const String16,
-    pub execution_context_name: *mut optional_2<String16, OptionalMoveBaseString16>,
+    pub execution_context_name: *mut OptionalString16,
     pub this_: *mut V8RuntimeAgentImpl,
 }
 
@@ -2742,15 +2672,12 @@ impl AddBindingClosure {
     pub unsafe fn call(this: *const Self, context: *mut InspectedContext) {
         if {
             rt::temp!(t, String16);
-            OptionalStorageBaseString16::has_value_2(
+            __optional_storage_base::<String16, __optional_destruct_base<String16>>::has_value(
                 &raw const (*(*this).execution_context_name).base.base.base.base.base,
-            ) && String16::ne(
-                optional_2::<String16, OptionalMoveBaseString16>::value_mut((*this).execution_context_name),
-                {
-                    InspectedContext::human_readable_name(t.p(), context);
-                    t.live()
-                },
-            )
+            ) && String16::ne(OptionalString16::value_mut((*this).execution_context_name), {
+                InspectedContext::human_readable_name(t.p(), context);
+                t.live()
+            })
         } {
             return;
         }
@@ -2758,10 +2685,7 @@ impl AddBindingClosure {
     }
 }
 
-impl Call<*mut InspectedContext, ()> for AddBindingClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: *mut InspectedContext) { AddBindingClosure::call(this, context) }
-}
+rt::forward!(AddBindingClosure as CallWithArgs<*mut InspectedContext, ()>: call(this: *const Self, context: *mut InspectedContext) = Self::call);
 
 impl V8RuntimeAgentImpl {
     pub unsafe fn binding_callback(info: *const FunctionCallbackInfo<Value>) {
@@ -2817,20 +2741,16 @@ impl BindingCallbackClosure {
     }
 }
 
-impl Call<*mut V8InspectorSessionImpl, ()> for BindingCallbackClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, session: *mut V8InspectorSessionImpl) {
-        BindingCallbackClosure::call(this, session)
-    }
-}
+rt::forward!(BindingCallbackClosure as CallWithArgs<*mut V8InspectorSessionImpl, ()>: call(this: *const Self, session: *mut V8InspectorSessionImpl) = Self::call);
 
 impl V8RuntimeAgentImpl {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn add_binding(this: *mut Self, context: *mut InspectedContext, name: *const String16) {
         let context_id = InspectedContext::context_id(context);
-        let it = UnorderedMapI32UnorderedSet::find(&raw mut (*this).m_active_bindings, name);
+        let it = UnorderedMapI32UnorderedSet::find_mut(&raw mut (*this).m_active_bindings, name);
         if !eq::<String16, UnorderedSetI32EqualTo>(
             it,
-            UnorderedMapI32UnorderedSet::end(&raw mut (*this).m_active_bindings),
+            UnorderedMapI32UnorderedSet::end_mut(&raw mut (*this).m_active_bindings),
         ) && UnorderedSetI32EqualTo::count(&raw const (*it.arrow()).second, &raw const context_id) != 0
         {
             return;
@@ -2870,8 +2790,8 @@ impl V8RuntimeAgentImpl {
             {
                 return;
             }
-            UnorderedSetI32EqualTo::insert_x(
-                UnorderedMapI32UnorderedSet::index(&raw mut (*this).m_active_bindings, name),
+            UnorderedSetI32EqualTo::insert_copy(
+                UnorderedMapI32UnorderedSet::index_copy(&raw mut (*this).m_active_bindings, name),
                 &raw const context_id,
             );
         }
@@ -2915,25 +2835,24 @@ impl V8RuntimeAgentImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         error_object_id: *const String16,
-        out_exception_details: *mut UniquePtrExceptionDetails,
+        out_exception_details: *mut unique_ptr<ExceptionDetails, default_delete<ExceptionDetails>>,
     ) {
         rt::object!(scope = ObjectScope::construct((*this).m_session, error_object_id));
         rt::object!(DispatchResponse, response = InjectedScriptScope::initialize(scope as *mut InjectedScriptScope));
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         let error = ObjectScope::object(scope);
         if !Value::is_native_error(Local::<Value>::arrow(&raw const error)) {
-            {
-                rt::temp!(t, basic_string<i8>);
-                <basic_string<i8>>::construct_with_s(
-                    t.p(),
+            DispatchResponse::server_error(
+                ret,
+                &mut rt::scoped(string::with_s(
                     c"errorObjectId is not a JS error object".as_ptr(),
                     rt::zeroed!(allocator<i8>),
-                );
-                DispatchResponse::server_error(ret, t.live());
-            }
+                ))
+                .0,
+            );
             return;
         }
         let message = create_message_from_exception(V8InspectorImpl::isolate((*this).m_inspector), error);
@@ -2950,7 +2869,7 @@ impl V8RuntimeAgentImpl {
             DispatchResponse::assign_move(response, t.live());
         }
         if !DispatchResponse::is_success(response) {
-            DispatchResponse::construct_move(ret, response);
+            *ret = DispatchResponse::new_move(response);
             return;
         }
         rt::check!((*out_exception_details).to_bool(), v8_fatal, c"*out_exceptionDetails");
@@ -2970,14 +2889,11 @@ impl V8RuntimeAgentImpl {
         }
         // Check if the exception has any metadata on the inspector and also attach
         // it.
-        rt::scoped!(
-            UniquePtrDictionaryValue,
-            data = V8InspectorImpl::get_associated_exception_data_for_protocol((*this).m_inspector, error)
-        );
+        rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, data = V8InspectorImpl::get_associated_exception_data_for_protocol((*this).m_inspector, error));
         if data.to_bool() {
             ExceptionDetails::set_exception_meta_data(
                 (*out_exception_details).arrow(),
-                UniquePtrDictionaryValue::new_move(&raw mut data),
+                unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new_move(&raw mut data),
             );
         }
         DispatchResponse::success(ret);
@@ -3143,21 +3059,18 @@ impl RestoreClosure {
     }
 }
 
-impl Call<*mut InspectedContext, ()> for RestoreClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: *mut InspectedContext) { RestoreClosure::call(this, context) }
-}
+rt::forward!(RestoreClosure as CallWithArgs<*mut InspectedContext, ()>: call(this: *const Self, context: *mut InspectedContext) = Self::call);
 
 impl V8RuntimeAgentImpl {
+    #[cfg(not(feature = "libv8.so"))]
     /// Part of the protocol.
     pub unsafe fn enable(ret: *mut DispatchResponse, this: *mut Self) {
         if (*this).m_enabled {
             DispatchResponse::success(ret);
             return;
         }
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).begin_ensure_all_contexts_in_group)(
-            object,
+        V8InspectorClient::dyn_begin_ensure_all_contexts_in_group(
+            V8InspectorImpl::client((*this).m_inspector),
             V8InspectorSessionImpl::context_group_id((*this).m_session),
         );
         (*this).m_enabled = true;
@@ -3186,7 +3099,9 @@ impl V8RuntimeAgentImpl {
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque::<UniquePtrV8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage));
+        let size = deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
+            V8ConsoleMessageStorage::messages(storage),
+        );
         let storage_id = V8ConsoleMessageStorage::id(storage);
         for i in 0..size {
             let inspector_storage = V8InspectorImpl::console_message_storage(
@@ -3196,12 +3111,14 @@ impl V8RuntimeAgentImpl {
             if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
                 break;
             }
-            if i >= deque::<UniquePtrV8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage)) {
+            if i >= deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
+                V8ConsoleMessageStorage::messages(storage),
+            ) {
                 break;
             }
             rt::object!(
                 message = V8ConsoleMessage::construct_copy(
-                    (*deque::<UniquePtrV8ConsoleMessage>::index_const::<64>(
+                    (*deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::index::<64>(
                         V8ConsoleMessageStorage::messages(storage),
                         i
                     ))
@@ -3215,6 +3132,7 @@ impl V8RuntimeAgentImpl {
         DispatchResponse::success(ret);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn disable(ret: *mut DispatchResponse, this: *mut Self) {
         if !(*this).m_enabled {
             DispatchResponse::success(ret);
@@ -3249,9 +3167,8 @@ impl V8RuntimeAgentImpl {
         V8Debugger::set_max_call_stack_size_to_capture(V8InspectorImpl::debugger((*this).m_inspector), this, -1);
         V8InspectorSessionImpl::set_custom_object_formatter_enabled((*this).m_session, false);
         Self::reset(this);
-        let object = V8InspectorImpl::client((*this).m_inspector);
-        ((**(object as *const *const V8InspectorClientVtable)).end_ensure_all_contexts_in_group)(
-            object,
+        V8InspectorClient::dyn_end_ensure_all_contexts_in_group(
+            V8InspectorImpl::client((*this).m_inspector),
             V8InspectorSessionImpl::context_group_id((*this).m_session),
         );
         if !V8InspectorSessionImpl::debugger_agent((*this).m_session).is_null()
@@ -3259,8 +3176,11 @@ impl V8RuntimeAgentImpl {
         {
             {
                 rt::temp!(t, DispatchResponse);
-                let object_2 = V8InspectorSessionImpl::debugger_agent((*this).m_session);
-                V8DebuggerAgentImpl::set_async_call_stack_depth(t.p(), object_2, 0);
+                V8DebuggerAgentImpl::set_async_call_stack_depth(
+                    t.p(),
+                    V8InspectorSessionImpl::debugger_agent((*this).m_session),
+                    0,
+                );
                 t.live();
             }
         }
@@ -3277,10 +3197,9 @@ impl V8RuntimeAgentImpl {
                     (*this).m_inspector,
                     V8InspectorSessionImpl::context_group_id((*this).m_session),
                     {
-                        function::<*const __policy_storage, *mut InspectedContext>::construct::<
-                            V8RuntimeAgentImplResetClosure,
-                        >(
-                            t.p(), V8RuntimeAgentImplResetClosure { session_id: &raw mut session_id }
+                        function::<*const __policy_storage, *mut InspectedContext>::construct::<ResetClosure>(
+                            t.p(),
+                            ResetClosure { session_id: &raw mut session_id },
                         );
                         t.live()
                     },
@@ -3293,23 +3212,18 @@ impl V8RuntimeAgentImpl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct V8RuntimeAgentImplResetClosure {
+pub struct ResetClosure {
     pub session_id: *mut i32,
 }
 
-impl V8RuntimeAgentImplResetClosure {
+impl ResetClosure {
     #[inline]
     pub unsafe fn call(this: *const Self, context: *mut InspectedContext) {
         InspectedContext::set_reported(context, *(*this).session_id, false);
     }
 }
 
-impl Call<*mut InspectedContext, ()> for V8RuntimeAgentImplResetClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, context: *mut InspectedContext) {
-        V8RuntimeAgentImplResetClosure::call(this, context)
-    }
-}
+rt::forward!(ResetClosure as CallWithArgs<*mut InspectedContext, ()>: call(this: *const Self, context: *mut InspectedContext) = Self::call);
 
 impl V8RuntimeAgentImpl {
     pub unsafe fn report_execution_context_created(this: *mut Self, context: *mut InspectedContext) {
@@ -3317,49 +3231,32 @@ impl V8RuntimeAgentImpl {
             return;
         }
         InspectedContext::set_reported(context, V8InspectorSessionImpl::session_id((*this).m_session), true);
-        rt::scoped!(
-            UniquePtrExecutionContextDescription,
-            description = {
-                rt::temp!(t, ExecutionContextDescriptionBuilder<0>);
-                rt::temp!(t_4, String16);
-                rt::temp!(t_2, String16);
-                let mut t_5 = rt::room!(V8DebuggerId);
-                rt::temp!(t_3, String16);
-                *t.p() = ExecutionContextDescription::create();
-                ExecutionContextDescriptionBuilder::<30>::build(
-                    ExecutionContextDescriptionBuilder::<14>::set_unique_id(
-                        ExecutionContextDescriptionBuilder::<10>::set_origin(
-                            ExecutionContextDescriptionBuilder::<2>::set_name(
-                                ExecutionContextDescriptionBuilder::<0>::set_id(
-                                    t.live(),
-                                    InspectedContext::context_id(context),
-                                ),
-                                {
-                                    InspectedContext::human_readable_name(t_4.p(), context);
-                                    t_4.live()
-                                },
-                            ),
-                            {
-                                InspectedContext::origin(t_2.p(), context);
-                                t_2.live()
-                            },
-                        ),
-                        {
-                            V8DebuggerId::to_string(t_3.p(), {
-                                t_5 = InspectedContext::unique_id(context);
-                                &raw const t_5
-                            });
-                            t_3.live()
-                        },
-                    ),
-                )
-            }
-        );
+        rt::scoped!(unique_ptr<ExecutionContextDescription, default_delete<ExecutionContextDescription>>, description = {
+            rt::temp!(t, ExecutionContextDescriptionBuilder<0>);
+            rt::temp!(t_4, String16);
+            rt::temp!(t_2, String16);
+            let mut t_5 = rt::room!(V8DebuggerId);
+            rt::temp!(t_3, String16);
+            *t.p() = ExecutionContextDescription::create();
+            ExecutionContextDescriptionBuilder::<30>::build(ExecutionContextDescriptionBuilder::<14>::set_unique_id(ExecutionContextDescriptionBuilder::<10>::set_origin(ExecutionContextDescriptionBuilder::<2>::set_name(ExecutionContextDescriptionBuilder::<0>::set_id(t.live(), InspectedContext::context_id(context)), {
+                InspectedContext::human_readable_name(t_4.p(), context);
+                t_4.live()
+            }), {
+                InspectedContext::origin(t_2.p(), context);
+                t_2.live()
+            }), {
+                V8DebuggerId::to_string(t_3.p(), {
+                    t_5 = InspectedContext::unique_id(context);
+                    &raw const t_5
+                });
+                t_3.live()
+            }))
+        });
         let mut aux = rt::room!(String16);
         InspectedContext::aux_data(&raw mut aux, context);
         let _aux = rt::guard(&raw mut aux);
         if !String16::is_empty(&raw const aux) {
-            rt::scoped!(VectorWasmType, cbor = VectorWasmType::new());
+            rt::scoped!(vector<u8, allocator<u8>>, cbor = vector::<u8, allocator<u8>>::new());
             convert_json_to_cbor_u16(
                 span::<u16, *const u16>::with_first(
                     String16::characters16(&raw const aux),
@@ -3370,14 +3267,16 @@ impl V8RuntimeAgentImpl {
             ExecutionContextDescription::set_aux_data(
                 description.arrow(),
                 DictionaryValue::cast_unique_ptr(Protocol::Value::parse_binary(
-                    VectorWasmType::data(&raw mut cbor),
-                    VectorWasmType::size(&raw const cbor),
+                    vector::<u8, allocator<u8>>::data_mut(&raw mut cbor),
+                    vector::<u8, allocator<u8>>::size(&raw const cbor),
                 )),
             );
         }
         Frontend::execution_context_created(
             &raw mut (*this).m_frontend,
-            UniquePtrExecutionContextDescription::new_move(&raw mut description),
+            unique_ptr::<ExecutionContextDescription, default_delete<ExecutionContextDescription>>::new_move(
+                &raw mut description,
+            ),
         );
     }
 
@@ -3406,8 +3305,8 @@ impl V8RuntimeAgentImpl {
 
     pub unsafe fn inspect(
         this: *mut Self,
-        mut object_to_inspect: UniquePtrRemoteObject_2,
-        mut hints: UniquePtrDictionaryValue,
+        mut object_to_inspect: unique_ptr<RemoteObject, default_delete<RemoteObject>>,
+        mut hints: unique_ptr<DictionaryValue, default_delete<DictionaryValue>>,
         execution_context_id: i32,
     ) {
         let _object_to_inspect = rt::guard(&raw mut object_to_inspect);
@@ -3415,8 +3314,8 @@ impl V8RuntimeAgentImpl {
         if (*this).m_enabled {
             Frontend::inspect_requested(
                 &raw mut (*this).m_frontend,
-                UniquePtrRemoteObject_2::new_move(&raw mut object_to_inspect),
-                UniquePtrDictionaryValue::new_move(&raw mut hints),
+                unique_ptr::<RemoteObject, default_delete<RemoteObject>>::new_move(&raw mut object_to_inspect),
+                unique_ptr::<DictionaryValue, default_delete<DictionaryValue>>::new_move(&raw mut hints),
                 optional::<i32>::from_v_ref(execution_context_id),
             );
         }
@@ -3442,3 +3341,9 @@ impl V8RuntimeAgentImpl {
         )
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/inspector/v8_runtime_agent_impl.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

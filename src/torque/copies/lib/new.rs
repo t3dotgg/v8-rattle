@@ -14,7 +14,7 @@ use crate::src::torque::declarable::ExternMacro;
 #[inline]
 pub unsafe fn __libcpp_deallocate_unsized(__ptr: *mut *const ExternMacro, __align: usize) {
     if __is_overaligned_for_new(__align) {
-        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void, __align);
         return;
     }
     rt::operator_delete(__ptr as *mut rt::c_void);

@@ -9,7 +9,6 @@ use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
 
-/// *
 /// A JavaScript function object (ECMA-262, 15.3).
 #[repr(C)]
 #[derive(Clone, Copy)]

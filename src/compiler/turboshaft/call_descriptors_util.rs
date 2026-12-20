@@ -5,8 +5,8 @@
 // From src/compiler/turboshaft/call-descriptors-util.h
 
 use crate::src::base::small_vector::SmallVector;
-use crate::src::compiler::turboshaft::builtin_call_descriptors::CollectArguments;
 use crate::src::compiler::turboshaft::index::OpIndex;
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,7 +35,7 @@ pub struct NoArguments {
 impl CallDescriptorBuilder {
     #[inline]
     pub unsafe fn arguments_to_vector_no_arguments(ret: *mut SmallVector<OpIndex, 8>, args: NoArguments) {
-        <SmallVector<OpIndex, 8>>::construct_3(ret);
+        <SmallVector<OpIndex, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         core::mem::forget(_result);
     }
@@ -45,9 +45,18 @@ impl CallDescriptorBuilder {
     where
         A: CollectArguments,
     {
-        <SmallVector<OpIndex, 8>>::construct_3(ret);
+        <SmallVector<OpIndex, 8>>::construct::<{ INLINE_SIZE_8 }>(ret);
         let _result = rt::guard(ret);
         <A as CollectArguments>::collect_arguments(args, ret, false, IndexTag0 { _empty: 0 });
         core::mem::forget(_result);
     }
+}
+
+pub trait CollectArguments: Sized {
+    unsafe fn collect_arguments(
+        this: *const Self,
+        args: *mut SmallVector<OpIndex, 8>,
+        must_be_nullopt: bool,
+        tag: IndexTag0,
+    );
 }

@@ -4,30 +4,25 @@
 //
 // From src/base/vlq.h
 
-use crate::lib::vector::VectorWasmType;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::base::vlq::{vlq_convert_to_unsigned, vlq_encode_unsigned};
 
 /// Encodes value using variable-length encoding and stores it using the passed
 /// process_byte function.
 #[inline]
-pub unsafe fn vlq_encode(process_byte: *mut VLQEncodeClosure, value: i32) {
+pub unsafe fn vlq_encode(process_byte: impl Fn(u8) + Copy, value: i32) {
     let bits = vlq_convert_to_unsigned(value);
-    vlq_encode_unsigned::<VLQEncodeClosure>(process_byte, bits);
+    vlq_encode_unsigned(process_byte, bits);
 }
 
 /// Wrapper of vlq_encode for std::vector backed storage containers.
 #[inline]
-pub unsafe fn vlq_encode_u8(data: *mut VectorWasmType, value: i32) {
-    vlq_encode(&mut VLQEncodeClosure { data }, value);
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VLQEncodeClosure {
-    pub data: *mut VectorWasmType,
-}
-
-impl VLQEncodeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, value: u8) { VectorWasmType::push_back_3((*this).data, value); }
+pub unsafe fn vlq_encode_u8(data: *mut vector<u8, allocator<u8>>, value: i32) {
+    vlq_encode(
+        move |value: u8| {
+            vector::<u8, allocator<u8>>::push_back_copy_4(data, value);
+        },
+        value,
+    );
 }

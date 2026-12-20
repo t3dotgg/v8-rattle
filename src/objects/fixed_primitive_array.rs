@@ -6,45 +6,37 @@
 
 use crate::lib::math::isnan_f64;
 use crate::lib::optional::optional;
-use crate::opaque::HeapObjectSizeTag;
+use crate::src::ast::ast_value_factory;
 use crate::src::base::logging::{check, fatal_no_security_impact};
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::base::numerics::checked_math::CheckedNumeric;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
-use crate::src::base::strong_alias::StrongAlias;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    ACQUIRE_LOAD, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, ReleaseStoreTag,
+    ACQUIRE_LOAD, AcquireLoadTag, AllocationAlignment, AllocationHint, AllocationType, HOLE_NAN_INT64, ReleaseStoreTag,
     UNDEFINED_NAN_INT64, object_pointer_align,
 };
-use crate::src::execution::isolate;
-use crate::src::execution::isolate::{Isolate, RootsTable};
+use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{
-    DirectHandle, Handle, HandleByteArrayFixedUInt16Array, HandleTrustedByteArray, handle, handle_local_isolate,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, handle, handle_local_isolate};
 use crate::src::heap::factory_base;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::{EmptyFixedArray, FactoryBase};
+use crate::src::heap::factory::{Factory, SetLength};
+use crate::src::heap::factory_base::{EmptyFixedArray, FactoryBase, RootsTable};
+use crate::src::heap::heap::{SetCapacity, SizeFor};
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::json::json_parser::JsonParserBuildJsonArrayClosure;
 use crate::src::objects::casting::{cast, trusted_cast, unchecked_cast_heap_object};
-use crate::src::objects::fixed_array::{
-    Capacity, FillWithHoles, FixedArray, IsTheHole, MoveElements, SetCapacity, SetTheHole, SizeFor,
-};
-use crate::src::objects::fixed_array_base::{
-    FixedArrayBase, Length, Length_2, MAX_FIXED_ARRAY_CAPACITY, SetLength, TrustedFixedArrayBase, Ulength,
-};
-use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::elements::{Capacity, FillWithHoles, IsTheHole, MoveElements, SetTheHole};
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::fixed_array_base::{FixedArrayBase, MAX_FIXED_ARRAY_CAPACITY, TrustedFixedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::Number;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::memcopy::mem_move;
@@ -57,14 +49,12 @@ pub struct PrimitiveArrayBase<Derived, ElementT_, Super = FixedArrayBase> {
     pub _of: std::marker::PhantomData<(Derived, ElementT_)>,
 }
 
-pub type PrimitiveArrayBaseTrustedByteArray = PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>;
-
 impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, ElementT_, Super> {
     #[inline(always)]
-    pub unsafe fn derived(this: *mut Self) -> *mut Derived { this as *mut Derived }
+    pub unsafe fn derived_mut(this: *mut Self) -> *mut Derived { this as *mut Derived }
 
     #[inline(always)]
-    pub unsafe fn derived_const(this: *const Self) -> *const Derived { this as *const Derived }
+    pub unsafe fn derived(this: *const Self) -> *const Derived { this as *const Derived }
 
     /// TODO(375937549): Convert to use uint32_t.
     #[inline]
@@ -82,9 +72,9 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
     pub unsafe fn allocated_size(this: *const Self) -> i32
     where
         Self: OffsetOfElementAt,
-        Super: Length_2,
+        Super: LengthWithTag,
     {
-        Self::size_for(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <Super as Length_2>::length(
+        Self::size_for(*SafeHeapObjectSize::value_move(&mut <Super as LengthWithTag>::length(
             this as *const Super,
             ACQUIRE_LOAD,
         )) as i32)
@@ -93,7 +83,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
     pub unsafe fn allocate<const N: u16>(
         isolate: *mut Isolate,
         length: u32,
-        no_gc_out: *mut optional<PerThreadAssertScopeEmpty<false>>,
+        no_gc_out: *mut optional<DisallowGarbageCollection>,
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<Derived>
@@ -111,7 +101,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
             alignment,
         ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::root_index(N)));
+        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::from_raw(N)));
         HeapObject::set_map_after_allocation::<Isolate>(
             xs.arrow() as *mut HeapObject,
             isolate,
@@ -125,7 +115,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
     pub unsafe fn allocate_local_isolate<const N: u16>(
         isolate: *mut LocalIsolate,
         length: u32,
-        no_gc_out: *mut optional<PerThreadAssertScopeEmpty<false>>,
+        no_gc_out: *mut optional<DisallowGarbageCollection>,
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<Derived>
@@ -143,7 +133,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
             alignment,
         ));
         let roots = ReadOnlyRoots::from_local_isolate(isolate);
-        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::root_index(N)));
+        let map = cast::<TaggedObject, Tagged<Map>, Map, Object>(roots.object_at(RootIndex::from_raw(N)));
         HeapObject::set_map_after_allocation::<LocalIsolate>(
             xs.arrow() as *mut HeapObject,
             isolate,
@@ -158,7 +148,7 @@ impl<Derived: Copy, ElementT_: Copy, Super: Copy> PrimitiveArrayBase<Derived, El
 impl PrimitiveArrayBase<FixedDoubleArray, f64> {
     #[inline]
     pub unsafe fn length_field(this: *const Self) -> *const u32 {
-        &raw const (*(Self::derived_const(this) as *const FixedArrayBase)).length
+        &raw const (*(Self::derived(this) as *const FixedArrayBase)).length
     }
 
     pub const ELEMENT_SIZE: i32 = size_of::<UnalignedDoubleMember>() as i32;
@@ -166,12 +156,12 @@ impl PrimitiveArrayBase<FixedDoubleArray, f64> {
     /// length() / set_length() are inherited from (Trusted)FixedArrayBase. For
     /// primitive arrays capacity() is an alias for length().
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        StrongAlias::<HeapObjectSizeTag, u32>::new(*Self::length_field(this))
+    pub unsafe fn capacity(this: *const Self) -> SafeHeapObjectSize {
+        SafeHeapObjectSize::from_copy(*Self::length_field(this))
     }
 
     #[inline]
-    pub unsafe fn offset_of_element_at_fixed_double_array(index: i32) -> i32 {
+    pub unsafe fn offset_of_element_at(index: i32) -> i32 {
         FixedDoubleArray::offset_of_data_start().wrapping_add(index.wrapping_mul(Self::ELEMENT_SIZE))
     }
 
@@ -179,8 +169,8 @@ impl PrimitiveArrayBase<FixedDoubleArray, f64> {
     /// Note that on 32-bit archs and on 64-bit platforms with pointer compression
     /// the pointers to 8-byte size elements are not guaranteed to be aligned.
     #[inline]
-    pub unsafe fn begin_fixed_double_array(this: *mut Self) -> *mut UnalignedDoubleMember {
-        (FixedDoubleArray::values(Self::derived(this)) as *mut UnalignedDoubleMember).add(0)
+    pub unsafe fn begin(this: *mut Self) -> *mut UnalignedDoubleMember {
+        (FixedDoubleArray::values(Self::derived_mut(this)) as *mut UnalignedDoubleMember).add(0)
     }
 }
 
@@ -198,12 +188,7 @@ impl<Derived: Copy, ElementT_: Copy> PrimitiveArrayBase<Derived, ElementT_> {
 /// filler.
 pub const MAX_LENGTH: u32 = MAX_FIXED_ARRAY_CAPACITY;
 
-impl Capacity for PrimitiveArrayBase<FixedDoubleArray, f64> {
-    #[inline(always)]
-    unsafe fn capacity(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32> {
-        <PrimitiveArrayBase<FixedDoubleArray, f64>>::capacity(this)
-    }
-}
+rt::forward!(PrimitiveArrayBase<FixedDoubleArray, f64> as Capacity: capacity(this: *const Self) -> SafeHeapObjectSize = <PrimitiveArrayBase<FixedDoubleArray, f64>>::capacity);
 
 impl<Derived: Copy, ElementT_: Copy> SetCapacity for PrimitiveArrayBase<Derived, ElementT_> {
     #[inline(always)]
@@ -252,43 +237,20 @@ impl ByteArray {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn values_const(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data }
+    pub unsafe fn values(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data }
 
     #[inline]
-    pub unsafe fn values(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data }
+    pub unsafe fn values_mut(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data }
 }
 
-pub trait OffsetOfDataStart: Sized {
-    unsafe fn offset_of_data_start() -> i32;
-}
-
-pub trait Values_2: Sized {
-    unsafe fn values(this: *const Self) -> *const [u8; 0];
-}
-
-pub trait Values: Sized {
-    unsafe fn values(this: *mut Self) -> *mut [u8; 0];
-}
-
-impl OffsetOfDataStart for ByteArray {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { ByteArray::offset_of_data_start() }
-}
-
-impl Values_2 for ByteArray {
-    #[inline(always)]
-    unsafe fn values(this: *const Self) -> *const [u8; 0] { ByteArray::values_const(this) }
-}
-
-impl Values for ByteArray {
-    #[inline(always)]
-    unsafe fn values(this: *mut Self) -> *mut [u8; 0] { ByteArray::values(this) }
-}
+rt::forward!(ByteArray as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
+rt::forward!(ByteArray as Values_2: values(this: *const Self) -> *const [u8; 0] = Self::values);
+rt::forward!(ByteArray as Values: values(this: *mut Self) -> *mut [u8; 0] = Self::values_mut);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedByteArray {
-    pub base: PrimitiveArrayBaseTrustedByteArray,
+    pub base: PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
     pub flexible_array_member_data: [u8; 0],
 }
 
@@ -306,26 +268,15 @@ impl TrustedByteArray {
     }
 
     #[inline]
-    pub unsafe fn values_const(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data }
+    pub unsafe fn values(this: *const Self) -> *const [u8; 0] { &raw const (*this).flexible_array_member_data }
 
     #[inline]
-    pub unsafe fn values(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data }
+    pub unsafe fn values_mut(this: *mut Self) -> *mut [u8; 0] { &raw mut (*this).flexible_array_member_data }
 }
 
-impl OffsetOfDataStart for TrustedByteArray {
-    #[inline(always)]
-    unsafe fn offset_of_data_start() -> i32 { TrustedByteArray::offset_of_data_start_trusted_byte_array() }
-}
-
-impl Values_2 for TrustedByteArray {
-    #[inline(always)]
-    unsafe fn values(this: *const Self) -> *const [u8; 0] { TrustedByteArray::values_const(this) }
-}
-
-impl Values for TrustedByteArray {
-    #[inline(always)]
-    unsafe fn values(this: *mut Self) -> *mut [u8; 0] { TrustedByteArray::values(this) }
-}
+rt::forward!(TrustedByteArray as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start_trusted_byte_array);
+rt::forward!(TrustedByteArray as Values_2: values(this: *const Self) -> *const [u8; 0] = Self::values);
+rt::forward!(TrustedByteArray as Values: values(this: *mut Self) -> *mut [u8; 0] = Self::values_mut);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -333,6 +284,12 @@ pub struct FixedIntegerArrayBase<T, Base> {
     pub base: Base,
     pub _of: std::marker::PhantomData<T>,
 }
+
+pub type FixedInt32Array = FixedIntegerArrayBase<i32, ByteArray>;
+
+pub type FixedUInt32Array = FixedIntegerArrayBase<u32, ByteArray>;
+
+pub type FixedUInt16Array = FixedIntegerArrayBase<u16, ByteArray>;
 
 impl<T: Copy, Base: Copy> FixedIntegerArrayBase<T, Base> {
     /// Code Generation support.
@@ -367,19 +324,27 @@ impl<T: Copy, Base: Copy> FixedIntegerArrayBase<T, Base> {
     }
 
     #[inline]
-    pub unsafe fn length<U: Copy>(this: *const Self) -> StrongAlias<HeapObjectSizeTag, u32>
+    pub unsafe fn length<U: Copy>(this: *const Self) -> SafeHeapObjectSize
     where
         U: Length,
     {
-        let len = *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <U as Length>::length(this as *const U));
-        StrongAlias::from_move((len as usize / size_of::<T>()) as u32)
+        let len = *SafeHeapObjectSize::value_move(&mut <U as Length>::length(this as *const U));
+        SafeHeapObjectSize::new((len as usize / size_of::<T>()) as u32)
     }
+}
+
+pub trait OffsetOfDataStart: Sized {
+    unsafe fn offset_of_data_start() -> i32;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedFixedAddressArray {
     pub base: FixedIntegerArrayBase<usize, TrustedByteArray>,
+}
+
+pub trait OffsetOfElementAt: Sized {
+    unsafe fn offset_of_element_at(index: i32) -> i32;
 }
 
 impl<Derived: Copy, ElementT_: Copy, Super: Copy> SizeFor for PrimitiveArrayBase<Derived, ElementT_, Super>
@@ -404,7 +369,7 @@ impl<Derived: Copy, Super: Copy> PrimitiveArrayBase<Derived, u8, Super> {
     where
         Derived: Values_2,
     {
-        *(<Derived as Values_2>::values(Self::derived_const(this)) as *const u8).offset(index as isize)
+        *(<Derived as Values_2>::values(Self::derived(this)) as *const u8).offset(index as isize)
     }
 
     #[inline]
@@ -412,7 +377,7 @@ impl<Derived: Copy, Super: Copy> PrimitiveArrayBase<Derived, u8, Super> {
     where
         Derived: Values,
     {
-        (<Derived as Values>::values(Self::derived(this)) as *mut u8).add(0)
+        (<Derived as Values>::values(Self::derived_mut(this)) as *mut u8).add(0)
     }
 
     #[inline]
@@ -421,15 +386,9 @@ impl<Derived: Copy, Super: Copy> PrimitiveArrayBase<Derived, u8, Super> {
         Derived: Values,
         Super: Ulength,
     {
-        (<Derived as Values>::values(Self::derived(this)) as *mut u8)
-            .offset(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut <Super as Ulength>::ulength(
-                this as *const Super,
-            )) as isize)
+        (<Derived as Values>::values(Self::derived_mut(this)) as *mut u8)
+            .offset(*SafeHeapObjectSize::value_move(&mut <Super as Ulength>::ulength(this as *const Super)) as isize)
     }
-}
-
-pub trait OffsetOfElementAt: Sized {
-    unsafe fn offset_of_element_at(index: i32) -> i32;
 }
 
 impl<Derived: Copy, Super: Copy> OffsetOfElementAt for PrimitiveArrayBase<Derived, u8, Super>
@@ -442,39 +401,40 @@ where
     }
 }
 
-impl OffsetOfElementAt for PrimitiveArrayBase<FixedDoubleArray, f64> {
-    #[inline(always)]
-    unsafe fn offset_of_element_at(index: i32) -> i32 {
-        <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at_fixed_double_array(index)
-    }
+rt::forward!(PrimitiveArrayBase<FixedDoubleArray, f64> as OffsetOfElementAt: offset_of_element_at(index: i32) -> i32 = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at);
+
+pub trait Values_2: Sized {
+    unsafe fn values(this: *const Self) -> *const [u8; 0];
 }
 
 impl PrimitiveArrayBase<ByteArray, u8> {
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: u8) {
-        *(ByteArray::values(Self::derived(this)) as *mut u8).offset(index as isize) = value;
+        *(ByteArray::values_mut(Self::derived_mut(this)) as *mut u8).offset(index as isize) = value;
     }
 }
 
-impl PrimitiveArrayBaseTrustedByteArray {
+pub trait LengthWithTag: Sized {
+    unsafe fn length(this: *const Self, tag: AcquireLoadTag) -> SafeHeapObjectSize;
+}
+
+pub trait Values: Sized {
+    unsafe fn values(this: *mut Self) -> *mut [u8; 0];
+}
+
+pub trait Ulength: Sized {
+    unsafe fn ulength(this: *const Self) -> SafeHeapObjectSize;
+}
+
+impl PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase> {
     #[inline]
     pub unsafe fn data_size(this: *const Self) -> i32 {
-        let data_size = Self::size_for(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(
-            &mut TrustedFixedArrayBase::ulength(this as *const TrustedFixedArrayBase),
-        ) as i32)
+        let data_size = Self::size_for(*SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
+            this as *const TrustedFixedArrayBase,
+        )) as i32)
         .wrapping_sub(TrustedByteArray::offset_of_data_start_trusted_byte_array());
         data_size
     }
-}
-
-pub trait Allocate<IsolateT, Derived, const N: u16>: Sized {
-    unsafe fn allocate(
-        isolate: *mut IsolateT,
-        length: u32,
-        no_gc_out: *mut optional<PerThreadAssertScopeEmpty<false>>,
-        allocation: AllocationType,
-        alignment: AllocationAlignment,
-    ) -> Handle<Derived>;
 }
 
 impl<Derived: Copy, ElementT_: Copy, Super: Copy, const N: u16> Allocate<Isolate, Derived, N>
@@ -487,7 +447,7 @@ where
     unsafe fn allocate(
         isolate: *mut Isolate,
         length: u32,
-        no_gc_out: *mut optional<PerThreadAssertScopeEmpty<false>>,
+        no_gc_out: *mut optional<DisallowGarbageCollection>,
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<Derived> {
@@ -507,7 +467,7 @@ where
     unsafe fn allocate(
         isolate: *mut LocalIsolate,
         length: u32,
-        no_gc_out: *mut optional<PerThreadAssertScopeEmpty<false>>,
+        no_gc_out: *mut optional<DisallowGarbageCollection>,
         allocation: AllocationType,
         alignment: AllocationAlignment,
     ) -> Handle<Derived> {
@@ -515,6 +475,16 @@ where
             isolate, length, no_gc_out, allocation, alignment,
         )
     }
+}
+
+pub trait Allocate<IsolateT, Derived, const N: u16>: Sized {
+    unsafe fn allocate(
+        isolate: *mut IsolateT,
+        length: u32,
+        no_gc_out: *mut optional<DisallowGarbageCollection>,
+        allocation: AllocationType,
+        alignment: AllocationAlignment,
+    ) -> Handle<Derived>;
 }
 
 impl FixedDoubleArray {
@@ -528,7 +498,7 @@ impl FixedDoubleArray {
     ) -> Handle<FixedArrayBase>
     where
         FactoryBase<T>: EmptyFixedArray,
-        IsolateT: isolate::Factory<T>,
+        IsolateT: ast_value_factory::Factory<T>,
         PrimitiveArrayBase<Self, f64>: Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>,
     {
         if length > MAX_LENGTH {
@@ -538,10 +508,10 @@ impl FixedDoubleArray {
             );
         } else if length == 0 {
             return Handle::from_handle::<FixedArray>(<FactoryBase<T> as EmptyFixedArray>::empty_fixed_array(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             ));
         }
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         Handle::from_handle::<Self>(cast::<Handle<Self>, Handle<Self>, Self, Self>(
             <PrimitiveArrayBase<Self, f64> as Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>>::allocate(
                 isolate,
@@ -554,10 +524,10 @@ impl FixedDoubleArray {
     }
 
     #[inline]
-    pub unsafe fn make_isolate<T: Copy>(
+    pub unsafe fn make_isolate(
         isolate: *mut Isolate,
         length: u32,
-        elements_callback: JsonParserBuildJsonArrayClosure<T>,
+        elements_callback: impl Fn(u32) -> f64 + Copy,
         allocation: AllocationType,
     ) -> Handle<FixedArrayBase> {
         if length > MAX_LENGTH {
@@ -570,7 +540,7 @@ impl FixedDoubleArray {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ));
         }
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let array = cast::<Handle<Self>, Handle<Self>, Self, Self>(<PrimitiveArrayBase<Self, f64>>::allocate::<
             { Self::MAP_ROOT_INDEX as u16 },
         >(
@@ -581,11 +551,7 @@ impl FixedDoubleArray {
             AllocationAlignment::TaggedAligned,
         ));
         for i in 0..length {
-            Self::set(
-                array.arrow().arrow(),
-                i,
-                JsonParserBuildJsonArrayClosure::<T>::call(&raw const elements_callback, i),
-            );
+            Self::set(array.arrow().arrow(), i, elements_callback(i));
         }
         Handle::from_handle::<Self>(array)
     }
@@ -612,7 +578,7 @@ impl FixedDoubleArray {
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             ))
         } else {
-            Handle::<Object>::from_handle::<Union<Smi, HeapNumber>>(FactoryBase::<Factory>::new_number_young(
+            Handle::<Object>::from_handle::<Number>(FactoryBase::<Factory>::new_number_young(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 Self::get_scalar(array.arrow(), index),
             ))
@@ -657,12 +623,7 @@ impl FixedDoubleArray {
     }
 }
 
-impl SetTheHole for FixedDoubleArray {
-    #[inline(always)]
-    unsafe fn set_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) {
-        FixedDoubleArray::set_the_hole_isolate(this, isolate, index)
-    }
-}
+rt::forward!(FixedDoubleArray as SetTheHole: set_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) = Self::set_the_hole_isolate);
 
 impl FixedDoubleArray {
     #[inline]
@@ -679,12 +640,7 @@ impl FixedDoubleArray {
     }
 }
 
-impl IsTheHole for FixedDoubleArray {
-    #[inline(always)]
-    unsafe fn is_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) -> bool {
-        FixedDoubleArray::is_the_hole_isolate(this, isolate, index)
-    }
-}
+rt::forward!(FixedDoubleArray as IsTheHole: is_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) -> bool = Self::is_the_hole_isolate);
 
 impl FixedDoubleArray {
     #[inline]
@@ -709,19 +665,7 @@ impl FixedDoubleArray {
     }
 }
 
-impl MoveElements for FixedDoubleArray {
-    #[inline(always)]
-    unsafe fn move_elements(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        dst_index: u32,
-        src_index: u32,
-        len: u32,
-        mode: WriteBarrierMode,
-    ) {
-        FixedDoubleArray::move_elements(this, isolate, dst_index, src_index, len, mode)
-    }
-}
+rt::forward!(FixedDoubleArray as MoveElements: move_elements(this: *mut Self, isolate: *mut Isolate, dst_index: u32, src_index: u32, len: u32, mode: WriteBarrierMode) = Self::move_elements);
 
 impl FixedDoubleArray {
     #[inline]
@@ -732,10 +676,7 @@ impl FixedDoubleArray {
     }
 }
 
-impl FillWithHoles for FixedDoubleArray {
-    #[inline(always)]
-    unsafe fn fill_with_holes(this: *mut Self, from: u32, to: u32) { FixedDoubleArray::fill_with_holes(this, from, to) }
-}
+rt::forward!(FixedDoubleArray as FillWithHoles: fill_with_holes(this: *mut Self, from: u32, to: u32) = Self::fill_with_holes);
 
 impl ByteArray {
     #[inline]
@@ -746,7 +687,7 @@ impl ByteArray {
         alignment: AllocationAlignment,
     ) -> Handle<Self>
     where
-        IsolateT: RootsTable + isolate::Factory<T>,
+        IsolateT: RootsTable + ast_value_factory::Factory<T>,
         FactoryBase<T>: factory_base::Isolate<IsolateT>,
         PrimitiveArrayBase<Self, u8>: Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>,
     {
@@ -754,10 +695,10 @@ impl ByteArray {
             fatal_no_security_impact(c"Fatal JavaScript invalid size error %u".as_ptr(), rt::va!(length));
         } else if length == 0 {
             return FactoryBase::<T>::empty_byte_array::<IsolateT>(
-                <IsolateT as isolate::Factory<T>>::factory(isolate) as *mut FactoryBase<T>
+                <IsolateT as ast_value_factory::Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
             );
         }
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
             cast::<Handle<Self>, Handle<Self>, Self, Self>(<PrimitiveArrayBase<Self, u8> as Allocate<
                 IsolateT,
@@ -770,7 +711,7 @@ impl ByteArray {
             <PrimitiveArrayBase<Self, u8>>::size_for(length as i32)
                 .wrapping_sub(<PrimitiveArrayBase<Self, u8>>::offset_of_element_at(length as i32));
         rt::memset(
-            (Self::values(result.arrow().arrow()) as *mut u8).offset(length as isize) as *mut rt::c_void,
+            (Self::values_mut(result.arrow().arrow()) as *mut u8).offset(length as isize) as *mut rt::c_void,
             0i32,
             padding_size as usize,
         );
@@ -786,28 +727,26 @@ impl TrustedByteArray {
         allocation_type: AllocationType,
     ) -> Handle<Self>
     where
-        PrimitiveArrayBaseTrustedByteArray: Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>,
+        PrimitiveArrayBase<Self, u8, TrustedFixedArrayBase>: Allocate<IsolateT, Self, { Self::MAP_ROOT_INDEX as u16 }>,
     {
         if length > MAX_LENGTH {
             fatal_no_security_impact(c"Fatal JavaScript invalid size error %u".as_ptr(), rt::va!(length));
         }
-        let mut no_gc = optional::<PerThreadAssertScopeEmpty<false>>::new();
+        let mut no_gc = optional::<DisallowGarbageCollection>::new();
         let result =
-            trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(<PrimitiveArrayBaseTrustedByteArray as Allocate<
-                IsolateT,
-                Self,
-                { Self::MAP_ROOT_INDEX as u16 },
-            >>::allocate(
-                isolate,
-                length,
-                &raw mut no_gc,
-                allocation_type,
-                AllocationAlignment::TaggedAligned,
-            ));
-        let padding_size = PrimitiveArrayBaseTrustedByteArray::size_for(length as i32)
-            .wrapping_sub(PrimitiveArrayBaseTrustedByteArray::offset_of_element_at(length as i32));
+            trusted_cast::<Handle<Self>, Handle<Self>, Self, Self>(
+                <PrimitiveArrayBase<Self, u8, TrustedFixedArrayBase> as Allocate<
+                    IsolateT,
+                    Self,
+                    { Self::MAP_ROOT_INDEX as u16 },
+                >>::allocate(
+                    isolate, length, &raw mut no_gc, allocation_type, AllocationAlignment::TaggedAligned
+                ),
+            );
+        let padding_size = PrimitiveArrayBase::<Self, u8, TrustedFixedArrayBase>::size_for(length as i32)
+            .wrapping_sub(PrimitiveArrayBase::<Self, u8, TrustedFixedArrayBase>::offset_of_element_at(length as i32));
         rt::memset(
-            (Self::values(result.arrow().arrow()) as *mut u8).offset(length as isize) as *mut rt::c_void,
+            (Self::values_mut(result.arrow().arrow()) as *mut u8).offset(length as isize) as *mut rt::c_void,
             0i32,
             padding_size as usize,
         );
@@ -820,11 +759,11 @@ impl TrustedFixedAddressArray {
     #[inline]
     pub unsafe fn make(isolate: *mut Isolate, length: u32) -> DirectHandle<Self> {
         DirectHandle::<Self>::from_handle(trusted_cast::<
-            HandleTrustedByteArray,
+            Handle<FixedIntegerArrayBase<usize, TrustedByteArray>>,
             Handle<Self>,
             Self,
             FixedIntegerArrayBase<usize, TrustedByteArray>,
-        >(FixedIntegerArrayBase::<usize, TrustedByteArray>::make_usize(
+        >(FixedIntegerArrayBase::<usize, TrustedByteArray>::make(
             isolate, length,
         )))
     }
@@ -855,7 +794,7 @@ impl<T: Copy> FixedIntegerArrayBase<T, ByteArray> {
 }
 
 impl FixedIntegerArrayBase<usize, TrustedByteArray> {
-    pub unsafe fn make_usize(isolate: *mut Isolate, length: u32) -> HandleTrustedByteArray {
+    pub unsafe fn make(isolate: *mut Isolate, length: u32) -> Handle<FixedIntegerArrayBase<usize, TrustedByteArray>> {
         let mut byte_length: u32 = 0;
         let mut checked_byte_length = CheckedNumeric::<u32>::from_value(length);
         CheckedNumeric::<u32>::mul_assign(&raw mut checked_byte_length, size_of::<usize>());
@@ -865,15 +804,15 @@ impl FixedIntegerArrayBase<usize, TrustedByteArray> {
         );
         trusted_cast::<
             Handle<TrustedByteArray>,
-            HandleTrustedByteArray,
+            Handle<FixedIntegerArrayBase<usize, TrustedByteArray>>,
             FixedIntegerArrayBase<usize, TrustedByteArray>,
             TrustedByteArray,
         >(TrustedByteArray::make::<Isolate>(isolate, byte_length, AllocationType::Trusted))
     }
 }
 
-impl FixedIntegerArrayBase<u16, ByteArray> {
-    pub unsafe fn make_u16(isolate: *mut Isolate, length: u32) -> HandleByteArrayFixedUInt16Array {
+impl FixedUInt16Array {
+    pub unsafe fn make_u16(isolate: *mut Isolate, length: u32) -> Handle<Self> {
         let mut byte_length: u32 = 0;
         let mut checked_byte_length = CheckedNumeric::<u32>::from_value(length);
         CheckedNumeric::<u32>::mul_assign(&raw mut checked_byte_length, size_of::<u16>());
@@ -881,13 +820,15 @@ impl FixedIntegerArrayBase<u16, ByteArray> {
             checked_byte_length.assign_if_valid::<{ IntegerRepresentation::Unsigned as i32 }>(&raw mut byte_length),
             c"checked_byte_length.AssignIfValid(&byte_length)"
         );
-        cast::<Handle<ByteArray>, HandleByteArrayFixedUInt16Array, FixedIntegerArrayBase<u16, ByteArray>, ByteArray>(
-            ByteArray::make::<Isolate, Factory>(
-                isolate,
-                byte_length,
-                AllocationType::Young,
-                AllocationAlignment::TaggedAligned,
-            ),
-        )
+        cast::<Handle<ByteArray>, Handle<Self>, Self, ByteArray>(ByteArray::make::<Isolate, Factory>(
+            isolate,
+            byte_length,
+            AllocationType::Young,
+            AllocationAlignment::TaggedAligned,
+        ))
     }
+}
+
+pub trait Length: Sized {
+    unsafe fn length(this: *const Self) -> SafeHeapObjectSize;
 }

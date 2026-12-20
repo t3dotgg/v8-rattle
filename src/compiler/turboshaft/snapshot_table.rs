@@ -4,124 +4,87 @@
 //
 // From src/compiler/turboshaft/snapshot-table.h
 
-use crate::experimental::redline::fast::scope;
+use crate::include::v8_maybe;
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{ne_ptr, reverse_iterator};
+use crate::lib::iterator::{ne, reverse_iterator};
 use crate::lib::memory::{__allocator_destructor, unique_ptr_2};
-use crate::lib::split_buffer::{SplitBufferConstructTransaction, SplitBufferPtrRecyclingZoneAllocator};
-use crate::src::base::address_region;
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, SplitBufferRecyclingZoneAllocator};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::v8_fatal;
-use crate::src::base::vector::{
-    ConstVector, Vector, VectorSnapshotTableSnapshotConst_6, vector_of_initializer_list, vector_of_with_size,
-};
-use crate::src::compiler::turboshaft::{late_load_elimination_reducer, wasm_load_elimination_reducer};
+use crate::src::base::logging::check_le_4;
+use crate::src::base::vector::{ConstVector, Vector, vector_of_initializer_list, vector_of_with_size};
+use crate::src::compiler::turboshaft::{snapshot_table_opindex, wasm_load_elimination_reducer};
 use crate::src::compiler::turboshaft::assembler::{
-    EmitProjectionReducer, EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer,
-    EmitProjectionReducerDataViewLoweringReducerVariableReducer, EmitProjectionReducerGraphVisitorGraphVisitor,
-    EmitProjectionReducerGraphVisitorReschedulingReducer,
+    AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer,
+    AssemblerOpInterfaceSimplifiedOptimizationReducer, AssemblerOpInterfaceTurbolevEarlyLoweringReducer,
+    AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::assert_types_reducer::AssertTypesReducer;
-use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer;
-use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::DeadCodeEliminationReducer;
-use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
-use crate::src::compiler::turboshaft::if_else_cascade_to_switch_reducer::IfElseCascadeToSwitchReducer;
+use crate::src::compiler::turboshaft::growable_stacks_reducer::GrowableStacksReducer;
 use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
-use crate::src::compiler::turboshaft::late_escape_analysis_reducer::LateEscapeAnalysisReducerStackBottom;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{
-    Call_2, KeyData, LateLoadEliminationAnalyzerBeginBlockClosure, LateLoadEliminationReducerGraphEmitter,
-    LateLoadEliminationReducer_2, MapMaskAndOr, MemoryContentTable, OnNewKey, OnValueChange,
+    KeyData, LateLoadEliminationReducerMachineOptimizationReducer, MapMaskAndOr, MemoryContentTable,
 };
 use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
-use crate::src::compiler::turboshaft::loop_optimization_reducer::LoopOptimizationReducer;
-use crate::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducerStackBottom;
 use crate::src::compiler::turboshaft::loop_unrolling_reducer::{LoopStackCheckElisionReducer, LoopUnrollingReducer};
-use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
-use crate::src::compiler::turboshaft::machine_optimization_reducer::{
-    MachineOptimizationReducer, MachineOptimizationReducerBranchEliminationReducer,
-    MachineOptimizationReducerMemoryOptimizationReducer,
-};
-use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 use crate::src::compiler::turboshaft::operations::VariableData;
-use crate::src::compiler::turboshaft::select_lowering_reducer::{
-    SelectLoweringReducer,
-    SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer,
-};
+use crate::src::compiler::turboshaft::required_optimization_reducer::RequiredOptimizationReducer;
+use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
-    MaybeRedundantStoresKeyData, MaybeRedundantStoresTable, MaybeRedundantStoresTableBeginBlockClosure, SealClosure,
-    StoreObservability, StoreStoreEliminationReducer,
+    MaybeRedundantStoresKeyData, MaybeRedundantStoresTable, StoreObservability,
 };
-use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer;
-use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimizationsReducer;
 use crate::src::compiler::turboshaft::types::{Type, eq};
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerSimplifiedOptimizationReducer;
-use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducerBindClosure,
-    VariableReducerBindClosureEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer,
-    VariableReducerBindClosureEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
-    VariableReducerBindClosureGraphEmitter,
-    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerWasmLoweringReducer,
-    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer,
-    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerRequiredOptimizationReducer,
-    VariableReducerVariableTable,
-    VariableReducerVariableTableEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer,
-    VariableReducerVariableTableEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer,
-    VariableReducerVariableTableGraphEmitter,
-    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer,
-    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerWasmLoweringReducer,
-    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer,
-    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerRequiredOptimizationReducer,
-};
-use crate::src::compiler::turboshaft::wasm_gc_typed_optimization_reducer::WasmGCTypedOptimizationReducer;
-use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer;
-use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{
-    WasmLoadEliminationAnalyzerBeginBlockClosure, WasmLoadEliminationReducer, WasmMemoryContentTable,
-};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
+use crate::src::compiler::turboshaft::variable_reducer::VariableTable;
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmMemoryContentTable;
 use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
-use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecReducer;
-use crate::src::compiler::turboshaft::wasm_shuffle_reducer::WasmShuffleReducer;
-use crate::src::copies::base::logging::cmp_le_impl_usize;
+use crate::src::handles::handles;
 use crate::src::maglev::maglev_ir::ValueNode;
-use crate::src::maglev::turbolev_escape_analysis::{FieldValuesTrackerCreateSnapshotForClosure, ObjectField};
+use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
-use crate::src::zone::zone_containers::{Insert, ZoneDeque, ZoneVector, ZoneVectorValueNode};
-#[cfg(feature = "builtins")]
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerBytecodeHandlerReducer;
+use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
+#[cfg(feature = "unittests")]
+use crate::lib::iterator::ReverseIteratorLogEntry;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::{
-    EmitProjectionReducerBranchEliminationReducerGraphVisitor, EmitProjectionReducerDeadCodeEliminationReducer,
-    EmitProjectionReducerDuplicationOptimizationReducer,
-    EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
-    EmitProjectionReducerLateLoadEliminationReducer, EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor,
-    EmitProjectionReducerMachineLoweringReducer, EmitProjectionReducerMachineOptimizationReducer,
-    EmitProjectionReducerSelectLoweringReducer, EmitProjectionReducerStoreStoreEliminationReducer,
-    EmitProjectionReducerVariableReducer, EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceBranchEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer,
+    AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor, AssemblerOpInterfaceDuplicationOptimizationReducer,
+    AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor,
+    AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor, AssemblerOpInterfaceMachineLoweringReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor, AssemblerOpInterfaceSelectLoweringReducer,
+    AssemblerOpInterfaceStoreStoreEliminationReducer, AssemblerOpInterfaceValueNumberingReducer,
+    AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor,
 };
-#[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducerValueNumberingReducer;
-#[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
-    VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
-    SnapshotTableTestChangeCallbackTestTestBodyClosure, SnapshotTableTestChangeCallbackTestTestBodyClosure_2,
-    SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-    SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
-    SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2, SnapshotTableTestKeyDataTestTestBodyData,
-    TestBodyKeyData, TestBodyTable,
+    SnapshotTableTestKeyDataTestTestBodyData, TestBodyKeyData, TestBodyTable,
 };
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducerAssembler;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::vector::VectorLogEntry;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::duplication_optimization_reducer::DuplicationOptimizationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::select_lowering_reducer::SelectLoweringReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmLoadEliminationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::zone::zone_containers::IntVector;
 
 // A `SnapshotTable` stores a mapping from keys to values and creates snapshots,
 // which capture the current state efficiently and allow us to return to a
@@ -200,10 +163,6 @@ pub const NO_MERGE_OFFSET: u32 = u32::MAX;
 
 pub const NO_MERGED_PREDECESSOR: u32 = u32::MAX;
 
-pub trait New<Value, KeyData>: Sized {
-    unsafe fn new(value: Value, data: KeyData) -> Self;
-}
-
 impl<Value: Copy, KeyData: Copy> New<Value, KeyData> for SnapshotTableEntry<Value, KeyData> {
     #[inline(always)]
     unsafe fn new(value: Value, data: KeyData) -> Self { SnapshotTableEntry::<Value, KeyData>::new(value, data) }
@@ -227,37 +186,32 @@ pub struct SnapshotTableKey<Value, KeyData, T = SnapshotTableEntryNoKeyData<Valu
 }
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableKeyKeyDataBool =
-    SnapshotTableKey<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
+pub type SnapshotTableKeyBool = SnapshotTableKey<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableKeyTestBodyData = SnapshotTableKey<
+pub type SnapshotTableKeyI32 = SnapshotTableKey<
     i32,
     SnapshotTableTestKeyDataTestTestBodyData,
     SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
 >;
 
-pub type SnapshotTableKeyNoKeyData = SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+pub type SnapshotTableKeyOpIndex = SnapshotTableKey<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type SnapshotTableKeyKeyDataOpIndex = SnapshotTableKey<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
+pub type Variable = SnapshotTableKey<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type SnapshotTableKeyVariableData =
-    SnapshotTableKey<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
-
-pub type SnapshotTableKeyKeyDataOpIndex_2 = SnapshotTableKey<
+pub type SnapshotTableKeyOpIndex_2 = SnapshotTableKey<
     OpIndex,
     wasm_load_elimination_reducer::KeyData,
     SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
 >;
 
-pub type SnapshotTableKeyMaybeRedundantStoresKeyData = SnapshotTableKey<
+pub type SnapshotTableKeyStoreObservability = SnapshotTableKey<
     StoreObservability,
     MaybeRedundantStoresKeyData,
     SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTableKeyObjectField =
-    SnapshotTableKey<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+pub type Key = SnapshotTableKey<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
 
 impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTableKey<Value, KeyData, T> {
     #[inline]
@@ -278,7 +232,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTableKey<Value, KeyData, SnapshotTableE
     pub unsafe fn valid(self) -> bool { !self.entry.is_null() }
 }
 
-impl<Value: Copy, KeyData: Copy, T: Copy> scope::New for SnapshotTableKey<Value, KeyData, T> {
+impl<Value: Copy, KeyData: Copy, T: Copy> v8_maybe::New for SnapshotTableKey<Value, KeyData, T> {
     #[inline(always)]
     unsafe fn new() -> Self { SnapshotTableKey::<Value, KeyData, T>::new() }
 }
@@ -292,7 +246,7 @@ pub struct SnapshotTable<Value, KeyData = NoKeyData, T = SnapshotTableEntryNoKey
     /// While logically each snapshot has its own log, we allocate the memory as a
     /// single global log with each snapshot pointing to a section of it to reduce
     /// the number of allocations.
-    pub log: ZoneVector<SnapshotTableLogEntry<Value, KeyData, T>>,
+    pub log: ZoneVector<LogEntry<Value, KeyData, T>>,
     pub root_snapshot: *mut SnapshotTableSnapshotData<Value, KeyData>,
     pub current_snapshot: *mut SnapshotTableSnapshotData<Value, KeyData>,
     /// The following members are only used temporarily during a merge operation
@@ -306,7 +260,7 @@ pub struct SnapshotTable<Value, KeyData = NoKeyData, T = SnapshotTableEntryNoKey
 }
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableKeyDataBool = SnapshotTable<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
+pub type SnapshotTableBool = SnapshotTable<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
     #[inline]
@@ -332,45 +286,45 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
     /// new state. The motivation for this feature are secondary indices that need
     /// to be kept in sync with the main table.
     #[inline]
-    pub unsafe fn start_new_snapshot<ChangeCallback: Copy>(
+    pub unsafe fn start_new_snapshot_no_change_callback(
         this: *mut Self,
         predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        change_callback: *const ChangeCallback,
+        change_callback: *const NoChangeCallback,
     ) where
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
             SnapshotTableSnapshotData<Value, KeyData>,
         >: rt::Destroy,
-        Self: RevertCurrentSnapshot<ChangeCallback> + ReplaySnapshot<Value, KeyData, ChangeCallback>,
+        Self: RevertCurrentSnapshot + ReplaySnapshot<Value, KeyData>,
     {
-        Self::move_to_new_snapshot::<ChangeCallback>(this, predecessors, change_callback);
+        Self::move_to_new_snapshot_no_change_callback(this, predecessors, change_callback);
     }
 
     #[inline]
-    pub unsafe fn start_new_snapshot_initializer_list<ChangeCallback: Copy>(
+    pub unsafe fn start_new_snapshot_initializer_list(
         this: *mut Self,
         predecessors: initializer_list<SnapshotTableSnapshot<Value, KeyData>>,
-        change_callback: *const ChangeCallback,
+        change_callback: *const NoChangeCallback,
     ) where
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
             SnapshotTableSnapshotData<Value, KeyData>,
         >: rt::Destroy,
-        Self: RevertCurrentSnapshot<ChangeCallback> + ReplaySnapshot<Value, KeyData, ChangeCallback>,
+        Self: RevertCurrentSnapshot + ReplaySnapshot<Value, KeyData>,
     {
-        Self::start_new_snapshot::<ChangeCallback>(
+        Self::start_new_snapshot_no_change_callback(
             this,
             vector_of_initializer_list::<SnapshotTableSnapshot<Value, KeyData>>(predecessors),
             change_callback,
@@ -386,54 +340,16 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
             SnapshotTableSnapshotData<Value, KeyData>,
         >: rt::Destroy,
-        Self: RevertCurrentSnapshot<NoChangeCallback> + ReplaySnapshot<Value, KeyData, NoChangeCallback>,
+        Self: RevertCurrentSnapshot + ReplaySnapshot<Value, KeyData>,
     {
-        Self::start_new_snapshot_initializer_list::<NoChangeCallback>(
-            this,
-            initializer_list::<SnapshotTableSnapshot<Value, KeyData>> {
-                __begin: &[parent] as *const [SnapshotTableSnapshot<Value, KeyData>; 1]
-                    as *const SnapshotTableSnapshot<Value, KeyData>,
-                __size: 1,
-            },
-            change_callback,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn start_new_snapshot_with_change_callback<MergeFun: Copy, ChangeCallback: Copy, U: Copy>(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const ChangeCallback,
-    ) where
-        SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
-            SnapshotTableSnapshotData<Value, KeyData>,
-        >: rt::Destroy,
-        Self: RevertCurrentSnapshot<ChangeCallback>
-            + ReplaySnapshot<Value, KeyData, ChangeCallback>
-            + MergePredecessors<Value, KeyData, MergeFun, ChangeCallback, U>,
-    {
-        Self::start_new_snapshot::<ChangeCallback>(this, predecessors, change_callback);
-        <Self as MergePredecessors<Value, KeyData, MergeFun, ChangeCallback, U>>::merge_predecessors(
-            this,
-            predecessors,
-            merge_fun,
-            change_callback,
-        );
+        Self::start_new_snapshot_initializer_list(this, initializer_list::of(&[parent]), change_callback);
     }
 
     #[inline]
@@ -442,7 +358,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
@@ -453,7 +369,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         (*this).zone = zone;
         (*this).table = ZoneDeque::<T>::new((*this).zone);
         (*this).snapshots = ZoneDeque::<SnapshotTableSnapshotData<Value, KeyData>>::new((*this).zone);
-        (*this).log = ZoneVector::<SnapshotTableLogEntry<Value, KeyData, T>>::new((*this).zone);
+        (*this).log = ZoneVector::<LogEntry<Value, KeyData, T>>::new((*this).zone);
         (*this).merging_entries = ZoneVector::<*mut T>::new((*this).zone);
         (*this).merge_values = ZoneVector::<Value>::new((*this).zone);
         (*this).path = ZoneVector::<*mut SnapshotTableSnapshotData<Value, KeyData>>::new((*this).zone);
@@ -477,7 +393,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         SplitBufferConstructTransaction<
             *mut T,
             RecyclingZoneAllocator<*mut T>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut T>,
+            SplitBufferRecyclingZoneAllocator<*mut T>,
         >: rt::Destroy,
         unique_ptr_2<*mut T, __allocator_destructor<RecyclingZoneAllocator<T>>, T>: rt::Destroy,
         T: New<Value, KeyData>,
@@ -500,7 +416,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         SplitBufferConstructTransaction<
             *mut T,
             RecyclingZoneAllocator<*mut T>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut T>,
+            SplitBufferRecyclingZoneAllocator<*mut T>,
         >: rt::Destroy,
         unique_ptr_2<*mut T, __allocator_destructor<RecyclingZoneAllocator<T>>, T>: rt::Destroy,
         T: New<Value, KeyData>,
@@ -528,7 +444,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
@@ -539,7 +455,7 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         DequeRecyclingZoneAllocator::<SnapshotTableSnapshotData<Value, KeyData>>::emplace_back(
             &raw mut (*this).snapshots.base,
             &raw mut parent,
-            &mut ZoneVector::<SnapshotTableLogEntry<Value, KeyData, T>>::size(&raw const (*this).log),
+            &mut ZoneVector::<LogEntry<Value, KeyData, T>>::size(&raw const (*this).log),
         )
     }
 
@@ -547,33 +463,30 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
     pub unsafe fn log_entries(
         this: *mut Self,
         s: *mut SnapshotTableSnapshotData<Value, KeyData>,
-    ) -> Vector<SnapshotTableLogEntry<Value, KeyData, T>> {
-        vector_of_with_size::<
-            *mut SnapshotTableLogEntry<Value, KeyData, T>,
-            Vector<SnapshotTableLogEntry<Value, KeyData, T>>,
-        >(
-            ZoneVector::<SnapshotTableLogEntry<Value, KeyData, T>>::index(&raw mut (*this).log, (*s).log_begin),
+    ) -> Vector<LogEntry<Value, KeyData, T>> {
+        vector_of_with_size::<*mut LogEntry<Value, KeyData, T>, Vector<LogEntry<Value, KeyData, T>>>(
+            ZoneVector::<LogEntry<Value, KeyData, T>>::index_mut(&raw mut (*this).log, (*s).log_begin),
             (*s).log_end.wrapping_sub((*s).log_begin),
         )
     }
 
-    pub unsafe fn move_to_new_snapshot<ChangeCallback: Copy>(
+    pub unsafe fn move_to_new_snapshot_no_change_callback(
         this: *mut Self,
         predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        change_callback: *const ChangeCallback,
+        change_callback: *const NoChangeCallback,
     ) -> *mut SnapshotTableSnapshotData<Value, KeyData>
     where
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
             SnapshotTableSnapshotData<Value, KeyData>,
         >: rt::Destroy,
-        Self: RevertCurrentSnapshot<ChangeCallback> + ReplaySnapshot<Value, KeyData, ChangeCallback>,
+        Self: RevertCurrentSnapshot + ReplaySnapshot<Value, KeyData>,
     {
         let mut common_ancestor: *mut SnapshotTableSnapshotData<Value, KeyData>;
         if predecessors.empty() {
@@ -588,13 +501,13 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         let go_back_to =
             SnapshotTableSnapshotData::<Value, KeyData>::common_ancestor(common_ancestor, (*this).current_snapshot);
         while (*this).current_snapshot != go_back_to {
-            <Self as RevertCurrentSnapshot<ChangeCallback>>::revert_current_snapshot(this, change_callback);
+            <Self as RevertCurrentSnapshot>::revert_current_snapshot(this, change_callback);
         }
         // Replay to common_ancestor.
         ZoneVector::<*mut SnapshotTableSnapshotData<Value, KeyData>>::clear(&raw mut (*this).path);
         let mut s = common_ancestor;
         while s != go_back_to {
-            ZoneVector::<*mut SnapshotTableSnapshotData<Value, KeyData>>::push_back(
+            ZoneVector::<*mut SnapshotTableSnapshotData<Value, KeyData>>::push_back_copy(
                 &raw mut (*this).path,
                 &raw const s,
             );
@@ -607,10 +520,10 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
         >(&raw mut (*this).path);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<*mut SnapshotTableSnapshotData<Value, KeyData>>(begin, end) {
+        while ne::<*mut SnapshotTableSnapshotData<Value, KeyData>>(begin, end) {
             let mut s = *begin.deref();
-            <Self as ReplaySnapshot<Value, KeyData, ChangeCallback>>::replay_snapshot(this, s, change_callback);
-            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<Value, KeyData>>::inc_3(&raw mut begin);
+            <Self as ReplaySnapshot<Value, KeyData>>::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<Value, KeyData>>::inc(&raw mut begin);
         }
         let new_snapshot = Self::new_snapshot(this, common_ancestor);
         (*this).current_snapshot = new_snapshot;
@@ -619,32 +532,30 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
 }
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableTestBodyData = SnapshotTable<
+pub type SnapshotTableI32 = SnapshotTable<
     i32,
     SnapshotTableTestKeyDataTestTestBodyData,
     SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
 >;
 
-pub type SnapshotTableNoKeyData = SnapshotTable<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+pub type SnapshotTableOpIndexKeyData = SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type SnapshotTableKeyDataOpIndex = SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
+pub type SnapshotTableOpIndexVariableData =
+    SnapshotTable<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type SnapshotTableVariableData = SnapshotTable<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
-
-pub type SnapshotTableKeyDataOpIndex_2 = SnapshotTable<
+pub type SnapshotTableOpIndexKeyData_2 = SnapshotTable<
     OpIndex,
     wasm_load_elimination_reducer::KeyData,
     SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
 >;
 
-pub type SnapshotTableMaybeRedundantStoresKeyData = SnapshotTable<
+pub type SnapshotTableStoreObservability = SnapshotTable<
     StoreObservability,
     MaybeRedundantStoresKeyData,
     SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTableObjectField =
-    SnapshotTable<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+pub type FieldValuesTable = SnapshotTable<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -701,20 +612,143 @@ impl MaybeSnapshot<*const ValueNode> {
 
 pub const INVALID_OFFSET: usize = usize::MAX;
 
-impl SnapshotTableNoKeyData {
+#[cfg(feature = "unittests")]
+impl SnapshotTableBool {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(
+        this: *mut Self,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range =
+            reversed::<Vector<LogEntryBool>, reverse_iterator<*mut LogEntryBool>, Vector<LogEntryBool>>(log_entries);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryBool>(begin, end) {
+            let entry = begin.deref() as *const LogEntryBool;
+            change_callback(
+                SnapshotTableKeyBool::with_entry((*entry).table_entry),
+                (*entry).new_value,
+                (*entry).old_value,
+            );
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryBool>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            change_callback(
+                SnapshotTableKeyBool::with_entry((*entry).table_entry),
+                (*entry).old_value,
+                (*entry).new_value,
+            );
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyBool, bool, bool) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<bool, TestBodyKeyData> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor =
+                    SnapshotTableSnapshotData::<bool, TestBodyKeyData>::common_ancestor(common_ancestor, s.data);
+            }
+        }
+        let go_back_to = SnapshotTableSnapshotData::<bool, TestBodyKeyData>::common_ancestor(
+            common_ancestor,
+            (*this).current_snapshot,
+        );
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>::clear(&raw mut (*this).path);
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>::push_back_copy(
+                &raw mut (*this).path,
+                &raw const s,
+            );
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+}
+
+impl SnapshotTable<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn start_new_snapshot_initializer_list_test_body_closure<MergeFun: Copy, ChangeCallback: Copy>(
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn start_new_snapshot_initializer_list_closure(
         this: *mut Self,
         predecessors: initializer_list<SnapshotTableSnapshot<i32>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const ChangeCallback,
-    ) where
-        Self: RevertCurrentSnapshot<ChangeCallback>
-            + ReplaySnapshot<i32, NoKeyData, ChangeCallback>
-            + MergePredecessors<i32, NoKeyData, MergeFun, ChangeCallback, ()>,
-    {
-        Self::start_new_snapshot_with_change_callback::<MergeFun, ChangeCallback, ()>(
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_closure(
             this,
             vector_of_initializer_list::<SnapshotTableSnapshot<i32>>(predecessors),
             merge_fun,
@@ -724,48 +758,37 @@ impl SnapshotTableNoKeyData {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn revert_current_snapshot_test_body_closure<ChangeCallback: Copy>(
+    pub unsafe fn revert_current_snapshot(
         this: *mut Self,
-        change_callback: *const ChangeCallback,
-    ) where
-        ChangeCallback: snapshot_table_unittest::Call,
-    {
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) {
         let log_entries = Self::log_entries(this, (*this).current_snapshot);
-        let range = reversed::<
-            Vector<SnapshotTableLogEntryNoKeyData>,
-            reverse_iterator<*mut SnapshotTableLogEntryNoKeyData>,
-            Vector<SnapshotTableLogEntryNoKeyData>,
-        >(log_entries);
+        let range = reversed::<VectorLogEntry, ReverseIteratorLogEntry, VectorLogEntry>(log_entries);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<SnapshotTableLogEntryNoKeyData>(begin, end) {
-            let entry = begin.deref() as *const SnapshotTableLogEntryNoKeyData;
-            <ChangeCallback as snapshot_table_unittest::Call>::call(
-                change_callback,
-                SnapshotTableKeyNoKeyData::with_entry((*entry).table_entry),
+        while ne::<LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(begin, end) {
+            let entry = begin.deref() as *const LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+            change_callback(
+                SnapshotTableKey::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::with_entry((*entry).table_entry),
                 (*entry).new_value,
                 (*entry).old_value,
             );
             (*(*entry).table_entry).value = (*entry).old_value;
-            reverse_iterator::<*mut SnapshotTableLogEntryNoKeyData>::inc_3(&raw mut begin);
+            ReverseIteratorLogEntry::inc(&raw mut begin);
         }
         (*this).current_snapshot = (*(*this).current_snapshot).parent;
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn replay_snapshot_test_body_closure<ChangeCallback: Copy>(
+    pub unsafe fn replay_snapshot(
         this: *mut Self,
         snapshot: *mut SnapshotTableSnapshotData<i32>,
-        change_callback: *const ChangeCallback,
-    ) where
-        ChangeCallback: snapshot_table_unittest::Call,
-    {
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) {
         let range = Self::log_entries(this, snapshot);
         for entry in rt::each(range.begin(), range.end()) {
-            <ChangeCallback as snapshot_table_unittest::Call>::call(
-                change_callback,
-                SnapshotTableKeyNoKeyData::with_entry((*entry).table_entry),
+            change_callback(
+                SnapshotTableKey::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::with_entry((*entry).table_entry),
                 (*entry).old_value,
                 (*entry).new_value,
             );
@@ -773,22 +796,1405 @@ impl SnapshotTableNoKeyData {
         }
         (*this).current_snapshot = snapshot;
     }
+
+    #[cfg(feature = "unittests")]
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
+        change_callback: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, i32, i32) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<i32> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<i32>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor = <SnapshotTableSnapshotData<i32>>::common_ancestor(common_ancestor, s.data);
+            }
+        }
+        let go_back_to = <SnapshotTableSnapshotData<i32>>::common_ancestor(common_ancestor, (*this).current_snapshot);
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<i32>>::clear(&raw mut (*this).path);
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<i32>>::push_back_copy(&raw mut (*this).path, &raw const s);
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<i32>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<i32>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<i32>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<i32>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<i32>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+
+    #[cfg(feature = "unittests")]
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
+        merge_fun: impl Fn(SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>, ConstVector<i32>) -> i32
+        + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<VectorLogEntry, ReverseIteratorLogEntry, VectorLogEntry>(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    ReverseIteratorLogEntry::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<i32>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = SnapshotTableKey::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::with_entry(entry);
+            let value: i32 = merge_fun(
+                key,
+                vector_of_with_size::<*const i32, ConstVector<i32>>(
+                    IntVector::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            SnapshotTable::<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>::set(this, key, value);
+        }
+    }
+}
+
+impl SnapshotTableOpIndexKeyData {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(
+        this: *mut Self,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range = reversed::<
+            Vector<LogEntryOpIndexKeyData>,
+            reverse_iterator<*mut LogEntryOpIndexKeyData>,
+            Vector<LogEntryOpIndexKeyData>,
+        >(log_entries);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryOpIndexKeyData>(begin, end) {
+            let entry = begin.deref() as *const LogEntryOpIndexKeyData;
+            change_callback(
+                SnapshotTableKeyOpIndex::with_entry((*entry).table_entry),
+                (*entry).new_value,
+                (*entry).old_value,
+            );
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryOpIndexKeyData>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<OpIndex, KeyData>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            change_callback(
+                SnapshotTableKeyOpIndex::with_entry((*entry).table_entry),
+                (*entry).old_value,
+                (*entry).new_value,
+            );
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<OpIndex, KeyData> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<OpIndex, KeyData>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor =
+                    SnapshotTableSnapshotData::<OpIndex, KeyData>::common_ancestor(common_ancestor, s.data);
+            }
+        }
+        let go_back_to =
+            SnapshotTableSnapshotData::<OpIndex, KeyData>::common_ancestor(common_ancestor, (*this).current_snapshot);
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>::clear(&raw mut (*this).path);
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>::push_back_copy(
+                &raw mut (*this).path,
+                &raw const s,
+            );
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<OpIndex, KeyData>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex, OpIndex, OpIndex) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntryOpIndexKeyData>,
+                    reverse_iterator<*mut LogEntryOpIndexKeyData>,
+                    Vector<LogEntryOpIndexKeyData>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryOpIndexKeyData>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryOpIndexKeyData;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryOpIndexKeyData>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, KeyData>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, KeyData>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = SnapshotTableKeyOpIndex::with_entry(entry);
+            let value: OpIndex = merge_fun(
+                key,
+                vector_of_with_size::<*const OpIndex, ConstVector<OpIndex>>(
+                    ZoneVector::<OpIndex>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            let old_value = (*entry).value;
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+}
+
+impl SnapshotTableOpIndexVariableData {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+        merge_fun: impl Fn(Variable, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(
+        this: *mut Self,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range = reversed::<
+            Vector<LogEntryOpIndexVariableData>,
+            reverse_iterator<*mut LogEntryOpIndexVariableData>,
+            Vector<LogEntryOpIndexVariableData>,
+        >(log_entries);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryOpIndexVariableData>(begin, end) {
+            let entry = begin.deref() as *const LogEntryOpIndexVariableData;
+            change_callback(Variable::with_entry((*entry).table_entry), (*entry).new_value, (*entry).old_value);
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryOpIndexVariableData>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<OpIndex, VariableData>,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            change_callback(Variable::with_entry((*entry).table_entry), (*entry).old_value, (*entry).new_value);
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<OpIndex, VariableData> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<OpIndex, VariableData>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor =
+                    SnapshotTableSnapshotData::<OpIndex, VariableData>::common_ancestor(common_ancestor, s.data);
+            }
+        }
+        let go_back_to = SnapshotTableSnapshotData::<OpIndex, VariableData>::common_ancestor(
+            common_ancestor,
+            (*this).current_snapshot,
+        );
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>::clear(&raw mut (*this).path);
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>::push_back_copy(
+                &raw mut (*this).path,
+                &raw const s,
+            );
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<OpIndex, VariableData>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<OpIndex, VariableData>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<OpIndex, VariableData>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+        merge_fun: impl Fn(Variable, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(Variable, OpIndex, OpIndex) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntryOpIndexVariableData>,
+                    reverse_iterator<*mut LogEntryOpIndexVariableData>,
+                    Vector<LogEntryOpIndexVariableData>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryOpIndexVariableData>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryOpIndexVariableData;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryOpIndexVariableData>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, VariableData>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, VariableData>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = Variable::with_entry(entry);
+            let value: OpIndex = merge_fun(
+                key,
+                vector_of_with_size::<*const OpIndex, ConstVector<OpIndex>>(
+                    ZoneVector::<OpIndex>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            let old_value = (*entry).value;
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+}
+
+impl SnapshotTableOpIndexKeyData_2 {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex_2, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(
+        this: *mut Self,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range = reversed::<
+            Vector<LogEntryOpIndexKeyData_2>,
+            reverse_iterator<*mut LogEntryOpIndexKeyData_2>,
+            Vector<LogEntryOpIndexKeyData_2>,
+        >(log_entries);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryOpIndexKeyData_2>(begin, end) {
+            let entry = begin.deref() as *const LogEntryOpIndexKeyData_2;
+            change_callback(
+                SnapshotTableKeyOpIndex_2::with_entry((*entry).table_entry),
+                (*entry).new_value,
+                (*entry).old_value,
+            );
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryOpIndexKeyData_2>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            change_callback(
+                SnapshotTableKeyOpIndex_2::with_entry((*entry).table_entry),
+                (*entry).old_value,
+                (*entry).new_value,
+            );
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor =
+                    SnapshotTableSnapshotData::<OpIndex, wasm_load_elimination_reducer::KeyData>::common_ancestor(
+                        common_ancestor,
+                        s.data,
+                    );
+            }
+        }
+        let go_back_to = SnapshotTableSnapshotData::<OpIndex, wasm_load_elimination_reducer::KeyData>::common_ancestor(
+            common_ancestor,
+            (*this).current_snapshot,
+        );
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>::clear(
+            &raw mut (*this).path,
+        );
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>::push_back_copy(&raw mut (*this).path, &raw const s);
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex_2, ConstVector<OpIndex>) -> OpIndex + Copy,
+        change_callback: impl Fn(SnapshotTableKeyOpIndex_2, OpIndex, OpIndex) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntryOpIndexKeyData_2>,
+                    reverse_iterator<*mut LogEntryOpIndexKeyData_2>,
+                    Vector<LogEntryOpIndexKeyData_2>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryOpIndexKeyData_2>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryOpIndexKeyData_2;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryOpIndexKeyData_2>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>::begin_mut(
+                &raw mut (*this).merging_entries,
+            ),
+            ZoneVector::<*mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>>::end_mut(
+                &raw mut (*this).merging_entries,
+            ),
+        ) {
+            let key = SnapshotTableKeyOpIndex_2::with_entry(entry);
+            let value: OpIndex = merge_fun(
+                key,
+                vector_of_with_size::<*const OpIndex, ConstVector<OpIndex>>(
+                    ZoneVector::<OpIndex>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            let old_value = (*entry).value;
+            if Self::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+}
+
+impl SnapshotTableStoreObservability {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) {
+        Self::move_to_new_snapshot(this, predecessors, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyStoreObservability, ConstVector<StoreObservability>) -> StoreObservability + Copy,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) {
+        Self::start_new_snapshot(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(
+        this: *mut Self,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range = reversed::<
+            Vector<LogEntryStoreObservability>,
+            reverse_iterator<*mut LogEntryStoreObservability>,
+            Vector<LogEntryStoreObservability>,
+        >(log_entries);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryStoreObservability>(begin, end) {
+            let entry = begin.deref() as *const LogEntryStoreObservability;
+            change_callback(
+                SnapshotTableKeyStoreObservability::with_entry((*entry).table_entry),
+                (*entry).new_value,
+                (*entry).old_value,
+            );
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryStoreObservability>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            change_callback(
+                SnapshotTableKeyStoreObservability::with_entry((*entry).table_entry),
+                (*entry).old_value,
+                (*entry).new_value,
+            );
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn move_to_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) -> *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData> {
+        let mut common_ancestor: *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>;
+        if predecessors.empty() {
+            common_ancestor = (*this).root_snapshot;
+        } else {
+            common_ancestor = (*predecessors.front()).data;
+            let range = predecessors.sub_vector_from(1);
+            for s in rt::values(range.begin(), range.end()) {
+                common_ancestor =
+                    SnapshotTableSnapshotData::<StoreObservability, MaybeRedundantStoresKeyData>::common_ancestor(
+                        common_ancestor,
+                        s.data,
+                    );
+            }
+        }
+        let go_back_to = SnapshotTableSnapshotData::<StoreObservability, MaybeRedundantStoresKeyData>::common_ancestor(
+            common_ancestor,
+            (*this).current_snapshot,
+        );
+        while (*this).current_snapshot != go_back_to {
+            Self::revert_current_snapshot(this, change_callback);
+        }
+        // Replay to common_ancestor.
+        ZoneVector::<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>::clear(
+            &raw mut (*this).path,
+        );
+        let mut s = common_ancestor;
+        while s != go_back_to {
+            ZoneVector::<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>::push_back_copy(&raw mut (*this).path, &raw const s);
+            s = (*s).parent;
+        }
+        let range = reversed::<
+            *mut ZoneVector<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>,
+            reverse_iterator<*mut *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>,
+            ZoneVector<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>,
+        >(&raw mut (*this).path);
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<*mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>(begin, end) {
+            let mut s = *begin.deref();
+            Self::replay_snapshot(this, s, change_callback);
+            reverse_iterator::<*mut *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>::inc(&raw mut begin);
+        }
+        let new_snapshot = Self::new_snapshot(this, common_ancestor);
+        (*this).current_snapshot = new_snapshot;
+        new_snapshot
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyStoreObservability, ConstVector<StoreObservability>) -> StoreObservability + Copy,
+        change_callback: impl Fn(SnapshotTableKeyStoreObservability, StoreObservability, StoreObservability) + Copy,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntryStoreObservability>,
+                    reverse_iterator<*mut LogEntryStoreObservability>,
+                    Vector<LogEntryStoreObservability>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryStoreObservability>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryStoreObservability;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryStoreObservability>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>::begin_mut(
+                &raw mut (*this).merging_entries,
+            ),
+            ZoneVector::<*mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>>::end_mut(
+                &raw mut (*this).merging_entries,
+            ),
+        ) {
+            let key = SnapshotTableKeyStoreObservability::with_entry(entry);
+            let value: StoreObservability = merge_fun(
+                key,
+                vector_of_with_size::<*const StoreObservability, ConstVector<StoreObservability>>(
+                    ZoneVector::<StoreObservability>::index_mut(
+                        &raw mut (*this).merge_values,
+                        (*entry).merge_offset as usize,
+                    ),
+                    predecessor_count as usize,
+                ),
+            );
+            let old_value = (*entry).value;
+            if SnapshotTableStoreObservability::set(this, key, value) {
+                change_callback(key, old_value, (*entry).value);
+            }
+        }
+    }
+}
+
+impl SnapshotTable<bool> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool>>,
+        merge_fun: impl Fn(SnapshotTableKey<bool, NoKeyData>, ConstVector<bool>) -> bool + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<bool>>,
+        merge_fun: impl Fn(SnapshotTableKey<bool, NoKeyData>, ConstVector<bool>) -> bool + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range =
+                    reversed::<Vector<LogEntry<bool>>, reverse_iterator<*mut LogEntry<bool>>, Vector<LogEntry<bool>>>(
+                        log_entries,
+                    );
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<bool>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<bool>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntry<bool>>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<bool>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<bool>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = <SnapshotTableKey<bool, NoKeyData>>::with_entry(entry);
+            let value: bool = merge_fun(
+                key,
+                vector_of_with_size::<*const bool, ConstVector<bool>>(
+                    ZoneVector::<bool>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            <SnapshotTable<bool>>::set(this, key, value);
+        }
+    }
+}
+
+impl SnapshotTable<MapMaskAndOr> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<MapMaskAndOr>>,
+        merge_fun: impl Fn(SnapshotTableKey<MapMaskAndOr, NoKeyData>, ConstVector<MapMaskAndOr>) -> MapMaskAndOr + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<MapMaskAndOr>>,
+        merge_fun: impl Fn(SnapshotTableKey<MapMaskAndOr, NoKeyData>, ConstVector<MapMaskAndOr>) -> MapMaskAndOr + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntry<MapMaskAndOr>>,
+                    reverse_iterator<*mut LogEntry<MapMaskAndOr>>,
+                    Vector<LogEntry<MapMaskAndOr>>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<MapMaskAndOr>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<MapMaskAndOr>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntry<MapMaskAndOr>>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<MapMaskAndOr>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<MapMaskAndOr>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = <SnapshotTableKey<MapMaskAndOr, NoKeyData>>::with_entry(entry);
+            let value: MapMaskAndOr = merge_fun(
+                key,
+                vector_of_with_size::<*const MapMaskAndOr, ConstVector<MapMaskAndOr>>(
+                    ZoneVector::<MapMaskAndOr>::index_mut(
+                        &raw mut (*this).merge_values,
+                        (*entry).merge_offset as usize,
+                    ),
+                    predecessor_count as usize,
+                ),
+            );
+            <SnapshotTable<MapMaskAndOr>>::set(this, key, value);
+        }
+    }
+}
+
+impl SnapshotTable<Type> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<Type>>,
+        merge_fun: impl Fn(SnapshotTableKey<Type, NoKeyData>, ConstVector<Type>) -> Type + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<Type>>,
+        merge_fun: impl Fn(SnapshotTableKey<Type, NoKeyData>, ConstVector<Type>) -> Type + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range =
+                    reversed::<Vector<LogEntry<Type>>, reverse_iterator<*mut LogEntry<Type>>, Vector<LogEntry<Type>>>(
+                        log_entries,
+                    );
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<Type>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<Type>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntry<Type>>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Type>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Type>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = <SnapshotTableKey<Type, NoKeyData>>::with_entry(entry);
+            let value: Type = merge_fun(
+                key,
+                vector_of_with_size::<*const Type, ConstVector<Type>>(
+                    ZoneVector::<Type>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            <SnapshotTable<Type>>::set(this, key, value);
+        }
+    }
+}
+
+impl SnapshotTable<*mut ValueNode> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<*mut ValueNode>>,
+        merge_fun: impl Fn(SnapshotTableKey<*mut ValueNode, NoKeyData>, ConstVector<*mut ValueNode>) -> *mut ValueNode
+        + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    /// {Set} returns whether the {new_value} is different from the previous value.
+    #[inline]
+    pub unsafe fn set(
+        this: *mut Self,
+        key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
+        new_value: *mut ValueNode,
+    ) -> bool {
+        if (*key.entry).value == new_value {
+            return false;
+        }
+        ZoneVector::<LogEntry<*mut ValueNode>>::push_back(
+            &raw mut (*this).log,
+            &mut LogEntry::<*mut ValueNode, NoKeyData, SnapshotTableEntryNoKeyData<*mut ValueNode>> {
+                table_entry: key.entry,
+                old_value: (*key.entry).value,
+                new_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        (*key.entry).value = new_value;
+        true
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<*mut ValueNode>>,
+        merge_fun: impl Fn(SnapshotTableKey<*mut ValueNode, NoKeyData>, ConstVector<*mut ValueNode>) -> *mut ValueNode
+        + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntry<*mut ValueNode>>,
+                    reverse_iterator<*mut LogEntry<*mut ValueNode>>,
+                    Vector<LogEntry<*mut ValueNode>>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<*mut ValueNode>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<*mut ValueNode>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntry<*mut ValueNode>>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<*mut ValueNode>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<*mut ValueNode>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = <SnapshotTableKey<*mut ValueNode, NoKeyData>>::with_entry(entry);
+            let value: *mut ValueNode = merge_fun(
+                key,
+                vector_of_with_size::<*const *mut ValueNode, ConstVector<*mut ValueNode>>(
+                    ZoneVector::<*mut ValueNode>::index_mut(
+                        &raw mut (*this).merge_values,
+                        (*entry).merge_offset as usize,
+                    ),
+                    predecessor_count as usize,
+                ),
+            );
+            Self::set(this, key, value);
+        }
+    }
+}
+
+impl FieldValuesTable {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+        merge_fun: impl Fn(Key, ConstVector<*mut ValueNode>) -> *mut ValueNode + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, key: Key, new_value: *mut ValueNode) -> bool {
+        if (*key.entry).value == new_value {
+            return false;
+        }
+        ZoneVector::<LogEntryValueNode>::push_back(
+            &raw mut (*this).log,
+            &mut LogEntryValueNode {
+                table_entry: key.entry,
+                old_value: (*key.entry).value,
+                new_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        (*key.entry).value = new_value;
+        true
+    }
+
+    #[inline]
+    pub unsafe fn revert_current_snapshot(this: *mut Self, change_callback: *const NoChangeCallback) {
+        let log_entries = Self::log_entries(this, (*this).current_snapshot);
+        let range =
+            reversed::<Vector<LogEntryValueNode>, reverse_iterator<*mut LogEntryValueNode>, Vector<LogEntryValueNode>>(
+                log_entries,
+            );
+        let mut begin = range.begin();
+        let end = range.end();
+        while ne::<LogEntryValueNode>(begin, end) {
+            let entry = begin.deref() as *const LogEntryValueNode;
+            (*(*entry).table_entry).value = (*entry).old_value;
+            reverse_iterator::<*mut LogEntryValueNode>::inc(&raw mut begin);
+        }
+        (*this).current_snapshot = (*(*this).current_snapshot).parent;
+    }
+
+    #[inline]
+    pub unsafe fn replay_snapshot(
+        this: *mut Self,
+        snapshot: *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
+        change_callback: *const NoChangeCallback,
+    ) {
+        let range = Self::log_entries(this, snapshot);
+        for entry in rt::each(range.begin(), range.end()) {
+            (*(*entry).table_entry).value = (*entry).new_value;
+        }
+        (*this).current_snapshot = snapshot;
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>,
+        merge_fun: impl Fn(Key, ConstVector<*mut ValueNode>) -> *mut ValueNode + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntryValueNode>,
+                    reverse_iterator<*mut LogEntryValueNode>,
+                    Vector<LogEntryValueNode>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntryValueNode>(begin, end) {
+                    let entry = begin.deref() as *const LogEntryValueNode;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntryValueNode>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>::begin_mut(
+                &raw mut (*this).merging_entries,
+            ),
+            ZoneVector::<*mut SnapshotTableEntry<*mut ValueNode, ObjectField>>::end_mut(
+                &raw mut (*this).merging_entries,
+            ),
+        ) {
+            let key = Key::with_entry(entry);
+            let value: *mut ValueNode = merge_fun(
+                key,
+                vector_of_with_size::<*const *mut ValueNode, ConstVector<*mut ValueNode>>(
+                    ZoneVector::<*mut ValueNode>::index_mut(
+                        &raw mut (*this).merge_values,
+                        (*entry).merge_offset as usize,
+                    ),
+                    predecessor_count as usize,
+                ),
+            );
+            Self::set(this, key, value);
+        }
+    }
+}
+
+impl SnapshotTable<ValueType> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_closure(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<ValueType>>,
+        merge_fun: impl Fn(SnapshotTableKey<ValueType, NoKeyData>, ConstVector<ValueType>) -> ValueType + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        Self::start_new_snapshot_no_change_callback(this, predecessors, change_callback);
+        Self::merge_predecessors(this, predecessors, merge_fun, change_callback);
+    }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, key: SnapshotTableKey<ValueType, NoKeyData>, new_value: ValueType) -> bool {
+        if (*key.entry).value.eq(new_value) {
+            return false;
+        }
+        ZoneVector::<LogEntry<ValueType>>::push_back(
+            &raw mut (*this).log,
+            &mut LogEntry::<ValueType, NoKeyData, SnapshotTableEntryNoKeyData<ValueType>> {
+                table_entry: key.entry,
+                old_value: (*key.entry).value,
+                new_value,
+                _of: std::marker::PhantomData,
+            },
+        );
+        (*key.entry).value = new_value;
+        true
+    }
+
+    pub unsafe fn merge_predecessors(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<ValueType>>,
+        merge_fun: impl Fn(SnapshotTableKey<ValueType, NoKeyData>, ConstVector<ValueType>) -> ValueType + Copy,
+        change_callback: *const NoChangeCallback,
+    ) {
+        check_le_4!(predecessors.size(), u32::MAX, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
+        let predecessor_count = predecessors.size() as u32;
+        if predecessor_count < 1 {
+            return;
+        }
+        // The merging works by reserving `predecessor_count` many slots in
+        // `merge_values` for every key that we find while going through the
+        // predecessor logs. There, we place the values of the corresponding
+        // predecessors, so that we can finally call the `merge_fun` by creating a
+        // `base::Vector` pointing to the collected values inside of `merge_values`.
+        let common_ancestor = (*(*this).current_snapshot).parent;
+        // Collect all the entries that require merging. For this, we walk the logs of
+        // the predecessors backwards until reaching the common ancestor.
+        for i in 0..predecessor_count {
+            let mut predecessor = (*predecessors.index(i as usize)).data;
+            while predecessor != common_ancestor {
+                let log_entries = Self::log_entries(this, predecessor);
+                let range = reversed::<
+                    Vector<LogEntry<ValueType>>,
+                    reverse_iterator<*mut LogEntry<ValueType>>,
+                    Vector<LogEntry<ValueType>>,
+                >(log_entries);
+                let mut begin = range.begin();
+                let end = range.end();
+                while ne::<LogEntry<ValueType>>(begin, end) {
+                    let entry = begin.deref() as *const LogEntry<ValueType>;
+                    Self::record_merge_value(
+                        this,
+                        (*entry).table_entry,
+                        &raw const (*entry).new_value,
+                        i,
+                        predecessor_count,
+                    );
+                    reverse_iterator::<*mut LogEntry<ValueType>>::inc(&raw mut begin);
+                }
+                predecessor = (*predecessor).parent;
+            }
+        }
+        // Actually perform the merging by calling the merge function and modifying
+        // the table.
+        for entry in rt::values(
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<ValueType>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<ValueType>>::end_mut(&raw mut (*this).merging_entries),
+        ) {
+            let key = <SnapshotTableKey<ValueType, NoKeyData>>::with_entry(entry);
+            let value: ValueType = merge_fun(
+                key,
+                vector_of_with_size::<*const ValueType, ConstVector<ValueType>>(
+                    ZoneVector::<ValueType>::index_mut(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
+                    predecessor_count as usize,
+                ),
+            );
+            Self::set(this, key, value);
+        }
+    }
 }
 
 impl<Value: Copy, KeyData: Copy> SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>> {
     #[inline]
-    pub unsafe fn seal_2(this: *mut Self) -> SnapshotTableSnapshot<Value, KeyData> {
+    pub unsafe fn seal(this: *mut Self) -> SnapshotTableSnapshot<Value, KeyData> {
         SnapshotTableSnapshotData::<Value, KeyData>::seal(
             (*this).current_snapshot,
-            ZoneVector::<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>::size(
-                &raw const (*this).log,
-            ),
+            ZoneVector::<LogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>::size(&raw const (*this).log),
         );
         // Reseting the entries' `merge_offset` and `last_merged_predecessor`
         // fields, so that they are cleared for the next Merge.
         for entry in rt::values(
-            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::begin(&raw mut (*this).merging_entries),
-            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::end(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::end_mut(&raw mut (*this).merging_entries),
         ) {
             (*entry).last_merged_predecessor = SNAPSHOT_TABLE_NO_MERGED_PREDECESSOR;
             (*entry).merge_offset = SNAPSHOT_TABLE_NO_MERGE_OFFSET;
@@ -809,7 +2215,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable<Value, KeyData, SnapshotTableEntr
     }
 
     #[inline]
-    pub unsafe fn get_2(
+    pub unsafe fn get(
         this: *const Self,
         key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
     ) -> *const Value {
@@ -818,79 +2224,24 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable<Value, KeyData, SnapshotTableEntr
 
     /// Returns the value associated to {key} in its {predecessor_index}th
     /// predecessor (where "predecessor" refers to the predecessors that were
-    /// passed to start_new_snapshot when creating the current snapshot).
+    /// passed to StartNewSnapshot when creating the current snapshot).
     /// This function should only be used if the snapshot was started with a merge
     /// function.
     /// If {key} wasn't merged but was Set in the current snapshot, then
     /// the newly set value will be returned rather than the predecessor value.
     #[inline]
-    pub unsafe fn get_predecessor_value_2(
+    pub unsafe fn get_predecessor_value(
         this: *mut Self,
         key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
         predecessor_index: i32,
     ) -> *const Value {
         if (*key.entry).merge_offset == SNAPSHOT_TABLE_NO_MERGE_OFFSET {
-            return Self::get_2(this, key);
+            return Self::get(this, key);
         }
-        ZoneVector::<Value>::index(
+        ZoneVector::<Value>::index_mut(
             &raw mut (*this).merge_values,
             (*key.entry).merge_offset.wrapping_add(predecessor_index as u32) as usize,
         )
-    }
-
-    #[inline]
-    pub unsafe fn revert_current_snapshot<ChangeCallback: Copy>(this: *mut Self, change_callback: *const ChangeCallback)
-    where
-        ChangeCallback: Call<Value, KeyData>,
-    {
-        let log_entries = Self::log_entries(this, (*this).current_snapshot);
-        let range = reversed::<
-            Vector<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-            reverse_iterator<*mut SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-            Vector<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-        >(log_entries);
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_ptr::<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>(begin, end) {
-            let entry =
-                begin.deref() as *const SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>;
-            <ChangeCallback as Call<Value, KeyData>>::call(
-                change_callback,
-                SnapshotTableKey::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::with_entry(
-                    (*entry).table_entry,
-                ),
-                (*entry).new_value,
-                (*entry).old_value,
-            );
-            (*(*entry).table_entry).value = (*entry).old_value;
-            reverse_iterator::<*mut SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>::inc_3(
-                &raw mut begin,
-            );
-        }
-        (*this).current_snapshot = (*(*this).current_snapshot).parent;
-    }
-
-    #[inline]
-    pub unsafe fn replay_snapshot<ChangeCallback: Copy>(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<Value, KeyData>,
-        change_callback: *const ChangeCallback,
-    ) where
-        ChangeCallback: Call<Value, KeyData>,
-    {
-        let range = Self::log_entries(this, snapshot);
-        for entry in rt::each(range.begin(), range.end()) {
-            <ChangeCallback as Call<Value, KeyData>>::call(
-                change_callback,
-                SnapshotTableKey::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::with_entry(
-                    (*entry).table_entry,
-                ),
-                (*entry).old_value,
-                (*entry).new_value,
-            );
-            (*(*entry).table_entry).value = (*entry).new_value;
-        }
-        (*this).current_snapshot = snapshot;
     }
 
     pub unsafe fn record_merge_value(
@@ -911,110 +2262,27 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable<Value, KeyData, SnapshotTableEntr
             // Allocate space for the merge values. All the merge values are initialized
             // to the value from the parent snapshot. This way, we get the right value
             // for predecessors that did not change the value.
-            let _cmp = cmp_le_impl_usize(
+            check_le_4!(
                 ZoneVector::<Value>::size(&raw const (*this).merge_values).wrapping_add(predecessor_count as usize),
                 u32::MAX,
-            );
-            rt::check!(
-                _cmp,
-                v8_fatal,
                 c"merge_values_.size() + predecessor_count <= std::numeric_limits<uint32_t>::max()"
             );
             (*entry).merge_offset = ZoneVector::<Value>::size(&raw const (*this).merge_values) as u32;
-            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::push_back_move(
-                &raw mut (*this).merging_entries,
-                &mut { entry },
-            );
+            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::push_back(&raw mut (*this).merging_entries, &mut {
+                entry
+            });
             <ZoneVector<Value> as Insert<Value>>::insert(
                 &raw mut (*this).merge_values,
-                ZoneVector::<Value>::end(&raw mut (*this).merge_values),
+                ZoneVector::<Value>::end_mut(&raw mut (*this).merge_values),
                 predecessor_count as usize,
                 &raw const (*entry).value,
             );
         }
-        *ZoneVector::<Value>::index(
+        *ZoneVector::<Value>::index_mut(
             &raw mut (*this).merge_values,
             (*entry).merge_offset.wrapping_add(predecessor_index) as usize,
         ) = *value;
         (*entry).last_merged_predecessor = predecessor_index;
-    }
-
-    pub unsafe fn merge_predecessors<MergeFun: Copy, T: Copy>(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, Value, KeyData, MergeFun>,
-    ) where
-        ZoneVector<Value>: Insert<Value>,
-        MergeFun: late_load_elimination_reducer::Call<Value, KeyData>,
-        Self: Set_2<Value, KeyData>,
-        T: OnValueChange<Value, KeyData>,
-    {
-        let _cmp = cmp_le_impl_usize(predecessors.size(), u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
-        let predecessor_count = predecessors.size() as u32;
-        if predecessor_count < 1 {
-            return;
-        }
-        // The merging works by reserving `predecessor_count` many slots in
-        // `merge_values` for every key that we find while going through the
-        // predecessor logs. There, we place the values of the corresponding
-        // predecessors, so that we can finally call the `merge_fun` by creating a
-        // `base::Vector` pointing to the collected values inside of `merge_values`.
-        let common_ancestor = (*(*this).current_snapshot).parent;
-        // Collect all the entries that require merging. For this, we walk the logs of
-        // the predecessors backwards until reaching the common ancestor.
-        for i in 0..predecessor_count {
-            let mut predecessor = (*predecessors.index(i as usize)).data;
-            while predecessor != common_ancestor {
-                let log_entries = Self::log_entries(this, predecessor);
-                let range = reversed::<
-                    Vector<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-                    reverse_iterator<*mut SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-                    Vector<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>,
-                >(log_entries);
-                let mut begin = range.begin();
-                let end = range.end();
-                while ne_ptr::<SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>(begin, end) {
-                    let entry = begin.deref()
-                        as *const SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>;
-                    Self::record_merge_value(
-                        this,
-                        (*entry).table_entry,
-                        &raw const (*entry).new_value,
-                        i,
-                        predecessor_count,
-                    );
-                    reverse_iterator::<*mut SnapshotTableLogEntry<Value, KeyData, SnapshotTableEntry<Value, KeyData>>>::inc_3(&raw mut begin);
-                }
-                predecessor = (*predecessor).parent;
-            }
-        }
-        // Actually perform the merging by calling the merge function and modifying
-        // the table.
-        for entry in rt::values(
-            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::begin(&raw mut (*this).merging_entries),
-            ZoneVector::<*mut SnapshotTableEntry<Value, KeyData>>::end(&raw mut (*this).merging_entries),
-        ) {
-            let key = SnapshotTableKey::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::with_entry(entry);
-            let value = <MergeFun as late_load_elimination_reducer::Call<Value, KeyData>>::call(
-                merge_fun,
-                key,
-                vector_of_with_size::<*const Value, ConstVector<Value>>(
-                    ZoneVector::<Value>::index(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
-                    predecessor_count as usize,
-                ),
-            );
-            let old_value = (*entry).value;
-            if <Self as Set_2<Value, KeyData>>::set(this, key, value) {
-                ChangeTrackingSnapshotTableStartNewSnapshotClosure::<T, Value, KeyData, MergeFun>::call(
-                    change_callback,
-                    key,
-                    old_value,
-                    (*entry).value,
-                );
-            }
-        }
     }
 }
 
@@ -1023,15 +2291,13 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
     pub unsafe fn seal(this: *mut Self) -> SnapshotTableSnapshot<Value> {
         <SnapshotTableSnapshotData<Value>>::seal(
             (*this).current_snapshot,
-            ZoneVector::<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>::size(
-                &raw const (*this).log,
-            ),
+            ZoneVector::<LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>::size(&raw const (*this).log),
         );
         // Reseting the entries' `merge_offset` and `last_merged_predecessor`
         // fields, so that they are cleared for the next Merge.
         for entry in rt::values(
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::begin(&raw mut (*this).merging_entries),
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::end(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::begin_mut(&raw mut (*this).merging_entries),
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::end_mut(&raw mut (*this).merging_entries),
         ) {
             (*entry).last_merged_predecessor = SNAPSHOT_TABLE_NO_MERGED_PREDECESSOR;
             (*entry).merge_offset = SNAPSHOT_TABLE_NO_MERGE_OFFSET;
@@ -1068,7 +2334,7 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
         if (*key.entry).merge_offset == SNAPSHOT_TABLE_NO_MERGE_OFFSET {
             return Self::get(this, key);
         }
-        ZoneVector::<Value>::index(
+        ZoneVector::<Value>::index_mut(
             &raw mut (*this).merge_values,
             (*key.entry).merge_offset.wrapping_add(predecessor_index as u32) as usize,
         )
@@ -1083,7 +2349,7 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
         SplitBufferConstructTransaction<
             *mut SnapshotTableEntryNoKeyData<Value>,
             RecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableEntryNoKeyData<Value>,
@@ -1101,17 +2367,16 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
     ) {
         let log_entries = Self::log_entries(this, (*this).current_snapshot);
         let range = reversed::<
-            Vector<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
-            reverse_iterator<*mut SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
-            Vector<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
+            Vector<LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
+            reverse_iterator<*mut LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
+            Vector<LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
         >(log_entries);
         let mut begin = range.begin();
         let end = range.end();
-        while ne_ptr::<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>(begin, end) {
-            let entry =
-                begin.deref() as *const SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>;
+        while ne::<LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>(begin, end) {
+            let entry = begin.deref() as *const LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>;
             (*(*entry).table_entry).value = (*entry).old_value;
-            reverse_iterator::<*mut SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>::inc_3(
+            reverse_iterator::<*mut LogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>::inc(
                 &raw mut begin,
             );
         }
@@ -1131,7 +2396,7 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
         (*this).current_snapshot = snapshot;
     }
 
-    pub unsafe fn record_merge_value_2(
+    pub unsafe fn record_merge_value(
         this: *mut Self,
         entry: *mut SnapshotTableEntryNoKeyData<Value>,
         value: *const Value,
@@ -1149,115 +2414,39 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Va
             // Allocate space for the merge values. All the merge values are initialized
             // to the value from the parent snapshot. This way, we get the right value
             // for predecessors that did not change the value.
-            let _cmp = cmp_le_impl_usize(
+            check_le_4!(
                 ZoneVector::<Value>::size(&raw const (*this).merge_values).wrapping_add(predecessor_count as usize),
                 u32::MAX,
-            );
-            rt::check!(
-                _cmp,
-                v8_fatal,
                 c"merge_values_.size() + predecessor_count <= std::numeric_limits<uint32_t>::max()"
             );
             (*entry).merge_offset = ZoneVector::<Value>::size(&raw const (*this).merge_values) as u32;
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::push_back_move(
-                &raw mut (*this).merging_entries,
-                &mut { entry },
-            );
+            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::push_back(&raw mut (*this).merging_entries, &mut {
+                entry
+            });
             <ZoneVector<Value> as Insert<Value>>::insert(
                 &raw mut (*this).merge_values,
-                ZoneVector::<Value>::end(&raw mut (*this).merge_values),
+                ZoneVector::<Value>::end_mut(&raw mut (*this).merge_values),
                 predecessor_count as usize,
                 &raw const (*entry).value,
             );
         }
-        *ZoneVector::<Value>::index(
+        *ZoneVector::<Value>::index_mut(
             &raw mut (*this).merge_values,
             (*entry).merge_offset.wrapping_add(predecessor_index) as usize,
         ) = *value;
         (*entry).last_merged_predecessor = predecessor_index;
     }
-
-    pub unsafe fn merge_predecessors_snapshot_table_snapshot<MergeFun: Copy, T: Copy>(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const NoChangeCallback,
-    ) where
-        ZoneVector<Value>: Insert<Value>,
-        MergeFun: Call_2<Value, T>,
-        Self: Set<Value>,
-    {
-        let _cmp = cmp_le_impl_usize(predecessors.size(), u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
-        let predecessor_count = predecessors.size() as u32;
-        if predecessor_count < 1 {
-            return;
-        }
-        // The merging works by reserving `predecessor_count` many slots in
-        // `merge_values` for every key that we find while going through the
-        // predecessor logs. There, we place the values of the corresponding
-        // predecessors, so that we can finally call the `merge_fun` by creating a
-        // `base::Vector` pointing to the collected values inside of `merge_values`.
-        let common_ancestor = (*(*this).current_snapshot).parent;
-        // Collect all the entries that require merging. For this, we walk the logs of
-        // the predecessors backwards until reaching the common ancestor.
-        for i in 0..predecessor_count {
-            let mut predecessor = (*predecessors.index(i as usize)).data;
-            while predecessor != common_ancestor {
-                let log_entries = Self::log_entries(this, predecessor);
-                let range = reversed::<
-                    Vector<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
-                    reverse_iterator<*mut SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
-                    Vector<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>,
-                >(log_entries);
-                let mut begin = range.begin();
-                let end = range.end();
-                while ne_ptr::<SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>(begin, end)
-                {
-                    let entry = begin.deref()
-                        as *const SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>;
-                    Self::record_merge_value_2(
-                        this,
-                        (*entry).table_entry,
-                        &raw const (*entry).new_value,
-                        i,
-                        predecessor_count,
-                    );
-                    reverse_iterator::<*mut SnapshotTableLogEntry<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>>::inc_3(&raw mut begin);
-                }
-                predecessor = (*predecessor).parent;
-            }
-        }
-        // Actually perform the merging by calling the merge function and modifying
-        // the table.
-        for entry in rt::values(
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::begin(&raw mut (*this).merging_entries),
-            ZoneVector::<*mut SnapshotTableEntryNoKeyData<Value>>::end(&raw mut (*this).merging_entries),
-        ) {
-            let key = SnapshotTableKey::<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>::with_entry(entry);
-            let value = <MergeFun as Call_2<Value, T>>::call(
-                merge_fun,
-                key,
-                vector_of_with_size::<*const Value, ConstVector<Value>>(
-                    ZoneVector::<Value>::index(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
-                    predecessor_count as usize,
-                ),
-            );
-            <Self as Set<Value>>::set(this, key, value);
-        }
-    }
 }
 
 impl SnapshotTable<bool> {
-    /// {Set} returns whether the {new_value} is different from the previous value.
     #[inline]
-    pub unsafe fn set_bool(this: *mut Self, key: SnapshotTableKey<bool, NoKeyData>, new_value: bool) -> bool {
+    pub unsafe fn set(this: *mut Self, key: SnapshotTableKey<bool, NoKeyData>, new_value: bool) -> bool {
         if (*key.entry).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntry<bool>>::push_back_move(
+        ZoneVector::<LogEntry<bool>>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<bool, NoKeyData, SnapshotTableEntryNoKeyData<bool>> {
+            &mut LogEntry::<bool, NoKeyData, SnapshotTableEntryNoKeyData<bool>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1271,7 +2460,7 @@ impl SnapshotTable<bool> {
 
 impl SnapshotTable<*const ValueNode> {
     #[inline]
-    pub unsafe fn set_value_node(
+    pub unsafe fn set(
         this: *mut Self,
         key: SnapshotTableKey<*const ValueNode, NoKeyData>,
         new_value: *const ValueNode,
@@ -1279,9 +2468,9 @@ impl SnapshotTable<*const ValueNode> {
         if (*key.entry).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntry<*const ValueNode>>::push_back_move(
+        ZoneVector::<LogEntry<*const ValueNode>>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<*const ValueNode, NoKeyData, SnapshotTableEntryNoKeyData<*const ValueNode>> {
+            &mut LogEntry::<*const ValueNode, NoKeyData, SnapshotTableEntryNoKeyData<*const ValueNode>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1295,7 +2484,7 @@ impl SnapshotTable<*const ValueNode> {
 
 impl SnapshotTable<MapMaskAndOr> {
     #[inline]
-    pub unsafe fn set_map_mask_and_or(
+    pub unsafe fn set(
         this: *mut Self,
         key: SnapshotTableKey<MapMaskAndOr, NoKeyData>,
         new_value: MapMaskAndOr,
@@ -1303,9 +2492,9 @@ impl SnapshotTable<MapMaskAndOr> {
         if (*key.entry).value.eq(new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntry<MapMaskAndOr>>::push_back_move(
+        ZoneVector::<LogEntry<MapMaskAndOr>>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<MapMaskAndOr, NoKeyData, SnapshotTableEntryNoKeyData<MapMaskAndOr>> {
+            &mut LogEntry::<MapMaskAndOr, NoKeyData, SnapshotTableEntryNoKeyData<MapMaskAndOr>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1327,9 +2516,9 @@ impl<KeyData: Copy> SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, 
         if (*key.entry).value.eq(new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntry<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>>::push_back_move(
+        ZoneVector::<LogEntry<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>> {
+            &mut LogEntry::<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1341,19 +2530,15 @@ impl<KeyData: Copy> SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, 
     }
 }
 
-impl SnapshotTableMaybeRedundantStoresKeyData {
+impl SnapshotTableStoreObservability {
     #[inline]
-    pub unsafe fn set_store_observability(
-        this: *mut Self,
-        key: SnapshotTableKeyMaybeRedundantStoresKeyData,
-        new_value: StoreObservability,
-    ) -> bool {
+    pub unsafe fn set(this: *mut Self, key: SnapshotTableKeyStoreObservability, new_value: StoreObservability) -> bool {
         if (*key.entry).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntryMaybeRedundantStoresKeyData>::push_back_move(
+        ZoneVector::<LogEntryStoreObservability>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntryMaybeRedundantStoresKeyData {
+            &mut LogEntryStoreObservability {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1367,176 +2552,13 @@ impl SnapshotTableMaybeRedundantStoresKeyData {
 
 impl SnapshotTable<Type> {
     #[inline]
-    pub unsafe fn set_type(this: *mut Self, key: SnapshotTableKey<Type, NoKeyData>, new_value: Type) -> bool {
+    pub unsafe fn set(this: *mut Self, key: SnapshotTableKey<Type, NoKeyData>, new_value: Type) -> bool {
         if eq(&raw const (*key.entry).value, &raw const new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTableLogEntry<Type>>::push_back_move(
+        ZoneVector::<LogEntry<Type>>::push_back(
             &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<Type, NoKeyData, SnapshotTableEntryNoKeyData<Type>> {
-                table_entry: key.entry,
-                old_value: (*key.entry).value,
-                new_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-        (*key.entry).value = new_value;
-        true
-    }
-}
-
-impl SnapshotTable<*mut ValueNode> {
-    #[inline]
-    pub unsafe fn set_value_node(
-        this: *mut Self,
-        key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
-        new_value: *mut ValueNode,
-    ) -> bool {
-        if (*key.entry).value == new_value {
-            return false;
-        }
-        ZoneVector::<SnapshotTableLogEntry<*mut ValueNode>>::push_back_move(
-            &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<*mut ValueNode, NoKeyData, SnapshotTableEntryNoKeyData<*mut ValueNode>> {
-                table_entry: key.entry,
-                old_value: (*key.entry).value,
-                new_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-        (*key.entry).value = new_value;
-        true
-    }
-}
-
-impl SnapshotTableObjectField {
-    #[inline]
-    pub unsafe fn set_key(this: *mut Self, key: SnapshotTableKeyObjectField, new_value: *mut ValueNode) -> bool {
-        if (*key.entry).value == new_value {
-            return false;
-        }
-        ZoneVector::<SnapshotTableLogEntryObjectField>::push_back_move(
-            &raw mut (*this).log,
-            &mut SnapshotTableLogEntryObjectField {
-                table_entry: key.entry,
-                old_value: (*key.entry).value,
-                new_value,
-                _of: std::marker::PhantomData,
-            },
-        );
-        (*key.entry).value = new_value;
-        true
-    }
-
-    #[inline]
-    pub unsafe fn revert_current_snapshot_value_node(this: *mut Self, change_callback: *const NoChangeCallback) {
-        let log_entries = Self::log_entries(this, (*this).current_snapshot);
-        let range = reversed::<
-            Vector<SnapshotTableLogEntryObjectField>,
-            reverse_iterator<*mut SnapshotTableLogEntryObjectField>,
-            Vector<SnapshotTableLogEntryObjectField>,
-        >(log_entries);
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_ptr::<SnapshotTableLogEntryObjectField>(begin, end) {
-            let entry = begin.deref() as *const SnapshotTableLogEntryObjectField;
-            (*(*entry).table_entry).value = (*entry).old_value;
-            reverse_iterator::<*mut SnapshotTableLogEntryObjectField>::inc_3(&raw mut begin);
-        }
-        (*this).current_snapshot = (*(*this).current_snapshot).parent;
-    }
-
-    #[inline]
-    pub unsafe fn replay_snapshot_object_field(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
-        change_callback: *const NoChangeCallback,
-    ) {
-        let range = Self::log_entries(this, snapshot);
-        for entry in rt::each(range.begin(), range.end()) {
-            (*(*entry).table_entry).value = (*entry).new_value;
-        }
-        (*this).current_snapshot = snapshot;
-    }
-
-    pub unsafe fn merge_predecessors_value_node(
-        this: *mut Self,
-        predecessors: VectorSnapshotTableSnapshotConst_6,
-        merge_fun: *const FieldValuesTrackerCreateSnapshotForClosure,
-        change_callback: *const NoChangeCallback,
-    ) {
-        let _cmp = cmp_le_impl_usize(predecessors.size(), u32::MAX);
-        rt::check!(_cmp, v8_fatal, c"predecessors.size() <= std::numeric_limits<uint32_t>::max()");
-        let predecessor_count = predecessors.size() as u32;
-        if predecessor_count < 1 {
-            return;
-        }
-        // The merging works by reserving `predecessor_count` many slots in
-        // `merge_values` for every key that we find while going through the
-        // predecessor logs. There, we place the values of the corresponding
-        // predecessors, so that we can finally call the `merge_fun` by creating a
-        // `base::Vector` pointing to the collected values inside of `merge_values`.
-        let common_ancestor = (*(*this).current_snapshot).parent;
-        // Collect all the entries that require merging. For this, we walk the logs of
-        // the predecessors backwards until reaching the common ancestor.
-        for i in 0..predecessor_count {
-            let mut predecessor = (*predecessors.index(i as usize)).data;
-            while predecessor != common_ancestor {
-                let log_entries = Self::log_entries(this, predecessor);
-                let range = reversed::<
-                    Vector<SnapshotTableLogEntryObjectField>,
-                    reverse_iterator<*mut SnapshotTableLogEntryObjectField>,
-                    Vector<SnapshotTableLogEntryObjectField>,
-                >(log_entries);
-                let mut begin = range.begin();
-                let end = range.end();
-                while ne_ptr::<SnapshotTableLogEntryObjectField>(begin, end) {
-                    let entry = begin.deref() as *const SnapshotTableLogEntryObjectField;
-                    Self::record_merge_value(
-                        this,
-                        (*entry).table_entry,
-                        &raw const (*entry).new_value,
-                        i,
-                        predecessor_count,
-                    );
-                    reverse_iterator::<*mut SnapshotTableLogEntryObjectField>::inc_3(&raw mut begin);
-                }
-                predecessor = (*predecessor).parent;
-            }
-        }
-        // Actually perform the merging by calling the merge function and modifying
-        // the table.
-        for entry in rt::values(
-            ZoneVectorValueNode::begin(&raw mut (*this).merging_entries),
-            ZoneVectorValueNode::end(&raw mut (*this).merging_entries),
-        ) {
-            let key = SnapshotTableKeyObjectField::with_entry(entry);
-            let value = FieldValuesTrackerCreateSnapshotForClosure::call(
-                merge_fun,
-                key,
-                vector_of_with_size::<*const *mut ValueNode, ConstVector<*mut ValueNode>>(
-                    ZoneVector::<*mut ValueNode>::index(&raw mut (*this).merge_values, (*entry).merge_offset as usize),
-                    predecessor_count as usize,
-                ),
-            );
-            Self::set_key(this, key, value);
-        }
-    }
-}
-
-impl SnapshotTable<ValueType> {
-    #[inline]
-    pub unsafe fn set_value_type(
-        this: *mut Self,
-        key: SnapshotTableKey<ValueType, NoKeyData>,
-        new_value: ValueType,
-    ) -> bool {
-        if (*key.entry).value.eq(new_value) {
-            return false;
-        }
-        ZoneVector::<SnapshotTableLogEntry<ValueType>>::push_back_move(
-            &raw mut (*this).log,
-            &mut SnapshotTableLogEntry::<ValueType, NoKeyData, SnapshotTableEntryNoKeyData<ValueType>> {
+            &mut LogEntry::<Type, NoKeyData, SnapshotTableEntryNoKeyData<Type>> {
                 table_entry: key.entry,
                 old_value: (*key.entry).value,
                 new_value,
@@ -1555,7 +2577,7 @@ impl<Value: Copy> SnapshotTable<Value> {
         SplitBufferConstructTransaction<
             *mut SnapshotTableEntryNoKeyData<Value>,
             RecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableEntryNoKeyData<Value>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableEntryNoKeyData<Value>,
@@ -1571,58 +2593,17 @@ pub const SNAPSHOT_TABLE_NO_MERGE_OFFSET: u32 = u32::MAX;
 
 pub const SNAPSHOT_TABLE_NO_MERGED_PREDECESSOR: u32 = u32::MAX;
 
-impl<Value: Copy, KeyData: Copy> scope::New for MaybeSnapshot<Value, KeyData> {
+impl<Value: Copy, KeyData: Copy> v8_maybe::New for MaybeSnapshot<Value, KeyData> {
     #[inline(always)]
     unsafe fn new() -> Self { MaybeSnapshot::<Value, KeyData>::new() }
 }
 
-pub trait Set_2<Value, KeyData>: Sized {
-    unsafe fn set(
-        this: *mut Self,
-        key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        new_value: Value,
-    ) -> bool;
-}
-
-pub trait Set<Value>: Sized {
-    unsafe fn set(
-        this: *mut Self,
-        key: SnapshotTableKey<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>,
-        new_value: Value,
-    ) -> bool;
-}
-
 #[cfg(feature = "unittests")]
-impl Set_2<bool, TestBodyKeyData> for SnapshotTableKeyDataBool {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKeyKeyDataBool, new_value: bool) -> bool {
-        SnapshotTableKeyDataBool::set_bool(this, key, new_value)
-    }
-}
+rt::forward!(SnapshotTableBool as Set<bool, TestBodyKeyData>: set(this: *mut Self, key: SnapshotTableKeyBool, new_value: bool) -> bool = Self::set);
+rt::forward!(SnapshotTable<bool> as snapshot_table_opindex::Set<bool>: set(this: *mut Self, key: SnapshotTableKey<bool, NoKeyData>, new_value: bool) -> bool = <SnapshotTable<bool>>::set);
+rt::forward!(SnapshotTable<MapMaskAndOr> as snapshot_table_opindex::Set<MapMaskAndOr>: set(this: *mut Self, key: SnapshotTableKey<MapMaskAndOr, NoKeyData>, new_value: MapMaskAndOr) -> bool = <SnapshotTable<MapMaskAndOr>>::set);
 
-impl Set<bool> for SnapshotTable<bool> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKey<bool, NoKeyData>, new_value: bool) -> bool {
-        <SnapshotTable<bool>>::set_bool(this, key, new_value)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl Set<i32> for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKeyNoKeyData, new_value: i32) -> bool {
-        SnapshotTableNoKeyData::set_i32(this, key, new_value)
-    }
-}
-
-impl Set<MapMaskAndOr> for SnapshotTable<MapMaskAndOr> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKey<MapMaskAndOr, NoKeyData>, new_value: MapMaskAndOr) -> bool {
-        <SnapshotTable<MapMaskAndOr>>::set_map_mask_and_or(this, key, new_value)
-    }
-}
-
-impl<KeyData: Copy> Set_2<OpIndex, KeyData> for SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>> {
+impl<KeyData: Copy> Set<OpIndex, KeyData> for SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>> {
     #[inline(always)]
     unsafe fn set(
         this: *mut Self,
@@ -1633,165 +2614,23 @@ impl<KeyData: Copy> Set_2<OpIndex, KeyData> for SnapshotTable<OpIndex, KeyData, 
     }
 }
 
-impl Set_2<StoreObservability, MaybeRedundantStoresKeyData> for SnapshotTableMaybeRedundantStoresKeyData {
-    #[inline(always)]
-    unsafe fn set(
-        this: *mut Self,
-        key: SnapshotTableKeyMaybeRedundantStoresKeyData,
-        new_value: StoreObservability,
-    ) -> bool {
-        SnapshotTableMaybeRedundantStoresKeyData::set_store_observability(this, key, new_value)
-    }
+rt::forward!(SnapshotTableStoreObservability as Set<StoreObservability, MaybeRedundantStoresKeyData>: set(this: *mut Self, key: SnapshotTableKeyStoreObservability, new_value: StoreObservability) -> bool = Self::set);
+rt::forward!(SnapshotTable<ValueType> as snapshot_table_opindex::Set<ValueType>: set(this: *mut Self, key: SnapshotTableKey<ValueType, NoKeyData>, new_value: ValueType) -> bool = <SnapshotTable<ValueType>>::set);
+
+pub trait New<Value, KeyData>: Sized {
+    unsafe fn new(value: Value, data: KeyData) -> Self;
 }
 
-impl Set<Type> for SnapshotTable<Type> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKey<Type, NoKeyData>, new_value: Type) -> bool {
-        <SnapshotTable<Type>>::set_type(this, key, new_value)
-    }
-}
-
-impl Set<*mut ValueNode> for SnapshotTable<*mut ValueNode> {
-    #[inline(always)]
-    unsafe fn set(
-        this: *mut Self,
-        key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
-        new_value: *mut ValueNode,
-    ) -> bool {
-        <SnapshotTable<*mut ValueNode>>::set_value_node(this, key, new_value)
-    }
-}
-
-impl Set<ValueType> for SnapshotTable<ValueType> {
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: SnapshotTableKey<ValueType, NoKeyData>, new_value: ValueType) -> bool {
-        <SnapshotTable<ValueType>>::set_value_type(this, key, new_value)
-    }
-}
-
-pub trait RevertCurrentSnapshot<ChangeCallback>: Sized {
-    unsafe fn revert_current_snapshot(this: *mut Self, change_callback: *const ChangeCallback);
-}
-
-impl<T: Copy, U: Copy, V: Copy> RevertCurrentSnapshot<ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<T, U, V>>
-    for SnapshotTable<U, V, SnapshotTableEntry<U, V>>
-where
-    T: OnValueChange<U, V>,
-{
-    #[inline(always)]
-    unsafe fn revert_current_snapshot(
-        this: *mut Self,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<T, U, V>,
-    ) {
-        SnapshotTable::<U, V, SnapshotTableEntry<U, V>>::revert_current_snapshot::<
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<T, U, V>,
-        >(this, change_callback)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    RevertCurrentSnapshot<ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, U, V, W>>
-    for SnapshotTable<U, V, SnapshotTableEntry<U, V>>
-where
-    T: OnValueChange<U, V>,
-{
-    #[inline(always)]
-    unsafe fn revert_current_snapshot(
-        this: *mut Self,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, U, V, W>,
-    ) {
-        SnapshotTable::<U, V, SnapshotTableEntry<U, V>>::revert_current_snapshot::<
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, U, V, W>,
-        >(this, change_callback)
-    }
-}
-
-impl<Value: Copy> RevertCurrentSnapshot<NoChangeCallback>
-    for SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>
-{
+impl<Value: Copy> RevertCurrentSnapshot for SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>> {
     #[inline(always)]
     unsafe fn revert_current_snapshot(this: *mut Self, change_callback: *const NoChangeCallback) {
         SnapshotTable::<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>::revert_current_snapshot_no_change_callback(this, change_callback)
     }
 }
 
-#[cfg(feature = "unittests")]
-impl RevertCurrentSnapshot<SnapshotTableTestChangeCallbackTestTestBodyClosure_2> for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn revert_current_snapshot(
-        this: *mut Self,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure_2,
-    ) {
-        SnapshotTableNoKeyData::revert_current_snapshot_test_body_closure::<
-            SnapshotTableTestChangeCallbackTestTestBodyClosure_2,
-        >(this, change_callback)
-    }
-}
+rt::forward!(FieldValuesTable as RevertCurrentSnapshot: revert_current_snapshot(this: *mut Self, change_callback: *const NoChangeCallback) = Self::revert_current_snapshot);
 
-#[cfg(feature = "unittests")]
-impl RevertCurrentSnapshot<SnapshotTableTestChangeCallbackTestTestBodyClosure> for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn revert_current_snapshot(
-        this: *mut Self,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure,
-    ) {
-        SnapshotTableNoKeyData::revert_current_snapshot_test_body_closure::<
-            SnapshotTableTestChangeCallbackTestTestBodyClosure,
-        >(this, change_callback)
-    }
-}
-
-impl RevertCurrentSnapshot<NoChangeCallback> for SnapshotTableObjectField {
-    #[inline(always)]
-    unsafe fn revert_current_snapshot(this: *mut Self, change_callback: *const NoChangeCallback) {
-        SnapshotTableObjectField::revert_current_snapshot_value_node(this, change_callback)
-    }
-}
-
-pub trait ReplaySnapshot<Value, KeyData, ChangeCallback>: Sized {
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<Value, KeyData>,
-        change_callback: *const ChangeCallback,
-    );
-}
-
-impl<T: Copy, U: Copy, V: Copy> ReplaySnapshot<T, U, ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<V, T, U>>
-    for SnapshotTable<T, U, SnapshotTableEntry<T, U>>
-where
-    V: OnValueChange<T, U>,
-{
-    #[inline(always)]
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<T, U>,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<V, T, U>,
-    ) {
-        SnapshotTable::<T, U, SnapshotTableEntry<T, U>>::replay_snapshot::<
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<V, T, U>,
-        >(this, snapshot, change_callback)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy, W: Copy>
-    ReplaySnapshot<T, U, ChangeTrackingSnapshotTableStartNewSnapshotClosure<V, T, U, W>>
-    for SnapshotTable<T, U, SnapshotTableEntry<T, U>>
-where
-    V: OnValueChange<T, U>,
-{
-    #[inline(always)]
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<T, U>,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure<V, T, U, W>,
-    ) {
-        SnapshotTable::<T, U, SnapshotTableEntry<T, U>>::replay_snapshot::<
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure<V, T, U, W>,
-        >(this, snapshot, change_callback)
-    }
-}
-
-impl<Value: Copy> ReplaySnapshot<Value, NoKeyData, NoChangeCallback>
+impl<Value: Copy> ReplaySnapshot<Value, NoKeyData>
     for SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>
 {
     #[inline(always)]
@@ -1808,52 +2647,11 @@ impl<Value: Copy> ReplaySnapshot<Value, NoKeyData, NoChangeCallback>
     }
 }
 
-#[cfg(feature = "unittests")]
-impl ReplaySnapshot<i32, NoKeyData, SnapshotTableTestChangeCallbackTestTestBodyClosure_2> for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<i32>,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure_2,
-    ) {
-        SnapshotTableNoKeyData::replay_snapshot_test_body_closure::<SnapshotTableTestChangeCallbackTestTestBodyClosure_2>(
-            this,
-            snapshot,
-            change_callback,
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl ReplaySnapshot<i32, NoKeyData, SnapshotTableTestChangeCallbackTestTestBodyClosure> for SnapshotTableNoKeyData {
-    #[inline(always)]
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<i32>,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure,
-    ) {
-        SnapshotTableNoKeyData::replay_snapshot_test_body_closure::<SnapshotTableTestChangeCallbackTestTestBodyClosure>(
-            this,
-            snapshot,
-            change_callback,
-        )
-    }
-}
-
-impl ReplaySnapshot<*mut ValueNode, ObjectField, NoChangeCallback> for SnapshotTableObjectField {
-    #[inline(always)]
-    unsafe fn replay_snapshot(
-        this: *mut Self,
-        snapshot: *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
-        change_callback: *const NoChangeCallback,
-    ) {
-        SnapshotTableObjectField::replay_snapshot_object_field(this, snapshot, change_callback)
-    }
-}
+rt::forward!(FieldValuesTable as ReplaySnapshot<*mut ValueNode, ObjectField>: replay_snapshot(this: *mut Self, snapshot: *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>, change_callback: *const NoChangeCallback) = Self::replay_snapshot);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTableLogEntry<Value, KeyData = NoKeyData, T = SnapshotTableEntryNoKeyData<Value>> {
+pub struct LogEntry<Value, KeyData = NoKeyData, T = SnapshotTableEntryNoKeyData<Value>> {
     pub table_entry: *mut T,
     pub old_value: Value,
     pub new_value: Value,
@@ -1861,38 +2659,32 @@ pub struct SnapshotTableLogEntry<Value, KeyData = NoKeyData, T = SnapshotTableEn
 }
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableLogEntryKeyDataBool =
-    SnapshotTableLogEntry<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
+pub type LogEntryBool = LogEntry<bool, TestBodyKeyData, SnapshotTableEntry<bool, TestBodyKeyData>>;
 
 #[cfg(feature = "unittests")]
-pub type SnapshotTableLogEntryTestBodyData = SnapshotTableLogEntry<
+pub type LogEntryI32 = LogEntry<
     i32,
     SnapshotTableTestKeyDataTestTestBodyData,
     SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
 >;
 
-pub type SnapshotTableLogEntryNoKeyData = SnapshotTableLogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>;
+pub type LogEntryOpIndexKeyData = LogEntry<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
 
-pub type SnapshotTableLogEntryKeyDataOpIndex =
-    SnapshotTableLogEntry<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>;
+pub type LogEntryOpIndexVariableData = LogEntry<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
 
-pub type SnapshotTableLogEntryVariableData =
-    SnapshotTableLogEntry<OpIndex, VariableData, SnapshotTableEntry<OpIndex, VariableData>>;
-
-pub type SnapshotTableLogEntryKeyDataOpIndex_2 = SnapshotTableLogEntry<
+pub type LogEntryOpIndexKeyData_2 = LogEntry<
     OpIndex,
     wasm_load_elimination_reducer::KeyData,
     SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
 >;
 
-pub type SnapshotTableLogEntryMaybeRedundantStoresKeyData = SnapshotTableLogEntry<
+pub type LogEntryStoreObservability = LogEntry<
     StoreObservability,
     MaybeRedundantStoresKeyData,
     SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTableLogEntryObjectField =
-    SnapshotTableLogEntry<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
+pub type LogEntryValueNode = LogEntry<*mut ValueNode, ObjectField, SnapshotTableEntry<*mut ValueNode, ObjectField>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1935,7 +2727,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTableSnapshotData<Value, KeyData> {
     pub unsafe fn is_sealed(this: *const Self) -> bool { (*this).log_end != INVALID_OFFSET }
 }
 
-impl<Value: Copy, KeyData: Copy> address_region::New<*mut SnapshotTableSnapshotData<Value, KeyData>, usize>
+impl<Value: Copy, KeyData: Copy> handles::New<*mut SnapshotTableSnapshotData<Value, KeyData>, usize>
     for SnapshotTableSnapshotData<Value, KeyData>
 {
     #[inline(always)]
@@ -1944,96 +2736,20 @@ impl<Value: Copy, KeyData: Copy> address_region::New<*mut SnapshotTableSnapshotD
     }
 }
 
-pub trait MergePredecessors<Value, KeyData, MergeFun, ChangeCallback, T>: Sized {
-    unsafe fn merge_predecessors(
+pub trait Insert<T>: Sized {
+    unsafe fn insert(this: *mut Self, pos: *const T, count: usize, value: *const T) -> *mut T;
+}
+
+pub trait RevertCurrentSnapshot: Sized {
+    unsafe fn revert_current_snapshot(this: *mut Self, change_callback: *const NoChangeCallback);
+}
+
+pub trait ReplaySnapshot<Value, KeyData>: Sized {
+    unsafe fn replay_snapshot(
         this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const ChangeCallback,
+        snapshot: *mut SnapshotTableSnapshotData<Value, KeyData>,
+        change_callback: *const NoChangeCallback,
     );
-}
-
-impl<Value: Copy, KeyData: Copy, MergeFun: Copy, T: Copy>
-    MergePredecessors<
-        Value,
-        KeyData,
-        MergeFun,
-        ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, Value, KeyData, MergeFun>,
-        (),
-    > for SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>
-where
-    ZoneVector<Value>: Insert<Value>,
-    MergeFun: late_load_elimination_reducer::Call<Value, KeyData>,
-    Self: Set_2<Value, KeyData>,
-    T: OnValueChange<Value, KeyData>,
-{
-    #[inline(always)]
-    unsafe fn merge_predecessors(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const ChangeTrackingSnapshotTableStartNewSnapshotClosure<T, Value, KeyData, MergeFun>,
-    ) {
-        SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::merge_predecessors::<MergeFun, T>(
-            this,
-            predecessors,
-            merge_fun,
-            change_callback,
-        )
-    }
-}
-
-impl<Value: Copy, MergeFun: Copy, T: Copy> MergePredecessors<Value, NoKeyData, MergeFun, NoChangeCallback, T>
-    for SnapshotTable<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>
-where
-    ZoneVector<Value>: Insert<Value>,
-    MergeFun: Call_2<Value, T>,
-    Self: Set<Value>,
-{
-    #[inline(always)]
-    unsafe fn merge_predecessors(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value>>,
-        merge_fun: *const MergeFun,
-        change_callback: *const NoChangeCallback,
-    ) {
-        SnapshotTable::<Value, NoKeyData, SnapshotTableEntryNoKeyData<Value>>::merge_predecessors_snapshot_table_snapshot::<MergeFun, T>(this, predecessors, merge_fun, change_callback)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl
-    MergePredecessors<
-        i32,
-        NoKeyData,
-        SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-        SnapshotTableTestChangeCallbackTestTestBodyClosure,
-        (),
-    > for SnapshotTableNoKeyData
-{
-    #[inline(always)]
-    unsafe fn merge_predecessors(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<i32>>,
-        merge_fun: *const SnapshotTableTestChangeCallbackTestTestBodyClosure_3,
-        change_callback: *const SnapshotTableTestChangeCallbackTestTestBodyClosure,
-    ) {
-        SnapshotTableNoKeyData::merge_predecessors_i32(this, predecessors, merge_fun, change_callback)
-    }
-}
-
-impl MergePredecessors<*mut ValueNode, ObjectField, FieldValuesTrackerCreateSnapshotForClosure, NoChangeCallback, ()>
-    for SnapshotTableObjectField
-{
-    #[inline(always)]
-    unsafe fn merge_predecessors(
-        this: *mut Self,
-        predecessors: VectorSnapshotTableSnapshotConst_6,
-        merge_fun: *const FieldValuesTrackerCreateSnapshotForClosure,
-        change_callback: *const NoChangeCallback,
-    ) {
-        SnapshotTableObjectField::merge_predecessors_value_node(this, predecessors, merge_fun, change_callback)
-    }
 }
 
 /// ChangeTrackingSnapshotTable extends SnapshotTable by automatically invoking
@@ -2050,9 +2766,6 @@ pub struct ChangeTrackingSnapshotTable<Derived, Value, KeyData = VariableData> {
     pub _of: std::marker::PhantomData<Derived>,
 }
 
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableTestBodyTable = ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData>;
-
 impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Derived, Value, KeyData> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, p1: *mut Zone)
@@ -2060,7 +2773,7 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
         SplitBufferConstructTransaction<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableSnapshotData<Value, KeyData>,
@@ -2082,88 +2795,15 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
     }
 
     #[inline]
-    pub unsafe fn start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>)
-    where
-        SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
-            SnapshotTableSnapshotData<Value, KeyData>,
-        >: rt::Destroy,
-        Derived: OnValueChange<Value, KeyData>,
-    {
-        SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::start_new_snapshot::<
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<Derived, Value, KeyData>,
-        >(
-            this as *mut SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-            predecessors,
-            &ChangeTrackingSnapshotTableStartNewSnapshotClosure_2::<Derived, Value, KeyData> {
-                this_: this,
-                _of: std::marker::PhantomData,
-            },
-        );
-    }
-
-    #[inline]
     pub unsafe fn start_new_snapshot_initializer_list(
         this: *mut Self,
         predecessors: initializer_list<SnapshotTableSnapshot<Value, KeyData>>,
     ) where
-        SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
-            SnapshotTableSnapshotData<Value, KeyData>,
-        >: rt::Destroy,
-        Derived: OnValueChange<Value, KeyData>,
+        Self: StartNewSnapshot<Value, KeyData>,
     {
-        Self::start_new_snapshot(
+        <Self as StartNewSnapshot<Value, KeyData>>::start_new_snapshot(
             this,
             vector_of_initializer_list::<SnapshotTableSnapshot<Value, KeyData>>(predecessors),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn start_new_snapshot_with_merge_fun<MergeFun: Copy>(
-        this: *mut Self,
-        predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>,
-        merge_fun: *const MergeFun,
-    ) where
-        SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<Value, KeyData>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            *mut SnapshotTableSnapshotData<Value, KeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<Value, KeyData>>>,
-            SnapshotTableSnapshotData<Value, KeyData>,
-        >: rt::Destroy,
-        Derived: OnValueChange<Value, KeyData>,
-        ZoneVector<Value>: Insert<Value>,
-        MergeFun: late_load_elimination_reducer::Call<Value, KeyData>,
-        SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>: Set_2<Value, KeyData>,
-    {
-        SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::start_new_snapshot_with_change_callback::<
-            MergeFun,
-            ChangeTrackingSnapshotTableStartNewSnapshotClosure<Derived, Value, KeyData, MergeFun>,
-            (),
-        >(
-            this as *mut SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-            predecessors,
-            merge_fun,
-            &ChangeTrackingSnapshotTableStartNewSnapshotClosure::<Derived, Value, KeyData, MergeFun> {
-                this_: this,
-                _of: std::marker::PhantomData,
-            },
         );
     }
 
@@ -2173,14 +2813,14 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
         key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
         new_value: Value,
     ) where
-        SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>: Set_2<Value, KeyData>,
+        SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>: Set<Value, KeyData>,
         Derived: OnValueChange<Value, KeyData>,
     {
-        let old_value = *SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::get_2(
+        let old_value = *SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::get(
             this as *const SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
             key,
         );
-        if <SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>> as Set_2<Value, KeyData>>::set(
+        if <SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>> as Set<Value, KeyData>>::set(
             this as *mut SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
             key,
             new_value,
@@ -2189,7 +2829,7 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
                 this as *mut Derived,
                 key,
                 old_value,
-                *SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::get_2(
+                *SnapshotTable::<Value, KeyData, SnapshotTableEntry<Value, KeyData>>::get(
                     this as *const SnapshotTable<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
                     key,
                 ),
@@ -2207,7 +2847,7 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
         SplitBufferConstructTransaction<
             *mut SnapshotTableEntry<Value, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableEntry<Value, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableEntry<Value, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableEntry<Value, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableEntry<Value, KeyData>,
@@ -2224,223 +2864,226 @@ impl<Derived: Copy, Value: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Deri
     }
 }
 
-pub type ChangeTrackingSnapshotTableMaybeRedundantStoresTable =
-    ChangeTrackingSnapshotTable<MaybeRedundantStoresTable, StoreObservability, MaybeRedundantStoresKeyData>;
-
-pub type ChangeTrackingSnapshotTableMemoryContentTable =
-    ChangeTrackingSnapshotTable<MemoryContentTable, OpIndex, KeyData>;
-
-pub type ChangeTrackingSnapshotTableVariableTable =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<AssertTypesReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_2 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<BlockInstrumentationReducer>, OpIndex>;
-
 #[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_3 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>,
+pub type ChangeTrackingSnapshotTableVariableTable = ChangeTrackingSnapshotTable<
+    VariableTable<
+        BranchEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerGraphVisitor>>,
+    >,
     OpIndex,
 >;
 
 #[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_4 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>,
-    OpIndex,
->;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_5 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>>,
-    OpIndex,
->;
-
-#[cfg(feature = "builtins")]
-pub type ChangeTrackingSnapshotTableVariableTable_6 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<EmitProjectionReducerBytecodeHandlerReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_7 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<EmitProjectionReducerGraphVisitorGraphVisitor>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_8 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_9 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_10 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<EmitProjectionReducerDataViewLoweringReducerVariableReducer>,
-    OpIndex,
->;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_11 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<EmitProjectionReducerVariableReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_12 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<EmitProjectionReducer<ValueNumberingReducerSimplifiedOptimizationReducer>>,
-    OpIndex,
->;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_13 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_14 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<IfElseCascadeToSwitchReducer>, OpIndex>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_15 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<
-        InstructionSelectionNormalizationReducer<
-            EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
+pub type ChangeTrackingSnapshotTableVariableTable_2 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        BranchEliminationReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            >,
         >,
     >,
     OpIndex,
 >;
 
-pub type ChangeTrackingSnapshotTableVariableTable_16 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<LateEscapeAnalysisReducerStackBottom>, OpIndex>;
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_3 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        DeadCodeEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceDeadCodeEliminationReducerGraphVisitor>>,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_4 = ChangeTrackingSnapshotTable<
+    VariableTable<DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer>>>,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_5 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        DuplicationOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceDuplicationOptimizationReducer>>,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_6 = ChangeTrackingSnapshotTable<
+    VariableTable<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>>,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_7 = ChangeTrackingSnapshotTable<
+    VariableTable<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceValueNumberingReducer>>>,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_8 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        InstructionSelectionNormalizationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceInstructionSelectionNormalizationReducerGraphVisitor>,
+        >,
+    >,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_9 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        LateLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceLateLoadEliminationReducerGraphVisitor>>,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_10 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        LateLoadEliminationReducerMachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_11 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        LoadStoreSimplificationReducer<
+            EmitProjectionReducer<AssemblerOpInterfaceLoadStoreSimplificationReducerGraphVisitor>,
+        >,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_12 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        LoadStoreSimplificationReducer<
+            InstructionSelectionNormalizationReducer<
+                EmitProjectionReducer<
+                    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                >,
+            >,
+        >,
+    >,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_13 = ChangeTrackingSnapshotTable<
+    VariableTable<MachineLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineLoweringReducer>>>,
+    OpIndex,
+>;
+
+#[cfg(feature = "unittests")]
+pub type ChangeTrackingSnapshotTableVariableTable_14 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        MachineOptimizationReducer<EmitProjectionReducer<AssemblerOpInterfaceMachineOptimizationReducerGraphVisitor>>,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_15 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        MachineOptimizationReducer<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerValueNumberingReducer>,
+            >,
+        >,
+    >,
+    OpIndex,
+>;
+
+pub type ChangeTrackingSnapshotTableVariableTable_16 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        RequiredOptimizationReducer<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
+        >,
+    >,
+    OpIndex,
+>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTableVariableTable_17 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>,
+    VariableTable<SelectLoweringReducer<EmitProjectionReducer<AssemblerOpInterfaceSelectLoweringReducer>>>,
     OpIndex,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTableVariableTable_18 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<
-        LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
+    VariableTable<
+        StoreStoreEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceStoreStoreEliminationReducer>>,
     >,
     OpIndex,
 >;
 
-pub type ChangeTrackingSnapshotTableVariableTable_19 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<LoopOptimizationReducer>, OpIndex>;
-
 #[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_20 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<LoopPeelingReducerAssembler>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_21 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<LoopPeelingReducerStackBottom>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_22 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_23 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
-    OpIndex,
->;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_24 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_25 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<MachineOptimizationReducerBranchEliminationReducer>,
-    OpIndex,
->;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_26 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_27 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<MachineOptimizationReducerMemoryOptimizationReducer>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_28 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<MaglevAssertTypesReducer>, OpIndex>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_29 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_30 = ChangeTrackingSnapshotTable<VariableReducerVariableTable<SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer>, OpIndex>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_31 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_32 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<TypedOptimizationsReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_33 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<WasmInJSInliningReducer>, OpIndex>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableVariableTable_34 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<
-        WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
+pub type ChangeTrackingSnapshotTableVariableTable_19 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        WasmLoadEliminationReducer<EmitProjectionReducer<AssemblerOpInterfaceWasmLoadEliminationReducerGraphVisitor>>,
     >,
     OpIndex,
 >;
 
-pub type ChangeTrackingSnapshotTableVariableTable_35 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>>,
+pub type ChangeTrackingSnapshotTableVariableTable_20 = ChangeTrackingSnapshotTable<
+    VariableTable<
+        WasmLoweringReducer<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceWasmLoweringReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
     OpIndex,
 >;
 
-pub type ChangeTrackingSnapshotTableVariableTable_36 = ChangeTrackingSnapshotTable<
-    VariableReducerVariableTable<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
-    OpIndex,
->;
-
-pub type ChangeTrackingSnapshotTableVariableTable_37 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<WasmRevecReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableVariableTable_38 =
-    ChangeTrackingSnapshotTable<VariableReducerVariableTable<WasmShuffleReducer>, OpIndex>;
-
-pub type ChangeTrackingSnapshotTableWasmMemoryContentTable =
-    ChangeTrackingSnapshotTable<WasmMemoryContentTable, OpIndex, wasm_load_elimination_reducer::KeyData>;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<
-    Derived,
-    Value,
-    KeyData = late_load_elimination_reducer::KeyData,
-> {
-    pub this_: *mut ChangeTrackingSnapshotTable<Derived, Value, KeyData>,
-    pub _of: std::marker::PhantomData<Derived>,
+impl ChangeTrackingSnapshotTable<MemoryContentTable, OpIndex, KeyData> {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+    ) {
+        SnapshotTableOpIndexKeyData::start_new_snapshot(
+            this as *mut SnapshotTableOpIndexKeyData,
+            predecessors,
+            move |key: SnapshotTableKeyOpIndex, old_value: OpIndex, new_value: OpIndex| {
+                MemoryContentTable::on_value_change(this as *mut MemoryContentTable, key, old_value, new_value);
+            },
+        );
+    }
 }
 
-impl<Derived: Copy, Value: Copy, KeyData: Copy>
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<Derived, Value, KeyData>
-{
+impl ChangeTrackingSnapshotTable<VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>, OpIndex> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        old_value: Value,
-        new_value: Value,
-    ) where
-        Derived: OnValueChange<Value, KeyData>,
-    {
-        <Derived as OnValueChange<Value, KeyData>>::on_value_change(
-            (*this).this_ as *mut Derived,
-            key,
-            old_value,
-            new_value,
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+    ) {
+        SnapshotTableOpIndexVariableData::start_new_snapshot(
+            this as *mut SnapshotTableOpIndexVariableData,
+            predecessors,
+            move |key: Variable, old_value: OpIndex, new_value: OpIndex| {
+                VariableTable::<LoopStackCheckElisionReducer<LoopUnrollingReducer>>::on_value_change(
+                    this as *mut VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
+                    key,
+                    old_value,
+                    new_value,
+                );
+            },
+        );
+    }
+}
+
+impl ChangeTrackingSnapshotTable<WasmMemoryContentTable, OpIndex, wasm_load_elimination_reducer::KeyData> {
+    #[inline]
+    pub unsafe fn start_new_snapshot(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+    ) {
+        SnapshotTableOpIndexKeyData_2::start_new_snapshot(
+            this as *mut SnapshotTableOpIndexKeyData_2,
+            predecessors,
+            move |key: SnapshotTableKeyOpIndex_2, old_value: OpIndex, new_value: OpIndex| {
+                WasmMemoryContentTable::on_value_change(this as *mut WasmMemoryContentTable, key, old_value, new_value);
+            },
         );
     }
 }
@@ -2451,26 +3094,9 @@ impl<Derived: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Derived, OpIndex,
         this: *mut Self,
         parent: SnapshotTableSnapshot<OpIndex, KeyData>,
     ) where
-        SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<OpIndex, KeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<OpIndex, KeyData>>,
-        >: rt::Destroy,
-        unique_ptr_2<
-            *mut SnapshotTableSnapshotData<OpIndex, KeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<OpIndex, KeyData>>>,
-            SnapshotTableSnapshotData<OpIndex, KeyData>,
-        >: rt::Destroy,
-        Derived: OnValueChange<OpIndex, KeyData>,
+        Self: StartNewSnapshot<OpIndex, KeyData>,
     {
-        Self::start_new_snapshot_initializer_list(
-            this,
-            initializer_list::<SnapshotTableSnapshot<OpIndex, KeyData>> {
-                __begin: &[parent] as *const [SnapshotTableSnapshot<OpIndex, KeyData>; 1]
-                    as *const SnapshotTableSnapshot<OpIndex, KeyData>,
-                __size: 1,
-            },
-        );
+        Self::start_new_snapshot_initializer_list(this, initializer_list::of(&[parent]));
     }
 
     #[inline]
@@ -2496,7 +3122,7 @@ impl<Derived: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Derived, OpIndex,
         SplitBufferConstructTransaction<
             *mut SnapshotTableEntry<OpIndex, KeyData>,
             RecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>,
-            SplitBufferPtrRecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>,
+            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableEntry<OpIndex, KeyData>>,
         >: rt::Destroy,
         unique_ptr_2<
             *mut SnapshotTableEntry<OpIndex, KeyData>,
@@ -2514,7 +3140,7 @@ impl<Derived: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Derived, OpIndex,
         <Derived as OnNewKey<KeyData>>::on_new_key(
             this as *mut Derived,
             key,
-            *SnapshotTable::<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>::get_2(
+            *SnapshotTable::<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>::get(
                 this as *const SnapshotTable<OpIndex, KeyData, SnapshotTableEntry<OpIndex, KeyData>>,
                 key,
             ),
@@ -2523,515 +3149,116 @@ impl<Derived: Copy, KeyData: Copy> ChangeTrackingSnapshotTable<Derived, OpIndex,
     }
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ChangeTrackingSnapshotTableStartNewSnapshotClosure<Derived, Value, KeyData, MergeFun> {
-    pub this_: *mut ChangeTrackingSnapshotTable<Derived, Value, KeyData>,
-    pub _of: std::marker::PhantomData<(Derived, MergeFun)>,
-}
-
-impl<Derived: Copy, Value: Copy, KeyData: Copy, MergeFun: Copy>
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<Derived, Value, KeyData, MergeFun>
-{
+impl ChangeTrackingSnapshotTable<MaybeRedundantStoresTable, StoreObservability, MaybeRedundantStoresKeyData> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        old_value: Value,
-        new_value: Value,
-    ) where
-        Derived: OnValueChange<Value, KeyData>,
-    {
-        <Derived as OnValueChange<Value, KeyData>>::on_value_change(
-            (*this).this_ as *mut Derived,
-            key,
-            old_value,
-            new_value,
+    pub unsafe fn start_new_snapshot_with_merge_fun(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyStoreObservability, ConstVector<StoreObservability>) -> StoreObservability + Copy,
+    ) {
+        SnapshotTableStoreObservability::start_new_snapshot_closure(
+            this as *mut SnapshotTableStoreObservability,
+            predecessors,
+            merge_fun,
+            move |key: SnapshotTableKeyStoreObservability,
+                  old_value: StoreObservability,
+                  new_value: StoreObservability| {
+                MaybeRedundantStoresTable::on_value_change(
+                    this as *mut MaybeRedundantStoresTable,
+                    key,
+                    old_value,
+                    new_value,
+                );
+            },
         );
     }
 }
 
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureWasmMemoryContentTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<
-        WasmMemoryContentTable,
-        OpIndex,
-        wasm_load_elimination_reducer::KeyData,
-    >;
+impl ChangeTrackingSnapshotTable<MemoryContentTable, OpIndex, KeyData> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_with_merge_fun(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex, ConstVector<OpIndex>) -> OpIndex + Copy,
+    ) {
+        SnapshotTableOpIndexKeyData::start_new_snapshot_closure(
+            this as *mut SnapshotTableOpIndexKeyData,
+            predecessors,
+            merge_fun,
+            move |key: SnapshotTableKeyOpIndex, old_value: OpIndex, new_value: OpIndex| {
+                MemoryContentTable::on_value_change(this as *mut MemoryContentTable, key, old_value, new_value);
+            },
+        );
+    }
+}
 
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureVariableTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<
-        VariableReducerVariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
-        OpIndex,
-        VariableData,
-    >;
+impl<T: Copy> ChangeTrackingSnapshotTable<VariableTable<T>, OpIndex> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_with_merge_fun(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>,
+        merge_fun: impl Fn(Variable, ConstVector<OpIndex>) -> OpIndex + Copy,
+    ) {
+        SnapshotTableOpIndexVariableData::start_new_snapshot_closure(
+            this as *mut SnapshotTableOpIndexVariableData,
+            predecessors,
+            merge_fun,
+            move |key: Variable, old_value: OpIndex, new_value: OpIndex| {
+                VariableTable::<T>::on_value_change(this as *mut VariableTable<T>, key, old_value, new_value);
+            },
+        );
+    }
+}
+
+impl ChangeTrackingSnapshotTable<WasmMemoryContentTable, OpIndex, wasm_load_elimination_reducer::KeyData> {
+    #[inline]
+    pub unsafe fn start_new_snapshot_with_merge_fun(
+        this: *mut Self,
+        predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>,
+        merge_fun: impl Fn(SnapshotTableKeyOpIndex_2, ConstVector<OpIndex>) -> OpIndex + Copy,
+    ) {
+        SnapshotTableOpIndexKeyData_2::start_new_snapshot_closure(
+            this as *mut SnapshotTableOpIndexKeyData_2,
+            predecessors,
+            merge_fun,
+            move |key: SnapshotTableKeyOpIndex_2, old_value: OpIndex, new_value: OpIndex| {
+                WasmMemoryContentTable::on_value_change(this as *mut WasmMemoryContentTable, key, old_value, new_value);
+            },
+        );
+    }
+}
 
 #[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<TestBodyTable, bool, TestBodyKeyData>;
+rt::forward!(ChangeTrackingSnapshotTable<TestBodyTable, bool, TestBodyKeyData> as StartNewSnapshot<bool, TestBodyKeyData>: start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>) = ChangeTrackingSnapshotTable::<TestBodyTable, bool, TestBodyKeyData>::start_new_snapshot);
+rt::forward!(ChangeTrackingSnapshotTable<MemoryContentTable, OpIndex, KeyData> as StartNewSnapshot<OpIndex, KeyData>: start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>) = ChangeTrackingSnapshotTable::<MemoryContentTable, OpIndex, KeyData>::start_new_snapshot);
+rt::forward!(ChangeTrackingSnapshotTable<VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>, OpIndex> as StartNewSnapshot<OpIndex, VariableData>: start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>) = <ChangeTrackingSnapshotTable<VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>, OpIndex>>::start_new_snapshot);
+rt::forward!(ChangeTrackingSnapshotTable<WasmMemoryContentTable, OpIndex, wasm_load_elimination_reducer::KeyData> as StartNewSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>: start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>) = ChangeTrackingSnapshotTable::<WasmMemoryContentTable, OpIndex, wasm_load_elimination_reducer::KeyData>::start_new_snapshot);
 
-pub trait Call<Value, KeyData>: Sized {
-    unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        old_value: Value,
-        new_value: Value,
+pub trait StartNewSnapshot<Value, KeyData>: Sized {
+    unsafe fn start_new_snapshot(this: *mut Self, predecessors: ConstVector<SnapshotTableSnapshot<Value, KeyData>>);
+}
+
+pub trait OnValueChange<T, U>: Sized {
+    unsafe fn on_value_change(
+        this: *mut Self,
+        var: SnapshotTableKey<T, U, SnapshotTableEntry<T, U>>,
+        old_value: T,
+        new_value: T,
     );
 }
 
-impl<Value: Copy, KeyData: Copy, Derived: Copy> Call<Value, KeyData>
-    for ChangeTrackingSnapshotTableStartNewSnapshotClosure_2<Derived, Value, KeyData>
-where
-    Derived: OnValueChange<Value, KeyData>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
+pub trait Set<Value, KeyData>: Sized {
+    unsafe fn set(
+        this: *mut Self,
         key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        old_value: Value,
         new_value: Value,
-    ) {
-        ChangeTrackingSnapshotTableStartNewSnapshotClosure_2::<Derived, Value, KeyData>::call(
-            this, key, old_value, new_value,
-        )
-    }
+    ) -> bool;
 }
 
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_44 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<WasmShuffleReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<WasmShuffleReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_3 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<WasmInJSInliningReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<WasmInJSInliningReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBeginBlockClosureWasmMemoryContentTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        WasmMemoryContentTable,
-        OpIndex,
-        wasm_load_elimination_reducer::KeyData,
-        WasmLoadEliminationAnalyzerBeginBlockClosure<false>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBeginBlockClosureWasmMemoryContentTable_2 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        WasmMemoryContentTable,
-        OpIndex,
-        wasm_load_elimination_reducer::KeyData,
-        WasmLoadEliminationAnalyzerBeginBlockClosure<true>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_13 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducer<ValueNumberingReducerValueNumberingReducer>>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_27 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<MachineLoweringReducer<EmitProjectionReducerMachineLoweringReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_21 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerDataViewLoweringReducerVariableReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerDataViewLoweringReducerVariableReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_41 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<TypedOptimizationsReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<TypedOptimizationsReducer>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_15 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<
-            LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
-        >,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<
-            LoadStoreSimplificationReducer<EmitProjectionReducerLoadStoreSimplificationReducerGraphVisitor>,
-        >,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_36 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<WasmLoweringReducer<StringEscapeAnalysisReducer>>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_43 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<StoreStoreEliminationReducer<EmitProjectionReducerStoreStoreEliminationReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_4 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTableGraphEmitter,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosureGraphEmitter,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_42 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer, OpIndex, VariableData, VariableReducerBindClosureEmitProjectionReducerWasmCodeCoverageReducerLateLoadEliminationReducerBranchEliminationReducerMemoryOptimizationReducerMachineOptimizationReducerLateEscapeAnalysisReducer>;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_10 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<MaglevAssertTypesReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<MaglevAssertTypesReducer>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_2 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LoopPeelingReducerAssembler>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LoopPeelingReducerAssembler>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_18 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<
-            InstructionSelectionNormalizationReducer<
-                EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
-            >,
-        >,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<
-            InstructionSelectionNormalizationReducer<
-                EmitProjectionReducerInstructionSelectionNormalizationReducerGraphVisitor,
-            >,
-        >,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_35 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<SelectLoweringReducer<EmitProjectionReducerSelectLoweringReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_17 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LoopStackCheckElisionReducer<LateLoadEliminationReducerGraphEmitter>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_46 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LoopOptimizationReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LoopOptimizationReducer>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_12 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<DeadCodeEliminationReducer<EmitProjectionReducerDeadCodeEliminationReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_26 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LoopStackCheckElisionReducer<LoopUnrollingReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_22 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerWasmLoweringReducer, OpIndex, VariableData, VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerWasmLoweringReducer>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_38 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerVariableReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerVariableReducer>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_33 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LateLoadEliminationReducer_2<EmitProjectionReducerLateLoadEliminationReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_34 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerDataViewLoweringReducerFastApiCallLoweringReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_25 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<MachineOptimizationReducerMemoryOptimizationReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<MachineOptimizationReducerMemoryOptimizationReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_29 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTable<SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer>, OpIndex, VariableData, VariableReducerBindClosure<SelectLoweringReducerStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer>>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_23 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer, OpIndex, VariableData, VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerMachineOptimizationReducerBranchEliminationReducer>;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_8 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer, OpIndex, VariableData, VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceEmitProjectionReducerInstructionSelectionNormalizationReducerLoadStoreSimplificationReducer>;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_14 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<AssertTypesReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<AssertTypesReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_39 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<WasmRevecReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<WasmRevecReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_28 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer, OpIndex, VariableData, VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerMachineOptimizationReducer>;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_30 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LoopPeelingReducerStackBottom>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LoopPeelingReducerStackBottom>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_31 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer>>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_16 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<
-            WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
-        >,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<
-            WasmLoadEliminationReducer<EmitProjectionReducerWasmLoadEliminationReducerGraphVisitor>,
-        >,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_7 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<LateEscapeAnalysisReducerStackBottom>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<LateEscapeAnalysisReducerStackBottom>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_19 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<
-            DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>,
-        >,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<DuplicationOptimizationReducer<EmitProjectionReducerDuplicationOptimizationReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_32 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<IfElseCascadeToSwitchReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<IfElseCascadeToSwitchReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_5 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerRequiredOptimizationReducer, OpIndex, VariableData, VariableReducerBindClosureStackBottomGraphEmitterReducerBaseAssemblerOpInterfaceValueNumberingReducerEmitProjectionReducerRequiredOptimizationReducer>;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        TestBodyTable,
-        bool,
-        TestBodyKeyData,
-        SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureTestBodyClosure_2 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        TestBodyTable,
-        bool,
-        TestBodyKeyData,
-        SnapshotTableTestChangeTrackingSnapshotTableTestTestBodyClosure_2,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_9 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducer<ValueNumberingReducerSimplifiedOptimizationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducer<ValueNumberingReducerSimplifiedOptimizationReducer>>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<MachineOptimizationReducer<EmitProjectionReducerMachineOptimizationReducer>>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_20 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<BlockInstrumentationReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<BlockInstrumentationReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_24 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<MachineOptimizationReducerBranchEliminationReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<MachineOptimizationReducerBranchEliminationReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_45 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerGraphVisitorReschedulingReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBeginBlockClosureMemoryContentTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        MemoryContentTable,
-        OpIndex,
-        KeyData,
-        LateLoadEliminationAnalyzerBeginBlockClosure<false>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBeginBlockClosureMemoryContentTable_2 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        MemoryContentTable,
-        OpIndex,
-        KeyData,
-        LateLoadEliminationAnalyzerBeginBlockClosure<true>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_11 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerGraphVisitorGraphVisitor>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerGraphVisitorGraphVisitor>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_37 = ChangeTrackingSnapshotTableStartNewSnapshotClosure<VariableReducerVariableTableEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer, OpIndex, VariableData, VariableReducerBindClosureEmitProjectionReducerInstructionSelectionNormalizationReducerDuplicationOptimizationReducerLoadStoreSimplificationReducerGrowableStacksReducerStackCheckLoweringReducerDeadCodeEliminationReducer>;
-
-#[cfg(feature = "builtins")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_6 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<EmitProjectionReducerBytecodeHandlerReducer>,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<EmitProjectionReducerBytecodeHandlerReducer>,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBeginBlockClosureMaybeRedundantStoresTable =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        MaybeRedundantStoresTable,
-        StoreObservability,
-        MaybeRedundantStoresKeyData,
-        MaybeRedundantStoresTableBeginBlockClosure,
-    >;
-
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureSealClosure =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        MaybeRedundantStoresTable,
-        StoreObservability,
-        MaybeRedundantStoresKeyData,
-        SealClosure,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTableStartNewSnapshotClosureBindClosure_40 =
-    ChangeTrackingSnapshotTableStartNewSnapshotClosure<
-        VariableReducerVariableTable<
-            BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>,
-        >,
-        OpIndex,
-        VariableData,
-        VariableReducerBindClosure<BranchEliminationReducer<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>,
-    >;
-
-impl<Value: Copy, KeyData: Copy, Derived: Copy, MergeFun: Copy> Call<Value, KeyData>
-    for ChangeTrackingSnapshotTableStartNewSnapshotClosure<Derived, Value, KeyData, MergeFun>
-where
-    Derived: OnValueChange<Value, KeyData>,
-{
-    #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<Value, KeyData, SnapshotTableEntry<Value, KeyData>>,
-        old_value: Value,
-        new_value: Value,
-    ) {
-        ChangeTrackingSnapshotTableStartNewSnapshotClosure::<Derived, Value, KeyData, MergeFun>::call(
-            this, key, old_value, new_value,
-        )
-    }
+pub trait OnNewKey<T>: Sized {
+    unsafe fn on_new_key(
+        this: *mut Self,
+        key: SnapshotTableKey<OpIndex, T, SnapshotTableEntry<OpIndex, T>>,
+        value: OpIndex,
+    );
 }

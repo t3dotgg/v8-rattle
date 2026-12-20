@@ -5,25 +5,24 @@
 // From test/unittests/compiler/simplified-operator-unittest.cc
 
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{basic_ostream, print_str};
-use crate::lib::string::basic_string;
-use crate::lib::tuple::{make_tuple_param_generator_move, tuple};
-use crate::src::base::address_region::PrintOpcode;
+use crate::lib::ostream::{ostream, print_str};
+use crate::lib::string::string;
+use crate::lib::tuple::{TupleImplUsize, TupleParamGenerator, make_tuple_move};
 use crate::src::base::flags::{Flags, bitand, bitor};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::compiler::operator;
 use crate::src::compiler::globals::BaseTaggedness;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::compiler::operator::{Operator, OperatorProperty, PrintOpcode};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::simplified_operator::{ElementAccess, SimplifiedOperatorBuilder, element_access_of};
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::ByteArray;
-use crate::test_::unittests::test_utils::{WithDefaultPlatformMixinVtable, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterface_2,
+    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -33,8 +32,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfoVtable, ParameterizedTestSuiteRegistry, TestMetaFactoryBase,
-    TestMetaFactoryVtable, TestParamInfo, default_param_name,
+    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestParamInfo, default_param_name,
 };
 use rt::offset_of;
 
@@ -51,14 +50,11 @@ pub struct PureOperator {
     pub value_input_count: i32,
 }
 
-pub unsafe fn print_pure_operator(os: *mut basic_ostream, pop: *const PureOperator) -> *mut basic_ostream {
+pub unsafe fn print_pure_operator(os: *mut ostream, pop: *const PureOperator) -> *mut ostream {
     print_str(os, IrOpcode::mnemonic((*pop).opcode))
 }
 
-impl PrintOpcode<*const PureOperator> for *mut basic_ostream {
-    #[inline(always)]
-    unsafe fn print_opcode(os: Self, pop: *const PureOperator) -> Self { print_pure_operator(os, pop) }
-}
+rt::forward!(*mut ostream as PrintOpcode<*const PureOperator>: print_opcode(os: Self, pop: *const PureOperator) -> Self = print_pure_operator);
 
 pub static PURE_OPERATORS: rt::Const<[PureOperator; 32]> = rt::Const::new([
     PureOperator {
@@ -342,29 +338,24 @@ pub static PURE_OPERATORS: rt::Const<[PureOperator; 32]> = rt::Const::new([
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedPureOperatorTest {
-    pub base_with_zone_mixin: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-    pub base_with_param_interface: WithParamInterface_2<PureOperator>,
+    pub base_with_zone_mixin: TestWithZone,
+    pub base_with_param_interface: WithParamInterface<PureOperator>,
 }
 
 impl SimplifiedPureOperatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        (*this).base_with_param_interface = WithParamInterface_2::<PureOperator>::new();
-        *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE.0.1.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *rt::base_after::<TestWithZone, _, WithParamInterface<PureOperator>>(this) =
+            WithParamInterface::<PureOperator>::new();
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<PureOperator>::destroy(&raw mut (*this).base_with_param_interface);
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WithParamInterface::<PureOperator>::destroy(rt::base_after::<TestWithZone, _, _>(this));
+        TestWithZone::destroy(this as *mut TestWithZone);
     }
 }
 
@@ -381,7 +372,7 @@ pub struct SimplifiedPureOperatorTestVtable {
 
 pub static SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedPureOperatorTestVtable>,
-    rt::VTable<WithParamInterface<PureOperator>>,
+    rt::VTable<WithParamInterfaceVtable<PureOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -401,7 +392,7 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(SimplifiedPureOperatorTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<PureOperator> {
+        slots: WithParamInterfaceVtable::<PureOperator> {
             destroy: |p0| unsafe {
                 SimplifiedPureOperatorTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(SimplifiedPureOperatorTest, base_with_param_interface))
@@ -431,19 +422,9 @@ pub struct SimplifiedPureOperatorTestInstancesAreGloballySharedTest {
 
 impl SimplifiedPureOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn test_body(this: *mut Self) {
-        let pop = WithParamInterface_2::<PureOperator>::get_param();
-        rt::local!(
-            simplified1 =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        rt::local!(
-            simplified2 =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
+        let pop = WithParamInterface::<PureOperator>::get_param();
+        rt::local!(simplified1 = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        rt::local!(simplified2 = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::compare::<*const Operator, *const Operator>(
@@ -492,63 +473,37 @@ impl SimplifiedPureOperatorTestInstancesAreGloballySharedTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedPureOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            81,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedPureOperatorTest".as_ptr(),
-                c"InstancesAreGloballyShared".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, PureOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, PureOperator>,
-                    TestMetaFactoryVtable::<Self, PureOperator>::new(),
-                ) as *mut TestMetaFactoryBase<PureOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        81,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    81,
+                ))
+                .0,
+            ),
+            c"SimplifiedPureOperatorTest".as_ptr(),
+            c"InstancesAreGloballyShared".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>())
+                    as *mut TestMetaFactory<Self, PureOperator>,
+                TestMetaFactory::<Self, PureOperator>::new(),
+            ) as *mut TestMetaFactoryBase<PureOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                81,
+            ))
+            .0,
+        );
         0
     }
 
@@ -556,11 +511,9 @@ impl SimplifiedPureOperatorTestInstancesAreGloballySharedTest {
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedPureOperatorTest::construct(this as *mut SimplifiedPureOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
     }
 }
 
@@ -578,7 +531,7 @@ pub struct SimplifiedPureOperatorTestInstancesAreGloballySharedTestVtable {
 
 pub static SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedPureOperatorTestInstancesAreGloballySharedTestVtable>,
-    rt::VTable<WithParamInterface<PureOperator>>,
+    rt::VTable<WithParamInterfaceVtable<PureOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -601,7 +554,7 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTAB
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<PureOperator> {
+        slots: WithParamInterfaceVtable::<PureOperator> {
             destroy: |p0| unsafe {
                 SimplifiedPureOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
                     SimplifiedPureOperatorTestInstancesAreGloballySharedTest,
@@ -633,13 +586,8 @@ pub struct SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest {
 
 impl SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        let pop = WithParamInterface_2::<PureOperator>::get_param();
+        rt::local!(simplified = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let pop = WithParamInterface::<PureOperator>::get_param();
         let op: *const Operator =
             (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
                 (*pop).constructor.adjust(simplified),
@@ -852,63 +800,37 @@ impl SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedPureOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            89,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedPureOperatorTest".as_ptr(),
-                c"NumberOfInputsAndOutputs".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, PureOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, PureOperator>,
-                    TestMetaFactoryVtable::<Self, PureOperator>::new(),
-                ) as *mut TestMetaFactoryBase<PureOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        89,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    89,
+                ))
+                .0,
+            ),
+            c"SimplifiedPureOperatorTest".as_ptr(),
+            c"NumberOfInputsAndOutputs".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>())
+                    as *mut TestMetaFactory<Self, PureOperator>,
+                TestMetaFactory::<Self, PureOperator>::new(),
+            ) as *mut TestMetaFactoryBase<PureOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                89,
+            ))
+            .0,
+        );
         0
     }
 
@@ -916,11 +838,9 @@ impl SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest {
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedPureOperatorTest::construct(this as *mut SimplifiedPureOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE.0.1.slots
-                as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
     }
 }
 
@@ -938,7 +858,7 @@ pub struct SimplifiedPureOperatorTestNumberOfInputsAndOutputsTestVtable {
 
 pub static SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedPureOperatorTestNumberOfInputsAndOutputsTestVtable>,
-    rt::VTable<WithParamInterface<PureOperator>>,
+    rt::VTable<WithParamInterfaceVtable<PureOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -961,7 +881,7 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABL
             base.base_with_param_interface
         ) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<PureOperator> {
+        slots: WithParamInterfaceVtable::<PureOperator> {
             destroy: |p0| unsafe {
                 SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
                     SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest,
@@ -993,13 +913,8 @@ pub struct SimplifiedPureOperatorTestOpcodeIsCorrectTest {
 
 impl SimplifiedPureOperatorTestOpcodeIsCorrectTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        let pop = WithParamInterface_2::<PureOperator>::get_param();
+        rt::local!(simplified = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let pop = WithParamInterface::<PureOperator>::get_param();
         let op: *const Operator =
             (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
                 (*pop).constructor.adjust(simplified),
@@ -1050,73 +965,46 @@ impl SimplifiedPureOperatorTestOpcodeIsCorrectTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedPureOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            105,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedPureOperatorTest".as_ptr(),
-                c"OpcodeIsCorrect".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, PureOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, PureOperator>,
-                    TestMetaFactoryVtable::<Self, PureOperator>::new(),
-                ) as *mut TestMetaFactoryBase<PureOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        105,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    105,
+                ))
+                .0,
+            ),
+            c"SimplifiedPureOperatorTest".as_ptr(),
+            c"OpcodeIsCorrect".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>())
+                    as *mut TestMetaFactory<Self, PureOperator>,
+                TestMetaFactory::<Self, PureOperator>::new(),
+            ) as *mut TestMetaFactoryBase<PureOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                105,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedPureOperatorTest::construct(this as *mut SimplifiedPureOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
     }
 }
 
@@ -1133,7 +1021,7 @@ pub struct SimplifiedPureOperatorTestOpcodeIsCorrectTestVtable {
 
 pub static SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedPureOperatorTestOpcodeIsCorrectTestVtable>,
-    rt::VTable<WithParamInterface<PureOperator>>,
+    rt::VTable<WithParamInterfaceVtable<PureOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1154,7 +1042,7 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Cons
         offset_to_top: -(offset_of!(SimplifiedPureOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<PureOperator> {
+        slots: WithParamInterfaceVtable::<PureOperator> {
             destroy: |p0| unsafe {
                 SimplifiedPureOperatorTestOpcodeIsCorrectTest::destroy(
                     (p0 as *mut u8)
@@ -1187,13 +1075,8 @@ pub struct SimplifiedPureOperatorTestPropertiesTest {
 
 impl SimplifiedPureOperatorTestPropertiesTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        let pop = WithParamInterface_2::<PureOperator>::get_param();
+        rt::local!(simplified = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let pop = WithParamInterface::<PureOperator>::get_param();
         let op: *const Operator =
             (*pop).constructor.get::<unsafe fn(*mut SimplifiedOperatorBuilder) -> *const Operator, _>(simplified)(
                 (*pop).constructor.adjust(simplified),
@@ -1244,73 +1127,46 @@ impl SimplifiedPureOperatorTestPropertiesTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedPureOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            113,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedPureOperatorTest".as_ptr(),
-                c"Properties".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, PureOperator>>())
-                        as *mut TestMetaFactoryVtable<Self, PureOperator>,
-                    TestMetaFactoryVtable::<Self, PureOperator>::new(),
-                ) as *mut TestMetaFactoryBase<PureOperator>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        113,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    113,
+                ))
+                .0,
+            ),
+            c"SimplifiedPureOperatorTest".as_ptr(),
+            c"Properties".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>())
+                    as *mut TestMetaFactory<Self, PureOperator>,
+                TestMetaFactory::<Self, PureOperator>::new(),
+            ) as *mut TestMetaFactoryBase<PureOperator>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                113,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedPureOperatorTest::construct(this as *mut SimplifiedPureOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE, 1);
     }
 }
 
@@ -1327,7 +1183,7 @@ pub struct SimplifiedPureOperatorTestPropertiesTestVtable {
 
 pub static SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedPureOperatorTestPropertiesTestVtable>,
-    rt::VTable<WithParamInterface<PureOperator>>,
+    rt::VTable<WithParamInterfaceVtable<PureOperator>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1347,7 +1203,7 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(SimplifiedPureOperatorTestPropertiesTest, base.base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<PureOperator> {
+        slots: WithParamInterfaceVtable::<PureOperator> {
             destroy: |p0| unsafe {
                 SimplifiedPureOperatorTestPropertiesTest::destroy(
                     (p0 as *mut u8)
@@ -1373,15 +1229,18 @@ pub static SIMPLIFIED_PURE_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
 ));
 
 pub unsafe fn gtest_simplified_operator_test_simplified_pure_operator_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<PureOperator>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<PureOperator>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<PureOperator>>>);
         {
             rt::temp!(t_2, ParamGenerator<PureOperator>);
             values_in::<PureOperator, 32>(t_2.p(), PURE_OPERATORS.p());
-            make_tuple_param_generator_move::<PureOperator>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<PureOperator>>>,
+                ParamGenerator<PureOperator>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -1398,45 +1257,21 @@ pub static GTEST_SIMPLIFIED_OPERATOR_TEST_SIMPLIFIED_PURE_OPERATOR_TEST_DUMMY: r
 
 pub unsafe fn start_gtest_simplified_operator_test_simplified_pure_operator_test_dummy() {
     *GTEST_SIMPLIFIED_OPERATOR_TEST_SIMPLIFIED_PURE_OPERATOR_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<SimplifiedPureOperatorTest, PureOperator>::add_test_suite_instantiation(
+        ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::add_test_suite_instantiation(
             ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_pure_operator_test(
                 UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                {
-                    <basic_string<i8>>::construct_with_s(
-                        t.p(),
-                        c"SimplifiedPureOperatorTest".as_ptr(),
+                &mut rt::scoped(string::with_s(c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
                         rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                {
-                    CodeLocation::construct(
-                        t_2.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_3.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        121,
-                    );
-                    t_2.live()
-                },
+                    ))
+                    .0,
+                    121,
+                ))
+                .0,
             ),
-            {
-                <basic_string<i8>>::construct_with_s(
-                    t_4.p(),
-                    c"SimplifiedOperatorTest".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t_4.live()
-            },
+            &mut rt::scoped(string::with_s(c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             Some(gtest_simplified_operator_test_simplified_pure_operator_test_eval_generator_),
             Some(gtest_simplified_operator_test_simplified_pure_operator_test_eval_generate_name_),
             c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
@@ -1548,14 +1383,14 @@ pub unsafe fn start_element_accesses() {
             BaseTaggedness::UntaggedBase,
             0,
             Type::number(),
-            MachineType::new_2(MachineRepresentation::Float32, MachineSemantic::None),
+            MachineType::with_representation(MachineRepresentation::Float32, MachineSemantic::None),
             WriteBarrierKind::NoWriteBarrier,
         ),
         ElementAccess::new(
             BaseTaggedness::UntaggedBase,
             0,
             Type::number(),
-            MachineType::new_2(MachineRepresentation::Float64, MachineSemantic::None),
+            MachineType::with_representation(MachineRepresentation::Float64, MachineSemantic::None),
             WriteBarrierKind::NoWriteBarrier,
         ),
         ElementAccess::new(
@@ -1604,14 +1439,14 @@ pub unsafe fn start_element_accesses() {
             BaseTaggedness::TaggedBase,
             ByteArray::offset_of_data_start(),
             Type::number(),
-            MachineType::new_2(MachineRepresentation::Float32, MachineSemantic::None),
+            MachineType::with_representation(MachineRepresentation::Float32, MachineSemantic::None),
             WriteBarrierKind::NoWriteBarrier,
         ),
         ElementAccess::new(
             BaseTaggedness::TaggedBase,
             ByteArray::offset_of_data_start(),
             Type::number(),
-            MachineType::new_2(MachineRepresentation::Float32, MachineSemantic::None),
+            MachineType::with_representation(MachineRepresentation::Float32, MachineSemantic::None),
             WriteBarrierKind::NoWriteBarrier,
         ),
     ];
@@ -1620,29 +1455,24 @@ pub unsafe fn start_element_accesses() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedElementAccessOperatorTest {
-    pub base_with_zone_mixin: WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-    pub base_with_param_interface: WithParamInterface_2<ElementAccess>,
+    pub base_with_zone_mixin: TestWithZone,
+    pub base_with_param_interface: WithParamInterface<ElementAccess>,
 }
 
 impl SimplifiedElementAccessOperatorTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::construct(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
-        (*this).base_with_param_interface = WithParamInterface_2::<ElementAccess>::new();
-        *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE.0.0.slots as *const rt::Table;
-        (*this).base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE.0.1.slots as *const rt::Table;
+        TestWithZone::construct(this as *mut TestWithZone);
+        *rt::base_after::<TestWithZone, _, WithParamInterface<ElementAccess>>(this) =
+            WithParamInterface::<ElementAccess>::new();
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE);
+        (*this).base_with_param_interface.vptr = rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE, 1);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface_2::<ElementAccess>::destroy(&raw mut (*this).base_with_param_interface);
-        WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::destroy(
-            this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>,
-        );
+        WithParamInterface::<ElementAccess>::destroy(rt::base_after::<TestWithZone, _, _>(this));
+        TestWithZone::destroy(this as *mut TestWithZone);
     }
 }
 
@@ -1659,7 +1489,7 @@ pub struct SimplifiedElementAccessOperatorTestVtable {
 
 pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedElementAccessOperatorTestVtable>,
-    rt::VTable<WithParamInterface<ElementAccess>>,
+    rt::VTable<WithParamInterfaceVtable<ElementAccess>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1679,7 +1509,7 @@ pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -(offset_of!(SimplifiedElementAccessOperatorTest, base_with_param_interface) as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<ElementAccess> {
+        slots: WithParamInterfaceVtable::<ElementAccess> {
             destroy: |p0| unsafe {
                 SimplifiedElementAccessOperatorTest::destroy(
                     (p0 as *mut u8).sub(offset_of!(SimplifiedElementAccessOperatorTest, base_with_param_interface))
@@ -1709,13 +1539,8 @@ pub struct SimplifiedElementAccessOperatorTestLoadElementTest {
 
 impl SimplifiedElementAccessOperatorTestLoadElementTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        let access = WithParamInterface_2::<ElementAccess>::get_param();
+        rt::local!(simplified = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let access = WithParamInterface::<ElementAccess>::get_param();
         let op = SimplifiedOperatorBuilder::load_element(simplified, access);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -1776,7 +1601,7 @@ impl SimplifiedElementAccessOperatorTestLoadElementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_6::<ElementAccess>(
+            EqHelper::compare_element_access(
                 &raw mut gtest_ar,
                 c"access".as_ptr(),
                 c"ElementAccessOf(op)".as_ptr(),
@@ -2009,73 +1834,50 @@ impl SimplifiedElementAccessOperatorTestLoadElementTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedElementAccessOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            175,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedElementAccessOperatorTest".as_ptr(),
-                c"LoadElement".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, ElementAccess>>())
-                        as *mut TestMetaFactoryVtable<Self, ElementAccess>,
-                    TestMetaFactoryVtable::<Self, ElementAccess>::new(),
-                ) as *mut TestMetaFactoryBase<ElementAccess>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        175,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"SimplifiedElementAccessOperatorTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    175,
+                ))
+                .0,
+            ),
+            c"SimplifiedElementAccessOperatorTest".as_ptr(),
+            c"LoadElement".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, ElementAccess>>())
+                    as *mut TestMetaFactory<Self, ElementAccess>,
+                TestMetaFactory::<Self, ElementAccess>::new(),
+            ) as *mut TestMetaFactoryBase<ElementAccess>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                175,
+            ))
+            .0,
+        );
         0
     }
 
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedElementAccessOperatorTest::construct(this as *mut SimplifiedElementAccessOperatorTest);
-        *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE, 1);
     }
 }
 
@@ -2092,7 +1894,7 @@ pub struct SimplifiedElementAccessOperatorTestLoadElementTestVtable {
 
 pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedElementAccessOperatorTestLoadElementTestVtable>,
-    rt::VTable<WithParamInterface<ElementAccess>>,
+    rt::VTable<WithParamInterfaceVtable<ElementAccess>>,
 )> =
     rt::Const::new((
         rt::VTable {
@@ -2116,7 +1918,7 @@ pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_LOAD_ELEMENT_TEST_VTABLE: rt:
                 base.base_with_param_interface
             ) as isize),
             type_info: std::ptr::null(),
-            slots: WithParamInterface::<ElementAccess> {
+            slots: WithParamInterfaceVtable::<ElementAccess> {
                 destroy: |p0| unsafe {
                     SimplifiedElementAccessOperatorTestLoadElementTest::destroy((p0 as *mut u8).sub(offset_of!(
                         SimplifiedElementAccessOperatorTestLoadElementTest,
@@ -2148,13 +1950,8 @@ pub struct SimplifiedElementAccessOperatorTestStoreElementTest {
 
 impl SimplifiedElementAccessOperatorTestStoreElementTest {
     pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            simplified =
-                SimplifiedOperatorBuilder::construct(WithZoneMixin::<WithDefaultPlatformMixinVtable<Test>>::zone(
-                    this as *mut WithZoneMixin<WithDefaultPlatformMixinVtable<Test>>
-                ))
-        );
-        let access = WithParamInterface_2::<ElementAccess>::get_param();
+        rt::local!(simplified = SimplifiedOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+        let access = WithParamInterface::<ElementAccess>::get_param();
         let op = SimplifiedOperatorBuilder::store_element(simplified, access);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2215,7 +2012,7 @@ impl SimplifiedElementAccessOperatorTestStoreElementTest {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_6::<ElementAccess>(
+            EqHelper::compare_element_access(
                 &raw mut gtest_ar,
                 c"access".as_ptr(),
                 c"ElementAccessOf(op)".as_ptr(),
@@ -2448,63 +2245,41 @@ impl SimplifiedElementAccessOperatorTestStoreElementTest {
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        {
-            rt::temp!(t, basic_string<i8>);
-            rt::temp!(t_3, basic_string<i8>);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, basic_string<i8>);
-            rt::temp!(t_5, CodeLocation);
-            ParameterizedTestSuiteInfoVtable::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_pattern(
-                ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(
-                    UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t.p(),
-                            c"SimplifiedElementAccessOperatorTest".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t.live()
-                    },
-                    {
-                        CodeLocation::construct(
-                            t_2.p(),
-                            {
-                                <basic_string<i8>>::construct_with_s(
-                                    t_3.p(),
-                                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_3.live()
-                            },
-                            196,
-                        );
-                        t_2.live()
-                    },
-                ),
-                c"SimplifiedElementAccessOperatorTest".as_ptr(),
-                c"StoreElement".as_ptr(),
-                rt::new_at(
-                    rt::operator_new(size_of::<TestMetaFactoryVtable<Self, ElementAccess>>())
-                        as *mut TestMetaFactoryVtable<Self, ElementAccess>,
-                    TestMetaFactoryVtable::<Self, ElementAccess>::new(),
-                ) as *mut TestMetaFactoryBase<ElementAccess>,
-                {
-                    CodeLocation::construct(
-                        t_5.p(),
-                        {
-                            <basic_string<i8>>::construct_with_s(
-                                t_4.p(),
-                                c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_4.live()
-                        },
-                        196,
-                    );
-                    t_5.live()
-                },
-            );
-        }
+        ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_pattern(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"SimplifiedElementAccessOperatorTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    196,
+                ))
+                .0,
+            ),
+            c"SimplifiedElementAccessOperatorTest".as_ptr(),
+            c"StoreElement".as_ptr(),
+            rt::new_at(
+                rt::operator_new(size_of::<TestMetaFactory<Self, ElementAccess>>())
+                    as *mut TestMetaFactory<Self, ElementAccess>,
+                TestMetaFactory::<Self, ElementAccess>::new(),
+            ) as *mut TestMetaFactoryBase<ElementAccess>,
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                196,
+            ))
+            .0,
+        );
         0
     }
 
@@ -2512,9 +2287,9 @@ impl SimplifiedElementAccessOperatorTestStoreElementTest {
     pub unsafe fn construct(this: *mut Self) {
         SimplifiedElementAccessOperatorTest::construct(this as *mut SimplifiedElementAccessOperatorTest);
         *(this as *mut *const rt::Table) =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+            rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE);
         (*this).base.base_with_param_interface.vptr =
-            &raw const SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE.0.1.slots as *const rt::Table;
+            rt::table!(SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE, 1);
     }
 }
 
@@ -2532,7 +2307,7 @@ pub struct SimplifiedElementAccessOperatorTestStoreElementTestVtable {
 
 pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE: rt::Const<(
     rt::VTable<SimplifiedElementAccessOperatorTestStoreElementTestVtable>,
-    rt::VTable<WithParamInterface<ElementAccess>>,
+    rt::VTable<WithParamInterfaceVtable<ElementAccess>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -2553,7 +2328,7 @@ pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE: rt
         offset_to_top: -(offset_of!(SimplifiedElementAccessOperatorTestStoreElementTest, base.base_with_param_interface)
             as isize),
         type_info: std::ptr::null(),
-        slots: WithParamInterface::<ElementAccess> {
+        slots: WithParamInterfaceVtable::<ElementAccess> {
             destroy: |p0| unsafe {
                 SimplifiedElementAccessOperatorTestStoreElementTest::destroy((p0 as *mut u8).sub(offset_of!(
                     SimplifiedElementAccessOperatorTestStoreElementTest,
@@ -2578,15 +2353,18 @@ pub static SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_STORE_ELEMENT_TEST_VTABLE: rt
 ));
 
 pub unsafe fn gtest_simplified_operator_test_simplified_element_access_operator_test_eval_generate_name_(
-    ret: *mut basic_string<i8>,
+    ret: *mut string,
     info: *const TestParamInfo<ElementAccess>,
 ) {
     if always_false() {
-        let mut t = rt::room!(tuple<ParamGenerator<ElementAccess>>);
+        let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<ElementAccess>>>);
         {
             rt::temp!(t_2, ParamGenerator<ElementAccess>);
             values_in::<ElementAccess, 23>(t_2.p(), ELEMENT_ACCESSES.p());
-            make_tuple_param_generator_move::<ElementAccess>(&raw mut t, t_2.live());
+            make_tuple_move::<
+                TupleParamGenerator<TupleImplUsize<ParamGenerator<ElementAccess>>>,
+                ParamGenerator<ElementAccess>,
+            >(&raw mut t, t_2.live());
         }
         let _t = rt::guard(&raw mut t);
     }
@@ -2604,22 +2382,29 @@ pub static GTEST_SIMPLIFIED_OPERATOR_TEST_SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TES
 
 pub unsafe fn start_gtest_simplified_operator_test_simplified_element_access_operator_test_dummy() {
     *GTEST_SIMPLIFIED_OPERATOR_TEST_SIMPLIFIED_ELEMENT_ACCESS_OPERATOR_TEST_DUMMY.p() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, basic_string<i8>);
-        ParameterizedTestSuiteInfoVtable::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_suite_instantiation(ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(UnitTest::parameterized_test_registry(UnitTest::get_instance()), {
-            <basic_string<i8>>::construct_with_s(t.p(), c"SimplifiedElementAccessOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            t.live()
-        }, {
-            CodeLocation::construct(t_2.p(), {
-                <basic_string<i8>>::construct_with_s(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 218);
-            t_2.live()
-        }), {
-            <basic_string<i8>>::construct_with_s(t_4.p(), c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            t_4.live()
-        }, Some(gtest_simplified_operator_test_simplified_element_access_operator_test_eval_generator_), Some(gtest_simplified_operator_test_simplified_element_access_operator_test_eval_generate_name_), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), 218)
+        ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::add_test_suite_instantiation(
+            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_simplified_element_access_operator_test(
+                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
+                &mut rt::scoped(string::with_s(
+                    c"SimplifiedElementAccessOperatorTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                &mut rt::scoped(CodeLocation::new(
+                    &mut rt::scoped(string::with_s(
+                        c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                    218,
+                ))
+                .0,
+            ),
+            &mut rt::scoped(string::with_s(c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Some(gtest_simplified_operator_test_simplified_element_access_operator_test_eval_generator_),
+            Some(gtest_simplified_operator_test_simplified_element_access_operator_test_eval_generate_name_),
+            c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
+            218,
+        )
     };
 }

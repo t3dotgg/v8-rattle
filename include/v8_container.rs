@@ -6,7 +6,6 @@
 
 use crate::include::v8_value::Value;
 
-/// *
 /// An instance of the built-in array constructor (ECMA-262, 15.4.2).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,15 +29,14 @@ impl Array {
 impl CallbackResult {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn callback_result(number: i32) -> Self {
-        if !matches!(number, 0..=2) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Exception as i32 || number > Self::Continue as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
     }
 }
 
-/// *
 /// An instance of the built-in Map constructor (ECMA-262, 6th Edition, 23.1.1).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,7 +49,6 @@ impl Map {
     pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
 }
 
-/// *
 /// An instance of the built-in Set constructor (ECMA-262, 6th Edition, 23.2.1).
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -10,27 +10,27 @@
 // From third_party/libc++/src/include/iomanip
 
 use crate::lib::iomanip::__quoted_output_proxy;
-use crate::lib::ostream::{__put_character_sequence_2, basic_ostream};
-use crate::lib::string::{CharTraitsI8, basic_string};
+use crate::lib::ostream::{__put_character_sequence_2, ostream};
+use crate::lib::string::{CharTraitsI8, string};
 
 pub unsafe fn __quoted_output(
-    __os: *mut basic_ostream,
+    __os: *mut ostream,
     mut __first: *const i8,
     __last: *const i8,
     __delim: i8,
     __escape: i8,
-) -> *mut basic_ostream {
-    rt::object!(basic_string<i8>, str_ = <basic_string<i8>>::construct());
-    <basic_string<i8>>::push_back(str_, __delim);
+) -> *mut ostream {
+    rt::scoped!(string, str_ = string::new());
+    string::push_back(&raw mut str_, __delim);
     while __first != __last {
         if CharTraitsI8::eq_2(*__first, __escape) || CharTraitsI8::eq_2(*__first, __delim) {
-            <basic_string<i8>>::push_back(str_, __escape);
+            string::push_back(&raw mut str_, __escape);
         }
-        <basic_string<i8>>::push_back(str_, *__first);
+        string::push_back(&raw mut str_, *__first);
         __first = __first.add(1);
     }
-    <basic_string<i8>>::push_back(str_, __delim);
-    __put_character_sequence_2(__os, <basic_string<i8>>::data_mut(str_), <basic_string<i8>>::size(str_))
+    string::push_back(&raw mut str_, __delim);
+    __put_character_sequence_2(__os, string::data_mut(&raw mut str_), string::size(&raw const str_))
 }
 
 pub unsafe fn quoted(__s: *const i8, __delim: i8, __escape: i8) -> __quoted_output_proxy<()> {

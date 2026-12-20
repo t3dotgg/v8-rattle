@@ -5,8 +5,9 @@
 // From src/maglev/x64/maglev-ir-x64.cc
 
 use crate::instance_types;
+use crate::builtin_definitions::builtin;
 use crate::lib::optional::optional;
-use crate::src::base::bit_field::BitFieldPropertyKind;
+use crate::src::base::bit_field::BitField;
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::codegen::external_reference::ExternalReference;
@@ -36,13 +37,13 @@ use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::frames::StackFrame;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::Handle;
-use crate::src::maglev::maglev_ir;
 use crate::src::maglev::maglev_assembler::{
-    CharCodeMaskMode, MaglevAssembler, SaveRegisterStateForCall, TemporaryRegisterScopeBase, ToFn, ToFn_2, ZoneLabelRef,
+    CharCodeMaskMode, MaglevAssembler, SaveRegisterStateForCall, TemporaryRegisterScopeBase, ZoneLabelRef,
 };
 use crate::src::maglev::maglev_code_gen_state::{
     to_double_register_input, to_double_register_value_location, to_register_input, to_register_value_location,
 };
+use crate::src::maglev::maglev_code_generator::{GenerateCode, GenerateCode_2};
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph_processor::ProcessingState;
@@ -51,17 +52,19 @@ use crate::src::maglev::maglev_ir::{
     CheckJSDataViewBounds, CheckedIntPtrToInt32, CheckedObjectToIndex, Float64Abs, Float64Add, Float64BinaryNode,
     Float64BinaryNodeWithCall, Float64Divide, Float64Exponentiate, Float64Ieee754Binary, Float64Ieee754Unary,
     Float64Max, Float64Min, Float64Modulus, Float64Multiply, Float64Negate, Float64Round, Float64RoundKind,
-    Float64RoundToFloat32, Float64Sqrt, Float64Subtract, Float64ToSilencedFloat64, GenerateCode, GenerateCode_2,
-    INT32_BINARY_NODE_RIGHT_INDEX, InlinedAllocation, Input, Int32AbsWithOverflow, Int32Add, Int32AddWithOverflow,
-    Int32BinaryNode, Int32BinaryWithOverflowNode, Int32BitwiseAnd, Int32BitwiseNot, Int32BitwiseOr, Int32BitwiseXor,
-    Int32Constant, Int32Decrement, Int32DecrementWithOverflow, Int32Divide, Int32DivideWithOverflow, Int32Increment,
+    Float64RoundToFloat32, Float64Sqrt, Float64Subtract, Float64ToSilencedFloat64, INT32_BINARY_NODE_RIGHT_INDEX,
+    InlinedAllocation, Input, Int32AbsWithOverflow, Int32Add, Int32AddWithOverflow, Int32BinaryNode,
+    Int32BinaryWithOverflowNode, Int32BitwiseAnd, Int32BitwiseNot, Int32BitwiseOr, Int32BitwiseXor, Int32Constant,
+    Int32Decrement, Int32DecrementWithOverflow, Int32Divide, Int32DivideWithOverflow, Int32Increment,
     Int32IncrementWithOverflow, Int32ModulusWithOverflow, Int32Multiply, Int32MultiplyOverflownBits,
     Int32MultiplyWithOverflow, Int32NegateWithOverflow, Int32ShiftLeft, Int32ShiftRight, Int32ShiftRightLogical,
     Int32Subtract, Int32SubtractWithOverflow, Int32Unary, Int32UnaryWithOverflowNode, LoadDictionaryField,
-    LoadTypedArrayLength, MaxCallStackArgs_2, MaxCallStackArgs_3, MaxCallStackArgs_5, Node, NodeBase, RIGHT_INDEX,
-    ReduceInterruptBudgetForLoop, ReduceInterruptBudgetForReturn, RestLength, Return, UnsafeFloat64ToHoleyFloat64,
-    define_as_fixed, define_as_register, define_same_as_first, use_and_clobber_register, use_any, use_fixed,
-    use_fixed_xmm_register, use_register,
+    LoadTypedArrayLength, Node, NodeBase, RIGHT_INDEX, ReduceInterruptBudgetForLoop, ReduceInterruptBudgetForReturn,
+    RestLength, Return, UnsafeFloat64ToHoleyFloat64, define_as_fixed, define_as_register, define_same_as_first,
+    use_and_clobber_register, use_any, use_fixed, use_fixed_xmm_register, use_register,
+};
+use crate::src::maglev::maglev_pre_regalloc_codegen_processors::{
+    MaxCallStackArgs_2, MaxCallStackArgs_3, MaxCallStackArgs_5,
 };
 use crate::src::maglev::x64::maglev_assembler_x64::TemporaryRegisterScope;
 use crate::src::objects::contexts::NativeContext;
@@ -92,7 +95,7 @@ impl InlinedAllocation {
     // ---
 
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
-        use_register(Self::allocation_block_input(this));
+        use_register(Self::allocation_block_input_mut(this));
         if Self::offset(this) == 0 {
             define_same_as_first(&raw mut (*this).base.base.base.base.base);
         } else {
@@ -108,7 +111,7 @@ impl InlinedAllocation {
                 {
                     rt::local!(
                         v = Operand::construct(
-                            to_register_input(Self::allocation_block_input(this)),
+                            to_register_input(Self::allocation_block_input_mut(this)),
                             Self::offset(this)
                         )
                     );
@@ -119,12 +122,7 @@ impl InlinedAllocation {
     }
 }
 
-impl GenerateCode for InlinedAllocation {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        InlinedAllocation::generate_code(this, masm, state)
-    }
-}
+rt::forward!(InlinedAllocation as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl ArgumentsLength {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -147,12 +145,7 @@ impl ArgumentsLength {
     }
 }
 
-impl GenerateCode for ArgumentsLength {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        ArgumentsLength::generate_code(this, masm, state)
-    }
-}
+rt::forward!(ArgumentsLength as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl RestLength {
     pub unsafe fn set_value_location_constraints(this: *mut Self) { define_as_register(this as *mut Node); }
@@ -169,19 +162,14 @@ impl RestLength {
             length,
             Immediate::new(Self::formal_parameter_count(this).wrapping_add(1)),
         );
-        Assembler::j(masm as *mut Assembler, Condition::greater_equal, &raw mut done, LabelDistance::Near);
+        Assembler::j(masm as *mut Assembler, Condition::GreaterEqual, &raw mut done, LabelDistance::Near);
         MaglevAssembler::move_register_i32(masm, length, 0);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
         MaglevAssembler::unchecked_smi_tag_int32(masm, length);
     }
 }
 
-impl GenerateCode for RestLength {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        RestLength::generate_code(this, masm, state)
-    }
-}
+rt::forward!(RestLength as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl LoadTypedArrayLength {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -214,12 +202,7 @@ impl LoadTypedArrayLength {
     }
 }
 
-impl GenerateCode for LoadTypedArrayLength {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        LoadTypedArrayLength::generate_code(this, masm, state)
-    }
-}
+rt::forward!(LoadTypedArrayLength as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl CheckJSDataViewBounds {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -244,23 +227,18 @@ impl CheckJSDataViewBounds {
             );
             MaglevAssembler::emit_eager_deopt_if::<Self>(
                 masm,
-                Condition::negative,
+                Condition::Negative,
                 DeoptimizeReason::OutOfBounds,
                 this,
             );
         }
         MaglevAssembler::sign_extend32_to64_bits(masm, index, index);
         Assembler::cmpq::<Register, Register>(masm as *mut Assembler, index, byte_length);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::above_equal, DeoptimizeReason::OutOfBounds, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::AboveEqual, DeoptimizeReason::OutOfBounds, this);
     }
 }
 
-impl GenerateCode_2 for CheckJSDataViewBounds {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        CheckJSDataViewBounds::generate_code(this, masm, state)
-    }
-}
+rt::forward!(CheckJSDataViewBounds as GenerateCode_2: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl CheckedObjectToIndex {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 {
@@ -268,10 +246,7 @@ impl CheckedObjectToIndex {
     }
 }
 
-impl MaxCallStackArgs_5 for CheckedObjectToIndex {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 { CheckedObjectToIndex::max_call_stack_args(this) }
-}
+rt::forward!(CheckedObjectToIndex as MaxCallStackArgs_5: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl CheckedIntPtrToInt32 {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -284,16 +259,11 @@ impl CheckedIntPtrToInt32 {
         // Copy input(32 bit signed) to scratch. Is input equal(64 bit) to scratch?
         Assembler::movsxlq(masm as *mut Assembler, SCRATCH_REGISTER, input_reg);
         Assembler::cmpq::<Register, Register>(masm as *mut Assembler, SCRATCH_REGISTER, input_reg);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::not_equal, DeoptimizeReason::NotInt32, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::NotEqual, DeoptimizeReason::NotInt32, this);
     }
 }
 
-impl GenerateCode for CheckedIntPtrToInt32 {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        CheckedIntPtrToInt32::generate_code(this, masm, state)
-    }
-}
+rt::forward!(CheckedIntPtrToInt32 as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl CheckFloat64SameValue {
     pub unsafe fn set_value_location_constraints(this: *mut Self) { use_register(Self::value_input(this)); }
@@ -311,7 +281,7 @@ impl CheckFloat64SameValue {
                 masm,
                 double_scratch,
                 target,
-                Condition::NotEqual,
+                Condition::NOT_EQUAL,
                 fail,
                 fail,
                 LabelDistance::Far,
@@ -323,7 +293,7 @@ impl CheckFloat64SameValue {
                 Assembler::testq_register::<Register>(masm as *mut Assembler, scratch, scratch);
                 MaglevAssembler::jump_if(
                     masm,
-                    if Self::value(this).get_bits() == 0 { Condition::NotEqual } else { Condition::Equal },
+                    if Self::value(this).get_bits() == 0 { Condition::NOT_EQUAL } else { Condition::EQUAL },
                     fail,
                     LabelDistance::Far,
                 );
@@ -332,12 +302,7 @@ impl CheckFloat64SameValue {
     }
 }
 
-impl GenerateCode_2 for CheckFloat64SameValue {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        CheckFloat64SameValue::generate_code(this, masm, state)
-    }
-}
+rt::forward!(CheckFloat64SameValue as GenerateCode_2: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl BuiltinStringFromCharCode {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 {
@@ -360,10 +325,7 @@ impl BuiltinStringFromCharCode {
     }
 }
 
-impl MaxCallStackArgs_2 for BuiltinStringFromCharCode {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 { BuiltinStringFromCharCode::max_call_stack_args(this) }
-}
+rt::forward!(BuiltinStringFromCharCode as MaxCallStackArgs_2: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl BuiltinStringFromCharCode {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -380,7 +342,7 @@ impl BuiltinStringFromCharCode {
 
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let result_string = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base));
-        let constant = NodeBase::try_cast::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
+        let constant = NodeBase::try_cast_mut::<Int32Constant, { NodeBase::OPCODE_OF_INT32_CONSTANT as u16 }>(
             &raw mut (*Self::char_code_input(this).node()).base.base,
         );
         if !constant.is_null() {
@@ -417,12 +379,7 @@ impl BuiltinStringFromCharCode {
     }
 }
 
-impl GenerateCode for BuiltinStringFromCharCode {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        BuiltinStringFromCharCode::generate_code(this, masm, state)
-    }
-}
+rt::forward!(BuiltinStringFromCharCode as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Add {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -474,12 +431,7 @@ impl Int32Add {
     }
 }
 
-impl GenerateCode for Int32Add {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Add::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32Add as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Subtract {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -531,12 +483,7 @@ impl Int32Subtract {
     }
 }
 
-impl GenerateCode for Int32Subtract {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Subtract::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32Subtract as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Multiply {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -571,7 +518,7 @@ impl Int32Multiply {
             INT32_BINARY_NODE_RIGHT_INDEX,
         );
         if right_const.to_bool() {
-            Assembler::imull_register_with_ps_register_with_ps(
+            Assembler::imull_register_with_2_ps_register(
                 masm as *mut Assembler,
                 result,
                 left,
@@ -586,12 +533,7 @@ impl Int32Multiply {
     }
 }
 
-impl GenerateCode for Int32Multiply {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Multiply::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32Multiply as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32MultiplyOverflownBits {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -630,12 +572,7 @@ impl Int32MultiplyOverflownBits {
     }
 }
 
-impl GenerateCode for Int32MultiplyOverflownBits {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32MultiplyOverflownBits::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32MultiplyOverflownBits as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Divide {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -664,20 +601,34 @@ impl Int32Divide {
 
         Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, left);
         Assembler::testl::<Register, Register>(masm as *mut Assembler, right, right);
-        MaglevAssembler::jump_to_deferred_if::<
-            *mut Int32DivideGenerateCodeClosure,
-            ZoneLabelRef,
-            ZoneLabelRef,
-            Register,
-            Int32DivideGenerateCodeClosure,
-            Register,
-            usize,
-            usize,
-            u8,
-        >(
+        MaglevAssembler::jump_to_deferred_if::<usize, usize, u8, ZoneLabelRef, ZoneLabelRef, Register, Register>(
             masm,
-            Condition::less_equal,
-            &mut Int32DivideGenerateCodeClosure { _empty: 0 },
+            Condition::LessEqual,
+            Some(|masm: *mut MaglevAssembler, do_division: usize, done: usize, right: u8| {
+                let mut do_division: ZoneLabelRef = rt::same_bytes(do_division);
+                let mut done: ZoneLabelRef = rt::same_bytes(done);
+                let mut right: Register = rt::same_bytes(right);
+                let mut right_is_neg = Label::new();
+                // Truncated value of anything divided by 0 is 0.
+                Assembler::j(masm as *mut Assembler, Condition::NotEqual, &raw mut right_is_neg, LabelDistance::Far);
+                Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
+                Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                // Return -left if right = -1.
+                // This avoids a hardware exception if left = INT32_MIN.
+                // Int32Divide returns a truncated value and according to
+                // ecma262#sec-toint32, the truncated value of INT32_MIN
+                // is INT32_MIN.
+                Assembler::bind(masm as *mut Assembler, &raw mut right_is_neg);
+                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
+                Assembler::j(
+                    masm as *mut Assembler,
+                    Condition::NotEqual,
+                    ZoneLabelRef::deref(&raw mut do_division),
+                    LabelDistance::Far,
+                );
+                Assembler::negl(masm as *mut Assembler, RAX);
+                Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+            }),
             &raw mut do_division,
             &raw mut done,
             &raw mut right,
@@ -689,71 +640,7 @@ impl Int32Divide {
     }
 }
 
-impl GenerateCode for Int32Divide {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Divide::generate_code(this, masm, state)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Int32DivideGenerateCodeClosure {
-    pub _empty: u8,
-}
-
-impl Int32DivideGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn __invoke(masm: *mut MaglevAssembler, do_division: ZoneLabelRef, done: ZoneLabelRef, right: Register) {
-        Self::call(std::ptr::null::<Self>(), masm, do_division, done, right);
-    }
-
-    pub unsafe fn __invoke_plain(p0: *mut MaglevAssembler, p1: usize, p2: usize, p3: u8) {
-        Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        masm: *mut MaglevAssembler,
-        mut do_division: ZoneLabelRef,
-        mut done: ZoneLabelRef,
-        right: Register,
-    ) {
-        let mut right_is_neg = Label::new();
-        // Truncated value of anything divided by 0 is 0.
-        Assembler::j(masm as *mut Assembler, Condition::not_equal, &raw mut right_is_neg, LabelDistance::Far);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RAX, RAX);
-        Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-        // Return -left if right = -1.
-        // This avoids a hardware exception if left = INT32_MIN.
-        // Int32Divide returns a truncated value and according to
-        // ecma262#sec-toint32, the truncated value of INT32_MIN
-        // is INT32_MIN.
-        Assembler::bind(masm as *mut Assembler, &raw mut right_is_neg);
-        Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
-        Assembler::j(
-            masm as *mut Assembler,
-            Condition::not_equal,
-            ZoneLabelRef::deref(&raw mut do_division),
-            LabelDistance::Far,
-        );
-        Assembler::negl(masm as *mut Assembler, RAX);
-        Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-    }
-}
-
-impl ToFn_2<usize, usize, u8> for Int32DivideGenerateCodeClosure {
-    #[inline(always)]
-    unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut MaglevAssembler, usize, usize, u8)> {
-        Int32DivideGenerateCodeClosure::to_fn(this)
-    }
-}
+rt::forward!(Int32Divide as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32AddWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -801,16 +688,11 @@ impl Int32AddWithOverflow {
         }
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
-impl GenerateCode for Int32AddWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32AddWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32AddWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32SubtractWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -859,16 +741,11 @@ impl Int32SubtractWithOverflow {
         }
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
-impl GenerateCode for Int32SubtractWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32SubtractWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32SubtractWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32MultiplyWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -894,28 +771,23 @@ impl Int32MultiplyWithOverflow {
         Assembler::imull_register_with_ps_register(masm as *mut Assembler, result, right);
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
         // If the result is zero, check if either lhs or rhs is negative.
         let mut end = Label::new();
         MacroAssembler::cmp(masm as *mut MacroAssembler, result, 0);
-        Assembler::j(masm as *mut Assembler, Condition::not_zero, &raw mut end, LabelDistance::Far);
+        Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut end, LabelDistance::Far);
         Assembler::orl_register::<Register>(masm as *mut Assembler, saved_left, right);
         MacroAssembler::cmp(masm as *mut MacroAssembler, saved_left, 0);
         // If one of them is negative, we must have a -0 result, which is non-int32,
         // so deopt.
         // TODO(leszeks): Consider splitting these deopts to have distinct deopt
         // reasons. Otherwise, the reason has to match the above.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::negative, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Negative, DeoptimizeReason::Overflow, this);
         Assembler::bind(masm as *mut Assembler, &raw mut end);
     }
 }
 
-impl GenerateCode for Int32MultiplyWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32MultiplyWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32MultiplyWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32ModulusWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -965,7 +837,7 @@ impl Int32ModulusWithOverflow {
             Assembler::testl::<Register, Register>(masm as *mut Assembler, lhs, lhs);
             // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
             // allows one deopt reason per IR.
-            MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::negative, DEOPT_REASON, this);
+            MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Negative, DEOPT_REASON, this);
             MaglevAssembler::move_register_i32(
                 masm,
                 to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base.base)),
@@ -976,20 +848,21 @@ impl Int32ModulusWithOverflow {
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
         let mut rhs_checked = ZoneLabelRef::from_maglev_assembler(masm);
         MacroAssembler::cmp(masm as *mut MacroAssembler, rhs, 0);
-        MaglevAssembler::jump_to_deferred_if::<
-            *mut Int32ModulusWithOverflowGenerateCodeClosure,
-            ZoneLabelRef,
-            Register,
-            *mut Self,
-            Int32ModulusWithOverflowGenerateCodeClosure,
-            Self,
-            usize,
-            u8,
-            *mut Self,
-        >(
+        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, ZoneLabelRef, Register, *mut Self, Self>(
             masm,
-            Condition::less_equal,
-            &mut Int32ModulusWithOverflowGenerateCodeClosure { _empty: 0 },
+            Condition::LessEqual,
+            Some(move |masm: *mut MaglevAssembler, rhs_checked: usize, rhs: u8, node: *mut Self| {
+                let mut rhs_checked: ZoneLabelRef = rt::same_bytes(rhs_checked);
+                let mut rhs: Register = rt::same_bytes(rhs);
+                Assembler::negl(masm as *mut Assembler, rhs);
+                Assembler::j(
+                    masm as *mut Assembler,
+                    Condition::NOT_ZERO,
+                    ZoneLabelRef::deref(&raw mut rhs_checked),
+                    LabelDistance::Far,
+                );
+                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DEOPT_REASON);
+            }),
             &raw mut rhs_checked,
             &raw mut rhs,
             &mut { this },
@@ -997,7 +870,10 @@ impl Int32ModulusWithOverflow {
         Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut rhs_checked));
         MacroAssembler::cmp(masm as *mut MacroAssembler, lhs, 0);
         MaglevAssembler::jump_to_deferred_if_condition::<
-            Int32ModulusWithOverflowGenerateCodeClosure_2,
+            usize,
+            u8,
+            u8,
+            *mut Self,
             ZoneLabelRef,
             Register,
             Register,
@@ -1005,14 +881,30 @@ impl Int32ModulusWithOverflow {
             Register,
             Register,
             *mut Self,
-            usize,
-            u8,
-            u8,
-            *mut Self,
         >(
             masm,
-            Condition::less,
-            &mut Int32ModulusWithOverflowGenerateCodeClosure_2 { _empty: 0 },
+            Condition::Less,
+            Some(move |masm: *mut MaglevAssembler, done: usize, lhs: u8, rhs: u8, node: *mut Self| {
+                let mut done: ZoneLabelRef = rt::same_bytes(done);
+                let mut lhs: Register = rt::same_bytes(lhs);
+                let mut rhs: Register = rt::same_bytes(rhs);
+                // `divl(divisor)` divides rdx:rax by the divisor and stores the
+                // quotient in rax, the remainder in rdx.
+                Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, lhs);
+                Assembler::negl(masm as *mut Assembler, RAX);
+                Assembler::xorl_register::<Register>(masm as *mut Assembler, RDX, RDX);
+                Assembler::divl(masm as *mut Assembler, rhs);
+                Assembler::negl(masm as *mut Assembler, RDX);
+                Assembler::j(
+                    masm as *mut Assembler,
+                    Condition::NOT_ZERO,
+                    ZoneLabelRef::deref(&raw mut done),
+                    LabelDistance::Far,
+                );
+                // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
+                // allows one deopt reason per IR.
+                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DEOPT_REASON);
+            }),
             &raw mut done,
             &raw mut lhs,
             &raw mut rhs,
@@ -1025,7 +917,7 @@ impl Int32ModulusWithOverflow {
             *v
         });
         Assembler::testl::<Register, Register>(masm as *mut Assembler, rhs, mask);
-        Assembler::j(masm as *mut Assembler, Condition::not_zero, &raw mut rhs_not_power_of_2, LabelDistance::Near);
+        Assembler::j(masm as *mut Assembler, Condition::NOT_ZERO, &raw mut rhs_not_power_of_2, LabelDistance::Near);
         // {rhs} is power of 2.
         Assembler::andl_register::<Register>(masm as *mut Assembler, mask, lhs);
         Assembler::movl::<Register, Register>(
@@ -1045,142 +937,9 @@ impl Int32ModulusWithOverflow {
     }
 }
 
-impl GenerateCode for Int32ModulusWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32ModulusWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32ModulusWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 pub const DEOPT_REASON: DeoptimizeReason = DeoptimizeReason::DivisionByZero;
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Int32ModulusWithOverflowGenerateCodeClosure {
-    pub _empty: u8,
-}
-
-impl Int32ModulusWithOverflowGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn __invoke(
-        masm: *mut MaglevAssembler,
-        rhs_checked: ZoneLabelRef,
-        rhs: Register,
-        node: *mut Int32ModulusWithOverflow,
-    ) {
-        Self::call(std::ptr::null::<Self>(), masm, rhs_checked, rhs, node);
-    }
-
-    pub unsafe fn __invoke_plain(p0: *mut MaglevAssembler, p1: usize, p2: u8, p3: *mut Int32ModulusWithOverflow) {
-        Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        masm: *mut MaglevAssembler,
-        mut rhs_checked: ZoneLabelRef,
-        rhs: Register,
-        node: *mut Int32ModulusWithOverflow,
-    ) {
-        Assembler::negl(masm as *mut Assembler, rhs);
-        Assembler::j(
-            masm as *mut Assembler,
-            Condition::not_zero,
-            ZoneLabelRef::deref(&raw mut rhs_checked),
-            LabelDistance::Far,
-        );
-        MaglevAssembler::emit_eager_deopt::<Int32ModulusWithOverflow>(masm, node, DEOPT_REASON);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Int32ModulusWithOverflowGenerateCodeClosure_2 {
-    pub _empty: u8,
-}
-
-impl Int32ModulusWithOverflowGenerateCodeClosure_2 {
-    #[inline]
-    pub unsafe fn __invoke(
-        masm: *mut MaglevAssembler,
-        done: ZoneLabelRef,
-        lhs: Register,
-        rhs: Register,
-        node: *mut Int32ModulusWithOverflow,
-    ) {
-        Self::call(std::ptr::null::<Self>(), masm, done, lhs, rhs, node);
-    }
-
-    pub unsafe fn __invoke_plain(
-        p0: *mut MaglevAssembler,
-        p1: usize,
-        p2: u8,
-        p3: u8,
-        p4: *mut Int32ModulusWithOverflow,
-    ) {
-        Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4)
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow)> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        masm: *mut MaglevAssembler,
-        mut done: ZoneLabelRef,
-        lhs: Register,
-        rhs: Register,
-        node: *mut Int32ModulusWithOverflow,
-    ) {
-        // `divl(divisor)` divides rdx:rax by the divisor and stores the
-        // quotient in rax, the remainder in rdx.
-        Assembler::movl::<Register, Register>(masm as *mut Assembler, RAX, lhs);
-        Assembler::negl(masm as *mut Assembler, RAX);
-        Assembler::xorl_register::<Register>(masm as *mut Assembler, RDX, RDX);
-        Assembler::divl(masm as *mut Assembler, rhs);
-        Assembler::negl(masm as *mut Assembler, RDX);
-        Assembler::j(
-            masm as *mut Assembler,
-            Condition::not_zero,
-            ZoneLabelRef::deref(&raw mut done),
-            LabelDistance::Far,
-        );
-        // TODO(victorgomes): This ideally should be kMinusZero, but Maglev only
-        // allows one deopt reason per IR.
-        MaglevAssembler::emit_eager_deopt::<Int32ModulusWithOverflow>(masm, node, DEOPT_REASON);
-    }
-}
-
-impl ToFn_2<usize, u8, *mut Int32ModulusWithOverflow> for Int32ModulusWithOverflowGenerateCodeClosure {
-    #[inline(always)]
-    unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32ModulusWithOverflow)> {
-        Int32ModulusWithOverflowGenerateCodeClosure::to_fn(this)
-    }
-}
-
-impl ToFn<usize, u8, u8, *mut Int32ModulusWithOverflow> for Int32ModulusWithOverflowGenerateCodeClosure_2 {
-    #[inline(always)]
-    unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, *mut Int32ModulusWithOverflow)> {
-        Int32ModulusWithOverflowGenerateCodeClosure_2::to_fn(this)
-    }
-}
 
 impl Int32DivideWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1211,25 +970,51 @@ impl Int32DivideWithOverflow {
         Assembler::cdq(masm as *mut Assembler);
         // Pre-check for overflow, since idiv throws a division exception on overflow
         // rather than setting the overflow flag. Logic is identical to
-        // REDUCE(word_binop_deopt_on_overflow) in machine-lowering-reducer-inl.h
+        // REDUCE(WordBinopDeoptOnOverflow) in machine-lowering-reducer-inl.h
 
         // Check if {right} is positive (and not zero).
         MacroAssembler::cmp(masm as *mut MacroAssembler, right, 0);
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
-        MaglevAssembler::jump_to_deferred_if::<
-            *mut Int32DivideWithOverflowGenerateCodeClosure,
-            ZoneLabelRef,
-            Register,
-            *mut Self,
-            Int32DivideWithOverflowGenerateCodeClosure,
-            Self,
-            usize,
-            u8,
-            *mut Self,
-        >(
+        MaglevAssembler::jump_to_deferred_if::<usize, u8, *mut Self, ZoneLabelRef, Register, *mut Self, Self>(
             masm,
-            Condition::less_equal,
-            &mut Int32DivideWithOverflowGenerateCodeClosure { _empty: 0 },
+            Condition::LessEqual,
+            Some(|masm: *mut MaglevAssembler, done: usize, right: u8, node: *mut Self| {
+                let mut done: ZoneLabelRef = rt::same_bytes(done);
+                let mut right: Register = rt::same_bytes(right);
+                // {right} is negative or zero.
+
+                // Check if {right} is zero.
+                // We've already done the compare and flags won't be cleared yet.
+                // TODO(leszeks): Using NotInt32 here, but DivisionByZero would be
+                // better. Right now all eager deopts in a node have to be the same --
+                // we should allow a node to emit multiple eager deopts with different
+                // reasons.
+                MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Equal, DeoptimizeReason::NotInt32, node);
+                // Check if {left} is zero, as that would produce minus zero. Left is in
+                // rax already.
+                MacroAssembler::cmp(masm as *mut MacroAssembler, RAX, 0);
+                // TODO(leszeks): Better DeoptimizeReason = kMinusZero.
+                MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::ZERO, DeoptimizeReason::NotInt32, node);
+                // Check if {left} is MIN_INT and {right} is -1, in which case we'd have
+                // to return -kMinInt, which is not representable as Int32.
+                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(MIN_INT));
+                Assembler::j(
+                    masm as *mut Assembler,
+                    Condition::NotEqual,
+                    ZoneLabelRef::deref(&raw mut done),
+                    LabelDistance::Far,
+                );
+                Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
+                Assembler::j(
+                    masm as *mut Assembler,
+                    Condition::NotEqual,
+                    ZoneLabelRef::deref(&raw mut done),
+                    LabelDistance::Far,
+                );
+                // TODO(leszeks): Better DeoptimizeReason = kOverflow, but
+                // eager_deopt_info is already configured as NotInt32.
+                MaglevAssembler::emit_eager_deopt::<Self>(masm, node, DeoptimizeReason::NotInt32);
+            }),
             &raw mut done,
             &raw mut right,
             &mut { this },
@@ -1241,107 +1026,11 @@ impl Int32DivideWithOverflow {
         MacroAssembler::cmp(masm as *mut MacroAssembler, RDX, 0);
         // None of the mutated input registers should be a register input into the
         // eager deopt info.
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::not_zero, DeoptimizeReason::NotInt32, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::NOT_ZERO, DeoptimizeReason::NotInt32, this);
     }
 }
 
-impl GenerateCode for Int32DivideWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32DivideWithOverflow::generate_code(this, masm, state)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Int32DivideWithOverflowGenerateCodeClosure {
-    pub _empty: u8,
-}
-
-impl Int32DivideWithOverflowGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn __invoke(
-        masm: *mut MaglevAssembler,
-        done: ZoneLabelRef,
-        right: Register,
-        node: *mut Int32DivideWithOverflow,
-    ) {
-        Self::call(std::ptr::null::<Self>(), masm, done, right, node);
-    }
-
-    pub unsafe fn __invoke_plain(p0: *mut MaglevAssembler, p1: usize, p2: u8, p3: *mut Int32DivideWithOverflow) {
-        Self::__invoke(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3)
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        masm: *mut MaglevAssembler,
-        mut done: ZoneLabelRef,
-        right: Register,
-        node: *mut Int32DivideWithOverflow,
-    ) {
-        // {right} is negative or zero.
-
-        // Check if {right} is zero.
-        // We've already done the compare and flags won't be cleared yet.
-        // TODO(leszeks): Using NotInt32 here, but DivisionByZero would be
-        // better. Right now all eager deopts in a node have to be the same --
-        // we should allow a node to emit multiple eager deopts with different
-        // reasons.
-        MaglevAssembler::emit_eager_deopt_if::<Int32DivideWithOverflow>(
-            masm,
-            Condition::equal,
-            DeoptimizeReason::NotInt32,
-            node,
-        );
-        // Check if {left} is zero, as that would produce minus zero. Left is in
-        // rax already.
-        MacroAssembler::cmp(masm as *mut MacroAssembler, RAX, 0);
-        // TODO(leszeks): Better DeoptimizeReason = kMinusZero.
-        MaglevAssembler::emit_eager_deopt_if::<Int32DivideWithOverflow>(
-            masm,
-            Condition::zero,
-            DeoptimizeReason::NotInt32,
-            node,
-        );
-        // Check if {left} is MIN_INT and {right} is -1, in which case we'd have
-        // to return -kMinInt, which is not representable as Int32.
-        Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, RAX, Immediate::new(MIN_INT));
-        Assembler::j(
-            masm as *mut Assembler,
-            Condition::not_equal,
-            ZoneLabelRef::deref(&raw mut done),
-            LabelDistance::Far,
-        );
-        Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, right, Immediate::new(-1));
-        Assembler::j(
-            masm as *mut Assembler,
-            Condition::not_equal,
-            ZoneLabelRef::deref(&raw mut done),
-            LabelDistance::Far,
-        );
-        // TODO(leszeks): Better DeoptimizeReason = Overflow, but
-        // eager_deopt_info is already configured as NotInt32.
-        MaglevAssembler::emit_eager_deopt::<Int32DivideWithOverflow>(masm, node, DeoptimizeReason::NotInt32);
-    }
-}
-
-impl ToFn_2<usize, u8, *mut Int32DivideWithOverflow> for Int32DivideWithOverflowGenerateCodeClosure {
-    #[inline(always)]
-    unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, u8, *mut Int32DivideWithOverflow)> {
-        Int32DivideWithOverflowGenerateCodeClosure::to_fn(this)
-    }
-}
+rt::forward!(Int32DivideWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32BitwiseAnd {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1393,12 +1082,7 @@ impl Int32BitwiseAnd {
     }
 }
 
-impl GenerateCode for Int32BitwiseAnd {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32BitwiseAnd::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32BitwiseAnd as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32BitwiseOr {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1450,12 +1134,7 @@ impl Int32BitwiseOr {
     }
 }
 
-impl GenerateCode for Int32BitwiseOr {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32BitwiseOr::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32BitwiseOr as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32BitwiseXor {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1507,12 +1186,7 @@ impl Int32BitwiseXor {
     }
 }
 
-impl GenerateCode for Int32BitwiseXor {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32BitwiseXor::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32BitwiseXor as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32ShiftLeft {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1558,12 +1232,7 @@ impl Int32ShiftLeft {
     }
 }
 
-impl GenerateCode for Int32ShiftLeft {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32ShiftLeft::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32ShiftLeft as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32ShiftRight {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1609,12 +1278,7 @@ impl Int32ShiftRight {
     }
 }
 
-impl GenerateCode for Int32ShiftRight {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32ShiftRight::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32ShiftRight as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32ShiftRightLogical {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -1644,12 +1308,7 @@ impl Int32ShiftRightLogical {
     }
 }
 
-impl GenerateCode for Int32ShiftRightLogical {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32ShiftRightLogical::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32ShiftRightLogical as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Increment {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1669,12 +1328,7 @@ impl Int32Increment {
     }
 }
 
-impl GenerateCode for Int32Increment {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Increment::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32Increment as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32Decrement {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1694,12 +1348,7 @@ impl Int32Decrement {
     }
 }
 
-impl GenerateCode for Int32Decrement {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32Decrement::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32Decrement as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32IncrementWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1714,16 +1363,11 @@ impl Int32IncrementWithOverflow {
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Increment as u8 }>,
         ));
         Assembler::incl::<Register>(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
-impl GenerateCode for Int32IncrementWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32IncrementWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32IncrementWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32DecrementWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1738,16 +1382,11 @@ impl Int32DecrementWithOverflow {
             this as *mut Int32UnaryWithOverflowNode<Self, { Operation::Decrement as u8 }>,
         ));
         Assembler::decl::<Register>(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
-impl GenerateCode for Int32DecrementWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32DecrementWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32DecrementWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32NegateWithOverflow {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1763,37 +1402,27 @@ impl Int32NegateWithOverflow {
         ));
         // Deopt when the result would be -0.
         Assembler::testl::<Register, Register>(masm as *mut Assembler, value, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::zero, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::ZERO, DeoptimizeReason::Overflow, this);
         Assembler::negl(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
     }
 }
 
-impl GenerateCode for Int32NegateWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32NegateWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32NegateWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32AbsWithOverflow {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         let value = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut done = Label::new();
         MacroAssembler::cmp(masm as *mut MacroAssembler, value, 0);
-        Assembler::j(masm as *mut Assembler, Condition::greater_equal, &raw mut done, LabelDistance::Far);
+        Assembler::j(masm as *mut Assembler, Condition::GreaterEqual, &raw mut done, LabelDistance::Far);
         Assembler::negl(masm as *mut Assembler, value);
-        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::overflow, DeoptimizeReason::Overflow, this);
+        MaglevAssembler::emit_eager_deopt_if::<Self>(masm, Condition::Overflow, DeoptimizeReason::Overflow, this);
         Assembler::bind(masm as *mut Assembler, &raw mut done);
     }
 }
 
-impl GenerateCode for Int32AbsWithOverflow {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32AbsWithOverflow::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32AbsWithOverflow as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Int32BitwiseNot {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1807,12 +1436,7 @@ impl Int32BitwiseNot {
     }
 }
 
-impl GenerateCode for Int32BitwiseNot {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Int32BitwiseNot::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Int32BitwiseNot as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Add {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1836,12 +1460,7 @@ impl Float64Add {
     }
 }
 
-impl GenerateCode for Float64Add {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Add::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Add as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Subtract {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1865,12 +1484,7 @@ impl Float64Subtract {
     }
 }
 
-impl GenerateCode for Float64Subtract {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Subtract::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Subtract as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Multiply {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1894,12 +1508,7 @@ impl Float64Multiply {
     }
 }
 
-impl GenerateCode for Float64Multiply {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Multiply::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Multiply as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Divide {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1923,12 +1532,7 @@ impl Float64Divide {
     }
 }
 
-impl GenerateCode for Float64Divide {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Divide::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Divide as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Modulus {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -1979,7 +1583,7 @@ impl Float64Modulus {
             Assembler::pushq(masm as *mut Assembler, RAX);
             Assembler::popfq(masm as *mut Assembler);
         }
-        Assembler::j(masm as *mut Assembler, Condition::parity_even, &raw mut mod_loop, LabelDistance::Far);
+        Assembler::j(masm as *mut Assembler, Condition::ParityEven, &raw mut mod_loop, LabelDistance::Far);
         // Move output to stack and clean up.
         Assembler::fstp(masm as *mut Assembler, 1);
         Assembler::fstp_d(masm as *mut Assembler, *scratch_stack_space);
@@ -1992,12 +1596,7 @@ impl Float64Modulus {
     }
 }
 
-impl GenerateCode for Float64Modulus {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Modulus::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Modulus as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Negate {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2011,12 +1610,7 @@ impl Float64Negate {
     }
 }
 
-impl GenerateCode for Float64Negate {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Negate::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Negate as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Abs {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -2025,12 +1619,7 @@ impl Float64Abs {
     }
 }
 
-impl GenerateCode for Float64Abs {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Abs::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Abs as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64RoundToFloat32 {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -2041,12 +1630,7 @@ impl Float64RoundToFloat32 {
     }
 }
 
-impl GenerateCode for Float64RoundToFloat32 {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64RoundToFloat32::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64RoundToFloat32 as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Round {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -2073,7 +1657,7 @@ impl Float64Round {
                 temp,
                 SCRATCH_DOUBLE_REG,
             );
-            MaglevAssembler::jump_if(masm, Condition::not_equal, &raw mut done, LabelDistance::Near);
+            MaglevAssembler::jump_if(masm, Condition::NotEqual, &raw mut done, LabelDistance::Near);
             // Fix wrong tie-to-even by adding 0.5 twice.
             SharedMacroAssemblerBase::addsd::<XMMRegister>(
                 masm as *mut SharedMacroAssemblerBase,
@@ -2111,12 +1695,7 @@ impl Float64Round {
     }
 }
 
-impl GenerateCode for Float64Round {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Round::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Round as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Exponentiate {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 {
@@ -2124,10 +1703,7 @@ impl Float64Exponentiate {
     }
 }
 
-impl MaxCallStackArgs_3 for Float64Exponentiate {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 { Float64Exponentiate::max_call_stack_args(this) }
-}
+rt::forward!(Float64Exponentiate as MaxCallStackArgs_3: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl Float64Exponentiate {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2149,37 +1725,32 @@ impl Float64Exponentiate {
     }
 }
 
-impl GenerateCode for Float64Exponentiate {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Exponentiate::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Exponentiate as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 pub unsafe fn float64_min_max_helper(
     masm: *mut MaglevAssembler,
     left_and_out: XMMRegister,
     right: XMMRegister,
-    left_is_min_code: Float64MinGenerateCodeClosure_2,
-    right_is_min_code: Float64MinGenerateCodeClosure,
+    left_is_min_code: impl Fn() + Copy,
+    right_is_min_code: impl Fn() + Copy,
 ) {
     let mut left_is_min = Label::new();
     let mut right_is_min = Label::new();
     let mut has_nan = Label::new();
     let mut done = Label::new();
     SharedMacroAssemblerBase::ucomisd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
-    Assembler::j(masm as *mut Assembler, Condition::parity_even, &raw mut has_nan, LabelDistance::Far);
-    Assembler::j(masm as *mut Assembler, Condition::below, &raw mut left_is_min, LabelDistance::Near);
-    Assembler::j(masm as *mut Assembler, Condition::above, &raw mut right_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::ParityEven, &raw mut has_nan, LabelDistance::Far);
+    Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut left_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::Above, &raw mut right_is_min, LabelDistance::Near);
     // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::movmskpd(masm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, left_and_out);
     Assembler::testl::<Register, Immediate>(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
     // If left has sign bit 0, right might still have the sign bit set.
-    Assembler::j(masm as *mut Assembler, Condition::zero, &raw mut right_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut right_is_min, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
     Assembler::jmp(masm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut right_is_min);
-    Float64MinGenerateCodeClosure::call(&raw const right_is_min_code);
+    right_is_min_code();
     Assembler::jmp(masm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut has_nan);
     SharedMacroAssemblerBase::pcmpeqd(masm as *mut SharedMacroAssemblerBase, left_and_out, left_and_out);
@@ -2190,24 +1761,24 @@ pub unsafe fn float64_min_max_helper_2(
     masm: *mut MaglevAssembler,
     left_and_out: XMMRegister,
     right: XMMRegister,
-    left_is_min_code: Float64MaxGenerateCodeClosure,
-    right_is_min_code: Float64MaxGenerateCodeClosure_2,
+    left_is_min_code: impl Fn() + Copy,
+    right_is_min_code: impl Fn() + Copy,
 ) {
     let mut left_is_min = Label::new();
     let mut right_is_min = Label::new();
     let mut has_nan = Label::new();
     let mut done = Label::new();
     SharedMacroAssemblerBase::ucomisd::<XMMRegister>(masm as *mut SharedMacroAssemblerBase, left_and_out, right);
-    Assembler::j(masm as *mut Assembler, Condition::parity_even, &raw mut has_nan, LabelDistance::Far);
-    Assembler::j(masm as *mut Assembler, Condition::below, &raw mut left_is_min, LabelDistance::Near);
-    Assembler::j(masm as *mut Assembler, Condition::above, &raw mut right_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::ParityEven, &raw mut has_nan, LabelDistance::Far);
+    Assembler::j(masm as *mut Assembler, Condition::Below, &raw mut left_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::Above, &raw mut right_is_min, LabelDistance::Near);
     // The values are equal. We still need to handle -0 vs 0.
     SharedMacroAssemblerBase::movmskpd(masm as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, left_and_out);
     Assembler::testl::<Register, Immediate>(masm as *mut Assembler, SCRATCH_REGISTER, Immediate::new(1)); // Sign bit.
     // If left has sign bit 0, right might still have the sign bit set.
-    Assembler::j(masm as *mut Assembler, Condition::zero, &raw mut right_is_min, LabelDistance::Near);
+    Assembler::j(masm as *mut Assembler, Condition::ZERO, &raw mut right_is_min, LabelDistance::Near);
     Assembler::bind(masm as *mut Assembler, &raw mut left_is_min);
-    Float64MaxGenerateCodeClosure::call(&raw const left_is_min_code);
+    left_is_min_code();
     Assembler::jmp(masm as *mut Assembler, &raw mut done, LabelDistance::Far);
     Assembler::bind(masm as *mut Assembler, &raw mut right_is_min);
     Assembler::jmp(masm as *mut Assembler, &raw mut done, LabelDistance::Far);
@@ -2223,59 +1794,27 @@ impl Float64Min {
         define_same_as_first(&raw mut (*this).base.base.base.base.base);
     }
 
-    pub unsafe fn generate_code(this: *mut Self, mut masm: *mut MaglevAssembler, state: *const ProcessingState) {
+    pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if Self::left_input(this).node() == Self::right_input(this).node() {
             return;
         }
-        let mut left_and_out = to_double_register_input(Self::left_input(this));
-        let mut right = to_double_register_input(Self::right_input(this));
+        let left_and_out = to_double_register_input(Self::left_input(this));
+        let right = to_double_register_input(Self::right_input(this));
         // Left is min
         // Right is min
         float64_min_max_helper(
             masm,
             left_and_out,
             right,
-            Float64MinGenerateCodeClosure_2 { _empty: 0 },
-            Float64MinGenerateCodeClosure {
-                masm: &raw mut masm,
-                left_and_out: &raw mut left_and_out,
-                right: &raw mut right,
+            || {},
+            move || {
+                MaglevAssembler::move_xmm_register_xmm_register_xmm_register(masm, left_and_out, right);
             },
         );
     }
 }
 
-impl GenerateCode for Float64Min {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Min::generate_code(this, masm, state)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64MinGenerateCodeClosure_2 {
-    pub _empty: u8,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64MinGenerateCodeClosure {
-    pub masm: *mut *mut MaglevAssembler,
-    pub left_and_out: *mut XMMRegister,
-    pub right: *mut XMMRegister,
-}
-
-impl Float64MinGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        MaglevAssembler::move_xmm_register_xmm_register_xmm_register(
-            *(*this).masm,
-            *(*this).left_and_out,
-            *(*this).right,
-        );
-    }
-}
+rt::forward!(Float64Min as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Max {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2284,59 +1823,27 @@ impl Float64Max {
         define_same_as_first(&raw mut (*this).base.base.base.base.base);
     }
 
-    pub unsafe fn generate_code(this: *mut Self, mut masm: *mut MaglevAssembler, state: *const ProcessingState) {
+    pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
         if Self::left_input(this).node() == Self::right_input(this).node() {
             return;
         }
-        let mut left_and_out = to_double_register_input(Self::left_input(this));
-        let mut right = to_double_register_input(Self::right_input(this));
+        let left_and_out = to_double_register_input(Self::left_input(this));
+        let right = to_double_register_input(Self::right_input(this));
         // Left is min
         // Right is min
         float64_min_max_helper_2(
             masm,
             left_and_out,
             right,
-            Float64MaxGenerateCodeClosure {
-                masm: &raw mut masm,
-                left_and_out: &raw mut left_and_out,
-                right: &raw mut right,
+            move || {
+                MaglevAssembler::move_xmm_register_xmm_register_xmm_register(masm, left_and_out, right);
             },
-            Float64MaxGenerateCodeClosure_2 { _empty: 0 },
+            || {},
         );
     }
 }
 
-impl GenerateCode for Float64Max {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Max::generate_code(this, masm, state)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64MaxGenerateCodeClosure {
-    pub masm: *mut *mut MaglevAssembler,
-    pub left_and_out: *mut XMMRegister,
-    pub right: *mut XMMRegister,
-}
-
-impl Float64MaxGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) {
-        MaglevAssembler::move_xmm_register_xmm_register_xmm_register(
-            *(*this).masm,
-            *(*this).left_and_out,
-            *(*this).right,
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Float64MaxGenerateCodeClosure_2 {
-    pub _empty: u8,
-}
+rt::forward!(Float64Max as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Ieee754Unary {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 {
@@ -2344,10 +1851,7 @@ impl Float64Ieee754Unary {
     }
 }
 
-impl MaxCallStackArgs_3 for Float64Ieee754Unary {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 { Float64Ieee754Unary::max_call_stack_args(this) }
-}
+rt::forward!(Float64Ieee754Unary as MaxCallStackArgs_3: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl Float64Ieee754Unary {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2368,12 +1872,7 @@ impl Float64Ieee754Unary {
     }
 }
 
-impl GenerateCode for Float64Ieee754Unary {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Ieee754Unary::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Ieee754Unary as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Ieee754Binary {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 {
@@ -2381,10 +1880,7 @@ impl Float64Ieee754Binary {
     }
 }
 
-impl MaxCallStackArgs_3 for Float64Ieee754Binary {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 { Float64Ieee754Binary::max_call_stack_args(this) }
-}
+rt::forward!(Float64Ieee754Binary as MaxCallStackArgs_3: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl Float64Ieee754Binary {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2406,12 +1902,7 @@ impl Float64Ieee754Binary {
     }
 }
 
-impl GenerateCode for Float64Ieee754Binary {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Ieee754Binary::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Ieee754Binary as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64Sqrt {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2427,12 +1918,7 @@ impl Float64Sqrt {
     }
 }
 
-impl GenerateCode for Float64Sqrt {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64Sqrt::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64Sqrt as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl ChangeFloat64ToHoleyFloat64 {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2452,12 +1938,7 @@ impl ChangeFloat64ToHoleyFloat64 {
     }
 }
 
-impl GenerateCode for ChangeFloat64ToHoleyFloat64 {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        ChangeFloat64ToHoleyFloat64::generate_code(this, masm, state)
-    }
-}
+rt::forward!(ChangeFloat64ToHoleyFloat64 as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Float64ToSilencedFloat64 {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2476,12 +1957,7 @@ impl Float64ToSilencedFloat64 {
     }
 }
 
-impl GenerateCode for Float64ToSilencedFloat64 {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Float64ToSilencedFloat64::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Float64ToSilencedFloat64 as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl UnsafeFloat64ToHoleyFloat64 {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2492,18 +1968,13 @@ impl UnsafeFloat64ToHoleyFloat64 {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {}
 }
 
-impl GenerateCode for UnsafeFloat64ToHoleyFloat64 {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        UnsafeFloat64ToHoleyFloat64::generate_code(this, masm, state)
-    }
-}
+rt::forward!(UnsafeFloat64ToHoleyFloat64 as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl ReduceInterruptBudgetType {
     // The one with this number. There has to be one.
     #[inline(always)]
-    pub const fn reduce_interrupt_budget_type(number: i32) -> Self {
-        if !matches!(number, 0..=1) {
+    pub const fn from_raw(number: i32) -> Self {
+        if number < Self::Loop as i32 || number > Self::Return as i32 {
             rt::no_enumerator();
         }
         unsafe { std::mem::transmute(number) }
@@ -2542,7 +2013,7 @@ pub unsafe fn handle_interrupts_and_tiering(
         MaglevAssembler::push::<TaggedSmi>(
             masm,
             Smi::from_int(
-                ReduceInterruptBudgetForLoop::osr_offset(NodeBase::cast::<ReduceInterruptBudgetForLoop>(
+                ReduceInterruptBudgetForLoop::osr_offset(NodeBase::cast_mut::<ReduceInterruptBudgetForLoop>(
                     node as *mut NodeBase,
                 ))
                 .to_int(),
@@ -2558,7 +2029,7 @@ pub unsafe fn handle_interrupts_and_tiering(
         MaglevAssembler::call_runtime_with_num_args(masm, FunctionId::BytecodeBudgetLoopInterrupt_Maglev, 2);
         SaveRegisterStateForCall::define_safepoint_with_lazy_deopt(
             &raw mut save_register_state,
-            NodeBase::lazy_deopt_info(node as *mut NodeBase),
+            NodeBase::lazy_deopt_info_mut(node as *mut NodeBase),
         );
     } else {
         rt::scoped!(
@@ -2585,12 +2056,7 @@ pub unsafe fn handle_interrupts_and_tiering(
 }
 
 pub unsafe fn handle_interrupts_and_tiering_plain(p0: *mut MaglevAssembler, p1: usize, p2: *mut Node, p3: i32) {
-    handle_interrupts_and_tiering(
-        p0,
-        rt::same_bytes(p1),
-        p2,
-        ReduceInterruptBudgetType::reduce_interrupt_budget_type(p3),
-    )
+    handle_interrupts_and_tiering(p0, rt::same_bytes(p1), p2, ReduceInterruptBudgetType::from_raw(p3))
 }
 
 pub unsafe fn generate_reduce_interrupt_budget(
@@ -2608,17 +2074,15 @@ pub unsafe fn generate_reduce_interrupt_budget(
     );
     let mut done = ZoneLabelRef::from_maglev_assembler(masm);
     MaglevAssembler::jump_to_deferred_if::<
-        Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, i32)>,
+        usize,
+        *mut Node,
+        i32,
         ZoneLabelRef,
         *mut Node,
         ReduceInterruptBudgetType,
-        Option<unsafe fn(*mut MaglevAssembler, usize, *mut Node, i32)>,
         ReduceInterruptBudgetType,
-        (),
-        (),
-        (),
     >(
-        masm, Condition::less, Some(handle_interrupts_and_tiering_plain), &raw mut done, &raw mut node, &raw mut type_
+        masm, Condition::Less, Some(handle_interrupts_and_tiering_plain), &raw mut done, &raw mut node, &raw mut type_
     );
     Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
 }
@@ -2645,23 +2109,13 @@ impl ReduceInterruptBudgetForLoop {
     }
 }
 
-impl GenerateCode_2 for ReduceInterruptBudgetForLoop {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        ReduceInterruptBudgetForLoop::generate_code(this, masm, state)
-    }
-}
+rt::forward!(ReduceInterruptBudgetForLoop as GenerateCode_2: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl ReduceInterruptBudgetForReturn {
     pub unsafe fn max_call_stack_args(this: *const Self) -> i32 { 1 }
 }
 
-impl MaxCallStackArgs_2 for ReduceInterruptBudgetForReturn {
-    #[inline(always)]
-    unsafe fn max_call_stack_args(this: *const Self) -> i32 {
-        ReduceInterruptBudgetForReturn::max_call_stack_args(this)
-    }
-}
+rt::forward!(ReduceInterruptBudgetForReturn as MaxCallStackArgs_2: max_call_stack_args(this: *const Self) -> i32 = Self::max_call_stack_args);
 
 impl ReduceInterruptBudgetForReturn {
     pub unsafe fn set_value_location_constraints(this: *mut Self) {
@@ -2680,12 +2134,7 @@ impl ReduceInterruptBudgetForReturn {
     }
 }
 
-impl GenerateCode_2 for ReduceInterruptBudgetForReturn {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        ReduceInterruptBudgetForReturn::generate_code(this, masm, state)
-    }
-}
+rt::forward!(ReduceInterruptBudgetForReturn as GenerateCode_2: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl Return {
     /// ---
@@ -2721,7 +2170,7 @@ impl Return {
             actual_params_size,
             Immediate::new(formal_params_size),
         );
-        Assembler::j(masm as *mut Assembler, Condition::greater, &raw mut drop_dynamic_arg_size, LabelDistance::Far);
+        Assembler::j(masm as *mut Assembler, Condition::Greater, &raw mut drop_dynamic_arg_size, LabelDistance::Far);
         // Drop receiver + arguments according to static formal arguments size.
         MacroAssembler::ret_with_bytes_dropped(
             masm as *mut MacroAssembler,
@@ -2735,12 +2184,7 @@ impl Return {
     }
 }
 
-impl GenerateCode_2 for Return {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        Return::generate_code(this, masm, state)
-    }
-}
+rt::forward!(Return as GenerateCode_2: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);
 
 impl LoadDictionaryField {
     pub unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
@@ -2748,16 +2192,17 @@ impl LoadDictionaryField {
         let mut receiver = to_register_input(Self::receiver_input(this));
         let mut result_reg = to_register_value_location(Node::result(&raw mut (*this).base.base.base.base.base));
         let mut done = ZoneLabelRef::from_maglev_assembler(masm);
-        let deferred_fallback = MaglevAssembler::make_deferred_code::<
-            LoadDictionaryFieldGenerateCodeClosure,
-            ZoneLabelRef,
-            *mut Self,
-            Register,
-            Register,
+        let deferred_fallback = MaglevAssembler::make_deferred_code_3::<
             usize,
             *mut Self,
             u8,
             u8,
+            u8,
+            ZoneLabelRef,
+            *mut Self,
+            Register,
+            Register,
+            Register,
             *mut ZoneLabelRef,
             Self,
             *mut Register,
@@ -2765,7 +2210,74 @@ impl LoadDictionaryField {
             Register,
         >(
             masm,
-            &mut LoadDictionaryFieldGenerateCodeClosure { _empty: 0 },
+            Some(
+                |masm: *mut MaglevAssembler, done: usize, node: *mut Self, object: u8, receiver: u8, result_reg: u8| {
+                    let mut done: ZoneLabelRef = rt::same_bytes(done);
+                    let mut object: Register = rt::same_bytes(object);
+                    let mut receiver: Register = rt::same_bytes(receiver);
+                    let mut result_reg: Register = rt::same_bytes(result_reg);
+                    {
+                        // Save live registers so the fast path remains register-allocation
+                        // friendly.
+                        let mut snapshot =
+                            *NodeBase::register_snapshot(&raw const (*node).base.base.base.base.base.base);
+                        RegListBase::<Register>::clear(&raw mut snapshot.live_registers, result_reg);
+                        RegListBase::<Register>::clear(&raw mut snapshot.live_tagged_registers, result_reg);
+                        rt::scoped!(
+                            SaveRegisterStateForCall,
+                            save_register_state = SaveRegisterStateForCall::new(masm, snapshot)
+                        );
+                        if Self::is_super(node) {
+                            MaglevAssembler::call_builtin_args_tagged_index::<
+                                Register,
+                                Register,
+                                Handle<Name>,
+                                { builtin::LoadSuperIC },
+                                *mut Register,
+                                *mut Register,
+                            >(
+                                masm,
+                                &mut Self::context_input(node),
+                                &raw mut receiver,
+                                &raw mut object,
+                                &mut NameRef::object(&Self::name(node)),
+                                &mut TaggedIndex::from_intptr(FeedbackSource::index(&Self::feedback(node)) as isize),
+                                &mut Self::feedback(node).vector,
+                            );
+                        } else {
+                            MaglevAssembler::call_builtin_args_4::<
+                                Input,
+                                Register,
+                                Handle<Name>,
+                                TaggedTaggedIndex,
+                                *mut Handle<FeedbackVector>,
+                                { builtin::LoadIC },
+                                *mut Register,
+                                Handle<FeedbackVector>,
+                                (),
+                                (),
+                            >(
+                                masm,
+                                &mut Self::context_input(node),
+                                &raw mut object,
+                                &mut NameRef::object(&Self::name(node)),
+                                &mut TaggedIndex::from_intptr(FeedbackSource::index(&Self::feedback(node)) as isize),
+                                &mut Self::feedback(node).vector,
+                            );
+                        }
+                        MaglevAssembler::define_exception_handler_point(
+                            masm,
+                            &raw mut (*node).base.base.base.base.base.base,
+                        );
+                        SaveRegisterStateForCall::define_safepoint_with_lazy_deopt(
+                            &raw mut save_register_state,
+                            NodeBase::lazy_deopt_info_mut(&raw mut (*node).base.base.base.base.base.base),
+                        );
+                        MaglevAssembler::move_register_register(masm, result_reg, RETURN_REGISTER0);
+                    }
+                    MaglevAssembler::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                },
+            ),
             &raw mut done,
             &mut { this },
             &raw mut object,
@@ -2793,7 +2305,7 @@ impl LoadDictionaryField {
                 field_operand(properties, FixedArrayBase::LENGTH_OFFSET),
             );
             Assembler::cmpl::<Register, Immediate>(masm as *mut Assembler, length, Immediate::new(max_index));
-            Assembler::j(masm as *mut Assembler, Condition::below_equal, deferred_fallback, LabelDistance::Far);
+            Assembler::j(masm as *mut Assembler, Condition::BelowEqual, deferred_fallback, LabelDistance::Far);
             let scratch = length;
             let key_offset = <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(entry_index + ENTRY_KEY_INDEX);
             MaglevAssembler::load_tagged_field_register(masm, scratch, properties, key_offset);
@@ -2801,7 +2313,7 @@ impl LoadDictionaryField {
                 masm,
                 scratch,
                 Handle::<HeapObject>::from_handle::<Name>(NameRef::object(&Self::name(this))),
-                Condition::NotEqual,
+                Condition::NOT_EQUAL,
                 deferred_fallback,
                 LabelDistance::Far,
             );
@@ -2817,14 +2329,14 @@ impl LoadDictionaryField {
             Assembler::andl_register::<Immediate>(
                 masm as *mut Assembler,
                 scratch,
-                Immediate::new(BitFieldPropertyKind::MASK_PROPERTY_KIND as i32),
+                Immediate::new(<BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND as i32),
             );
             MacroAssembler::cmp(
                 masm as *mut MacroAssembler,
                 scratch,
-                BitFieldPropertyKind::encode_property_kind(PropertyKind::Data) as i32,
+                <BitField<PropertyKind, 0, 1>>::encode(PropertyKind::Data) as i32,
             );
-            Assembler::j(masm as *mut Assembler, Condition::not_equal, deferred_fallback, LabelDistance::Far);
+            Assembler::j(masm as *mut Assembler, Condition::NotEqual, deferred_fallback, LabelDistance::Far);
             MaglevAssembler::load_tagged_field_register(
                 masm,
                 result_reg,
@@ -2840,121 +2352,4 @@ impl LoadDictionaryField {
     }
 }
 
-impl GenerateCode for LoadDictionaryField {
-    #[inline(always)]
-    unsafe fn generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) {
-        LoadDictionaryField::generate_code(this, masm, state)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct LoadDictionaryFieldGenerateCodeClosure {
-    pub _empty: u8,
-}
-
-impl LoadDictionaryFieldGenerateCodeClosure {
-    #[inline]
-    pub unsafe fn __invoke(
-        masm: *mut MaglevAssembler,
-        done: ZoneLabelRef,
-        node: *mut LoadDictionaryField,
-        object: Register,
-        receiver: Register,
-        result_reg: Register,
-    ) {
-        Self::call(std::ptr::null::<Self>(), masm, done, node, object, receiver, result_reg);
-    }
-
-    pub unsafe fn __invoke_plain(
-        p0: *mut MaglevAssembler,
-        p1: usize,
-        p2: *mut LoadDictionaryField,
-        p3: u8,
-        p4: u8,
-        p5: u8,
-    ) {
-        Self::__invoke(p0, rt::same_bytes(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4), rt::same_bytes(p5))
-    }
-
-    #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)> {
-        Some(Self::__invoke_plain)
-    }
-
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        masm: *mut MaglevAssembler,
-        mut done: ZoneLabelRef,
-        node: *mut LoadDictionaryField,
-        mut object: Register,
-        mut receiver: Register,
-        result_reg: Register,
-    ) {
-        {
-            // Save live registers so the fast path remains register-allocation
-            // friendly.
-            let mut snapshot = *NodeBase::register_snapshot(&raw const (*node).base.base.base.base.base.base);
-            RegListBase::<Register>::clear(&raw mut snapshot.live_registers, result_reg);
-            RegListBase::<Register>::clear(&raw mut snapshot.live_tagged_registers, result_reg);
-            rt::scoped!(SaveRegisterStateForCall, save_register_state = SaveRegisterStateForCall::new(masm, snapshot));
-            if LoadDictionaryField::is_super(node) {
-                MaglevAssembler::call_builtin_args_tagged_index::<
-                    Register,
-                    Register,
-                    Handle<Name>,
-                    461,
-                    *mut Register,
-                    *mut Register,
-                >(
-                    masm,
-                    &mut LoadDictionaryField::context_input(node),
-                    &raw mut receiver,
-                    &raw mut object,
-                    &mut NameRef::object(&LoadDictionaryField::name(node)),
-                    &mut TaggedIndex::from_intptr(FeedbackSource::index(&LoadDictionaryField::feedback(node)) as isize),
-                    &mut LoadDictionaryField::feedback(node).vector,
-                );
-            } else {
-                MaglevAssembler::call_builtin_args_4::<
-                    Input,
-                    Register,
-                    Handle<Name>,
-                    TaggedTaggedIndex,
-                    *mut Handle<FeedbackVector>,
-                    437,
-                    *mut Register,
-                    Handle<FeedbackVector>,
-                    (),
-                    (),
-                >(
-                    masm,
-                    &mut LoadDictionaryField::context_input(node),
-                    &raw mut object,
-                    &mut NameRef::object(&LoadDictionaryField::name(node)),
-                    &mut TaggedIndex::from_intptr(FeedbackSource::index(&LoadDictionaryField::feedback(node)) as isize),
-                    &mut LoadDictionaryField::feedback(node).vector,
-                );
-            }
-            MaglevAssembler::define_exception_handler_point(masm, &raw mut (*node).base.base.base.base.base.base);
-            SaveRegisterStateForCall::define_safepoint_with_lazy_deopt(
-                &raw mut save_register_state,
-                NodeBase::lazy_deopt_info(&raw mut (*node).base.base.base.base.base.base),
-            );
-            MaglevAssembler::move_register_register(masm, result_reg, RETURN_REGISTER0);
-        }
-        MaglevAssembler::jump(masm, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-    }
-}
-
-impl maglev_ir::ToFn<usize, *mut LoadDictionaryField, u8, u8> for LoadDictionaryFieldGenerateCodeClosure {
-    #[inline(always)]
-    unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut MaglevAssembler, usize, *mut LoadDictionaryField, u8, u8, u8)> {
-        LoadDictionaryFieldGenerateCodeClosure::to_fn(this)
-    }
-}
+rt::forward!(LoadDictionaryField as GenerateCode: generate_code(this: *mut Self, masm: *mut MaglevAssembler, state: *const ProcessingState) = Self::generate_code);

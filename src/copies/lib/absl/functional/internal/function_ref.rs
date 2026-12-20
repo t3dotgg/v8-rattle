@@ -15,12 +15,12 @@
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
 use crate::lib::absl::functional::internal::function_ref::{
-    invoke_object, invoke_object_3, invoke_object_bool, invoke_object_reduce_result,
-    invoke_object_reduce_result_build_virtual_arguments_object_closure, invoke_object_usize, invoke_object_value_node,
-    invoke_object_void_ptr_reduce_result, invoke_object_void_ptr_ref, invoke_object_void_ptr_void,
+    invoke_object, invoke_object_3, invoke_object_bool, invoke_object_build_virtual_arguments_object_closure,
+    invoke_object_execute_while_parked_closure, invoke_object_reduce_result, invoke_object_ref, invoke_object_ref_2,
+    invoke_object_usize, invoke_object_value_node, invoke_object_void_ptr_reduce_result, invoke_object_void_ptr_ref,
+    invoke_object_void_ptr_void,
 };
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::utility::pair;
 use crate::src::api::api::RetryCustomAllocateClosure;
 use crate::src::ast::ast_value_factory::AstRawString;
@@ -33,28 +33,47 @@ use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
-use crate::src::copies::compiler::turboshaft::wasm_wrappers::{
+use crate::src::compiler::turboshaft::wasm_wrappers::{
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure,
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2,
 };
+use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::WaitUntilCompilationJobsDoneClosure;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccessEraseIfClosure;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate::{DeinitClosure, Isolate};
+use crate::src::heap::base::stack::IteratePointersForTestingClosure;
+use crate::src::heap::collection_barrier::AwaitCollectionBackgroundClosure;
+use crate::src::heap::cppgc_internal::heap::FinalizeGarbageCollectionClosure;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
+use crate::src::heap::cppgc_internal::marker::VisitLocalRootsClosure;
 use crate::src::heap::cppgc_internal::object_allocator::{
     ObjectAllocatorOutOfLineAllocateImplClosure, ObjectAllocatorOutOfLineAllocateImplClosure_2,
 };
+use crate::src::heap::cppgc_js::cpp_heap::CollectGarbageForTestingClosure;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::NewJSDispatchHandleClosure;
-use crate::src::heap::heap::{AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure};
+use crate::src::heap::heap::{
+    AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure, HeapCollectGarbageClosure,
+    MarkReachableObjectsClosure,
+};
 use crate::src::heap::heap_allocator::AllocateRawSlowPathClosure;
 use crate::src::heap::local_factory::LocalFactory;
+use crate::src::heap::local_heap::{
+    ExecuteBackgroundThreadWhileParkedClosure, ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure,
+    SleepInSafepointClosure,
+};
 use crate::src::heap::mutable_page::{HashMutablePage, MutablePage};
 use crate::src::heap::normal_page::NormalPage;
+use crate::src::heap::parked_scope::{
+    ParkedJoinClosure, ParkedMutexGuardClosure, ParkedMutexGuardIfClosure, ParkedWaitClosure,
+};
+use crate::src::heap::safepoint::{EnterGlobalSafepointScopeClosure, LockMutexClosure};
+use crate::src::interpreter::interpreter::ExecuteJobImplClosure;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
+use crate::src::maglev::maglev_concurrent_dispatcher::AwaitCompileJobsClosure;
 use crate::src::maglev::maglev_graph_builder::{
     BuildForOfNextFallbackClosure, BuildForOfNextFallbackClosure_2, BuildForOfNextFallbackClosure_3,
-    BuildGetKeyedPropertyClosure, MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
+    MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
     MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2,
     MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
     MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
@@ -67,8 +86,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
     MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
     MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNamedAccessClosure,
-    MaglevGraphBuilderTryBuildNamedAccessClosureFn, MaglevGraphBuilderTryBuildNewConsStringClosure,
+    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNewConsStringClosure,
     MaglevGraphBuilderTryBuildNewConsStringClosure_2, MaglevGraphBuilderTryBuildNewConsStringClosure_3,
     MaglevGraphBuilderTryBuildNewConsStringClosure_4, MaglevGraphBuilderTryBuildNewConsStringClosure_5,
     MaglevGraphBuilderTryBuildNewConsStringClosure_6, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
@@ -90,16 +108,12 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilderTryReduceReflectHasClosure_2, MaglevGraphBuilderTryReduceReflectHasClosure_3,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildLoadNamedPropertyClosure,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildNamedAccessClosure,
     TryReduceArrayIteratorForOfNextClosure, TryReduceArrayIteratorForOfNextClosure_2,
     TryReduceArrayIteratorForOfNextClosure_3, TryReduceCollectionIteratorPrototypeNextClosure,
-    VisitDefineKeyedOwnPropertyClosure, VisitDefineNamedOwnPropertyHelperClosure,
-    VisitGetNamedPropertyFromSuperClosure, VisitGetPrivateFieldClosure, VisitSetKeyedPropertyClosure,
-    VisitSetNamedPropertyClosure, VisitSetPrivateFieldClosure,
+    VisitDefineKeyedOwnPropertyClosure, VisitSetKeyedPropertyClosure, VisitSetPrivateFieldClosure,
 };
-use crate::src::maglev::maglev_graph_optimizer::{
-    MaglevGraphOptimizer, MaglevGraphOptimizerVisitCallClosure, SubgraphMaglevGraphOptimizer,
-};
+use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer, VisitCallClosure};
 use crate::src::maglev::maglev_ir::{
     Abort, AllocateElementsArray, AllocationBlock, ArgumentsElements, ArgumentsLength, AssertInt32, AssertPeeled,
     AssertRangeFloat64, AssertRangeInt32, AssumeMap, AssumeType, BigIntBinaryOperation, BigIntCompare, BigIntNegate,
@@ -183,27 +197,19 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::maglev::maglev_loop_peeler::RemovePeeledBodyValuesFromBackedgeKNAsClosure;
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducerBranchBuilder, MaglevReducerBuildFloat64SignClosure,
-    MaglevReducerBuildFloat64SignClosure_2, MaglevReducerBuildFloat64SignClosure_3,
-    MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure, MaglevReducerBuildInt32MaxClosure_2,
-    MaglevReducerBuildInt32MinClosure, MaglevReducerBuildInt32MinClosure_2, MaglevReducerBuildInt32SignClosure,
-    MaglevReducerBuildInt32SignClosure_2, MaglevReducerBuildInt32SignClosure_3, MaglevReducerBuildInt32SignClosure_4,
-    MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, MaglevReducerTryReduceArrayPrototypeAtClosure,
-    MaglevReducerTryReduceArrayPrototypeAtClosure_2, MaglevReducerTryReduceArrayPrototypeAtClosure_3,
-    MaglevReducerTryReduceArrayPrototypeAtClosure_4, MaglevReducerTryReduceArrayPrototypeAtClosure_5,
-    MaglevReducerTryReduceArrayPrototypeAtClosure_6, MaglevReducerTryReduceStringPrototypeCharAtClosure,
-    MaglevReducerTryReduceStringPrototypeCharAtClosure_2, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure,
-    MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2, MaglevReducerTryReduceStringPrototypeCodePointAtClosure,
-    MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2, MaglevReducerTryReduceStringPrototypeSliceClosure,
-    MaglevReducerTryReduceStringPrototypeSliceClosure_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_4,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_2,
-    MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_3, ReduceResult,
+    BranchBuilder, BranchResult, MaglevReducerBuildFloat64SignClosure, MaglevReducerBuildFloat64SignClosure_2,
+    MaglevReducerBuildFloat64SignClosure_3, MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure,
+    MaglevReducerBuildInt32MaxClosure_2, MaglevReducerBuildInt32MinClosure, MaglevReducerBuildInt32MinClosure_2,
+    MaglevReducerBuildInt32SignClosure, MaglevReducerBuildInt32SignClosure_2, MaglevReducerBuildInt32SignClosure_3,
+    MaglevReducerBuildInt32SignClosure_4, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope,
+    MaglevReducerTryReduceArrayPrototypeAtClosure, MaglevReducerTryReduceArrayPrototypeAtClosure_2,
+    MaglevReducerTryReduceArrayPrototypeAtClosure_3, MaglevReducerTryReduceArrayPrototypeAtClosure_4,
+    MaglevReducerTryReduceArrayPrototypeAtClosure_5, MaglevReducerTryReduceArrayPrototypeAtClosure_6,
+    MaglevReducerTryReduceStringPrototypeCharAtClosure, MaglevReducerTryReduceStringPrototypeCharAtClosure_2,
+    MaglevReducerTryReduceStringPrototypeCharCodeAtClosure, MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2,
+    MaglevReducerTryReduceStringPrototypeCodePointAtClosure, MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2,
+    MaglevReducerTryReduceStringPrototypeSliceClosure, MaglevReducerTryReduceStringPrototypeSliceClosure_2,
+    ReduceResult, TryWithArrayIterationArgsClosure, TryWithArrayIterationArgsClosure_2,
 };
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 use crate::src::objects::backing_store::{
@@ -215,9 +221,11 @@ use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::objects::ObjectHasher;
 use crate::src::objects::string::{ExternalString, String};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
-use crate::src::regexp::x64::regexp_macro_assembler_x64::{
-    RegExpMacroAssemblerX64SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure,
-};
+use crate::src::parsing::parser::ParseOnBackgroundClosure;
+use crate::src::profiler::heap_profiler::{QueryObjectsClosure, TakeSnapshotClosure, WriteSnapshotToDiskAfterGCClosure};
+use crate::src::regexp::x64::regexp_macro_assembler_x64::{SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure};
+use crate::src::runtime::runtime_test::RuntimeWaitUntilBlockedImplClosure;
+use crate::src::snapshot::snapshot::SerializeDeserializeAndVerifyForTestingClosure;
 use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentForClosure, IterateWasmFXRootsClosure};
 use crate::src::wasm::turboshaft_graph_interface::{
     ContBindClosure, ResumeClosure, ResumeHandlerClosure, TurboshaftGraphBuildingInterfaceSuspendClosure,
@@ -228,7 +236,105 @@ use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
 use crate::src::wasm::wasm_code_manager::NewNativeModuleClosure;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqHash, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashOpIndex};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+
+pub unsafe fn invoke_object_plain_iterate_pointers_for_testing_closure(p0: usize) {
+    invoke_object_ref_2::<IteratePointersForTestingClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_finalize_garbage_collection_closure(p0: usize) {
+    invoke_object_ref_2::<FinalizeGarbageCollectionClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_visit_local_roots_closure(p0: usize) {
+    invoke_object_ref_2::<VisitLocalRootsClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_collect_garbage_for_testing_closure(p0: usize) {
+    invoke_object_ref_2::<CollectGarbageForTestingClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_collect_garbage_closure(p0: usize) {
+    invoke_object_ref_2::<HeapCollectGarbageClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_mark_reachable_objects_closure(p0: usize) {
+    invoke_object_ref_2::<MarkReachableObjectsClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_background_thread_while_parked_closure_2(p0: usize) {
+    invoke_object_ref::<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_background_thread_while_parked_closure(p0: usize) {
+    invoke_object_ref::<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_3(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_2(p0: usize) {
+    invoke_object_execute_while_parked_closure::<ParkedWaitClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_4(p0: usize) {
+    invoke_object_execute_while_parked_closure::<ParkedJoinClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_7(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_8(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_6(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<LockMutexClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_while_parked_closure_5(p0: usize) {
+    invoke_object_ref::<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_3(p0: usize) {
+    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_4(p0: usize) {
+    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>(
+        rt::same_bytes(p0),
+    )
+}
+
+pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure(p0: usize) {
+    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<DeinitClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_execute_main_thread_while_parked_closure_2(p0: usize) {
+    invoke_object_ref::<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_sleep_in_safepoint_closure(p0: usize) {
+    invoke_object_ref_2::<SleepInSafepointClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_take_snapshot_closure(p0: usize) {
+    invoke_object_ref_2::<TakeSnapshotClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_write_snapshot_to_disk_after_gc_closure(p0: usize) {
+    invoke_object_ref_2::<WriteSnapshotToDiskAfterGCClosure>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_query_objects_closure(p0: usize) {
+    invoke_object_ref_2::<QueryObjectsClosure>(rt::same_bytes(p0))
+}
 
 pub unsafe fn invoke_object_plain_erase_if_closure(p0: usize, p1: *const ctrl_t, p2: *mut rt::c_void) {
     invoke_object_void_ptr_ref::<*const ctrl_t, *mut rt::c_void, HashtableFreeFunctionsAccessEraseIfClosure>(
@@ -3191,18 +3297,18 @@ pub unsafe fn invoke_object_plain_hash_eq_hash_399(p0: usize, p1: usize) -> usiz
 }
 
 pub unsafe fn invoke_object_plain_string_hash(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<StringHash, basic_string_view<i8, CharTraitsI8>, true, 0, basic_string_view<i8, CharTraitsI8>>(
-        rt::same_bytes(p0),
-        p1,
-    )
+    invoke_object_usize::<StringHash, string_view, true, 0, string_view>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_i32(p0: usize, p1: usize) -> usize {
     invoke_object_usize::<Hash<i32>, i32, true, 0, i32>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn invoke_object_plain_op_index_pair_hash_hash_key_ref(p0: usize, p1: usize) -> usize {
-    invoke_object_usize::<HashOpIndex, pair<OpIndex, i32>, true, 0, pair<OpIndex, i32>>(rt::same_bytes(p0), p1)
+pub unsafe fn invoke_object_plain_op_index_pair(p0: usize, p1: usize) -> usize {
+    invoke_object_usize::<Hash<pair<OpIndex, i32>>, pair<OpIndex, i32>, true, 0, pair<OpIndex, i32>>(
+        rt::same_bytes(p0),
+        p1,
+    )
 }
 
 pub unsafe fn invoke_object_plain_u32(p0: usize, p1: usize) -> usize {
@@ -3225,7 +3331,7 @@ pub unsafe fn invoke_object_plain_memory_address(p0: usize, p1: usize) -> usize 
     invoke_object_usize::<Hash<MemoryAddress>, MemoryAddress, true, 0, *const MemoryAddress>(rt::same_bytes(p0), p1)
 }
 
-pub unsafe fn invoke_object_plain_op_index_hash_hash_key_ref(p0: usize, p1: usize) -> usize {
+pub unsafe fn invoke_object_plain_op_index_hash(p0: usize, p1: usize) -> usize {
     invoke_object_usize::<Hash<OpIndex>, OpIndex, true, 0, OpIndex>(rt::same_bytes(p0), p1)
 }
 
@@ -3332,13 +3438,12 @@ pub unsafe fn invoke_object_plain_allocate_external_backing_store_closure(p0: us
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceReflectGetClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, MaglevGraphBuilderTryReduceReflectGetClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_reduce_result(p0: usize) -> ReduceResult {
@@ -3351,13 +3456,12 @@ pub unsafe fn invoke_object_plain_try_reduce_reflect_get_closure_reduce_result_2
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_has_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        MaglevGraphBuilderTryReduceReflectHasClosure,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, MaglevGraphBuilderTryReduceReflectHasClosure>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_reflect_has_closure_reduce_result(p0: usize) -> ReduceResult {
@@ -3378,10 +3482,10 @@ pub unsafe fn invoke_object_plain_build_call_known_js_function_closure_2(p0: usi
 
 pub unsafe fn invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
     >(rt::same_bytes(p0), p1) as i32
@@ -3421,10 +3525,10 @@ pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_
 
 pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3,
     >(rt::same_bytes(p0), p1) as i32
@@ -3432,10 +3536,10 @@ pub unsafe fn invoke_object_plain_try_reduce_function_prototype_apply_call_with_
 
 pub unsafe fn invoke_object_plain_try_reduce_construct_array_constructor_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryReduceConstructArrayConstructorClosure,
     >(rt::same_bytes(p0), p1) as i32
@@ -3455,10 +3559,10 @@ pub unsafe fn invoke_object_plain_try_reduce_construct_array_constructor_closure
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
@@ -3466,10 +3570,10 @@ pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_result_3(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
@@ -3477,29 +3581,29 @@ pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_branch_result_2(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>,
     >(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_3(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result_build_virtual_arguments_object_closure::<{ CreateArgumentsType::RestParameter as u8 }>(
+    invoke_object_build_virtual_arguments_object_closure::<{ CreateArgumentsType::RestParameter as u8 }>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result_build_virtual_arguments_object_closure::<{ CreateArgumentsType::MappedArguments as u8 }>(
+    invoke_object_build_virtual_arguments_object_closure::<{ CreateArgumentsType::MappedArguments as u8 }>(
         rt::same_bytes(p0),
     )
 }
 
 pub unsafe fn invoke_object_plain_build_virtual_arguments_object_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object_reduce_result_build_virtual_arguments_object_closure::<{ CreateArgumentsType::UnmappedArguments as u8 }>(
+    invoke_object_build_virtual_arguments_object_closure::<{ CreateArgumentsType::UnmappedArguments as u8 }>(
         rt::same_bytes(p0),
     )
 }
@@ -3539,10 +3643,10 @@ pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryReduceGetIteratorClosure_5,
     >(rt::same_bytes(p0), p1) as i32
@@ -3554,10 +3658,10 @@ pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_
 
 pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_branch_result_2(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryReduceGetIteratorClosure_6,
     >(rt::same_bytes(p0), p1) as i32
@@ -3565,13 +3669,12 @@ pub unsafe fn invoke_object_plain_try_reduce_get_iterator_closure_branch_result_
 
 pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
-        BranchResult,
-        TryReduceArrayIteratorForOfNextClosure_2,
-    >(rt::same_bytes(p0), p1) as i32
+    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, TryReduceArrayIteratorForOfNextClosure_2>(
+        rt::same_bytes(p0),
+        p1,
+    ) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result(
@@ -3588,9 +3691,9 @@ pub unsafe fn invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_
 
 pub unsafe fn invoke_object_plain_build_for_of_next_fallback_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
-    invoke_object_3::<*mut MaglevReducerBranchBuilder<MaglevGraphBuilder>, BranchResult, BuildForOfNextFallbackClosure_2>(
+    invoke_object_3::<*mut BranchBuilder<MaglevGraphBuilder>, BranchResult, BuildForOfNextFallbackClosure_2>(
         rt::same_bytes(p0),
         p1,
     ) as i32
@@ -3606,10 +3709,10 @@ pub unsafe fn invoke_object_plain_build_for_of_next_fallback_closure_reduce_resu
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryBuildNewConsStringClosure_4,
     >(rt::same_bytes(p0), p1) as i32
@@ -3625,10 +3728,10 @@ pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_resul
 
 pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_branch_result_2(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryBuildNewConsStringClosure_6,
     >(rt::same_bytes(p0), p1) as i32
@@ -3644,10 +3747,10 @@ pub unsafe fn invoke_object_plain_try_build_new_cons_string_closure_reduce_resul
 
 pub unsafe fn invoke_object_plain_try_reduce_type_of_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
     >(rt::same_bytes(p0), p1) as i32
@@ -3666,45 +3769,31 @@ pub unsafe fn invoke_object_plain_try_reduce_type_of_closure_reduce_result_2(p0:
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitGetPrivateFieldClosure>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNamedAccessClosureFn>(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitSetNamedPropertyClosure>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNamedAccessClosure<*mut BuildGetKeyedPropertyClosure>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildNamedAccessClosure<*mut TryBuildLoadNamedPropertyClosure>>(
-        rt::same_bytes(p0),
-    )
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitGetNamedPropertyFromSuperClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_named_access_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildNamedAccessClosure<*mut VisitDefineNamedOwnPropertyHelperClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryBuildNamedAccessClosure>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_reduce_result(p0: usize) -> ReduceResult {
@@ -3713,10 +3802,10 @@ pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_red
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_string_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
     >(rt::same_bytes(p0), p1) as i32
@@ -3738,10 +3827,10 @@ pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closur
 
 pub unsafe fn invoke_object_plain_try_build_element_access_on_typed_array_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3,
     >(rt::same_bytes(p0), p1) as i32
@@ -3763,10 +3852,10 @@ pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_cl
 
 pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
         MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3,
     >(rt::same_bytes(p0), p1) as i32
@@ -3782,77 +3871,59 @@ pub unsafe fn invoke_object_plain_build_element_load_on_js_array_or_js_object_cl
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch_result_3(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut TryBuildLoadNamedPropertyClosure>,
+        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     >(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch_result_2(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut VisitGetNamedPropertyFromSuperClosure>,
+        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     >(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_branch_result(
     p0: usize,
-    p1: *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+    p1: *mut BranchBuilder<MaglevGraphBuilder>,
 ) -> i32 {
     invoke_object_3::<
-        *mut MaglevReducerBranchBuilder<MaglevGraphBuilder>,
+        *mut BranchBuilder<MaglevGraphBuilder>,
         BranchResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure<*mut BuildGetKeyedPropertyClosure>,
+        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
     >(rt::same_bytes(p0), p1) as i32
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut BuildGetKeyedPropertyClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_3(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut VisitGetNamedPropertyFromSuperClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_2(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2<*mut TryBuildLoadNamedPropertyClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_6(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut BuildGetKeyedPropertyClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_4(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut VisitGetNamedPropertyFromSuperClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_5(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3<*mut TryBuildLoadNamedPropertyClosure>,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_visit_set_private_field_closure(p0: usize) -> ReduceResult {
@@ -3959,7 +4030,7 @@ pub unsafe fn invoke_object_plain_try_reduce_collection_iterator_prototype_next_
 }
 
 pub unsafe fn invoke_object_plain_visit_call_closure(p0: usize, p1: i32) -> ReduceResult {
-    invoke_object_3::<i32, ReduceResult, MaglevGraphOptimizerVisitCallClosure>(rt::same_bytes(p0), p1)
+    invoke_object_3::<i32, ReduceResult, VisitCallClosure>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_remove_peeled_body_values_from_backedge_knas_closure(
@@ -3970,86 +4041,68 @@ pub unsafe fn invoke_object_plain_remove_peeled_body_values_from_backedge_knas_c
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_3,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_4,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_2,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_4,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphOptimizer_2,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_6(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphBuilder_2,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_8(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIndexOfClosureMaglevGraphBuilder_4,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_with_array_iteration_args_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<
-        ReduceResult,
-        MaglevReducerTryWithArrayIterationArgsClosureTryReduceArrayIncludesClosureMaglevGraphOptimizer_2,
-    >(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_4(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>(rt::same_bytes(
+        p0,
+    ))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_2(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>(rt::same_bytes(
         p0,
     ))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_3(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>(
+        rt::same_bytes(p0),
+    )
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure(p0: usize) -> ReduceResult {
     invoke_object::<
         ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_5(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>(rt::same_bytes(
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>(rt::same_bytes(
         p0,
     ))
 }
@@ -4057,32 +4110,30 @@ pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_5(p0: us
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_6(p0: usize) -> ReduceResult {
     invoke_object::<
         ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_7(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_8(p0: usize) -> ReduceResult {
     invoke_object::<
         ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_10(p0: usize) -> ReduceResult {
     invoke_object::<
         ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_9(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>(rt::same_bytes(
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>(rt::same_bytes(
         p0,
     ))
 }
@@ -4090,12 +4141,12 @@ pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_9(p0: us
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_11(p0: usize) -> ReduceResult {
     invoke_object::<
         ReduceResult,
-        MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
     >(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_try_reduce_array_prototype_at_closure_12(p0: usize) -> ReduceResult {
-    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>(rt::same_bytes(
+    invoke_object::<ReduceResult, MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>(rt::same_bytes(
         p0,
     ))
 }
@@ -4337,7 +4388,7 @@ pub unsafe fn invoke_object_plain_skip_until_one_of_masked3_closure(p0: usize, p
 }
 
 pub unsafe fn invoke_object_plain_skip_until_bit_in_table_closure(p0: usize, p1: u8, p2: u8) {
-    invoke_object_void_ptr_void::<Register, Register, RegExpMacroAssemblerX64SkipUntilBitInTableClosure>(
+    invoke_object_void_ptr_void::<Register, Register, SkipUntilBitInTableClosure>(
         rt::same_bytes(p0),
         rt::same_bytes(p1),
         rt::same_bytes(p2),

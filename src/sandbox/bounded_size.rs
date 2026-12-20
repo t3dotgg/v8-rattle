@@ -15,7 +15,6 @@ use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 // the range [0, MAX_SAFE_BUFFER_SIZE_FOR_SANDBOX]. This property is required to
 // ensure safe access to variable-sized buffers, in particular ArrayBuffers and
 // their views, located inside the sandbox.
-//
 
 // Include the non-inl header before the rest of the headers.
 

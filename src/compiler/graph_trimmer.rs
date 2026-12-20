@@ -4,7 +4,7 @@
 //
 // From src/compiler/graph-trimmer.cc, src/compiler/graph-trimmer.h
 
-use crate::lib::ostream::{basic_ostream, shl, shl_3, shl_4};
+use crate::lib::ostream::{ostream, shl, shl_2, shl_3};
 use crate::src::compiler::node::{Edge, InputsConstIterator, Node, UseEdgesIterator};
 use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -12,7 +12,7 @@ use crate::src::copies::lib::ostream::endl;
 use crate::src::flags::flags::FlagValues;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::NodeVector;
 
 /// Trims dead nodes from the node graph.
 #[repr(C)]
@@ -20,7 +20,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 pub struct GraphTrimmer {
     pub graph: *mut TFGraph,
     pub is_live: NodeMarker<bool>,
-    pub live: ZoneVector<*mut Node>,
+    pub live: NodeVector,
 }
 
 impl GraphTrimmer {
@@ -47,7 +47,7 @@ impl GraphTrimmer {
     pub unsafe fn mark_as_live(this: *mut Self, node: *mut Node) {
         if !Self::is_live(this, node) {
             NodeMarker::<bool>::set(&raw mut (*this).is_live, node, true);
-            ZoneVector::<*mut Node>::push_back(&raw mut (*this).live, &raw const node);
+            NodeVector::push_back_copy(&raw mut (*this).live, &raw const node);
         }
     }
 
@@ -64,8 +64,8 @@ impl GraphTrimmer {
     pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
         (*this).graph = graph;
         NodeMarker::<bool>::construct(&raw mut (*this).is_live, graph, 2);
-        (*this).live = ZoneVector::<*mut Node>::new(zone);
-        ZoneVector::<*mut Node>::reserve(&raw mut (*this).live, TFGraph::node_count(graph));
+        (*this).live = NodeVector::new(zone);
+        NodeVector::reserve(&raw mut (*this).live, TFGraph::node_count(graph));
     }
 
     pub unsafe fn destroy(this: *mut Self) {}
@@ -76,8 +76,8 @@ impl GraphTrimmer {
         Self::mark_as_live(this, TFGraph::end(Self::graph(this)));
         // Compute transitive closure of live nodes.
         let mut i: usize = 0;
-        while i < ZoneVector::<*mut Node>::size(&raw const (*this).live) {
-            let live = *ZoneVector::<*mut Node>::index(&raw mut (*this).live, i);
+        while i < NodeVector::size(&raw const (*this).live) {
+            let live = *NodeVector::index_mut(&raw mut (*this).live, i);
             let range = Node::inputs(live);
             let mut begin = range.begin();
             let end = range.end();
@@ -89,10 +89,8 @@ impl GraphTrimmer {
             i += 1;
         }
         // Remove dead->live edges.
-        for live in rt::values(
-            ZoneVector::<*mut Node>::begin(&raw mut (*this).live),
-            ZoneVector::<*mut Node>::end(&raw mut (*this).live),
-        ) {
+        for live in rt::values(NodeVector::begin_mut(&raw mut (*this).live), NodeVector::end_mut(&raw mut (*this).live))
+        {
             let range = Node::use_edges(live);
             let mut begin = range.begin();
             let end = range.end();
@@ -104,12 +102,12 @@ impl GraphTrimmer {
                         {
                             rt::temp!(t, StdoutStream);
                             StdoutStream::construct(t.p());
-                            basic_ostream::shl(
-                                shl_4::<StdoutStream, *const Node>(
+                            ostream::shl(
+                                shl_3::<StdoutStream, *const Node>(
                                     shl::<StdoutStream, 6>(
-                                        shl_3::<StdoutStream, i32>(
+                                        shl_2::<StdoutStream, i32>(
                                             shl::<StdoutStream, 2>(
-                                                shl_4::<StdoutStream, *const Node>(
+                                                shl_3::<StdoutStream, *const Node>(
                                                     shl::<StdoutStream, 11>(t.live(), rt::literal(b"DeadLink: \0")),
                                                     user,
                                                 ),
@@ -120,7 +118,7 @@ impl GraphTrimmer {
                                         rt::literal(b") -> \0"),
                                     ),
                                     live,
-                                ) as *mut basic_ostream,
+                                ) as *mut ostream,
                                 Some(endl),
                             );
                         }

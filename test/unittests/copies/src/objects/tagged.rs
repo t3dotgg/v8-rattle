@@ -6,9 +6,9 @@
 
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, WEAK_HEAP_OBJECT_TAG};
 use crate::src::common::globals::HeapObjectReferenceType;
-use crate::src::objects::string::String;
+use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::tagged::{
-    Tagged, TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectWeak, TaggedInternalizedString,
+    ReadOnly, Tagged, TaggedClearedWeakValue, TaggedHeapObject, TaggedHeapObjectWeak, TaggedReadOnly,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 
@@ -23,7 +23,10 @@ impl TaggedHeapObjectWeak {
 impl Tagged<String> {
     /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn assign_internalized_string(this: *mut Self, other: TaggedInternalizedString) -> *mut Self {
+    pub unsafe fn assign_internalized_string(
+        this: *mut Self,
+        other: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
+    ) -> *mut Self {
         *this = Self::from_tagged_internalized_string(other);
         this
     }

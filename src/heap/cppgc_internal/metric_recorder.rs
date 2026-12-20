@@ -4,9 +4,11 @@
 //
 // From src/heap/cppgc-internal/metric-recorder.h
 
-/// *
+use crate::lib::memory::Delete;
+
+#[cfg(not(feature = "libv8.so"))]
 /// Base class used for reporting GC statistics histograms. Embedders interested
-/// in collecting histograms should implement the virtual AddMainThreadEvent
+/// in collecting histograms should implement the virtual add_main_thread_event
 /// methods below and pass an instance of the implementation during Heap
 /// creation.
 #[repr(C)]
@@ -17,7 +19,7 @@ pub struct MetricRecorder {
 
 impl MetricRecorder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: &raw const METRIC_RECORDER_VTABLE.0.0.slots as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: rt::table!(METRIC_RECORDER_VTABLE) } }
 }
 
 #[repr(C)]
@@ -108,17 +110,41 @@ impl GCCycle {
 }
 
 impl MetricRecorder {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MetricRecorderVtable)).delete)(this) }
+
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {}
 
+    #[inline(always)]
+    pub unsafe fn dyn_add_main_thread_event(this: *mut Self, event: *const GCCycle) {
+        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event)(this, event)
+    }
+
     #[inline]
     pub unsafe fn add_main_thread_event(this: *mut Self, event: *const GCCycle) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_add_main_thread_event_main_thread_incremental_mark(
+        this: *mut Self,
+        event: *const MainThreadIncrementalMark,
+    ) {
+        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event_2)(this, event)
+    }
 
     #[inline]
     pub unsafe fn add_main_thread_event_main_thread_incremental_mark(
         this: *mut Self,
         event: *const MainThreadIncrementalMark,
     ) {
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_add_main_thread_event_main_thread_incremental_sweep(
+        this: *mut Self,
+        event: *const MainThreadIncrementalSweep,
+    ) {
+        ((**(this as *const *const MetricRecorderVtable)).add_main_thread_event_3)(this, event)
     }
 
     #[inline]
@@ -153,3 +179,11 @@ pub static METRIC_RECORDER_VTABLE: rt::Const<(rt::VTable<MetricRecorderVtable>,)
         add_main_thread_event_3: MetricRecorder::add_main_thread_event_main_thread_incremental_sweep,
     },
 },));
+
+rt::forward!(MetricRecorder as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/heap/cppgc_internal/metric_recorder.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

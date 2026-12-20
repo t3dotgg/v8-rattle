@@ -4,19 +4,18 @@
 //
 // From src/base/unique-array.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle::{Data, Size};
-use crate::lib::iterator;
+use crate::include::v8_maybe;
+use crate::include::v8_maybe::Destroy;
 use crate::lib::algorithm::{Equal, EqualImpl, __equal_to, equal_with_last2, fill_n};
 use crate::lib::functional::__identity;
-use crate::lib::iterator::{__wrap_iter, data_array_const, reverse_iterator, size_array_3};
+use crate::lib::iterator::{Rbegin, Rend, __wrap_iter, data_const, reverse_iterator, size_array_3};
 use crate::lib::memory::{
-    DefaultDeleteArray, New_7, Release_2, Reset_2, Reset_4, UniquePtrArrayDefaultDelete, make_unique_for_overwrite,
+    DefaultDeleteArray, Release, Reset, ResetWithPtr, UniquePtrArray_2, make_unique_for_overwrite,
     make_unique_for_overwrite_2, make_unique_with_n,
 };
-use crate::lib::span::{New, span};
-use crate::src::base::iterator::{Rbegin, Rend};
+use crate::lib::span::span;
+use crate::src::base::logging::EqString;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers;
 #[cfg(feature = "v8")]
 use crate::src::base::algorithm::{copy, copy_str};
 #[cfg(feature = "v8")]
@@ -31,7 +30,7 @@ use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UniqueArray<T, U = *mut T> {
-    pub data: UniquePtrArrayDefaultDelete<[T; 0], U>,
+    pub data: UniquePtrArray_2<[T; 0], U>,
     pub length: usize,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -40,18 +39,18 @@ impl<T: Copy, U: Copy> UniqueArray<T, U> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_4,
+        UniquePtrArray_2<[T; 0], U>: Reset,
     {
-        UniquePtrArrayDefaultDelete::<[T; 0], U>::destroy(&raw mut (*this).data);
+        UniquePtrArray_2::<[T; 0], U>::destroy(&raw mut (*this).data);
     }
 
     #[inline]
     pub unsafe fn new() -> Self
     where
-        UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>>,
+        UniquePtrArray_2<[T; 0], U>: New<DefaultDeleteArray<[T; 0]>>,
     {
         Self {
-            data: <UniquePtrArrayDefaultDelete<[T; 0], U> as New_7<DefaultDeleteArray<[T; 0]>>>::new(),
+            data: <UniquePtrArray_2<[T; 0], U> as New<DefaultDeleteArray<[T; 0]>>>::new(),
             length: 0,
             _of: std::marker::PhantomData,
         }
@@ -66,9 +65,9 @@ impl<T: Copy, U: Copy> UniqueArray<T, U> {
     #[inline]
     pub unsafe fn construct(this: *mut Self, other: *mut Self)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>> + Reset_2<U> + Release_2<U>,
+        UniquePtrArray_2<[T; 0], U>: New<DefaultDeleteArray<[T; 0]>> + ResetWithPtr<U> + Release<U>,
     {
-        (*this).data = <UniquePtrArrayDefaultDelete<[T; 0], U> as New_7<DefaultDeleteArray<[T; 0]>>>::new();
+        (*this).data = <UniquePtrArray_2<[T; 0], U> as New<DefaultDeleteArray<[T; 0]>>>::new();
         (*this).length = 0;
         Self::assign(this, other);
     }
@@ -76,9 +75,9 @@ impl<T: Copy, U: Copy> UniqueArray<T, U> {
     #[inline]
     pub unsafe fn assign(this: *mut Self, other: *mut Self) -> *mut Self
     where
-        UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_2<U> + Release_2<U>,
+        UniquePtrArray_2<[T; 0], U>: ResetWithPtr<U> + Release<U>,
     {
-        UniquePtrArrayDefaultDelete::<[T; 0], U>::assign_move(&raw mut (*this).data, &raw mut (*other).data);
+        UniquePtrArray_2::<[T; 0], U>::assign_move(&raw mut (*this).data, &raw mut (*other).data);
         (*this).length = (*other).length;
         (*other).length = 0;
         this
@@ -104,20 +103,20 @@ impl<T: Copy, U: Copy> UniqueArray<T, U> {
     #[inline]
     pub unsafe fn as_span(this: *const Self) -> span<T, U>
     where
-        span<T, U>: New<U>,
+        span<T, U>: NewWithFirst<U>,
     {
-        <span<T, U> as New<U>>::new(Self::begin(this), Self::size(this))
+        <span<T, U> as NewWithFirst<U>>::new(Self::begin(this), Self::size(this))
     }
 
     /// Releases the backing data from this array and transfers ownership to the
     /// caller. This array will be empty afterwards.
     #[inline]
-    pub unsafe fn release_data(this: *mut Self) -> UniquePtrArrayDefaultDelete<[T; 0], U>
+    pub unsafe fn release_data(this: *mut Self) -> UniquePtrArray_2<[T; 0], U>
     where
-        UniquePtrArrayDefaultDelete<[T; 0], U>: Release_2<U>,
+        UniquePtrArray_2<[T; 0], U>: Release<U>,
     {
         (*this).length = 0;
-        UniquePtrArrayDefaultDelete::<[T; 0], U>::new_move(&raw mut (*this).data)
+        UniquePtrArray_2::<[T; 0], U>::new_move(&raw mut (*this).data)
     }
 }
 
@@ -128,7 +127,7 @@ impl<T: Copy> UniqueArray<T> {
     where
         T: rt::Destroy,
     {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::destroy_2(&raw mut (*this).data);
+        UniquePtrArray_2::<[T; 0], *mut T>::destroy_2(&raw mut (*this).data);
     }
 
     /// Allocates a new array of the specified size via the default allocator.
@@ -137,7 +136,7 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn make(ret: *mut Self, size: usize)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     {
         if size == 0 {
             *ret = Self::new();
@@ -152,7 +151,7 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn make_with_init(ret: *mut Self, size: usize, init: T)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
         Self: rt::Destroy,
     {
         if size == 0 {
@@ -171,7 +170,7 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn new_for_overwrite(ret: *mut Self, size: usize)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     {
         if size == 0 {
             *ret = Self::new();
@@ -184,8 +183,8 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn new_for_overwrite_usize(ret: *mut Self, size: usize)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
-        T: scope::New,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
+        T: v8_maybe::New,
     {
         if size == 0 {
             *ret = Self::new();
@@ -199,7 +198,7 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn copied_from_data(ret: *mut Self, data: *const T, size: usize)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
         Self: rt::Destroy,
     {
         Self::new_for_overwrite(ret, size);
@@ -212,7 +211,7 @@ impl<T: Copy> UniqueArray<T> {
     #[inline]
     pub unsafe fn copied_from_data_ptr(ret: *mut Self, data: *const T, size: usize)
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
         Self: rt::Destroy,
     {
         Self::new_for_overwrite(ret, size);
@@ -223,11 +222,11 @@ impl<T: Copy> UniqueArray<T> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_3(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn assign_2(this: *mut Self, other: *mut Self) -> *mut Self
     where
         T: rt::Destroy,
     {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::assign_move_array_unique_ptr_move(
+        UniquePtrArray_2::<[T; 0], *mut T>::assign_move_array_unique_ptr_move(
             &raw mut (*this).data,
             &raw mut (*other).data,
         );
@@ -244,25 +243,25 @@ impl<T: Copy> UniqueArray<T> {
     pub unsafe fn index(this: *const Self, index: usize) -> *mut T { (*this).data.index(index) }
 
     #[inline]
-    pub unsafe fn index_3(this: *const Self, index: usize) -> *mut T {
-        UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::index_3(&raw const (*this).data, index)
+    pub unsafe fn index_2(this: *const Self, index: usize) -> *mut T {
+        UniquePtrArray_2::<[T; 0], *mut T>::index_2(&raw const (*this).data, index)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn subspan(this: *const Self, offset: usize, count: usize) -> span<T> {
-        Self::as_span(this).subspan_2(offset, count)
+        Self::as_span(this).subspan(offset, count)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn with_data(mut data: UniquePtrArrayDefaultDelete<[T; 0], *mut T>, length: usize) -> Self
+    pub unsafe fn with_data(mut data: UniquePtrArray_2<[T; 0], *mut T>, length: usize) -> Self
     where
-        UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+        UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     {
         let _data = rt::guard(&raw mut data);
         Self {
-            data: UniquePtrArrayDefaultDelete::<[T; 0], *mut T>::new_move(&raw mut data),
+            data: UniquePtrArray_2::<[T; 0], *mut T>::new_move(&raw mut data),
             length,
             _of: std::marker::PhantomData,
         }
@@ -271,7 +270,7 @@ impl<T: Copy> UniqueArray<T> {
 
 impl<T: Copy, U: Copy> Destroy<(), (), (), 0, 0, 0> for UniqueArray<T, U>
 where
-    UniquePtrArrayDefaultDelete<[T; 0], U>: Reset_4,
+    UniquePtrArray_2<[T; 0], U>: Reset,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut Self) { UniqueArray::<T, U>::destroy(this) }
@@ -290,42 +289,33 @@ impl<T: Copy> UniqueArray<i32, T> {
 impl<T: Copy> UniqueArray<T, *const T> {
     #[inline]
     pub unsafe fn construct_2(this: *mut Self, other: *mut UniqueArray<T>) {
-        (*this).data = UniquePtrArrayDefaultDelete::<[T; 0], *const T>::new_2();
+        (*this).data = UniquePtrArray_2::<[T; 0], *const T>::new();
         (*this).length = 0;
         Self::assign_2(this, other);
     }
 
     #[inline]
     pub unsafe fn assign_2(this: *mut Self, other: *mut UniqueArray<T>) -> *mut Self {
-        UniquePtrArrayDefaultDelete::<[T; 0], *const T>::assign(&raw mut (*this).data, &raw mut (*other).data);
+        UniquePtrArray_2::<[T; 0], *const T>::assign(&raw mut (*this).data, &raw mut (*other).data);
         (*this).length = (*other).length;
         (*other).length = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn end_2(this: *const Self) -> *const T { Self::begin(this).add((*this).length) }
+    pub unsafe fn end(this: *const Self) -> *const T { Self::begin(this).add((*this).length) }
 
     #[inline]
-    pub unsafe fn index_2(this: *const Self, index: usize) -> *const T { (*this).data.index_2(index) }
-}
-
-pub trait CopiedFrom<T>: Sized {
-    unsafe fn copied_from(ret: *mut Self, data: *const T, size: usize);
+    pub unsafe fn index(this: *const Self, index: usize) -> *const T { (*this).data.index(index) }
 }
 
 #[cfg(feature = "unittests")]
-impl CopiedFrom<i32> for UniqueArray<i32, *const i32> {
-    #[inline(always)]
-    unsafe fn copied_from(ret: *mut Self, data: *const i32, size: usize) {
-        UniqueArray::<i32, *const i32>::copied_from_data_i32(ret, data, size)
-    }
-}
+rt::forward!(UniqueArray<i32, *const i32> as CopiedFrom<i32>: copied_from(ret: *mut Self, data: *const i32, size: usize) = UniqueArray::<i32, *const i32>::copied_from_data);
 
 #[cfg(feature = "v8")]
 impl<T: Copy> CopiedFrom<T> for UniqueArray<T>
 where
-    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     Self: rt::Destroy,
 {
     #[inline(always)]
@@ -334,21 +324,25 @@ where
     }
 }
 
-impl<T: Copy, U: Copy> scope::New for UniqueArray<T, U>
+pub trait CopiedFrom<T>: Sized {
+    unsafe fn copied_from(ret: *mut Self, data: *const T, size: usize);
+}
+
+pub trait New<_Deleter>: Sized {
+    unsafe fn new() -> Self;
+}
+
+impl<T: Copy, U: Copy> v8_maybe::New for UniqueArray<T, U>
 where
-    UniquePtrArrayDefaultDelete<[T; 0], U>: New_7<DefaultDeleteArray<[T; 0]>>,
+    UniquePtrArray_2<[T; 0], U>: New<DefaultDeleteArray<[T; 0]>>,
 {
     #[inline(always)]
     unsafe fn new() -> Self { UniqueArray::<T, U>::new() }
 }
 
-impl<T: Copy, U: Copy> Size for UniqueArray<T, U> {
+impl<T: Copy, U: Copy> container_mutation_helpers::Size for UniqueArray<T, U> {
     #[inline(always)]
     unsafe fn size(this: *const Self) -> usize { UniqueArray::<T, U>::size(this) }
-}
-
-pub trait End<T>: Sized {
-    unsafe fn end(this: *const Self) -> T;
 }
 
 impl<T: Copy> End<*mut T> for UniqueArray<T> {
@@ -358,24 +352,23 @@ impl<T: Copy> End<*mut T> for UniqueArray<T> {
 
 impl<T: Copy> End<*const T> for UniqueArray<T, *const T> {
     #[inline(always)]
-    unsafe fn end(this: *const Self) -> *const T { UniqueArray::<T, *const T>::end_2(this) }
+    unsafe fn end(this: *const Self) -> *const T { UniqueArray::<T, *const T>::end(this) }
 }
 
-impl<T: Copy, U: Copy> Data<*const UniqueArray<T, U>, U> for UniqueArray<T, U> {
+impl<T: Copy, U: Copy> crate::lib::absl::types::internal::span::Data<*const UniqueArray<T, U>, U>
+    for UniqueArray<T, U>
+{
     #[inline(always)]
     unsafe fn data(this: *const Self) -> U { UniqueArray::<T, U>::data(this) }
 }
 
 #[cfg(feature = "v8")]
-impl Rbegin<*mut ValueType> for UniqueArray<ValueType> {
-    #[inline(always)]
-    unsafe fn rbegin(this: *const Self) -> reverse_iterator<*mut ValueType> { <UniqueArray<ValueType>>::rbegin(this) }
-}
-
+rt::forward!(UniqueArray<ValueType> as Rbegin<*mut ValueType>: rbegin(this: *const Self) -> reverse_iterator<*mut ValueType> = <UniqueArray<ValueType>>::rbegin);
 #[cfg(feature = "v8")]
-impl Rend<*mut ValueType> for UniqueArray<ValueType> {
-    #[inline(always)]
-    unsafe fn rend(this: *const Self) -> reverse_iterator<*mut ValueType> { <UniqueArray<ValueType>>::rend(this) }
+rt::forward!(UniqueArray<ValueType> as Rend<*mut ValueType>: rend(this: *const Self) -> reverse_iterator<*mut ValueType> = <UniqueArray<ValueType>>::rend);
+
+pub trait NewWithFirst<_It>: Sized {
+    unsafe fn new(__first: _It, __count: usize) -> Self;
 }
 
 #[inline]
@@ -391,16 +384,16 @@ where
     )
 }
 
-pub trait Eq<_Iter>: Sized {
-    unsafe fn eq(p1: Self, p2: Self) -> bool;
-}
-
-impl<T: Copy> Eq<T> for *const UniqueArray<T>
+impl<T: Copy> EqString<T> for *const UniqueArray<T>
 where
     *mut T: EqualImpl<*mut T, __equal_to, __identity>,
 {
     #[inline(always)]
     unsafe fn eq(lhs: Self, rhs: Self) -> bool { eq::<T>(lhs, rhs) }
+}
+
+pub trait End<T>: Sized {
+    unsafe fn end(this: *const Self) -> T;
 }
 
 #[inline]
@@ -423,72 +416,37 @@ where
 #[inline]
 pub unsafe fn unique_copy_of_with_size<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
 where
-    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     UniqueArray<T>: rt::Destroy,
 {
     <UniqueArray<T>>::copied_from_data(ret, data, size);
-}
-
-pub trait UniqueCopyOf<T>: Sized {
-    unsafe fn unique_copy_of(ret: Self, data: *const T, size: usize);
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn unique_copy_of_with_size_ptr<T: Copy>(ret: *mut UniqueArray<T>, data: *const T, size: usize)
 where
-    UniquePtrArrayDefaultDelete<[T; 0], *mut T>: rt::Destroy,
+    UniquePtrArray_2<[T; 0], *mut T>: rt::Destroy,
     UniqueArray<T>: rt::Destroy,
 {
     <UniqueArray<T>>::copied_from_data_ptr(ret, data, size);
 }
 
 #[cfg(feature = "unittests")]
-impl UniqueCopyOf<i8> for *mut UniqueArray<i8> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const i8, size: usize) {
-        unique_copy_of_with_size::<i8>(ret, data, size)
-    }
-}
-
+rt::forward!(*mut UniqueArray<i8> as UniqueCopyOf<i8>: unique_copy_of(ret: Self, data: *const i8, size: usize) = unique_copy_of_with_size::<i8>);
 #[cfg(feature = "v8")]
-impl UniqueCopyOf<u8> for *mut UniqueArray<u8> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const u8, size: usize) {
-        unique_copy_of_with_size::<u8>(ret, data, size)
-    }
-}
-
+rt::forward!(*mut UniqueArray<u8> as UniqueCopyOf<u8>: unique_copy_of(ret: Self, data: *const u8, size: usize) = unique_copy_of_with_size::<u8>);
 #[cfg(feature = "v8")]
-impl UniqueCopyOf<i32> for *mut UniqueArray<i32> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const i32, size: usize) {
-        unique_copy_of_with_size_ptr::<i32>(ret, data, size)
-    }
-}
-
+rt::forward!(*mut UniqueArray<i32> as UniqueCopyOf<i32>: unique_copy_of(ret: Self, data: *const i32, size: usize) = unique_copy_of_with_size_ptr::<i32>);
 #[cfg(feature = "v8")]
-impl UniqueCopyOf<u32> for *mut UniqueArray<u32> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const u32, size: usize) {
-        unique_copy_of_with_size_ptr::<u32>(ret, data, size)
-    }
-}
-
+rt::forward!(*mut UniqueArray<u32> as UniqueCopyOf<u32>: unique_copy_of(ret: Self, data: *const u32, size: usize) = unique_copy_of_with_size_ptr::<u32>);
 #[cfg(feature = "v8")]
-impl UniqueCopyOf<u16> for *mut UniqueArray<u16> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const u16, size: usize) {
-        unique_copy_of_with_size_ptr::<u16>(ret, data, size)
-    }
-}
-
+rt::forward!(*mut UniqueArray<u16> as UniqueCopyOf<u16>: unique_copy_of(ret: Self, data: *const u16, size: usize) = unique_copy_of_with_size_ptr::<u16>);
 #[cfg(feature = "v8")]
-impl UniqueCopyOf<WasmCodeRange> for *mut UniqueArray<WasmCodeRange> {
-    #[inline(always)]
-    unsafe fn unique_copy_of(ret: Self, data: *const WasmCodeRange, size: usize) {
-        unique_array::unique_copy_of(ret, data, size)
-    }
+rt::forward!(*mut UniqueArray<WasmCodeRange> as UniqueCopyOf<WasmCodeRange>: unique_copy_of(ret: Self, data: *const WasmCodeRange, size: usize) = unique_array::unique_copy_of);
+
+pub trait UniqueCopyOf<T>: Sized {
+    unsafe fn unique_copy_of(ret: Self, data: *const T, size: usize);
 }
 
 /// Construct a UniqueArray from anything compatible with std::data and
@@ -499,19 +457,19 @@ pub unsafe fn unique_copy_of_array<T: Copy, const N: usize>(ret: *mut UniqueArra
 where
     *mut UniqueArray<T>: UniqueCopyOf<T>,
 {
-    <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(ret, data_array_const::<T, N>(c), size_array_3::<T, N>(c));
+    <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(ret, data_const::<T, N>(c), size_array_3::<T, N>(c));
 }
 
 #[inline]
 pub unsafe fn unique_copy_of<T: Copy, U: Copy, Container: Copy>(ret: *mut UniqueArray<T>, c: U)
 where
     *mut UniqueArray<T>: UniqueCopyOf<T>,
-    U: iterator::Data<*const T, Container> + iterator::Size<Container>,
+    U: Data<*const T, Container> + Size<Container>,
 {
     <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(
         ret,
-        <U as iterator::Data<*const T, Container>>::data(c),
-        <U as iterator::Size<Container>>::size(c),
+        <U as Data<*const T, Container>>::data(c),
+        <U as Size<Container>>::size(c),
     );
 }
 
@@ -519,11 +477,19 @@ where
 pub unsafe fn unique_copy_of_2<T: Copy, U: Copy, Container: Copy>(ret: *mut UniqueArray<T>, c: U)
 where
     *mut UniqueArray<T>: UniqueCopyOf<T>,
-    U: iterator::Data<*mut T, Container> + iterator::Size<Container>,
+    U: Data<*mut T, Container> + Size<Container>,
 {
     <*mut UniqueArray<T> as UniqueCopyOf<T>>::unique_copy_of(
         ret,
-        <U as iterator::Data<*mut T, Container>>::data(c),
-        <U as iterator::Size<Container>>::size(c),
+        <U as Data<*mut T, Container>>::data(c),
+        <U as Size<Container>>::size(c),
     );
+}
+
+pub trait Data<T, _Cont>: Sized {
+    unsafe fn data(__c: Self) -> T;
+}
+
+pub trait Size<_Cont>: Sized {
+    unsafe fn size(__c: Self) -> usize;
 }

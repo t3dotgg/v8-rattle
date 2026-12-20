@@ -10,7 +10,7 @@ use crate::src::base::macros::{arraysize, arraysize_2};
 use crate::src::codegen::linkage_location::LinkageLocation;
 use crate::src::codegen::machine_type::{MachineType, is_floating_point};
 use crate::src::codegen::reglist_base::RegListBase;
-use crate::src::codegen::signature::{Signature, SignatureBuilderLocationSignature};
+use crate::src::codegen::signature::{LocationSignature, MachineSignature, SignatureBuilder};
 use crate::src::codegen::x64::register_x64::{
     R8, R9, RCX, RDI, RDX, RETURN_REGISTER0, RETURN_REGISTER1, RSI, Register, XMM0, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6,
     XMM7, XMMRegister,
@@ -27,38 +27,38 @@ use crate::src::zone::zone::Zone;
 /// separate counters here. This also applies to Arm systems following
 /// the AAPCS and Windows on Arm.
 pub unsafe fn build_parameter_locations(
-    msig: *const Signature<MachineType>,
+    msig: *const MachineSignature,
     fp_param_register_count: usize,
     param_register_count: usize,
     fp_param_registers: *const XMMRegister,
     param_registers: *const Register,
-    out_locations: *mut SignatureBuilderLocationSignature,
+    out_locations: *mut SignatureBuilder<LocationSignature, LinkageLocation>,
 ) {
     let mut stack_offset: i32 = 0;
     let mut num_params: usize = 0;
     let mut num_fp_params: usize = 0;
     let mut i: usize = 0;
-    while i < Signature::<MachineType>::parameter_count(msig) {
-        let type_ = Signature::<MachineType>::get_param(msig, i);
+    while i < MachineSignature::parameter_count(msig) {
+        let type_ = MachineSignature::get_param(msig, i);
         let spill: bool = if is_floating_point(type_.representation()) {
             num_fp_params >= fp_param_register_count
         } else {
             num_params >= param_register_count
         };
         if spill {
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 out_locations,
                 LinkageLocation::for_caller_frame_slot(-1 - stack_offset, type_),
             );
             stack_offset = stack_offset.wrapping_add(1);
         } else if is_floating_point(type_.representation()) {
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 out_locations,
                 LinkageLocation::for_register((*fp_param_registers.add(num_fp_params)).base.code() as i32, type_),
             );
             num_fp_params = num_fp_params.wrapping_add(1);
         } else {
-            SignatureBuilderLocationSignature::add_param_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_param_location_signature(
                 out_locations,
                 LinkageLocation::for_register((*param_registers.add(num_params)).base.code() as i32, type_),
             );
@@ -76,20 +76,20 @@ impl Linkage {
     /// General code uses the above configuration data.
     pub unsafe fn get_simplified_c_descriptor(
         zone: *mut Zone,
-        msig: *const Signature<MachineType>,
+        msig: *const MachineSignature,
         mut flags: Flags<CallDescriptorFlag, u32>,
         properties: Flags<OperatorProperty, u8>,
     ) -> *mut CallDescriptor {
-        let mut locations = SignatureBuilderLocationSignature::new(
+        let mut locations = SignatureBuilder::<LocationSignature, LinkageLocation>::new(
             zone,
-            Signature::<MachineType>::return_count(msig),
-            Signature::<MachineType>::parameter_count(msig),
+            MachineSignature::return_count(msig),
+            MachineSignature::parameter_count(msig),
         );
         let _cmp = cmp_ge_impl_i32::<usize>(2, locations.return_count);
         rt::check!(_cmp, v8_fatal, c"2 >= locations.return_count_");
         if locations.return_count > 0 {
             let fp_return_register = XMM0;
-            let reg: i8 = if is_floating_point(Signature::<MachineType>::get_return(msig, 0).representation()) {
+            let reg: i8 = if is_floating_point(MachineSignature::get_return(msig, 0).representation()) {
                 fp_return_register.base.code()
             } else {
                 RETURN_REGISTER0.base.code()
@@ -97,17 +97,17 @@ impl Linkage {
             // TODO(chromium:1052746): Use the correctly sized register here (e.g. "al"
             // if the return type is Bit), so we don't have to use a hacky bitwise AND
             // elsewhere.
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
-                LinkageLocation::for_register(reg as i32, Signature::<MachineType>::get_return(msig, 0)),
+                LinkageLocation::for_register(reg as i32, MachineSignature::get_return(msig, 0)),
             );
         }
         if locations.return_count > 1 {
-            SignatureBuilderLocationSignature::add_return_location_signature(
+            SignatureBuilder::<LocationSignature, LinkageLocation>::add_return_location_signature(
                 &raw mut locations,
                 LinkageLocation::for_register(
                     RETURN_REGISTER1.base.code() as i32,
-                    Signature::<MachineType>::get_return(msig, 1),
+                    MachineSignature::get_return(msig, 1),
                 ),
             );
         }
@@ -148,7 +148,7 @@ impl Linkage {
             INVALID_ENTRYPOINT_TAG,
             target_type,
             target_loc,
-            SignatureBuilderLocationSignature::get(&raw const locations),
+            SignatureBuilder::<LocationSignature, LinkageLocation>::get(&raw const locations),
             0,
             properties,
             callee_save_registers,

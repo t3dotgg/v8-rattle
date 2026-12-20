@@ -5,6 +5,9 @@
 // From test/common/value-helper.h
 
 use crate::src::base::vector::{ConstVector, array_vector_const};
+use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::run_wasm_simd_unittest::GetVector;
 
 /// A collection of utilities related to numerical and heap values, including
 /// example input values of various types, including int32_t, uint32_t, double,
@@ -316,7 +319,7 @@ impl ValueHelper {
 }
 
 pub static INT16_ARRAY: rt::Const<[i16; 9]> =
-    rt::Const::new([0, 1, 2, 32767 - 1, 32767, (-32767i32 - 1) as i16, (-32767i32 - 1 + 1) as i16, -2, -1]);
+    rt::Const::new([0, 1, 2, 32767 - 1, 32767, -32767 - 1, (-32767i32 - 1 + 1) as i16, -2, -1]);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -328,7 +331,7 @@ impl ValueHelper {
     pub unsafe fn uint16_vector() -> ConstVector<u16> { ConstVector::<u16>::cast_vector::<i16>(Self::int16_vector()) }
 }
 
-pub static INT8_ARRAY: rt::Const<[i8; 9]> = rt::Const::new([0, 1, 2, 127 - 1, 127, -128, (-128i32 + 1) as i8, -2, -1]);
+pub static INT8_ARRAY: rt::Const<[i8; 9]> = rt::Const::new([0, 1, 2, 127 - 1, 127, -128, -128 + 1, -2, -1]);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -340,23 +343,14 @@ impl ValueHelper {
     pub unsafe fn uint8_vector() -> ConstVector<u8> {
         ConstVector::<u8>::cast::<i8>(array_vector_const::<i8, 9>(INT8_ARRAY.p()))
     }
-}
 
-pub trait GetVector<T>: Sized {
-    unsafe fn get_vector() -> ConstVector<T>;
-}
-
-impl ValueHelper {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn get_vector() -> ConstVector<i8> { Self::int8_vector() }
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<i8> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<i8> { ValueHelper::get_vector() }
-}
+rt::forward!(ValueHelper as GetVector<i8>: get_vector() -> ConstVector<i8> = Self::get_vector);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -365,10 +359,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<u8> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<u8> { ValueHelper::get_vector_u8() }
-}
+rt::forward!(ValueHelper as GetVector<u8>: get_vector() -> ConstVector<u8> = Self::get_vector_u8);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -377,10 +368,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<i16> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<i16> { ValueHelper::get_vector_i16() }
-}
+rt::forward!(ValueHelper as GetVector<i16>: get_vector() -> ConstVector<i16> = Self::get_vector_i16);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -389,10 +377,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<u16> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<u16> { ValueHelper::get_vector_u16() }
-}
+rt::forward!(ValueHelper as GetVector<u16>: get_vector() -> ConstVector<u16> = Self::get_vector_u16);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -401,10 +386,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<i32> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<i32> { ValueHelper::get_vector_i32() }
-}
+rt::forward!(ValueHelper as GetVector<i32>: get_vector() -> ConstVector<i32> = Self::get_vector_i32);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -413,10 +395,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<u32> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<u32> { ValueHelper::get_vector_u32() }
-}
+rt::forward!(ValueHelper as GetVector<u32>: get_vector() -> ConstVector<u32> = Self::get_vector_u32);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -425,14 +404,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector<isize> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<isize> { ValueHelper::get_vector_isize() }
-}
-
-pub trait GetVector_2<T>: Sized {
-    unsafe fn get_vector() -> ConstVector<T>;
-}
+rt::forward!(ValueHelper as GetVector<isize>: get_vector() -> ConstVector<isize> = Self::get_vector_isize);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -441,10 +413,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector_2<f32> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<f32> { ValueHelper::get_vector_f32() }
-}
+rt::forward!(ValueHelper as run_wasm_relaxed_simd_unittest::GetVector<f32>: get_vector() -> ConstVector<f32> = Self::get_vector_f32);
 
 impl ValueHelper {
     #[cfg(feature = "unittests")]
@@ -453,10 +422,7 @@ impl ValueHelper {
 }
 
 #[cfg(feature = "unittests")]
-impl GetVector_2<f64> for ValueHelper {
-    #[inline(always)]
-    unsafe fn get_vector() -> ConstVector<f64> { ValueHelper::get_vector_f64() }
-}
+rt::forward!(ValueHelper as run_wasm_relaxed_simd_unittest::GetVector<f64>: get_vector() -> ConstVector<f64> = Self::get_vector_f64);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

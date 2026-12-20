@@ -14,38 +14,41 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::experimental::redline::base::json_parser::ConstructCopy;
 use crate::imports::{construct_with_file_and_failure_msg, shl};
+use crate::include::v8_maybe::Destroy;
 use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
-use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate_2;
+use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate2;
 use crate::lib::absl::strings::str_format::str_format_3;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::functional::{
     Assign, New, NewCopy, NewCopy_3, NewMove, NewMove_2, __policy_func, __policy_storage, function_3,
 };
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseCopyableAny, optional_2};
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorFuzzBinopOpAllocator, vector};
-use crate::src::base::flags::FlagsPropertyHandlerFlags;
+use crate::lib::optional::{NULLOPT, OptionalCopyableAny};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::vector;
+use crate::src::base::flags::Flags;
+use crate::src::heap::memory_pool::ConstructMove;
+use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzBinopOp;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, invalid_argument_error, ok_status};
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
-use crate::third_party::fuzztest::src::fuzztest::domain_core::{GetPrinter, GetValue, Init, Mutate};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    FromValue, InitWithTraversalCtx, ValidateCorpusValue,
+    FromValue, GetValue, InitWithTraversalCtxValue, Mutate, ValidateCorpusValue,
 };
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Init;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, GenericPrinter};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseFlags, DomainBaseFuzzBinopOpVectorFilterImpl, ReportBadSeedAndExit,
+    Construct, DomainBase, DomainBaseFuzzBinopOpFilterImpl, ReportBadSeedAndExit,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{Construct, DomainModel};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    DomainModel, GetPrinter, ParseCorpus_2,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
     InitTraversalContext, TraversalContext,
@@ -65,41 +68,39 @@ pub struct FilterImpl<T> {
 
 impl<T: Copy> FilterImpl<T> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, p1: *const Self)
+    pub unsafe fn construct_copy(this: *mut Self, other: *const Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewCopy,
         __policy_func<unsafe fn(*const __policy_storage, *const T) -> bool>: NewCopy_3,
-        Domain<T>: ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        <DomainBase<FilterImpl<T>, T, CopyableAny>>::construct_copy(
-            this as *mut DomainBase<Self, T, CopyableAny>,
-            p1 as *const DomainBase<Self, T, CopyableAny>,
-        );
-        (*this).predicate = <function_3<*const T>>::new_copy(&raw const (*p1).predicate);
-        <Domain<T> as ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+        *(this as *mut DomainBase<Self, T, CopyableAny>) =
+            <DomainBase<FilterImpl<T>, T, CopyableAny>>::new_copy(other as *const DomainBase<Self, T, CopyableAny>);
+        (*this).predicate = <function_3<*const T>>::new_copy(&raw const (*other).predicate);
+        <Domain<T> as ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
             &raw mut (*this).inner,
-            &raw const (*p1).inner,
+            &raw const (*other).inner,
         );
-        (*this).num_values = (*p1).num_values;
-        (*this).num_skips = (*p1).num_skips;
+        (*this).num_values = (*other).num_values;
+        (*this).num_skips = (*other).num_skips;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, p1: *mut Self)
+    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
     where
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
         __policy_func<unsafe fn(*const __policy_storage, *const T) -> bool>: NewMove_2,
-        Domain<T>: ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut DomainBase<Self, T, CopyableAny>) =
-            <DomainBase<FilterImpl<T>, T, CopyableAny>>::new_move(p1 as *mut DomainBase<Self, T, CopyableAny>);
-        (*this).predicate = <function_3<*const T>>::new_move(&raw mut (*p1).predicate);
-        <Domain<T> as ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+            <DomainBase<FilterImpl<T>, T, CopyableAny>>::new_move(other as *mut DomainBase<Self, T, CopyableAny>);
+        (*this).predicate = <function_3<*const T>>::new_move(&raw mut (*other).predicate);
+        <Domain<T> as ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
             &raw mut (*this).inner,
-            &raw const (*p1).inner,
+            &raw const (*other).inner,
         );
-        (*this).num_values = (*p1).num_values;
-        (*this).num_skips = (*p1).num_skips;
+        (*this).num_values = (*other).num_values;
+        (*this).num_skips = (*other).num_skips;
     }
 
     #[inline]
@@ -108,11 +109,11 @@ impl<T: Copy> FilterImpl<T> {
         DomainModel<Self, T>: rt::Destroy + Construct<Self>,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: New,
         __policy_func<unsafe fn(*const __policy_storage, *const T) -> bool>: NewMove_2,
-        Domain<T>: ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
+        Domain<T>: ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
         *(this as *mut DomainBase<Self, T, CopyableAny>) = <DomainBase<FilterImpl<T>, T, CopyableAny>>::new();
         (*this).predicate = <function_3<*const T>>::new_move(predicate);
-        <Domain<T> as ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>>::construct_copy(
+        <Domain<T> as ConstructMove<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), ()>>::construct_move(
             &raw mut (*this).inner,
             inner,
         );
@@ -124,22 +125,20 @@ impl<T: Copy> FilterImpl<T> {
     pub unsafe fn init<U: Copy, V: Copy>(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef)
     where
         vector<T, allocator<T>>: rt::Destroy,
+        Self: RunFilter + ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
         DomainBase<Self, T, CopyableAny>: ReportBadSeedAndExit<T>,
-        Self: ValidateCorpusValue<CopyableAny, (), (), (), (), ()> + RunFilter,
         __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
     {
         {
-            let mut seed = rt::room!(optional_2<CopyableAny, OptionalMoveBaseCopyableAny>);
-            <DomainBase<FilterImpl<T>, T, CopyableAny>>::maybe_get_random_seed_bit_gen_ref_2::<U, V>(
+            let mut seed = rt::room!(OptionalCopyableAny);
+            <DomainBase<FilterImpl<T>, T, CopyableAny>>::maybe_get_random_seed::<U, V>(
                 &raw mut seed,
                 this as *mut DomainBase<Self, T, CopyableAny>,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if optional_2::<CopyableAny, OptionalMoveBaseCopyableAny>::to_bool(&raw const seed) {
-                *ret = CopyableAny::new_copy(optional_2::<CopyableAny, OptionalMoveBaseCopyableAny>::deref_mut(
-                    &raw mut seed,
-                ));
+            if OptionalCopyableAny::to_bool(&raw const seed) {
+                *ret = CopyableAny::new_copy(OptionalCopyableAny::deref_mut(&raw mut seed));
                 return;
             }
         }
@@ -176,18 +175,15 @@ impl<T: Copy> FilterImpl<T> {
             }
         }
         {
-            let mut seed = rt::room!(optional_2<CopyableAny, OptionalMoveBaseCopyableAny>);
-            <DomainBase<FilterImpl<T>, T, CopyableAny>>::maybe_get_random_seed_bit_gen_ref_2::<U, V>(
+            let mut seed = rt::room!(OptionalCopyableAny);
+            <DomainBase<FilterImpl<T>, T, CopyableAny>>::maybe_get_random_seed::<U, V>(
                 &raw mut seed,
                 this as *mut DomainBase<Self, T, CopyableAny>,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if optional_2::<CopyableAny, OptionalMoveBaseCopyableAny>::to_bool(&raw const seed) {
-                <StatusOr<CopyableAny>>::construct_from_u(
-                    ret,
-                    optional_2::<CopyableAny, OptionalMoveBaseCopyableAny>::deref_mut_6(&raw mut seed),
-                );
+            if OptionalCopyableAny::to_bool(&raw const seed) {
+                <StatusOr<CopyableAny>>::construct_from_u(ret, OptionalCopyableAny::deref_move(&raw mut seed));
                 return;
             }
         }
@@ -203,7 +199,7 @@ impl<T: Copy> FilterImpl<T> {
             if !<StatusOr<CopyableAny>>::ok(&raw const value_or) {
                 {
                     rt::temp!(t, Status);
-                    <StatusOr<CopyableAny>>::status_mut(t.p(), &raw mut value_or);
+                    <StatusOr<CopyableAny>>::status_move(t.p(), &raw mut value_or);
                     <StatusOr<CopyableAny>>::construct_from_status(ret, t.live());
                 }
                 return;
@@ -242,13 +238,9 @@ impl<T: Copy> FilterImpl<T> {
     }
 
     #[inline]
-    pub unsafe fn from_value<U: Copy, V: Copy>(
-        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
-        this: *const Self,
-        v: *const T,
-    ) {
+    pub unsafe fn from_value<U: Copy, V: Copy>(ret: *mut OptionalCopyableAny, this: *const Self, v: *const T) {
         if !<function_3<*const T>>::call(&raw const (*this).predicate, v) {
-            *ret = optional_2::<CopyableAny, OptionalMoveBaseCopyableAny>::from_nullopt_t(NULLOPT);
+            *ret = OptionalCopyableAny::from_nullopt_t(NULLOPT);
             return;
         }
         Domain::<T>::from_value_2::<U, V>(ret, &raw const (*this).inner, v);
@@ -260,12 +252,8 @@ impl<T: Copy> FilterImpl<T> {
     }
 
     #[inline]
-    pub unsafe fn parse_corpus(
-        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
-        this: *const Self,
-        obj: *const IRObject,
-    ) {
-        Domain::<T>::parse_corpus(ret, &raw const (*this).inner, obj);
+    pub unsafe fn parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) {
+        Domain::<T>::parse_corpus_2(ret, &raw const (*this).inner, obj);
     }
 
     #[inline]
@@ -274,24 +262,28 @@ impl<T: Copy> FilterImpl<T> {
     }
 }
 
-impl FilterImpl<VectorFuzzBinopOpAllocator> {
+impl FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Domain::<VectorFuzzBinopOpAllocator>::destroy(&raw mut (*this).inner);
-        <function_3<*const VectorFuzzBinopOpAllocator>>::destroy(&raw mut (*this).predicate);
-        DomainBaseFuzzBinopOpVectorFilterImpl::destroy_2(this as *mut DomainBaseFuzzBinopOpVectorFilterImpl);
+        Domain::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::destroy(&raw mut (*this).inner);
+        <function_3<*const vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>::destroy(&raw mut (*this).predicate);
+        DomainBaseFuzzBinopOpFilterImpl::destroy_2(this as *mut DomainBaseFuzzBinopOpFilterImpl);
     }
 
     #[inline]
-    pub unsafe fn get_value(ret: *mut VectorFuzzBinopOpAllocator, this: *const Self, v: *const CopyableAny) {
-        Domain::<VectorFuzzBinopOpAllocator>::get_value_copyable_any(ret, &raw const (*this).inner, v);
+    pub unsafe fn get_value(
+        ret: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+        this: *const Self,
+        v: *const CopyableAny,
+    ) {
+        Domain::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::get_value_copyable_any(ret, &raw const (*this).inner, v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
         {
             let mut inner_validate_status = rt::room!(Status);
-            Domain::<VectorFuzzBinopOpAllocator>::validate_corpus_value(
+            Domain::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::validate_corpus_value(
                 &raw mut inner_validate_status,
                 &raw const (*this).inner,
                 corpus_value,
@@ -301,30 +293,25 @@ impl FilterImpl<VectorFuzzBinopOpAllocator> {
                 prefix(
                     ret,
                     &raw const inner_validate_status,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Invalid corpus value for the inner domain in Filter()".as_ptr(),
-                        __size: 53,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"Invalid corpus value for the inner domain in Filter()"),
                 );
                 return;
             }
         }
         if {
-            rt::temp!(t, VectorFuzzBinopOpAllocator);
+            rt::temp!(t, vector<FuzzBinopOp, allocator<FuzzBinopOp>>);
             Self::get_value(t.p(), this, corpus_value);
-            <function_3<*const VectorFuzzBinopOpAllocator>>::call(&raw const (*this).predicate, t.live())
+            <function_3<*const vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>::call(
+                &raw const (*this).predicate,
+                t.live(),
+            )
         } {
             ok_status(ret);
             return;
         }
         invalid_argument_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Value does not match Filter() predicate.".as_ptr(),
-                __size: 40,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Value does not match Filter() predicate."),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 104,
@@ -337,21 +324,24 @@ impl FilterImpl<VectorFuzzBinopOpAllocator> {
     pub unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool {
         (*this).num_values = (*this).num_values.wrapping_add(1);
         let res: bool = {
-            rt::temp!(t, VectorFuzzBinopOpAllocator);
+            rt::temp!(t, vector<FuzzBinopOp, allocator<FuzzBinopOp>>);
             Self::get_value(t.p(), this, v);
-            <function_3<*const VectorFuzzBinopOpAllocator>>::call(&raw const (*this).predicate, t.live())
+            <function_3<*const vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>::call(
+                &raw const (*this).predicate,
+                t.live(),
+            )
         };
         if !res {
             (*this).num_skips = (*this).num_skips.wrapping_add(1);
             {
                 rt::temp!(t, LogMessageFatal);
-                let mut t_2 = rt::room!(FormatSpecTemplate_2<655355, 655355>);
-                rt::temp!(t_3, basic_string<i8>);
+                let mut t_2 = rt::room!(FormatSpecTemplate2<655355, 655355>);
+                rt::temp!(t_3, string);
                 if !((*this).num_skips <= 100 || (*this).num_skips as f64 <= 0.9 * (*this).num_values as f64) {
                     construct_with_file_and_failure_msg(t.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
                     rt::zeroed!(Voidify).and(shl(LogMessage::shl_i8::<40>(LogMessage::internal_stream(t.live() as *mut LogMessage), rt::literal(b"[Failed precondition] Incorrect usage: \0")), {
                         str_format_3::<655355, 655355, usize, usize>(t_3.p(), {
-                            t_2 = FormatSpecTemplate_2::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
+                            t_2 = FormatSpecTemplate2::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
                             &raw const t_2
                         }, &raw const (*this).num_skips, &raw const (*this).num_values);
                         t_3.live()
@@ -363,24 +353,26 @@ impl FilterImpl<VectorFuzzBinopOpAllocator> {
     }
 }
 
-impl FilterImpl<FlagsPropertyHandlerFlags> {
+impl FilterImpl<Flags<i32, i32, i32>> {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        Domain::<FlagsPropertyHandlerFlags>::destroy_2(&raw mut (*this).inner);
-        <function_3<*const FlagsPropertyHandlerFlags>>::destroy(&raw mut (*this).predicate);
-        DomainBaseFlags::destroy_2(this as *mut DomainBaseFlags);
+        Domain::<Flags<i32, i32, i32>>::destroy_2(&raw mut (*this).inner);
+        <function_3<*const Flags<i32, i32, i32>>>::destroy(&raw mut (*this).predicate);
+        <DomainBase<FilterImpl<Flags<i32, i32, i32>>, Flags<i32, i32, i32>, CopyableAny>>::destroy_2(
+            this as *mut DomainBase<FilterImpl<Flags<i32, i32, i32>>, Flags<i32, i32, i32>, CopyableAny>,
+        );
     }
 
     #[inline]
-    pub unsafe fn get_value(this: *const Self, v: *const CopyableAny) -> FlagsPropertyHandlerFlags {
-        Domain::<FlagsPropertyHandlerFlags>::get_value_copyable_any_2(&raw const (*this).inner, v)
+    pub unsafe fn get_value(this: *const Self, v: *const CopyableAny) -> Flags<i32, i32, i32> {
+        Domain::<Flags<i32, i32, i32>>::get_value_copyable_any_2(&raw const (*this).inner, v)
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
         {
             let mut inner_validate_status = rt::room!(Status);
-            Domain::<FlagsPropertyHandlerFlags>::validate_corpus_value(
+            Domain::<Flags<i32, i32, i32>>::validate_corpus_value(
                 &raw mut inner_validate_status,
                 &raw const (*this).inner,
                 corpus_value,
@@ -390,16 +382,12 @@ impl FilterImpl<FlagsPropertyHandlerFlags> {
                 prefix(
                     ret,
                     &raw const inner_validate_status,
-                    basic_string_view::<i8, CharTraitsI8> {
-                        __data: c"Invalid corpus value for the inner domain in Filter()".as_ptr(),
-                        __size: 53,
-                        _of: std::marker::PhantomData,
-                    },
+                    string_view::of(c"Invalid corpus value for the inner domain in Filter()"),
                 );
                 return;
             }
         }
-        if <function_3<*const FlagsPropertyHandlerFlags>>::call(
+        if <function_3<*const Flags<i32, i32, i32>>>::call(
             &raw const (*this).predicate,
             &Self::get_value(this, corpus_value),
         ) {
@@ -408,11 +396,7 @@ impl FilterImpl<FlagsPropertyHandlerFlags> {
         }
         invalid_argument_error(
             ret,
-            basic_string_view::<i8, CharTraitsI8> {
-                __data: c"Value does not match Filter() predicate.".as_ptr(),
-                __size: 40,
-                _of: std::marker::PhantomData,
-            },
+            string_view::of(c"Value does not match Filter() predicate."),
             SourceLocation::current(
                 rt::zeroed!(PrivateTag),
                 104,
@@ -424,21 +408,19 @@ impl FilterImpl<FlagsPropertyHandlerFlags> {
     #[inline]
     pub unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool {
         (*this).num_values = (*this).num_values.wrapping_add(1);
-        let res = <function_3<*const FlagsPropertyHandlerFlags>>::call(
-            &raw const (*this).predicate,
-            &Self::get_value(this, v),
-        );
+        let res =
+            <function_3<*const Flags<i32, i32, i32>>>::call(&raw const (*this).predicate, &Self::get_value(this, v));
         if !res {
             (*this).num_skips = (*this).num_skips.wrapping_add(1);
             {
                 rt::temp!(t, LogMessageFatal);
-                let mut t_3 = rt::room!(FormatSpecTemplate_2<655355, 655355>);
-                rt::temp!(t_2, basic_string<i8>);
+                let mut t_3 = rt::room!(FormatSpecTemplate2<655355, 655355>);
+                rt::temp!(t_2, string);
                 if !((*this).num_skips <= 100 || (*this).num_skips as f64 <= 0.9 * (*this).num_values as f64) {
                     construct_with_file_and_failure_msg(t.p(), c"../../third_party/fuzztest/src/fuzztest/internal/domains/filter_impl.h".as_ptr(), 116, c"num_skips_ <= 100 || static_cast<double>(num_skips_) <= .9 * static_cast<double>(num_values_)".as_ptr());
                     rt::zeroed!(Voidify).and(shl(LogMessage::shl_i8::<40>(LogMessage::internal_stream(t.live() as *mut LogMessage), rt::literal(b"[Failed precondition] Incorrect usage: \0")), {
                         str_format_3::<655355, 655355, usize, usize>(t_2.p(), {
-                            t_3 = FormatSpecTemplate_2::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
+                            t_3 = FormatSpecTemplate2::<655355, 655355>::new(c"\n\n[!] Ineffective use of Filter() detected!\n\nFilter predicate failed on more than 90%% of the samples.\n%d out of %d have failed.\n\nPlease use Filter() only to skip unlikely values. To filter out a significant\nchunk of the input domain, consider defining a custom domain by construction.\nSee more details in the User Guide.\n".as_ptr());
                             &raw const t_3
                         }, &raw const (*this).num_skips, &raw const (*this).num_values);
                         t_2.live()
@@ -450,40 +432,29 @@ impl FilterImpl<FlagsPropertyHandlerFlags> {
     }
 }
 
-impl<T: Copy> ConstructCopy<*mut FilterImpl<T>, 0, (), (), (), (), (), (), (), (), (), (), 0> for FilterImpl<T>
-where
-    __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: NewMove,
-    __policy_func<unsafe fn(*const __policy_storage, *const T) -> bool>: NewMove_2,
-    Domain<T>: ConstructCopy<*const Domain<T>, 0, (), (), (), (), (), (), (), (), (), (), 0>,
-{
-    #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, p1: *mut Self) { FilterImpl::<T>::construct_move(this, p1) }
-}
+rt::forward!(FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::destroy);
 
-impl Destroy<(), (), (), 0, 0, 0> for FilterImpl<VectorFuzzBinopOpAllocator> {
+impl rt::Destroy for FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { FilterImpl::<VectorFuzzBinopOpAllocator>::destroy(this) }
-}
-
-impl rt::Destroy for FilterImpl<VectorFuzzBinopOpAllocator> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut FilterImpl<VectorFuzzBinopOpAllocator>) {
-        FilterImpl::<VectorFuzzBinopOpAllocator>::destroy(this)
+    unsafe fn destroy(this: *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>) {
+        FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::destroy(this)
     }
 }
 
-impl rt::Destroy for FilterImpl<FlagsPropertyHandlerFlags> {
+impl rt::Destroy for FilterImpl<Flags<i32, i32, i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FilterImpl<FlagsPropertyHandlerFlags>) {
-        FilterImpl::<FlagsPropertyHandlerFlags>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut FilterImpl<Flags<i32, i32, i32>>) { FilterImpl::<Flags<i32, i32, i32>>::destroy(this) }
+}
+
+pub trait RunFilter: Sized {
+    unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool;
 }
 
 impl<T: Copy, U: Copy, V: Copy> Init<CopyableAny, U, V> for FilterImpl<T>
 where
     vector<T, allocator<T>>: rt::Destroy,
+    Self: RunFilter + ValidateCorpusValue<CopyableAny, (), (), (), (), ()>,
     DomainBase<Self, T, CopyableAny>: ReportBadSeedAndExit<T>,
-    Self: ValidateCorpusValue<CopyableAny, (), (), (), (), ()> + RunFilter,
     __policy_func<unsafe fn(*mut vector<T, allocator<T>>, *const __policy_storage)>: Assign,
 {
     #[inline(always)]
@@ -492,7 +463,7 @@ where
     }
 }
 
-impl<T: Copy, U: Copy, V: Copy> InitWithTraversalCtx<CopyableAny, U, V> for FilterImpl<T>
+impl<T: Copy, U: Copy, V: Copy> InitWithTraversalCtxValue<CopyableAny, U, V> for FilterImpl<T>
 where
     InitTraversalContext<Domain<T>>: rt::Destroy,
     vector<T, allocator<T>>: rt::Destroy,
@@ -511,7 +482,7 @@ where
     }
 }
 
-impl<T: Copy> Mutate<CopyableAny, (), (), (), ()> for FilterImpl<T>
+impl<T: Copy> Mutate<CopyableAny, (), (), (), (), false> for FilterImpl<T>
 where
     Self: RunFilter,
 {
@@ -527,29 +498,12 @@ where
     }
 }
 
-impl GetValue<VectorFuzzBinopOpAllocator, CopyableAny, ()> for FilterImpl<VectorFuzzBinopOpAllocator> {
-    #[inline(always)]
-    unsafe fn get_value(ret: *mut VectorFuzzBinopOpAllocator, this: *const Self, v: *const CopyableAny) {
-        FilterImpl::<VectorFuzzBinopOpAllocator>::get_value(ret, this, v)
-    }
-}
+rt::forward!(FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> as GetValue<vector<FuzzBinopOp, allocator<FuzzBinopOp>>, CopyableAny, ()>: get_value(ret: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>, this: *const Self, v: *const CopyableAny) = FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::get_value);
+rt::forward!(FilterImpl<Flags<i32, i32, i32>> as container_of_impl::GetValue<CopyableAny, Flags<i32, i32, i32>, ()>: get_value(this: *const Self, v: *const CopyableAny) -> Flags<i32, i32, i32> = FilterImpl::<Flags<i32, i32, i32>>::get_value);
 
-impl aggregate_of_impl::GetValue<CopyableAny, FlagsPropertyHandlerFlags, ()> for FilterImpl<FlagsPropertyHandlerFlags> {
+impl<T: Copy, U: Copy, V: Copy> FromValue<CopyableAny, T, U, V, (), (), ()> for FilterImpl<T> {
     #[inline(always)]
-    unsafe fn get_value(this: *const Self, v: *const CopyableAny) -> FlagsPropertyHandlerFlags {
-        FilterImpl::<FlagsPropertyHandlerFlags>::get_value(this, v)
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy> FromValue<CopyableAny, OptionalMoveBaseCopyableAny, T, U, V, (), (), ()>
-    for FilterImpl<T>
-{
-    #[inline(always)]
-    unsafe fn from_value(
-        ret: *mut optional_2<CopyableAny, OptionalMoveBaseCopyableAny>,
-        this: *const Self,
-        v: *const T,
-    ) {
+    unsafe fn from_value(ret: *mut OptionalCopyableAny, this: *const Self, v: *const T) {
         FilterImpl::<T>::from_value::<U, V>(ret, this, v)
     }
 }
@@ -559,34 +513,14 @@ impl<T: Copy> GetPrinter<GenericPrinter> for FilterImpl<T> {
     unsafe fn get_printer(this: *const Self) -> GenericPrinter { FilterImpl::<T>::get_printer(this) }
 }
 
-impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for FilterImpl<VectorFuzzBinopOpAllocator> {
+impl<T: Copy> ParseCorpus_2 for FilterImpl<T> {
     #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
-        FilterImpl::<VectorFuzzBinopOpAllocator>::validate_corpus_value(ret, this, corpus_value)
+    unsafe fn parse_corpus(ret: *mut OptionalCopyableAny, this: *const Self, obj: *const IRObject) {
+        FilterImpl::<T>::parse_corpus(ret, this, obj)
     }
 }
 
-impl ValidateCorpusValue<CopyableAny, (), (), (), (), ()> for FilterImpl<FlagsPropertyHandlerFlags> {
-    #[inline(always)]
-    unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) {
-        FilterImpl::<FlagsPropertyHandlerFlags>::validate_corpus_value(ret, this, corpus_value)
-    }
-}
-
-pub trait RunFilter: Sized {
-    unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool;
-}
-
-impl RunFilter for FilterImpl<VectorFuzzBinopOpAllocator> {
-    #[inline(always)]
-    unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool {
-        FilterImpl::<VectorFuzzBinopOpAllocator>::run_filter(this, v)
-    }
-}
-
-impl RunFilter for FilterImpl<FlagsPropertyHandlerFlags> {
-    #[inline(always)]
-    unsafe fn run_filter(this: *mut Self, v: *const CopyableAny) -> bool {
-        FilterImpl::<FlagsPropertyHandlerFlags>::run_filter(this, v)
-    }
-}
+rt::forward!(FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> as ValidateCorpusValue<CopyableAny, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) = FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::validate_corpus_value);
+rt::forward!(FilterImpl<Flags<i32, i32, i32>> as ValidateCorpusValue<CopyableAny, (), (), (), (), ()>: validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const CopyableAny) = FilterImpl::<Flags<i32, i32, i32>>::validate_corpus_value);
+rt::forward!(FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>> as RunFilter: run_filter(this: *mut Self, v: *const CopyableAny) -> bool = FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::run_filter);
+rt::forward!(FilterImpl<Flags<i32, i32, i32>> as RunFilter: run_filter(this: *mut Self, v: *const CopyableAny) -> bool = FilterImpl::<Flags<i32, i32, i32>>::run_filter);

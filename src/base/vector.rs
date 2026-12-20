@@ -4,63 +4,66 @@
 //
 // From src/base/vector.h
 
-use crate::experimental::redline::fast::scope;
-use crate::include::v8_local_handle;
+use crate::include::v8_maybe;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::lib::algorithm::{EqualImpl, __equal_to, equal_with_last2, equal_with_last2_ptr};
+use crate::lib::algorithm::{EqualImpl, InvokeI32, __equal_to, equal_with_last2, equal_with_last2_ptr};
 use crate::lib::array::array;
 use crate::lib::functional::__identity;
 use crate::lib::fwd::DYNAMIC_EXTENT;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{
-    Data, Size, Size_2, data, data_2, data_array, data_array_const, data_c, data_small_zone_vector,
-    make_reverse_iterator, reverse_iterator, size, size_array, size_array_3, size_small_zone_vector, size_span,
-    size_vector, size_vector_2,
+    data, data_2, data_const, data_mut, data_mut_2, data_mut_small_zone_vector, make_reverse_iterator,
+    reverse_iterator, size, size_array, size_array_3, size_small_zone_vector, size_span, size_vector, size_vector_2,
 };
 use crate::lib::span::span;
-use crate::lib::type_traits::Invoke;
-use crate::lib::utility::pair;
 use crate::src::ast::ast_value_factory::AstRawString;
+use crate::src::base::unique_array;
 use crate::src::base::algorithm::copy;
 use crate::src::base::logging::{cmp_ge_impl_i32, v8_fatal};
+use crate::src::base::unique_array::Data;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::backend::register_allocator::UsePosition;
 use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::compiler::heap_refs::MapRef;
-use crate::src::compiler::turboshaft::wasm_load_elimination_reducer;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer,
+    AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::branch_elimination_reducer::KnownCondition;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateDataInstr;
-use crate::src::compiler::turboshaft::index::{Any, FloatWithBits, OpIndex, V, WordWithBits};
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
+use crate::src::compiler::turboshaft::index::{Any, OpIndex, V};
 use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMapEntry;
-use crate::src::compiler::turboshaft::operations::VariableData;
 use crate::src::compiler::turboshaft::representations::{MaybeRegisterRepresentation, RegisterRepresentation};
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableLogEntry, SnapshotTableSnapshot};
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
+use crate::src::compiler::turboshaft::snapshot_table::{
+    LogEntry, NoKeyData, SnapshotTableEntryNoKeyData, SnapshotTableSnapshot,
+};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::copies::lib::algorithm::equal_machine_type;
 use crate::src::copies::lib::iterator::{data_op_index, data_u8, data_value_node};
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::maglev::hamt::HAMT;
 use crate::src::maglev::maglev_ir::ValueNode;
-use crate::src::maglev::maglev_range::Range;
-use crate::src::maglev::maglev_regalloc_node_info::InputLocation;
-use crate::src::maglev::turbolev_escape_analysis::ObjectField;
+use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Undefined;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
+use crate::src::objects::union::Union3;
 use crate::src::regexp::experimental::experimental_bytecode::Instruction;
 use crate::src::regexp::regexp_ast::{CharacterRange, Tree};
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
 use crate::src::wasm::canonical_types::CanonicalType;
 use crate::src::wasm::value_type::ValueType;
 use crate::src::wasm::wasm_code_manager::WasmCode;
+use crate::src::wasm::wasm_serialization::Cast;
 use crate::src::wasm::well_known_imports::WellKnownImport;
 use crate::src::zone::zone_containers::SmallZoneVector;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers;
 #[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::assembler::EmitProjectionReducerBranchEliminationReducerGraphVisitor;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::TestBodyKeyData;
+use crate::src::compiler::turboshaft::assembler::AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -75,54 +78,48 @@ pub struct ConstVector<T> {
     pub span: span<T, *const T>,
 }
 
+pub type VectorLayeredHashMapEntry = Vector<
+    LayeredHashMapEntry<
+        KnownCondition<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceLoopStackCheckElisionReducerLateLoadEliminationReducer>,
+            >,
+        >,
+    >,
+>;
+
+pub type VectorLayeredHashMapEntry_2 = Vector<
+    LayeredHashMapEntry<
+        KnownCondition<
+            EmitProjectionReducer<
+                ValueNumberingReducer<AssemblerOpInterfaceMachineOptimizationReducerBranchEliminationReducer>,
+            >,
+        >,
+    >,
+>;
+
 #[cfg(feature = "unittests")]
-pub type VectorSnapshotTableSnapshotConst = ConstVector<SnapshotTableSnapshot<bool, TestBodyKeyData>>;
+pub type VectorLayeredHashMapEntry_3 = Vector<
+    LayeredHashMapEntry<
+        KnownCondition<
+            MachineOptimizationReducer<
+                EmitProjectionReducer<AssemblerOpInterfaceBranchEliminationReducerMachineOptimizationReducer>,
+            >,
+        >,
+    >,
+>;
 
-pub type VectorSnapshotTableSnapshotConst_2 = ConstVector<SnapshotTableSnapshot<OpIndex, KeyData>>;
+pub type VectorLogEntry = Vector<LogEntry<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>;
 
-pub type VectorSnapshotTableSnapshotConst_3 = ConstVector<SnapshotTableSnapshot<OpIndex, VariableData>>;
-
-pub type VectorSnapshotTableSnapshotConst_4 =
-    ConstVector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-pub type VectorSnapshotTableSnapshotConst_5 =
-    ConstVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type VectorSnapshotTableSnapshotConst_6 = ConstVector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
-
-pub type VectorWord32VConst = ConstVector<V<WordWithBits<32>>>;
-
-pub type VectorValueNodePtrPair = Vector<pair<*mut ValueNode, InputLocation>>;
-
-#[cfg(feature = "unittests")]
-pub type VectorLayeredHashMapEntry =
-    Vector<LayeredHashMapEntry<KnownCondition<EmitProjectionReducerBranchEliminationReducerGraphVisitor>>>;
-
-pub type VectorSnapshotTableSnapshot = Vector<SnapshotTableSnapshot<OpIndex, KeyData>>;
-
-pub type VectorSnapshotTableSnapshot_2 = Vector<SnapshotTableSnapshot<OpIndex, VariableData>>;
-
-pub type VectorSnapshotTableSnapshot_3 = Vector<SnapshotTableSnapshot<OpIndex, wasm_load_elimination_reducer::KeyData>>;
-
-pub type VectorSnapshotTableSnapshot_4 = Vector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
-
-pub type VectorSnapshotTableSnapshot_5 = Vector<SnapshotTableSnapshot<*mut ValueNode, ObjectField>>;
-
-pub type VectorFloat64 = Vector<V<FloatWithBits<64>>>;
-
-pub type VectorWord32V = Vector<V<WordWithBits<32>>>;
-
-pub type VectorWord64 = Vector<V<WordWithBits<64>>>;
-
-pub type VectorValueNodePtrHAMT = Vector<HAMT<*mut ValueNode, Range>>;
+pub type VectorSmi = Vector<V<Union3<Smi, HeapNumber, Undefined>>>;
 
 impl<T: Copy> Vector<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { span: <span<T>>::new_2(), _of: std::marker::PhantomData } }
+    pub unsafe fn new() -> Self { Self { span: <span<T>>::new(), _of: std::marker::PhantomData } }
 
     #[inline]
     pub unsafe fn with_data(data: *mut T, length: usize) -> Self {
-        Self { span: <span<T>>::with_first_ptr(data, length), _of: std::marker::PhantomData }
+        Self { span: <span<T>>::with_first(data, length), _of: std::marker::PhantomData }
     }
 
     #[inline]
@@ -130,7 +127,7 @@ impl<T: Copy> Vector<T> {
 
     #[inline]
     pub unsafe fn from_array<const N: usize>(arr: *mut array<T, N>) -> Self {
-        Self { span: <span<T>>::from_array::<array<T, N>, N>(arr), _of: std::marker::PhantomData }
+        Self { span: <span<T>>::from_array_mut::<array<T, N>, N>(arr), _of: std::marker::PhantomData }
     }
 
     /// Returns a vector using the same backing storage as this one,
@@ -160,20 +157,20 @@ impl<T: Copy> Vector<T> {
 
     /// Access individual vector elements - checks bounds in debug mode.
     #[inline]
-    pub unsafe fn index(self, index: usize) -> *mut T { self.span.index_2(index) }
+    pub unsafe fn index(self, index: usize) -> *mut T { self.span.index(index) }
 
     #[inline]
     pub unsafe fn at(self, index: usize) -> *const T { self.index(index) }
 
     #[inline]
-    pub unsafe fn front(self) -> *mut T { self.span.front_2() }
+    pub unsafe fn front(self) -> *mut T { self.span.front() }
 
     #[inline]
     pub unsafe fn back(self) -> *mut T { self.span.back() }
 
     #[inline]
     pub unsafe fn subspan(self, offset: usize, count: usize) -> Self {
-        Self::from_span(self.span.subspan_2(offset, count))
+        Self::from_span(self.span.subspan(offset, count))
     }
 
     /// Returns a pointer to the start of the data in the vector.
@@ -196,7 +193,7 @@ impl<T: Copy> Vector<T> {
 
     #[inline]
     pub unsafe fn add_assign(this: *mut Self, offset: usize) -> Self {
-        (*this).span = (*this).span.subspan_2(offset, DYNAMIC_EXTENT);
+        (*this).span = (*this).span.subspan(offset, DYNAMIC_EXTENT);
         *this
     }
 
@@ -209,7 +206,7 @@ impl<T: Copy> Vector<T> {
     }
 
     #[inline]
-    pub unsafe fn eq_2(self, other: ConstVector<T>) -> bool
+    pub unsafe fn eq_as(self, other: ConstVector<T>) -> bool
     where
         *mut T: EqualImpl<*const T, __equal_to, __identity>,
     {
@@ -234,7 +231,7 @@ impl<T: Copy> ConstVector<T> {
 
     #[inline]
     pub unsafe fn from_array<const N: usize>(arr: *mut array<T, N>) -> Self {
-        Self { span: span::<T, *const T>::from_array_2::<N>(arr) }
+        Self { span: span::<T, *const T>::from_array_mut::<N>(arr) }
     }
 
     #[inline]
@@ -266,7 +263,7 @@ impl<T: Copy> ConstVector<T> {
     pub unsafe fn front(self) -> *const T { self.span.front() }
 
     #[inline]
-    pub unsafe fn back(self) -> *const T { self.span.back_2() }
+    pub unsafe fn back(self) -> *const T { self.span.back() }
 
     #[inline]
     pub unsafe fn subspan(self, offset: usize, count: usize) -> Self {
@@ -319,7 +316,7 @@ impl<T: Copy> ConstVector<T> {
     }
 
     #[inline]
-    pub unsafe fn eq_vector(self, other: Self) -> bool
+    pub unsafe fn eq(self, other: Self) -> bool
     where
         *const T: EqualImpl<*const T, __equal_to, __identity>,
     {
@@ -327,9 +324,9 @@ impl<T: Copy> ConstVector<T> {
     }
 
     #[inline]
-    pub unsafe fn eq(self, other: Self) -> bool
+    pub unsafe fn eq_vector(self, other: Self) -> bool
     where
-        __equal_to: Invoke<T, T, bool, *mut __equal_to, *const T, *const T, 0, 0, 0, 0, 0, 0>,
+        __equal_to: InvokeI32<T, T, *const T, *const T>,
     {
         equal_with_last2_ptr::<T>(self.begin(), self.end(), other.begin(), other.end())
     }
@@ -360,15 +357,15 @@ impl Vector<*mut UsePosition> {
     pub unsafe fn cend(self) -> *const *mut UsePosition { self.span.data().add(self.span.size()) }
 }
 
-impl<T: Copy, U: Copy, V: Copy> Vector<SnapshotTableLogEntry<T, U, V>> {
+impl<T: Copy, U: Copy, V: Copy> Vector<LogEntry<T, U, V>> {
     #[inline]
-    pub unsafe fn rbegin(self) -> reverse_iterator<*mut SnapshotTableLogEntry<T, U, V>> {
-        make_reverse_iterator::<*mut SnapshotTableLogEntry<T, U, V>>(self.end())
+    pub unsafe fn rbegin(self) -> reverse_iterator<*mut LogEntry<T, U, V>> {
+        make_reverse_iterator::<*mut LogEntry<T, U, V>>(self.end())
     }
 
     #[inline]
-    pub unsafe fn rend(self) -> reverse_iterator<*mut SnapshotTableLogEntry<T, U, V>> {
-        make_reverse_iterator::<*mut SnapshotTableLogEntry<T, U, V>>(self.begin())
+    pub unsafe fn rend(self) -> reverse_iterator<*mut LogEntry<T, U, V>> {
+        make_reverse_iterator::<*mut LogEntry<T, U, V>>(self.begin())
     }
 }
 
@@ -619,18 +616,14 @@ impl ConstVector<u16> {
     }
 }
 
-impl<T: Copy> scope::New for Vector<T> {
+impl<T: Copy> v8_maybe::New for Vector<T> {
     #[inline(always)]
     unsafe fn new() -> Self { Vector::<T>::new() }
 }
 
-impl<T: Copy> scope::New for ConstVector<T> {
+impl<T: Copy> v8_maybe::New for ConstVector<T> {
     #[inline(always)]
     unsafe fn new() -> Self { ConstVector::<T>::new() }
-}
-
-pub trait New<T>: Sized {
-    unsafe fn new(data: T, length: usize) -> Self;
 }
 
 impl<T: Copy> New<*mut T> for Vector<T> {
@@ -643,34 +636,16 @@ impl<T: Copy> New<*const T> for ConstVector<T> {
     unsafe fn new(data: *const T, length: usize) -> Self { ConstVector::<T>::with_data(data, length) }
 }
 
-pub trait Cast<S>: Sized {
-    unsafe fn cast(input: ConstVector<S>) -> Self;
-}
-
-impl Cast<u8> for ConstVector<i8> {
-    #[inline(always)]
-    unsafe fn cast(input: ConstVector<u8>) -> Self { ConstVector::<i8>::cast::<u8>(input) }
-}
+rt::forward!(ConstVector<i8> as Cast<u8>: cast(input: ConstVector<u8>) -> Self = Self::cast::<u8>);
 
 impl Cast<i8> for ConstVector<u8> {
     #[inline(always)]
     unsafe fn cast(input: ConstVector<i8>) -> Self { ConstVector::<u8>::cast::<i8>(input) }
 }
 
-impl Cast<WellKnownImport> for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn cast(input: ConstVector<WellKnownImport>) -> Self { ConstVector::<u8>::cast::<WellKnownImport>(input) }
-}
-
-impl Cast<u8> for ConstVector<WellKnownImport> {
-    #[inline(always)]
-    unsafe fn cast(input: ConstVector<u8>) -> Self { ConstVector::<WellKnownImport>::cast::<u8>(input) }
-}
-
-impl Cast<u8> for ConstVector<u8> {
-    #[inline(always)]
-    unsafe fn cast(input: Self) -> Self { ConstVector::<u8>::cast_u8_const(input) }
-}
+rt::forward!(ConstVector<u8> as Cast<WellKnownImport>: cast(input: ConstVector<WellKnownImport>) -> Self = Self::cast::<WellKnownImport>);
+rt::forward!(ConstVector<WellKnownImport> as Cast<u8>: cast(input: ConstVector<u8>) -> Self = Self::cast::<u8>);
+rt::forward!(ConstVector<u8> as Cast<u8>: cast(input: Self) -> Self = ConstVector::<u8>::cast_u8_const);
 
 // The vectors returned by {one_byte_vector} or {static_one_byte_vector} do not
 // contain a null-termination byte. If you want the null byte, use
@@ -704,6 +679,10 @@ pub unsafe fn array_vector_const<T: Copy, const N: usize>(arr: *const [T; N]) ->
     ConstVector::<T>::with_data(arr as *const T, N)
 }
 
+pub trait New<T>: Sized {
+    unsafe fn new(data: T, length: usize) -> Self;
+}
+
 /// Construct a Vector from a start pointer and a size.
 #[inline]
 pub unsafe fn vector_of_with_size<T: Copy, U: Copy>(start: T, size: usize) -> U
@@ -719,40 +698,40 @@ where
 pub unsafe fn vector_of_2<T: Copy, U: Copy, V: Copy, W: Copy>(c: T) -> U
 where
     U: New<V>,
-    T: Data<V, W> + Size<W>,
+    T: Data<V, W> + unique_array::Size<W>,
 {
-    vector_of_with_size::<V, U>(<T as Data<V, W>>::data(c), <T as Size<W>>::size(c))
+    vector_of_with_size::<V, U>(<T as Data<V, W>>::data(c), <T as unique_array::Size<W>>::size(c))
 }
 
 #[inline]
 pub unsafe fn vector_of_array<T: Copy, const N: usize>(c: *const array<T, N>) -> ConstVector<T> {
-    vector_of_with_size::<*const T, ConstVector<T>>(data_c::<array<T, N>, *const T>(c), size_array::<T, N>(*c))
+    vector_of_with_size::<*const T, ConstVector<T>>(data::<array<T, N>, *const T>(c), size_array::<T, N>(*c))
 }
 
 #[inline]
 pub unsafe fn vector_of_array_2<T: Copy, const N: usize>(c: *const [T; N]) -> ConstVector<T> {
-    vector_of_with_size::<*const T, ConstVector<T>>(data_array_const::<T, N>(c), size_array_3::<T, N>(c))
+    vector_of_with_size::<*const T, ConstVector<T>>(data_const::<T, N>(c), size_array_3::<T, N>(c))
 }
 
 #[inline]
 pub unsafe fn vector_of_array_ref<T: Copy, const N: usize>(c: *mut [T; N]) -> Vector<T> {
-    vector_of_with_size::<*mut T, Vector<T>>(data_array::<T, N>(c), size_array_3::<T, N>(c))
+    vector_of_with_size::<*mut T, Vector<T>>(data_2::<T, N>(c), size_array_3::<T, N>(c))
 }
 
 #[inline]
 pub unsafe fn vector_of<T: Copy, U: Copy>(c: *mut T) -> Vector<U>
 where
-    T: v8_local_handle::Data<*mut T, *mut U> + v8_local_handle::Size,
+    T: crate::lib::absl::types::internal::span::Data<*mut T, *mut U> + container_mutation_helpers::Size,
 {
-    vector_of_with_size::<*mut U, Vector<U>>(data::<T, U>(c), size::<T>(c))
+    vector_of_with_size::<*mut U, Vector<U>>(data_mut::<T, U>(c), size::<T>(c))
 }
 
 #[inline]
 pub unsafe fn vector_of_array_ref_2<T: Copy, U: Copy>(c: *mut T) -> Vector<U>
 where
-    T: v8_local_handle::Data<*mut T, *mut U> + Size_2,
+    T: crate::lib::absl::types::internal::span::Data<*mut T, *mut U> + Size,
 {
-    vector_of_with_size::<*mut U, Vector<U>>(data::<T, U>(c), <T as Size_2>::size(*c))
+    vector_of_with_size::<*mut U, Vector<U>>(data_mut::<T, U>(c), <T as Size>::size(*c))
 }
 
 #[inline]
@@ -764,9 +743,9 @@ pub unsafe fn vector_of_u8(c: span<u8, *const u8>) -> ConstVector<u8> {
 pub unsafe fn vector_of_ref<T: Copy, U: Copy, V: Copy>(c: *mut T) -> U
 where
     U: New<V>,
-    T: v8_local_handle::Data<*const T, V> + v8_local_handle::Size,
+    T: crate::lib::absl::types::internal::span::Data<*const T, V> + container_mutation_helpers::Size,
 {
-    vector_of_with_size::<V, U>(data_2::<T, V>(c), size::<T>(c))
+    vector_of_with_size::<V, U>(data_mut_2::<T, V>(c), size::<T>(c))
 }
 
 #[inline]
@@ -783,8 +762,12 @@ pub unsafe fn vector_of_value_node(c: Vector<*mut ValueNode>) -> Vector<*mut Val
 }
 
 #[inline]
-pub unsafe fn vector_of_small_zone_vector_ref<T: Copy, const N: usize>(c: *mut SmallZoneVector<T, N>) -> Vector<T> {
-    vector_of_with_size::<*mut T, Vector<T>>(data_small_zone_vector::<T, N>(c), size_small_zone_vector::<T, N>(c))
+pub unsafe fn vector_of_small_zone_vector<T: Copy, const N: usize>(c: *mut SmallZoneVector<T, N>) -> Vector<T> {
+    vector_of_with_size::<*mut T, Vector<T>>(data_mut_small_zone_vector::<T, N>(c), size_small_zone_vector::<T, N>(c))
+}
+
+pub trait Size: Sized {
+    unsafe fn size(__c: Self) -> usize;
 }
 
 /// Construct a Vector from an initializer list. The vector can obviously only be

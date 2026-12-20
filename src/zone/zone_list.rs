@@ -5,19 +5,18 @@
 //
 // From src/zone/zone-list-inl.h, src/zone/zone-list.h
 
-use crate::experimental::redline::base::json_parser::ConstructCopy;
-use crate::experimental::redline::core_::tunable::Call;
-use crate::lib::algorithm::stable_sort;
+use crate::lib::algorithm::{CallWithContext, stable_sort};
+use crate::lib::utility::AssignMoveWithOther;
 use crate::src::ast::ast::Statement;
 use crate::src::ast::ast_value_factory::AstRawString;
-use crate::src::base::address_region::New;
 use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::handles::handles::New;
+use crate::src::heap::memory_pool::ConstructMove;
 use crate::src::regexp::experimental::experimental_interpreter::InterpreterThread;
 use crate::src::regexp::regexp_ast::{CharacterRange, Tree};
 use crate::src::regexp::regexp_compiler_tonode::SortConsecutiveAtomsClosure;
 use crate::src::utils::memcopy::mem_copy;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::AssignMove;
 
 /// ZoneLists are growable lists with constant-time access to the elements.
 /// The list itself and all its elements are supposed to be allocated in zone
@@ -168,16 +167,16 @@ impl<T: Copy> ZoneList<T> {
     pub unsafe fn first(this: *const Self) -> *mut T { Self::at(this, 0) }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut T { (*this).data.add(0) }
+    pub unsafe fn begin_mut(this: *mut Self) -> *mut T { (*this).data.add(0) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut T { (*this).data.offset((*this).length as isize) }
+    pub unsafe fn end_mut(this: *mut Self) -> *mut T { (*this).data.offset((*this).length as isize) }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> *const T { (*this).data.add(0) }
+    pub unsafe fn begin(this: *const Self) -> *const T { (*this).data.add(0) }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> *const T { (*this).data.offset((*this).length as isize) }
+    pub unsafe fn end(this: *const Self) -> *const T { (*this).data.offset((*this).length as isize) }
 
     #[inline(always)]
     pub unsafe fn is_empty(this: *const Self) -> bool { (*this).length == 0 }
@@ -399,12 +398,12 @@ impl<T: Copy> New<i32, *mut Zone> for ZoneList<T> {
     unsafe fn new(capacity: i32, zone: *mut Zone) -> Self { ZoneList::<T>::new(capacity, zone) }
 }
 
-impl<T: Copy> ConstructCopy<*mut ZoneList<T>, 0, (), (), (), (), (), (), (), (), (), (), 0> for ZoneList<T> {
+impl<T: Copy> ConstructMove<*mut ZoneList<T>, 0, (), (), (), (), (), (), (), (), (), ()> for ZoneList<T> {
     #[inline(always)]
-    unsafe fn construct_copy(this: *mut Self, other: *mut Self) { ZoneList::<T>::construct_move(this, other) }
+    unsafe fn construct_move(this: *mut Self, other: *mut Self) { ZoneList::<T>::construct_move(this, other) }
 }
 
-impl<T: Copy> AssignMove for ZoneList<T> {
+impl<T: Copy> AssignMoveWithOther for ZoneList<T> {
     #[inline(always)]
     unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { ZoneList::<T>::assign_move(this, other) }
 }
@@ -431,49 +430,35 @@ impl ZoneList<*mut Statement> {
 impl ZoneList<*mut Tree> {
     pub unsafe fn stable_sort<CompareFunction: Copy>(this: *mut Self, cmp: CompareFunction, s: usize, l: usize)
     where
-        ZoneListStableSortClosure<CompareFunction>: Call<*const *mut Tree, *const *mut Tree, bool>,
+        StableSortClosure<CompareFunction>: CallWithContext<*const *mut Tree, *const *mut Tree, bool>,
     {
-        stable_sort::<*mut *mut Tree, ZoneListStableSortClosure<CompareFunction>, 128>(
-            Self::begin(this).add(s),
-            Self::begin(this).add(s).add(l),
-            ZoneListStableSortClosure::<CompareFunction> { cmp },
+        stable_sort::<*mut *mut Tree, StableSortClosure<CompareFunction>, 128>(
+            Self::begin_mut(this).add(s),
+            Self::begin_mut(this).add(s).add(l),
+            StableSortClosure::<CompareFunction> { cmp },
         );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneListStableSortClosure<CompareFunction> {
+pub struct StableSortClosure<CompareFunction> {
     pub cmp: CompareFunction,
 }
 
-impl ZoneListStableSortClosure<SortConsecutiveAtomsClosure> {
+impl StableSortClosure<SortConsecutiveAtomsClosure> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool {
         SortConsecutiveAtomsClosure::call(&raw const (*this).cmp, a, b) < 0
     }
 }
 
-impl ZoneListStableSortClosureFn {
+impl StableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>> {
     #[inline]
     pub unsafe fn call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool {
         rt::known((*this).cmp)(a, b) < 0
     }
 }
 
-pub type ZoneListStableSortClosureFn =
-    ZoneListStableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>>;
-
-impl Call<*const *mut Tree, *const *mut Tree, bool> for ZoneListStableSortClosure<SortConsecutiveAtomsClosure> {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool {
-        ZoneListStableSortClosure::<SortConsecutiveAtomsClosure>::call(this, a, b)
-    }
-}
-
-impl Call<*const *mut Tree, *const *mut Tree, bool> for ZoneListStableSortClosureFn {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool {
-        ZoneListStableSortClosureFn::call(this, a, b)
-    }
-}
+rt::forward!(StableSortClosure<SortConsecutiveAtomsClosure> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = StableSortClosure::<SortConsecutiveAtomsClosure>::call);
+rt::forward!(StableSortClosure<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>> as CallWithContext<*const *mut Tree, *const *mut Tree, bool>: call(this: *const Self, a: *const *mut Tree, b: *const *mut Tree) -> bool = StableSortClosure::<Option<unsafe fn(*const *mut Tree, *const *mut Tree) -> i32>>::call);

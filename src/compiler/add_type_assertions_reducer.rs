@@ -4,7 +4,8 @@
 //
 // From src/compiler/add-type-assertions-reducer.cc
 
-use crate::lib::vector::VectorNodePtrAllocator_2;
+use crate::lib::memory::allocator;
+use crate::lib::vector::vector;
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
@@ -16,7 +17,7 @@ use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
+use crate::src::zone::zone_containers::BasicBlockVector;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,9 +31,8 @@ pub struct AddTypeAssertionsImpl {
 
 impl AddTypeAssertionsImpl {
     pub unsafe fn run(this: *mut Self) {
-        let range = Schedule::rpo_order((*this).schedule);
-        for block in rt::values(ZoneVector::<*mut BasicBlock>::begin(range), ZoneVector::<*mut BasicBlock>::end(range))
-        {
+        let range = Schedule::rpo_order_mut((*this).schedule);
+        for block in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
             Self::process_block(this, block);
         }
     }
@@ -42,9 +42,12 @@ impl AddTypeAssertionsImpl {
         // followed by an effectful operation in the same basic block. We could build
         // a proper new effect chain like in the former EffectControlLinearizer, but
         // right now, this doesn't quite seem worth the effort.
-        rt::scoped!(VectorNodePtrAllocator_2, pending = VectorNodePtrAllocator_2::new());
+        rt::scoped!(
+            vector<*mut Node, allocator<*mut Node>>,
+            pending = vector::<*mut Node, allocator<*mut Node>>::new()
+        );
         let mut inside_of_region = false;
-        for node in rt::values(BasicBlock::begin(block), BasicBlock::end(block)) {
+        for node in rt::values(BasicBlock::begin_mut(block), BasicBlock::end_mut(block)) {
             if matches!(Node::opcode(node), IrOpcodeValue::BeginRegion) {
                 inside_of_region = true;
             } else if inside_of_region {
@@ -55,12 +58,12 @@ impl AddTypeAssertionsImpl {
             }
             if Operator::effect_output_count(Node::op(node)) == 1 && Operator::effect_input_count(Node::op(node)) == 1 {
                 for pending_node in rt::values(
-                    VectorNodePtrAllocator_2::begin(&raw mut pending).__i,
-                    VectorNodePtrAllocator_2::end(&raw mut pending).__i,
+                    vector::<*mut Node, allocator<*mut Node>>::begin_mut(&raw mut pending).__i,
+                    vector::<*mut Node, allocator<*mut Node>>::end_mut(&raw mut pending).__i,
                 ) {
                     Self::insert_assertion(this, pending_node, node);
                 }
-                VectorNodePtrAllocator_2::clear(&raw mut pending);
+                vector::<*mut Node, allocator<*mut Node>>::clear(&raw mut pending);
             }
             if matches!(Node::opcode(node), IrOpcodeValue::AssertType)
                 || matches!(Node::opcode(node), IrOpcodeValue::Allocate)
@@ -74,7 +77,7 @@ impl AddTypeAssertionsImpl {
             }
             let type_ = NodeProperties::get_type(node);
             if Type::can_be_asserted(&raw const type_) {
-                VectorNodePtrAllocator_2::push_back(&raw mut pending, node);
+                vector::<*mut Node, allocator<*mut Node>>::push_back_copy(&raw mut pending, node);
             }
         }
     }

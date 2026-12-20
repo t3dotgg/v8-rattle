@@ -28,6 +28,17 @@ pub struct VTableOf<T, const N: usize> {
 
 unsafe impl<T, const N: usize> Sync for VTableOf<T, N> {}
 
+/// What an object points to: `rt::table!(SQUARE_VTABLE)`. For another base that has a table of its own it is the one at that place, `rt::table!(SQUARE_VTABLE, 1)`.
+#[macro_export]
+macro_rules! table {
+    ($all:expr) => {
+        $crate::table!($all, 0)
+    };
+    ($all:expr, $at:tt) => {
+        &raw const ($all.0).$at.slots as *const $crate::Table
+    };
+}
+
 /// A virtual base of `object`: how far away it is says word `at` of the object's table.
 #[inline(always)]
 pub unsafe fn virtual_base<T, Base>(object: *mut T, at: isize) -> *mut Base {
@@ -68,6 +79,14 @@ impl<T> Extern<T> {
             crate::atomic_store(self.known.p(), found, crate::RELAXED);
             found
         }
+    }
+}
+
+impl<T> core::ops::Deref for Extern<T> {
+    type Target = T;
+    #[inline(always)]
+    fn deref(&self) -> &T {
+        unsafe { &*crate::Pointer::address(self.p()) }
     }
 }
 
@@ -120,4 +139,21 @@ impl<T> InSection<T> {
     pub fn p(&self) -> MadeConst<T> {
         made_const(self.0)
     }
+}
+
+/// What a type has for a trait is a function that is there already: `forward!(Vector<u8> as Length: length(this: *mut Self) -> usize = Vector::<u8>::size)`.
+#[macro_export]
+macro_rules! forward {
+    ($type:ty as $trait:path: $name:ident() -> $result:ty = &$value:expr) => {
+        impl $trait for $type {
+            #[inline(always)]
+            unsafe fn $name() -> $result { &$value }
+        }
+    };
+    ($type:ty as $trait:path: $name:ident($($argument:ident: $of:ty),*) $(-> $result:ty)? = $function:expr) => {
+        impl $trait for $type {
+            #[inline(always)]
+            unsafe fn $name($($argument: $of),*) $(-> $result)? { $function($($argument),*) }
+        }
+    };
 }

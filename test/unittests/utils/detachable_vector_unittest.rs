@@ -10,11 +10,11 @@ use crate::lib::memory::{
     UniquePtrDetachableVectorPushAndPopWithReallocationTest, UniquePtrDetachableVectorShrinkToFitTest, allocator,
     make_unique,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
 use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase, MINIMUM_CAPACITY};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -22,7 +22,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
@@ -65,11 +65,41 @@ impl DetachableVectorConstructIsEmptyTest {
                 }
             }
         }
-        expect_true_3!(
-            DetachableVectorBase::empty(&raw const v.base),
-            c"../../test/unittests/utils/detachable-vector-unittest.cc",
-            c"v.empty()"
-        );
+        {
+            rt::scoped!(
+                AssertionResultExpectation,
+                gtest_are_ = AssertionResultExpectation {
+                    assertion_result: AssertionResult::from_bool(DetachableVectorBase::empty(&raw const v.base)),
+                    expected_result: true
+                }
+            );
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t, Message);
+                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::construct(t.p());
+                    let a = t.live() as *const Message;
+                    AssertHelper::construct_string_view(
+                        t_3.p(),
+                        TestPartResultType::NonFatalFailure,
+                        string_view::of(c"../../test/unittests/utils/detachable-vector-unittest.cc"),
+                        17,
+                        string::to_string_view({
+                            get_bool_assertion_failure_message(
+                                t_2.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"v.empty()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_2.live()
+                        }),
+                    );
+                    AssertHelper::assign(t_3.live(), a);
+                }
+            }
+        }
     }
 }
 
@@ -77,45 +107,7 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorConstructIsEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"ConstructIsEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    12,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                12,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                12,
-            ),
-            UniquePtrDetachableVectorConstructIsEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorConstructIsEmptyTest>>(TestFactoryImplVtable::<DetachableVectorConstructIsEmptyTest>::new_detachable_vector_construct_is_empty_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructIsEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 12)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 12), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 12), UniquePtrDetachableVectorConstructIsEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DetachableVectorConstructIsEmptyTest>, UniquePtrDetachableVectorConstructIsEmptyTest>(TestFactoryImpl::<DetachableVectorConstructIsEmptyTest>::new_detachable_vector_construct_is_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -123,7 +115,7 @@ impl DetachableVectorConstructIsEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DETACHABLE_VECTOR_CONSTRUCT_IS_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_CONSTRUCT_IS_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -289,20 +281,16 @@ impl DetachableVectorPushAddsElementTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/utils/detachable-vector-unittest.cc"),
                         30,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -324,45 +312,7 @@ pub static DETACHABLE_VECTOR_PUSH_ADDS_ELEMENT_TEST_TEST_INFO: rt::Late<*mut Tes
 
 pub unsafe fn start_detachable_vector_push_adds_element_test_test_info() {
     *DETACHABLE_VECTOR_PUSH_ADDS_ELEMENT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorPushAddsElementTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PushAddsElement".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    20,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                20,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                20,
-            ),
-            UniquePtrDetachableVectorPushAddsElementTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorPushAddsElementTest>>(TestFactoryImplVtable::<DetachableVectorPushAddsElementTest>::new_detachable_vector_push_adds_element_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PushAddsElement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 20)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 20), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 20), UniquePtrDetachableVectorPushAddsElementTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DetachableVectorPushAddsElementTest>, UniquePtrDetachableVectorPushAddsElementTest>(TestFactoryImpl::<DetachableVectorPushAddsElementTest>::new_detachable_vector_push_adds_element_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -370,7 +320,7 @@ impl DetachableVectorPushAddsElementTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DETACHABLE_VECTOR_PUSH_ADDS_ELEMENT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_PUSH_ADDS_ELEMENT_TEST_VTABLE);
     }
 
     #[inline]
@@ -456,20 +406,16 @@ impl DetachableVectorAfterFreeIsEmptyTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/utils/detachable-vector-unittest.cc"),
                         41,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -491,45 +437,7 @@ pub static DETACHABLE_VECTOR_AFTER_FREE_IS_EMPTY_TEST_TEST_INFO: rt::Late<*mut T
 
 pub unsafe fn start_detachable_vector_after_free_is_empty_test_test_info() {
     *DETACHABLE_VECTOR_AFTER_FREE_IS_EMPTY_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorAfterFreeIsEmptyTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"AfterFreeIsEmpty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    33,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                33,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                33,
-            ),
-            UniquePtrDetachableVectorAfterFreeIsEmptyTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorAfterFreeIsEmptyTest>>(TestFactoryImplVtable::<DetachableVectorAfterFreeIsEmptyTest>::new_detachable_vector_after_free_is_empty_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AfterFreeIsEmpty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 33), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 33), UniquePtrDetachableVectorAfterFreeIsEmptyTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DetachableVectorAfterFreeIsEmptyTest>, UniquePtrDetachableVectorAfterFreeIsEmptyTest>(TestFactoryImpl::<DetachableVectorAfterFreeIsEmptyTest>::new_detachable_vector_after_free_is_empty_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -537,7 +445,7 @@ impl DetachableVectorAfterFreeIsEmptyTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DETACHABLE_VECTOR_AFTER_FREE_IS_EMPTY_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_AFTER_FREE_IS_EMPTY_TEST_VTABLE);
     }
 
     #[inline]
@@ -596,20 +504,16 @@ impl DetachableVectorDetachLeaksBackingStoreTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/utils/detachable-vector-unittest.cc"),
                         50,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -673,20 +577,16 @@ impl DetachableVectorDetachLeaksBackingStoreTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t, Message);
-                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_2, string);
                     rt::temp!(t_3, AssertHelper);
                     Message::construct(t.p());
                     let a = t.live() as *const Message;
                     AssertHelper::construct_string_view(
                         t_3.p(),
                         TestPartResultType::NonFatalFailure,
-                        basic_string_view::<i8, CharTraitsI8> {
-                            __data: c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            __size: 56,
-                            _of: std::marker::PhantomData,
-                        },
+                        string_view::of(c"../../test/unittests/utils/detachable-vector-unittest.cc"),
                         61,
-                        <basic_string<i8>>::to_string_view({
+                        string::to_string_view({
                             get_bool_assertion_failure_message(
                                 t_2.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -709,45 +609,7 @@ pub static DETACHABLE_VECTOR_DETACH_LEAKS_BACKING_STORE_TEST_TEST_INFO: rt::Late
 
 pub unsafe fn start_detachable_vector_detach_leaks_backing_store_test_test_info() {
     *DETACHABLE_VECTOR_DETACH_LEAKS_BACKING_STORE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorDetachLeaksBackingStoreTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"DetachLeaksBackingStore".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    45,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                45,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                45,
-            ),
-            UniquePtrDetachableVectorDetachLeaksBackingStoreTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorDetachLeaksBackingStoreTest>>(TestFactoryImplVtable::<DetachableVectorDetachLeaksBackingStoreTest>::new_detachable_vector_detach_leaks_backing_store_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DetachLeaksBackingStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 45), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 45), UniquePtrDetachableVectorDetachLeaksBackingStoreTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DetachableVectorDetachLeaksBackingStoreTest>, UniquePtrDetachableVectorDetachLeaksBackingStoreTest>(TestFactoryImpl::<DetachableVectorDetachLeaksBackingStoreTest>::new_detachable_vector_detach_leaks_backing_store_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -755,8 +617,7 @@ impl DetachableVectorDetachLeaksBackingStoreTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DETACHABLE_VECTOR_DETACH_LEAKS_BACKING_STORE_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_DETACH_LEAKS_BACKING_STORE_TEST_VTABLE);
         // This test relies on ASAN to detect leaks and double-frees.
     }
 
@@ -1064,45 +925,7 @@ pub static DETACHABLE_VECTOR_PUSH_AND_POP_WITH_REALLOCATION_TEST_TEST_INFO: rt::
 
 pub unsafe fn start_detachable_vector_push_and_pop_with_reallocation_test_test_info() {
     *DETACHABLE_VECTOR_PUSH_AND_POP_WITH_REALLOCATION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorPushAndPopWithReallocationTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
-        make_and_register_test_info(
-            t.live(),
-            c"PushAndPopWithReallocation".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    66,
-                );
-                t_2.live()
-            },
-            get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                66,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                66,
-            ),
-            UniquePtrDetachableVectorPushAndPopWithReallocationTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorPushAndPopWithReallocationTest>>(TestFactoryImplVtable::<DetachableVectorPushAndPopWithReallocationTest>::new_detachable_vector_push_and_pop_with_reallocation_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PushAndPopWithReallocation".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 66), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(), 66), UniquePtrDetachableVectorPushAndPopWithReallocationTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<DetachableVectorPushAndPopWithReallocationTest>, UniquePtrDetachableVectorPushAndPopWithReallocationTest>(TestFactoryImpl::<DetachableVectorPushAndPopWithReallocationTest>::new_detachable_vector_push_and_pop_with_reallocation_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1110,8 +933,7 @@ impl DetachableVectorPushAndPopWithReallocationTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            &raw const DETACHABLE_VECTOR_PUSH_AND_POP_WITH_REALLOCATION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_PUSH_AND_POP_WITH_REALLOCATION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1450,31 +1272,20 @@ pub static DETACHABLE_VECTOR_SHRINK_TO_FIT_TEST_TEST_INFO: rt::Late<*mut TestInf
 
 pub unsafe fn start_detachable_vector_shrink_to_fit_test_test_info() {
     *DETACHABLE_VECTOR_SHRINK_TO_FIT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrDetachableVectorShrinkToFitTest);
-        <basic_string<i8>>::construct_with_s(t.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"ShrinkToFit".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    92,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                92,
+            ))
+            .0,
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
                 c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
@@ -1484,13 +1295,15 @@ pub unsafe fn start_detachable_vector_shrink_to_fit_test_test_info() {
                 c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                 92,
             ),
-            UniquePtrDetachableVectorShrinkToFitTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<DetachableVectorShrinkToFitTest>>(
-                    TestFactoryImplVtable::<DetachableVectorShrinkToFitTest>::new_detachable_vector_shrink_to_fit_test(
-                    ),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrDetachableVectorShrinkToFitTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<DetachableVectorShrinkToFitTest>,
+                    UniquePtrDetachableVectorShrinkToFitTest,
+                >(
+                    TestFactoryImpl::<DetachableVectorShrinkToFitTest>::new_detachable_vector_shrink_to_fit_test(),
+                ))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1499,7 +1312,7 @@ impl DetachableVectorShrinkToFitTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         Test::construct(this as *mut Test);
-        (*this).base.vptr = &raw const DETACHABLE_VECTOR_SHRINK_TO_FIT_TEST_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(DETACHABLE_VECTOR_SHRINK_TO_FIT_TEST_VTABLE);
     }
 
     #[inline]

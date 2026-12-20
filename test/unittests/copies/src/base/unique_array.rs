@@ -13,7 +13,7 @@ impl UniqueArray<i32, *const i32> {
     /// Allocates a new array of the specified size via the default allocator and
     /// initializes all elements by assigning from `init`.
     #[inline]
-    pub unsafe fn make_with_init_i32(ret: *mut Self, size: usize, init: i32) {
+    pub unsafe fn make_with_init(ret: *mut Self, size: usize, init: i32) {
         if size == 0 {
             *ret = Self::new();
             return;
@@ -27,7 +27,7 @@ impl UniqueArray<i32, *const i32> {
 
     /// Allocates a new array containing the specified collection of values.
     #[inline]
-    pub unsafe fn copied_from_data_i32(ret: *mut Self, data: *const i32, size: usize) {
+    pub unsafe fn copied_from_data(ret: *mut Self, data: *const i32, size: usize) {
         let mut result = rt::room!(UniqueArray<i32>);
         <UniqueArray<i32>>::new_for_overwrite(&raw mut result, size);
         let _result = rt::guard(&raw mut result);

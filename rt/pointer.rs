@@ -158,6 +158,24 @@ mod given {
     pub const fn plain<T>(p: MadeConst<T>) -> *const T { p.raw() }
     #[inline(always)]
     pub const fn this<'a, T>(p: Made<T>) -> &'a T { unsafe { &*p.raw() } }
+    /// What a function that fills a place may want of it.
+    pub trait ToFill<T> {
+        unsafe fn to_fill(p: Made<T>) -> Self;
+    }
+    impl<T> ToFill<T> for Made<T> {
+        #[inline(always)]
+        unsafe fn to_fill(p: Made<T>) -> Self { p }
+    }
+    impl<T> ToFill<T> for *mut T {
+        #[inline(always)]
+        unsafe fn to_fill(p: Made<T>) -> Self { p.raw() }
+    }
+    impl<T> ToFill<T> for &T {
+        #[inline(always)]
+        unsafe fn to_fill(p: Made<T>) -> Self { this(p) }
+    }
+    #[inline(always)]
+    pub unsafe fn to_fill<T, P: ToFill<T>>(p: Made<T>) -> P { P::to_fill(p) }
 }
 #[cfg(not(feature = "pointers"))]
 mod given {
@@ -332,7 +350,19 @@ pub mod ours {
     #[inline(always)]
     pub unsafe fn operator_delete<P: Pointer>(p: P) { alloc::operator_delete(p.address().cast()) }
     #[inline(always)]
-    pub unsafe fn operator_delete_aligned<P: Pointer>(p: P) { alloc::operator_delete_aligned(p.address().cast()) }
+    pub unsafe fn operator_delete_aligned<P: Pointer>(p: P, align: usize) { alloc::operator_delete_aligned(p.address().cast(), align) }
+    #[inline(always)]
+    pub unsafe fn operator_new_array(size: usize) -> Ptr<c_void> { Ptr::new(alloc::operator_new_array(size)) }
+    #[inline(always)]
+    pub unsafe fn operator_new_array_aligned(size: usize, align: usize) -> Ptr<c_void> { Ptr::new(alloc::operator_new_array_aligned(size, align)) }
+    #[inline(always)]
+    pub unsafe fn operator_new_array_nothrow(size: usize) -> Ptr<c_void> { Ptr::new(alloc::operator_new_array_nothrow(size)) }
+    #[inline(always)]
+    pub unsafe fn operator_new_array_aligned_nothrow(size: usize, align: usize) -> Ptr<c_void> { Ptr::new(alloc::operator_new_array_aligned_nothrow(size, align)) }
+    #[inline(always)]
+    pub unsafe fn operator_delete_array<P: Pointer>(p: P) { alloc::operator_delete_array(p.address().cast()) }
+    #[inline(always)]
+    pub unsafe fn operator_delete_array_aligned<P: Pointer>(p: P, align: usize) { alloc::operator_delete_array_aligned(p.address().cast(), align) }
     #[inline(always)]
     pub unsafe fn malloc(size: usize) -> Ptr<c_void> { Ptr::new(alloc::malloc(size)) }
     #[inline(always)]

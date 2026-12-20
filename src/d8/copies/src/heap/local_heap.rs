@@ -4,6 +4,7 @@
 //
 // From src/heap/local-heap-inl.h
 
+use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::src::d8::d8::WorkerTerminateAndWaitClosure;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::heap::Heap;
@@ -28,12 +29,18 @@ impl LocalHeap {
         mut callback: WorkerTerminateAndWaitClosure,
     ) {
         let _callback = rt::guard(&raw mut callback);
-        Stack::set_marker_and_callback_execute_main_thread_while_parked_closure_17(
-            Heap::stack(Self::heap(this)),
-            ExecuteMainThreadWhileParkedClosure::<WorkerTerminateAndWaitClosure> {
-                this_: this,
-                callback: WorkerTerminateAndWaitClosure::new_move(&raw mut callback),
-            },
+        Stack::set_marker_and_callback(
+            Heap::stack_mut(Self::heap(this)),
+            FunctionRef::<unsafe fn(usize)>::new::<
+                *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
+                ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
+            >(
+                &mut rt::scoped(ExecuteMainThreadWhileParkedClosure::<WorkerTerminateAndWaitClosure> {
+                    this_: this,
+                    callback: WorkerTerminateAndWaitClosure::new_move(&raw mut callback),
+                })
+                .0,
+            ),
         );
     }
 }

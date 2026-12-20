@@ -7,17 +7,16 @@
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::ICU_COLLATOR_TAG;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_maybe::{Maybe, just_move};
+use crate::include::v8_maybe::{Maybe, just};
 use crate::lib::ctype::isalpha;
 use crate::lib::optional::optional;
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::{Builtin, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{ADAPT, AllocationType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{
@@ -26,11 +25,10 @@ use crate::src::execution::isolate::{
     return_result_or_failure_2, return_result_or_failure_3, return_result_or_failure_4,
 };
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, New_4, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::{Factory, JSFunctionBuilder};
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::js_display_names;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::function_kind::FunctionKind;
@@ -46,7 +44,7 @@ use crate::src::objects::intl_objects::{
 };
 use crate::src::objects::js_break_iterator::JSV8BreakIterator;
 use crate::src::objects::js_collator::JSCollator;
-use crate::src::objects::js_date_time_format::{JSDateTimeFormat, Make};
+use crate::src::objects::js_date_time_format::JSDateTimeFormat;
 use crate::src::objects::js_display_names::JSDisplayNames;
 use crate::src::objects::js_duration_format::JSDurationFormat;
 use crate::src::objects::js_function::JSFunction;
@@ -62,14 +60,15 @@ use crate::src::objects::js_segments::JSSegments;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, Managed, ManagedPtr, TypeIdForManaged};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, WriteBarrierMode, is_nan};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::{is_null_or_undefined, is_undefined, is_undefined_object};
 use crate::src::objects::option_utils::coerce_options_to_object;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, String};
-use crate::src::objects::tagged::{Tagged, TaggedJSFunctionUndefined, TaggedObject, TaggedUndefinedUnionJSFunction};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
+use crate::src::objects::union::{JSAny, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 /// https://tc39.es/ecma262/#sec-string.prototype.touppercase
@@ -78,7 +77,7 @@ pub unsafe fn builtin_impl_string_prototype_to_upper_case_intl(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if is_null_or_undefined(args.receiver().deref_3().base) {
+    if is_null_or_undefined(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -126,7 +125,7 @@ pub unsafe fn builtin_impl_string_prototype_normalize_intl(
 ) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::StringNormalize);
-    if is_null_or_undefined(args.receiver().deref_3().base) {
+    if is_null_or_undefined(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -177,7 +176,7 @@ pub unsafe fn builtin_impl_string_prototype_locale_compare_intl(
 ) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::StringLocaleCompare);
-    if is_null_or_undefined(args.receiver().deref_3().base) {
+    if is_null_or_undefined(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -312,11 +311,11 @@ pub unsafe fn builtin_impl_number_format_prototype_format_to_parts(
 ) -> TaggedObject {
     let method_name: *const i8 = c"Intl.NumberFormat.prototype.formatToParts".as_ptr();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_number_format(args.receiver().deref_3().base) {
+    if !is_js_number_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -334,10 +333,7 @@ pub unsafe fn builtin_impl_number_format_prototype_format_to_parts(
             false,
         );
     }
-    let number_format =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSNumberFormat>, JSNumberFormat, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let number_format = cast::<Handle<JSAny>, Handle<JSNumberFormat>, JSNumberFormat, JSAny>(args.receiver());
     let x: Handle<Object> = if args.length() >= 2 {
         args.at::<Object>(1)
     } else {
@@ -380,11 +376,11 @@ pub unsafe fn builtin_impl_date_time_format_prototype_resolved_options(
 ) -> TaggedObject {
     let method_name: *const i8 = c"Intl.DateTimeFormat.prototype.resolvedOptions".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_receiver(args.receiver().deref_3().base) {
+    if !is_js_receiver(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -402,8 +398,7 @@ pub unsafe fn builtin_impl_date_time_format_prototype_resolved_options(
             false,
         );
     }
-    let format_holder =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(args.receiver());
+    let format_holder = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(args.receiver());
     // 3. Let dtf be ? UnwrapDateTimeFormat(dtf).
     let mut date_time_format = DirectHandle::<JSDateTimeFormat>::new();
     assign_return_failure_on_exception!(
@@ -465,11 +460,11 @@ pub unsafe fn builtin_impl_date_time_format_prototype_format_to_parts(
 ) -> TaggedObject {
     let method_name: *const i8 = c"Intl.DateTimeFormat.prototype.formatToParts".as_ptr();
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_3().base) {
+    if !is_js_object(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -487,14 +482,13 @@ pub unsafe fn builtin_impl_date_time_format_prototype_format_to_parts(
             false,
         );
     }
-    let date_format_holder =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSObject>, JSObject, UnionHeapNumberBigInt>(args.receiver());
+    let date_format_holder = cast::<Handle<JSAny>, Handle<JSObject>, JSObject, JSAny>(args.receiver());
     let factory = Isolate::factory(isolate);
     if !is_js_date_time_format_heap_object(date_format_holder.deref().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_object(
+                Factory::new_type_error_with_2_args_js_object(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -534,11 +528,11 @@ pub unsafe fn date_time_format_range_js_array(
 ) -> TaggedObject {
     // 1. Let dtf be this value.
     // 2. Perform ? RequireInternalSlot(dtf, [[InitializedDateTimeFormat]]).
-    if !is_js_date_time_format(args.receiver().deref_3().base) {
+    if !is_js_date_time_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -556,9 +550,7 @@ pub unsafe fn date_time_format_range_js_array(
             false,
         );
     }
-    let dtf = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDateTimeFormat>, JSDateTimeFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let dtf = cast::<Handle<JSAny>, Handle<JSDateTimeFormat>, JSDateTimeFormat, JSAny>(args.receiver());
     // 3. If startDate is undefined or endDate is undefined, throw a TypeError
     // exception.
     let start_date = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
@@ -595,11 +587,11 @@ pub unsafe fn date_time_format_range_string(
 ) -> TaggedObject {
     // 1. Let dtf be this value.
     // 2. Perform ? RequireInternalSlot(dtf, [[InitializedDateTimeFormat]]).
-    if !is_js_date_time_format(args.receiver().deref_3().base) {
+    if !is_js_date_time_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -617,9 +609,7 @@ pub unsafe fn date_time_format_range_string(
             false,
         );
     }
-    let dtf = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDateTimeFormat>, JSDateTimeFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let dtf = cast::<Handle<JSAny>, Handle<JSDateTimeFormat>, JSDateTimeFormat, JSAny>(args.receiver());
     // 3. If startDate is undefined or endDate is undefined, throw a TypeError
     // exception.
     let start_date = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
@@ -728,19 +718,18 @@ pub unsafe fn create_bound_function(
     }
 }
 
-/// *
 /// Common code shared between DateTimeFormatConstructor and
 /// NumberFormatConstructor
 pub unsafe fn legacy_format_constructor<T: Copy>(
     args: BuiltinArguments,
     isolate: *mut Isolate,
     feature: UseCounterFeature,
-    constructor: DirectHandle<UnionHeapNumberBigInt>,
+    constructor: DirectHandle<JSAny>,
     method_name: *const i8,
 ) -> TaggedObject
 where
-    T: Make,
-    DirectHandle<UnionHeapNumberBigInt>: New_4<T>,
+    T: MakeWithInputOptions,
+    DirectHandle<JSAny>: New<T>,
 {
     Isolate::count_usage(isolate, feature);
     // 1. If NewTarget is undefined, let newTarget be the active
@@ -768,12 +757,12 @@ where
     let mut format = DirectHandle::<T>::new();
     assign_return_failure_on_exception!(
         &raw mut format,
-        <T as Make>::make(isolate, map, locales, options, method_name),
+        <T as MakeWithInputOptions>::make(isolate, map, locales, options, method_name),
         isolate
     );
     // 4. Let this be the this value.
     if is_undefined(args.new_target().deref_heap_object()) {
-        let receiver = DirectHandle::<UnionHeapNumberBigInt>::from_handle(args.receiver());
+        let receiver = DirectHandle::<JSAny>::from_handle(args.receiver());
         // 5. If NewTarget is undefined and ? OrdinaryHasInstance(%<T>%, this)
         // is true, then Look up the intrinsic value that has been stored on
         // the context.
@@ -784,14 +773,11 @@ where
             isolate
         );
         if Object::boolean_value::<Isolate>(ordinary_has_instance_obj.deref_object(), isolate) {
-            if !is_js_receiver(receiver.deref_3().base) {
+            if !is_js_receiver(receiver.deref_2().base) {
                 return Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_and_args_string::<
-                            DirectHandle<UnionHeapNumberBigInt>,
-                            UnionHeapNumberBigInt,
-                        >(
+                        Factory::new_type_error_with_2_args_string::<DirectHandle<JSAny>, JSAny>(
                             Isolate::factory(isolate),
                             MessageTemplate::IncompatibleMethodReceiver,
                             FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -809,20 +795,12 @@ where
                     false,
                 );
             }
-            let rec = cast::<
-                DirectHandle<UnionHeapNumberBigInt>,
-                DirectHandle<JSReceiver>,
-                JSReceiver,
-                UnionHeapNumberBigInt,
-            >(receiver);
+            let rec = cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>, JSReceiver, JSAny>(receiver);
             // a. Perform ? DefinePropertyOrThrow(this,
             // %Intl%.[[FallbackSymbol]], PropertyDescriptor{ [[Value]]: format,
             // [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: false }).
             let mut desc = PropertyDescriptor::new();
-            PropertyDescriptor::set_value(
-                &raw mut desc,
-                <DirectHandle<UnionHeapNumberBigInt> as New_4<T>>::new(format),
-            );
+            PropertyDescriptor::set_value(&raw mut desc, <DirectHandle<JSAny> as New<T>>::new(format));
             PropertyDescriptor::set_writable(&raw mut desc, false);
             PropertyDescriptor::set_enumerable(&raw mut desc, false);
             PropertyDescriptor::set_configurable(&raw mut desc, false);
@@ -833,7 +811,7 @@ where
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 )),
                 &raw mut desc,
-                just_move::<ShouldThrow>(ShouldThrow::ThrowOnError),
+                just::<ShouldThrow>(ShouldThrow::ThrowOnError),
             );
             maybe_return!(
                 success,
@@ -841,14 +819,27 @@ where
             );
             check!(Maybe::<bool>::from_just(&raw const success), c"success.FromJust()");
             // b. b. Return this.
-            return receiver.deref_3().base;
+            return receiver.deref_2().base;
         }
     }
     // 6. Return format.
     TaggedObject::from_tagged_impl(format.deref().base.base)
 }
 
-/// *
+pub trait New<S>: Sized {
+    unsafe fn new(handle: DirectHandle<S>) -> Self;
+}
+
+pub trait MakeWithInputOptions: Sized {
+    unsafe fn make(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        locales: DirectHandle<Object>,
+        input_options: DirectHandle<Object>,
+        service: *const i8,
+    ) -> MaybeDirectHandle<Self>;
+}
+
 /// Common code shared by ListFormat, RelativeTimeFormat, PluralRules, and
 /// Segmenter
 pub unsafe fn disallow_call_constructor<T: Copy>(
@@ -858,7 +849,7 @@ pub unsafe fn disallow_call_constructor<T: Copy>(
     method_name: *const i8,
 ) -> TaggedObject
 where
-    T: js_display_names::Make,
+    T: Make,
 {
     Isolate::count_usage(isolate, feature);
     // 1. If NewTarget is undefined, throw a TypeError exception.
@@ -902,13 +893,22 @@ where
     let options = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
     // 3. Return New<T>(t, locales, options).
     let mut result = DirectHandle::<T>::new();
-    if !<T as js_display_names::Make>::make(isolate, map, locales, options, method_name).to(&raw mut result) {
+    if !<T as Make>::make(isolate, map, locales, options, method_name).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
-/// *
+pub trait Make: Sized {
+    unsafe fn make(
+        isolate: *mut Isolate,
+        map: DirectHandle<Map>,
+        locales: DirectHandle<Object>,
+        options_obj: DirectHandle<Object>,
+        service: *const i8,
+    ) -> MaybeDirectHandle<Self>;
+}
+
 /// Common code shared by Collator and V8BreakIterator
 pub unsafe fn call_or_construct_constructor_js_collator(
     args: BuiltinArguments,
@@ -1009,11 +1009,11 @@ pub unsafe fn builtin_impl_display_names_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_display_names(args.receiver().deref_3().base) {
+    if !is_js_display_names(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1031,9 +1031,7 @@ pub unsafe fn builtin_impl_display_names_prototype_resolved_options(
             false,
         );
     }
-    let holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDisplayNames>, JSDisplayNames, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let holder = cast::<Handle<JSAny>, Handle<JSDisplayNames>, JSDisplayNames, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSDisplayNames::resolved_options(isolate, DirectHandle::<JSDisplayNames>::from_handle(holder))
             .deref()
@@ -1085,11 +1083,11 @@ impl CppBuiltin {
 
 pub unsafe fn builtin_impl_display_names_prototype_of(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_display_names(args.receiver().deref_3().base) {
+    if !is_js_display_names(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1107,9 +1105,7 @@ pub unsafe fn builtin_impl_display_names_prototype_of(args: BuiltinArguments, is
             false,
         );
     }
-    let holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDisplayNames>, JSDisplayNames, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let holder = cast::<Handle<JSAny>, Handle<JSDisplayNames>, JSDisplayNames, JSAny>(args.receiver());
     let code_obj = args.at_or_undefined(isolate, 1);
     return_result_or_failure!(
         JSDisplayNames::of(isolate, DirectHandle::<JSDisplayNames>::from_handle(holder), code_obj),
@@ -1120,7 +1116,6 @@ pub unsafe fn builtin_impl_display_names_prototype_of(args: BuiltinArguments, is
 impl CppBuiltin {
     //
     // Intl.DurationFormat
-    //
 
     /// https://tc39.es/ecma402/#sec-intl-durationformat-constructor
     pub unsafe fn DurationFormatConstructor(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
@@ -1162,11 +1157,11 @@ pub unsafe fn builtin_impl_duration_format_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_duration_format(args.receiver().deref_3().base) {
+    if !is_js_duration_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1184,9 +1179,7 @@ pub unsafe fn builtin_impl_duration_format_prototype_resolved_options(
             false,
         );
     }
-    let holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDurationFormat>, JSDurationFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let holder = cast::<Handle<JSAny>, Handle<JSDurationFormat>, JSDurationFormat, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSDurationFormat::resolved_options(isolate, DirectHandle::<JSDurationFormat>::from_handle(holder))
             .deref()
@@ -1245,11 +1238,11 @@ pub unsafe fn builtin_impl_duration_format_prototype_format(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_duration_format(args.receiver().deref_3().base) {
+    if !is_js_duration_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1267,9 +1260,7 @@ pub unsafe fn builtin_impl_duration_format_prototype_format(
             false,
         );
     }
-    let holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDurationFormat>, JSDurationFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let holder = cast::<Handle<JSAny>, Handle<JSDurationFormat>, JSDurationFormat, JSAny>(args.receiver());
     let value = args.at_or_undefined(isolate, 1);
     return_result_or_failure_2!(
         JSDurationFormat::format(
@@ -1299,11 +1290,11 @@ pub unsafe fn builtin_impl_duration_format_prototype_format_to_parts(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_duration_format(args.receiver().deref_3().base) {
+    if !is_js_duration_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1321,9 +1312,7 @@ pub unsafe fn builtin_impl_duration_format_prototype_format_to_parts(
             false,
         );
     }
-    let holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSDurationFormat>, JSDurationFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let holder = cast::<Handle<JSAny>, Handle<JSDurationFormat>, JSDurationFormat, JSAny>(args.receiver());
     let value = args.at_or_undefined(isolate, 1);
     return_result_or_failure_4!(
         JSDurationFormat::format_to_parts(
@@ -1337,11 +1326,9 @@ pub unsafe fn builtin_impl_duration_format_prototype_format_to_parts(
 
 //
 // Intl.NumberFormat
-//
 
 //
 // Intl.NumberFormat
-//
 
 /// https://tc39.es/ecma402/#sec-intl.numberformat
 pub unsafe fn builtin_impl_number_format_constructor(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
@@ -1350,7 +1337,7 @@ pub unsafe fn builtin_impl_number_format_constructor(args: BuiltinArguments, iso
         args,
         isolate,
         UseCounterFeature::NumberFormat,
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_function(Isolate::intl_number_format_function(isolate)),
+        DirectHandle::<JSAny>::from_handle_js_function(Isolate::intl_number_format_function(isolate)),
         c"Intl.NumberFormat".as_ptr(),
     )
 }
@@ -1376,11 +1363,11 @@ pub unsafe fn builtin_impl_number_format_prototype_resolved_options(
     let method_name: *const i8 = c"Intl.NumberFormat.prototype.resolvedOptions".as_ptr();
     // 1. Let nf be the this value.
     // 2. If Type(nf) is not Object, throw a TypeError exception.
-    if !is_js_receiver(args.receiver().deref_3().base) {
+    if !is_js_receiver(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1398,8 +1385,7 @@ pub unsafe fn builtin_impl_number_format_prototype_resolved_options(
             false,
         );
     }
-    let number_format_holder =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(args.receiver());
+    let number_format_holder = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(args.receiver());
     // 3. Let nf be ? UnwrapNumberFormat(nf)
     let mut number_format = DirectHandle::<JSNumberFormat>::new();
     assign_return_failure_on_exception!(
@@ -1431,11 +1417,11 @@ pub unsafe fn builtin_impl_number_format_prototype_format_number(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let nf be the this value.
     // 2. If Type(nf) is not Object, throw a TypeError exception.
-    if !is_js_receiver(args.receiver().deref_3().base) {
+    if !is_js_receiver(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1453,8 +1439,7 @@ pub unsafe fn builtin_impl_number_format_prototype_format_number(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(args.receiver());
     // 3. Let nf be ? UnwrapNumberFormat(nf).
     let mut number_format = DirectHandle::<JSNumberFormat>::new();
     assign_return_failure_on_exception!(
@@ -1480,7 +1465,7 @@ pub unsafe fn builtin_impl_number_format_prototype_format_number(
     // 4. c. Set nf.[[BoundFormat]] to F.
     JSNumberFormat::set_bound_format(
         number_format.arrow().arrow().arrow(),
-        TaggedJSFunctionUndefined::from_tagged::<JSFunction>(new_bound_format_function.deref()),
+        <TaggedUnion<Union<JSFunction, Undefined>>>::from_tagged::<JSFunction>(new_bound_format_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // 5. Return nf.[[BoundFormat]].
@@ -1541,11 +1526,11 @@ pub unsafe fn number_format_range_js_array(
 ) -> TaggedObject {
     // 1. Let nf be this value.
     // 2. Perform ? RequireInternalSlot(nf, [[InitializedNumberFormat]]).
-    if !is_js_number_format(args.receiver().deref_3().base) {
+    if !is_js_number_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1563,9 +1548,7 @@ pub unsafe fn number_format_range_js_array(
             false,
         );
     }
-    let nf = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSNumberFormat>, JSNumberFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let nf = cast::<Handle<JSAny>, Handle<JSNumberFormat>, JSNumberFormat, JSAny>(args.receiver());
     let start = args.at_or_undefined(isolate, 1);
     let end = args.at_or_undefined(isolate, 2);
     let factory = Isolate::factory(isolate);
@@ -1574,7 +1557,7 @@ pub unsafe fn number_format_range_js_array(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<Handle<Object>, Object>(
+                Factory::new_type_error_with_2_args_string::<Handle<Object>, Object>(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     Factory::new_string_from_static_chars::<6>(factory, rt::literal(b"start\0"), AllocationType::Young),
@@ -1592,7 +1575,7 @@ pub unsafe fn number_format_range_js_array(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<Handle<Object>, Object>(
+                Factory::new_type_error_with_2_args_string::<Handle<Object>, Object>(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"end\0"), AllocationType::Young),
@@ -1624,11 +1607,11 @@ pub unsafe fn number_format_range_string(
 ) -> TaggedObject {
     // 1. Let nf be this value.
     // 2. Perform ? RequireInternalSlot(nf, [[InitializedNumberFormat]]).
-    if !is_js_number_format(args.receiver().deref_3().base) {
+    if !is_js_number_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1646,9 +1629,7 @@ pub unsafe fn number_format_range_string(
             false,
         );
     }
-    let nf = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSNumberFormat>, JSNumberFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let nf = cast::<Handle<JSAny>, Handle<JSNumberFormat>, JSNumberFormat, JSAny>(args.receiver());
     let start = args.at_or_undefined(isolate, 1);
     let end = args.at_or_undefined(isolate, 2);
     let factory = Isolate::factory(isolate);
@@ -1657,7 +1638,7 @@ pub unsafe fn number_format_range_string(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<Handle<Object>, Object>(
+                Factory::new_type_error_with_2_args_string::<Handle<Object>, Object>(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     Factory::new_string_from_static_chars::<6>(factory, rt::literal(b"start\0"), AllocationType::Young),
@@ -1675,7 +1656,7 @@ pub unsafe fn number_format_range_string(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_string::<Handle<Object>, Object>(
+                Factory::new_type_error_with_2_args_string::<Handle<Object>, Object>(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     Factory::new_string_from_static_chars::<4>(factory, rt::literal(b"end\0"), AllocationType::Young),
@@ -1752,9 +1733,7 @@ pub unsafe fn builtin_impl_date_time_format_constructor(args: BuiltinArguments, 
         args,
         isolate,
         UseCounterFeature::DateTimeFormat,
-        DirectHandle::<UnionHeapNumberBigInt>::from_handle_js_function(Isolate::intl_date_time_format_function(
-            isolate,
-        )),
+        DirectHandle::<JSAny>::from_handle_js_function(Isolate::intl_date_time_format_function(isolate)),
         c"Intl.DateTimeFormat".as_ptr(),
     )
 }
@@ -1780,11 +1759,11 @@ pub unsafe fn builtin_impl_date_time_format_prototype_format(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let dtf be this value.
     // 2. If Type(dtf) is not Object, throw a TypeError exception.
-    if !is_js_receiver(args.receiver().deref_3().base) {
+    if !is_js_receiver(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1802,8 +1781,7 @@ pub unsafe fn builtin_impl_date_time_format_prototype_format(
             false,
         );
     }
-    let receiver =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSReceiver>, JSReceiver, UnionHeapNumberBigInt>(args.receiver());
+    let receiver = cast::<Handle<JSAny>, Handle<JSReceiver>, JSReceiver, JSAny>(args.receiver());
     // 3. Let dtf be ? UnwrapDateTimeFormat(dtf).
     let mut format = DirectHandle::<JSDateTimeFormat>::new();
     assign_return_failure_on_exception!(
@@ -1829,7 +1807,7 @@ pub unsafe fn builtin_impl_date_time_format_prototype_format(
     // 4.c. Set dtf.[[BoundFormat]] to F.
     JSDateTimeFormat::set_bound_format(
         format.arrow().arrow().arrow(),
-        TaggedJSFunctionUndefined::from_tagged::<JSFunction>(new_bound_format_function.deref()),
+        <TaggedUnion<Union<JSFunction, Undefined>>>::from_tagged::<JSFunction>(new_bound_format_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // 5. Return dtf.[[BoundFormat]].
@@ -1922,11 +1900,11 @@ pub unsafe fn builtin_impl_list_format_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_list_format(args.receiver().deref_3().base) {
+    if !is_js_list_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -1944,9 +1922,7 @@ pub unsafe fn builtin_impl_list_format_prototype_resolved_options(
             false,
         );
     }
-    let format_holder = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSListFormat>, JSListFormat, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let format_holder = cast::<Handle<JSAny>, Handle<JSListFormat>, JSListFormat, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSListFormat::resolved_options(isolate, DirectHandle::<JSListFormat>::from_handle(format_holder))
             .deref()
@@ -2001,11 +1977,9 @@ impl CppBuiltin {
 
 //
 // Intl.Locale implementation
-//
 
 //
 // Intl.Locale implementation
-//
 
 /// https://tc39.es/ecma402/#sec-intl-locale-constructor
 pub unsafe fn builtin_impl_locale_constructor(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
@@ -2108,11 +2082,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.maximize
 pub unsafe fn builtin_impl_locale_prototype_maximize(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2130,8 +2104,7 @@ pub unsafe fn builtin_impl_locale_prototype_maximize(args: BuiltinArguments, iso
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSLocale>::new();
     if !JSLocale::maximize(isolate, DirectHandle::<JSLocale>::from_handle(locale)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -2150,11 +2123,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.minimize
 pub unsafe fn builtin_impl_locale_prototype_minimize(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2172,8 +2145,7 @@ pub unsafe fn builtin_impl_locale_prototype_minimize(args: BuiltinArguments, iso
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSLocale>::new();
     if !JSLocale::minimize(isolate, DirectHandle::<JSLocale>::from_handle(locale)).to(&raw mut result) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
@@ -2196,11 +2168,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_calendars(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2218,8 +2190,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_calendars(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_4!(
         JSLocale::get_calendars(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2245,11 +2216,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_collations(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2267,8 +2238,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_collations(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_4!(
         JSLocale::get_collations(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2294,11 +2264,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_hour_cycles(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2316,8 +2286,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_hour_cycles(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_4!(
         JSLocale::get_hour_cycles(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2343,11 +2312,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_numbering_systems(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2365,8 +2334,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_numbering_systems(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_4!(
         JSLocale::get_numbering_systems(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2392,11 +2360,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_text_info(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2414,8 +2382,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_text_info(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_3!(
         JSLocale::get_text_info(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2441,11 +2408,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_time_zones(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2463,8 +2430,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_time_zones(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure!(
         JSLocale::get_time_zones(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2490,11 +2456,11 @@ pub unsafe fn builtin_impl_locale_prototype_get_week_info(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     Isolate::count_usage(isolate, UseCounterFeature::LocaleInfoFunctions);
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2512,8 +2478,7 @@ pub unsafe fn builtin_impl_locale_prototype_get_week_info(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     return_result_or_failure_3!(
         JSLocale::get_week_info(isolate, DirectHandle::<JSLocale>::from_handle(locale)),
         isolate
@@ -2574,11 +2539,11 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_format(
     // 2. If Type(relativeTimeFormat) is not Object or relativeTimeFormat does not
     //    have an [[InitializedRelativeTimeFormat]] internal slot whose value is
     //    true, throw a type_error exception.
-    if !is_js_relative_time_format(args.receiver().deref_3().base) {
+    if !is_js_relative_time_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2596,12 +2561,8 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_format(
             false,
         );
     }
-    let format_holder = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSRelativeTimeFormat>,
-        JSRelativeTimeFormat,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let format_holder =
+        cast::<Handle<JSAny>, Handle<JSRelativeTimeFormat>, JSRelativeTimeFormat, JSAny>(args.receiver());
     let value_obj = args.at_or_undefined(isolate, 1);
     let unit_obj = args.at_or_undefined(isolate, 2);
     return_result_or_failure_2!(
@@ -2637,11 +2598,11 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_format_to_parts(
     // 2. If Type(relativeTimeFormat) is not Object or relativeTimeFormat does not
     //    have an [[InitializedRelativeTimeFormat]] internal slot whose value is
     //    true, throw a type_error exception.
-    if !is_js_relative_time_format(args.receiver().deref_3().base) {
+    if !is_js_relative_time_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2659,12 +2620,8 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_format_to_parts(
             false,
         );
     }
-    let format_holder = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSRelativeTimeFormat>,
-        JSRelativeTimeFormat,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let format_holder =
+        cast::<Handle<JSAny>, Handle<JSRelativeTimeFormat>, JSRelativeTimeFormat, JSAny>(args.receiver());
     let value_obj = args.at_or_undefined(isolate, 1);
     let unit_obj = args.at_or_undefined(isolate, 2);
     return_result_or_failure_4!(
@@ -2694,11 +2651,11 @@ impl CppBuiltin {
 pub unsafe fn builtin_impl_locale_prototype_language(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // CHECK_RECEIVER will case locale_holder to JSLocale.
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2716,8 +2673,7 @@ pub unsafe fn builtin_impl_locale_prototype_language(args: BuiltinArguments, iso
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::language(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2732,11 +2688,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.script
 pub unsafe fn builtin_impl_locale_prototype_script(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2754,8 +2710,7 @@ pub unsafe fn builtin_impl_locale_prototype_script(args: BuiltinArguments, isola
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::script(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2770,11 +2725,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.region
 pub unsafe fn builtin_impl_locale_prototype_region(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2792,8 +2747,7 @@ pub unsafe fn builtin_impl_locale_prototype_region(args: BuiltinArguments, isola
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::region(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2808,11 +2762,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.variants
 pub unsafe fn builtin_impl_locale_prototype_variants(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2830,8 +2784,7 @@ pub unsafe fn builtin_impl_locale_prototype_variants(args: BuiltinArguments, iso
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::variants(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2846,11 +2799,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.baseName
 pub unsafe fn builtin_impl_locale_prototype_base_name(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2868,8 +2821,7 @@ pub unsafe fn builtin_impl_locale_prototype_base_name(args: BuiltinArguments, is
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSLocale::base_name(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref().base.base,
     )
@@ -2886,11 +2838,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.calendar
 pub unsafe fn builtin_impl_locale_prototype_calendar(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2908,8 +2860,7 @@ pub unsafe fn builtin_impl_locale_prototype_calendar(args: BuiltinArguments, iso
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::calendar(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2924,11 +2875,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.caseFirst
 pub unsafe fn builtin_impl_locale_prototype_case_first(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2946,8 +2897,7 @@ pub unsafe fn builtin_impl_locale_prototype_case_first(args: BuiltinArguments, i
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::case_first(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -2962,11 +2912,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.collation
 pub unsafe fn builtin_impl_locale_prototype_collation(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -2984,8 +2934,7 @@ pub unsafe fn builtin_impl_locale_prototype_collation(args: BuiltinArguments, is
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::collation(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -3003,11 +2952,11 @@ pub unsafe fn builtin_impl_locale_prototype_first_day_of_week(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3025,8 +2974,7 @@ pub unsafe fn builtin_impl_locale_prototype_first_day_of_week(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::first_day_of_week(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -3045,11 +2993,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.hourCycle
 pub unsafe fn builtin_impl_locale_prototype_hour_cycle(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3067,8 +3015,7 @@ pub unsafe fn builtin_impl_locale_prototype_hour_cycle(args: BuiltinArguments, i
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::hour_cycle(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -3083,11 +3030,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.numeric
 pub unsafe fn builtin_impl_locale_prototype_numeric(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3105,8 +3052,7 @@ pub unsafe fn builtin_impl_locale_prototype_numeric(args: BuiltinArguments, isol
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::numeric(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -3124,11 +3070,11 @@ pub unsafe fn builtin_impl_locale_prototype_numbering_system(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3146,8 +3092,7 @@ pub unsafe fn builtin_impl_locale_prototype_numbering_system(
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     JSLocale::numbering_system(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref_object()
 }
 
@@ -3166,11 +3111,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-Intl.Locale.prototype.toString
 pub unsafe fn builtin_impl_locale_prototype_to_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_locale(args.receiver().deref_3().base) {
+    if !is_js_locale(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3188,8 +3133,7 @@ pub unsafe fn builtin_impl_locale_prototype_to_string(args: BuiltinArguments, is
             false,
         );
     }
-    let locale =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSLocale>, JSLocale, UnionHeapNumberBigInt>(args.receiver());
+    let locale = cast::<Handle<JSAny>, Handle<JSLocale>, JSLocale, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSLocale::to_string_isolate(isolate, DirectHandle::<JSLocale>::from_handle(locale)).deref().base.base,
     )
@@ -3235,11 +3179,11 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_relative_time_format(args.receiver().deref_3().base) {
+    if !is_js_relative_time_format(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3257,12 +3201,8 @@ pub unsafe fn builtin_impl_relative_time_format_prototype_resolved_options(
             false,
         );
     }
-    let format_holder = cast::<
-        Handle<UnionHeapNumberBigInt>,
-        Handle<JSRelativeTimeFormat>,
-        JSRelativeTimeFormat,
-        UnionHeapNumberBigInt,
-    >(args.receiver());
+    let format_holder =
+        cast::<Handle<JSAny>, Handle<JSRelativeTimeFormat>, JSRelativeTimeFormat, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSRelativeTimeFormat::resolved_options(
             isolate,
@@ -3287,7 +3227,7 @@ impl CppBuiltin {
 }
 
 pub unsafe fn is_fast_locale(maybe_locale: TaggedObject) -> bool {
-    let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+    let no_gc = DisallowGarbageCollection::new();
     if !is_seq_one_byte_string(maybe_locale) {
         return false;
     }
@@ -3310,7 +3250,7 @@ pub unsafe fn is_fast_locale(maybe_locale: TaggedObject) -> bool {
     let first = (*chars.add(0) | 0x20) as i8;
     let second = (*chars.add(1) | 0x20) as i8;
     let mut language: [i8; 2] = [first, second];
-    !Intl::locale_requires_special_case_mapping(basic_string_view::<i8, CharTraitsI8>::with_s(
+    !Intl::locale_requires_special_case_mapping(string_view::with_s(
         &raw mut language as *const i8,
         arraysize!(language),
     ))
@@ -3323,7 +3263,7 @@ pub unsafe fn builtin_impl_string_prototype_to_locale_upper_case(
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let maybe_locale = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
-    if is_null_or_undefined(args.receiver().deref_3().base) {
+    if is_null_or_undefined(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
@@ -3398,11 +3338,11 @@ pub unsafe fn builtin_impl_plural_rules_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_plural_rules(args.receiver().deref_3().base) {
+    if !is_js_plural_rules(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3420,10 +3360,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_resolved_options(
             false,
         );
     }
-    let plural_rules_holder =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSPluralRules>, JSPluralRules, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let plural_rules_holder = cast::<Handle<JSAny>, Handle<JSPluralRules>, JSPluralRules, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSPluralRules::resolved_options(isolate, DirectHandle::<JSPluralRules>::from_handle(plural_rules_holder))
             .deref()
@@ -3452,11 +3389,11 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. 1. Let pr be the this value.
     // 2. Perform ? RequireInternalSlot(pr, [[InitializedPluralRules]]).
-    if !is_js_plural_rules(args.receiver().deref_3().base) {
+    if !is_js_plural_rules(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3474,9 +3411,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select(
             false,
         );
     }
-    let plural_rules = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSPluralRules>, JSPluralRules, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let plural_rules = cast::<Handle<JSAny>, Handle<JSPluralRules>, JSPluralRules, JSAny>(args.receiver());
     // 3. Let n be ? ToNumber(value).
     let mut number = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     assign_return_failure_on_exception_3!(
@@ -3512,11 +3447,11 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let pr be the this value.
     // 2. Perform ? RequireInternalSlot(pr, [[InitializedPluralRules]]).
-    if !is_js_plural_rules(args.receiver().deref_3().base) {
+    if !is_js_plural_rules(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3534,9 +3469,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
             false,
         );
     }
-    let plural_rules = cast::<Handle<UnionHeapNumberBigInt>, Handle<JSPluralRules>, JSPluralRules, UnionHeapNumberBigInt>(
-        args.receiver(),
-    );
+    let plural_rules = cast::<Handle<JSAny>, Handle<JSPluralRules>, JSPluralRules, JSAny>(args.receiver());
     // 3. If start is undefined or end is undefined, throw a TypeError exception.
     let start = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     let end = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 2));
@@ -3544,7 +3477,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_object_internalized_string(
+                Factory::new_type_error_with_2_args_object_internalized_string(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     FactoryBase::<Factory>::start_range_string::<Isolate>(
@@ -3564,7 +3497,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_object_internalized_string(
+                Factory::new_type_error_with_2_args_object_internalized_string(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     FactoryBase::<Factory>::end_range_string::<Isolate>(
@@ -3591,7 +3524,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_args_handle_object(
+                Factory::new_range_error_with_2_args_object(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     FactoryBase::<Factory>::start_range_string::<Isolate>(
@@ -3611,7 +3544,7 @@ pub unsafe fn builtin_impl_plural_rules_prototype_select_range(
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_range_error_with_args_handle_object(
+                Factory::new_range_error_with_2_args_object(
                     Isolate::factory(isolate),
                     MessageTemplate::Invalid,
                     FactoryBase::<Factory>::end_range_string::<Isolate>(
@@ -3713,11 +3646,11 @@ pub unsafe fn builtin_impl_collator_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_collator(args.receiver().deref_3().base) {
+    if !is_js_collator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3735,8 +3668,7 @@ pub unsafe fn builtin_impl_collator_prototype_resolved_options(
             false,
         );
     }
-    let collator_holder =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSCollator>, JSCollator, UnionHeapNumberBigInt>(args.receiver());
+    let collator_holder = cast::<Handle<JSAny>, Handle<JSCollator>, JSCollator, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSCollator::resolved_options(isolate, DirectHandle::<JSCollator>::from_handle(collator_holder))
             .deref()
@@ -3793,11 +3725,11 @@ pub unsafe fn builtin_impl_collator_prototype_compare(args: BuiltinArguments, is
     // 2. If Type(collator) is not Object, throw a TypeError exception.
     // 3. If collator does not have an [[InitializedCollator]] internal slot,
     // throw a type_error exception.
-    if !is_js_collator(args.receiver().deref_3().base) {
+    if !is_js_collator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3815,8 +3747,7 @@ pub unsafe fn builtin_impl_collator_prototype_compare(args: BuiltinArguments, is
             false,
         );
     }
-    let collator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSCollator>, JSCollator, UnionHeapNumberBigInt>(args.receiver());
+    let collator = cast::<Handle<JSAny>, Handle<JSCollator>, JSCollator, JSAny>(args.receiver());
     // 4. If collator.[[BoundCompare]] is undefined, then
     let bound_compare = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSCollator::bound_compare(collator.arrow().arrow()).base.base),
@@ -3835,7 +3766,7 @@ pub unsafe fn builtin_impl_collator_prototype_compare(args: BuiltinArguments, is
     // 4.c. Set collator.[[BoundCompare]] to F.
     JSCollator::set_bound_compare(
         collator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_compare_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_compare_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     // 5. Return collator.[[BoundCompare]].
@@ -3905,11 +3836,11 @@ pub unsafe fn builtin_impl_segment_iterator_prototype_next(
 ) -> TaggedObject {
     let method_name: *const i8 = c"%SegmentIterator.prototype%.next".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_segment_iterator(args.receiver().deref_3().base) {
+    if !is_js_segment_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -3927,10 +3858,7 @@ pub unsafe fn builtin_impl_segment_iterator_prototype_next(
             false,
         );
     }
-    let segment_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSSegmentIterator>, JSSegmentIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let segment_iterator = cast::<Handle<JSAny>, Handle<JSSegmentIterator>, JSSegmentIterator, JSAny>(args.receiver());
     let mut result = DirectHandle::<JSReceiver>::new();
     if !JSSegmentIterator::next(isolate, DirectHandle::<JSSegmentIterator>::from_handle(segment_iterator))
         .to(&raw mut result)
@@ -4004,11 +3932,11 @@ pub unsafe fn builtin_impl_segmenter_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_segmenter(args.receiver().deref_3().base) {
+    if !is_js_segmenter(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4026,8 +3954,7 @@ pub unsafe fn builtin_impl_segmenter_prototype_resolved_options(
             false,
         );
     }
-    let segmenter =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSSegmenter>, JSSegmenter, UnionHeapNumberBigInt>(args.receiver());
+    let segmenter = cast::<Handle<JSAny>, Handle<JSSegmenter>, JSSegmenter, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSSegmenter::resolved_options(isolate, DirectHandle::<JSSegmenter>::from_handle(segmenter)).deref().base.base,
     )
@@ -4048,11 +3975,11 @@ impl CppBuiltin {
 /// https://tc39.es/ecma402/#sec-intl.segmenter.prototype.segment
 pub unsafe fn builtin_impl_segmenter_prototype_segment(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_segmenter(args.receiver().deref_3().base) {
+    if !is_js_segmenter(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4070,8 +3997,7 @@ pub unsafe fn builtin_impl_segmenter_prototype_segment(args: BuiltinArguments, i
             false,
         );
     }
-    let segmenter =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSSegmenter>, JSSegmenter, UnionHeapNumberBigInt>(args.receiver());
+    let segmenter = cast::<Handle<JSAny>, Handle<JSSegmenter>, JSSegmenter, JSAny>(args.receiver());
     let input_text = args.at_or_undefined(isolate, 1);
     // 3. Let string be ? ToString(string).
     let mut string = DirectHandle::<String>::new();
@@ -4103,11 +4029,11 @@ pub unsafe fn builtin_impl_segments_prototype_containing(
 ) -> TaggedObject {
     let method_name: *const i8 = c"%Segments.prototype%.containing".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_segments(args.receiver().deref_3().base) {
+    if !is_js_segments(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4125,8 +4051,7 @@ pub unsafe fn builtin_impl_segments_prototype_containing(
             false,
         );
     }
-    let segments =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSSegments>, JSSegments, UnionHeapNumberBigInt>(args.receiver());
+    let segments = cast::<Handle<JSAny>, Handle<JSSegments>, JSSegments, JSAny>(args.receiver());
     let index = DirectHandle::<Object>::from_handle(args.at_or_undefined(isolate, 1));
     // 6. Let n be ? ToInteger(index).
     let mut n = 0.0f64;
@@ -4153,11 +4078,11 @@ impl CppBuiltin {
 pub unsafe fn builtin_impl_segments_prototype_iterator(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
     let method_name: *const i8 = c"%SegmentIsPrototype%[@@iterator]".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_segments(args.receiver().deref_3().base) {
+    if !is_js_segments(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4175,8 +4100,7 @@ pub unsafe fn builtin_impl_segments_prototype_iterator(args: BuiltinArguments, i
             false,
         );
     }
-    let segments =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSSegments>, JSSegments, UnionHeapNumberBigInt>(args.receiver());
+    let segments = cast::<Handle<JSAny>, Handle<JSSegments>, JSSegments, JSAny>(args.receiver());
     rt::scoped!(
         CppGCManagedPtr<IcuBreakIteratorWithText>,
         iterator_with_text = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
@@ -4187,7 +4111,7 @@ pub unsafe fn builtin_impl_segments_prototype_iterator(args: BuiltinArguments, i
     if !JSSegmentIterator::create(
         isolate,
         direct_handle_tagged::<Tagged<String>, String>(JSSegments::raw_string(segments.arrow().arrow()), isolate),
-        IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow(
+        IcuBreakIteratorWithText::iterator(CppGCManagedPtr::<IcuBreakIteratorWithText>::arrow_mut(
             &raw mut iterator_with_text,
         )),
         JSSegments::granularity(segments.arrow().arrow()),
@@ -4231,11 +4155,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_resolved_options(
     isolate: *mut Isolate,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4253,10 +4177,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_resolved_options(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     TaggedObject::from_tagged_impl(
         JSV8BreakIterator::resolved_options(isolate, DirectHandle::<JSV8BreakIterator>::from_handle(break_iterator))
             .deref()
@@ -4282,11 +4203,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_adopt_text(
 ) -> TaggedObject {
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.adoptText".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4304,10 +4225,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_adopt_text(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     let bound_adopt_text = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSV8BreakIterator::bound_adopt_text(break_iterator.arrow().arrow()).base.base),
         isolate,
@@ -4323,7 +4241,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_adopt_text(
     );
     JSV8BreakIterator::set_bound_adopt_text(
         break_iterator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_adopt_text_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_adopt_text_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(new_bound_adopt_text_function.deref().base.base)
@@ -4377,11 +4295,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_first(
 ) -> TaggedObject {
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.first".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4399,10 +4317,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_first(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     let bound_first = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSV8BreakIterator::bound_first(break_iterator.arrow().arrow()).base.base),
         isolate,
@@ -4418,7 +4333,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_first(
     );
     JSV8BreakIterator::set_bound_first(
         break_iterator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_first_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_first_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(new_bound_first_function.deref().base.base)
@@ -4468,11 +4383,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_next(
 ) -> TaggedObject {
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.next".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4490,10 +4405,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_next(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     let bound_next = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSV8BreakIterator::bound_next(break_iterator.arrow().arrow()).base.base),
         isolate,
@@ -4509,7 +4421,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_next(
     );
     JSV8BreakIterator::set_bound_next(
         break_iterator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_next_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_next_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(new_bound_next_function.deref().base.base)
@@ -4559,11 +4471,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_current(
 ) -> TaggedObject {
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.current".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4581,10 +4493,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_current(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     let bound_current = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSV8BreakIterator::bound_current(break_iterator.arrow().arrow()).base.base),
         isolate,
@@ -4600,7 +4509,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_current(
     );
     JSV8BreakIterator::set_bound_current(
         break_iterator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_current_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_current_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(new_bound_current_function.deref().base.base)
@@ -4650,11 +4559,11 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_break_type(
 ) -> TaggedObject {
     let method_name: *const i8 = c"get Intl.v8BreakIterator.prototype.breakType".as_ptr();
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_jsv8_break_iterator(args.receiver().deref_3().base) {
+    if !is_jsv8_break_iterator(args.receiver().deref_2().base) {
         return Isolate::throw(
             isolate,
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_and_args_js_any(
+                Factory::new_type_error_with_2_args_js_any(
                     Isolate::factory(isolate),
                     MessageTemplate::IncompatibleMethodReceiver,
                     FactoryBase::<Factory>::new_string_from_ascii_checked(
@@ -4672,10 +4581,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_break_type(
             false,
         );
     }
-    let break_iterator =
-        cast::<Handle<UnionHeapNumberBigInt>, Handle<JSV8BreakIterator>, JSV8BreakIterator, UnionHeapNumberBigInt>(
-            args.receiver(),
-        );
+    let break_iterator = cast::<Handle<JSAny>, Handle<JSV8BreakIterator>, JSV8BreakIterator, JSAny>(args.receiver());
     let bound_break_type = DirectHandle::<Object>::with_object_object(
         TaggedObject::from_tagged_impl(JSV8BreakIterator::bound_break_type(break_iterator.arrow().arrow()).base.base),
         isolate,
@@ -4691,7 +4597,7 @@ pub unsafe fn builtin_impl_v8_break_iterator_prototype_break_type(
     );
     JSV8BreakIterator::set_bound_break_type(
         break_iterator.arrow().arrow(),
-        TaggedUndefinedUnionJSFunction::from_tagged::<JSFunction>(new_bound_break_type_function.deref()),
+        <TaggedUnion<Union<Undefined, JSFunction>>>::from_tagged::<JSFunction>(new_bound_break_type_function.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
     TaggedObject::from_tagged_impl(new_bound_break_type_function.deref().base.base)

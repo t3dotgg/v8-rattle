@@ -144,11 +144,11 @@ extern char __libc_stack_end[];
 void* address_of___libc_stack_end(void) { return __libc_stack_end; }
 extern char environ[];
 void* address_of_environ(void) { return environ; }
-__asm__(".text\n.weak pkey_alloc\n.globl address_of_pkey_alloc, weak_pkey_alloc\naddress_of_pkey_alloc: movq pkey_alloc@GOTPCREL(%rip), %rax\nret\nweak_pkey_alloc: jmp *pkey_alloc@GOTPCREL(%rip)\n");
-__asm__(".text\n.weak pkey_free\n.globl address_of_pkey_free, weak_pkey_free\naddress_of_pkey_free: movq pkey_free@GOTPCREL(%rip), %rax\nret\nweak_pkey_free: jmp *pkey_free@GOTPCREL(%rip)\n");
-__asm__(".text\n.weak pkey_get\n.globl address_of_pkey_get, weak_pkey_get\naddress_of_pkey_get: movq pkey_get@GOTPCREL(%rip), %rax\nret\nweak_pkey_get: jmp *pkey_get@GOTPCREL(%rip)\n");
-__asm__(".text\n.weak pkey_mprotect\n.globl address_of_pkey_mprotect, weak_pkey_mprotect\naddress_of_pkey_mprotect: movq pkey_mprotect@GOTPCREL(%rip), %rax\nret\nweak_pkey_mprotect: jmp *pkey_mprotect@GOTPCREL(%rip)\n");
-__asm__(".text\n.weak pkey_set\n.globl address_of_pkey_set, weak_pkey_set\naddress_of_pkey_set: movq pkey_set@GOTPCREL(%rip), %rax\nret\nweak_pkey_set: jmp *pkey_set@GOTPCREL(%rip)\n");
+__asm__(".text\n.weak pkey_alloc\n.globl address_of_pkey_alloc, weak_pkey_alloc\n.hidden address_of_pkey_alloc, weak_pkey_alloc\naddress_of_pkey_alloc: movq pkey_alloc@GOTPCREL(%rip), %rax\nret\nweak_pkey_alloc: jmp *pkey_alloc@GOTPCREL(%rip)\n");
+__asm__(".text\n.weak pkey_free\n.globl address_of_pkey_free, weak_pkey_free\n.hidden address_of_pkey_free, weak_pkey_free\naddress_of_pkey_free: movq pkey_free@GOTPCREL(%rip), %rax\nret\nweak_pkey_free: jmp *pkey_free@GOTPCREL(%rip)\n");
+__asm__(".text\n.weak pkey_get\n.globl address_of_pkey_get, weak_pkey_get\n.hidden address_of_pkey_get, weak_pkey_get\naddress_of_pkey_get: movq pkey_get@GOTPCREL(%rip), %rax\nret\nweak_pkey_get: jmp *pkey_get@GOTPCREL(%rip)\n");
+__asm__(".text\n.weak pkey_mprotect\n.globl address_of_pkey_mprotect, weak_pkey_mprotect\n.hidden address_of_pkey_mprotect, weak_pkey_mprotect\naddress_of_pkey_mprotect: movq pkey_mprotect@GOTPCREL(%rip), %rax\nret\nweak_pkey_mprotect: jmp *pkey_mprotect@GOTPCREL(%rip)\n");
+__asm__(".text\n.weak pkey_set\n.globl address_of_pkey_set, weak_pkey_set\n.hidden address_of_pkey_set, weak_pkey_set\naddress_of_pkey_set: movq pkey_set@GOTPCREL(%rip), %rax\nret\nweak_pkey_set: jmp *pkey_set@GOTPCREL(%rip)\n");
 extern char stderr[];
 void* address_of_stderr(void) { return stderr; }
 extern char stdin[];

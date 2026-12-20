@@ -6,7 +6,7 @@
 
 use crate::imports::{u_char_type_78, u_has_binary_property_78};
 use crate::lib::third_party::icu::source::common::unicode::uchar::{UCHAR_ID_CONTINUE, UCHAR_ID_START, U_SPACE_SEPARATOR};
-use crate::src::base::bounds::{IsInRange, is_in_range_2, is_in_range_i32_i8, is_in_range_u32_i32, is_in_range_u32_i8};
+use crate::src::base::bounds::{is_in_range_3, is_in_range_i32_i8, is_in_range_u32_i32, is_in_range_u32_i8};
 use crate::src::strings::unicode::is_line_terminator;
 
 #[inline]
@@ -63,6 +63,10 @@ pub unsafe fn is_binary_digit(c: u32) -> bool {
 
 #[inline]
 pub unsafe fn is_ascii(c: u32) -> bool { (c & !0x7F) == 0 }
+
+pub trait IsInRange: Sized {
+    unsafe fn is_in_range(value: Self, lower_limit: i8, higher_limit: i8) -> bool;
+}
 
 #[inline]
 pub unsafe fn is_ascii_lower<Char: Copy>(c: Char) -> bool
@@ -176,7 +180,7 @@ pub unsafe fn is_line_terminator_sequence_u16(c: u16, next: u16) -> bool {
         if c == 13 {
             return next != b'\n' as u16;
         }
-        return is_in_range_2(c as u32, 0x2028, 0x2029);
+        return is_in_range_3(c as u32, 0x2028, 0x2029);
     }
     false
 }

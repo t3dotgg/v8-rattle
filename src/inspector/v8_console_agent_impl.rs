@@ -7,7 +7,7 @@
 use crate::gen_::src::inspector::protocol::Console::{Backend, Frontend};
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
 use crate::lib::deque::deque;
-use crate::lib::memory::UniquePtrV8ConsoleMessage;
+use crate::lib::memory::{Delete, default_delete, unique_ptr};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::v8_console_message::{V8ConsoleMessage, V8ConsoleMessageStorage, V8MessageOrigin};
 use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
@@ -23,6 +23,11 @@ pub struct V8ConsoleAgentImpl {
     pub m_state: *mut DictionaryValue,
     pub m_frontend: Frontend,
     pub m_enabled: bool,
+}
+
+impl V8ConsoleAgentImpl {
+    #[inline(always)]
+    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const V8ConsoleAgentImplVtable)).delete)(this) }
 }
 
 #[repr(C)]
@@ -51,6 +56,8 @@ pub static V8_CONSOLE_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8ConsoleAgentImp
         },
     },));
 
+rt::forward!(V8ConsoleAgentImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+
 pub static CONSOLE_ENABLED: rt::Const<[i8; 15]> = rt::Const::new(rt::chars(b"consoleEnabled"));
 
 impl V8ConsoleAgentImpl {
@@ -61,7 +68,7 @@ impl V8ConsoleAgentImpl {
         state: *mut DictionaryValue,
     ) {
         *(this as *mut Backend) = Backend::new();
-        (*this).base.vptr = &raw const V8_CONSOLE_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE);
         (*this).m_session = session;
         (*this).m_state = state;
         (*this).m_frontend = Frontend::new(frontend_channel);
@@ -69,7 +76,7 @@ impl V8ConsoleAgentImpl {
     }
 
     pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = &raw const V8_CONSOLE_AGENT_IMPL_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.vptr = rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE);
         Backend::destroy(this as *mut Backend);
     }
 
@@ -154,7 +161,9 @@ impl V8ConsoleAgentImpl {
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque::<UniquePtrV8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage));
+        let size = deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
+            V8ConsoleMessageStorage::messages(storage),
+        );
         let storage_id = V8ConsoleMessageStorage::id(storage);
         for i in 0..size {
             let inspector_storage = V8InspectorImpl::console_message_storage(
@@ -164,12 +173,14 @@ impl V8ConsoleAgentImpl {
             if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
                 break;
             }
-            if i >= deque::<UniquePtrV8ConsoleMessage>::size(V8ConsoleMessageStorage::messages(storage)) {
+            if i >= deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::size(
+                V8ConsoleMessageStorage::messages(storage),
+            ) {
                 break;
             }
             rt::object!(
                 message = V8ConsoleMessage::construct_copy(
-                    (*deque::<UniquePtrV8ConsoleMessage>::index_const::<64>(
+                    (*deque::<unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>>::index::<64>(
                         V8ConsoleMessageStorage::messages(storage),
                         i
                     ))

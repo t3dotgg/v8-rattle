@@ -17,7 +17,7 @@
 use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
 use crate::lib::memory::allocator;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
-    IteratorValueAdapterFormatArgImpl, MallocAdapter, StorageFormatArgImpl, construct_elements,
+    IteratorValueAdapter, MallocAdapter, StorageFormatArgImpl, construct_elements,
 };
 
 impl StorageFormatArgImpl {
@@ -26,7 +26,11 @@ impl StorageFormatArgImpl {
     /// the user requested `N`) without increasing the size of the `InlinedVector`.
     pub const OPTIMAL_INLINED_SIZE: usize = 4;
 
-    pub unsafe fn initialize(this: *mut Self, mut values: IteratorValueAdapterFormatArgImpl, new_size: usize) {
+    pub unsafe fn initialize(
+        this: *mut Self,
+        mut values: IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl>,
+        new_size: usize,
+    ) {
         // Only callable from constructors!
         let construct_data: *mut FormatArgImpl;
         if new_size > Self::get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(this) {
@@ -36,15 +40,15 @@ impl StorageFormatArgImpl {
             let requested_capacity =
                 Self::compute_capacity(Self::get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(this), new_size);
             let allocation =
-                MallocAdapter::<allocator<FormatArgImpl>>::allocate(Self::get_allocator(this), requested_capacity);
+                MallocAdapter::<allocator<FormatArgImpl>>::allocate(Self::get_allocator_mut(this), requested_capacity);
             construct_data = allocation.data;
             Self::set_allocation(this, allocation);
             Self::set_is_allocated(this);
         } else {
-            construct_data = Self::get_inlined_data(this);
+            construct_data = Self::get_inlined_data_mut(this);
         }
-        construct_elements::<FormatArgImpl, IteratorValueAdapterFormatArgImpl>(
-            Self::get_allocator(this),
+        construct_elements::<FormatArgImpl, IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl>>(
+            Self::get_allocator_mut(this),
             construct_data,
             &raw mut values,
             new_size,

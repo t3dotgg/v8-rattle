@@ -4,16 +4,15 @@
 //
 // From src/compiler/backend/simd-shuffle.cc, src/compiler/backend/simd-shuffle.h
 
-use crate::lib::algorithm::equal_str;
-use crate::lib::array::{ArrayU8, array};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::optional::OptionalU8Array;
-use crate::lib::utility::PairU8ArrayConst;
-use crate::src::base::container_utils::Call;
+use crate::lib::algorithm::{all_of, equal_str};
+use crate::lib::array::{array, array_53};
+use crate::lib::iterator::{WrapIterU8Array, __wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::optional::optional;
+use crate::lib::type_traits::CallWithArgsAndArgs;
+use crate::lib::utility::pair;
 use crate::src::base::memory::read_unaligned_value_str;
 use crate::src::common::globals::{SIMD128_SIZE, SIMD256_SIZE};
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
-use crate::src::copies::lib::algorithm::all_of_u8;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -458,234 +457,231 @@ pub struct SimdSwizzle {
     pub _empty: u8,
 }
 
-pub static CANONICAL_SHUFFLE_LIST: rt::Const<array<PairU8ArrayConst, 53>> = rt::Const::new(array::<
-    PairU8ArrayConst,
-    53,
-> {
+pub static CANONICAL_SHUFFLE_LIST: rt::Const<array_53> = rt::Const::new(array_53 {
     __elems: [
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
             second: CanonicalShuffle::Identity,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 4, 5, 6, 7, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::Identity,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23] },
             second: CanonicalShuffle::S64x2Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31] },
             second: CanonicalShuffle::S64x2Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7] },
             second: CanonicalShuffle::S64x2Reverse,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 8, 9, 10, 11, 16, 17, 18, 19, 24, 25, 26, 27] },
             second: CanonicalShuffle::S32x4Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31] },
             second: CanonicalShuffle::S32x4Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 16, 17, 18, 19, 4, 5, 6, 7, 20, 21, 22, 23] },
             second: CanonicalShuffle::S32x4InterleaveLowHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [8, 9, 10, 11, 24, 25, 26, 27, 12, 13, 14, 15, 28, 29, 30, 31] },
             second: CanonicalShuffle::S32x4InterleaveHighHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3] },
             second: CanonicalShuffle::S32x4Reverse,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27] },
             second: CanonicalShuffle::S32x4TransposeEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 5, 6, 7, 20, 21, 22, 23, 12, 13, 14, 15, 28, 29, 30, 31] },
             second: CanonicalShuffle::S32x4TransposeOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 5, 6, 7, 0, 1, 2, 3, 12, 13, 14, 15, 8, 9, 10, 11] },
             second: CanonicalShuffle::S32x2Reverse,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 4, 5, 16, 17, 20, 21, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 3, 6, 7, 18, 19, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25, 28, 29] },
             second: CanonicalShuffle::S16x8Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 22, 23, 26, 27, 30, 31] },
             second: CanonicalShuffle::S16x8Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 16, 17, 2, 3, 18, 19, 4, 5, 20, 21, 6, 7, 22, 23] },
             second: CanonicalShuffle::S16x8InterleaveLowHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 5, 20, 21, 6, 7, 22, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4InterleaveHighHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [8, 9, 24, 25, 10, 11, 26, 27, 12, 13, 28, 29, 14, 15, 30, 31] },
             second: CanonicalShuffle::S16x8InterleaveHighHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29] },
             second: CanonicalShuffle::S16x8TransposeEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31] },
             second: CanonicalShuffle::S16x8TransposeOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15] },
             second: CanonicalShuffle::S16x8TopBottomInterleave,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13] },
             second: CanonicalShuffle::S16x2Reverse,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [6, 7, 4, 5, 2, 3, 0, 1, 14, 15, 12, 13, 10, 11, 8, 9] },
             second: CanonicalShuffle::S16x4Reverse,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8] },
             second: CanonicalShuffle::S64x2ReverseBytes,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12] },
             second: CanonicalShuffle::S32x4ReverseBytes,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14] },
             second: CanonicalShuffle::S16x8ReverseBytes,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23] },
             second: CanonicalShuffle::S8x16InterleaveLowHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 20, 5, 21, 6, 22, 7, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8InterleaveHighHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31] },
             second: CanonicalShuffle::S8x16InterleaveHighHalves,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 2, 4, 6, 16, 18, 20, 22, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [1, 3, 5, 7, 17, 19, 21, 23, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30] },
             second: CanonicalShuffle::S8x16Even,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31] },
             second: CanonicalShuffle::S8x16Odd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 16, 2, 18, 4, 20, 6, 22, 8, 24, 10, 26, 12, 28, 14, 30] },
             second: CanonicalShuffle::S8x16TransposeEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31] },
             second: CanonicalShuffle::S8x16TransposeOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 4, 8, 12, 16, 20, 24, 28, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8DeinterleaveEvenEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [1, 5, 9, 13, 17, 21, 25, 29, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8DeinterleaveOddEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 6, 10, 14, 18, 22, 26, 30, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8DeinterleaveEvenOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [3, 7, 11, 15, 19, 23, 27, 31, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S8x8DeinterleaveOddOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [0, 1, 8, 9, 16, 17, 24, 25, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4DeinterleaveEvenEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [2, 3, 10, 11, 18, 19, 26, 27, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4DeinterleaveOddEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [4, 5, 12, 13, 20, 21, 28, 29, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4DeinterleaveEvenOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> { __elems: [6, 7, 14, 15, 22, 23, 30, 31, 255, 255, 255, 255, 255, 255, 255, 255] },
             second: CanonicalShuffle::S16x4DeinterleaveOddOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [0, 8, 16, 24, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveEvenEvenEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [1, 9, 17, 25, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveOddEvenEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [2, 10, 18, 26, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveEvenOddEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [3, 11, 19, 27, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveOddOddEven,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [4, 12, 20, 28, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveEvenEvenOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [5, 13, 21, 29, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveOddEvenOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [6, 14, 22, 30, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
             second: CanonicalShuffle::S8x4DeinterleaveEvenOddOdd,
         },
-        PairU8ArrayConst {
+        pair::<array<u8, 16>, CanonicalShuffle> {
             first: array::<u8, 16> {
                 __elems: [7, 15, 23, 31, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
             },
@@ -700,39 +696,39 @@ pub static CANONICAL_SHUFFLE_LIST: rt::Const<array<PairU8ArrayConst, 53>> = rt::
 pub unsafe fn try_match_canonical_impl<const N: usize, const M: isize>(
     shuffle: *const array<u8, N>,
 ) -> CanonicalShuffle {
-    let mut begin = array::<PairU8ArrayConst, 53>::begin_const(CANONICAL_SHUFFLE_LIST.p());
-    let end = array::<PairU8ArrayConst, 53>::end_const(CANONICAL_SHUFFLE_LIST.p());
-    while !eq_wrap_iter_wrap_iter::<PairU8ArrayConst>(begin, end) {
+    let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
+    let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
+    while !eq_wrap_iter_wrap_iter::<pair<array<u8, 16>, CanonicalShuffle>>(begin, end) {
         let parts = begin.deref();
         let lanes = &raw const (*parts).first;
         let canonical = &raw const (*parts).second;
         if equal_str::<u8>(
-            array::<u8, 16>::begin_const(lanes),
-            array::<u8, 16>::begin_const(lanes).add(M),
-            array::<u8, N>::begin_const(shuffle),
+            array::<u8, 16>::begin(lanes),
+            array::<u8, 16>::begin(lanes).add(M),
+            array::<u8, N>::begin(shuffle),
         ) {
             return *canonical;
         }
-        __wrap_iter::<*const PairU8ArrayConst>::inc(&raw mut begin);
+        WrapIterU8Array::inc(&raw mut begin);
     }
     CanonicalShuffle::Unknown
 }
 
 impl SimdShuffle {
     /// Matches a CanonicalShuffle to a byte mask
-    pub unsafe fn try_get_canonical_mask(canonical: CanonicalShuffle) -> OptionalU8Array {
-        let mut begin = array::<PairU8ArrayConst, 53>::begin_const(CANONICAL_SHUFFLE_LIST.p());
-        let end = array::<PairU8ArrayConst, 53>::end_const(CANONICAL_SHUFFLE_LIST.p());
-        while !eq_wrap_iter_wrap_iter::<PairU8ArrayConst>(begin, end) {
+    pub unsafe fn try_get_canonical_mask(canonical: CanonicalShuffle) -> optional<array<u8, 16>> {
+        let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
+        let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
+        while !eq_wrap_iter_wrap_iter::<pair<array<u8, 16>, CanonicalShuffle>>(begin, end) {
             let parts = begin.deref();
             let mask = &raw const (*parts).first;
             let kind = &raw const (*parts).second;
             if *kind == canonical {
-                return OptionalU8Array::from_v_2(*mask);
+                return optional::from_v_2(*mask);
             }
-            __wrap_iter::<*const PairU8ArrayConst>::inc(&raw mut begin);
+            WrapIterU8Array::inc(&raw mut begin);
         }
-        OptionalU8Array::new()
+        optional::new()
     }
 
     pub unsafe fn try_match_canonical(shuffle: *const array<u8, 16>) -> CanonicalShuffle {
@@ -818,7 +814,7 @@ impl SimdShuffle {
         for i in 0..2u32 {
             let element = read_unaligned_value_str::<usize>(shuffle.offset((i * 8) as isize));
             for j in 0..4u32 {
-                let pattern = read_unaligned_value_str::<usize>(array::<u8, 8>::data_const(ArrayU8::index_const(
+                let pattern = read_unaligned_value_str::<usize>(array::<u8, 8>::data(array::<array<u8, 8>, 4>::index(
                     ELEMENT_PATTERNS.p(),
                     j as usize,
                 )));
@@ -835,7 +831,7 @@ impl SimdShuffle {
     }
 }
 
-pub static ELEMENT_PATTERNS: rt::Const<ArrayU8> = rt::Const::new(ArrayU8 {
+pub static ELEMENT_PATTERNS: rt::Const<array<array<u8, 8>, 4>> = rt::Const::new(array::<array<u8, 8>, 4> {
     __elems: [
         array::<u8, 8> { __elems: [0, 1, 2, 3, 4, 5, 6, 7] },
         array::<u8, 8> { __elems: [8, 9, 10, 11, 12, 13, 14, 15] },
@@ -1202,9 +1198,9 @@ impl SimdSwizzle {
     /// Checks if all the immediates are in range (< SIMD128_SIZE), and if they are
     /// not, the top bit is set.
     pub unsafe fn all_in_range_or_top_bit_set(mut shuffle: array<u8, 16>) -> bool {
-        all_of_u8(
-            array::<u8, 16>::begin(&raw mut shuffle),
-            array::<u8, 16>::end(&raw mut shuffle),
+        all_of::<__wrap_iter<*mut u8>, AllInRangeOrTopBitSetClosure>(
+            array::<u8, 16>::begin_mut(&raw mut shuffle),
+            array::<u8, 16>::end_mut(&raw mut shuffle),
             AllInRangeOrTopBitSetClosure { _empty: 0 },
         )
     }
@@ -1221,7 +1217,4 @@ impl AllInRangeOrTopBitSetClosure {
     pub unsafe fn call(this: *const Self, i: u8) -> bool { (i as i32) < SIMD128_SIZE || (i & 0x80) != 0 }
 }
 
-impl Call<u8, bool, u8, 0, 0, 0> for AllInRangeOrTopBitSetClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, i: u8) -> bool { AllInRangeOrTopBitSetClosure::call(this, i) }
-}
+rt::forward!(AllInRangeOrTopBitSetClosure as CallWithArgsAndArgs<u8, bool, u8, (), 0, 0, 0>: call(this: *const Self, i: u8) -> bool = Self::call);

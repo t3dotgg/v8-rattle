@@ -16,6 +16,7 @@ pub mod atomic;
 pub mod bits;
 pub mod border;
 pub mod cast;
+pub mod closure;
 pub mod cpu;
 pub mod direct;
 pub mod exception;
@@ -37,6 +38,8 @@ pub mod ptr;
 #[cfg(feature = "heap")]
 mod runs;
 pub mod signal;
+#[cfg(feature = "heap")]
+mod slabs;
 #[cfg(feature = "swap")]
 pub mod swap;
 pub mod text;
@@ -60,6 +63,7 @@ pub use atomic::*;
 pub use bits::*;
 pub use border::*;
 pub use cast::*;
+pub use closure::*;
 pub use cpu::*;
 pub use exception::*;
 pub use function::*;
@@ -88,14 +92,17 @@ pub use vector::Vector;
 pub use libc::{environ, errno, stderr, stdin, stdout};
 
 #[cfg(feature = "pointers")]
+pub use pointer::to_fill;
+#[cfg(feature = "pointers")]
 pub use pointer::ours::{
     add_overflow, addc, array_count, array_room, at_exit, at_thread_exit, atomic_add_fetch, atomic_and_fetch, atomic_compare_exchange_strong,
     atomic_compare_exchange_weak, atomic_exchange, atomic_fetch_add, atomic_fetch_add_bytes, atomic_fetch_add_pointer, atomic_fetch_and, atomic_fetch_nand,
     atomic_fetch_or, atomic_fetch_sub, atomic_fetch_sub_bytes, atomic_fetch_sub_pointer, atomic_fetch_xor, atomic_init, atomic_load, atomic_nand_fetch,
     atomic_or_fetch, atomic_set_bits, atomic_store, atomic_sub_fetch, atomic_xor_fetch, calloc, construct_array, construct_array_of_parts, construct_array_until_thrown,
     copy_bytes, destroy_array, div_wide, exception, exchange, fprintf, free, fscanf, guard, load_volatile, malloc, malloc_usable_size, member_at, memchr, memcmp, memcpy, memcpy_inline, memmove,
-    memmove_inline, memset, memset_inline, mul_overflow, new_at, operator_delete, operator_delete_aligned, operator_new, operator_new_aligned,
-    operator_new_aligned_nothrow, operator_new_nothrow, part, parts, printf, ptr_diff, realloc, scanf, snprintf, sprintf, sscanf, start_array, store_volatile, strlen,
+    memmove_inline, memset, memset_inline, mul_overflow, new_at, operator_delete, operator_delete_aligned, operator_delete_array,
+    operator_delete_array_aligned, operator_new, operator_new_aligned, operator_new_aligned_nothrow, operator_new_array, operator_new_array_aligned,
+    operator_new_array_aligned_nothrow, operator_new_array_nothrow, operator_new_nothrow, part, parts, printf, ptr_diff, realloc, scanf, snprintf, sprintf, sscanf, start_array, store_volatile, strlen,
     sub_overflow, subc, sync_bool_compare_and_swap, sync_val_compare_and_swap, throw, throw_plain, va_arg, va_copy, va_end, va_start, va_start_of_any, virtual_base,
 };
 

@@ -2,11 +2,9 @@
 
 use crate::opaque;
 use crate::imports::{temporal_rs_calendar_identifier, temporal_rs_calendar_kind};
-use crate::lib::string::CharTraitsI8;
-use crate::lib::string_view::basic_string_view;
+use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 
-/// *
 /// By and large one should not need to construct this type; it mostly exists
 /// to represent calendar data found on other Temporal types, obtained via `.calendar()`.
 #[repr(C)]
@@ -17,12 +15,11 @@ pub struct Calendar {
 
 impl Calendar {
     #[inline]
-    pub unsafe fn identifier(this: *const Self) -> basic_string_view<i8, CharTraitsI8> {
+    pub unsafe fn identifier(this: *const Self) -> string_view {
         let result = temporal_rs_calendar_identifier(Self::as_ffi(this));
-        basic_string_view::with_s(result.data, result.len)
+        string_view::with_s(result.data, result.len)
     }
 
-    /// *
     /// Returns the kind of this calendar
     #[inline]
     pub unsafe fn kind(this: *const Self) -> AnyCalendarKind {

@@ -5,29 +5,26 @@
 //
 // From test/common/wasm/wasm-run-utils.cc, test/common/wasm/wasm-run-utils.h
 
-use crate::experimental::fuzztests::modules_fuzztest::Destroy;
-use crate::lib::array::{ArrayObjectDirectHandle1, ArrayObjectDirectHandle2};
+use crate::include::v8_maybe::Destroy;
+use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{UniquePtrDebugSideTable, UniquePtrI8Array, default_delete, make_shared_2, shared_ptr};
+use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, make_shared_2, shared_ptr, unique_ptr};
 use crate::lib::optional::{
-    NULLOPT, OptionalJSFunction, OptionalMoveBaseWasmCompilationResult,
-    OptionalStorageBaseJSFunctionDirectHandleVector, OptionalWasmWrapperHandle, optional, optional_2,
+    NULLOPT, OptionalMoveBaseJSFunctionDirectHandleVector, OptionalMoveBaseWasmWrapperHandle,
+    OptionalStorageBaseJSFunctionDirectHandleVector, OptionalWasmCompilationResult, optional, optional_2,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{
-    VectorTypeDefinition, VectorWasmDataSegment, VectorWasmFunction, VectorWasmFunctionCompiler, VectorWasmGlobal,
-    VectorWasmMemory, VectorWasmTable, VectorWasmTag,
-};
-use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{VectorWasmFunctionCompiler, vector};
 use crate::src::base::logging::{
-    CmpEqImpl_5, check, check_eq_2, check_null, cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, fatal, unreachable, v8_fatal,
+    check, check_eq_2, check_null, cmp_eq_impl_i32_2, cmp_eq_impl_i32_usize, cmp_gt_impl_rhs, fatal, unreachable,
+    v8_fatal,
 };
 use crate::src::base::macros::{bit_cast, round_up_usize};
 use crate::src::base::memory::{
     read_little_endian_value, write_little_endian_value, write_unaligned_value, write_unaligned_value_2,
 };
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{SafeHeapObjectSize, SharedFlag};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vector::{
@@ -35,13 +32,13 @@ use crate::src::base::vector::{
     vector_of_with_size,
 };
 use crate::src::codegen::machine_type::MachineType;
-use crate::src::codegen::signature::{Signature, SignatureBuilderFunctionSig};
-use crate::src::common::assert_scope::PerThreadAssertScopeEmpty;
+use crate::src::codegen::signature::{FunctionSig, Signature, SignatureBuilder};
+use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationAlignment, AllocationHint, AllocationType, WasmCodePointer};
 use crate::src::common::simd128::Simd128;
-use crate::src::copies::base::logging::{cmp_gt_impl_i32_usize, cmp_lt_impl_lhs_u32_2};
+use crate::src::copies::base::logging::cmp_lt_impl_lhs_u32_u32;
 use crate::src::copies::base::macros::round_up_x_u32;
-use crate::src::copies::lib::algorithm::fill_u8_ptr;
+use crate::src::copies::lib::algorithm::fill_u8;
 use crate::src::execution::execution::{Execution, MessageHandling};
 use crate::src::execution::isolate::{Isolate, SaveContext};
 use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
@@ -56,7 +53,7 @@ use crate::src::objects::casting::{cast, trusted_cast};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
     DEFAULT_MODE, FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBaseProtectedFixedArray,
-    TaggedArrayBaseTrustedFixedArray, TrustedFixedArray,
+    TrustedFixedArray,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::fixed_primitive_array::{
@@ -76,9 +73,9 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedNumber, TaggedObject, TaggedSmiUnionTrustedObject};
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::Union;
+use crate::src::objects::union::{Number, Union};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::baseline::liftoff_compiler::{LiftoffOptions, LocationKindForDeopt, execute_liftoff_compilation};
@@ -96,14 +93,14 @@ use crate::src::wasm::value_type::{
 };
 use crate::src::wasm::wasm_code_manager::{NativeModule, RemoveFilter, WasmCode, WasmCodeManager, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
-use crate::src::wasm::wasm_debug::DebugInfo;
+use crate::src::wasm::wasm_debug::{DebugInfo, DebugSideTable};
 use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine, get_wasm_import_wrapper_cache};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_js::WasmJs;
 use crate::src::wasm::wasm_module::{
-    AddressType, LazilyGeneratedNames, WasmDataSegment, WasmFunction, WasmGlobal, WasmModule, WireBytesRef,
-    update_computed_information,
+    AddressType, LazilyGeneratedNames, TypeDefinition, WasmDataSegment, WasmFunction, WasmGlobal, WasmMemory,
+    WasmModule, WasmTable, WasmTag, WireBytesRef, update_computed_information,
 };
 use crate::src::wasm::wasm_objects::{
     ImportedFunctionEntry, NewOrExistingEntry, WasmDispatchTable, WasmDispatchTableForImports, WasmExceptionTag,
@@ -111,7 +108,7 @@ use crate::src::wasm::wasm_objects::{
     WasmNull, WasmTableObject, WasmTrustedInstanceData,
 };
 use crate::src::wasm::wasm_opcodes::EXPR_END;
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_result::{VoidResult, WasmError};
 use crate::src::wasm::wasm_tier::{DebugState, ExecutionTier, ForDebugging};
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::wasm::wasm_wrapper_cache::{WasmWrapperCache, WasmWrapperHandle};
@@ -121,16 +118,20 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::src::base::logging::{cmp_eq_impl_f64, cmp_ne_impl};
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_f64_i32;
-#[cfg(feature = "unittests")]
-use crate::lib::array::ArrayObjectDirectHandle3;
+#[cfg(feature = "tests")]
+use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest;
+#[cfg(feature = "tests")]
+use crate::test_::unittests::wasm::float32_cross_compiler_determinism_fuzztest::{CallWith2P, Construct};
 #[cfg(feature = "unittests")]
 use crate::test_::common::value_helper::check_double_eq;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::AddMemoryElems;
 
 pub type TestExecutionTier = i8;
 pub mod test_execution_tier {
-    pub const LIFTOFF: i8 = 1;
-    pub const TURBOFAN: i8 = 2;
-    pub const LIFTOFF_FOR_FUZZING: i8 = 3;
+    pub const LIFTOFF: i8 = super::ExecutionTier::Liftoff as i8;
+    pub const TURBOFAN: i8 = super::ExecutionTier::Turbofan as i8;
+    pub const LIFTOFF_FOR_FUZZING: i8 = TURBOFAN + 1;
 }
 
 pub const MAX_FUNCTIONS: u32 = 10;
@@ -146,7 +147,7 @@ pub const MAX_NUM_STEPS: i32 = 16 * 1024;
 // exception.
 macro_rules! check_trap32 {
     ($x:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_3(
+        let _cmp = crate::src::base::logging::cmp_eq_impl_8(
             0xDEADBEEF,
             crate::src::base::macros::bit_cast::<i32, u32>($x) & 0xFFFFFFFF,
         );
@@ -157,7 +158,7 @@ pub(crate) use check_trap32;
 
 macro_rules! check_trap64 {
     ($x:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_usize_2(
+        let _cmp = crate::src::base::logging::cmp_eq_impl_usize(
             0xDEADBEEFDEADBEEF,
             crate::src::base::macros::bit_cast::<isize, usize>($x) & 0xFFFFFFFFFFFFFFFF,
         );
@@ -168,7 +169,7 @@ pub(crate) use check_trap64;
 
 macro_rules! check_trap64_2 {
     ($x:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_usize_2(
+        let _cmp = crate::src::base::logging::cmp_eq_impl_usize(
             0xDEADBEEFDEADBEEF,
             crate::src::base::macros::bit_cast_2::<usize>($x) & 0xFFFFFFFFFFFFFFFF,
         );
@@ -179,7 +180,7 @@ pub(crate) use check_trap64_2;
 
 macro_rules! check_trap {
     ($x:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_3(
+        let _cmp = crate::src::base::logging::cmp_eq_impl_8(
             0xDEADBEEF,
             crate::src::base::macros::bit_cast::<i32, u32>($x) & 0xFFFFFFFF,
         );
@@ -190,7 +191,7 @@ pub(crate) use check_trap;
 
 macro_rules! check_trap_2 {
     ($x:expr, $text:literal) => {
-        let _cmp = crate::src::base::logging::cmp_eq_impl_3(
+        let _cmp = crate::src::base::logging::cmp_eq_impl_8(
             0xDEADBEEF,
             crate::src::base::macros::bit_cast_2::<u32>($x) & 0xFFFFFFFF,
         );
@@ -202,14 +203,20 @@ pub(crate) use check_trap_2;
 macro_rules! add_code {
     ($vec:expr, $a:expr, $a_2:expr) => {{
         let mut buf: [u8; 2] = [$a, $a_2];
-        for __i in 0..size_of::<[u8; 2]>() {
-            crate::lib::vector::VectorWasmType::push_back_3($vec, *(&raw mut buf as *mut u8).add(__i));
+        for __i in 0..rt::len(&raw const buf) {
+            crate::lib::vector::vector::<u8, crate::lib::memory::allocator<u8>>::push_back_copy_4(
+                $vec,
+                *(&raw mut buf as *mut u8).add(__i),
+            );
         }
     }};
     ($vec:expr, $a:expr, $a_2:expr, $a_3:expr) => {{
         let mut buf: [u8; 3] = [$a, $a_2, $a_3];
-        for __i in 0..size_of::<[u8; 3]>() {
-            crate::lib::vector::VectorWasmType::push_back_3($vec, *(&raw mut buf as *mut u8).add(__i));
+        for __i in 0..rt::len(&raw const buf) {
+            crate::lib::vector::vector::<u8, crate::lib::memory::allocator<u8>>::push_back_copy_4(
+                $vec,
+                *(&raw mut buf as *mut u8).add(__i),
+            );
         }
     }};
 }
@@ -219,7 +226,7 @@ pub(crate) use add_code;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ManuallyImportedJSFunction {
-    pub sig: *const Signature<ValueType>,
+    pub sig: *const FunctionSig,
     pub js_function: DirectHandle<JSFunction>,
 }
 
@@ -259,7 +266,7 @@ impl TestingModuleBuilder {
         Self::add_memory(
             this,
             count.wrapping_mul(size_of::<T>() as u32),
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
             address_type,
             optional::<usize>::new_2(),
         );
@@ -288,7 +295,7 @@ impl TestingModuleBuilder {
 
     #[inline]
     pub unsafe fn write_global(this: *const Self, g: *const WasmGlobal, value: WasmValue) {
-        let no_gc = PerThreadAssertScopeEmpty::<false>::new();
+        let no_gc = DisallowGarbageCollection::new();
         let storage = WasmTrustedInstanceData::get_global_storage(
             (*this).trusted_instance_data.arrow().arrow().arrow(),
             g,
@@ -318,28 +325,32 @@ impl TestingModuleBuilder {
 
     /// TODO(14034): Allow selecting type finality.
     #[inline]
-    pub unsafe fn add_signature(this: *mut Self, sig: *const Signature<ValueType>) -> ModuleTypeIndex {
+    pub unsafe fn add_signature(this: *mut Self, sig: *const FunctionSig) -> ModuleTypeIndex {
         let is_final = true;
         WasmModule::add_signature_for_testing(
             (*this).module.arrow(),
             sig,
             NO_SUPER_TYPE,
             is_final,
-            StrongAlias::<SharedFlagTag, bool>::from_move(false),
+            SharedFlag::new(false),
         );
         TypeCanonicalizer::add_recursive_group_wasm_module(get_type_canonicalizer(), (*this).module.get(), 1);
-        let size = VectorTypeDefinition::size(&raw const (*(*this).module.arrow()).types);
+        let size =
+            vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*(*this).module.arrow()).types);
         // The {ModuleTypeIndex} can handle more, but users of this class
         // often assume that each generated index fits into a byte, so
         // ensure that here.
-        let _cmp = cmp_gt_impl_i32_usize(127, size);
+        let _cmp = cmp_gt_impl_rhs::<usize>(127, size);
         rt::check!(_cmp, v8_fatal, c"127 > size");
         ModuleTypeIndex { base: TypeIndex { index: size.wrapping_sub(1) as u32 } }
     }
 
     #[inline]
     pub unsafe fn mem_size(this: *const Self) -> u32 {
-        let _cmp = cmp_eq_impl_i32_usize(1, VectorWasmMemory::size(&raw const (*(*this).module.arrow()).memories));
+        let _cmp = cmp_eq_impl_i32_usize(
+            1,
+            vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*(*this).module.arrow()).memories),
+        );
         rt::check!(_cmp, v8_fatal, c"1 == module_->memories.size()");
         (*this).mem0_size
     }
@@ -365,7 +376,10 @@ impl TestingModuleBuilder {
 
     #[inline]
     pub unsafe fn set_memory_shared(this: *mut Self) {
-        let _cmp = cmp_eq_impl_i32_usize(1, VectorWasmMemory::size(&raw const (*(*this).module.arrow()).memories));
+        let _cmp = cmp_eq_impl_i32_usize(
+            1,
+            vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*(*this).module.arrow()).memories),
+        );
         rt::check!(_cmp, v8_fatal, c"1 == module_->memories.size()");
         // Populate shared_memory_backing_stores before setting is_shared and
         // calling set_raw_memory, since the memory was initially added as non-shared
@@ -385,14 +399,16 @@ impl TestingModuleBuilder {
         let managed_backing_store = TrustedManaged::<BackingStore>::from(
             (*this).isolate,
             0,
-            CppGCManagedPtr::<BackingStore>::as_shared_ptr_2(
+            CppGCManagedPtr::<BackingStore>::as_shared_ptr_move(
                 &mut rt::scoped(WasmMemoryObject::backing_store(mem_obj.arrow().arrow().arrow())).0,
             ),
         );
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             shared_backing_stores.arrow().arrow().arrow() as *mut TaggedArrayBaseProtectedFixedArray,
             0,
-            TaggedSmiUnionTrustedObject::from_tagged::<TrustedManaged<BackingStore>>(managed_backing_store.deref()),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<TrustedManaged<BackingStore>>(
+                managed_backing_store.deref(),
+            ),
             DEFAULT_MODE,
         );
         WasmTrustedInstanceData::set_shared_memory_backing_stores(
@@ -400,9 +416,9 @@ impl TestingModuleBuilder {
             shared_backing_stores.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        (*VectorWasmMemory::index(&raw mut (*(*this).module.arrow()).memories, 0)).is_shared =
-            StrongAlias::<SharedFlagTag, bool>::from_move(true);
-        let size_or_address = BackingStore::byte_length_address(CppGCManagedPtr::<BackingStore>::arrow(
+        (*vector::<WasmMemory, allocator<WasmMemory>>::index_mut(&raw mut (*(*this).module.arrow()).memories, 0))
+            .is_shared = SharedFlag::new(true);
+        let size_or_address = BackingStore::byte_length_address(CppGCManagedPtr::<BackingStore>::arrow_mut(
             &mut rt::scoped(WasmMemoryObject::backing_store(mem_obj.arrow().arrow().arrow())).0,
         )) as usize;
         WasmTrustedInstanceData::set_raw_memory(
@@ -415,7 +431,10 @@ impl TestingModuleBuilder {
 
     #[inline]
     pub unsafe fn get_function_at(this: *mut Self, index: i32) -> *mut WasmFunction {
-        VectorWasmFunction::index(&raw mut (*(*this).module.arrow()).functions, index as usize)
+        vector::<WasmFunction, allocator<WasmFunction>>::index_mut(
+            &raw mut (*(*this).module.arrow()).functions,
+            index as usize,
+        )
     }
 
     #[inline]
@@ -466,87 +485,28 @@ impl TestingModuleBuilder {
     pub unsafe fn max_steps_ptr(this: *mut Self) -> *mut i32 { &raw mut (*this).max_steps }
 }
 
-pub trait AddMemoryElems<T>: Sized {
-    unsafe fn add_memory_elems(this: *mut TestingModuleBuilder, count: u32, address_type: AddressType) -> *mut T;
-}
-
-impl AddMemoryElems<f64> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut f64 {
-        TestingModuleBuilder::add_memory_elems::<f64>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<f32> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut f32 {
-        TestingModuleBuilder::add_memory_elems::<f32>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<i32> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i32 {
-        TestingModuleBuilder::add_memory_elems::<i32>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<isize> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut isize {
-        TestingModuleBuilder::add_memory_elems::<isize>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<i16> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i16 {
-        TestingModuleBuilder::add_memory_elems::<i16>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<i8> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i8 {
-        TestingModuleBuilder::add_memory_elems::<i8>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<u32> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u32 {
-        TestingModuleBuilder::add_memory_elems::<u32>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<usize> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut usize {
-        TestingModuleBuilder::add_memory_elems::<usize>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<u16> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u16 {
-        TestingModuleBuilder::add_memory_elems::<u16>(this, count, address_type)
-    }
-}
-
-impl AddMemoryElems<Simd128> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut Simd128 {
-        TestingModuleBuilder::add_memory_elems::<Simd128>(this, count, address_type)
-    }
-}
-
 #[cfg(feature = "unittests")]
-impl AddMemoryElems<u8> for TestingModuleBuilder {
-    #[inline(always)]
-    unsafe fn add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u8 {
-        TestingModuleBuilder::add_memory_elems_u8(this, count, address_type)
-    }
-}
+rt::forward!(TestingModuleBuilder as AddMemoryElems<f64>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut f64 = Self::add_memory_elems::<f64>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<f32>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut f32 = Self::add_memory_elems::<f32>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<i32>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i32 = Self::add_memory_elems::<i32>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<isize>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut isize = Self::add_memory_elems::<isize>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<i16>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i16 = Self::add_memory_elems::<i16>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<i8>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut i8 = Self::add_memory_elems::<i8>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<u32>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u32 = Self::add_memory_elems::<u32>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<usize>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut usize = Self::add_memory_elems::<usize>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<u16>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u16 = Self::add_memory_elems::<u16>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<Simd128>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut Simd128 = Self::add_memory_elems::<Simd128>);
+#[cfg(feature = "unittests")]
+rt::forward!(TestingModuleBuilder as AddMemoryElems<u8>: add_memory_elems(this: *mut Self, count: u32, address_type: AddressType) -> *mut u8 = Self::add_memory_elems_u8);
 
 /// A helper for compiling wasm functions for testing.
 /// It contains the internal state for compilation (i.e. TurboFan graph).
@@ -600,7 +560,7 @@ impl WasmFunctionCompiler {
 #[derive(Clone, Copy)]
 pub struct WasmRunnerBase {
     pub code_ref_scope: WasmCodeRefScope,
-    pub jsfuncs: OptionalJSFunction,
+    pub jsfuncs: optional_2<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>,
     pub allocator: AccountingAllocator,
     pub zone: Zone,
     pub handle_scope: HandleScope,
@@ -615,12 +575,14 @@ impl WasmRunnerBase {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        VectorWasmFunctionCompiler::destroy_12(&raw mut (*this).functions);
+        VectorWasmFunctionCompiler::destroy_5(&raw mut (*this).functions);
         TestingModuleBuilder::destroy(&raw mut (*this).builder);
         HandleScope::destroy(&raw mut (*this).handle_scope);
         Zone::destroy(&raw mut (*this).zone);
         AccountingAllocator::destroy(&raw mut (*this).allocator);
-        OptionalJSFunction::destroy(&raw mut (*this).jsfuncs);
+        optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::destroy(
+            &raw mut (*this).jsfuncs,
+        );
         WasmCodeRefScope::destroy(&raw mut (*this).code_ref_scope);
     }
 
@@ -633,7 +595,8 @@ impl WasmRunnerBase {
         isolate: *mut Isolate,
     ) {
         WasmCodeRefScope::construct(&raw mut (*this).code_ref_scope);
-        (*this).jsfuncs = OptionalJSFunction::new();
+        (*this).jsfuncs =
+            optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::new();
         AccountingAllocator::construct(&raw mut (*this).allocator);
         Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WasmRunnerBase".as_ptr());
         (*this).handle_scope = HandleScope::new(isolate);
@@ -676,7 +639,7 @@ impl WasmRunnerBase {
         check!(!(*this).compiled, c"!compiled_");
         (*this).compiled = true;
         WasmFunctionCompiler::build_vector(
-            (*VectorWasmFunctionCompiler::index(&raw mut (*this).functions, 0)).arrow(),
+            (*VectorWasmFunctionCompiler::index_mut(&raw mut (*this).functions, 0)).arrow(),
             bytes,
         );
     }
@@ -759,28 +722,28 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn new_function_function_sig(
         this: *mut Self,
-        sig: *const Signature<ValueType>,
+        sig: *const FunctionSig,
         name: *const i8,
     ) -> *mut WasmFunctionCompiler {
         let p = rt::operator_new(size_of::<WasmFunctionCompiler>()) as *mut WasmFunctionCompiler;
         WasmFunctionCompiler::construct(p, &raw mut (*this).zone, sig, &raw mut (*this).builder, name);
-        VectorWasmFunctionCompiler::emplace_back_17::<WasmFunctionCompiler, default_delete<WasmFunctionCompiler>, (), ()>(
+        VectorWasmFunctionCompiler::emplace_back_14::<WasmFunctionCompiler, default_delete<WasmFunctionCompiler>, (), ()>(
             &raw mut (*this).functions,
             &mut { p },
         );
         let sig_index = TestingModuleBuilder::add_signature(Self::builder(this), sig);
         WasmFunctionCompiler::set_sig_index(
-            (*VectorWasmFunctionCompiler::back(&raw mut (*this).functions)).arrow(),
+            (*VectorWasmFunctionCompiler::back_mut(&raw mut (*this).functions)).arrow(),
             sig_index,
         );
-        (*VectorWasmFunctionCompiler::back(&raw mut (*this).functions)).deref()
+        (*VectorWasmFunctionCompiler::back_mut(&raw mut (*this).functions)).deref()
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn allocate_local(this: *mut Self, type_: ValueType) -> u8 {
         WasmFunctionCompiler::allocate_local(
-            (*VectorWasmFunctionCompiler::index(&raw mut (*this).functions, 0)).arrow(),
+            (*VectorWasmFunctionCompiler::index_mut(&raw mut (*this).functions, 0)).arrow(),
             type_,
         )
     }
@@ -789,7 +752,7 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn allocate_locals(this: *mut Self, count: u32, type_: ValueType) -> u8 {
         WasmFunctionCompiler::allocate_locals(
-            (*VectorWasmFunctionCompiler::index(&raw mut (*this).functions, 0)).arrow(),
+            (*VectorWasmFunctionCompiler::index_mut(&raw mut (*this).functions, 0)).arrow(),
             count,
             type_,
         )
@@ -799,14 +762,14 @@ impl WasmRunnerBase {
     #[inline]
     pub unsafe fn function_index(this: *mut Self) -> u32 {
         WasmFunctionCompiler::function_index(
-            (*VectorWasmFunctionCompiler::index(&raw mut (*this).functions, 0)).arrow(),
+            (*VectorWasmFunctionCompiler::index_mut(&raw mut (*this).functions, 0)).arrow(),
         )
     }
 
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn function(this: *mut Self) -> *mut WasmFunction {
-        (*(*VectorWasmFunctionCompiler::index(&raw mut (*this).functions, 0)).arrow()).function
+        (*(*VectorWasmFunctionCompiler::index_mut(&raw mut (*this).functions, 0)).arrow()).function
     }
 
     #[inline]
@@ -819,7 +782,7 @@ impl WasmRunnerBase {
     pub unsafe fn switch_to_debug(this: *mut Self) { TestingModuleBuilder::switch_to_debug(&raw mut (*this).builder); }
 
     #[inline]
-    pub unsafe fn canonicalize_sig(sig: *const Signature<ValueType>) -> *const CanonicalSig {
+    pub unsafe fn canonicalize_sig(sig: *const FunctionSig) -> *const CanonicalSig {
         // TODO(clemensb): Make this a single function call.
         let sig_id = TypeCanonicalizer::add_recursive_group(get_type_canonicalizer(), sig);
         TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_id)
@@ -866,32 +829,43 @@ impl WasmRunnerBase {
         // Save the original context, because c_entry (for runtime calls) will
         // reset / invalidate it when returning.
         rt::object!(save_context = SaveContext::construct(Self::isolate(this)));
-        if !OptionalStorageBaseJSFunctionDirectHandleVector::has_value_2(
+        if !OptionalStorageBaseJSFunctionDirectHandleVector::has_value(
             &raw const (*this).jsfuncs.base.base.base.base.base,
         ) {
-            OptionalJSFunction::emplace_isolate_ptr(&raw mut (*this).jsfuncs, &mut Self::isolate(this));
+            optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::emplace_isolate_ptr(&raw mut (*this).jsfuncs, &mut Self::isolate(this));
         }
-        if DirectHandleVector::<JSFunction>::size(OptionalJSFunction::arrow_mut_2(&raw mut (*this).jsfuncs))
+        if DirectHandleVector::<JSFunction>::size(optional_2::<
+            DirectHandleVector<JSFunction>,
+            OptionalMoveBaseJSFunctionDirectHandleVector,
+        >::arrow_mut_2(&raw mut (*this).jsfuncs))
             <= function_index as usize
         {
             DirectHandleVector::<JSFunction>::resize(
-                OptionalJSFunction::arrow_mut_2(&raw mut (*this).jsfuncs),
+                optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::arrow_mut_2(
+                    &raw mut (*this).jsfuncs,
+                ),
                 function_index.wrapping_add(1) as usize,
             );
         }
-        if (*DirectHandleVector::<JSFunction>::index(
-            OptionalJSFunction::deref_mut(&raw mut (*this).jsfuncs),
+        if (*DirectHandleVector::<JSFunction>::index_mut(
+            optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::deref_mut(
+                &raw mut (*this).jsfuncs,
+            ),
             function_index as usize,
         ))
         .is_null()
         {
-            *DirectHandleVector::<JSFunction>::index(
-                OptionalJSFunction::deref_mut(&raw mut (*this).jsfuncs),
+            *DirectHandleVector::<JSFunction>::index_mut(
+                optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::deref_mut(
+                    &raw mut (*this).jsfuncs,
+                ),
                 function_index as usize,
             ) = TestingModuleBuilder::wrap_code(&raw mut (*this).builder, function_index);
         }
-        let jsfunc = *DirectHandleVector::<JSFunction>::index(
-            OptionalJSFunction::deref_mut(&raw mut (*this).jsfuncs),
+        let jsfunc = *DirectHandleVector::<JSFunction>::index_mut(
+            optional_2::<DirectHandleVector<JSFunction>, OptionalMoveBaseJSFunctionDirectHandleVector>::deref_mut(
+                &raw mut (*this).jsfuncs,
+            ),
             function_index as usize,
         );
         let global = DirectHandle::<Object>::with_object_object(
@@ -912,514 +886,185 @@ impl WasmRunnerBase {
 }
 
 pub trait CreateSig_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>: Sized {
-    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut Signature<ValueType>;
+    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut FunctionSig;
 }
 
 pub trait CreateSig_3<ReturnType, ParamTypes0, ParamTypes2>: Sized {
-    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut Signature<ValueType>;
+    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut FunctionSig;
 }
 
 pub trait CreateSig_2<ReturnType, ParamTypes0, ParamTypes1>: Sized {
-    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut Signature<ValueType>;
+    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut FunctionSig;
 }
 
 pub trait CreateSig<ReturnType, ParamTypes0>: Sized {
-    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut Signature<ValueType>;
+    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut FunctionSig;
 }
 
 pub trait CreateSig_4<ReturnType>: Sized {
-    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut Signature<ValueType>;
+    unsafe fn create_sig(this: *mut WasmRunnerBase) -> *mut FunctionSig;
 }
 
 #[cfg(feature = "unittests")]
-impl CreateSig_5<f64, f64, f64, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_f64_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_5<f64, f64, f64, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_f64_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<f64, f64, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_f64_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<f64, f64, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_f64_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<f64, f64, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<f64, f64, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig<f64, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_f64_2(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f64, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_f64_2);
 #[cfg(feature = "unittests")]
-impl CreateSig<f64, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f64, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig_5<f64, i32, isize, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_5<f64, i32, isize, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig<f64, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f64, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig<f64, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f64, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig_5<f32, f32, f32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_f32_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_5<f32, f32, f32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_f32_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<f32, f32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_f32_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<f32, f32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_f32_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<f32, f32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<f32, f32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig<f32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_f32_2(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_f32_2);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<f32, i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<f32, i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig<f32, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f32, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig<f32, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<f32, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<i32, f64, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_i32_f64(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<i32, f64, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_i32_f64);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, f64, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_f64_i32_f64_2(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, f64, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_i32_f64_2);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<i32, f32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_i32_f32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<i32, f32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_i32_f32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, f32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_f32_i32_f32_2(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, f32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_i32_f32_2);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_5<i32, i32, i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_i32_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_5<i32, i32, i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<i32, i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_i32_i32_i32_2(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<i32, i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32_i32_2);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<i32, i32, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_i32_i32_i32_3(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<i32, i32, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32_i32_3);
 #[cfg(feature = "tests")]
-impl CreateSig_2<i32, i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_i32_i32_i32_4(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32_i32_4);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, i32, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_i32_i32_isize(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i32, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, isize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_isize_i32_isize(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, isize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_i32_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, i16, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i16_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i16, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i16_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, i16, i16> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i16_i16(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i16, i16>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i16_i16);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, i16> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i16(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, i16>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i16);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, i8, i16> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i8_i16(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i8, i16>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i8_i16);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<i32, i8, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i8_i8_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<i32, i8, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i8_i8_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, i8, i8> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i8_i8(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, i8, i8>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i8_i8);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, i8> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i8_2(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, i8>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i8_2);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, u8, u8> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u8_u8(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, u8, u8>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u8_u8);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, u8, u16> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u8_u16(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, u8, u16>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u8_u16);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, u32, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32_i32_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, u32, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_i32_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig<i32, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<i32, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, u16, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u16_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, u16, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u16_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<i32, u16, u16> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u16_u16(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<i32, u16, u16>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u16_u16);
 #[cfg(feature = "tests")]
-impl CreateSig_4<i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<isize, i32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_i32_isize_i32(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<isize, i32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_isize_i32);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig_5<isize, isize, isize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_isize_isize_isize_2(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_5<isize, isize, isize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_isize_isize_2);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<isize, isize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_isize_isize_isize_3(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<isize, isize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_isize_isize_3);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<isize, isize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_isize_isize_isize_4(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<isize, isize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_isize_isize_4);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig<isize, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<isize, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<i8> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i8(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<i8>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i8);
 #[cfg(feature = "unittests")]
-impl CreateSig<u32, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<u32, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig<u32, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<u32, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig<u32, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<u32, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig_3<u32, u32, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32_u32_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_3<u32, u32, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_u32_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<u32, u32, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_u32_u32_u32_2(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<u32, u32, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_u32_u32_2);
 #[cfg(feature = "unittests")]
-impl CreateSig<u32, u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<u32, u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<u32, usize, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_usize_u32_usize(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<u32, usize, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_u32_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<u32, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<u32, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<u32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_u32(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<u32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_u32);
 #[cfg(feature = "unittests")]
-impl CreateSig<usize, f64> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f64_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<usize, f64>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f64_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<usize, f32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_f32_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<usize, f32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_f32_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<usize, i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<usize, i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<usize, isize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_isize_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<usize, isize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_isize_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig_2<usize, usize, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> {
-        WasmRunnerBase::create_sig_usize_usize_usize(this)
-    }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_2<usize, usize, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_usize_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<usize, usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<usize, usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<usize> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_usize(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig_4<usize>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_usize);
 #[cfg(feature = "unittests")]
-impl CreateSig<(), i32> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_i32_void(this) }
-}
-
+rt::forward!(WasmRunnerBase as CreateSig<(), i32>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_i32_void);
 #[cfg(feature = "unittests")]
-impl CreateSig_4<()> for WasmRunnerBase {
-    #[inline(always)]
-    unsafe fn create_sig(this: *mut Self) -> *mut Signature<ValueType> { WasmRunnerBase::create_sig_void(this) }
-}
+rt::forward!(WasmRunnerBase as CreateSig_4<()>: create_sig(this: *mut Self) -> *mut FunctionSig = Self::create_sig_void);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonWasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2> {
+pub struct CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2> {
     pub base: WasmRunnerBase,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1, ParamTypes2)>,
 }
 
-pub type CommonWasmRunnerF64F64F64 = CommonWasmRunner_5<f64, f64, f64, f64>;
-
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
-    CommonWasmRunner_5<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>
+    CommonWasmRunner4<ReturnType, ParamTypes0, ParamTypes1, ParamTypes2>
 {
     #[cfg(feature = "unittests")]
     #[inline]
@@ -1448,14 +1093,12 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy, ParamTypes2: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2> {
+pub struct CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2> {
     pub base: WasmRunnerBase,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes2)>,
 }
 
-pub type CommonWasmRunnerF64I32 = CommonWasmRunner_4<f64, f64, i32>;
-
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2> {
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmRunnerBase::destroy(this as *mut WasmRunnerBase); }
@@ -1493,14 +1136,12 @@ impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner_4<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1> {
+pub struct CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1> {
     pub base: WasmRunnerBase,
     pub _of: std::marker::PhantomData<(ReturnType, ParamTypes0, ParamTypes1)>,
 }
 
-pub type CommonWasmRunnerF64F64 = CommonWasmRunner_2<f64, f64, f64>;
-
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1> {
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1> {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmRunnerBase::destroy(this as *mut WasmRunnerBase); }
@@ -1567,16 +1208,14 @@ impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner<ReturnType, ParamType
     }
 }
 
-pub type CommonWasmRunnerI32F64 = CommonWasmRunner_5<f64, i32, isize, f32>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CommonWasmRunner_3<ReturnType> {
+pub struct CommonWasmRunner0<ReturnType> {
     pub base: WasmRunnerBase,
     pub _of: std::marker::PhantomData<ReturnType>,
 }
 
-impl<ReturnType: Copy> CommonWasmRunner_3<ReturnType> {
+impl<ReturnType: Copy> CommonWasmRunner0<ReturnType> {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn destroy(this: *mut Self) { WasmRunnerBase::destroy(this as *mut WasmRunnerBase); }
@@ -1599,71 +1238,7 @@ impl<ReturnType: Copy> CommonWasmRunner_3<ReturnType> {
     }
 }
 
-pub type CommonWasmRunnerF32F32F32 = CommonWasmRunner_5<f32, f32, f32, f32>;
-
-pub type CommonWasmRunnerF32I32 = CommonWasmRunner_4<f32, f32, i32>;
-
-pub type CommonWasmRunnerF32F32 = CommonWasmRunner_2<f32, f32, f32>;
-
-pub type CommonWasmRunnerI32F32 = CommonWasmRunner_2<f32, i32, i32>;
-
-pub type CommonWasmRunnerF64F64I32 = CommonWasmRunner_4<i32, f64, f64>;
-
-pub type CommonWasmRunnerF64I32_2 = CommonWasmRunner_2<i32, f64, f64>;
-
-pub type CommonWasmRunnerF32F32I32 = CommonWasmRunner_4<i32, f32, f32>;
-
-pub type CommonWasmRunnerF32I32_2 = CommonWasmRunner_2<i32, f32, f32>;
-
-pub type CommonWasmRunnerI32I32I32 = CommonWasmRunner_5<i32, i32, i32, i32>;
-
-pub type CommonWasmRunnerI32I32I32_2 = CommonWasmRunner_4<i32, i32, i32>;
-
-pub type CommonWasmRunnerI32I32Isize = CommonWasmRunner_4<i32, i32, isize>;
-
-pub type CommonWasmRunnerI32I32 = CommonWasmRunner_2<i32, i32, i32>;
-
-pub type CommonWasmRunnerI32I32_2 = CommonWasmRunner_2<i32, i32, isize>;
-
-pub type CommonWasmRunnerIsizeI32 = CommonWasmRunner_2<i32, isize, isize>;
-
-pub type CommonWasmRunnerI16I32 = CommonWasmRunner_2<i32, i16, i32>;
-
-pub type CommonWasmRunnerI16I16 = CommonWasmRunner_2<i32, i16, i16>;
-
-pub type CommonWasmRunnerI8I16 = CommonWasmRunner_2<i32, i8, i16>;
-
-pub type CommonWasmRunnerI8I8I32 = CommonWasmRunner_4<i32, i8, i32>;
-
-pub type CommonWasmRunnerI8I8 = CommonWasmRunner_2<i32, i8, i8>;
-
-pub type CommonWasmRunnerU8U8 = CommonWasmRunner_2<i32, u8, u8>;
-
-pub type CommonWasmRunnerU8U16 = CommonWasmRunner_2<i32, u8, u16>;
-
-pub type CommonWasmRunnerU32I32 = CommonWasmRunner_2<i32, u32, u32>;
-
-pub type CommonWasmRunnerU16U32 = CommonWasmRunner_2<i32, u16, u32>;
-
-pub type CommonWasmRunnerU16U16 = CommonWasmRunner_2<i32, u16, u16>;
-
-pub type CommonWasmRunnerI32Isize = CommonWasmRunner_4<isize, i32, i32>;
-
-pub type CommonWasmRunnerIsizeIsizeIsize = CommonWasmRunner_5<isize, isize, isize, isize>;
-
-pub type CommonWasmRunnerIsizeIsizeIsize_2 = CommonWasmRunner_4<isize, isize, isize>;
-
-pub type CommonWasmRunnerIsizeIsize = CommonWasmRunner_2<isize, isize, isize>;
-
-pub type CommonWasmRunnerU32U32U32 = CommonWasmRunner_4<u32, u32, u32>;
-
-pub type CommonWasmRunnerU32U32 = CommonWasmRunner_2<u32, u32, u32>;
-
-pub type CommonWasmRunnerUsizeU32 = CommonWasmRunner_2<u32, usize, usize>;
-
-pub type CommonWasmRunnerUsizeUsize = CommonWasmRunner_2<usize, usize, usize>;
-
-impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner_4<ReturnType, f64, ParamTypes2> {
+impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner3<ReturnType, f64, ParamTypes2> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_f64(this: *mut Self, t: f64) -> DirectHandle<Object> {
@@ -1675,10 +1250,10 @@ impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner_4<ReturnType, f64, Pa
     }
 }
 
-impl<ReturnType: Copy> CommonWasmRunner_2<ReturnType, f64, f64> {
+impl<ReturnType: Copy> CommonWasmRunner2<ReturnType, f64, f64> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_f64(this: *mut Self, t: f64) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: f64) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
@@ -1702,7 +1277,7 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, f64> {
 impl<ReturnType: Copy> CommonWasmRunner<ReturnType, isize> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_isize(this: *mut Self, t: isize) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
         DirectHandle::<Object>::from_handle_bigint(BigInt::from_int64::<Isolate, Factory>(
             WasmRunnerBase::isolate(this as *const WasmRunnerBase),
             t,
@@ -1714,7 +1289,7 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, isize> {
 impl<ReturnType: Copy> CommonWasmRunner<ReturnType, usize> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_usize(this: *mut Self, t: usize) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: usize) -> DirectHandle<Object> {
         DirectHandle::<Object>::from_handle_bigint(BigInt::from_uint64::<Isolate, Factory>(
             WasmRunnerBase::isolate(this as *const WasmRunnerBase),
             t,
@@ -1723,7 +1298,7 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, usize> {
     }
 }
 
-impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner_4<ReturnType, f32, ParamTypes2> {
+impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner3<ReturnType, f32, ParamTypes2> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_f32(this: *mut Self, t: f32) -> DirectHandle<Object> {
@@ -1735,10 +1310,10 @@ impl<ReturnType: Copy, ParamTypes2: Copy> CommonWasmRunner_4<ReturnType, f32, Pa
     }
 }
 
-impl<ReturnType: Copy> CommonWasmRunner_2<ReturnType, f32, f32> {
+impl<ReturnType: Copy> CommonWasmRunner2<ReturnType, f32, f32> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_f32(this: *mut Self, t: f32) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: f32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
@@ -1750,7 +1325,7 @@ impl<ReturnType: Copy> CommonWasmRunner_2<ReturnType, f32, f32> {
 impl<ReturnType: Copy> CommonWasmRunner<ReturnType, f32> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_f32(this: *mut Self, t: f32) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: f32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_young(
             factory as *mut FactoryBase<Factory>,
@@ -1759,7 +1334,7 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, f32> {
     }
 }
 
-impl<ReturnType: Copy> CommonWasmRunner_4<ReturnType, ReturnType, isize> {
+impl<ReturnType: Copy> CommonWasmRunner3<ReturnType, ReturnType, isize> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_isize(this: *mut Self, t: isize) -> DirectHandle<Object> {
@@ -1771,7 +1346,7 @@ impl<ReturnType: Copy> CommonWasmRunner_4<ReturnType, ReturnType, isize> {
     }
 }
 
-impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner_2<ReturnType, ParamTypes0, isize> {
+impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner2<ReturnType, ParamTypes0, isize> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
@@ -1786,7 +1361,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner_2<ReturnType, ParamTy
 impl<ReturnType: Copy> CommonWasmRunner<ReturnType, i32> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_i32(this: *mut Self, t: i32) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: i32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_int(
             factory as *mut FactoryBase<Factory>,
@@ -1795,7 +1370,7 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, i32> {
     }
 }
 
-impl<ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner_2<i32, ParamTypes0, ParamTypes1> {
+impl<ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner2<i32, ParamTypes0, ParamTypes1> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_i16(this: *mut Self, t: i16) -> DirectHandle<Object> {
@@ -1820,21 +1395,21 @@ impl<ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner_2<i32, ParamTypes0, 
     #[inline]
     pub unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes1) -> i32
     where
-        Self: MakeParam_2<ParamTypes0> + MakeParam_2<ParamTypes1>,
+        Self: MakeParamI32<ParamTypes0> + MakeParamI32<ParamTypes1>,
     {
         // We should only call code after having built it (via one of the
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
-        let mut param_objs = ArrayObjectDirectHandle2 {
+        let mut param_objs = array::<DirectHandle<Object>, 2> {
             __elems: [
-                <Self as MakeParam_2<ParamTypes0>>::make_param(this, p),
-                <Self as MakeParam_2<ParamTypes1>>::make_param(this, p_2),
+                <Self as MakeParamI32<ParamTypes0>>::make_param(this, p),
+                <Self as MakeParamI32<ParamTypes1>>::make_param(this, p_2),
             ],
         };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle2, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -1844,7 +1419,7 @@ impl<ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner_2<i32, ParamTypes0, 
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -1853,7 +1428,7 @@ impl<ParamTypes0: Copy, ParamTypes1: Copy> CommonWasmRunner_2<i32, ParamTypes0, 
     }
 }
 
-impl<ParamTypes1: Copy> CommonWasmRunner_2<i32, i8, ParamTypes1> {
+impl<ParamTypes1: Copy> CommonWasmRunner2<i32, i8, ParamTypes1> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_i8(this: *mut Self, t: i8) -> DirectHandle<Object> {
@@ -1865,7 +1440,7 @@ impl<ParamTypes1: Copy> CommonWasmRunner_2<i32, i8, ParamTypes1> {
     }
 }
 
-impl<ParamTypes1: Copy> CommonWasmRunner_2<i32, u8, ParamTypes1> {
+impl<ParamTypes1: Copy> CommonWasmRunner2<i32, u8, ParamTypes1> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn make_param_u8(this: *mut Self, t: u8) -> DirectHandle<Object> {
@@ -1877,10 +1452,10 @@ impl<ParamTypes1: Copy> CommonWasmRunner_2<i32, u8, ParamTypes1> {
     }
 }
 
-impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner_2<ReturnType, ParamTypes0, u32> {
+impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner2<ReturnType, ParamTypes0, u32> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_u32(this: *mut Self, t: u32) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: u32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
             Isolate,
@@ -1892,7 +1467,7 @@ impl<ReturnType: Copy, ParamTypes0: Copy> CommonWasmRunner_2<ReturnType, ParamTy
 impl<ReturnType: Copy> CommonWasmRunner<ReturnType, u32> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_u32(this: *mut Self, t: u32) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: u32) -> DirectHandle<Object> {
         let factory = Isolate::factory(WasmRunnerBase::isolate(this as *const WasmRunnerBase));
         DirectHandle::from_handle_number(FactoryBase::<Factory>::new_number_from_uint::<
             Isolate,
@@ -1901,10 +1476,10 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, u32> {
     }
 }
 
-impl<ReturnType: Copy> CommonWasmRunner_2<ReturnType, usize, usize> {
+impl<ReturnType: Copy> CommonWasmRunner2<ReturnType, usize, usize> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn make_param_usize(this: *mut Self, t: usize) -> DirectHandle<Object> {
+    pub unsafe fn make_param(this: *mut Self, t: usize) -> DirectHandle<Object> {
         DirectHandle::<Object>::from_handle_bigint(BigInt::from_uint64::<Isolate, Factory>(
             WasmRunnerBase::isolate(this as *const WasmRunnerBase),
             t,
@@ -1916,7 +1491,7 @@ impl<ReturnType: Copy> CommonWasmRunner_2<ReturnType, usize, usize> {
 impl<ParamTypes0: Copy> CommonWasmRunner<f64, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_2(this: *mut Self, p: ParamTypes0) -> f64
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0) -> f64
     where
         Self: MakeParam<ParamTypes0>,
     {
@@ -1924,11 +1499,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f64, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -1938,7 +1513,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f64, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -1947,26 +1522,26 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f64, ParamTypes0> {
     }
 }
 
-impl<ParamTypes0: Copy> CommonWasmRunner_2<f32, ParamTypes0, ParamTypes0> {
+impl<ParamTypes0: Copy> CommonWasmRunner2<f32, ParamTypes0, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_2(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> f32
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> f32
     where
-        Self: MakeParam_2<ParamTypes0>,
+        Self: MakeParamI32<ParamTypes0>,
     {
         // We should only call code after having built it (via one of the
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
-        let mut param_objs = ArrayObjectDirectHandle2 {
+        let mut param_objs = array::<DirectHandle<Object>, 2> {
             __elems: [
-                <Self as MakeParam_2<ParamTypes0>>::make_param(this, p),
-                <Self as MakeParam_2<ParamTypes0>>::make_param(this, p_2),
+                <Self as MakeParamI32<ParamTypes0>>::make_param(this, p),
+                <Self as MakeParamI32<ParamTypes0>>::make_param(this, p_2),
             ],
         };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle2, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -1976,7 +1551,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner_2<f32, ParamTypes0, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -1988,7 +1563,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner_2<f32, ParamTypes0, ParamTypes0> {
 impl<ParamTypes0: Copy> CommonWasmRunner<f32, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_3(this: *mut Self, p: ParamTypes0) -> f32
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0) -> f32
     where
         Self: MakeParam<ParamTypes0>,
     {
@@ -1996,11 +1571,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f32, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2010,7 +1585,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f32, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -2019,27 +1594,27 @@ impl<ParamTypes0: Copy> CommonWasmRunner<f32, ParamTypes0> {
     }
 }
 
-impl<ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner_4<i32, ParamTypes0, ParamTypes2> {
+impl<ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner3<i32, ParamTypes0, ParamTypes2> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0, p_3: ParamTypes2) -> i32
     where
-        Self: MakeParam_3<ParamTypes0> + MakeParam_3<ParamTypes2>,
+        Self: MakeParamI32_2<ParamTypes0> + MakeParamI32_2<ParamTypes2>,
     {
         // We should only call code after having built it (via one of the
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
-        let mut param_objs = ArrayObjectDirectHandle3 {
+        let mut param_objs = array::<DirectHandle<Object>, 3> {
             __elems: [
-                <Self as MakeParam_3<ParamTypes0>>::make_param(this, p),
-                <Self as MakeParam_3<ParamTypes0>>::make_param(this, p_2),
-                <Self as MakeParam_3<ParamTypes2>>::make_param(this, p_3),
+                <Self as MakeParamI32_2<ParamTypes0>>::make_param(this, p),
+                <Self as MakeParamI32_2<ParamTypes0>>::make_param(this, p_2),
+                <Self as MakeParamI32_2<ParamTypes2>>::make_param(this, p_3),
             ],
         };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<ArrayObjectDirectHandle3, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of::<array<DirectHandle<Object>, 3>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2049,7 +1624,7 @@ impl<ParamTypes0: Copy, ParamTypes2: Copy> CommonWasmRunner_4<i32, ParamTypes0, 
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -2069,11 +1644,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<i32, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2083,7 +1658,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner<i32, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -2095,7 +1670,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner<i32, ParamTypes0> {
 impl<ParamTypes0: Copy> CommonWasmRunner<isize, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_4(this: *mut Self, p: ParamTypes0) -> isize
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0) -> isize
     where
         Self: MakeParam<ParamTypes0>,
     {
@@ -2103,11 +1678,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<isize, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2123,27 +1698,27 @@ impl<ParamTypes0: Copy> CommonWasmRunner<isize, ParamTypes0> {
     }
 }
 
-impl<ParamTypes0: Copy> CommonWasmRunner_4<isize, ParamTypes0, ParamTypes0> {
+impl<ParamTypes0: Copy> CommonWasmRunner3<isize, ParamTypes0, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_2(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0, p_3: ParamTypes0) -> isize
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0, p_3: ParamTypes0) -> isize
     where
-        Self: MakeParam_3<ParamTypes0>,
+        Self: MakeParamI32_2<ParamTypes0>,
     {
         // We should only call code after having built it (via one of the
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
-        let mut param_objs = ArrayObjectDirectHandle3 {
+        let mut param_objs = array::<DirectHandle<Object>, 3> {
             __elems: [
-                <Self as MakeParam_3<ParamTypes0>>::make_param(this, p),
-                <Self as MakeParam_3<ParamTypes0>>::make_param(this, p_2),
-                <Self as MakeParam_3<ParamTypes0>>::make_param(this, p_3),
+                <Self as MakeParamI32_2<ParamTypes0>>::make_param(this, p),
+                <Self as MakeParamI32_2<ParamTypes0>>::make_param(this, p_2),
+                <Self as MakeParamI32_2<ParamTypes0>>::make_param(this, p_3),
             ],
         };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of::<ArrayObjectDirectHandle3, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of::<array<DirectHandle<Object>, 3>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2162,7 +1737,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner_4<isize, ParamTypes0, ParamTypes0> {
 impl<ParamTypes0: Copy> CommonWasmRunner<u32, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_5(this: *mut Self, p: ParamTypes0) -> u32
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0) -> u32
     where
         Self: MakeParam<ParamTypes0>,
     {
@@ -2170,11 +1745,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<u32, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2184,7 +1759,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner<u32, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -2193,26 +1768,26 @@ impl<ParamTypes0: Copy> CommonWasmRunner<u32, ParamTypes0> {
     }
 }
 
-impl<ParamTypes0: Copy> CommonWasmRunner_2<u32, ParamTypes0, ParamTypes0> {
+impl<ParamTypes0: Copy> CommonWasmRunner2<u32, ParamTypes0, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_3(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> u32
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> u32
     where
-        Self: MakeParam_2<ParamTypes0>,
+        Self: MakeParamI32<ParamTypes0>,
     {
         // We should only call code after having built it (via one of the
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
-        let mut param_objs = ArrayObjectDirectHandle2 {
+        let mut param_objs = array::<DirectHandle<Object>, 2> {
             __elems: [
-                <Self as MakeParam_2<ParamTypes0>>::make_param(this, p),
-                <Self as MakeParam_2<ParamTypes0>>::make_param(this, p_2),
+                <Self as MakeParamI32<ParamTypes0>>::make_param(this, p),
+                <Self as MakeParamI32<ParamTypes0>>::make_param(this, p_2),
             ],
         };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle2, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 2>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2222,7 +1797,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner_2<u32, ParamTypes0, ParamTypes0> {
         // For int64_t and uint64_t returns we will get a BigInt.
         // Otherwise it must be a number (Smi or HeapNumber).
         check!(is_number(result.deref_object()), c"IsNumber(*result)");
-        let value = Object::number_value(cast::<TaggedObject, TaggedNumber, Union<Smi, HeapNumber>, Object>(
+        let value = Object::number_value(cast::<TaggedObject, TaggedUnion<Number, TaggedObject>, Number, Object>(
             result.deref_object(),
         ));
         // The JS API interprets all Wasm values as signed, hence we cast via the
@@ -2234,7 +1809,7 @@ impl<ParamTypes0: Copy> CommonWasmRunner_2<u32, ParamTypes0, ParamTypes0> {
 impl<ParamTypes0: Copy> CommonWasmRunner<usize, ParamTypes0> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn call_6(this: *mut Self, p: ParamTypes0) -> usize
+    pub unsafe fn call(this: *mut Self, p: ParamTypes0) -> usize
     where
         Self: MakeParam<ParamTypes0>,
     {
@@ -2242,11 +1817,11 @@ impl<ParamTypes0: Copy> CommonWasmRunner<usize, ParamTypes0> {
         // `Build(...)` methods).
         check!((*this).base.compiled, c"compiled_");
         let mut param_objs =
-            ArrayObjectDirectHandle1 { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
+            array::<DirectHandle<Object>, 1> { __elems: [<Self as MakeParam<ParamTypes0>>::make_param(this, p)] };
         let retval = WasmRunnerBase::call_via_js(
             this as *mut WasmRunnerBase,
             (*WasmRunnerBase::function(this as *mut WasmRunnerBase)).func_index,
-            vector_of_array_ref_2::<ArrayObjectDirectHandle1, DirectHandle<Object>>(&raw mut param_objs)
+            vector_of_array_ref_2::<array<DirectHandle<Object>, 1>, DirectHandle<Object>>(&raw mut param_objs)
                 .to_object_direct_handle_vector(),
         );
         if retval.is_null() {
@@ -2267,20 +1842,20 @@ impl<ReturnType: Copy> CommonWasmRunner<ReturnType, ReturnType> {
     pub unsafe fn check_call_via_js(this: *mut Self, expected: f64, p: ReturnType)
     where
         Self: Call<ReturnType, ReturnType>,
-        f64: CmpEqImpl_5<ReturnType>,
+        f64: CmpEqImpl<ReturnType>,
     {
         // TODO(clemensb): Inline into callers; use {Call} and {CHECK_EQ} directly.
         let result = <Self as Call<ReturnType, ReturnType>>::call(this, p);
-        let _cmp = <f64 as CmpEqImpl_5<ReturnType>>::cmp_eq_impl(expected, result);
+        let _cmp = <f64 as CmpEqImpl<ReturnType>>::cmp_eq_impl(expected, result);
         rt::check!(_cmp, v8_fatal, c"expected == result");
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> rt::Destroy for CommonWasmRunner_2<ReturnType, ReturnType, ReturnType> {
+impl<ReturnType: Copy> rt::Destroy for CommonWasmRunner2<ReturnType, ReturnType, ReturnType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CommonWasmRunner_2<ReturnType, ReturnType, ReturnType>) {
-        CommonWasmRunner_2::<ReturnType, ReturnType, ReturnType>::destroy(this)
+    unsafe fn destroy(this: *mut CommonWasmRunner2<ReturnType, ReturnType, ReturnType>) {
+        CommonWasmRunner2::<ReturnType, ReturnType, ReturnType>::destroy(this)
     }
 }
 
@@ -2293,24 +1868,14 @@ impl<ReturnType: Copy> rt::Destroy for CommonWasmRunner<ReturnType, ReturnType> 
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> rt::Destroy for CommonWasmRunner_3<ReturnType> {
+impl<ReturnType: Copy> rt::Destroy for CommonWasmRunner0<ReturnType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CommonWasmRunner_3<ReturnType>) { CommonWasmRunner_3::<ReturnType>::destroy(this) }
-}
-
-pub trait Construct: Sized {
-    unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        execution_tier: TestExecutionTier,
-        maybe_import: *mut ManuallyImportedJSFunction,
-        main_fn_name: *const i8,
-    );
+    unsafe fn destroy(this: *mut CommonWasmRunner0<ReturnType>) { CommonWasmRunner0::<ReturnType>::destroy(this) }
 }
 
 #[cfg(feature = "tests")]
 impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> Construct
-    for CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1>
+    for CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>
 where
     WasmRunnerBase: CreateSig_2<ReturnType, ParamTypes0, ParamTypes1>,
 {
@@ -2322,7 +1887,7 @@ where
         maybe_import: *mut ManuallyImportedJSFunction,
         main_fn_name: *const i8,
     ) {
-        CommonWasmRunner_2::<ReturnType, ParamTypes0, ParamTypes1>::construct(
+        CommonWasmRunner2::<ReturnType, ParamTypes0, ParamTypes1>::construct(
             this,
             isolate,
             execution_tier,
@@ -2355,41 +1920,29 @@ where
     }
 }
 
-pub trait MakeParam_3<T>: Sized {
-    unsafe fn make_param(this: *mut Self, t: T) -> DirectHandle<Object>;
-}
-
-pub trait MakeParam_2<T>: Sized {
-    unsafe fn make_param(this: *mut Self, t: T) -> DirectHandle<Object>;
-}
-
-pub trait MakeParam<ParamTypes0>: Sized {
-    unsafe fn make_param(this: *mut Self, t: ParamTypes0) -> DirectHandle<Object>;
-}
-
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes2: Copy> MakeParam_3<f64> for CommonWasmRunner_4<ReturnType, f64, ParamTypes2> {
+impl<ReturnType: Copy, ParamTypes2: Copy> MakeParamI32_2<f64> for CommonWasmRunner3<ReturnType, f64, ParamTypes2> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: f64) -> DirectHandle<Object> {
-        CommonWasmRunner_4::<ReturnType, f64, ParamTypes2>::make_param_f64(this, t)
+        CommonWasmRunner3::<ReturnType, f64, ParamTypes2>::make_param_f64(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> MakeParam_3<i32>
-    for CommonWasmRunner_4<ReturnType, ParamTypes0, ParamTypes2>
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes2: Copy> MakeParamI32_2<i32>
+    for CommonWasmRunner3<ReturnType, ParamTypes0, ParamTypes2>
 {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: i32) -> DirectHandle<Object> {
-        CommonWasmRunner_4::<ReturnType, ParamTypes0, ParamTypes2>::make_param(this, t)
+        CommonWasmRunner3::<ReturnType, ParamTypes0, ParamTypes2>::make_param(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> MakeParam_2<f64> for CommonWasmRunner_2<ReturnType, f64, f64> {
+impl<ReturnType: Copy> MakeParamI32<f64> for CommonWasmRunner2<ReturnType, f64, f64> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: f64) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, f64, f64>::make_param_f64(this, t)
+        CommonWasmRunner2::<ReturnType, f64, f64>::make_param(this, t)
     }
 }
 
@@ -2405,7 +1958,7 @@ impl<ReturnType: Copy> MakeParam<f64> for CommonWasmRunner<ReturnType, f64> {
 impl<ReturnType: Copy> MakeParam<isize> for CommonWasmRunner<ReturnType, isize> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
-        CommonWasmRunner::<ReturnType, isize>::make_param_isize(this, t)
+        CommonWasmRunner::<ReturnType, isize>::make_param(this, t)
     }
 }
 
@@ -2413,23 +1966,23 @@ impl<ReturnType: Copy> MakeParam<isize> for CommonWasmRunner<ReturnType, isize> 
 impl<ReturnType: Copy> MakeParam<usize> for CommonWasmRunner<ReturnType, usize> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: usize) -> DirectHandle<Object> {
-        CommonWasmRunner::<ReturnType, usize>::make_param_usize(this, t)
+        CommonWasmRunner::<ReturnType, usize>::make_param(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes2: Copy> MakeParam_3<f32> for CommonWasmRunner_4<ReturnType, f32, ParamTypes2> {
+impl<ReturnType: Copy, ParamTypes2: Copy> MakeParamI32_2<f32> for CommonWasmRunner3<ReturnType, f32, ParamTypes2> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: f32) -> DirectHandle<Object> {
-        CommonWasmRunner_4::<ReturnType, f32, ParamTypes2>::make_param_f32(this, t)
+        CommonWasmRunner3::<ReturnType, f32, ParamTypes2>::make_param_f32(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> MakeParam_2<f32> for CommonWasmRunner_2<ReturnType, f32, f32> {
+impl<ReturnType: Copy> MakeParamI32<f32> for CommonWasmRunner2<ReturnType, f32, f32> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: f32) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, f32, f32>::make_param_f32(this, t)
+        CommonWasmRunner2::<ReturnType, f32, f32>::make_param(this, t)
     }
 }
 
@@ -2437,33 +1990,33 @@ impl<ReturnType: Copy> MakeParam_2<f32> for CommonWasmRunner_2<ReturnType, f32, 
 impl<ReturnType: Copy> MakeParam<f32> for CommonWasmRunner<ReturnType, f32> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: f32) -> DirectHandle<Object> {
-        CommonWasmRunner::<ReturnType, f32>::make_param_f32(this, t)
+        CommonWasmRunner::<ReturnType, f32>::make_param(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> MakeParam_2<i32>
-    for CommonWasmRunner_2<ReturnType, ParamTypes0, ParamTypes1>
+impl<ReturnType: Copy, ParamTypes0: Copy, ParamTypes1: Copy> MakeParamI32<i32>
+    for CommonWasmRunner2<ReturnType, ParamTypes0, ParamTypes1>
 {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: i32) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, ParamTypes0, ParamTypes1>::make_param_i32(this, t)
+        CommonWasmRunner2::<ReturnType, ParamTypes0, ParamTypes1>::make_param_i32(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> MakeParam_3<isize> for CommonWasmRunner_4<ReturnType, ReturnType, isize> {
+impl<ReturnType: Copy> MakeParamI32_2<isize> for CommonWasmRunner3<ReturnType, ReturnType, isize> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
-        CommonWasmRunner_4::<ReturnType, ReturnType, isize>::make_param_isize(this, t)
+        CommonWasmRunner3::<ReturnType, ReturnType, isize>::make_param_isize(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes0: Copy> MakeParam_2<isize> for CommonWasmRunner_2<ReturnType, ParamTypes0, isize> {
+impl<ReturnType: Copy, ParamTypes0: Copy> MakeParamI32<isize> for CommonWasmRunner2<ReturnType, ParamTypes0, isize> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: isize) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, ParamTypes0, isize>::make_param(this, t)
+        CommonWasmRunner2::<ReturnType, ParamTypes0, isize>::make_param(this, t)
     }
 }
 
@@ -2471,71 +2024,55 @@ impl<ReturnType: Copy, ParamTypes0: Copy> MakeParam_2<isize> for CommonWasmRunne
 impl<ReturnType: Copy> MakeParam<i32> for CommonWasmRunner<ReturnType, i32> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: i32) -> DirectHandle<Object> {
-        CommonWasmRunner::<ReturnType, i32>::make_param_i32(this, t)
+        CommonWasmRunner::<ReturnType, i32>::make_param(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ParamTypes0: Copy, ParamTypes1: Copy> MakeParam_2<i16> for CommonWasmRunner_2<i32, ParamTypes0, ParamTypes1> {
+impl<ParamTypes0: Copy, ParamTypes1: Copy> MakeParamI32<i16> for CommonWasmRunner2<i32, ParamTypes0, ParamTypes1> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: i16) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<i32, ParamTypes0, ParamTypes1>::make_param_i16(this, t)
+        CommonWasmRunner2::<i32, ParamTypes0, ParamTypes1>::make_param_i16(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl MakeParam<i16> for CommonWasmRunner<i32, i16> {
-    #[inline(always)]
-    unsafe fn make_param(this: *mut Self, t: i16) -> DirectHandle<Object> {
-        CommonWasmRunner::<i32, i16>::make_param_i16(this, t)
-    }
-}
+rt::forward!(CommonWasmRunner<i32, i16> as MakeParam<i16>: make_param(this: *mut Self, t: i16) -> DirectHandle<Object> = CommonWasmRunner::<i32, i16>::make_param);
 
 #[cfg(feature = "unittests")]
-impl<ParamTypes1: Copy> MakeParam_2<i8> for CommonWasmRunner_2<i32, i8, ParamTypes1> {
+impl<ParamTypes1: Copy> MakeParamI32<i8> for CommonWasmRunner2<i32, i8, ParamTypes1> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: i8) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<i32, i8, ParamTypes1>::make_param_i8(this, t)
+        CommonWasmRunner2::<i32, i8, ParamTypes1>::make_param_i8(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl MakeParam_3<i8> for CommonWasmRunnerI8I8I32 {
-    #[inline(always)]
-    unsafe fn make_param(this: *mut Self, t: i8) -> DirectHandle<Object> {
-        CommonWasmRunnerI8I8I32::make_param_i8(this, t)
-    }
-}
+rt::forward!(CommonWasmRunner3<i32, i8, i32> as MakeParamI32_2<i8>: make_param(this: *mut Self, t: i8) -> DirectHandle<Object> = CommonWasmRunner3::<i32, i8, i32>::make_param_i8);
+#[cfg(feature = "unittests")]
+rt::forward!(CommonWasmRunner<i32, i8> as MakeParam<i8>: make_param(this: *mut Self, t: i8) -> DirectHandle<Object> = CommonWasmRunner::<i32, i8>::make_param);
 
 #[cfg(feature = "unittests")]
-impl MakeParam<i8> for CommonWasmRunner<i32, i8> {
-    #[inline(always)]
-    unsafe fn make_param(this: *mut Self, t: i8) -> DirectHandle<Object> {
-        CommonWasmRunner::<i32, i8>::make_param_i8(this, t)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<ParamTypes1: Copy> MakeParam_2<u8> for CommonWasmRunner_2<i32, u8, ParamTypes1> {
+impl<ParamTypes1: Copy> MakeParamI32<u8> for CommonWasmRunner2<i32, u8, ParamTypes1> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: u8) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<i32, u8, ParamTypes1>::make_param_u8(this, t)
+        CommonWasmRunner2::<i32, u8, ParamTypes1>::make_param_u8(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ParamTypes0: Copy, ParamTypes1: Copy> MakeParam_2<u16> for CommonWasmRunner_2<i32, ParamTypes0, ParamTypes1> {
+impl<ParamTypes0: Copy, ParamTypes1: Copy> MakeParamI32<u16> for CommonWasmRunner2<i32, ParamTypes0, ParamTypes1> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: u16) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<i32, ParamTypes0, ParamTypes1>::make_param_u16(this, t)
+        CommonWasmRunner2::<i32, ParamTypes0, ParamTypes1>::make_param_u16(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy, ParamTypes0: Copy> MakeParam_2<u32> for CommonWasmRunner_2<ReturnType, ParamTypes0, u32> {
+impl<ReturnType: Copy, ParamTypes0: Copy> MakeParamI32<u32> for CommonWasmRunner2<ReturnType, ParamTypes0, u32> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: u32) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, ParamTypes0, u32>::make_param_u32(this, t)
+        CommonWasmRunner2::<ReturnType, ParamTypes0, u32>::make_param(this, t)
     }
 }
 
@@ -2543,38 +2080,38 @@ impl<ReturnType: Copy, ParamTypes0: Copy> MakeParam_2<u32> for CommonWasmRunner_
 impl<ReturnType: Copy> MakeParam<u32> for CommonWasmRunner<ReturnType, u32> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: u32) -> DirectHandle<Object> {
-        CommonWasmRunner::<ReturnType, u32>::make_param_u32(this, t)
+        CommonWasmRunner::<ReturnType, u32>::make_param(this, t)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ReturnType: Copy> MakeParam_2<usize> for CommonWasmRunner_2<ReturnType, usize, usize> {
+impl<ReturnType: Copy> MakeParamI32<usize> for CommonWasmRunner2<ReturnType, usize, usize> {
     #[inline(always)]
     unsafe fn make_param(this: *mut Self, t: usize) -> DirectHandle<Object> {
-        CommonWasmRunner_2::<ReturnType, usize, usize>::make_param_usize(this, t)
+        CommonWasmRunner2::<ReturnType, usize, usize>::make_param(this, t)
     }
 }
 
-pub trait Call_3<ParamTypes0, ReturnType>: Sized {
-    unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> ReturnType;
+pub trait MakeParamI32_2<T>: Sized {
+    unsafe fn make_param(this: *mut Self, t: T) -> DirectHandle<Object>;
 }
 
-pub trait Call<ParamTypes0, ReturnType>: Sized {
-    unsafe fn call(this: *mut Self, p: ParamTypes0) -> ReturnType;
+pub trait MakeParamI32<T>: Sized {
+    unsafe fn make_param(this: *mut Self, t: T) -> DirectHandle<Object>;
 }
 
-pub trait Call_2<ReturnType>: Sized {
-    unsafe fn call(this: *mut Self) -> ReturnType;
+pub trait MakeParam<ParamTypes0>: Sized {
+    unsafe fn make_param(this: *mut Self, t: ParamTypes0) -> DirectHandle<Object>;
 }
 
 #[cfg(feature = "unittests")]
-impl<ParamTypes0: Copy> Call_3<ParamTypes0, f32> for CommonWasmRunner_2<f32, ParamTypes0, ParamTypes0>
+impl<ParamTypes0: Copy> CallWith2P<ParamTypes0, f32> for CommonWasmRunner2<f32, ParamTypes0, ParamTypes0>
 where
-    Self: MakeParam_2<ParamTypes0>,
+    Self: MakeParamI32<ParamTypes0>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> f32 {
-        CommonWasmRunner_2::<f32, ParamTypes0, ParamTypes0>::call_2(this, p, p_2)
+        CommonWasmRunner2::<f32, ParamTypes0, ParamTypes0>::call(this, p, p_2)
     }
 }
 
@@ -2584,14 +2121,11 @@ where
     Self: MakeParam<ParamTypes0>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, p: ParamTypes0) -> f32 { CommonWasmRunner::<f32, ParamTypes0>::call_3(this, p) }
+    unsafe fn call(this: *mut Self, p: ParamTypes0) -> f32 { CommonWasmRunner::<f32, ParamTypes0>::call(this, p) }
 }
 
 #[cfg(feature = "unittests")]
-impl Call_2<f32> for CommonWasmRunner_3<f32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> f32 { CommonWasmRunner_3::<f32>::call(this) }
-}
+rt::forward!(CommonWasmRunner0<f32> as float32_cross_compiler_determinism_fuzztest::Call<f32>: call(this: *mut Self) -> f32 = CommonWasmRunner0::<f32>::call);
 
 #[cfg(feature = "unittests")]
 impl<ParamTypes0: Copy> Call<ParamTypes0, i32> for CommonWasmRunner<i32, ParamTypes0>
@@ -2608,24 +2142,29 @@ where
     Self: MakeParam<ParamTypes0>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, p: ParamTypes0) -> u32 { CommonWasmRunner::<u32, ParamTypes0>::call_5(this, p) }
+    unsafe fn call(this: *mut Self, p: ParamTypes0) -> u32 { CommonWasmRunner::<u32, ParamTypes0>::call(this, p) }
 }
 
 #[cfg(feature = "unittests")]
-impl<ParamTypes0: Copy> Call_3<ParamTypes0, u32> for CommonWasmRunner_2<u32, ParamTypes0, ParamTypes0>
+impl<ParamTypes0: Copy> CallWith2P<ParamTypes0, u32> for CommonWasmRunner2<u32, ParamTypes0, ParamTypes0>
 where
-    Self: MakeParam_2<ParamTypes0>,
+    Self: MakeParamI32<ParamTypes0>,
 {
     #[inline(always)]
     unsafe fn call(this: *mut Self, p: ParamTypes0, p_2: ParamTypes0) -> u32 {
-        CommonWasmRunner_2::<u32, ParamTypes0, ParamTypes0>::call_3(this, p, p_2)
+        CommonWasmRunner2::<u32, ParamTypes0, ParamTypes0>::call(this, p, p_2)
     }
 }
 
 #[cfg(feature = "unittests")]
-impl Call_2<u32> for CommonWasmRunner_3<u32> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) -> u32 { CommonWasmRunner_3::<u32>::call(this) }
+rt::forward!(CommonWasmRunner0<u32> as float32_cross_compiler_determinism_fuzztest::Call<u32>: call(this: *mut Self) -> u32 = CommonWasmRunner0::<u32>::call);
+
+pub trait CmpEqImpl<Rhs>: Sized {
+    unsafe fn cmp_eq_impl(lhs: f64, rhs: Rhs) -> bool;
+}
+
+pub trait Call<ParamTypes0, ReturnType>: Sized {
+    unsafe fn call(this: *mut Self, p: ParamTypes0) -> ReturnType;
 }
 
 /// Helper Functions.
@@ -2656,7 +2195,7 @@ pub unsafe fn get_dispatch_table(
     instance: DirectHandle<WasmTrustedInstanceData>,
     table_index: u32,
 ) -> Tagged<WasmDispatchTable> {
-    let table = TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+    let table = TaggedArrayBaseProtectedFixedArray::get(
         WasmTrustedInstanceData::dispatch_tables(instance.arrow().arrow().arrow()).arrow()
             as *const TaggedArrayBaseProtectedFixedArray,
         table_index,
@@ -2775,11 +2314,7 @@ impl TestingModuleBuilder {
             // Manually compile an import wrapper and insert it into the instance.
             let sig_index = TypeCanonicalizer::add_recursive_group(get_type_canonicalizer(), (*maybe_import).sig);
             let sig = TypeCanonicalizer::lookup_function_signature(get_type_canonicalizer(), sig_index);
-            let type_ = CanonicalValueType::ref_(
-                sig_index,
-                StrongAlias::<SharedFlagTag, bool>::from_move(false),
-                RefTypeKind::Function,
-            );
+            let type_ = CanonicalValueType::ref_(sig_index, SharedFlag::new(false), RefTypeKind::Function);
             rt::local!(
                 resolved = ResolvedWasmImport::construct(
                     DirectHandle::<WasmTrustedInstanceData>::new(),
@@ -2837,19 +2372,22 @@ impl TestingModuleBuilder {
     pub unsafe fn add_memory(
         this: *mut Self,
         size: u32,
-        mut shared: StrongAlias<SharedFlagTag, bool>,
+        mut shared: SharedFlag,
         address_type: AddressType,
         mut max_size: optional<usize>,
     ) -> *mut u8 {
         // The TestingModuleBuilder only supports one memory currently.
-        let _cmp = cmp_eq_impl_i32_usize(0, VectorWasmMemory::size(&raw const (*(*this).module.arrow()).memories));
+        let _cmp = cmp_eq_impl_i32_usize(
+            0,
+            vector::<WasmMemory, allocator<WasmMemory>>::size(&raw const (*(*this).module.arrow()).memories),
+        );
         rt::check!(_cmp, v8_fatal, c"0 == module_->memories.size()");
         check_null!((*this).mem0_start, c"(mem0_start_) == nullptr");
         let _cmp = cmp_eq_impl_i32_2(0, (*this).mem0_size);
         rt::check!(_cmp, v8_fatal, c"0 == mem0_size_");
         check_eq_2!(
             0,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
                 WasmTrustedInstanceData::memory_objects((*this).trusted_instance_data.arrow().arrow().arrow()).arrow()
                     as *const FixedArrayBase
             )),
@@ -2887,18 +2425,18 @@ impl TestingModuleBuilder {
             DEFAULT_MODE,
         );
         let memory_bases_and_sizes = TrustedFixedAddressArray::make((*this).isolate, 2);
-        let shared_memory_backing_stores = DirectHandle::<ProtectedFixedArray>::from_handle(
-            if *StrongAlias::<SharedFlagTag, bool>::value(&raw mut shared) {
+        let shared_memory_backing_stores =
+            DirectHandle::<ProtectedFixedArray>::from_handle(if *SharedFlag::value_mut(&raw mut shared) {
                 FactoryBase::<Factory>::new_protected_fixed_array::<Isolate, Heap>(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
                     1,
                 )
             } else {
                 Factory::empty_protected_fixed_array(Isolate::factory((*this).isolate))
-            },
-        );
-        VectorWasmMemory::resize(&raw mut (*(*this).module.arrow()).memories, 1);
-        let memory = VectorWasmMemory::index(&raw mut (*(*this).module.arrow()).memories, 0);
+            });
+        vector::<WasmMemory, allocator<WasmMemory>>::resize(&raw mut (*(*this).module.arrow()).memories, 1);
+        let memory =
+            vector::<WasmMemory, allocator<WasmMemory>>::index_mut(&raw mut (*(*this).module.arrow()).memories, 0);
         (*memory).initial_pages = initial_pages;
         (*memory).maximum_pages = maximum_pages as usize;
         (*memory).address_type = address_type;
@@ -2919,7 +2457,7 @@ impl TestingModuleBuilder {
             shared_memory_backing_stores.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        (*this).mem0_start = BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow(
+        (*this).mem0_start = BackingStore::buffer_start(CppGCManagedPtr::<BackingStore>::arrow_mut(
             &mut rt::scoped(WasmMemoryObject::backing_store(memory_object.arrow().arrow().arrow())).0,
         )) as *mut u8;
         (*this).mem0_size = size;
@@ -2928,7 +2466,7 @@ impl TestingModuleBuilder {
         // shared_memory_backing_stores and calls set_raw_memory, so heap verification
         // succeeds if GC triggers inside use_in_instance.
         WasmMemoryObject::use_in_instance((*this).isolate, memory_object, (*this).trusted_instance_data, 0);
-        if !*StrongAlias::<SharedFlagTag, bool>::value(&raw mut shared) {
+        if !*SharedFlag::value_mut(&raw mut shared) {
             // TODO(wasm): Delete the following line when test-run-wasm will use a
             // multiple of kPageSize as memory size. At the moment, this is used to
             // shrink non-shared memory to a sub-page size for testing purposes.
@@ -2944,27 +2482,32 @@ impl TestingModuleBuilder {
 
     pub unsafe fn add_function(
         this: *mut Self,
-        sig: *const Signature<ValueType>,
+        sig: *const FunctionSig,
         name: *const i8,
         type_: TestingModuleBuilderFunctionType,
     ) -> u32 {
-        if VectorWasmFunction::size(&raw const (*(*this).module.arrow()).functions) == 0 {
+        if vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*(*this).module.arrow()).functions) == 0 {
             // TODO(titzer): Reserving space here to avoid the underlying WasmFunction
             // structs from moving.
-            VectorWasmFunction::reserve(&raw mut (*(*this).module.arrow()).functions, MAX_FUNCTIONS as usize);
+            vector::<WasmFunction, allocator<WasmFunction>>::reserve(
+                &raw mut (*(*this).module.arrow()).functions,
+                MAX_FUNCTIONS as usize,
+            );
             WellKnownImportsList::initialize(
                 &raw mut (*(*this).module.arrow()).type_feedback.well_known_imports,
                 MAX_FUNCTIONS as i32,
             );
         }
-        let index = VectorWasmFunction::size(&raw const (*(*this).module.arrow()).functions) as u32;
+        let index =
+            vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*(*this).module.arrow()).functions)
+                as u32;
         // sig
         // func_index
         // sig_index
         // code
         // imported
         // exported
-        VectorWasmFunction::push_back_move_move_2(
+        vector::<WasmFunction, allocator<WasmFunction>>::push_back_move_4(
             &raw mut (*(*this).module.arrow()).functions,
             &mut WasmFunction {
                 sig,
@@ -2980,7 +2523,10 @@ impl TestingModuleBuilder {
         if matches!(type_, TestingModuleBuilderFunctionType::Import) {
             let p = &raw mut (*(*this).module.arrow()).num_imported_functions;
             *p = (*p).wrapping_add(1);
-            (*VectorWasmFunction::back(&raw mut (*(*this).module.arrow()).functions)).imported = true;
+            (*vector::<WasmFunction, allocator<WasmFunction>>::back_mut(
+                &raw mut (*(*this).module.arrow()).functions,
+            ))
+            .imported = true;
         } else {
             let p = &raw mut (*(*this).module.arrow()).num_declared_functions;
             *p = (*p).wrapping_add(1);
@@ -2996,7 +2542,8 @@ impl TestingModuleBuilder {
         if !(*this).trusted_instance_data.is_null() {
             let func_refs = FactoryBase::<Factory>::new_fixed_array_with_zeroes::<Isolate>(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                VectorWasmFunction::size(&raw const (*(*this).module.arrow()).functions) as u32,
+                vector::<WasmFunction, allocator<WasmFunction>>::size(&raw const (*(*this).module.arrow()).functions)
+                    as u32,
                 AllocationType::Young,
             );
             WasmTrustedInstanceData::set_func_refs(
@@ -3014,16 +2561,19 @@ impl TestingModuleBuilder {
         TypeCanonicalizer::prepare_for_canonical_type_id(
             (*this).isolate,
             WasmModule::max_canonical_type_index((*this).module.arrow()),
-            StrongAlias::<SharedFlagTag, bool>::new((*(*this).module.arrow()).has_shared_part),
+            SharedFlag::from_copy((*(*this).module.arrow()).has_shared_part),
         );
         let maps = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
             Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            VectorTypeDefinition::size(&raw const (*(*this).module.arrow()).types) as u32,
+            vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*(*this).module.arrow()).types)
+                as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
         let mut index: u32 = 0;
-        while (index as usize) < VectorTypeDefinition::size(&raw const (*(*this).module.arrow()).types) {
+        while (index as usize)
+            < vector::<TypeDefinition, allocator<TypeDefinition>>::size(&raw const (*(*this).module.arrow()).types)
+        {
             create_map_for_type(
                 (*this).isolate,
                 (*this).module.get(),
@@ -3063,9 +2613,10 @@ impl TestingModuleBuilder {
         table_size: u32,
         table_type: ValueType,
     ) {
-        let table_index = VectorWasmTable::size(&raw const (*(*this).module.arrow()).tables) as u32;
-        VectorWasmTable::emplace_back_3(&raw mut (*(*this).module.arrow()).tables);
-        let table = VectorWasmTable::back(&raw mut (*(*this).module.arrow()).tables);
+        let table_index =
+            vector::<WasmTable, allocator<WasmTable>>::size(&raw const (*(*this).module.arrow()).tables) as u32;
+        vector::<WasmTable, allocator<WasmTable>>::emplace_back_2(&raw mut (*(*this).module.arrow()).tables);
+        let table = vector::<WasmTable, allocator<WasmTable>>::back_mut(&raw mut (*(*this).module.arrow()).tables);
         (*table).initial_size = table_size;
         (*table).maximum_size = table_size as usize;
         (*table).has_maximum_size = true;
@@ -3107,10 +2658,9 @@ impl TestingModuleBuilder {
             WasmTrustedInstanceData::dispatch_tables((*this).trusted_instance_data.arrow().arrow().arrow()),
             (*this).isolate,
         );
-        let old_dispatch_tables_len =
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut TrustedFixedArrayBase::length(
-                old_dispatch_tables.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
-            ));
+        let old_dispatch_tables_len = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::length(
+            old_dispatch_tables.arrow().arrow().arrow() as *const TrustedFixedArrayBase,
+        ));
         let new_dispatch_tables =
             DirectHandle::<ProtectedFixedArray>::from_handle(FactoryBase::<Factory>::new_protected_fixed_array::<
                 Isolate,
@@ -3120,20 +2670,22 @@ impl TestingModuleBuilder {
                 table_index.wrapping_add(1),
             ));
         for i in 0..old_dispatch_tables_len {
-            TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+            TaggedArrayBaseProtectedFixedArray::set_value(
                 new_dispatch_tables.arrow().arrow().arrow() as *mut TaggedArrayBaseProtectedFixedArray,
                 i,
-                TaggedArrayBaseProtectedFixedArray::get_protected_fixed_array(
+                TaggedArrayBaseProtectedFixedArray::get(
                     old_dispatch_tables.arrow().arrow().arrow() as *const TaggedArrayBaseProtectedFixedArray,
                     i,
                 ),
                 DEFAULT_MODE,
             );
         }
-        TaggedArrayBaseProtectedFixedArray::set_value_protected_fixed_array(
+        TaggedArrayBaseProtectedFixedArray::set_value(
             new_dispatch_tables.arrow().arrow().arrow() as *mut TaggedArrayBaseProtectedFixedArray,
             table_index,
-            TaggedSmiUnionTrustedObject::from_tagged::<WasmDispatchTable>(dispatch_table.deref()),
+            TaggedUnion::<Union<Smi, TrustedObject>, TaggedObject>::from_tagged::<WasmDispatchTable>(
+                dispatch_table.deref(),
+            ),
             DEFAULT_MODE,
         );
         if table_index == 0 {
@@ -3152,15 +2704,18 @@ impl TestingModuleBuilder {
             rt::object!(code_ref_scope = WasmCodeRefScope::construct());
             for i in 0..table_size {
                 let function_index = *function_indexes.offset(i as isize) as u32;
-                let function =
-                    VectorWasmFunction::index(&raw mut (*(*this).module.arrow()).functions, function_index as usize);
+                let function = vector::<WasmFunction, allocator<WasmFunction>>::index_mut(
+                    &raw mut (*(*this).module.arrow()).functions,
+                    function_index as usize,
+                );
                 let sig_id = WasmModule::canonical_sig_id((*this).module.arrow(), (*function).sig_index);
                 let mut entry = FunctionTargetAndImplicitArg::new(
                     (*this).isolate,
                     (*this).trusted_instance_data,
                     (*function).func_index as i32,
                 );
-                let mut maybe_wrapper = rt::room!(OptionalWasmWrapperHandle);
+                let mut maybe_wrapper =
+                    rt::room!(optional_2<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>);
                 if function_index < (*(*this).module.arrow()).num_imported_functions {
                     WasmDispatchTableForImports::maybe_get_wrapper_handle(
                         &raw mut maybe_wrapper,
@@ -3171,10 +2726,15 @@ impl TestingModuleBuilder {
                         function_index as i32,
                     );
                 } else {
-                    maybe_wrapper = OptionalWasmWrapperHandle::from_nullopt_t(NULLOPT);
+                    maybe_wrapper =
+                        optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::from_nullopt_t(
+                            NULLOPT,
+                        );
                 }
                 let _maybe_wrapper = rt::guard(&raw mut maybe_wrapper);
-                if OptionalWasmWrapperHandle::to_bool(&raw const maybe_wrapper) {
+                if optional_2::<shared_ptr<WasmWrapperHandle>, OptionalMoveBaseWasmWrapperHandle>::to_bool(
+                    &raw const maybe_wrapper,
+                ) {
                     // !V8_ENABLE_DRUMBRAKE
                     WasmDispatchTable::set_for_wrapper(
                         get_dispatch_table((*this).trusted_instance_data, table_index).arrow(),
@@ -3182,8 +2742,11 @@ impl TestingModuleBuilder {
                         trusted_cast::<Tagged<TrustedObject>, Tagged<WasmImportData>, WasmImportData, TrustedObject>(
                             FunctionTargetAndImplicitArg::implicit_arg(&raw mut entry).deref(),
                         ),
-                        <shared_ptr<WasmWrapperHandle>>::new_move(OptionalWasmWrapperHandle::deref_mut(
-                            &raw mut maybe_wrapper,
+                        <shared_ptr<WasmWrapperHandle>>::new_move(optional_2::<
+                            shared_ptr<WasmWrapperHandle>,
+                            OptionalMoveBaseWasmWrapperHandle,
+                        >::deref_mut(
+                            &raw mut maybe_wrapper
                         )),
                         sig_id,
                         NewOrExistingEntry::NewEntry,
@@ -3225,8 +2788,8 @@ impl TestingModuleBuilder {
         ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             new_tables.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            *StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::length(
-                old_tables.arrow().arrow().arrow() as *const FixedArrayBase,
+            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
+                old_tables.arrow().arrow().arrow() as *const FixedArrayBase
             )),
             TaggedObject::from_tagged_impl(table_obj.deref().base.base),
             DEFAULT_MODE,
@@ -3274,14 +2837,14 @@ impl TestingModuleBuilder {
         bytes_offset
     }
 
-    pub unsafe fn add_exception(this: *mut Self, sig: *const Signature<ValueType>) -> u32 {
-        let index = VectorWasmTag::size(&raw const (*(*this).module.arrow()).tags) as u32;
+    pub unsafe fn add_exception(this: *mut Self, sig: *const FunctionSig) -> u32 {
+        let index = vector::<WasmTag, allocator<WasmTag>>::size(&raw const (*(*this).module.arrow()).tags) as u32;
         let object = &raw mut (*(*this).module.arrow()).tags;
         let a = Self::add_signature(this, sig);
-        VectorWasmTag::emplace_back::<
-            *const Signature<ValueType>,
+        vector::<WasmTag, allocator<WasmTag>>::emplace_back::<
+            *const FunctionSig,
             ModuleTypeIndex,
-            *mut *const Signature<ValueType>,
+            *mut *const FunctionSig,
             ModuleTypeIndex,
         >(object, sig, a);
         let tag = WasmExceptionTag::make((*this).isolate, index as i32);
@@ -3300,8 +2863,8 @@ impl TestingModuleBuilder {
             table.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        TaggedArrayBaseTrustedFixedArray::set_value(
-            table.arrow().arrow().arrow() as *mut TaggedArrayBaseTrustedFixedArray,
+        TaggedArrayBase::<TrustedFixedArray, Object, TrustedFixedArrayBase>::set_value(
+            table.arrow().arrow().arrow() as *mut TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>,
             index,
             TaggedObject::from_tagged_impl(tag.deref().base.base),
             DEFAULT_MODE,
@@ -3310,11 +2873,13 @@ impl TestingModuleBuilder {
     }
 
     pub unsafe fn add_passive_data_segment(this: *mut Self, bytes: ConstVector<u8>) -> u32 {
-        let index = VectorWasmDataSegment::size(&raw const (*(*this).module.arrow()).data_segments) as u32;
+        let index = vector::<WasmDataSegment, allocator<WasmDataSegment>>::size(
+            &raw const (*(*this).module.arrow()).data_segments,
+        ) as u32;
         // Add a passive data segment. This isn't used by function compilation, but
         // but it keeps the index in sync. The data segment's source will not be
         // correct, since we don't store data in the module wire bytes.
-        VectorWasmDataSegment::push_back_move_move_2(
+        vector::<WasmDataSegment, allocator<WasmDataSegment>>::push_back_move_4(
             &raw mut (*(*this).module.arrow()).data_segments,
             &mut WasmDataSegment::passive_for_testing(),
         );
@@ -3352,15 +2917,18 @@ impl TestingModuleBuilder {
         (*this).global_offset = round_up_x_u32((*this).global_offset, size as isize); // align
         // Make sure that the returned pointer stays valid by pre-reserving enough
         // space.
-        VectorWasmGlobal::reserve(&raw mut (*(*this).module.arrow()).globals, MAX_GLOBALS_SIZE as usize);
-        VectorWasmGlobal::push_back_move_move_2(
+        vector::<WasmGlobal, allocator<WasmGlobal>>::reserve(
+            &raw mut (*(*this).module.arrow()).globals,
+            MAX_GLOBALS_SIZE as usize,
+        );
+        vector::<WasmGlobal, allocator<WasmGlobal>>::push_back_move_4(
             &raw mut (*(*this).module.arrow()).globals,
             &mut WasmGlobal {
                 type_,
                 mutability: true,
                 init: ConstantExpression::new(),
                 mutable_imported_global_index: (*this).global_offset,
-                shared: StrongAlias::<SharedFlagTag, bool>::from_move(false),
+                shared: SharedFlag::new(false),
                 imported: false,
                 exported: false,
                 initializer_ends_with_struct_new: false,
@@ -3368,9 +2936,9 @@ impl TestingModuleBuilder {
         );
         (*this).global_offset = (*this).global_offset.wrapping_add(size as u32);
         // limit number of globals.
-        let _cmp = cmp_lt_impl_lhs_u32_2((*this).global_offset, MAX_GLOBALS_SIZE);
+        let _cmp = cmp_lt_impl_lhs_u32_u32((*this).global_offset, MAX_GLOBALS_SIZE);
         rt::check!(_cmp, v8_fatal, c"global_offset_ < kMaxGlobalsSize");
-        VectorWasmGlobal::back(&raw mut (*(*this).module.arrow()).globals)
+        vector::<WasmGlobal, allocator<WasmGlobal>>::back_mut(&raw mut (*(*this).module.arrow()).globals)
     }
 
     pub unsafe fn init_instance_object(this: *mut Self) -> DirectHandle<WasmInstanceObject> {
@@ -3385,21 +2953,15 @@ impl TestingModuleBuilder {
         );
         rt::scoped!(
             shared_ptr<NativeModule>,
-            native_module = {
-                rt::temp!(t, CompileTimeImports);
-                WasmEngine::new_native_module(
-                    get_wasm_engine(),
-                    (*this).isolate,
-                    (*this).enabled_features,
-                    WasmDetectedFeatures::new(),
-                    {
-                        CompileTimeImports::construct(t.p());
-                        t.live()
-                    },
-                    shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_2((*this).module),
-                    code_size_estimate,
-                )
-            }
+            native_module = WasmEngine::new_native_module(
+                get_wasm_engine(),
+                (*this).isolate,
+                (*this).enabled_features,
+                WasmDetectedFeatures::new(),
+                &mut rt::scoped(CompileTimeImports::new()).0,
+                shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_copy((*this).module),
+                code_size_estimate
+            )
         );
         // Reset the declared functions; functions will be added later in the test.
         (*(*this).module.arrow()).num_declared_functions = 0;
@@ -3417,7 +2979,7 @@ impl TestingModuleBuilder {
             AllocationType::Young,
             AllocationAlignment::TaggedAligned,
         ));
-        fill_u8_ptr(
+        fill_u8(
             <PrimitiveArrayBase<ByteArray, u8>>::begin(
                 globals_buffer.arrow().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ),
@@ -3467,12 +3029,8 @@ impl TestingModuleBuilder {
     }
 }
 
-pub static NO_SOURCE_URL: rt::Const<basic_string_view<i8, CharTraitsI8>> =
-    rt::Const::new(basic_string_view::<i8, CharTraitsI8> {
-        __data: rt::EMPTY.as_ptr(),
-        __size: 0,
-        _of: std::marker::PhantomData,
-    });
+pub static NO_SOURCE_URL: rt::Const<string_view> =
+    rt::Const::new(string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: std::marker::PhantomData });
 
 impl WasmFunctionCompiler {
     pub unsafe fn build_vector(this: *mut Self, mut bytes: ConstVector<u8>) {
@@ -3515,7 +3073,7 @@ impl WasmFunctionCompiler {
             };
         let mut unused_detected_features = WasmDetectedFeatures::new();
         rt::object!(
-            Result<*mut rt::c_void>,
+            VoidResult,
             validation_result = validate_function_body(
                 (*this).zone,
                 env.enabled_features,
@@ -3524,16 +3082,16 @@ impl WasmFunctionCompiler {
                 &raw const func_body
             )
         );
-        if Result::<*mut rt::c_void>::failed(validation_result) {
+        if VoidResult::failed(validation_result) {
             fatal!(
                 c"Validation failed: %s".as_ptr(),
-                <basic_string<i8>>::c_str(WasmError::message(Result::<*mut rt::c_void>::error(validation_result)))
+                string::c_str(WasmError::message(VoidResult::error(validation_result)))
             );
         }
         if FlagValues::WASM_JITLESS.to_bool() {
             return;
         }
-        rt::object!(result = optional_2::<WasmCompilationResult, OptionalMoveBaseWasmCompilationResult>::construct());
+        rt::object!(result = OptionalWasmCompilationResult::construct());
         if TestingModuleBuilder::test_execution_tier((*this).builder) == test_execution_tier::LIFTOFF_FOR_FUZZING {
             {
                 let mut t = rt::room!(LiftoffOptions);
@@ -3546,14 +3104,15 @@ impl WasmFunctionCompiler {
                         detected_features: std::ptr::null_mut::<WasmDetectedFeatures>(),
                         breakpoints: ConstVector::<i32>::new(),
                         dead_breakpoints: ConstVector::<i32>::new(),
-                        debug_sidetable: std::ptr::null_mut::<UniquePtrDebugSideTable>(),
+                        debug_sidetable: std::ptr::null_mut::<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>(
+                        ),
                         max_steps: TestingModuleBuilder::max_steps_ptr((*this).builder),
                         deopt_info_bytecode_offset: u32::MAX,
                         deopt_location_kind: LocationKindForDeopt::None,
                     };
                     &raw const t
                 });
-                optional_2::<WasmCompilationResult, OptionalMoveBaseWasmCompilationResult>::emplace_wasm_compilation_result(result, t_2.live());
+                OptionalWasmCompilationResult::emplace_wasm_compilation_result(result, t_2.live());
             }
         } else {
             let mut unit = WasmCompilationUnit::new(
@@ -3578,21 +3137,16 @@ impl WasmFunctionCompiler {
                     NativeModule::counter_updates(native_module),
                     &raw mut unused_detected_features,
                 );
-                optional_2::<WasmCompilationResult, OptionalMoveBaseWasmCompilationResult>::emplace_wasm_compilation_result(result, t_2.live());
+                OptionalWasmCompilationResult::emplace_wasm_compilation_result(result, t_2.live());
             }
         }
         check!(
-            WasmCompilationResult::succeeded(
-                optional_2::<WasmCompilationResult, OptionalMoveBaseWasmCompilationResult>::arrow_mut(result)
-            ),
+            WasmCompilationResult::succeeded(OptionalWasmCompilationResult::arrow_mut(result)),
             c"result->succeeded()"
         );
         let code = NativeModule::publish_code(
             native_module,
-            NativeModule::add_compiled_code(
-                native_module,
-                optional_2::<WasmCompilationResult, OptionalMoveBaseWasmCompilationResult>::deref_mut_2(result),
-            ),
+            NativeModule::add_compiled_code(native_module, OptionalWasmCompilationResult::deref_mut_2(result)),
         );
         let script = WasmModuleObject::script(
             WasmInstanceObject::module_object(
@@ -3600,13 +3154,7 @@ impl WasmFunctionCompiler {
             )
             .arrow(),
         );
-        rt::scoped!(
-            UniquePtrI8Array,
-            source_url = String::to_c_string(
-                cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow())).arrow(),
-                std::ptr::null_mut::<usize>()
-            )
-        );
+        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, source_url = String::to_c_string(cast::<TaggedObject, Tagged<String>, String, Object>(Script::name(script.arrow())).arrow(), std::ptr::null_mut::<usize>()));
         if WasmCode::should_be_logged(Self::isolate(this)) {
             WasmCode::log_code(code, Self::isolate(this), source_url.get(), Script::id(script.arrow()));
         }
@@ -3615,7 +3163,7 @@ impl WasmFunctionCompiler {
     pub unsafe fn construct(
         this: *mut Self,
         zone: *mut Zone,
-        sig: *const Signature<ValueType>,
+        sig: *const FunctionSig,
         builder: *mut TestingModuleBuilder,
         name: *const i8,
     ) {
@@ -3631,20 +3179,17 @@ impl WasmFunctionCompiler {
     pub unsafe fn destroy(this: *mut Self) {}
 }
 
-impl Destroy<(), (), (), 0, 0, 0> for WasmFunctionCompiler {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { WasmFunctionCompiler::destroy(this) }
-}
+rt::forward!(WasmFunctionCompiler as Destroy<(), (), (), 0, 0, 0>: destroy(this: *mut Self) = Self::destroy);
 
 impl WasmRunnerBase {
     pub unsafe fn create_sig_with_return_type(
         this: *mut Self,
         return_type: MachineType,
         param_types: Vector<MachineType>,
-    ) -> *mut Signature<ValueType> {
+    ) -> *mut FunctionSig {
         let return_count = if return_type.IsNone() { 0i32 } else { 1i32 } as usize;
         let param_count = param_types.size();
-        let mut sig_builder = SignatureBuilderFunctionSig::new_wasm_module_signature_storage(
+        let mut sig_builder = SignatureBuilder::<FunctionSig, ValueType>::new_wasm_module_signature_storage(
             &raw mut (*TestingModuleBuilder::module(&raw const (*this).builder)).signature_storage,
             return_count,
             param_count,
@@ -3652,13 +3197,13 @@ impl WasmRunnerBase {
         // Convert machine types to local types, and check that there are no
         // MachineType::None()'s in the parameters.
         if return_count != 0 {
-            SignatureBuilderFunctionSig::add_return(&raw mut sig_builder, ValueType::for_(return_type));
+            SignatureBuilder::<FunctionSig, ValueType>::add_return(&raw mut sig_builder, ValueType::for_(return_type));
         }
         for param in rt::values(param_types.begin(), param_types.end()) {
             let _cmp = cmp_ne_impl(MachineType::None_(), param);
             rt::check!(_cmp, v8_fatal, c"MachineType::None() != param");
-            SignatureBuilderFunctionSig::add_param(&raw mut sig_builder, ValueType::for_(param));
+            SignatureBuilder::<FunctionSig, ValueType>::add_param(&raw mut sig_builder, ValueType::for_(param));
         }
-        SignatureBuilderFunctionSig::get(&raw const sig_builder)
+        SignatureBuilder::<FunctionSig, ValueType>::get(&raw const sig_builder)
     }
 }

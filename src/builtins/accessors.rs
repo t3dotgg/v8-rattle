@@ -14,11 +14,10 @@ use crate::include::v8_maybe::Maybe;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::Boolean;
 use crate::include::v8_value::Value;
-use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, fatal, unreachable, v8_fatal};
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::StrongAlias;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::common::globals::{AllocationHint, AllocationType, is_strict};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::copies::base::logging::cmp_eq_impl_lookup_iterator_state;
@@ -26,8 +25,8 @@ use crate::src::deoptimizer::translated_state::{
     TranslatedFrame, TranslatedFrameIterator, TranslatedState, TranslatedValue,
 };
 use crate::src::execution::frames::{
-    CommonFrameWithJSLinkage, CommonFrameWithJSLinkageVtable, FrameSummaries, FrameSummary, JavaScriptFrame,
-    JavaScriptFrameSummary, JavaScriptStackFrameIterator, StackFrame,
+    CommonFrameWithJSLinkage, FrameSummaries, FrameSummary, JavaScriptFrame, JavaScriptFrameSummary,
+    JavaScriptStackFrameIterator, StackFrame,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::{ErrorUtils, MessageLocation};
@@ -62,7 +61,7 @@ use crate::src::objects::oddball_predicates::is_the_hole_object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
-use crate::src::objects::union::UnionHeapNumberBigInt;
+use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use rt::offset_of;
@@ -76,6 +75,7 @@ pub struct Accessors {
 }
 
 impl Accessors {
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn reconfigure_to_data_property_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::reconfigure_to_data_property(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
@@ -88,6 +88,7 @@ impl Accessors {
 
     pub const ACCESSOR_CALLBACK_COUNT: i32 = 2;
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_accessor(
         isolate: *mut Isolate,
         mut name_for_cpu_profiler: DirectHandle<Name>,
@@ -177,12 +178,12 @@ impl Accessors {
             LookupIterator::construct_with_key_and_lookup_start_object(
                 it,
                 isolate,
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(holder),
                 *{
                     PropertyKey::construct_direct_handle(t, isolate, name);
                     t
                 },
-                DirectHandle::<UnionHeapNumberBigInt>::from_direct_handle_js_object(holder),
+                DirectHandle::<JSAny>::from_direct_handle_js_object(holder),
                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR,
             );
         }
@@ -200,7 +201,6 @@ impl Accessors {
 
     ///
     /// Accessors::reconfigure_to_data_property
-    ///
     pub unsafe fn reconfigure_to_data_property(
         key: Local<v8_primitive::Name>,
         val: Local<Value>,
@@ -223,7 +223,6 @@ impl Accessors {
 
     //
     // Accessors::ArgumentsIterator
-    //
 
     pub unsafe fn arguments_iterator_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -239,10 +238,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn arguments_iterator_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::arguments_iterator_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_arguments_iterator_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         let name = DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::iterator_symbol(Isolate::factory(
             isolate,
@@ -253,7 +254,6 @@ impl Accessors {
 
     //
     // Accessors::array_length
-    //
 
     pub unsafe fn array_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -271,6 +271,7 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn array_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::array_length_getter(rt::same_bytes(p0), p1)
     }
@@ -307,7 +308,7 @@ impl Accessors {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_and_args_and_args::<JSReceiver>(
+                        Factory::new_type_error_with_3_args::<JSReceiver>(
                             factory,
                             MessageTemplate::StrictReadOnlyProperty,
                             Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
@@ -346,7 +347,7 @@ impl Accessors {
                 Isolate::throw(
                     isolate,
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_and_args_js_array(
+                        Factory::new_type_error_with_2_args_js_array(
                             factory,
                             MessageTemplate::StrictCannotDeleteProperty,
                             FactoryBase::<Factory>::new_number_from_uint::<Isolate, { AllocationType::Young as u8 }>(
@@ -370,10 +371,12 @@ impl Accessors {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn array_length_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::array_length_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_array_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -387,7 +390,6 @@ impl Accessors {
 
     //
     // Accessors::ModuleNamespaceEntry
-    //
 
     pub unsafe fn module_namespace_entry_getter(
         name: Local<v8_primitive::Name>,
@@ -420,6 +422,7 @@ impl Accessors {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn module_namespace_entry_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::module_namespace_entry_getter(rt::same_bytes(p0), p1)
     }
@@ -444,7 +447,7 @@ impl Accessors {
             Isolate::throw(
                 isolate,
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_and_args_and_args::<JSModuleNamespace>(
+                    Factory::new_type_error_with_3_args::<JSModuleNamespace>(
                         factory,
                         MessageTemplate::StrictReadOnlyProperty,
                         Utils::open_direct_handle_name(Local::<v8_primitive::Name>::deref(&raw const name)),
@@ -466,10 +469,12 @@ impl Accessors {
         }
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn module_namespace_entry_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::module_namespace_entry_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_module_namespace_entry_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -483,7 +488,6 @@ impl Accessors {
 
     //
     // Accessors::StringLength
-    //
 
     pub unsafe fn string_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         PropertyCallbackInfo::<Value>::get_isolate(info);
@@ -501,10 +505,12 @@ impl Accessors {
         ReturnValue::<Value>::set_i32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn string_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::string_length_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_string_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -518,7 +524,6 @@ impl Accessors {
 
     //
     // Accessors::FunctionPrototype
-    //
 
     pub unsafe fn function_prototype_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -535,6 +540,7 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn function_prototype_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::function_prototype_getter(rt::same_bytes(p0), p1)
     }
@@ -556,10 +562,12 @@ impl Accessors {
         ReturnValue::<Boolean>::set_bool(&mut PropertyCallbackInfo::<Boolean>::get_return_value(info), true);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn function_prototype_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::function_prototype_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_function_prototype_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -573,7 +581,6 @@ impl Accessors {
 
     //
     // Accessors::FunctionLength
-    //
 
     pub unsafe fn function_length_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         PropertyCallbackInfo::<Value>::get_isolate(info);
@@ -586,10 +593,12 @@ impl Accessors {
         ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::function_length_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -603,7 +612,6 @@ impl Accessors {
 
     //
     // Accessors::function_name
-    //
 
     pub unsafe fn function_name_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -620,10 +628,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::function_name_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -638,7 +648,6 @@ impl Accessors {
 
 //
 // Accessors::FunctionArguments
-//
 
 pub unsafe fn arguments_from_deopt_info(frame: *mut JavaScriptFrame, inlined_frame_index: i32) -> Handle<JSObject> {
     let isolate = StackFrame::isolate(frame as *const StackFrame);
@@ -653,10 +662,11 @@ pub unsafe fn arguments_from_deopt_info(frame: *mut JavaScriptFrame, inlined_fra
     );
     let mut iter = TranslatedFrame::begin(translated_frame);
     // Materialize the function.
-    let mut should_deoptimize = TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
+    let mut should_deoptimize =
+        TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(&raw mut iter));
     let function =
         DirectHandle::<JSFunction>::from_handle(cast::<Handle<Object>, Handle<JSFunction>, JSFunction, Object>(
-            TranslatedValue::get_value(TranslatedFrameIterator::arrow(&raw mut iter)),
+            TranslatedValue::get_value(TranslatedFrameIterator::arrow_mut(&raw mut iter)),
         ));
     TranslatedFrameIterator::post_inc(&raw mut iter, 0);
     // Skip the receiver.
@@ -673,11 +683,11 @@ pub unsafe fn arguments_from_deopt_info(frame: *mut JavaScriptFrame, inlined_fra
     while i < argument_count {
         // If we materialize any object, we should deoptimize the frame because we
         // might alias an object that was eliminated by escape analysis.
-        should_deoptimize =
-            should_deoptimize || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
-        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow(
-            &raw mut iter,
-        )));
+        should_deoptimize = should_deoptimize
+            || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(&raw mut iter));
+        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
+            TranslatedFrameIterator::arrow_mut(&raw mut iter),
+        ));
         <TaggedArrayBase<FixedArray, Object>>::set_value(
             array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
@@ -714,7 +724,7 @@ pub unsafe fn get_frame_arguments(
     }
     // Construct an arguments object mirror for the right frame and the underlying
     // function.
-    let length: u32 = JavaScriptFrame::get_actual_argument_count(frame);
+    let length = JavaScriptFrame::get_actual_argument_count(frame);
     let function = DirectHandle::<JSFunction>::with_object(JavaScriptFrame::function(frame), isolate);
     let arguments = Factory::new_arguments_object(Isolate::factory(isolate), function, length as i32);
     let array = DirectHandle::<FixedArray>::from_handle(FactoryBase::<Factory>::new_fixed_array(
@@ -725,8 +735,7 @@ pub unsafe fn get_frame_arguments(
     ));
     // Copy the parameters to the arguments object.
     for i in 0..length {
-        let mut value: TaggedObject =
-            CommonFrameWithJSLinkage::get_parameter(frame as *const CommonFrameWithJSLinkage, i as i32);
+        let mut value = CommonFrameWithJSLinkage::get_parameter(frame as *const CommonFrameWithJSLinkage, i as i32);
         if is_the_hole_object(value) {
             // Generators currently use holes as dummy arguments when resuming.  We
             // must not leak those.
@@ -756,7 +765,7 @@ pub unsafe fn get_frame_arguments(
             )),
             isolate,
         );
-        let common_length = length.min(*StrongAlias::<HeapObjectSizeTag, u32>::value_2(&mut FixedArrayBase::ulength(
+        let common_length = length.min(*SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
             elements_from_deopt_info.arrow().arrow().arrow() as *const FixedArrayBase,
         )));
         for i in 0..common_length {
@@ -834,17 +843,17 @@ impl Accessors {
                     {
                         let frame = JavaScriptStackFrameIterator::frame(it);
                         rt::local!(summaries, FrameSummaries);
-                        ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+                        CommonFrameWithJSLinkage::dyn_summarize(
                             summaries,
                             frame as *const CommonFrameWithJSLinkage,
-                            rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+                            AllowAllocation::new(true),
                         );
                         let _summaries = rt::guard(summaries);
                         let mut i = FrameSummaries::size(summaries).wrapping_sub(1);
                         while i >= 0 {
                             let frame_function =
                                 DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(
-                                    FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index(
+                                    FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index_mut(
                                         &raw mut (*summaries).frames,
                                         i as usize,
                                     )),
@@ -869,7 +878,6 @@ impl Accessors {
 
 //
 // Accessors::FunctionCaller
-//
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -949,10 +957,11 @@ impl FrameFunctionIterator {
             TranslatedState::get_frame_from_js_frame_index(translated_values, (*this).inlined_frame_index);
         let mut iter = TranslatedFrame::begin(translated_frame);
         // First value is the function.
-        let should_deoptimize = TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow(&raw mut iter));
-        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow(
-            &raw mut iter,
-        )));
+        let should_deoptimize =
+            TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(&raw mut iter));
+        let value = DirectHandle::<Object>::from_handle(TranslatedValue::get_value(
+            TranslatedFrameIterator::arrow_mut(&raw mut iter),
+        ));
         if should_deoptimize {
             TranslatedState::store_materialized_values_and_deopt(translated_values, frame);
         }
@@ -975,7 +984,7 @@ impl FrameFunctionIterator {
             }
             (*this).inlined_frame_index = (*this).inlined_frame_index.wrapping_sub(1);
             let next_function = DirectHandle::<JSFunction>::from_handle(JavaScriptFrameSummary::function(
-                FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index(
+                FrameSummary::as_java_script(<SmallVector<FrameSummary, 3>>::index_mut(
                     &raw mut (*this).summaries.frames,
                     (*this).inlined_frame_index as usize,
                 )),
@@ -996,10 +1005,10 @@ impl FrameFunctionIterator {
         let frame = JavaScriptStackFrameIterator::frame(&raw const (*this).frame_iterator);
         {
             rt::temp!(t, FrameSummaries);
-            ((**(frame as *const *const CommonFrameWithJSLinkageVtable)).summarize)(
+            CommonFrameWithJSLinkage::dyn_summarize(
                 t.p(),
                 frame as *const CommonFrameWithJSLinkage,
-                rt::same_bytes(StrongAlias::<AllowAllocationTag, bool>::from_move(true)),
+                AllowAllocation::new(true),
             );
             FrameSummaries::assign_move(&raw mut (*this).summaries, t.live());
         }
@@ -1060,7 +1069,7 @@ impl Accessors {
         let mut caller = DirectHandle::<JSFunction>::new();
         // We don't support caller access with correctness fuzzing.
         let result: DirectHandle<Object> =
-            if !(*V8_FLAGS.p()).correctness_fuzzer_suppressions.to_bool() && maybe_caller.to_handle(&raw mut caller) {
+            if !V8_FLAGS.correctness_fuzzer_suppressions.to_bool() && maybe_caller.to_handle(&raw mut caller) {
                 DirectHandle::<Object>::from_direct_handle_js_function(caller)
             } else {
                 DirectHandle::<Object>::from_handle_null(FactoryBase::<Factory>::null_value(
@@ -1072,7 +1081,6 @@ impl Accessors {
 
     //
     // Accessors::BoundFunctionLength
-    //
 
     pub unsafe fn bound_function_length_getter(
         name: Local<v8_primitive::Name>,
@@ -1091,10 +1099,12 @@ impl Accessors {
         ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn bound_function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::bound_function_length_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_bound_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -1108,7 +1118,6 @@ impl Accessors {
 
     //
     // Accessors::BoundFunctionName
-    //
 
     pub unsafe fn bound_function_name_getter(
         name: Local<v8_primitive::Name>,
@@ -1131,10 +1140,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn bound_function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::bound_function_name_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_bound_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -1148,7 +1159,6 @@ impl Accessors {
 
     //
     // Accessors::WrappedFunctionLength
-    //
 
     pub unsafe fn wrapped_function_length_getter(
         name: Local<v8_primitive::Name>,
@@ -1167,10 +1177,12 @@ impl Accessors {
         ReturnValue::<Value>::set_u32(&mut PropertyCallbackInfo::<Value>::get_return_value(info), length);
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wrapped_function_length_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::wrapped_function_length_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_wrapped_function_length_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -1184,7 +1196,6 @@ impl Accessors {
 
     //
     // Accessors::InstantiateLazyFunction
-    //
 
     pub unsafe fn instantiate_lazy_closure_getter(
         name: Local<v8_primitive::Name>,
@@ -1228,7 +1239,7 @@ impl Accessors {
         }
         check!(found, c"found");
         let feedback_cell = DirectHandle::<FeedbackCell>::with_object(
-            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_u32(
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::get_2(
                 PrototypeSharedClosureInfo::closure_feedback_cell_array(infos.arrow()).arrow()
                     as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                 SharedFunctionInfo::feedback_slot(sfi.arrow().arrow().arrow()) as u32,
@@ -1257,10 +1268,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn instantiate_lazy_closure_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::instantiate_lazy_closure_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_instantiate_lazy_closure_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         let info = Self::make_accessor(
             isolate,
@@ -1277,7 +1290,6 @@ impl Accessors {
 
     //
     // Accessors::ValueUnavailable
-    //
 
     pub unsafe fn value_unavailable_getter(name: Local<v8_primitive::Name>, info: *const PropertyCallbackInfo<Value>) {
         let isolate = PropertyCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -1299,6 +1311,7 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn value_unavailable_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::value_unavailable_getter(rt::same_bytes(p0), p1)
     }
@@ -1327,10 +1340,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn value_unavailable_setter_plain(p0: usize, p1: usize, p2: *const PropertyCallbackInfo<Boolean>) {
         Self::value_unavailable_setter(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_value_unavailable_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -1344,7 +1359,6 @@ impl Accessors {
 
     //
     // Accessors::WrappedFunctionName
-    //
 
     pub unsafe fn wrapped_function_name_getter(
         name: Local<v8_primitive::Name>,
@@ -1367,10 +1381,12 @@ impl Accessors {
         );
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn wrapped_function_name_getter_plain(p0: usize, p1: *const PropertyCallbackInfo<Value>) {
         Self::wrapped_function_name_getter(rt::same_bytes(p0), p1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn make_wrapped_function_name_info(isolate: *mut Isolate) -> DirectHandle<AccessorInfo> {
         Self::make_accessor(
             isolate,
@@ -1384,7 +1400,6 @@ impl Accessors {
 
     //
     // Accessors::ErrorStack
-    //
 
     pub unsafe fn error_stack_getter(info: *const FunctionCallbackInfo<Value>) {
         let isolate = FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate;
@@ -1421,10 +1436,16 @@ impl Accessors {
             ErrorUtils::set_formatted_stack(
                 isolate,
                 cast::<DirectHandle<JSReceiver>, DirectHandle<JSObject>, JSObject, JSReceiver>(maybe_error_object),
-                cast::<DirectHandle<Object>, DirectHandle<UnionHeapNumberBigInt>, UnionHeapNumberBigInt, Object>(
-                    Utils::open_direct_handle_data(Local::<Value>::deref(&raw const value) as *const Data),
-                ),
+                cast::<DirectHandle<Object>, DirectHandle<JSAny>, JSAny, Object>(Utils::open_direct_handle_data(
+                    Local::<Value>::deref(&raw const value) as *const Data,
+                )),
             );
         }
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../embed/src/builtins/accessors.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

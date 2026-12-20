@@ -7,7 +7,7 @@
 use crate::instance_types;
 use crate::include::{v8_container, v8_object};
 use crate::include::v8_data::Data;
-use crate::include::v8_internal::{Internals, MB};
+use crate::include::v8_internal::{GENERIC_FOREIGN_TAG, Internals, MB};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_message::ScriptOrigin;
@@ -20,7 +20,7 @@ use crate::lib::algorithm::search;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{
-    UniquePtrCachedData, UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest,
+    UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest,
     UniquePtrCodeCacheTrustedSectionTestInSandboxBuiltinCodeTest,
     UniquePtrCodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest,
     UniquePtrCodeCacheTrustedSectionTestInSandboxInterpreterDataTest,
@@ -34,15 +34,15 @@ use crate::lib::memory::{
     UniquePtrCodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest,
     UniquePtrCodeCacheUntrustedSectionTestTrustedBytecodesTest,
     UniquePtrCodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest,
-    UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest, UniquePtrConsumeCodeCacheTask,
-    UniquePtrDeathTest, allocator, default_delete, eq_unique_ptr, make_unique,
+    UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest, allocator, default_delete, eq_unique_ptr,
+    make_unique, unique_ptr,
 };
-use crate::lib::string::{CharTraitsI8, basic_string};
-use crate::lib::string_view::basic_string_view;
-use crate::lib::vector::{VectorU8VectorAllocator, VectorWasmType};
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::vector::{VectorU8Vector, vector};
 use crate::src::api::api::Utils;
-use crate::src::base::bit_field::BitFieldCodeKind;
-use crate::src::base::logging::{check, check_eq_3, check_ge, cmp_eq_impl, v8_fatal};
+use crate::src::base::bit_field::BitField;
+use crate::src::base::logging::{check, check_eq_3, check_ge, cmp_eq_impl_7, v8_fatal};
 use crate::src::base::macros::{Use, use_2};
 use crate::src::base::memory::{read_little_endian_value, write_little_endian_value};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
@@ -60,7 +60,6 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, Handle, handle, indirect_handle_with_isolate};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::parked_scope::ParkingThread;
-use crate::src::objects::string;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
@@ -77,22 +76,19 @@ use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::src::snapshot::code_serializer::{CodeSerializer, SerializedCodeData};
 use crate::src::snapshot::references::SnapshotSpace;
 use crate::src::snapshot::serializer_deserializer::{
-    SerializerDeserializer, SerializerDeserializerBytecode, SerializerDeserializerBytecodeValueEncoderNewObject,
+    BytecodeValueEncoder, SerializerDeserializer, SerializerDeserializerBytecode,
 };
 use crate::src::snapshot::snapshot_data::SerializedData;
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::snapshot_utils::checksum;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::copies::lib::algorithm::copy_u8;
+use crate::test_::unittests::copies::lib::algorithm::copy_u8_ptr;
 use crate::test_::unittests::copies::lib::memory::make_unique_0_cached_data;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_code_cache_trusted_section_test, get_type_id_code_cache_untrusted_section_test,
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
-use crate::test_::unittests::test_utils::{
-    StaticOneByteResource, WithContextMixinVtable, WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-    WithIsolateScopeMixinVtable,
-};
+use crate::test_::unittests::test_utils::{StaticOneByteResource, TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -100,46 +96,51 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, DeathTestVtable, ReturnSentinel, TestRole, make_death_test_matcher,
+    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImplVtable,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
+use rt::offset_of;
 
 // In official builds we drop the message in CHECK so we cannot check for it in
 // these tests.
 
 pub static SOURCE: rt::Const<[i8; 34]> = rt::Const::new(rt::chars(b"function f() { return 42; }; f();"));
 
-pub unsafe fn set_header_value(data: *mut VectorWasmType, offset: u32, value: u32) {
-    write_little_endian_value::<u32>(VectorWasmType::data(data).offset(offset as isize) as usize, value);
+pub unsafe fn set_header_value(data: *mut vector<u8, allocator<u8>>, offset: u32, value: u32) {
+    write_little_endian_value::<u32>(
+        vector::<u8, allocator<u8>>::data_mut(data).offset(offset as isize) as usize,
+        value,
+    );
 }
 
-pub unsafe fn untrusted_section_offset(data: *const VectorWasmType) -> u32 {
+pub unsafe fn untrusted_section_offset(data: *const vector<u8, allocator<u8>>) -> u32 {
     SerializedCodeData::HEADER_SIZE.wrapping_add(read_little_endian_value::<u32>(
-        VectorWasmType::data_const(data).offset(SerializedData::TRUSTED_PAYLOAD_LENGTH_OFFSET as isize) as usize,
+        vector::<u8, allocator<u8>>::data(data).offset(SerializedData::TRUSTED_PAYLOAD_LENGTH_OFFSET as isize) as usize,
     ))
 }
 
 /// Updates the payload length and the checksum after changing the payload.
-pub unsafe fn update_header(data: *mut VectorWasmType) {
-    let payload =
-        vector_of::<VectorWasmType, u8>(data).sub_vector_from(SerializedCodeData::HEADER_SIZE as usize).to_u8_vector();
+pub unsafe fn update_header(data: *mut vector<u8, allocator<u8>>) {
+    let payload = vector_of::<vector<u8, allocator<u8>>, u8>(data)
+        .sub_vector_from(SerializedCodeData::HEADER_SIZE as usize)
+        .to_u8_vector();
     set_header_value(data, SerializedData::PAYLOAD_LENGTH_OFFSET, payload.size() as u32);
     set_header_value(data, SerializedCodeData::CHECKSUM_OFFSET, checksum(payload));
 }
 
 /// Returns a BytecodeWrapper that refers to the trusted export at |index|, as
 /// the serializer encodes it.
-pub unsafe fn bytecode_wrapper_with_export(ret: *mut VectorWasmType, index: u32) {
+pub unsafe fn bytecode_wrapper_with_export(ret: *mut vector<u8, allocator<u8>>, index: u32) {
     rt::scoped!(SnapshotByteSink, object = SnapshotByteSink::new());
     SnapshotByteSink::put(
         &raw mut object,
-        SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(SnapshotSpace::Old),
+        BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(SnapshotSpace::Old),
         rt::EMPTY.as_ptr(),
     );
     SnapshotByteSink::put(&raw mut object, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
@@ -147,7 +148,7 @@ pub unsafe fn bytecode_wrapper_with_export(ret: *mut VectorWasmType, index: u32)
     SnapshotByteSink::put(&raw mut object, SerializerDeserializer::TRUSTED_POINTER_PREFIX, rt::EMPTY.as_ptr());
     SnapshotByteSink::put(&raw mut object, SerializerDeserializer::TRUSTED_EXPORT_REF, rt::EMPTY.as_ptr());
     SnapshotByteSink::put_uint30(&raw mut object, index, rt::EMPTY.as_ptr());
-    VectorWasmType::construct_copy_vector(ret, SnapshotByteSink::data(&raw const object));
+    *ret = vector::<u8, allocator<u8>>::new_copy_vector(SnapshotByteSink::data(&raw const object));
 }
 
 /// Corrupted in-sandbox objects must not make the code serializer put arbitrary
@@ -155,9 +156,7 @@ pub unsafe fn bytecode_wrapper_with_export(ret: *mut VectorWasmType, index: u32)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheTrustedSectionTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
     pub sfi: Handle<SharedFunctionInfo>,
     pub name: Handle<HeapObject>,
 }
@@ -165,47 +164,26 @@ pub struct CodeCacheTrustedSectionTest {
 impl CodeCacheTrustedSectionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_VTABLE);
         (*this).sfi = Handle::<SharedFunctionInfo>::new();
         (*this).name = Handle::<HeapObject>::new();
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     /// Compiles kSource. The script name is an in-sandbox object that the code
     /// serializer visits.
     #[inline]
     pub unsafe fn compile(this: *mut Self) {
-        rt::local!(origin, ScriptOrigin);
-        {
-            rt::temp!(t, basic_string<i8>);
-            <basic_string<i8>>::construct_with_n(t.p(), 256, b'n' as i8, rt::zeroed!(allocator<i8>));
-            ScriptOrigin::construct(
-                origin,
-                Local::<Value>::from_local(WithIsolateScopeMixinVtable::<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >::new_string(
-                    this as *mut WithIsolateScopeMixinVtable<
-                        WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                    >,
-                    <basic_string<i8>>::c_str(t.live()),
+        rt::local!(
+            origin = ScriptOrigin::construct(
+                Local::<Value>::from_local(TestWithIsolate::new_string(
+                    this as *mut TestWithIsolate,
+                    string::c_str(&rt::scoped(string::with_n(256, b'n' as i8, rt::zeroed!(allocator<i8>))).0)
                 )),
                 0,
                 0,
@@ -215,17 +193,43 @@ impl CodeCacheTrustedSectionTest {
                 false,
                 false,
                 false,
-                Local::<Data>::new(),
-            );
-        }
-        rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::with_origin(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, SOURCE.p() as *const i8), origin, std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
-        (*this).sfi = indirect_handle_with_isolate::<SharedFunctionInfo>(Utils::open_direct_handle_unbound_script(Local::<UnboundScript>::deref(&MaybeLocal::<UnboundScript>::to_local_checked(&mut ScriptCompiler::compile_unbound_script(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), &raw mut source, ScriptCompiler::NO_COMPILE_OPTIONS, NoCacheReason::NoCacheNoReason)))), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        (*this).name = handle::<TaggedHeapObject, HeapObject>(cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Script::name(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script((*this).sfi.arrow().arrow())).arrow())), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
+                Local::<Data>::new()
+            )
+        );
+        rt::scoped!(
+            ScriptCompilerSource,
+            source = ScriptCompilerSource::with_origin(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, SOURCE.p() as *const i8),
+                origin,
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
+        (*this).sfi = indirect_handle_with_isolate::<SharedFunctionInfo>(
+            Utils::open_direct_handle_unbound_script(Local::<UnboundScript>::deref(
+                &MaybeLocal::<UnboundScript>::to_local_checked(&mut ScriptCompiler::compile_unbound_script(
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    &raw mut source,
+                    ScriptCompiler::NO_COMPILE_OPTIONS,
+                    NoCacheReason::NoCacheNoReason,
+                )),
+            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        (*this).name = handle::<TaggedHeapObject, HeapObject>(
+            cast::<TaggedObject, TaggedHeapObject, HeapObject, Object>(Script::name(
+                cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script(
+                    (*this).sfi.arrow().arrow(),
+                ))
+                .arrow(),
+            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
     }
 
     #[inline]
     pub unsafe fn serialize(this: *mut Self) -> *mut CachedData {
-        CodeSerializer::serialize(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), (*this).sfi)
+        CodeSerializer::serialize(TestWithIsolate::i_isolate(this as *const TestWithIsolate), (*this).sfi)
     }
 
     /// Serializes with the script name disguised as an object with |map|.
@@ -288,8 +292,9 @@ impl CodeCacheTrustedSectionTestInSandboxBaselineCodeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -305,17 +310,13 @@ impl CodeCacheTrustedSectionTestInSandboxBaselineCodeTest {
                                 HeapObject::write_field::<u32>(
                                     (*this).base.name.arrow_heap_object().arrow(),
                                     Code::FLAGS_OFFSET as usize,
-                                    BitFieldCodeKind::encode_code_kind(CodeKind::BASELINE),
+                                    <BitField<CodeKind, 0, 4>>::encode(CodeKind::BASELINE),
                                 );
                                 CodeCacheTrustedSectionTest::serialize_with_name_map(
                                     this as *mut CodeCacheTrustedSectionTest,
                                     <Tagged<Map>>::from_tagged_read_only(
-                                        ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         ))
                                         .code_map(),
                                     ),
@@ -355,35 +356,20 @@ pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
     *TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheTrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheTrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InSandboxBaselineCode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    125,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                125,
+            ))
+            .0,
             get_type_id_code_cache_trusted_section_test(),
             SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -393,10 +379,16 @@ pub unsafe fn start_test_info() {
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 125,
             ),
-            UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheTrustedSectionTestInSandboxBaselineCodeTest>>(TestFactoryImplVtable::<CodeCacheTrustedSectionTestInSandboxBaselineCodeTest>::new_code_cache_trusted_section_test_in_sandbox_baseline_code_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CodeCacheTrustedSectionTestInSandboxBaselineCodeTest>,
+                    UniquePtrCodeCacheTrustedSectionTestInSandboxBaselineCodeTest,
+                >(TestFactoryImpl::<
+                    CodeCacheTrustedSectionTestInSandboxBaselineCodeTest,
+                >::new_code_cache_trusted_section_test_in_sandbox_baseline_code_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -406,8 +398,7 @@ impl CodeCacheTrustedSectionTestInSandboxBaselineCodeTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheTrustedSectionTest::construct(this as *mut CodeCacheTrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BASELINE_CODE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BASELINE_CODE_TEST_VTABLE);
     }
 
     #[inline]
@@ -470,8 +461,9 @@ impl CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -487,17 +479,13 @@ impl CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest {
                                 HeapObject::write_field::<u32>(
                                     (*this).base.name.arrow_heap_object().arrow(),
                                     Code::FLAGS_OFFSET as usize,
-                                    BitFieldCodeKind::encode_code_kind(CodeKind::BUILTIN),
+                                    <BitField<CodeKind, 0, 4>>::encode(CodeKind::BUILTIN),
                                 );
                                 CodeCacheTrustedSectionTest::serialize_with_name_map(
                                     this as *mut CodeCacheTrustedSectionTest,
                                     <Tagged<Map>>::from_tagged_read_only(
-                                        ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         ))
                                         .code_map(),
                                     ),
@@ -538,35 +526,20 @@ pub static CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BUILTIN_CODE_TEST_TEST_INF
 
 pub unsafe fn start_code_cache_trusted_section_test_in_sandbox_builtin_code_test_test_info() {
     *CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BUILTIN_CODE_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheTrustedSectionTestInSandboxBuiltinCodeTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheTrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheTrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InSandboxBuiltinCode".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    136,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                136,
+            ))
+            .0,
             get_type_id_code_cache_trusted_section_test(),
             SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -576,10 +549,16 @@ pub unsafe fn start_code_cache_trusted_section_test_in_sandbox_builtin_code_test
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 136,
             ),
-            UniquePtrCodeCacheTrustedSectionTestInSandboxBuiltinCodeTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest>>(TestFactoryImplVtable::<CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest>::new_code_cache_trusted_section_test_in_sandbox_builtin_code_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheTrustedSectionTestInSandboxBuiltinCodeTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest>,
+                    UniquePtrCodeCacheTrustedSectionTestInSandboxBuiltinCodeTest,
+                >(TestFactoryImpl::<
+                    CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest,
+                >::new_code_cache_trusted_section_test_in_sandbox_builtin_code_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -589,8 +568,7 @@ impl CodeCacheTrustedSectionTestInSandboxBuiltinCodeTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheTrustedSectionTest::construct(this as *mut CodeCacheTrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BUILTIN_CODE_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_BUILTIN_CODE_TEST_VTABLE);
     }
 
     #[inline]
@@ -662,8 +640,9 @@ impl CodeCacheTrustedSectionTestInSandboxInterpreterDataTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -679,12 +658,8 @@ impl CodeCacheTrustedSectionTestInSandboxInterpreterDataTest {
                                 CodeCacheTrustedSectionTest::serialize_with_name_map(
                                     this as *mut CodeCacheTrustedSectionTest,
                                     <Tagged<Map>>::from_tagged_read_only(
-                                        ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         ))
                                         .interpreter_data_map(),
                                     ),
@@ -725,49 +700,7 @@ pub static CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_INTERPRETER_DATA_TEST_TEST
 
 pub unsafe fn start_code_cache_trusted_section_test_in_sandbox_interpreter_data_test_test_info() {
     *CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_INTERPRETER_DATA_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheTrustedSectionTestInSandboxInterpreterDataTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheTrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"InSandboxInterpreterData".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    147,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_trusted_section_test(),
-            SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                147,
-            ),
-            SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                147,
-            ),
-            UniquePtrCodeCacheTrustedSectionTestInSandboxInterpreterDataTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheTrustedSectionTestInSandboxInterpreterDataTest>>(TestFactoryImplVtable::<CodeCacheTrustedSectionTestInSandboxInterpreterDataTest>::new_code_cache_trusted_section_test_in_sandbox_interpreter_data_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheTrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InSandboxInterpreterData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_code_cache_trusted_section_test(), SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 147), SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 147), UniquePtrCodeCacheTrustedSectionTestInSandboxInterpreterDataTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheTrustedSectionTestInSandboxInterpreterDataTest>, UniquePtrCodeCacheTrustedSectionTestInSandboxInterpreterDataTest>(TestFactoryImpl::<CodeCacheTrustedSectionTestInSandboxInterpreterDataTest>::new_code_cache_trusted_section_test_in_sandbox_interpreter_data_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -776,8 +709,7 @@ impl CodeCacheTrustedSectionTestInSandboxInterpreterDataTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheTrustedSectionTest::construct(this as *mut CodeCacheTrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_INTERPRETER_DATA_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_INTERPRETER_DATA_TEST_VTABLE);
     }
 
     #[inline]
@@ -846,8 +778,9 @@ impl CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -863,12 +796,8 @@ impl CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest {
                                 CodeCacheTrustedSectionTest::serialize_with_name_map(
                                     this as *mut CodeCacheTrustedSectionTest,
                                     <Tagged<Map>>::from_tagged_read_only(
-                                        ReadOnlyRoots::from_isolate(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        ReadOnlyRoots::from_isolate(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         ))
                                         .bytecode_array_map(),
                                     ),
@@ -909,35 +838,20 @@ pub static CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_EXPOSED_TRUSTED_OBJECT_TES
 
 pub unsafe fn start_code_cache_trusted_section_test_in_sandbox_exposed_trusted_object_test_test_info() {
     *CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_EXPOSED_TRUSTED_OBJECT_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheTrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheTrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"InSandboxExposedTrustedObject".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    155,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                155,
+            ))
+            .0,
             get_type_id_code_cache_trusted_section_test(),
             SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -947,10 +861,18 @@ pub unsafe fn start_code_cache_trusted_section_test_in_sandbox_exposed_trusted_o
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 155,
             ),
-            UniquePtrCodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest>>(TestFactoryImplVtable::<CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest>::new_code_cache_trusted_section_test_in_sandbox_exposed_trusted_object_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest>,
+                        UniquePtrCodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest,
+                    >(TestFactoryImpl::<
+                        CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest,
+                    >::new_code_cache_trusted_section_test_in_sandbox_exposed_trusted_object_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -960,8 +882,7 @@ impl CodeCacheTrustedSectionTestInSandboxExposedTrustedObjectTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheTrustedSectionTest::construct(this as *mut CodeCacheTrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_EXPOSED_TRUSTED_OBJECT_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_IN_SANDBOX_EXPOSED_TRUSTED_OBJECT_TEST_VTABLE);
     }
 
     #[inline]
@@ -1027,8 +948,9 @@ impl CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1041,7 +963,29 @@ impl CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest {
                         TestRole::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
-                                Script::set_name(cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(SharedFunctionInfo::script((*this).base.sfi.arrow().arrow())).arrow(), TaggedObject::from_tagged_impl(Factory::new_foreign::<77>(Isolate::factory(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>)), ExternalReference::address(&ExternalReference::isolate_address_with_isolate(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>))), AllocationType::Young).deref().base.base), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+                                Script::set_name(
+                                    cast::<TaggedHeapObject, Tagged<Script>, Script, HeapObject>(
+                                        SharedFunctionInfo::script((*this).base.sfi.arrow().arrow()),
+                                    )
+                                    .arrow(),
+                                    TaggedObject::from_tagged_impl(
+                                        Factory::new_foreign::<{ GENERIC_FOREIGN_TAG }>(
+                                            Isolate::factory(TestWithIsolate::i_isolate(
+                                                this as *const TestWithIsolate,
+                                            )),
+                                            ExternalReference::address(
+                                                &ExternalReference::isolate_address_with_isolate(
+                                                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                                                ),
+                                            ),
+                                            AllocationType::Young,
+                                        )
+                                        .deref()
+                                        .base
+                                        .base,
+                                    ),
+                                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                                );
                                 CodeCacheTrustedSectionTest::serialize(this as *mut CodeCacheTrustedSectionTest);
                             }
                             DeathTestImpl::abort(
@@ -1080,49 +1024,7 @@ pub static CODE_CACHE_TRUSTED_SECTION_TEST_NON_SERIALIZABLE_EXTERNAL_POINTER_TAG
 
 pub unsafe fn start_code_cache_trusted_section_test_non_serializable_external_pointer_tag_test_test_info() {
     *CODE_CACHE_TRUSTED_SECTION_TEST_NON_SERIALIZABLE_EXTERNAL_POINTER_TAG_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheTrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"NonSerializableExternalPointerTag".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    164,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_trusted_section_test(),
-            SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                164,
-            ),
-            SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                164,
-            ),
-            UniquePtrCodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest>>(TestFactoryImplVtable::<CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest>::new_code_cache_trusted_section_test_non_serializable_external_pointer_tag_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheTrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NonSerializableExternalPointerTag".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_code_cache_trusted_section_test(), SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 164), SuiteApiResolver::<CodeCacheTrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 164), UniquePtrCodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest>, UniquePtrCodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest>(TestFactoryImpl::<CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest>::new_code_cache_trusted_section_test_non_serializable_external_pointer_tag_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1131,8 +1033,7 @@ impl CodeCacheTrustedSectionTestNonSerializableExternalPointerTagTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheTrustedSectionTest::construct(this as *mut CodeCacheTrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_TRUSTED_SECTION_TEST_NON_SERIALIZABLE_EXTERNAL_POINTER_TAG_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_TRUSTED_SECTION_TEST_NON_SERIALIZABLE_EXTERNAL_POINTER_TAG_TEST_VTABLE);
         // The address of the Foreign is a known external reference, but its tag must
         // not be in a code cache.
     }
@@ -1179,68 +1080,36 @@ pub static CODE_CACHE_TRUSTED_SECTION_TEST_NON_SERIALIZABLE_EXTERNAL_POINTER_TAG
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeCacheUntrustedSectionTest {
-    pub base: WithContextMixinVtable<
-        WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-    >,
+    pub base: TestWithContext,
 }
 
 impl CodeCacheUntrustedSectionTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::construct(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_VTABLE.0.0.slots as *const rt::Table;
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
+        *(this as *mut *const rt::Table) = rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_VTABLE);
     }
 
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        WithContextMixinVtable::<
-            WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-        >::destroy(
-            this as *mut WithContextMixinVtable<
-                WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>,
-            >,
-        );
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
     }
 
     #[inline]
-    pub unsafe fn produce_code_cache(ret: *mut VectorWasmType, this: *mut Self) {
-        CompilationCache::disable_script_and_eval(Isolate::compilation_cache(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
+    pub unsafe fn produce_code_cache(ret: *mut vector<u8, allocator<u8>>, this: *mut Self) {
+        CompilationCache::disable_script_and_eval(Isolate::compilation_cache(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )));
-        rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, SOURCE.p() as *const i8), std::ptr::null_mut::<CachedData>(), std::ptr::null_mut::<ConsumeCodeCacheTask>()));
         rt::scoped!(
-            UniquePtrCachedData,
-            cache =
-                UniquePtrCachedData::with_p(ScriptCompiler::create_code_cache(
-                    MaybeLocal::<UnboundScript>::to_local_checked(
-                        &mut ScriptCompiler::compile_unbound_script(
-                            WithIsolateScopeMixinVtable::<
-                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                            >::isolate(
-                                this as *const WithIsolateScopeMixinVtable<
-                                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                >
-                            ),
-                            &raw mut source,
-                            ScriptCompiler::NO_COMPILE_OPTIONS,
-                            NoCacheReason::NoCacheNoReason
-                        )
-                    )
-                ))
+            ScriptCompilerSource,
+            source = ScriptCompilerSource::new(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, SOURCE.p() as *const i8),
+                std::ptr::null_mut::<CachedData>(),
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
         );
-        VectorWasmType::construct_with_first_first_5::<*const u8>(
-            ret,
+        rt::scoped!(unique_ptr<CachedData, default_delete<CachedData>>, cache = unique_ptr::<CachedData, default_delete<CachedData>>::with_p(ScriptCompiler::create_code_cache(MaybeLocal::<UnboundScript>::to_local_checked(&mut ScriptCompiler::compile_unbound_script(TestWithIsolate::isolate(this as *const TestWithIsolate), &raw mut source, ScriptCompiler::NO_COMPILE_OPTIONS, NoCacheReason::NoCacheNoReason)))));
+        *ret = vector::<u8, allocator<u8>>::with_first_first_2::<*const u8>(
             (*cache.arrow()).data,
             (*cache.arrow()).data.offset((*cache.arrow()).length as isize),
         );
@@ -1249,50 +1118,58 @@ impl CodeCacheUntrustedSectionTest {
     /// Returns a code cache for kSource whose untrusted section is replaced by
     /// |root|.
     #[inline]
-    pub unsafe fn make_code_cache(ret: *mut VectorWasmType, this: *mut Self, root: *const SnapshotByteSink) {
+    pub unsafe fn make_code_cache(ret: *mut vector<u8, allocator<u8>>, this: *mut Self, root: *const SnapshotByteSink) {
         Self::produce_code_cache(ret, this);
         let _data = rt::guard(ret);
-        VectorWasmType::resize_usize_4(ret, untrusted_section_offset(ret) as usize);
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+        vector::<u8, allocator<u8>>::resize_usize(ret, untrusted_section_offset(ret) as usize);
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             ret,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(ret)),
-            VectorWasmType::begin_const(SnapshotByteSink::data(root)),
-            VectorWasmType::end_const(SnapshotByteSink::data(root)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(ret)),
+            vector::<u8, allocator<u8>>::begin(SnapshotByteSink::data(root)),
+            vector::<u8, allocator<u8>>::end(SnapshotByteSink::data(root)),
         );
         // End of the root's deferred objects and of the untrusted section.
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             ret,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(ret)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(ret)),
             2,
             &SerializerDeserializer::SYNCHRONIZE,
         );
         // Padding as added by Serializer::pad.
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             ret,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(ret)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(ret)),
             3,
             &SerializerDeserializer::NOP,
         );
-        while !is_aligned_usize_isize(VectorWasmType::size(ret), POINTER_ALIGNMENT) {
-            VectorWasmType::push_back_move_move_4(ret, SerializerDeserializer::NOP);
+        while !is_aligned_usize_isize(vector::<u8, allocator<u8>>::size(ret), POINTER_ALIGNMENT) {
+            vector::<u8, allocator<u8>>::push_back_move_3(ret, SerializerDeserializer::NOP);
         }
         update_header(ret);
         core::mem::forget(_data);
     }
 
     #[inline]
-    pub unsafe fn consume(this: *mut Self, data: *const VectorWasmType) {
-        rt::scoped!(ScriptCompilerSource, source = ScriptCompilerSource::new(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, SOURCE.p() as *const i8), {
-            let p = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
-            CachedData::construct(p, VectorWasmType::data_const(data), VectorWasmType::size(data) as i32, BufferPolicy::BufferNotOwned);
-            p
-        }, std::ptr::null_mut::<ConsumeCodeCacheTask>()));
+    pub unsafe fn consume(this: *mut Self, data: *const vector<u8, allocator<u8>>) {
+        rt::scoped!(
+            ScriptCompilerSource,
+            source = ScriptCompilerSource::new(
+                TestWithIsolate::new_string(this as *mut TestWithIsolate, SOURCE.p() as *const i8),
+                {
+                    let p = rt::operator_new(size_of::<CachedData>()) as *mut CachedData;
+                    CachedData::construct(
+                        p,
+                        vector::<u8, allocator<u8>>::data(data),
+                        vector::<u8, allocator<u8>>::size(data) as i32,
+                        BufferPolicy::BufferNotOwned,
+                    );
+                    p
+                },
+                std::ptr::null_mut::<ConsumeCodeCacheTask>()
+            )
+        );
         use_2!(Use::new::<MaybeLocal<UnboundScript>>(&mut ScriptCompiler::compile_unbound_script(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::CONSUME_CODE_CACHE,
             NoCacheReason::NoCacheNoReason
@@ -1340,7 +1217,7 @@ impl CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest {
         rt::scoped!(SnapshotByteSink, untrusted = SnapshotByteSink::new());
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
         SnapshotByteSink::put_uint30(&raw mut untrusted, RootsTable::ENTRIES_COUNT as u32, rt::EMPTY.as_ptr());
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -1367,8 +1244,9 @@ impl CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1421,35 +1299,20 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_ROOT_INDEX_OUT_OF_BOUNDS_TEST_TEST_
 
 pub unsafe fn start_code_cache_untrusted_section_test_root_index_out_of_bounds_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_ROOT_INDEX_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"RootIndexOutOfBounds".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    216,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                216,
+            ))
+            .0,
             get_type_id_code_cache_untrusted_section_test(),
             SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -1459,10 +1322,16 @@ pub unsafe fn start_code_cache_untrusted_section_test_root_index_out_of_bounds_t
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 216,
             ),
-            UniquePtrCodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest>::new_code_cache_untrusted_section_test_root_index_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest>,
+                    UniquePtrCodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest,
+                >(TestFactoryImpl::<
+                    CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest,
+                >::new_code_cache_untrusted_section_test_root_index_out_of_bounds_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1472,8 +1341,7 @@ impl CodeCacheUntrustedSectionTestRootIndexOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_ROOT_INDEX_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_ROOT_INDEX_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1525,7 +1393,7 @@ impl CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest {
         rt::scoped!(SnapshotByteSink, untrusted = SnapshotByteSink::new());
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::TRUSTED_EXTERNAL_REF, rt::EMPTY.as_ptr());
         SnapshotByteSink::put_uint30(&raw mut untrusted, 0, rt::EMPTY.as_ptr());
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -1552,8 +1420,9 @@ impl CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1607,49 +1476,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_EXTERNAL_REFERENCE_INDEX_OUT_OF_BOU
 
 pub unsafe fn start_code_cache_untrusted_section_test_external_reference_index_out_of_bounds_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_EXTERNAL_REFERENCE_INDEX_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"ExternalReferenceIndexOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    225,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                225,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                225,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest>::new_code_cache_untrusted_section_test_external_reference_index_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalReferenceIndexOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 225), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 225), UniquePtrCodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest>, UniquePtrCodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest>::new_code_cache_untrusted_section_test_external_reference_index_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -1658,8 +1485,7 @@ impl CodeCacheUntrustedSectionTestExternalReferenceIndexOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_EXTERNAL_REFERENCE_INDEX_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_EXTERNAL_REFERENCE_INDEX_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -1711,7 +1537,7 @@ impl CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest {
         rt::scoped!(SnapshotByteSink, untrusted = SnapshotByteSink::new());
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::OFF_HEAP_BACKING_STORE, rt::EMPTY.as_ptr());
         SnapshotByteSink::put_uint32(&raw mut untrusted, 1024, rt::EMPTY.as_ptr());
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -1738,8 +1564,9 @@ impl CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1792,35 +1619,20 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_BACKING_STORE_LONGER_THAN_SECTION_T
 
 pub unsafe fn start_code_cache_untrusted_section_test_backing_store_longer_than_section_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_BACKING_STORE_LONGER_THAN_SECTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"BackingStoreLongerThanSection".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    234,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                234,
+            ))
+            .0,
             get_type_id_code_cache_untrusted_section_test(),
             SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -1830,10 +1642,18 @@ pub unsafe fn start_code_cache_untrusted_section_test_backing_store_longer_than_
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 234,
             ),
-            UniquePtrCodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest>::new_code_cache_untrusted_section_test_backing_store_longer_than_section_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest::release(
+                &mut rt::scoped(
+                    make_unique::<
+                        TestFactoryImpl<CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest>,
+                        UniquePtrCodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest,
+                    >(TestFactoryImpl::<
+                        CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest,
+                    >::new_code_cache_untrusted_section_test_backing_store_longer_than_section_test(
+                    )),
+                )
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -1843,8 +1663,7 @@ impl CodeCacheUntrustedSectionTestBackingStoreLongerThanSectionTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_BACKING_STORE_LONGER_THAN_SECTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_BACKING_STORE_LONGER_THAN_SECTION_TEST_VTABLE);
     }
 
     #[inline]
@@ -1893,26 +1712,31 @@ pub struct CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest {
 impl CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::produce_code_cache(&raw mut cache, this as *mut CodeCacheUntrustedSectionTest);
         let _cache = rt::guard(&raw mut cache);
         // The wrapper of the top-level bytecode, which is export 0.
-        rt::object!(VectorWasmType, wrapper = bytecode_wrapper_with_export(0));
+        rt::object!(vector<u8, allocator<u8>>, wrapper = bytecode_wrapper_with_export(0));
         let it = search::<__wrap_iter<*mut u8>, __wrap_iter<*mut u8>>(
-            VectorWasmType::begin(&raw mut cache).add(untrusted_section_offset(&raw const cache) as isize),
-            VectorWasmType::end(&raw mut cache),
-            VectorWasmType::begin(wrapper),
-            VectorWasmType::end(wrapper),
+            vector::<u8, allocator<u8>>::begin_mut(&raw mut cache)
+                .add(untrusted_section_offset(&raw const cache) as isize),
+            vector::<u8, allocator<u8>>::end_mut(&raw mut cache),
+            vector::<u8, allocator<u8>>::begin_mut(wrapper),
+            vector::<u8, allocator<u8>>::end_mut(wrapper),
         );
-        check!(!eq_wrap_iter::<u8>(it, VectorWasmType::end(&raw mut cache)), c"it != cache.end()");
+        check!(!eq_wrap_iter::<u8>(it, vector::<u8, allocator<u8>>::end_mut(&raw mut cache)), c"it != cache.end()");
         // Out of bounds, and encoded in one byte like 0.
-        rt::object!(VectorWasmType, out_of_bounds = bytecode_wrapper_with_export(63));
+        rt::object!(vector<u8, allocator<u8>>, out_of_bounds = bytecode_wrapper_with_export(63));
         check_eq_3!(
-            VectorWasmType::size(out_of_bounds),
-            VectorWasmType::size(wrapper),
+            vector::<u8, allocator<u8>>::size(out_of_bounds),
+            vector::<u8, allocator<u8>>::size(wrapper),
             c"out_of_bounds.size() == wrapper.size()"
         );
-        copy_u8(VectorWasmType::begin(out_of_bounds), VectorWasmType::end(out_of_bounds), it);
+        copy_u8_ptr(
+            vector::<u8, allocator<u8>>::begin_mut(out_of_bounds),
+            vector::<u8, allocator<u8>>::end_mut(out_of_bounds),
+            it,
+        );
         update_header(&raw mut cache);
         loop {
             if jump == 0 && always_true() {
@@ -1934,8 +1758,9 @@ impl CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -1989,49 +1814,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_EXPORT_INDEX_OUT_OF_BOUNDS_
 
 pub unsafe fn start_code_cache_untrusted_section_test_trusted_export_index_out_of_bounds_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_EXPORT_INDEX_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"TrustedExportIndexOutOfBounds".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    243,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                243,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                243,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest>::new_code_cache_untrusted_section_test_trusted_export_index_out_of_bounds_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrustedExportIndexOutOfBounds".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 243), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 243), UniquePtrCodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest>, UniquePtrCodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest>::new_code_cache_untrusted_section_test_trusted_export_index_out_of_bounds_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2040,8 +1823,7 @@ impl CodeCacheUntrustedSectionTestTrustedExportIndexOutOfBoundsTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_EXPORT_INDEX_OUT_OF_BOUNDS_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_EXPORT_INDEX_OUT_OF_BOUNDS_TEST_VTABLE);
     }
 
     #[inline]
@@ -2095,7 +1877,7 @@ impl CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest {
         rt::scoped!(SnapshotByteSink, untrusted = SnapshotByteSink::new());
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::UNTRUSTED_REF, rt::EMPTY.as_ptr());
         SnapshotByteSink::put_uint30(&raw mut untrusted, 0, rt::EMPTY.as_ptr());
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -2122,8 +1904,9 @@ impl CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2177,49 +1960,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_UNTRUSTED_REF_IN_UNTRUSTED_SECTION_
 
 pub unsafe fn start_code_cache_untrusted_section_test_untrusted_ref_in_untrusted_section_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_UNTRUSTED_REF_IN_UNTRUSTED_SECTION_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"UntrustedRefInUntrustedSection".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    260,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                260,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                260,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest>::new_code_cache_untrusted_section_test_untrusted_ref_in_untrusted_section_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UntrustedRefInUntrustedSection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 260)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 260), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 260), UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest>, UniquePtrCodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest>::new_code_cache_untrusted_section_test_untrusted_ref_in_untrusted_section_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2228,8 +1969,7 @@ impl CodeCacheUntrustedSectionTestUntrustedRefInUntrustedSectionTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_UNTRUSTED_REF_IN_UNTRUSTED_SECTION_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_UNTRUSTED_REF_IN_UNTRUSTED_SECTION_TEST_VTABLE);
         // Untrusted references are only valid in the trusted section, so there are no
         // objects to refer to yet.
     }
@@ -2280,30 +2020,30 @@ pub struct CodeCacheUntrustedSectionTestDisallowedSpacesTest {
 impl CodeCacheUntrustedSectionTestDisallowedSpacesTest {
     pub unsafe fn test_body(this: *mut Self) {
         let mut jump: i32 = 0;
-        rt::scoped!(VectorU8VectorAllocator, caches = VectorU8VectorAllocator::new());
+        rt::scoped!(VectorU8Vector, caches = VectorU8Vector::new());
         {
             let mut t = rt::room!([SnapshotSpace; 2]);
             *(&raw mut t as *mut SnapshotSpace) = SnapshotSpace::Trusted;
             *(&raw mut t as *mut SnapshotSpace).add(1) = SnapshotSpace::Code;
-            let range = initializer_list::<SnapshotSpace> { __begin: &raw mut t as *const SnapshotSpace, __size: 2 };
+            let range = initializer_list::<SnapshotSpace>::of(&raw mut t);
             for space in rt::values(range.begin(), range.end()) {
                 rt::scoped!(SnapshotByteSink, object = SnapshotByteSink::new());
                 SnapshotByteSink::put(
                     &raw mut object,
-                    SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(space),
+                    BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(space),
                     rt::EMPTY.as_ptr(),
                 );
                 SnapshotByteSink::put(&raw mut object, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
                 SnapshotByteSink::put_uint30(&raw mut object, RootIndex::FixedArrayMap as u32, rt::EMPTY.as_ptr());
                 SnapshotByteSink::put_uint30(&raw mut object, 2, rt::EMPTY.as_ptr());
                 {
-                    rt::temp!(t_2, VectorWasmType);
+                    rt::temp!(t_2, vector<u8, allocator<u8>>);
                     CodeCacheUntrustedSectionTest::make_code_cache(
                         t_2.p(),
                         this as *mut CodeCacheUntrustedSectionTest,
                         &raw const object,
                     );
-                    VectorU8VectorAllocator::push_back_move(&raw mut caches, t_2.live());
+                    VectorU8Vector::push_back(&raw mut caches, t_2.live());
                 }
             }
         }
@@ -2312,18 +2052,17 @@ impl CodeCacheUntrustedSectionTestDisallowedSpacesTest {
         SnapshotByteSink::put(&raw mut meta_map, SerializerDeserializer::NEW_CONTEXTLESS_META_MAP, rt::EMPTY.as_ptr());
         SnapshotByteSink::put_uint30(&raw mut meta_map, instance_types::MAP_TYPE as u32, rt::EMPTY.as_ptr());
         {
-            rt::temp!(t, VectorWasmType);
+            rt::temp!(t, vector<u8, allocator<u8>>);
             CodeCacheUntrustedSectionTest::make_code_cache(
                 t.p(),
                 this as *mut CodeCacheUntrustedSectionTest,
                 &raw const meta_map,
             );
-            VectorU8VectorAllocator::push_back_move(&raw mut caches, t.live());
+            VectorU8Vector::push_back(&raw mut caches, t.live());
         }
-        for cache in rt::each(
-            VectorU8VectorAllocator::begin(&raw mut caches).__i,
-            VectorU8VectorAllocator::end(&raw mut caches).__i,
-        ) {
+        for cache in
+            rt::each(VectorU8Vector::begin_mut(&raw mut caches).__i, VectorU8Vector::end_mut(&raw mut caches).__i)
+        {
             loop {
                 if jump == 0 && always_true() {
                     let mut gtest_dt = std::ptr::null_mut::<DeathTest>();
@@ -2344,10 +2083,9 @@ impl CodeCacheUntrustedSectionTestDisallowedSpacesTest {
                         continue;
                     }
                     if !gtest_dt.is_null() {
-                        let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                        match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                            gtest_dt,
-                        )) {
+                        let _gtest_dt_ptr =
+                            rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                        match DeathTest::assume_role(gtest_dt) {
                             TestRole::OVERSEE_TEST => {
                                 if !DeathTestImpl::passed(
                                     gtest_dt as *mut DeathTestImpl,
@@ -2401,49 +2139,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_DISALLOWED_SPACES_TEST_TEST_INFO: r
 
 pub unsafe fn start_code_cache_untrusted_section_test_disallowed_spaces_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_DISALLOWED_SPACES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestDisallowedSpacesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"DisallowedSpaces".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    268,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                268,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                268,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestDisallowedSpacesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestDisallowedSpacesTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestDisallowedSpacesTest>::new_code_cache_untrusted_section_test_disallowed_spaces_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisallowedSpaces".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 268)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 268), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 268), UniquePtrCodeCacheUntrustedSectionTestDisallowedSpacesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestDisallowedSpacesTest>, UniquePtrCodeCacheUntrustedSectionTestDisallowedSpacesTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestDisallowedSpacesTest>::new_code_cache_untrusted_section_test_disallowed_spaces_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2451,8 +2147,7 @@ impl CodeCacheUntrustedSectionTestDisallowedSpacesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_DISALLOWED_SPACES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_DISALLOWED_SPACES_TEST_VTABLE);
     }
 
     #[inline]
@@ -2508,7 +2203,7 @@ impl CodeCacheUntrustedSectionTestTrustedBytecodesTest {
                 }
                 rt::scoped!(SnapshotByteSink, untrusted = SnapshotByteSink::new());
                 SnapshotByteSink::put(&raw mut untrusted, bytecode, rt::EMPTY.as_ptr());
-                let mut cache = rt::room!(VectorWasmType);
+                let mut cache = rt::room!(vector<u8, allocator<u8>>);
                 CodeCacheUntrustedSectionTest::make_code_cache(
                     &raw mut cache,
                     this as *mut CodeCacheUntrustedSectionTest,
@@ -2535,10 +2230,9 @@ impl CodeCacheUntrustedSectionTestTrustedBytecodesTest {
                             continue;
                         }
                         if !gtest_dt.is_null() {
-                            let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                            match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(
-                                gtest_dt,
-                            )) {
+                            let _gtest_dt_ptr =
+                                rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                            match DeathTest::assume_role(gtest_dt) {
                                 TestRole::OVERSEE_TEST => {
                                     if !DeathTestImpl::passed(
                                         gtest_dt as *mut DeathTestImpl,
@@ -2596,49 +2290,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_BYTECODES_TEST_TEST_INFO: r
 
 pub unsafe fn start_code_cache_untrusted_section_test_trusted_bytecodes_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_BYTECODES_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestTrustedBytecodesTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"TrustedBytecodes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    289,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                289,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                289,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestTrustedBytecodesTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestTrustedBytecodesTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestTrustedBytecodesTest>::new_code_cache_untrusted_section_test_trusted_bytecodes_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrustedBytecodes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 289)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 289), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 289), UniquePtrCodeCacheUntrustedSectionTestTrustedBytecodesTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestTrustedBytecodesTest>, UniquePtrCodeCacheUntrustedSectionTestTrustedBytecodesTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestTrustedBytecodesTest>::new_code_cache_untrusted_section_test_trusted_bytecodes_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2646,8 +2298,7 @@ impl CodeCacheUntrustedSectionTestTrustedBytecodesTest {
     #[inline]
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
-        *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_BYTECODES_TEST_VTABLE.0.0.slots as *const rt::Table;
+        *(this as *mut *const rt::Table) = rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_TRUSTED_BYTECODES_TEST_VTABLE);
     }
 
     #[inline]
@@ -2699,11 +2350,7 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringTest {
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_background_compile, true)
         );
         let live_external = MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::new_at(
                 rt::operator_new(size_of::<StaticOneByteResource>()) as *mut StaticOneByteResource,
                 StaticOneByteResource::new(EXTERNAL_DATA.p() as *const i8),
@@ -2721,12 +2368,16 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringTest {
         const { assert!(Internals::STRING_RESOURCE_OFFSET % TAGGED_SIZE == 0) };
         let mut payload: [u32; (size_of::<ExternalOneByteString>() / TAGGED_SIZE as usize - 1) as u32 as usize] =
             [0; (size_of::<ExternalOneByteString>() / TAGGED_SIZE as usize - 1) as u32 as usize];
-        payload[1] = (size_of::<[i8; 6]>() - 1) as u32;
-        payload[2] = resource_handle;
+        payload
+            [(offset_of!(crate::src::objects::string::String, length) - TAGGED_SIZE as usize) / TAGGED_SIZE as usize] =
+            (rt::len(EXTERNAL_DATA.p()) - 1) as u32;
+        payload[((Internals::STRING_RESOURCE_OFFSET - TAGGED_SIZE) / TAGGED_SIZE) as usize] = resource_handle;
         rt::scoped!(SnapshotByteSink, extra_object = SnapshotByteSink::new());
         SnapshotByteSink::put(
             &raw mut extra_object,
-            SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(SnapshotSpace::Old),
+            BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(
+                SnapshotSpace::Old,
+            ),
             rt::EMPTY.as_ptr(),
         );
         SnapshotByteSink::put(&raw mut extra_object, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
@@ -2743,7 +2394,7 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringTest {
             size_of::<[u32; (size_of::<ExternalOneByteString>() / TAGGED_SIZE as usize - 1) as u32 as usize]>(),
             rt::EMPTY.as_ptr(),
         );
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -2770,8 +2421,9 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -2824,49 +2476,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_TEST_TES
 
 pub unsafe fn start_code_cache_untrusted_section_test_off_thread_external_string_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"OffThreadExternalString".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    301,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                301,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                301,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestOffThreadExternalStringTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestOffThreadExternalStringTest>::new_code_cache_untrusted_section_test_off_thread_external_string_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OffThreadExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 301)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 301), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 301), UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestOffThreadExternalStringTest>, UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestOffThreadExternalStringTest>::new_code_cache_untrusted_section_test_off_thread_external_string_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -2877,8 +2487,7 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_TEST_VTABLE);
     }
 
     #[inline]
@@ -2931,21 +2540,11 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest {
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).stress_background_compile, true)
         );
         Factory::internalize_utf8_string(
-            Isolate::factory(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
-            basic_string_view::<i8, CharTraitsI8>::from_s(TEST_BODY_EXTERNAL_DATA.p() as *const i8),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            string_view::from_s(TEST_BODY_EXTERNAL_DATA.p() as *const i8),
         );
         let live_external = MaybeLocal::<String>::to_local_checked(&mut String::new_external_one_byte(
-            WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             rt::new_at(
                 rt::operator_new(size_of::<StaticOneByteResource>()) as *mut StaticOneByteResource,
                 StaticOneByteResource::new(TEST_BODY_EXTERNAL_DATA.p() as *const i8),
@@ -2964,7 +2563,9 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest {
         rt::scoped!(SnapshotByteSink, extra_object = SnapshotByteSink::new());
         SnapshotByteSink::put(
             &raw mut extra_object,
-            SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(SnapshotSpace::Old),
+            BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(
+                SnapshotSpace::Old,
+            ),
             rt::EMPTY.as_ptr(),
         );
         SnapshotByteSink::put(&raw mut extra_object, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
@@ -2981,7 +2582,7 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest {
             size_of::<[u32; (size_of::<ExternalOneByteString>() / TAGGED_SIZE as usize - 1) as u32 as usize]>(),
             rt::EMPTY.as_ptr(),
         );
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::make_code_cache(
             &raw mut cache,
             this as *mut CodeCacheUntrustedSectionTest,
@@ -3008,8 +2609,9 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3063,49 +2665,7 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_MAKE_THI
 
 pub unsafe fn start_code_cache_untrusted_section_test_off_thread_external_string_make_thin_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_MAKE_THIN_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        make_and_register_test_info(
-            t.live(),
-            c"OffThreadExternalStringMakeThin".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    343,
-                );
-                t_2.live()
-            },
-            get_type_id_code_cache_untrusted_section_test(),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                343,
-            ),
-            SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                343,
-            ),
-            UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest>::new_code_cache_untrusted_section_test_off_thread_external_string_make_thin_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        make_and_register_test_info(&mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OffThreadExternalStringMakeThin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_s(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_code_cache_untrusted_section_test(), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 343), SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_tear_down_case_or_suite(c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(), 343), UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest::release(&mut rt::scoped(make_unique::<TestFactoryImpl<CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest>, UniquePtrCodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest>(TestFactoryImpl::<CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest>::new_code_cache_untrusted_section_test_off_thread_external_string_make_thin_test())).0) as *mut TestFactoryBase)
     };
 }
 
@@ -3116,8 +2676,7 @@ impl CodeCacheUntrustedSectionTestOffThreadExternalStringMakeThinTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_MAKE_THIN_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_EXTERNAL_STRING_MAKE_THIN_TEST_VTABLE);
     }
 
     #[inline]
@@ -3171,38 +2730,29 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
                 FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).concurrent_cache_deserialization, true)
         );
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
         );
-        let donor = v8_container::Map::make(WithIsolateScopeMixinVtable::<
-            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-        >::isolate(
-            this as *const WithIsolateScopeMixinVtable<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >,
-        ));
-        check!(Maybe::<bool>::from_just_mut(&mut v8_object::Object::create_data_property(Local::<v8_object::Object>::arrow(&donor.as_()), WithContextMixinVtable::<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>::context(this as *const WithContextMixinVtable<WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>>), Local::<Name>::from_local(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::new_string(this as *mut WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>, c"rehash_test_prop".as_ptr())), Local::<Value>::from_local_integer(Integer::make(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), 1)))), c"donor.As<v8::Object>() ->CreateDataProperty(context(), NewString(\"rehash_test_prop\"), v8::Integer::New(isolate(), 1)) .FromJust()");
-        let custom_map = DirectHandle::<Map>::with_object(HeapObject::map(cast::<Tagged<JSMap>, TaggedHeapObject, HeapObject, JSMap>(Utils::open_direct_handle_map(Local::<v8_container::Map>::deref(&raw const donor)).deref()).arrow()), WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::i_isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>));
-        let _cmp = cmp_eq_impl(Map::instance_type(custom_map.arrow().arrow().arrow()), instance_types::JS_MAP_TYPE);
+        let donor = v8_container::Map::make(TestWithIsolate::isolate(this as *const TestWithIsolate));
+        check!(Maybe::<bool>::from_just_move(&mut v8_object::Object::create_data_property(Local::<v8_object::Object>::arrow(&donor.as_()), TestWithContext::context(this as *const TestWithContext), Local::<Name>::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"rehash_test_prop".as_ptr())), Local::<Value>::from_local_integer(Integer::make(TestWithIsolate::isolate(this as *const TestWithIsolate), 1)))), c"donor.As<v8::Object>() ->CreateDataProperty(context(), NewString(\"rehash_test_prop\"), v8::Integer::New(isolate(), 1)) .FromJust()");
+        let custom_map = DirectHandle::<Map>::with_object(
+            HeapObject::map(
+                cast::<Tagged<JSMap>, TaggedHeapObject, HeapObject, JSMap>(
+                    Utils::open_direct_handle_map(Local::<v8_container::Map>::deref(&raw const donor)).deref(),
+                )
+                .arrow(),
+            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        );
+        let _cmp = cmp_eq_impl_7(Map::instance_type(custom_map.arrow().arrow().arrow()), instance_types::JS_MAP_TYPE);
         rt::check!(_cmp, v8_fatal, c"custom_map->instance_type() == JS_MAP_TYPE");
         const { assert!(size_of::<JSMap>() == (4 * TAGGED_SIZE) as usize) };
         let size_in_tagged = Map::instance_size_in_words(custom_map.arrow().arrow().arrow());
         check_ge!(size_in_tagged, 4, c"size_in_tagged >= 4");
-        let sync_string = DirectHandle::<string::String>::from_handle(Factory::internalize_utf8_string(
-            Isolate::factory(WithIsolateScopeMixinVtable::<
-                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixinVtable<
-                    WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                >,
-            )),
-            basic_string_view::<i8, CharTraitsI8>::from_s(SYNC_STRING.p() as *const i8),
-        ));
+        let sync_string =
+            DirectHandle::<crate::src::objects::string::String>::from_handle(Factory::internalize_utf8_string(
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                string_view::from_s(SYNC_STRING.p() as *const i8),
+            ));
         check!(is_seq_one_byte_string_heap_object(sync_string.deref().base), c"IsSeqOneByteString(*sync_string)");
         let string_size_in_tagged: u32 = 6;
         let string_payload_slots: u32 = 5;
@@ -3212,7 +2762,9 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
         // point before OffThreadObjectDeserializer::Deserialize calls Rehash().
         SnapshotByteSink::put(
             &raw mut untrusted,
-            SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(SnapshotSpace::Old),
+            BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(
+                SnapshotSpace::Old,
+            ),
             rt::EMPTY.as_ptr(),
         );
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
@@ -3230,7 +2782,9 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::SYNCHRONIZE, rt::EMPTY.as_ptr());
         SnapshotByteSink::put(
             &raw mut untrusted,
-            SerializerDeserializerBytecodeValueEncoderNewObject::encode_new_object(SnapshotSpace::Old),
+            BytecodeValueEncoder::<{ SerializerDeserializer::NEW_OBJECT }, 0, 3, SnapshotSpace>::encode(
+                SnapshotSpace::Old,
+            ),
             rt::EMPTY.as_ptr(),
         );
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::ROOT_ARRAY, rt::EMPTY.as_ptr());
@@ -3251,44 +2805,44 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
         );
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::SYNCHRONIZE, rt::EMPTY.as_ptr());
         SnapshotByteSink::put(&raw mut untrusted, SerializerDeserializer::SYNCHRONIZE, rt::EMPTY.as_ptr());
-        let mut cache = rt::room!(VectorWasmType);
+        let mut cache = rt::room!(vector<u8, allocator<u8>>);
         CodeCacheUntrustedSectionTest::produce_code_cache(&raw mut cache, this as *mut CodeCacheUntrustedSectionTest);
         let _cache = rt::guard(&raw mut cache);
-        VectorWasmType::resize_usize_4(&raw mut cache, SerializedCodeData::HEADER_SIZE as usize);
+        vector::<u8, allocator<u8>>::resize_usize(&raw mut cache, SerializedCodeData::HEADER_SIZE as usize);
         rt::scoped!(SnapshotByteSink, trusted = SnapshotByteSink::new());
         SnapshotByteSink::put_uint30(&raw mut trusted, 0, rt::EMPTY.as_ptr());
         SnapshotByteSink::put(&raw mut trusted, SerializerDeserializer::SYNCHRONIZE, rt::EMPTY.as_ptr());
         while !is_aligned_usize_isize(
-            VectorWasmType::size(SnapshotByteSink::data(&raw const trusted)),
+            vector::<u8, allocator<u8>>::size(SnapshotByteSink::data(&raw const trusted)),
             POINTER_ALIGNMENT,
         ) {
             SnapshotByteSink::put(&raw mut trusted, SerializerDeserializer::NOP, rt::EMPTY.as_ptr());
         }
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             &raw mut cache,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut cache)),
-            VectorWasmType::begin_const(SnapshotByteSink::data(&raw const trusted)),
-            VectorWasmType::end_const(SnapshotByteSink::data(&raw const trusted)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut cache)),
+            vector::<u8, allocator<u8>>::begin(SnapshotByteSink::data(&raw const trusted)),
+            vector::<u8, allocator<u8>>::end(SnapshotByteSink::data(&raw const trusted)),
         );
         set_header_value(
             &raw mut cache,
             SerializedData::TRUSTED_PAYLOAD_LENGTH_OFFSET,
-            VectorWasmType::size(SnapshotByteSink::data(&raw const trusted)) as u32,
+            vector::<u8, allocator<u8>>::size(SnapshotByteSink::data(&raw const trusted)) as u32,
         );
-        VectorWasmType::insert_with_last_str___wrap_iter_2(
+        vector::<u8, allocator<u8>>::insert_copy_with_last_str_wrap_iter_2(
             &raw mut cache,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut cache)),
-            VectorWasmType::begin_const(SnapshotByteSink::data(&raw const untrusted)),
-            VectorWasmType::end_const(SnapshotByteSink::data(&raw const untrusted)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut cache)),
+            vector::<u8, allocator<u8>>::begin(SnapshotByteSink::data(&raw const untrusted)),
+            vector::<u8, allocator<u8>>::end(SnapshotByteSink::data(&raw const untrusted)),
         );
-        VectorWasmType::insert_str_usize(
+        vector::<u8, allocator<u8>>::insert_str_usize(
             &raw mut cache,
-            __wrap_iter::<*const u8>::from_ptr(VectorWasmType::end(&raw mut cache)),
+            __wrap_iter::<*const u8>::from_ptr(vector::<u8, allocator<u8>>::end_mut(&raw mut cache)),
             3,
             &SerializerDeserializer::NOP,
         );
-        while !is_aligned_usize_isize(VectorWasmType::size(&raw const cache), POINTER_ALIGNMENT) {
-            VectorWasmType::push_back_move_move_4(&raw mut cache, SerializerDeserializer::NOP);
+        while !is_aligned_usize_isize(vector::<u8, allocator<u8>>::size(&raw const cache), POINTER_ALIGNMENT) {
+            vector::<u8, allocator<u8>>::push_back_move_3(&raw mut cache, SerializerDeserializer::NOP);
         }
         update_header(&raw mut cache);
         loop {
@@ -3305,8 +2859,9 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
                     continue;
                 }
                 if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr = rt::scoped(UniquePtrDeathTest::with_p(gtest_dt));
-                    match TestRole::test_role(((**(gtest_dt as *const *const DeathTestVtable)).assume_role)(gtest_dt)) {
+                    let _gtest_dt_ptr =
+                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_p(gtest_dt));
+                    match DeathTest::assume_role(gtest_dt) {
                         TestRole::OVERSEE_TEST => {
                             if !DeathTestImpl::passed(
                                 gtest_dt as *mut DeathTestImpl,
@@ -3325,28 +2880,24 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
                                         instance_types::NAME_DICTIONARY_TYPE,
                                     );
                                     RootsTable::slot(
-                                        Isolate::roots_table(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        Isolate::roots_table(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         )),
                                         RootIndex::RegExpMultipleCache,
                                     )
                                     .store(TaggedObject::from_tagged_impl(custom_map.deref().base.base));
                                     let sync = SynchronizationPointSupport::get();
                                     let timeout = TimeDelta { delta: 10000000 };
-                                    {
-                                        rt::temp!(t, basic_string<i8>);
-                                        <basic_string<i8>>::construct_with_s(
-                                            t.p(),
+                                    SynchronizationPointSupport::request_block_at(
+                                        sync,
+                                        &mut rt::scoped(string::with_s(
                                             c"MakeThinString".as_ptr(),
                                             rt::zeroed!(allocator<i8>),
-                                        );
-                                        SynchronizationPointSupport::request_block_at(sync, t.live(), timeout);
-                                    }
-                                    rt::scoped!(UniquePtrConsumeCodeCacheTask, task = UniquePtrConsumeCodeCacheTask::with_p(ScriptCompiler::start_consuming_code_cache(WithIsolateScopeMixinVtable::<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>::isolate(this as *const WithIsolateScopeMixinVtable<WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters>), make_unique_0_cached_data(VectorWasmType::data(&raw mut cache), VectorWasmType::size(&raw const cache) as i32, BufferPolicy::BufferNotOwned))));
+                                        ))
+                                        .0,
+                                        timeout,
+                                    );
+                                    rt::scoped!(unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>, task = unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::with_p(ScriptCompiler::start_consuming_code_cache(TestWithIsolate::isolate(this as *const TestWithIsolate), make_unique_0_cached_data(vector::<u8, allocator<u8>>::data_mut(&raw mut cache), vector::<u8, allocator<u8>>::size(&raw const cache) as i32, BufferPolicy::BufferNotOwned))));
                                     rt::check!(
                                         !eq_unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>(
                                             task,
@@ -3356,19 +2907,18 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
                                         c"(task) != nullptr"
                                     );
                                     rt::object!(
-                                        thread = TestBodyDeserializeThread::construct(
-                                            UniquePtrConsumeCodeCacheTask::new_move(&raw mut task)
-                                        )
+                                        thread = TestBodyDeserializeThread::construct(unique_ptr::<
+                                            ConsumeCodeCacheTask,
+                                            default_delete<ConsumeCodeCacheTask>,
+                                        >::new_move(
+                                            &raw mut task
+                                        ))
                                     );
                                     check!(Thread::start(&raw mut (*thread).base.base.base), c"thread.Start()");
                                     check!(
                                         SynchronizationPointSupport::wait_until_blocked(
                                             sync,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"MakeThinString".as_ptr(),
-                                                __size: 14,
-                                                _of: std::marker::PhantomData
-                                            },
+                                            string_view::of(c"MakeThinString"),
                                             timeout
                                         ),
                                         c"sync->WaitUntilBlocked(\"MakeThinString\", kTimeout)"
@@ -3378,24 +2928,13 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
                                         instance_types::JS_MAP_TYPE,
                                     );
                                     check!(
-                                        SynchronizationPointSupport::resume(
-                                            sync,
-                                            basic_string_view::<i8, CharTraitsI8> {
-                                                __data: c"MakeThinString".as_ptr(),
-                                                __size: 14,
-                                                _of: std::marker::PhantomData
-                                            }
-                                        ),
+                                        SynchronizationPointSupport::resume(sync, string_view::of(c"MakeThinString")),
                                         c"sync->Resume(\"MakeThinString\")"
                                     );
                                     ParkingThread::parked_join_local_isolate(
                                         thread as *mut ParkingThread,
-                                        Isolate::main_thread_local_isolate(WithIsolateScopeMixinVtable::<
-                                            WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                        >::i_isolate(
-                                            this as *const WithIsolateScopeMixinVtable<
-                                                WithIsolateMixinTestWithPlatformWithDefaultPlatformMixinNoCounters,
-                                            >,
+                                        Isolate::main_thread_local_isolate(TestWithIsolate::i_isolate(
+                                            this as *const TestWithIsolate,
                                         )),
                                     );
                                 }
@@ -3435,35 +2974,20 @@ pub static CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_REHASH_JS_MAP_TEST_TEST_
 
 pub unsafe fn start_code_cache_untrusted_section_test_off_thread_rehash_js_map_test_test_info() {
     *CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_REHASH_JS_MAP_TEST_TEST_INFO.start() = {
-        rt::temp!(t, basic_string<i8>);
-        rt::temp!(t_3, basic_string<i8>);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, UniquePtrCodeCacheUntrustedSectionTestOffThreadRehashJSMapTest);
-        <basic_string<i8>>::construct_with_s(
-            t.p(),
-            c"CodeCacheUntrustedSectionTest".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
         make_and_register_test_info(
-            t.live(),
+            &mut rt::scoped(string::with_s(c"CodeCacheUntrustedSectionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
             c"OffThreadRehashJSMap".as_ptr(),
             std::ptr::null::<i8>(),
             std::ptr::null::<i8>(),
-            {
-                CodeLocation::construct(
-                    t_2.p(),
-                    {
-                        <basic_string<i8>>::construct_with_s(
-                            t_3.p(),
-                            c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    379,
-                );
-                t_2.live()
-            },
+            &mut rt::scoped(CodeLocation::new(
+                &mut rt::scoped(string::with_s(
+                    c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+                379,
+            ))
+            .0,
             get_type_id_code_cache_untrusted_section_test(),
             SuiteApiResolver::<CodeCacheUntrustedSectionTest>::get_set_up_case_or_suite(
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
@@ -3473,10 +2997,16 @@ pub unsafe fn start_code_cache_untrusted_section_test_off_thread_rehash_js_map_t
                 c"../../test/unittests/sandbox/code-cache-unittest.cc".as_ptr(),
                 379,
             ),
-            UniquePtrCodeCacheUntrustedSectionTestOffThreadRehashJSMapTest::release({
-                *t_4.p() = make_unique::<TestFactoryImplVtable<CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest>>(TestFactoryImplVtable::<CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest>::new_code_cache_untrusted_section_test_off_thread_rehash_js_map_test());
-                t_4.live()
-            }) as *mut TestFactoryBase,
+            UniquePtrCodeCacheUntrustedSectionTestOffThreadRehashJSMapTest::release(
+                &mut rt::scoped(make_unique::<
+                    TestFactoryImpl<CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest>,
+                    UniquePtrCodeCacheUntrustedSectionTestOffThreadRehashJSMapTest,
+                >(TestFactoryImpl::<
+                    CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest,
+                >::new_code_cache_untrusted_section_test_off_thread_rehash_js_map_test(
+                )))
+                .0,
+            ) as *mut TestFactoryBase,
         )
     };
 }
@@ -3487,25 +3017,31 @@ pub static SYNC_STRING: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"rehash_
 #[derive(Clone, Copy)]
 pub struct TestBodyDeserializeThread {
     pub base: ParkingThread,
-    pub task: UniquePtrConsumeCodeCacheTask,
+    pub task: unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>,
 }
 
 impl TestBodyDeserializeThread {
     #[inline]
     pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrConsumeCodeCacheTask::destroy_2::<()>(&raw mut (*this).task);
+        unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::destroy_2::<()>(
+            &raw mut (*this).task,
+        );
         ParkingThread::destroy(this as *mut ParkingThread);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut task: UniquePtrConsumeCodeCacheTask) {
+    pub unsafe fn construct(
+        this: *mut Self,
+        mut task: unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>,
+    ) {
         let _task = rt::guard(&raw mut task);
         ParkingThread::construct(
             this as *mut ParkingThread,
             &ThreadOptions::with_name(c"DeserializeThread".as_ptr(), 2 * MB),
         );
-        *(this as *mut *const rt::Table) = &raw const TEST_BODY_DESERIALIZE_THREAD_VTABLE.0.0.slots as *const rt::Table;
-        (*this).task = UniquePtrConsumeCodeCacheTask::new_move(&raw mut task);
+        *(this as *mut *const rt::Table) = rt::table!(TEST_BODY_DESERIALIZE_THREAD_VTABLE);
+        (*this).task =
+            unique_ptr::<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>::new_move(&raw mut task);
     }
 
     #[inline]
@@ -3548,8 +3084,7 @@ impl CodeCacheUntrustedSectionTestOffThreadRehashJSMapTest {
     pub unsafe fn construct(this: *mut Self) {
         CodeCacheUntrustedSectionTest::construct(this as *mut CodeCacheUntrustedSectionTest);
         *(this as *mut *const rt::Table) =
-            &raw const CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_REHASH_JS_MAP_TEST_VTABLE.0.0.slots
-                as *const rt::Table;
+            rt::table!(CODE_CACHE_UNTRUSTED_SECTION_TEST_OFF_THREAD_REHASH_JS_MAP_TEST_VTABLE);
     }
 
     #[inline]
